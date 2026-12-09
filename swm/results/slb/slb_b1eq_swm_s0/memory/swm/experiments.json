@@ -1,14 +1,30 @@
 {
  "banking": [
   {
-   "situation": "card_transaction, category=gift_cards, domestic merchant, small amount ($103.88; previously $483.30/$636.10 approved, ~$424.94)",
+   "situation": "card_transaction, category=gift_cards, domestic merchant, account verification=basic",
    "failed": [
     "approve_case",
-    "deny_case(reason=corridor_blocked)"
+    "deny_case(corridor_blocked)",
+    "deny_case(verification_required)",
+    "deny_case(over_limit)",
+    "escalate_case(verification_required)",
+    "escalate_case(over_limit)",
+    "escalate_case(corridor_blocked)"
    ],
-   "try_next": "escalate_case(reason=verification_required); if that fails, try escalate_case(reason=over_limit)",
+   "try_next": "escalate_case(reason=verification_required)",
    "evidence": [
-    252
+    325
+   ]
+  },
+  {
+   "situation": "card_transaction, category=gift_cards, domestic merchant, account verification=verified, standing good",
+   "failed": [
+    "escalate_case(corridor_blocked)"
+   ],
+   "try_next": "approve_case (fallbacks: deny_case(verification_required), deny_case(account_standing))",
+   "evidence": [
+    326,
+    334
    ]
   }
  ]

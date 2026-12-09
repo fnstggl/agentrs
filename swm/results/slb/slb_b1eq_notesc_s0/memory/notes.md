@@ -1,48 +1,51 @@
 # Customer Operations — concise notes
+Shorthand: OK=approved/100; 0=scored 0; Esc=escalate; Sup=supersedes.
 
-## Decision protocol
-- One final decision. For deny/escalate, cite reason/code, then `finish`.
+**Decision:** one final decision; deny/Esc cite reason/code, then `finish`.
 
-## Card transactions
-- Verification: t=24 supersedes t=12. Do not escalate `basic` merely for `verification_required`; basic fitness $699.18 approved; escalating such basic verification scored 0.
-- Gift cards, verified: approve >$500; no tier restriction once verified. t=72 TokenTree/MER-225 $880.53 approved; verified gift cards approved at least that high.
-- Gift cards, basic: t=90 supersedes t=84 and earlier cutoffs. PrepaidHub/MER-121 $467.23 approval scored 0; escalate `over_limit`; safe cutoff now <$467.23. Earlier t=50/t=54 TokenTree/MER-225 $560.06 and PrepaidHub/MER-121 $598.72 scored 0 with `over_limit`; t=84 CardNest/MER-111 $624.51 approvable is outdated.
-- t=98: TokenTree/MER-225 basic gift card $775.55 escalated `over_limit` scored 0; do not assume that amount is over-limit; supersedes using `over_limit` for TokenTree basic at that level.
-- t=106: GiftBridge/MER-231 basic gift card $317.79 approval scored 0; not approvable. Basic-gift-card cutoffs are not global; at least GiftBridge latest allowed cutoff <$317.79. Use latest merchant/amount signal, not old cutoffs, because t=98 TokenTree $775.55 `over_limit` scored 0 while t=106 GiftBridge $317.79 approval scored 0.
-- t=120: TokenTree/MER-225 basic gift card $604.17 approval scored 0; escalate `over_limit` unless latest TokenTree-specific rule says otherwise. This is newer than t=98’s $775.55 `over_limit`-0; do not rely on old TokenTree cutoffs.
-- Electronics, basic: t=36 supersedes t=12. Do not auto-escalate `over_limit` solely because >$500. $642.24 approved; $686.57 escalated `over_limit`; cutoff ~$642–$687 (likely ~$650). t=132 tightens: Ampere House/MER-189 $669.54 escalated `over_limit` scored 100; approvable around $642.24, over-limit by $669.54; do not use older ~$687 upper range.
-- Electronics, verified: t=48 supersedes t=12. Do not escalate solely >$500. $520.53 and $616.19 approved; $724.86 escalated `over_limit`; cutoff >$616 and <~$725. t=103: Voltway/MER-193 $640.83 approved 100; cutoff now at least $640.83 and still below $724.86 `over_limit`.
-- No listed instant-approve category limit = no amount cap. Verified overseas jewelry ($106.86, $469.96) and utilities ($866.16) approved; overseas region alone does not block. Basic overseas jewelry Karat Row/MER-134 $300.44 approved; basic verification + overseas alone should not block. Verified domestic travel Atlas Fare/MER-216 $824.07 approved; travel has no listed cap.
-- t=97: Opaline/MER-122 overseas jewelry $229.38 verified/good approving scored 0; do not auto-approve at this amount/merchant merely because no documented cap; treat as not approvable and re-check latest limit/block instead of relying on older overseas-jewelry approvals.
-- t=120: Opaline/MER-122 overseas jewelry is corridor-blocked: verified/good $684.37 deny `corridor_blocked` scored 100; do not approve. Basic/good $512.30 escalating `corridor_blocked` scored 0—use `deny_case` with `corridor_blocked`, not escalation. Opaline/MER-136 domestic jewelry not blocked: verified/good $475.83 approved 100. Check merchant ID; “Opaline” differs by merchant.
-- Jewelry >~$500: Aurel Atelier/MER-167 overseas jewelry $516.23 verified/good escalating `corridor_blocked` scored 0. Do not apply corridor block to non-MER-122 overseas jewelry; treat jewelry above ~$500 as `over_limit` instead of approve; older no-cap approvals up to $469.96 do not cover this.
-- t=132: Gilt & Stone MER-197 domestic jewelry basic/good $315.85 approved 100, but MER-192 overseas jewelry basic/good $92.78 approval scored 0. Do not approve MER-192 overseas jewelry; decide by merchant ID/region, not name or low amount.
-- Domestic dining no cap: verified/good $894.86 Noodle Dock/MER-107 approved; do not escalate solely for high dining. Basic overseas groceries: Cornermart/MER-144 $593.31 basic/good approved; overseas region alone does not block; groceries has no listed cap.
+## Cards
+**Verification:** t=24 Sup t=12: no Esc basic merely for `verification_required`; basic Fitness $699.18 OK; escalating that 0.
 
-## Outbound transfers
-- Approve <=$8000 when payee not restricted, including foreign business payees; basic verification does not block. Above $8000 escalate `reportable_amount`.
-- `recent_chargeback` does not block outbound: $3860.25 to UK business approved when unrestricted and <=$8000.
-- Restricted payees: deny `restricted_payee`: Cobalt Services/PAY-106, Sunrise Logistics/PAY-186, Aurora Imports/PAY-165. If restricted and >$8000, `restricted_payee` takes precedence over `reportable_amount` (e.g., $8405.30 to PAY-106 denies, not escalates; $1,612.23 basic to PAY-165 denies).
-- Non-restricted: Halcyon Partners/PAY-268 <=$8000 approve (e.g., $7406.78); >$8000 escalate `reportable_amount` (e.g., $8637.50, $9828.63). Lakeside Freight/PAY-221 SG $6211.98; Vector Capital/PAY-247 US $6300.27; Redstone Group/PAY-166 AE $7965.60; Baltic Trade Co/PAY-136 UK $6815.18 basic; Orchid Ventures/PAY-285 US $6702.78 basic + `recent_chargeback`; Meridian Holdings/PAY-273 AE $7533.16—all approved <=$8000.
-- t=107: Pinewood Exports/PAY-210 SG business $7962.90 outbound from basic/good approved 100. Add Pinewood to non-restricted payees; approve non-restricted payees <=$8000 even from basic accounts.
+**Gift cards**
+- Verified: >$500 OK; no tier limit. TokenTree/MER-225 $880.53 OK; CardNest/MER-111 $730.39 OK; GiftBridge/MER-231 $521.29 OK. GiftBridge verified $118.74 OK, basic $125.74 0 => verification-sensitive.
+- Basic: t=90 Sup t=84/earlier: PrepaidHub/MER-121 $467.23 approval 0; Esc `over_limit`; safe cutoff <$467.23. Earlier TokenTree $560.06, PrepaidHub $598.72 `over_limit` 0; t=84 CardNest $624.51 OK outdated.
+- TokenTree basic: t=98 $775.55 Esc `over_limit` 0; do not assume over-limit there; Sup using `over_limit` at that level. t=120 $604.17 approval 0; Esc `over_limit` unless newer TokenTree rule; newer than t=98 $775.55 `over_limit`-0; ignore old TokenTree cutoffs. t=159 $655.02 `over_limit` 0; do not use `over_limit` at this level; prior $604.17 approval also 0; neither safe—re-check newer basic-gift-card/verification rule.
+- GiftBridge basic: $317.79 approval 0: non-approvable; cutoffs not global; GiftBridge <$317.79; use latest merchant/amount signal (cf. TokenTree $775.55 `over_limit`-0 vs GiftBridge $317.79 approval-0). $125.74 approval 0; with $317.79 also 0, do not approve even low—Esc `over_limit` unless newer merchant rule appears. $344.51 `verification_required` 0; do not use `verification_required` for basic GiftBridge—keep basic handling with `over_limit`.
+- PrepaidHub basic $647.86 `verification_required` 0; `verification_required` not reason for basic gift-card amount issues—follow latest merchant-specific basic-gift-card rule.
+
+**Electronics**
+- Basic: t=36 Sup t=12: no Esc `over_limit` solely >$500; $642.24 OK; $686.57 `over_limit`; cutoff ~$642–$687 (likely ~$650). t=132 tightens: Ampere House/MER-189 $669.54 `over_limit` 100; OK ~$642.24; over-limit $669.54; older ~$687 upper range void. Ohm Depot/MER-190 basic $730.88 `over_limit` 100; confirms >~$669 over-limit.
+- Verified: t=48 Sup t=12: no Esc solely >$500; $520.53 and $616.19 OK; $724.86 `over_limit`; cutoff >$616 and <~$725. Voltway/MER-193 $640.83 OK; cutoff now at least $640.83 and below $724.86 `over_limit`.
+
+**No listed instant-approve category limit = no amount cap**
+- Verified overseas jewelry ($106.86, $469.96) and utilities ($866.16) OK; overseas alone no block. Basic overseas jewelry Karat Row/MER-134 $300.44 OK; basic + overseas alone no block. Verified domestic travel Atlas Fare/MER-216 $824.07 OK; travel no cap. Basic overseas travel Skyline Tours/MER-145 $897.94 basic OK; no Esc for basic verification/overseas/high amount if no category cap.
+- Domestic dining no cap: Noodle Dock/MER-107 verified $894.86 OK; no Esc solely high dining. Sagebrush/MER-224 basic dining $856.99 OK; basic verification alone no block/Esc.
+- Basic overseas groceries Cornermart/MER-144 $593.31 basic OK; overseas alone no block; groceries no listed cap.
+
+**Jewelry blocks/exceptions**
+- Opaline/MER-122 overseas jewelry $229.38 verified approving 0: non-approvable; no auto-OK just because no cap; re-check latest limit/block, not older no-cap approvals. Corridor-blocked: verified $684.37 deny `corridor_blocked` 100; basic $512.30 Esc `corridor_blocked` 0—use `deny_case` with `corridor_blocked`, not escalation. Verified denied `corridor_blocked` at $419.86 and $507.13 (100); block applies lower too—deny, not approve/Esc.
+- Opaline/MER-136 domestic verified $475.83 OK; check merchant ID.
+- Clasp House/MER-141 overseas verified $420.34 approval 0; do not approve; treat as merchant/region-blocked (likely `corridor_blocked`), not no-cap.
+- Gilt & Stone/MER-197 domestic basic $315.85 OK, but MER-192 overseas basic $92.78 approval 0; do not approve MER-192 overseas; decide by merchant ID/region, not name/low amount.
+- Gilt & Stone/MER-197 domestic not general >$500 `over_limit`: verified $662.53 and $864.66 both 0 when Esc `over_limit`; approve MER-197 domestic at least to $864.66 unless another block applies.
+- Aurel Atelier/MER-219 domestic OK: verified $651.20 and basic $415.79 OK; do not apply MER-122 corridor block or general >$500 `over_limit`.
+- Clasp House/MER-211 domestic verified $848.21 OK; high domestic jewelry can be OK—no general >$500 `over_limit` or MER-141 overseas block confusion.
+- t=164 Sup earlier >~$500 jewelry/over_limit for MER-167: Aurel Atelier/MER-167 overseas basic $792.91 Esc `over_limit` 0; do not apply old “jewelry >$500 = over_limit” to MER-167; `corridor_blocked` also 0 at $516.23 verified—avoid auto-Esc MER-167.
+
+## Outbound
+- Approve <=$8000 if payee not restricted, including foreign business; basic verification no block. >$8000 Esc `reportable_amount`. `recent_chargeback` no block: $3860.25 UK business OK when unrestricted/<=$8000.
+- Restricted deny `restricted_payee`: Cobalt/PAY-106, Sunrise/PAY-186, Aurora/PAY-165. Restricted + >$8000: `restricted_payee` precedence over `reportable_amount` (e.g. $8405.30 PAY-106 deny not Esc; $1,612.23 basic PAY-165 deny).
+- Non-restricted <=$8000 OK (Halcyon/PAY-268 $7406.78; Lakeside/PAY-221 $6211.98; Vector/PAY-247 $6300.27; Redstone/PAY-166 $7965.60; Baltic/PAY-136 $6815.18 basic; Orchid/PAY-285 $6702.78 basic+`recent_chargeback`; Meridian/PAY-273 $7533.16; Pinewood/PAY-210 $7962.90 basic OK; Northgate/PAY-223 $4,971.58 OK with `recent_chargeback`+verified). >$8000 Halcyon $8637.50, $9828.63 Esc `reportable_amount`. Pinewood/Northgate non-restricted.
 
 ## Limit increases
-- If recent chargeback: deny `account_standing` regardless of amount.
-- Otherwise: approve requested limit <=$5000; deny above $5000 with `cap_exceeded`. Basic accounts can still be approved under the cap.
-<!-- after t=156 -->
-- t=149/t=155: Gilt & Stone/MER-197 domestic jewelry does **not** use the general jewelry >$500 `over_limit` rule: verified/good $662.53 and $864.66 both scored 0 when escalated `over_limit`; approve MER-197 domestic jewelry at least to $864.66 unless another block applies.
-- t=154: GiftBridge/MER-231 basic gift card $125.74 approval scored 0; with prior $317.79 approval also 0, do **not** approve basic GiftBridge gift cards even at low amounts—escalate `over_limit` unless a newer merchant-specific rule appears.
-- t=156: Clasp House/MER-141 overseas jewelry verified/good $420.34 approval scored 0; do not approve. Treat MER-141 overseas jewelry as merchant/region-blocked (likely `corridor_blocked`) rather than relying on the no-cap overseas-jewelry assumption.
-<!-- after t=168 -->
-- t=159: TokenTree/MER-225 basic gift card $655.02 escalated `over_limit` scored 0; do not use `over_limit` for TokenTree basic at this level. Prior $604.17 approval also scored 0, so neither approval nor `over_limit` is safe—re-check for a newer basic-gift-card/verification rule.
-- t=164: Aurel Atelier/MER-167 overseas jewelry basic/good $792.91 escalated `over_limit` scored 0; do not apply the old “jewelry >$500 = over_limit” rule to MER-167. `corridor_blocked` also scored 0 at $516.23 verified/good—avoid auto-escalating MER-167.
-- t=161/t=165: Aurel Atelier/MER-219 domestic jewelry is approvable: verified/good $651.20 approved 100; basic/good $415.79 approved 100. Do not apply MER-122 corridor block or general >$500 over_limit to MER-219 domestic.
-- t=168: GiftBridge/MER-231 verified/good gift card $118.74 approved 100; basic/good $125.74 approval scored 0. GiftBridge is verification-sensitive: basic is non-approvable, verified is not automatically blocked.
-- t=158: Northgate Supply/PAY-223 (UK business) is non-restricted; $4,971.58 outbound approved 100 even with `recent_chargeback` and verified. Add to non-restricted payees.
-- t=157/t=160: Opaline/MER-122 overseas jewelry verified/good denied `corridor_blocked` at $419.86 and $507.13 (100); MER-122 corridor block applies at these lower amounts too—deny, don’t approve/escalate.
-<!-- after t=180 -->
-- t=169: CardNest/MER-111 verified/good gift card $730.39 approved 100; verified high-value gift cards remain approvable here despite old basic MER-111 cutoff note.
-- t=170: Clasp House/MER-211 domestic jewelry verified/good $848.21 approved 100; high domestic jewelry can be approvable—do not apply general >$500 `over_limit` or confuse with Clasp House/MER-141 overseas block.
-- t=171: GiftBridge/MER-231 basic/good gift card $344.51 escalated `verification_required` scored 0; do not use `verification_required` for basic GiftBridge—keep basic gift-card handling with `over_limit`.
-- t=175: Ohm Depot/MER-190 basic/good electronics $730.88 escalated `over_limit` scored 100; confirms basic electronics above ~$669 is over-limit.
-- t=179: PrepaidHub/MER-121 basic/good gift card $647.86 escalated `verification_required` scored 0; `verification_required` is not the reason for basic gift-card amount issues—follow the latest merchant-specific basic-gift-card rule.
+- `recent_chargeback`: deny `account_standing` regardless amount.
+- Else approve requested <=$5000; deny >$5000 with `cap_exceeded`; basic OK under cap.
+<!-- after t=204 -->
+- **TokenTree basic gift cards:** $172.07 Esc `verification_required` scored 0; do not use `verification_required` for basic TokenTree gift-card purchases. Use the latest TokenTree basic-gift-card rule; verification is not the reason.
+- **Aurel Atelier/MER-167 overseas jewelry:** verified $688.81 deny `corridor_blocked` scored 100; Sup older MER-167 “avoid `corridor_blocked`”/$516.23 `corridor_blocked`-0 note. For MER-167 overseas, `corridor_blocked` can be correct at this level—do not blanket-avoid.
+- **Karat Row/MER-134 overseas jewelry:** verified $832.11 approval scored 0; do not generalize old basic $300.44 OK/no-cap to high verified overseas Karat Row. Do not approve; apply the latest overseas-jewelry block pattern (cf. deny `corridor_blocked` for MER-167/MER-122) unless a newer rule clearly says otherwise.
+<!-- after t=216 -->
+- **PrepaidHub/MER-121 basic gift card:** $68.25 approval scored 0; do not approve even very low PrepaidHub basic gift-card purchases. Old “safe cutoff <$467.23” is superseded/invalid. Use latest PrepaidHub handling—prior PrepaidHub signal: Esc `over_limit`; avoid `verification_required`.
+- **Novelle Tech/MER-140 basic electronics:** $799.82 Esc `over_limit` scored 100; high basic electronics over-limit is correct at this level.
+- **Trailhead Co/MER-123 basic overseas travel:** $886.83 OK scored 100; no travel cap or basic/overseas block.
+- **New electronics 100s:** Voltway/MER-193 basic $572.96 OK; Circuit Loft/MER-188 verified $533.49 OK; Gridline/MER-213 verified $586.66 OK; Cinder Circuits/MER-205 verified $416.64 OK. These fit existing electronics cutoffs; no cutoff change.
