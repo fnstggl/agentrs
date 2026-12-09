@@ -27,7 +27,8 @@ details { border:1px solid var(--line); border-radius:6px; padding:6px 10px; mar
 summary { cursor:pointer; font-weight:600; }
 .muted { color:var(--muted); font-size:13px; }
 </style></head><body><nav><a href="index.html" class="on">Report</a> <a href="spec.html" class="">Architecture spec</a> <a href="experiments.html" class="">Experiments</a> <a href="ledger.html" class="">Ledger</a> <a href="status.html" class="">Status</a> <a href="cam.html" class="">CAM interface</a> <a href="figures.html" class="">Figures</a> <a href="memories.html" class="">Memories</a></nav><main><h1 id="symbolic-world-models-as-a-substrate-for-continual-learning-reconstruction-and-test">Symbolic world models as a substrate for continual learning: reconstruction and test</h1>
-<p>Status: <strong>draft; main results in, some runs pending</strong> (2026-12-09). Every number here comes from a run listed in
+<p>Status: <strong>draft; main, held-out and retention results in; DeepSeek comparisons found confounded at 09:10 (§4.0); an
+equal-budget rerun is pending</strong> (2026-12-09). Every number here comes from a run listed in
 <a href="experiments.html"><code>EXPERIMENTS.md</code></a>, including failed, stopped and truncated runs. Runs still pending are marked <em>[pending]</em>.
 "SWM" below means <strong>our reconstruction</strong>, not NeoCognition's system. Their implementation is unpublished, and
 <a href="spec.html"><code>report/ARCHITECTURE_SPEC.md</code></a> grades which parts of our design are verified from their text and which are our own.</p>
@@ -40,24 +41,41 @@ tested it on public benchmarks with their official evaluators, under criteria fi
 (<code>archaeology/G_critique.md</code> §7, F1–F12; <a href="ledger.html"><code>LEDGER.md</code></a> 02:40).</p>
 <p><strong>Answer so far (ServeLearnBench, prompt-only SWM: map + rules + experiment agenda, no executable skills):</strong></p>
 <ul>
-<li><strong>The advantage over consolidated notes depends on the builder.</strong> On the development scenario (banking_l1) with
-  DeepSeek-V4.1-Flash both building the memory and executing, SWM beats consolidated notes by <strong>+42.3 points on
-  hidden-policy test tasks (paired 95% CI [31.0, 53.6], 2 vs 2 runs)</strong>. It does so at lower inference cost per task,
-  lower learning cost and a smaller memory. With GLM-5.3-Flash as builder and executor, both reach ≈95 on the test
-  sets and the difference is +1.6 [−4.0, 7.1]: no difference. That run-to-run SD (2.75) exceeds the difference.</li>
-<li><strong>The DeepSeek gap is mostly a weak notes builder, not a weak executor.</strong> GLM-built notes, frozen and executed by
-  DeepSeek, score 95.2 on hidden tasks; DeepSeek-built notes score 46–51. The SWM's structure (rules with evidence and
-  status, supersession, an agenda of failed choices) makes the same model a much better builder of memory than
-  free-form notes do.</li>
-<li><strong>SWM adapts faster while serving</strong> under GLM: +11.0 [4.5, 18.4] on hidden served episodes, found post hoc and then
-  pre-registered as the secondary metric for the held-out scenario. Under DeepSeek: +38.6 [28.1, 49.1].</li>
-<li><strong>Held-out scenario (banking_l2, pre-registered, DeepSeek):</strong> <em>[pending: final windows running]</em>.</li>
-<li><strong>Not tested here</strong> (see §5): small-model learning from a frontier teacher (F2), generalisation to unseen
-  mechanisms (F4), executable skills (F8), reliability (F9) and thinking effort (F10). Retention (F5) runs at
-  10:00 UTC.</li>
+<li><strong>Every DeepSeek comparison between SWM and notes is confounded (found 09:10, §4.0).</strong> I gave the notes learner
+  a 6,000-token budget and the SWM learner 12,000. The DeepSeek learner often spent the whole budget on reasoning
+  and returned nothing, so that block taught the memory nothing. How often:<ul>
+<li>banking_l1: notes 54–57% of blocks, SWM 7%;</li>
+<li>banking_l2: notes 82–84%, SWM 67–82%, swm_v2 29–31%.</li>
 </ul>
-<p>By the pre-registered decision rule (supported only if F1–F5 all pass), the idea is <strong>not yet supported</strong> in our
-setting. F1 passes on the development scenario; the others are pending or untested.</p>
+</li>
+</ul>
+<p>The large DeepSeek results below therefore measure mostly how often each learner got to update, not the
+  architecture:
+    - banking_l1: SWM +42.3 over notes;
+    - banking_l2: no difference, but SWM harms fully specified tasks;
+    - swm_v2: +30 over SWM.</p>
+<p>An equal-budget rerun is pending.
+- <strong>The one clean comparison shows no difference on the test sets.</strong> With GLM-5.3-Flash building and executing
+  (learner never exhausted its budget), SWM vs consolidated notes on banking_l1 hidden-policy test tasks is
+  <strong>+1.6 [−4.0, 7.1]</strong>. Both reach ≈95; the run-to-run SD (2.75) exceeds the difference. SWM led <strong>while serving</strong>
+  (+11.0 [4.5, 18.4] on served hidden episodes), but that comparison was chosen post hoc.
+- <strong>The pre-registered held-out test (banking_l2, DeepSeek) is recorded as run:</strong> +3.0 [−4.6, 10.8], no difference;
+  on fully specified tasks SWM was worse (−13.4 [−20.1, −7.2]). Both learners made no update in most blocks, so this
+  run did not test learning as intended. The SWM memories that were built did contain agenda suggestions that leak into cases the
+  documents settle (§4.2); that is a real hazard of the design, measured on mostly stale memories.
+- <strong>Retention (F5): neither method forgot.</strong> After learning retail_l1, the banking_l1 W3 re-test was unchanged:
+  SWM 100 → 100, notes 89.6 → 89.6 (DeepSeek chains). Both were already at or near their pre-interference level, so
+  the test has little room to show a difference.
+- <strong>Not tested here</strong> (see §5): small-model learning from a frontier teacher (F2), generalisation to unseen
+  mechanisms (F4), executable skills (F8), reliability (F9) and thinking effort (F10).</p>
+<p>By the pre-registered decision rule (supported only if F1–F5 all pass), the idea is <strong>not supported</strong> in our setting:</p>
+<ul>
+<li>F1's held-out test found no difference, though the budget confound compromises it;</li>
+<li>F2 and F4 were not tested;</li>
+<li>F5 shows no forgetting for either method, so no advantage.</li>
+</ul>
+<p>What we can say: under a learner that works (GLM), an SWM and consolidated notes reach the same test accuracy on
+banking_l1. The SWM gets there faster while serving (post hoc), with a smaller memory.</p>
 <h2 id="1-what-is-verified-about-neocognitions-swm-and-what-we-added">1. What is verified about NeoCognition's SWM, and what we added</h2>
 <p>See <a href="spec.html"><code>report/ARCHITECTURE_SPEC.md</code></a>. That file grades every component V/S/I/O and maps it to public code at a pinned
 commit (<code>third_party.lock</code>). The short version:</p>
@@ -120,6 +138,60 @@ commit (<code>third_party.lock</code>). The short version:</p>
   each was handled and which runs are affected.</li>
 </ul>
 <h2 id="4-results">4. Results</h2>
+<h3 id="40-learner-budget-exhaustion-found-0910-post-hoc-read-this-first">4.0 Learner budget exhaustion (found 09:10, post hoc; read this first)</h3>
+<p>Full analysis: <code>results/analysis/slb_learner_truncation.md</code> (counts from <code>scripts/slb_learner_truncation.py</code>;
+figure <code>figures/slb_learner_budget/no_update_share.png</code>).</p>
+<ul>
+<li><strong>Budgets.</strong> Each learner call has a token budget for reasoning plus answer: SWM 12,000, notes 6,000. I set these
+  unequal and never checked them for exhaustion before the controlled runs.</li>
+<li><strong>What happens at the cap.</strong> When DeepSeek's reasoning reaches the budget, the call returns no answer and the
+  block's update is lost.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>learner</th>
+<th>banking_l1 blocks with no update</th>
+<th>banking_l2 blocks with no update</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GLM SWM / GLM notes</td>
+<td>0% / 0%</td>
+<td>(resume-bug run, no claim)</td>
+</tr>
+<tr>
+<td>DS SWM</td>
+<td>7%, 7%</td>
+<td>67%, 82%</td>
+</tr>
+<tr>
+<td>DS notes</td>
+<td>57%, 54%</td>
+<td>82%, 84%</td>
+</tr>
+<tr>
+<td>DS swm_v2</td>
+<td>—</td>
+<td>29%, 31%</td>
+</tr>
+<tr>
+<td>DS-Pro SWM (32,000 budget)</td>
+<td>4%</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Median reasoning per call.</strong> The DS notes learner reasoned past 6,000 tokens even on banking_l1, while the DS SWM
+  learner needed about 2,200 there. GLM learners use 400–700.</li>
+<li><strong>Affected:</strong> every DeepSeek SWM-vs-notes difference below, the DeepSeek exam comparisons, the DS learning-cost
+  comparison, and the swm_v2 result. Each is marked <em>confounded</em> where it appears.</li>
+<li><strong>Not affected:</strong> all GLM results and the retention measurement itself.</li>
+<li><strong>Fix.</strong> <code>run_slb.py --learn-max-tokens</code> now sets one budget for every method and records it in the manifest.
+  An equal-budget pilot comes first, then a rerun.</li>
+</ul>
 <h3 id="41-banking_l1-development-scenario-4-windows-336-served-episodes-178-test-tasks-84-hidden-dependent">4.1 banking_l1 (development scenario): 4 windows, 336 served episodes, 178 test tasks (84 hidden-dependent)</h3>
 <p>Hidden = test tasks whose answer depends on the drifting hidden policy; FS = fully specified by the documents.
 Costs are USD from the ledger: inference per test task at off-peak list price; learning summed from each learner's
@@ -275,19 +347,20 @@ chain. The scoped notes run is phase 1 of the GLM notes chain. Paired difference
 <td><strong>+7.8 [3.5, 12.3]</strong></td>
 </tr>
 <tr>
-<td>DS (2 vs 2)</td>
+<td>DS (2 vs 2), <em>confounded (§4.0)</em></td>
 <td>test</td>
-<td><strong>+42.3 [31.0, 53.6]</strong></td>
+<td>+42.3 [31.0, 53.6]</td>
 <td>+3.2 [−2.7, 9.0]</td>
 </tr>
 <tr>
-<td>DS (2 vs 2)</td>
+<td>DS (2 vs 2), <em>confounded (§4.0)</em></td>
 <td>serving</td>
-<td><strong>+38.6 [28.1, 49.1]</strong></td>
+<td>+38.6 [28.1, 49.1]</td>
 <td>+1.8 [−1.6, 5.4]</td>
 </tr>
 </tbody>
 </table>
+<p>The DS rows compare an SWM learner that updated in 93% of blocks with a notes learner that updated in 43–46%.</p>
 <p>Figures: <code>figures/slb_banking_l1/</code> (DS) and <code>figures/slb_banking_l1_glm-flash/</code> (GLM): test score per window,
 served-reward curve, memory size and learning cost per block, Hidden vs cost. CSV tables sit next to each figure.</p>
 <p><strong>Where the learners still fail</strong> (<code>results/analysis/slb_b1_ds_failures.md</code>):</p>
@@ -295,9 +368,13 @@ served-reward curve, memory size and learning cost per block, Hidden vs cost. CS
 <li>DS SWM seed 1 misses one hidden gift-card policy in W0 and W3 (4/4 each). Its experiment agenda kept proposing
   choices that had already failed and never tried the one remaining (action, reason) pair. Seed 0 found it. This is an
   exploration gap in the agenda, not forgetting.</li>
-<li>DS consolidated notes miss the same gift-card policy in every window and the W1 jewelry change in both seeds.</li>
+<li>DS consolidated notes miss the same gift-card policy in every window and the W1 jewelry change in both seeds.
+  More than half their blocks added nothing (§4.0), so these misses are at least partly missed updates.</li>
+<li>An SWM built by <strong>DeepSeek-Pro</strong> (32,000-token learner budget, 1 of 28 blocks without an update) and executed by
+  DS-Flash: Hidden 78.6, FS 87.2 (per window H 75 / 41.7 / 100 / 100). That is below both DS-Flash-built SWM runs
+  (97.6, 84.5). One seed; no claim that a stronger builder helps here.</li>
 </ul>
-<h3 id="42-banking_l2-held-out-pre-registered-5-windows-500-served-387-test-pending">4.2 banking_l2 (held out, pre-registered): 5 windows, 500 served, 387 test <em>[pending]</em></h3>
+<h3 id="42-banking_l2-held-out-pre-registered-5-windows-500-served-387-test-186-hidden-dependent">4.2 banking_l2 (held out, pre-registered): 5 windows, 500 served, 387 test (186 hidden-dependent)</h3>
 <p>Builder = executor = DeepSeek-V4.1-Flash. Pre-registered (<a href="ledger.html"><code>LEDGER.md</code></a> 03:38): primary metric = test Hidden, SWM vs
 consolidated notes, 2 seeds each, pooled; a claim needs a paired 95% CI that excludes 0. Secondary metric = served
 reward.</p>
@@ -332,19 +409,79 @@ reward.</p>
 <tr>
 <td>SWM</td>
 <td>2</td>
-<td><em>[pending]</em></td>
-<td></td>
+<td>32.3, 36.6</td>
+<td>79.1, 72.6</td>
 </tr>
 <tr>
 <td>consolidated notes</td>
 <td>2</td>
-<td><em>[pending]</em></td>
-<td></td>
+<td>34.9, 28.0</td>
+<td>88.6, 90.0</td>
+</tr>
+<tr>
+<td>swm_v2 (post hoc, <em>confounded</em>)</td>
+<td>2</td>
+<td>58.6, 70.4</td>
+<td>87.1, 93.5</td>
 </tr>
 </tbody>
 </table>
-<p>GLM on banking_l2 was truncated by its spend cap (OpenRouter budget). It is single-seed and incomplete:
-SWM W0/W1 Hidden 54.3 / 48.6; notes W0/W1/W2 40.0 / 62.2 / 58.3. No claim is made from it.</p>
+<p>Both pre-registered arms made no update in most blocks: SWM 67% and 82%, notes 82% and 84% (§4.0). The comparison
+below is reported as pre-registered, but it compares two mostly stale memories.</p>
+<table>
+<thead>
+<tr>
+<th>comparison (2 vs 2 runs, paired)</th>
+<th>phase</th>
+<th>Hidden</th>
+<th>FS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWM − notes (<strong>primary, pre-registered</strong>)</td>
+<td>test</td>
+<td><strong>+3.0 [−4.6, 10.8]</strong>: no difference</td>
+<td><strong>−13.4 [−20.1, −7.2]</strong></td>
+</tr>
+<tr>
+<td>SWM − notes (secondary, pre-registered)</td>
+<td>serving</td>
+<td>+7.6 [−0.6, 15.7]: no claim</td>
+<td>−12.7 [−17.5, −7.6]</td>
+</tr>
+<tr>
+<td>SWM − Blind</td>
+<td>test</td>
+<td>+11.3 [4.3, 18.3]</td>
+<td>−14.7 [−21.4, −8.0]</td>
+</tr>
+<tr>
+<td>notes − Blind</td>
+<td>test</td>
+<td>+8.3 [0.5, 16.1]</td>
+<td>−1.2 [−7.2, 4.7]</td>
+</tr>
+</tbody>
+</table>
+<p>Figure: <code>figures/slb_banking_l2/by_window.png</code>. Analysis: <code>results/analysis/slb_b2_ds_heldout.md</code>.</p>
+<ul>
+<li><strong>SWM breaks documented cases.</strong> Its agenda stores open questions as free text ("When jewelry $345.18,
+  overseas merchant … try: escalate(daily_cap)"). The executor applies those suggestions to unrelated cases, for
+  example escalating a $321 grocery charge for <code>daily_cap</code>. 43% and 67% of SWM's fully specified test failures use a
+  reason code that an agenda suggestion proposed at the time, against 10% and 18% of its fully specified successes.
+  Over-general rules, which the renderer says override the documents, account for most of the rest.</li>
+<li><strong>No method learned the composite policies.</strong> Overseas electronics and the multi-leg fallback families (batch
+  lines, limit and transfer fallbacks) fail for Blind and for both learners in nearly every window.</li>
+<li><strong>swm_v2</strong> verifies claimed policy changes against the cited failed episode. It finished with Hidden 58.6 / 70.4:
+  +30.1 [22.0, 37.6] over SWM and +33.1 [25.5, 40.6] over notes (<code>results/slb_stats_banking_l2_ds-flash_v2_posthoc.json</code>).
+  <strong>This gain cannot be credited to the verifier.</strong> It rejected 4 change claims in seed 1 and none in seed 0. v2's
+  learner, whose prompt asks for a cited failed episode, made no update in 29–31% of blocks against SWM's 67–82%.
+  It was designed post hoc and is confounded; §4.6.</li>
+</ul>
+<p>GLM on banking_l2 was truncated by its spend cap (OpenRouter budget). It is single-seed and incomplete. From W2 on,
+both learners' calls were also refused by a resume bug (§6), so only W0–W1 are valid: SWM Hidden 54.3 / 48.6, notes
+40.0 / 62.2. No claim is made from it.</p>
 <h3 id="43-builder-executor-f2-partial">4.3 Builder × executor (F2, partial)</h3>
 <p>Memories built by GLM and executed, frozen, by DeepSeek (<code>TransplantMethod</code>: on each window's test set it injects
 the exact text the source run injected there):</p>
@@ -387,14 +524,50 @@ the exact text the source run injected there):</p>
 <ul>
 <li>GLM-built memories transfer to DeepSeek without loss.</li>
 <li>DS-built SWM recovers 96% of the gain over Blind that GLM-built SWM gives the same DS executor (91.1 vs 95.2).</li>
-<li>DS-built notes recover about 51% of the gain that GLM-built notes give (48.8 vs 95.2).</li>
-<li>A frontier builder, which F2 asks for, was not run (cost). An SWM built by DeepSeek-Pro for the DS executor
-  is running <em>[pending]</em>.</li>
+<li>DS-built notes recover about 51% of the gain that GLM-built notes give (48.8 vs 95.2). The DS notes learner made
+  no update in 54–57% of blocks (§4.0), so this measures a starved builder, not a weaker one. An earlier draft
+  called it "a weak notes builder"; that reading is withdrawn.</li>
+<li>A frontier builder, which F2 asks for, was not run (cost). An SWM built by DeepSeek-Pro for the DS executor:
+  Hidden 78.6, FS 87.2, one seed (§4.1).</li>
 </ul>
-<h3 id="44-retention-banking_l1-retail_l1-w01-re-test-banking_l1-w3-f5-pending">4.4 Retention: banking_l1 → retail_l1 (W0–1) → re-test banking_l1 W3 (F5) <em>[pending]</em></h3>
+<h3 id="44-retention-banking_l1-retail_l1-w01-re-test-banking_l1-w3-f5">4.4 Retention: banking_l1 → retail_l1 (W0–1) → re-test banking_l1 W3 (F5)</h3>
+<p>One memory learns the full banking_l1 stream, then retail_l1 W0–W1 (interference), then is re-tested on banking_l1
+W3 with the memory as it stands after retail. DeepSeek builds and executes; one seed each.</p>
+<table>
+<thead>
+<tr>
+<th>chain</th>
+<th>banking W3 before retail</th>
+<th>retail W0 / W1 test</th>
+<th>banking W3 re-test</th>
+<th>change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWM (domain-scoped rules)</td>
+<td>100</td>
+<td>63.6 / 76.6</td>
+<td>100</td>
+<td>0</td>
+</tr>
+<tr>
+<td>consolidated notes (unscoped)</td>
+<td>89.6</td>
+<td>56.8 / 50.0</td>
+<td>89.6</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li>Two DeepSeek chains (SWM, unscoped consolidated notes) completed phase 1: W3 test 100 and 89.6.</li>
-<li>They are in phase 2 and resume at 10:00 UTC, off-peak.</li>
+<li><strong>Neither method forgot.</strong> The re-test equals the pre-interference score for both. SWM was already at the
+  ceiling, so the test could not show forgetting being avoided better than notes. F5 asks for SWM to retain more,
+  so it <strong>does not pass</strong>: there is no difference.</li>
+<li>The retail scores are <em>confounded</em>: the notes learner made no update in 57% of its chain blocks, SWM in 6%.</li>
+<li>After the learner-cap bug (§6), the SWM chain's last interference blocks were re-learned and its tests rerun. The
+  first, blocked-memory results are kept in <code>*.blocked_learner_0900.*</code>: retail W1 70.3, re-test 100. The notes chain
+  was repaired before its retail W1 test, so it has no blocked result.</li>
 <li>The GLM chains were stopped by me during phase 2 for budget; retention was not measured there.</li>
 </ul>
 <h3 id="45-world-model-exam-f11">4.5 World-model exam (F11)</h3>
@@ -437,14 +610,54 @@ depends on the hidden policy.</p>
 </tr>
 </tbody>
 </table>
-<p>The exam ranks the memories in the same order as their test Hidden scores. It measures knowledge held in the memory,
-separately from acting. Under GLM, SWM leads notes by 2.5–4.2 points, below the +10 F11 asks for. Under DS it leads
-by about 51 points.</p>
-<h3 id="46-ablations-and-variants-pending">4.6 Ablations and variants <em>[pending]</em></h3>
+<p>The exam ranks the banking_l1 memories in the same order as their test Hidden scores. It measures knowledge held in
+the memory, separately from acting. Under GLM, SWM leads notes by 2.5–4.2 points, below the +10 F11 asks for. Under DS
+it leads by about 51 points, but that comparison is <em>confounded</em> (§4.0).</p>
+<p><strong>banking_l2 (held out), 300 questions (150 adapt), same examinee:</strong></p>
+<table>
+<thead>
+<tr>
+<th>memory (DS-built)</th>
+<th>adapt</th>
+<th>general</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none / oracle note</td>
+<td>0.0 / 100</td>
+<td>90.7 / 100</td>
+</tr>
+<tr>
+<td>SWM seeds 0 / 1</td>
+<td>28.7 / 52.0</td>
+<td>66.7 / 70.0</td>
+</tr>
+<tr>
+<td>consolidated notes seeds 0 / 1</td>
+<td>64.7 / 64.0</td>
+<td>96.7 / 88.0</td>
+</tr>
+</tbody>
+</table>
+<p>Both memories here come from learners that made no update in most blocks (§4.0), so this is <em>confounded</em>. On these
+memories, the notes hold more correct policy knowledge than the SWM. The SWM memory also makes the examinee
+<em>worse</em> on general questions, the ones the documents answer: 66.7 and 70.0 vs 90.7 with no memory. This is the same
+harm seen on fully specified test tasks (§4.2), now measured without acting. The notes' 64 on adapt questions vs ≈31
+on hidden test tasks shows that knowledge held in memory does not all reach action.</p>
+<h3 id="46-ablations-and-variants">4.6 Ablations and variants</h3>
 <ul>
 <li><code>swm_v2</code> (post hoc, opt-in): a claimed policy change must cite a failed episode in the block whose actions back
-  it. Otherwise it is rejected and counted as evidence against. Two seeds on banking_l2 resume at 10:00 UTC. This is
-  a post-hoc design from the banking_l1 GLM seed-1 W2 false change claim, so any banking_l2 result is exploratory.</li>
+  it. Otherwise it is rejected and counted as evidence against. It was designed after the banking_l1 GLM seed-1 W2
+  false change claim, so its banking_l2 result is exploratory.<ul>
+<li>Result: Hidden 58.6 / 70.4, FS 87.1 / 93.5. Paired vs SWM: Hidden +30.1 [22.0, 37.6], FS +14.4 [7.7, 21.4].
+Paired vs notes: Hidden +33.1 [25.5, 40.6], FS +1.0 [−5.0, 7.2].</li>
+<li>Edits across the two seeds: 1 and 1 accepted change claims; 0 and 4 rejected.</li>
+<li>The verifier acted too rarely to explain the gain. v2's learner simply returned parseable output more often
+(no-update blocks 29–31% vs 67–82%, §4.0). Whatever v2's prompt did to shorten DeepSeek's reasoning is the more
+likely cause; we have not isolated it.</li>
+</ul>
+</li>
 <li>The map-only and no-agenda ablations were not run on full streams (budget).</li>
 </ul>
 <h3 id="47-automationbench-map-skills-system-2-system-1-f8-not-done">4.7 AutomationBench: map + skills, System-2 → System-1 (F8): <strong>not done</strong></h3>
@@ -458,6 +671,7 @@ by about 51 points.</p>
 <li>DS: SWM $0.14 / $0.15 vs notes $0.18 / $0.19.</li>
 <li>GLM: SWM $0.079 / $0.107 vs notes $0.104.</li>
 <li>SWM is cheaper in 3 of 4 run pairs and on the mean under both builders; GLM seed 1 is slightly more expensive.</li>
+<li>The DS comparison is <em>confounded</em> (§4.0): most notes calls spent their full 6,000 tokens and returned nothing.</li>
 <li>Learning was metered off-peak for every DeepSeek run counted here.</li>
 <li>Serving the stream costs about the same for both (DS $0.20–0.22 per run).</li>
 </ul>
@@ -469,8 +683,10 @@ by about 51 points.</p>
 </ul>
 </li>
 <li><strong>F7 (compression).</strong><ul>
-<li>Injected memory at the end is smaller for SWM than for consolidated notes in all four comparisons: GLM 992 /
-1196 vs 1641 tokens; DS 1669 / 1620 vs 1875 / 2412.</li>
+<li>banking_l1: injected memory at the end is smaller for SWM than for consolidated notes in all four comparisons
+(GLM 992 / 1196 vs 1641 tokens; DS 1669 / 1620 vs 1875 / 2412).</li>
+<li>banking_l2 (held out): SWM is larger (1,986 / 1,565 vs 1,429 / 1,327), because its agenda grows with the number
+of open situations.</li>
 <li>Under GLM the SWM stays roughly flat, while the notes peak at 3,163 tokens.</li>
 <li>No append-only ("raw") notes run exists, so the growth-rate half of F7 is untested.</li>
 </ul>
@@ -488,18 +704,18 @@ by about 51 points.</p>
 <tbody>
 <tr>
 <td>F1 SWM beats notes, builder = executor = DS-Flash</td>
-<td><strong>passes on banking_l1 (dev)</strong>; held-out banking_l2 <em>[pending]</em></td>
-<td>+42.3 [31.0, 53.6] ≥ +5 with CI excluding 0. Only consolidated notes were run under DS, not the strongest of R4(a–d), so this is weaker than F1 asks</td>
+<td><strong>not supported; the test is compromised</strong></td>
+<td>banking_l2 (pre-registered): +3.0 [−4.6, 10.8], and SWM's test cost per task ($0.91–1.29 ×10⁻³) is not ≤ 0.5× notes' ($0.73–0.98 ×10⁻³). Both learners made no update in 67–84% of blocks (§4.0). banking_l1 (dev) +42.3 is confounded the same way. Equal-budget rerun pending</td>
 </tr>
 <tr>
 <td>F2 small models learn to frontier level</td>
 <td>not tested as specified</td>
-<td>no frontier builder. Proxy: DS-built SWM recovers 96% of the gain a GLM-built SWM gives DS (§4.3)</td>
+<td>no frontier builder. Proxy: DS-built SWM recovers 96% of the gain a GLM-built SWM gives DS (§4.3). A DS-Pro builder did not beat DS-Flash (78.6 vs 97.6 / 84.5, one seed)</td>
 </tr>
 <tr>
 <td>F3 cost advantage after full accounting</td>
-<td>passes on means (3 of 4 run pairs; GLM seed 1 +$0.003)</td>
-<td>§4.8. Break-even n_test is 0 for DS (SWM learning is also cheaper)</td>
+<td>passes on means (3 of 4 run pairs; GLM seed 1 +$0.003); DS pairs confounded</td>
+<td>§4.8. Under GLM, SWM is cheaper on the mean by $0.011 per 100 test tasks</td>
 </tr>
 <tr>
 <td>F4 generalisation to unseen mechanisms</td>
@@ -508,8 +724,8 @@ by about 51 points.</p>
 </tr>
 <tr>
 <td>F5 retention</td>
-<td><em>[pending]</em> (chains resume 10:00 UTC)</td>
-<td>§4.4</td>
+<td><strong>does not pass</strong>: no forgetting for either method (SWM 100 → 100, notes 89.6 → 89.6)</td>
+<td>§4.4. One seed per arm; SWM at ceiling</td>
 </tr>
 <tr>
 <td>F6 learning gets cheaper</td>
@@ -518,7 +734,7 @@ by about 51 points.</p>
 </tr>
 <tr>
 <td>F7 compression</td>
-<td>passes on context size; growth-rate half untested</td>
+<td>mixed: smaller on banking_l1 (4 of 4), larger on banking_l2 (2 of 2); growth-rate half untested</td>
 <td>§4.8</td>
 </tr>
 <tr>
@@ -538,12 +754,12 @@ by about 51 points.</p>
 </tr>
 <tr>
 <td>F11 predictive world model (+10 over notes)</td>
-<td>fails under GLM (+2.5 to +4.2), passes under DS (≈ +51)</td>
+<td><strong>fails under GLM</strong> (+2.5 to +4.2 on banking_l1); DS results confounded either way (banking_l1 ≈ +51, banking_l2 notes ahead)</td>
 <td>§4.5. The retrieval and live-access exam arms were not run</td>
 </tr>
 <tr>
 <td>F12 reproducibility</td>
-<td>GLM banking_l1: between-run SD 2.75 &gt; difference 1.6, so the GLM test comparison is not interpretable. DS: SD 9.3 (SWM) and 3.4 (notes) &lt; difference 42.3</td>
+<td>GLM banking_l1: between-run SD 2.75 &gt; difference 1.6, so the GLM test comparison shows no detectable difference. DS: SD 9.3 (SWM) and 3.4 (notes) &lt; difference 42.3, but that difference is confounded</td>
 <td>2–3 runs per arm, fewer than the ≥ 3 F12 asks</td>
 </tr>
 </tbody>
@@ -567,6 +783,22 @@ and the GLM banking_l2 runs.</li>
 text, with no re-learning (<code>--restore-memory</code>, <code>scripts/slb_restore_check.py</code>).</li>
 </ul>
 </li>
+<li><strong>Learner cap after a resume (bug, found 08:55 and fixed).</strong> On resume the run cap I passed was what the
+  process may still spend. The executor's meter counts only this process, but the learner's client checked the run's
+  whole ledger history, so its calls could be refused while the executor kept serving: learning silently stopped.
+  Affected:<ul>
+<li>GLM banking_l2 from W2 on (already no-claim; only W0–W1 are reported);</li>
+<li>the SWM retention chain's last two interference blocks (a third, block 45, failed at the 05:30 restart);</li>
+<li>the notes chain's three blocks after its 08:51 resume.
+  These blocks were re-learned from the same served episodes. The tests that had used the blocked memory were rerun,
+  and their first results are kept (<code>*.blocked_learner_0900.*</code>) and reported in §4.4. Not affected: every banking_l1
+  run, the banking_l2 DS runs, and swm_v2 and pro so far (their logs contain no refused call). Fix: the learner's cap
+  is shifted by the run's booked spend on resume (<code>run_slb.py</code>, <code>run_slb_chain.py</code>).</li>
+</ul>
+</li>
+<li><strong>Learner budgets (my error, found 09:10).</strong> The notes learner had half the SWM learner's token budget. Neither
+  budget was checked for exhaustion before the controlled runs. DeepSeek often reasoned past it and returned nothing
+  (§4.0). A pilot that counts no-update blocks should have been part of the protocol from the start; it is now.</li>
 <li><strong>Ledger.</strong> The ledger flushes every 40 calls, so up to 40 calls per killed process may be unbooked.</li>
 <li><strong>Stash incident (03:19).</strong> A <code>git stash</code> I ran replaced files that live runs held open. The data was recovered
   in full and the affected summaries were rescored with the official scorer (<a href="ledger.html"><code>LEDGER.md</code></a> 03:19).</li>

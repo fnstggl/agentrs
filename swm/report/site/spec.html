@@ -27,8 +27,9 @@ details { border:1px solid var(--line); border-radius:6px; padding:6px 10px; mar
 summary { cursor:pointer; font-weight:600; }
 .muted { color:var(--muted); font-size:13px; }
 </style></head><body><nav><a href="index.html" class="">Report</a> <a href="spec.html" class="on">Architecture spec</a> <a href="experiments.html" class="">Experiments</a> <a href="ledger.html" class="">Ledger</a> <a href="status.html" class="">Status</a> <a href="cam.html" class="">CAM interface</a> <a href="figures.html" class="">Figures</a> <a href="memories.html" class="">Memories</a></nav><main><h1 id="swm-architecture-specification-evidence-graded">SWM architecture specification (evidence-graded)</h1>
-<p>Status: draft v0.4 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
-after the first full ServeLearnBench streams. v0.4 changes: §4.5–4.6 resolved, §4.7–4.8 added from run evidence.</p>
+<p>Status: draft v0.6 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
+after the full ServeLearnBench streams on banking_l1 (development) and banking_l2 (held out, pre-registered).
+v0.6: §4.12 added (learner budget exhaustion confounds the DeepSeek comparisons). v0.5 changes: §4.8 updated, and §4.9–4.11 added from the held-out result. v0.4: §4.5–4.6 resolved, §4.7–4.8 added.</p>
 <p>Grades used for every claim:</p>
 <ul>
 <li><strong>V (Verified):</strong> shown in public source code, or stated directly by the authors (blog text or figure data).</li>
@@ -306,5 +307,54 @@ from public components.</p>
 <li><strong>Compression (V, our runs; provisional n = 2).</strong> On banking_l1 the SWM's injected memory stays at ≈1,000–1,500
    tokens (rules + agenda + map). Consolidated notes oscillate between ≈1,200 and ≈3,100 tokens (append, then
    rewrite every 4 blocks). Hidden accuracy is equal (95.2 each, GLM builds and executes). Lower test-time tokens
-   per task for the SWM is the only measured advantage so far (<code>figures/slb_banking_l1_glm-flash/</code>).</li>
+   per task for the SWM is the only measured advantage so far (<code>figures/slb_banking_l1_glm-flash/</code>).
+   v0.5: with DeepSeek-Flash building, the final injected memory is again smaller for the SWM (1,669 / 1,620 vs
+   1,875 / 2,412 tokens). On banking_l2 the SWM ends larger than the notes (1,986 / 1,565 vs 1,429 / 1,327) because
+   its agenda grows with the number of open situations.</li>
+<li><strong>The agenda is unsafe as rendered (V, our runs; held-out banking_l2, <code>results/analysis/slb_b2_ds_heldout.md</code>).</strong><ul>
+<li>Agenda items are free text ("When jewelry $345.18, overseas merchant … try: escalate(daily_cap)"), and the
+ whole agenda is shown on every episode. The acting agent applies a suggestion far outside the situation it was
+ written for.</li>
+<li>On banking_l2, 43% and 67% of the SWM's fully specified test failures use a reason code an agenda suggestion
+ proposed at the time, against 10% and 18% of fully specified successes. SWM scores −13.4 [−20.1, −7.2] below
+ consolidated notes on fully specified tasks; notes are no worse than Blind there.</li>
+<li>The ServeLearnBench paper's finding (more distinct answers tried, higher Hidden reward) motivated the agenda.
+ It holds only if exploration stays inside the situation where the documented answer failed.</li>
+<li><strong>Required change (O, not yet implemented or tested):</strong><ul>
+<li>situations become machine-checkable constraints over map fields (e.g. <code>category = jewelry ∧ region =
+   overseas</code>);</li>
+<li><code>context()</code> renders only the agenda items and rules whose constraints match the current case;</li>
+<li>the "try next" list is generated from the map's vocabulary of (action, reason) pairs not yet tried, not from
+   free text. This also closes the banking_l1 gift-card gap (<code>results/analysis/slb_b1_ds_failures.md</code>): the one
+   untried pair was never proposed.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>Documents first (O, from the same result).</strong> The renderer currently says SUPPORTED rules override the
+    documents. Over-general supported rules caused most of the remaining fully specified failures. A rule should
+    override a document only for the situations where scored evidence contradicts that document, and should be
+    rendered with that scope.</li>
+<li><strong>Held-out verdict for this version (V).</strong> With DeepSeek-Flash building and executing, the pre-registered banking_l2
+    comparison against consolidated notes is +3.0 [−4.6, 10.8] on Hidden test tasks: no difference. Both learners
+    gain only 8–11 points over Blind, far below the published CH and Prime. The +42.3 on banking_l1, the
+    development scenario, did not generalise. §4.9–4.10 are the design changes this points to. They are post hoc and
+    need a scenario that none of our analyses has touched.</li>
+<li><strong>Learner budget is part of the method (V, found 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong>
+        - With thinking enabled, the DeepSeek learner often spends its whole token budget on reasoning and returns
+      nothing, so that block's update is lost.
+        - Blocks without an update:
+            - SWM learner (12,000 tokens): 7% on banking_l1, 67–82% on banking_l2;
+            - notes learner (6,000 tokens): 54–84%.
+        - Every DeepSeek comparison in §4.11 and §4.8 is therefore confounded. The §4.11 verdict compares two mostly
+      stale memories, and the banking_l1 +42.3 compares a learner that updated in 93% of blocks with one that
+      updated in 43–46%.
+        - <strong>Required:</strong>
+            - the same learner budget for every method compared;
+            - the no-update rate reported for every run (<code>scripts/slb_learner_truncation.py</code>) and kept near 0 before a
+        comparison counts;
+            - a failed update is retried or carried to the next block, not silently dropped. The retry is not yet
+        implemented.
+        - The agenda leak (§4.9) and over-general rules (§4.10) were observed in memories built under this failure.
+      They are hazards of the design, but how often they occur when the learner works is not known.</li>
 </ol></main></body></html>

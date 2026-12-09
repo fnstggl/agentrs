@@ -247,4 +247,70 @@ summary { cursor:pointer; font-weight:600; }
 <li>Bug found before running: three readers of learning_log.jsonl (exam memory loader, TransplantMethod, site builder) took every line with a "block" key, including learner-call error lines ("block": "t348"). For logs with error lines this shifts which block's memory is used per window. Fixed (integer blocks only). Not affected: every earlier exam and transplant (their GLM source logs contain 0 error lines). The DS swm logs contain 2 each, so the fix mattered for this exam.</li>
 <li>Exam (examinee glm-flash, 240 q): adapt swm 94.2 / 76.7, notes_c 43.3 / 25.0; general 97.5 / 90.8 / 96.7 / 70.0. Cost $0.048 (OpenRouter now ≈ $5.66 / 6).</li>
 <li>b2 notes_c s0 / s1 finished (restored at 05:39): W4 test 61.2 / 58.8.</li>
+</ul>
+<h2 id="0619-pre-registered-held-out-result-banking_l2-deepseek-builds-and-executes-no-difference-swm-harms-fully-specified-tasks">06:19 — PRE-REGISTERED held-out result (banking_l2, DeepSeek builds and executes): no difference; SWM harms fully specified tasks</h2>
+<ul>
+<li>Test Hidden (primary): SWM 32.3 / 36.6 vs consolidated notes 34.9 / 28.0; paired SWM − notes <strong>+3.0 [−4.6, 10.8]</strong>. CI includes 0 → by the pre-registered rule, <strong>no difference</strong>.</li>
+<li>Served Hidden (secondary): +7.6 [−0.6, 15.7] → no claim.</li>
+<li>Fully specified (test): SWM − notes <strong>−13.4 [−20.1, −7.2]</strong>, SWM − Blind −14.7 [−21.4, −8.0]; notes − Blind −1.2 [−7.2, 4.7]. SWM makes documented cases worse; notes do not.</li>
+<li>Both learners are barely above Blind on Hidden (+11.3 and +8.3) and far below the published CH 61.8 / Prime 70.4.</li>
+<li>So the banking_l1 DeepSeek advantage (+42.3) did not replicate on the held-out scenario. F1 fails on held-out data.</li>
+<li>Analysis (<code>results/analysis/slb_b2_ds_heldout.md</code>): the experiment agenda's free-text "try:" suggestions leak into cases they were not written for. 43% / 67% of SWM's FS test failures use a reason code an agenda suggestion proposed at the time, vs 10% / 18% of FS successes. Plus over-general rules that the renderer says override the documents.</li>
+<li>Families no method learned: overseas electronics, the multi-leg fallback families (F_batch / F_limit / F_transfer), B_cap at W4.</li>
+<li>swm_v2 (post-hoc; resumes 10:00) looks better on completed windows. Exploratory only, so no claim from it.</li>
+<li>Figures: <code>figures/slb_banking_l2/</code> (swm_v2 drawn from partial runs until they finish).</li>
+</ul>
+<h2 id="0621-automationbench-pilot-scheduled-1000-utc-off-peak">06:21 — AutomationBench pilot scheduled (10:00 UTC, off-peak)</h2>
+<ul>
+<li><code>ab_pilot_swm_s0</code>: SWM (map + rules + restricted-Python skills), DS-Flash builds and executes, 12 learning + 12 test tasks (frozen checkpoints at 0 and 12), cap $0.90, 4 workers. Launcher: <code>experiments/ab_pilot_launch_1000.sh</code>.</li>
+<li>Purpose: a feasibility pilot only. Does the learner admit any skill on AutomationBench, and what do learning and test tasks cost? n = 12 cannot support a claim about learning (F8 stays untested).</li>
+<li>Budget check: DeepSeek $14.14 now + ≈$1.9 for the deferred ServeLearnBench runs + ≤$0.90 here ≈ $16.9, within the $20 limit with room for unbooked calls.</li>
+</ul>
+<h2 id="0635-exam-on-banking_l2-memories-held-out">06:35 — exam on banking_l2 memories (held out)</h2>
+<ul>
+<li>Adapt: SWM 28.7 / 52.0 vs consolidated notes 64.7 / 64.0. General: SWM 66.7 / 70.0, notes 96.7 / 88.0, no memory 90.7.</li>
+<li>F11 fails on held-out data (SWM below notes). The SWM memory makes the examinee worse on questions the documents answer, which confirms the fully-specified harm (§4.2) independently of acting.</li>
+</ul>
+<h2 id="0859-runs-started-at-peak-on-the-users-request-learner-cap-bug-on-resume-found-and-fixed-chains-repaired">08:59 — runs started at peak on the user's request; learner-cap bug on resume found and fixed; chains repaired</h2>
+<ul>
+<li>At 08:50 the user asked to start the queued runs now instead of at 10:00 (about $2.2 extra at peak). Started: swm_v2 s0/s1, swm_pro_s0, both chains (cap $0.80 each), and the AB pilot (cap raised to $1.50 for peak prices).</li>
+<li><strong>Bug (mine).</strong> <code>run_slb*.py</code> gave the learner's LLMClient <code>run_cap_usd = --cap</code>, but the client checks the run's WHOLE ledger history while the Meter counts only the current process. After a resume, where --cap is the remaining budget, the learner's calls were refused ("cap reached") and the executor kept serving: learning stopped silently.</li>
+<li>Impact (searched every log for refused learner calls):<ul>
+<li>GLM banking_l2 swm and notes, from W2 on. Already a no-claim, truncated pair; only W0–W1 are reported now (the notes W2 figure was removed).</li>
+<li>SWM chain, blocks 46–47 (retail W1). Block 45 also failed (IncompleteRead) at the 05:30 restart.</li>
+<li>Notes chain, blocks 40–42 (after its 08:51 resume).</li>
+<li>No other run. swm_v2 and pro were stopped pre-emptively before their learners hit the limit. Two "cap $" hits in swm_v2 s1's log are rule text about banking_l2's approvable cap, not errors.</li>
+</ul>
+</li>
+<li>Fix: on --resume the learner's cap = --cap + the run's booked spend. Same meaning as the Meter.</li>
+<li>Repair:<ul>
+<li>Each chain's log was cut back to its last good block (SWM 44, notes 39); the removed lines are kept in <code>memory/learning_log.removed_blocked_learner_0900.jsonl</code>.</li>
+<li>The SWM chain's retail W1 test rows (64) and its banking W3 re-test, both taken with the blocked memory, were moved to <code>*.blocked_learner_0900.jsonl</code>. They will be REPORTED alongside the rerun, not dropped. Blocked version: retail W1 70.3, re-test banking W3 100.</li>
+<li>The chains were resumed with restore (dry run passed: 44 / 39 blocks, context verified). The affected blocks are re-learned from the same served episodes, and the tests run fresh.</li>
+</ul>
+</li>
+<li>swm_v2 s0/s1 and pro were resumed with restore (42 / 38 / 24 blocks) and the fixed cap.</li>
+</ul>
+<h2 id="0910-finished-runs-learner-budget-exhaustion-found-deepseek-comparisons-confounded">09:10 — finished runs; learner budget exhaustion found (DeepSeek comparisons confounded)</h2>
+<ul>
+<li>Finished: swm_v2 s1 (H 70.4 / F 93.5), pro builder (banking_l1 H 78.6 / F 87.2), both DS chains (re-test banking W3: SWM 100 → 100, notes 89.6 → 89.6).</li>
+<li>swm_v2 vs SWM on banking_l2 hidden: +30.1 [22.0, 37.6] (post hoc). Its verifier rejected only 0 and 4 change claims, which cannot explain that. Counting learner errors led to the cause.</li>
+<li><strong>Finding.</strong> DeepSeek learner calls often spend the whole token budget on reasoning and return nothing, so the block teaches nothing. Budgets I set: SWM 12,000, notes 6,000 (unequal, never checked). Blocks without an update:<ul>
+<li>DS notes: banking_l1 54–57%, banking_l2 82–84%, chain 57%.</li>
+<li>DS SWM: banking_l1 7%, banking_l2 67–82%, chain 6%.</li>
+<li>swm_v2: 29–31%.</li>
+<li>GLM: 0–3%, except the resume-bug runs.
+  (<code>scripts/slb_learner_truncation.py</code>, <code>results/analysis/slb_learner_truncation.md</code>.)</li>
+</ul>
+</li>
+<li><strong>Consequences.</strong> Confounded:<ul>
+<li>every DS SWM-vs-notes comparison (banking_l1 +42.3, banking_l2 pre-registered +3.0, the swm_v2 gain);</li>
+<li>the DS exam comparisons;</li>
+<li>the DS learning-cost comparison.
+  The earlier reading "DS is a weak notes builder; SWM structure makes it a better builder" is withdrawn. The pre-registered banking_l2 result stays recorded as run but did not test learning as intended. The only clean SWM-vs-notes comparison is GLM banking_l1: +1.6 [−4.0, 7.1] test, no difference.</li>
+</ul>
+</li>
+<li>Fix (code only; old runs reproduce): <code>NotesMethod(learn_max_tokens=...)</code>; <code>run_slb.py --learn-max-tokens</code> applies one budget to every method and the manifest records it.</li>
+<li>Next: an equal-budget pilot (banking_l2 W0, swm and notes, 32,000 tokens each, off-peak after 10:00) to check the no-update rate. A full rerun needs budget beyond the $20 DeepSeek limit, so I will ask before starting it.</li>
+<li>Ledger at 09:13: DeepSeek $17.00, OpenRouter $5.73.</li>
 </ul></main></body></html>

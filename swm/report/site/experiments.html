@@ -307,7 +307,7 @@ Results live in <code>results/&lt;run_id&gt;/</code> (manifest.json, metrics.jso
 <td>seed 0</td>
 <td>0.551</td>
 <td>controlled (RESUMED after the 04:24 restart with official replay: later windows use a re-learned memory)</td>
-<td><strong>H 46.4 / F 91.5</strong>; giftcard all windows + jewelry W1+ fail</td>
+<td><strong>H 46.4 / F 91.5</strong>; giftcard all windows + jewelry W1+ fail <strong>Confounded by learner budget exhaustion (LEDGER 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong></td>
 </tr>
 <tr>
 <td>slb_b1_notesc_s1</td>
@@ -319,7 +319,7 @@ Results live in <code>results/&lt;run_id&gt;/</code> (manifest.json, metrics.jso
 <td>seed 1</td>
 <td>0.567</td>
 <td>controlled (RESUMED, as s0)</td>
-<td><strong>H 51.2 / F 95.7</strong>. Paired swm vs notes (DS, 2 vs 2 runs, test): H +42.3 [31.0, 53.6], F +3.2 [-2.7, 9.0]; serving H +38.6 [28.1, 49.1]</td>
+<td><strong>H 51.2 / F 95.7</strong>. Paired swm vs notes (DS, 2 vs 2 runs, test): H +42.3 [31.0, 53.6], F +3.2 [-2.7, 9.0]; serving H +38.6 [28.1, 49.1] <strong>Confounded by learner budget exhaustion (LEDGER 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong></td>
 </tr>
 <tr>
 <td>slb_b1_tx_gswm0_to_ds / _gswm1_to_ds / _gnotesc0_to_ds</td>
@@ -367,7 +367,7 @@ Results live in <code>results/&lt;run_id&gt;/</code> (manifest.json, metrics.jso
 <td>seed 0</td>
 <td>0.830</td>
 <td>truncated (run cap; OpenRouter nearly exhausted). Resumed once at 04:28 with official replay</td>
-<td>complete windows only: H W0 54.3 / W1 48.6; F 87.2 / 82.5</td>
+<td>complete windows only: H W0 54.3 / W1 48.6; F 87.2 / 82.5 (learner calls refused from t≈212, resume cap bug)</td>
 </tr>
 <tr>
 <td>slb_b2_g_notesc_glm_s0</td>
@@ -378,8 +378,8 @@ Results live in <code>results/&lt;run_id&gt;/</code> (manifest.json, metrics.jso
 <td>stopped in W3</td>
 <td>seed 0</td>
 <td>0.849</td>
-<td>truncated (as above)</td>
-<td>H W0 40.0 / W1 62.2 / W2 58.3; F 59.0 / 85.0 / 90.0. Single seed, truncated: no claim</td>
+<td>truncated (as above); learner calls refused from W2 on (resume cap bug, LEDGER 08:59)</td>
+<td>valid windows only: H W0 40.0 / W1 62.2; F 59.0 / 85.0. Single seed, truncated: no claim</td>
 </tr>
 <tr>
 <td>(aborted) slb_chain_b1r1_*_ds_s0, first start</td>
@@ -403,7 +403,91 @@ Results live in <code>results/&lt;run_id&gt;/</code> (manifest.json, metrics.jso
 <td>—</td>
 <td>0.048</td>
 <td>controlled</td>
-<td>adapt <strong>94.2 / 76.7 / 43.3 / 25.0</strong>; general 97.5 / 90.8 / 96.7 / 70.0. Same order as their test Hidden scores (97.6 / 84.5 / 46.4 / 51.2)</td>
+<td>adapt <strong>94.2 / 76.7 / 43.3 / 25.0</strong>; general 97.5 / 90.8 / 96.7 / 70.0. Same order as their test Hidden scores (97.6 / 84.5 / 46.4 / 51.2) <strong>Confounded by learner budget exhaustion (LEDGER 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong></td>
+</tr>
+<tr>
+<td>slb_b2_swm_s0 / _s1</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l2 (HELD OUT, pre-registered)</td>
+<td>SWM</td>
+<td>ds-flash → ds-flash</td>
+<td>500 / 387</td>
+<td>seeds 0, 1</td>
+<td>0.882 / 0.890 booked by 05:35 + remainder</td>
+<td>controlled (resumed at 04:28 with official replay and at 05:39 with restore)</td>
+<td><strong>H 32.3 / 36.6, F 79.1 / 72.6</strong> <strong>Confounded by learner budget exhaustion (LEDGER 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong></td>
+</tr>
+<tr>
+<td>slb_b2_notesc_s0 / _s1</td>
+<td>2026-12-09</td>
+<td>same</td>
+<td>consolidated notes</td>
+<td>ds-flash → ds-flash</td>
+<td>500 / 387</td>
+<td>seeds 0, 1</td>
+<td>0.975 / 0.926 booked by 05:35 + remainder</td>
+<td>controlled (resumed as above)</td>
+<td><strong>H 34.9 / 28.0, F 88.6 / 90.0</strong>. Pre-registered paired SWM − notes test H <strong>+3.0 [−4.6, 10.8] (no difference)</strong>; FS −13.4 [−20.1, −7.2]; serving H +7.6 [−0.6, 15.7] <strong>Confounded by learner budget exhaustion (LEDGER 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong></td>
+</tr>
+<tr>
+<td>exam_banking_l2 (DS memories)</td>
+<td>2026-12-09</td>
+<td>exam, 300 questions (150 adapt), held-out scenario</td>
+<td>memories of slb_b2_swm_s0 / _s1 / slb_b2_notesc_s0 / _s1</td>
+<td>examinee glm-flash</td>
+<td>—</td>
+<td>—</td>
+<td>0.073</td>
+<td>controlled</td>
+<td>adapt <strong>28.7 / 52.0 / 64.7 / 64.0</strong>; general 66.7 / 70.0 / 96.7 / 88.0 (no memory: 90.7). SWM memory lowers general-question accuracy below no memory <strong>Confounded by learner budget exhaustion (LEDGER 09:10; <code>results/analysis/slb_learner_truncation.md</code>).</strong></td>
+</tr>
+<tr>
+<td>slb_b2_swmv2_s0 / _s1</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l2 (post hoc, exploratory)</td>
+<td>swm_v2 (change claims verified against the cited episode)</td>
+<td>ds-flash → ds-flash</td>
+<td>500 / 387</td>
+<td>seeds 0, 1</td>
+<td>1.266 / 1.409</td>
+<td>controlled (resumed with restore at 08:59)</td>
+<td><strong>H 58.6 / 70.4, F 87.1 / 93.5</strong>. vs SWM H +30.1 [22.0, 37.6]; vs notes H +33.1 [25.5, 40.6]. <strong>Confounded</strong>: learner no-update blocks 29–31% vs SWM 67–82%; the verifier rejected 0 / 4 claims, so the gain is not the verifier's</td>
+</tr>
+<tr>
+<td>slb_b1_swm_pro_s0</td>
+<td>2026-12-09</td>
+<td>ServeLearnBench banking_l1 (336 / 178)</td>
+<td>SWM, DS-Pro builder (32,000-token learner budget)</td>
+<td>ds-pro → ds-flash</td>
+<td>336 / 178</td>
+<td>seed 0</td>
+<td>1.131</td>
+<td>controlled (resumed at 04:28 with replay, at 08:59 with restore)</td>
+<td><strong>H 78.6 / F 87.2</strong>; per-window H 75 / 41.7 / 100 / 100. Below both DS-Flash-built SWM runs; 1/28 no-update blocks</td>
+</tr>
+<tr>
+<td>slb_chain_b1r1_swm_ds_s0</td>
+<td>2026-12-09</td>
+<td>retention chain banking_l1 → retail_l1 W0–1 → re-test banking_l1 W3</td>
+<td>SWM (domain-scoped)</td>
+<td>ds-flash → ds-flash</td>
+<td>full banking_l1 + retail W0–1</td>
+<td>seed 0</td>
+<td>1.472</td>
+<td>controlled (resumed 04:28 replay, 05:35 restore, repaired 09:00 after the learner-cap bug)</td>
+<td>banking W3 <strong>100 → re-test 100</strong> (no forgetting); retail W0 63.6 / W1 76.6. Blocked-memory version kept: retail W1 70.3, re-test 100. No-update blocks 6%</td>
+</tr>
+<tr>
+<td>slb_chain_b1r1_notesc_ds_s0</td>
+<td>2026-12-09</td>
+<td>same chain</td>
+<td>consolidated notes (unscoped)</td>
+<td>ds-flash → ds-flash</td>
+<td>same</td>
+<td>seed 0</td>
+<td>1.625</td>
+<td>controlled (resumed as above; repaired 09:00)</td>
+<td>banking W3 <strong>89.6 → re-test 89.6</strong> (no forgetting); retail W0 56.8 / W1 50.0. <strong>Confounded</strong> vs the SWM chain: no-update blocks 57%</td>
 </tr>
 </tbody>
 </table></main></body></html>
