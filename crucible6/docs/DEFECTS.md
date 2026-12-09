@@ -180,6 +180,22 @@ evidence, fix commit and regression test when fixed.
   - the global pid counter: about 200-250 bits/s. Needs a pid namespace, which is unavailable here.
   - CPU contention on a shared core: 55-207 bits/s. Disjoint physical cores: about 2 bits/s.
 
+### C6-FAM-1 (medium, open; found by WS-G7, D6-107): passive "death-drop" route to the primary outcome in E-heatmix and F-chain3
+* area: Families E/F world dynamics and the D-F admission rule (D4: no primary under WAIT-only or a sitter)
+* summary: an agent that grasps a reactant and dies standing in the other reactant's cell completes the mixing step
+  without any deliberate release, so the primary outcome fires passively. The admission rule misses it because
+  WAIT-only and the sitter never grasp.
+* evidence (WS-G7 evaluator-side probe, c6/g7-1 experiments/discovery/gate7/probe_passive.py, results/probe-passive-*.json):
+  * E-heatmix, 3,072 world-episodes per condition: random with construction blocked 0.0088 [0.0058, 0.0128], 26 of
+    27 firings attributed to a death drop, 10 of 32 worlds; with construction and GRASP blocked 0 [0, 0.0012];
+  * F-chain3: 5/3,072 with construction blocked, all attributed; 0 with GRASP blocked;
+  * the other D-F types: 0 under every condition (D-vessel needs construction).
+* consequences until fixed:
+  * every E-heatmix and F-chain3 primary rate is reported beside the construction-blocked and GRASP-blocked rates;
+  * no D-F verifier is calibrated without a grasp-and-die control.
+* fix: a world change, or an extended admission rule (a random-construction-blocked or grasp-and-die control).
+  Assigned to a WS-FAM round after the Gate 7 pilot reports. Owner: lead to assign.
+
 ### C6-TEST-2 (medium, open; fix in the next merge batch): XLA JIT aborts when a long-lived process exhausts vm.max_map_count
 * area: every long-lived JAX process (pytest-xdist workers; multi-unit experiment processes)
 * summary: each distinct XLA CPU compilation maps about 6 memory regions (measured: 600 distinct jits, 271 -> 3,919 maps).
@@ -359,6 +375,16 @@ evidence, fix commit and regression test when fixed.
     control's per-seed rates reported and alike.
   * It stays OPEN for the tester natural mode (N19.6), D1/D2, DISC_D3 v2/v3, Family A v2, W = 64 and multiplicity
     (WS-STAT round 2).
+
+* status 2026-12-09 (D6-107): CLOSED for the Phase 3 scope after WS-STAT round 2 (docs/STAT_C6SCI3_A2.md) and
+  WS-REV's review (docs/reviews/REV_C6SCI3_A2.md, merged next). Scope: DISC_D3 v3 (sha 0c94adfd...), Family A v2,
+  W = 64, S = 5, E in {1, 4}, models M1/M2/R1, per-claim size, per-type fresh-seed confirmation, in-process
+  verification path.
+  * Conditions:
+    * (a) extension records committed: done at c6/stat-1 a91d7084f (merged next);
+    * (b) the Phase 3 registration cites REV_C6SCI3_A2.md section 7 verbatim;
+    * (c) repeat on the O2 separate-process path if it is not bit-equivalent.
+  * W = 32 / S = 3 is NOT validated (FH cell UNRESOLVED for 4 of 5 types).
 
 ### C6-ISO-13 (medium, FIXED in E11/v7 C22'' private directory; reviewed ACCEPT): C22' sees only leaks from cooperating creators (R-E11v6-1)
 * A root-owned entry made directly by a run process (not via per_run_dir), the same from a double-forked descendant, and an

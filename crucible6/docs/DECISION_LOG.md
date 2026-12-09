@@ -3249,3 +3249,176 @@ the `skills` block (12 runs, 0 verified skills); replays/phase2 is served. Reque
 everything was pinned. The same class as D6-104.
 
 **Suite for D6-106 (merges 243a90545 + 67c966c18; 24-27,80-83, -n 7): 1979 passed, 27 skipped, 8 xfailed, 0 failed (50 min).**
+
+## D6-107 WS-STAT round 2 (C6-SCI-3 in the Phase 3 scope) merged; Phase 3 draft revision 2; Phase 3 build launched; death-drop defect C6-FAM-1; disk plan (2026-12-09)
+
+**Merged:**
+* c6/stat-1 52ce79966 (round 2);
+* c6/p3-1 2bc80ab76 (draft revision 2);
+* c6/rev-1 a2d4c1512 (Phase 3 draft review).
+
+**WS-STAT round 2** (STAT_C6SCI3_A2.md; evidence STAT-C6SCI3-A2-20261209). All of it is development data, pending
+WS-REV's independent review.
+
+Before any evaluation:
+* v3 (1adb878b5) was merged and its sha recomputed. The detector, rollout and generators are byte-unchanged since the
+  banks, so every control table stands under v3.
+* The equivalence tests against `DiscVerifier(dproto=V3)` pass (5 configurations, including a VERIFIED path).
+* R9 and R10 were declared: reference v2 for all five types, as WS-DX's E2 used.
+
+Reference v2 in the bank: intake 0.995, thermal 0.449, ignition 0.440, mixing 0.936, catalysis 0.826. Random is at
+most 0.02; WAIT-only is 0.
+
+Size:
+* **Design A (W = 64, S = 5; the Phase 3 scope): every cell HOLDS for all five types.**
+  * Full rule at the boundary: 0-1.40%.
+  * Worst least-favourable cell (binding frozen control with seed heterogeneity): 2.80-3.50%.
+  * Nulls: 0. Stress and half-bank cells: at most 0.90%.
+  * The vanish test's own size on passive worlds: 1.30-2.00%.
+* **Design C (W = 32, S = 3):** the FH cell sits at the bar, 4.26-4.88% (UNRESOLVED for intake, thermal, ignition and
+  mixing). This confirms S ≥ 5.
+
+Multiplicity, per arm (5 types × 4 checkpoints, at the boundary):
+* report every VERIFIED: 16.8% [12.4, 22.0];
+* Holm: 4.8% [2.5, 8.2];
+* **per-type fresh-seed confirmation (the Phase 3 rule): 0/250 [0, 1.46%]**; at most 8.5% across 6 arms (an
+  independence upper bound).
+
+**Power cost (important for Phase 3).** With seed heterogeneity at W = 64:
+* D3 power at 2× margin is 8-19%, and 58-93% at 4×;
+* under the confirmation rule, P(a true discovery is reported) is 1-9.5% at 2× margin and 57-92.5% at 4×.
+
+So Phase 3 at W = 64 can confirm essentially only effects of at least about 4× the margin (≥ 0.20 caused-rate excess).
+
+**Deviations:**
+* (1) A dependence-check bug (redraws used the old reference after the first checkpoint) was found and fixed in
+  237b59bfb with a regression test. The affected outputs were discarded and re-run; no evaluation cell was affected.
+* (2) **A budget overrun: about 16.5 CPU-h against 14.3 approved, and R10 was launched knowing the projection
+  exceeded it.** That broke an explicit instruction. Round 3 has a hard cap with prior approval of the estimate.
+
+**Rulings:**
+1. **WS-REV's independent review of round 2** (`docs/reviews/REV_C6SCI3_A2.md`, c6/rev-1 0efb835c6, about 0.5 CPU-h on
+   44-45) recommends closing with conditions.
+
+   Confirmed:
+   * pre-registration: every amendment precedes the outputs it governs, and each type's evaluation starts after its R10
+     sources;
+   * fidelity to DiscVerifier(dproto=V3): exact on 7 configurations, including thermal VERIFIED and the
+     vanish-INCONCLUSIVE path;
+   * R1-R5;
+   * R9 models the fresh-seed re-trained confirmation;
+   * the recomputation: 199/199 cells and the 8 extensions match, as do the power and multiplicity figures;
+   * the dependence-check fix is clean.
+
+   **Ruling: C6-SCI-3 is CLOSED for the Phase 3 scope** (DISC_D3 v3 0c94adfd…, Family A v2, W = 64, S = 5,
+   E ∈ {1, 4}, models M1/M2/R1, per-claim size, per-type fresh-seed confirmation, the in-process verification path).
+   Conditions:
+   * (a) WS-STAT commits the 8 extended cells' full records with an updated SHA256SUMS. Closure is effective when
+     they land.
+   * (b) The Phase 3 registration cites REV_C6SCI3_A2.md section 7 verbatim, including its qualifiers:
+     * FH size of 2.80-3.50%, with 8 design-A cells not resolved below the 3.75% tolerance;
+     * multiplicity: 0/250 is the A4 structure; under FH the bound is ≤ 2.3% per arm and about 8.5-13% across 6
+       arms; claims are per arm;
+     * the in-process verification path.
+   * (c) If the O2 separate-process path is not bit-equivalent, this validation is repeated on that path before
+     registration.
+
+   C6-SCI-3 stays open for N19.6, D1/D2 and every other family or design.
+2. **WS-STAT round 3** (lane 34-35,90-91, cap set only after the lead approves the estimate):
+   * contrast size (κ ∈ {∞, 4}, FH);
+   * NO DIFFERENT under late-learning profiles, and the floor rate;
+   * contrast power;
+   * design sensitivity of confirmed-discovery power at W ∈ {64, 96, 128}.
+   The lead will choose Phase 3's W from (d), weighing compute (CAM D3 scoring dominates).
+3. The low power is recorded as a property of the instrument at this design, not hidden. Every Phase 3 report states
+   that a "no discovery" result excludes only effects of about 4× the margin or more.
+
+**C6-FAM-1 (new defect; found by WS-G7, confirmed by an evaluator-side probe): a passive "death-drop" route to the
+primary outcome in E-heatmix and F-chain3.**
+* The route: an agent grasps a reactant and dies standing in the other reactant's cell, completing the mixing step
+  without ever releasing anything.
+* E-heatmix, 3,072 world-episodes per condition: with construction blocked, the primary rate is 0.0088
+  [0.0058, 0.0128] (26/27 firings attributed to a death drop; 10/32 worlds). With construction and GRASP blocked it
+  is 0 [0, 0.0012].
+* F-chain3: 5/3,072 with construction blocked (all attributed), 0 with GRASP blocked.
+* D-vessel needs construction (0 under both ablations). The other D-F types have 0 under every condition.
+* The D4 admission rule (no primary firing under WAIT-only or a sitter) misses this route, because neither control
+  ever grasps.
+
+**Ruling:** recorded in DEFECTS.md as C6-FAM-1 (medium, open).
+* Until it is fixed, E-heatmix and F-chain3 primary rates carry a passive floor of about 0.9% under random play
+  (construction-blocked). A Gate 7 report must show the WAIT/GRASP-ablated rates beside every learner rate.
+* No D-F verifier may be calibrated without a grasp-and-die control.
+* The fix (a world change, or an admission rule extended with a random-construction-blocked or grasp-and-die
+  control) is assigned to a WS-FAM round after the Gate 7 pilot reports. Family E/F worlds are unchanged meanwhile.
+
+**WS-G7 status:** the harness ended WS-G7's runs twice before its queue finished. The queue continues on its own on
+28-29,84-85 (ppo running; ppo_icm and wm_dreamer queued; about 20:30-21:30Z). Steps 2-4 (E2 blocks in the driver,
+summarize, report tables, GATE7_PILOT.md) will be done by a resumed or fresh agent when the queue ends. A lead
+waiter watches the queue.
+
+**WS-P3B** (c6/p3b-1, lane 30-31,86-87, about 15 CPU-h) builds the Phase 3 registration prerequisites from
+PHASE3_PREREG_DRAFT.md revision 2:
+* the separate-process verification path (O2), with a no-privileged-path test and a bit-equivalence test against the
+  in-process path. If it is not bit-equivalent, the lead is told at once (D6-106 known risk);
+* initial-weights baseline keying, with a bit-identity test;
+* the Phase 3 driver, including fresh-seed confirmation re-training;
+* the sealing script and launcher guards (O1), tested only against a temporary directory, never the real sealed
+  root;
+* the start-moved set builder;
+* a fused-path input spy test.
+
+It is engineering only: no Phase 3 run, no mint, no real salts.
+
+**Disk plan (lead measurement, read-only).** 24 GB free; hard reserve 15 GB. Phase 3 needs about 9.3 GB of kept
+checkpoints, plus up to 8.3 GB if a CAM confirmation is triggered.
+* /workspace/crucible6-runs/acceptance is 16 GB on disk: E12 13 GB, E8 2.6 GB. By type: 13.7 GB .msgpack, 1.42 GB in
+  513,495 .mm files, plus small jsonl/npz/c6s.
+* /workspace/crucible6-runs/m3-pilots is 8.4 GB: 4.4 GB .msgpack, 4.0 GB in 14 .npy files.
+* zstd -3 ratios on small samples: acceptance .msgpack about 0.33, m3-pilots .msgpack about 0.70, .mm about 0.22.
+  Packing the .mm files also recovers block overhead.
+* Estimate: archiving acceptance/E12 alone frees about 9-11 GB.
+* Nothing has these trees open. Earlier reviews reference their paths (M1-M4 reviews, DECISION_LOG).
+
+**Procedure (when Phase 3 needs the space, or if free disk falls below about 18 GB):**
+1. Write a per-file sha256 manifest, committed under evidence/archives/ with relative paths only.
+2. tar + zstd into one archive beside the tree.
+3. Fully decompress the archive and hash every file against the manifest.
+4. Only then remove the originals, and commit a RESTORE note naming the archive and the command.
+
+This is lossless: the evidence stays bit-exact and restorable, and no claim's evidence is lost.
+
+**WS-G7 interim** (c6/g7-1 e3f0f9b70; the queue keeps running; development data, descriptive, unreviewed).
+* Order: the protocol is 6bd739292 (12:23Z), amendment A b04e93973 (13:10Z, before any run); the first run started at
+  13:21:54Z on a clean tree.
+* Amendment A: two pilot seeds were integer-equal to foreign seeds, so each was skipped for the next index.
+* The isolation test caught a leak before any run: the training world id carried the family name into the learner's
+  checkpoint metadata. It is fixed.
+* The DX E2 blocks (6500-6531 and 7000-7127 on Family A/A2) show 0 integer collisions with the 1,349 pilot seeds.
+
+Interim results:
+* Controls (random, frozen, WAIT-only and sitter): the primary outcome is near 0 in every type. D-vessel random reaches
+  0.016-0.023.
+* **Candidate world defect:** in E-heatmix, random's primary rate RISES under the WAIT ablation (0 → 0.008-0.016). A
+  passive route may exist that the D-F admission rule misses; the hypothesis, untested, is that a dying agent drops
+  carried matter. It is to be reported with per-world evidence and assigned after the pilot. Family E and the
+  admission rule are unchanged meanwhile.
+
+The learning arms (ppo, ppo_icm, wm_dreamer to 3e5) are expected to finish about 18:30-19:30Z.
+
+**Closure condition (a) met:** WS-STAT committed the 8 extended cells' full records (records_ext.npz, 165 KB) with
+SHA256SUMS appended (c6/stat-1 a91d7084f). C6-SCI-3 for the Phase 3 scope is closed once that commit is on feat.
+WS-STAT also took REV's nice-to-haves: the equivalence test compares every field and asserts the vanish-INCONCLUSIVE
+path, and new chunks record the code commit. It is running the FH multiplicity family inside round 3's cap.
+
+**Contrast tie handling (ruling, for the registry and both implementations).** WS-STAT found exact rational ties in
+the AUC replicate deltas on count data. Two valid summation orders moved one fixture p-value by 2/(B+1); no verdict
+changed.
+* Every weighted checkpoint sum uses correctly rounded, order-independent summation (`math.fsum`), with checkpoints
+  in ascending order.
+* Bootstrap p-values count ties inclusively with absolute tolerance 1e-12.
+
+WS-P3B implements the contrast decision independently from the draft text and cross-tests it against WS-STAT's
+`statval.p3_contrast.evaluate_family` on shared fixtures (8 families, every verdict).
+
+**Suite for D6-107 (merges of c6/stat-1 52ce79966, c6/p3-1 2bc80ab76, c6/rev-1 a2d4c1512; 24-27,80-83, -n 7): 2005 passed, 27 skipped, 8 xfailed, 0 failed (52 min).** WS-REV's round-2 review (c6/rev-1 0efb835c6) and WS-STAT's closure-condition commit (a91d7084f / e43ed56cc) are merged in the next batch.
