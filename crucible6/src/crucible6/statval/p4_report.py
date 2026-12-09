@@ -132,16 +132,23 @@ def flags(cells: dict) -> list:
         if "classes" not in s:
             continue
         for q in s["classes"]:
-            if q == "miscoverage_x0":
-                r = s["miscoverage_x0"]
-            elif q == "directional_family_none":
-                r = s["readings"]["none"]["directional_family"]
-            else:
-                kind, rd = q.rsplit("_", 1)
-                r = s["readings"][rd]["equivalence_x0" if "x0" in kind else "equivalence_family"]
+            src = s
+            if "extension" in s and s.get("classes_n_base", {}).get(q) == "UNRESOLVED":
+                src = s["extension"]                      # an extended quantity is reported on its extension
+            r = quantity(src, q)
             if r["rate"] > FLAG:
-                out.append({"cell": name, "quantity": q, "rate": r["rate"], "ci95": r["ci95"], "class": s["classes"][q]})
+                out.append({"cell": name, "quantity": q, "rate": r["rate"], "ci95": r["ci95"], "n": r["n"],
+                            "class": s["classes"][q], "on_extension": src is not s})
     return out
+
+
+def quantity(s: dict, q: str) -> dict:
+    if q == "miscoverage_x0":
+        return s["miscoverage_x0"]
+    if q == "directional_family_none":
+        return s["readings"]["none"]["directional_family"]
+    kind, rd = q.rsplit("_", 1)
+    return s["readings"][rd]["equivalence_x0" if "x0" in kind else "equivalence_family"]
 
 
 def floor_selection(cells: dict) -> dict:
@@ -313,6 +320,28 @@ def _zip(path: Path, arrays: dict):
             z.writestr(zi, buf.getvalue())
 
 
+BITS = ("cam_learns_d3", "cam_learns_seed", "x_learns_d3", "x_learns_seed", "covered")
+
+
+def expand(z: dict) -> dict:
+    """compact -> the fields `verdicts` reads (signs stand in for d and the CI bounds)."""
+    n, F, N = (int(x) for x in z["shape"])
+    per = F // 3 if F > 3 else 1                      # F2 experiments: 4 types x 3 contrasts
+    i = np.repeat(np.arange(n), F).astype(float)
+    t = np.tile(np.repeat(np.arange(F // 3 if F >= 3 else 1), 3 if F >= 3 else F), n).astype(float)
+    j = np.tile(np.arange(3 if F >= 3 else F), n * (F // 3 if F >= 3 else 1)).astype(float)
+    del per
+    b = z["bits"].astype(int)
+    back = {"i": i, "t": t, "j": j, "p_dir": z["p_dir_count"] / N, "p_nd": z["p_nd_count"] / N,
+            "d": np.where((b >> 5) & 1, 1.0, -1.0), "ci_lo": np.where((b >> 6) & 1, 1.0, -1.0),
+            "ci_hi": np.where((b >> 7) & 1, -1.0, 1.0)}
+    if "welch_p_nd" in z:
+        back["welch_p_nd"] = z["welch_p_nd"].astype(float)
+    for k, name in enumerate(BITS):
+        back[name] = ((b >> k) & 1).astype(float)
+    return back
+
+
 def export_evidence(out: Path, dest: Path) -> dict:
     """Per cell: i, t, j; p-values as counts over |PI| (int16/int32); d, CI as float32; the flags (learns per floor,
     covered) as bits; the Welch comparator p_nd as float32. Checks that the records reproduce every verdict."""
@@ -325,28 +354,33 @@ def export_evidence(out: Path, dest: Path) -> dict:
             if cols is None:
                 continue
             specs[name] = spec
+            # rows are in (i, t, j) order with a fixed number per experiment: i, t and j are implicit.
+            F = len(cols["i"]) // (int(cols["i"].max()) + 1)
             bits = np.zeros(len(cols["i"]), np.uint8)
-            for b, k in enumerate(("cam_learns_d3", "cam_learns_seed", "x_learns_d3", "x_learns_seed", "covered")):
+            for b, k in enumerate(BITS):
                 bits |= (cols[k] > 0).astype(np.uint8) << b
-            z = {"i": cols["i"].astype(np.int32), "t": cols["t"].astype(np.int8), "j": cols["j"].astype(np.int8),
-                 "p_dir_count": np.rint(cols["p_dir"] * N).astype(np.int32),
-                 "p_nd_count": np.rint(cols["p_nd"] * N).astype(np.int32),
-                 "d": cols["d"].astype(np.float32), "ci": np.stack([cols["ci_lo"], cols["ci_hi"]], 1).astype(np.float32),
-                 "welch_p_nd": cols["welch_p_nd"].astype(np.float32), "bits": bits}
-            back = {"i": z["i"].astype(float), "t": z["t"].astype(float), "j": z["j"].astype(float),
-                    "p_dir": z["p_dir_count"] / N, "p_nd": z["p_nd_count"] / N, "d": z["d"].astype(float),
-                    "ci_lo": z["ci"][:, 0].astype(float), "ci_hi": z["ci"][:, 1].astype(float),
-                    "welch_p_nd": z["welch_p_nd"].astype(float)}
-            for b, k in enumerate(("cam_learns_d3", "cam_learns_seed", "x_learns_d3", "x_learns_seed", "covered")):
-                back[k] = ((bits >> b) & 1).astype(float)
+            bits |= (cols["d"] > 0).astype(np.uint8) << 5
+            bits |= (cols["ci_lo"] > 0).astype(np.uint8) << 6
+            bits |= (cols["ci_hi"] < 0).astype(np.uint8) << 7
+            # p counts: lossless at the decision threshold (a count >= cap means p >= cap / N > 0.05)
+            cap, dt = (255, np.uint8) if N <= 924 else (65535, np.uint16)
+            z = {"p_dir_count": np.minimum(np.rint(cols["p_dir"] * N), cap).astype(dt),
+                 "p_nd_count": np.minimum(np.rint(cols["p_nd"] * N), cap).astype(dt),
+                 "bits": bits,
+                 "shape": np.asarray([int(cols["i"].max()) + 1, F, N], np.int32)}
+            if c.part == "c":                             # the Welch TOST comparator matters only for (c)
+                z["welch_p_nd"] = cols["welch_p_nd"].astype(np.float16)
+            back = expand(z)
             for rd in READINGS:
-                if not np.array_equal(verdicts(cols, rd), verdicts(back, rd)):
-                    raise RuntimeError(f"compact records do not reproduce {name} ({rd})")
+                for key in ("p_nd", "welch_p_nd") if c.part == "c" else ("p_nd",):
+                    if not np.array_equal(verdicts(cols, rd, p_nd_key=key), verdicts(back, rd, p_nd_key=key)):
+                        raise RuntimeError(f"compact records do not reproduce {name} ({rd}, {key})")
             for k, v in z.items():
                 arrays[f"{name}|{k}"] = v
     _zip(dest / "records_p4.npz", arrays)
     (dest / "cells.json").write_text(json.dumps(specs, indent=1, sort_keys=True, default=str))
-    (dest / "p4_results.json").write_bytes((out / "report" / "p4_results.json").read_bytes())
+    full = json.loads((out / "report" / "p4_results.json").read_text())      # the same content, minified
+    (dest / "p4_results.json").write_text(json.dumps(full, sort_keys=True, separators=(",", ":"), default=str))
     files = ["records_p4.npz", "cells.json", "p4_results.json"]
     sums = {f: hashlib.sha256((dest / f).read_bytes()).hexdigest() for f in sorted(files)}
     (dest / "SHA256SUMS").write_text("".join(f"{h}  {f}\n" for f, h in sums.items()))

@@ -1,12 +1,12 @@
 {
  "workstream": "WS-STAT",
- "round": "3 (Phase 3 primary contrasts) DONE",
+ "round": "4 (Phase 3 contrast redesign, D6-108) DONE",
  "branch": "c6/stat-1",
  "base": "origin/feat/crucible-6-universe 07375c725",
  "worktree": "/workspace/agentrs-wt-c6-stat",
  "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
  "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
- "updated": "2026-12-09T17:45Z",
+ "updated": "2026-12-09T18:45Z",
  "done": [
   "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation",
   "harness crucible6.statval + tests/test_statval.py (19 passed; the rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path)",
@@ -17,7 +17,7 @@
   "evidence/raw/STAT-C6SCI3-20261209 (3.2 MB, SHA256SUMS) and docs/STAT_C6SCI3.md sections 11-13 (results, verdict, reproduction)"
  ],
  "in_progress": [],
- "next_exact_step": "round 4 (lead): validate the seed-level redesign of the Phase 3 contrast once pre-specified in the draft (STAT_PHASE3_CONTRASTS 12.2)",
+ "next_exact_step": "lead: decide S (5/6/8) and how to handle the unequal-shape limitation of the D6-108 test (STAT_PHASE3_R4 10.2); a round 5 only if a dispersion check or a different estimand is chosen",
  "runs": [
   {
    "path": "/workspace/crucible6-runs/stat/run",
@@ -103,5 +103,57 @@
    "evidence 2.09 MB vs pre-spec <1 MB",
    "classification reading (no floor) fixed in code before (b)/(c) results; both readings reported"
   ]
+ },
+ "round4": {
+  "state": "DONE",
+  "doc": "crucible6/docs/STAT_PHASE3_R4.md",
+  "prespec_commit": "b94fab119",
+  "run_code": "6b6044cca (diagnostic 56853bf31)",
+  "evidence": "crucible6/evidence/raw/STAT-P3-R4-20261209 (2.62 MB, SHA256SUMS)",
+  "verdict": "NOT VALIDATED as a whole: directional size HOLDS in every equal-shape cell incl. FH on either side (3.5-5.0%); VIOLATED under unequal seed-distribution shape (a9 intake/mixing/catalysis 7.0-7.9%, a10 10.4%; also at S 6/8 7.2-7.3%); permutation-inverted CI never binds but under-covers in non-shift cells (6-21%); seed-level TOST alone fails under skewed late learning (L3-0.05 30.6%), 0% with the d3 floor",
+  "floor_selected": "d3 (seed floor fails L3-0.05 at 6.35%); cost: FASTER vs a non-learner at 2x 1.7-4.3%",
+  "post_hoc_diagnostic": "studentized permutation = identical decisions to D6-108 in every cell (no fix at S 5); Welch keeps size near 5% but power 3.4% vs 46% at 2x vs non-learner",
+  "seed_table": {
+   "S5": {
+    "size_a3": 4.4,
+    "size_a9": 7.4,
+    "faster_vs_nonlearner_2x": [
+     46.1,
+     "d3 2.1"
+    ],
+    "both_learn_4x_d3": 46.2,
+    "f2_holm12": "unattainable"
+   },
+   "S6": {
+    "size_a3": 4.3,
+    "size_a9": 7.3,
+    "faster_vs_nonlearner_2x": [
+     64.9,
+     "d3 1.9"
+    ],
+    "both_learn_4x_d3": 56.9,
+    "f2_holm12_null_any": 1.3,
+    "f2_holm12_power_2x": 87.0
+   },
+   "S8": {
+    "size_a3": 4.5,
+    "size_a9": 7.2,
+    "faster_vs_nonlearner_2x": [
+     85.6,
+     "d3 0.9"
+    ],
+    "both_learn_4x_d3": 71.4,
+    "f2_holm12_null_any": 4.0,
+    "f2_holm12_power_2x": 98.6
+   }
+  },
+  "recommendation": "keep the D6-108 permutation test (do not adopt the studentized test); floor d3; name the unequal-shape limitation in the registration; CI as agreement condition only; S 6 if compute allows",
+  "extensions": "6 UNRESOLVED cells extended to n 12,000 (amendment 4b): 5 HOLD, P1L3-0.10 miscoverage VIOLATED",
+  "cpu_h": "about 1.5 (runs 1.26 + diagnostic 0.06 + tests/dev ~0.15) against estimate 2.5 and HARD cap 3.5",
+  "deviations": [
+   "evidence 2.62 MB vs 2.5 MB target",
+   "report flag bug (extended quantity shown at n 4,000) fixed before the final export"
+  ],
+  "operations": "all waiters pinned from the first line; explicit PIDs only; one read-only ps listing with an empty pattern listed other workstreams' processes (nothing signalled)"
  }
 }

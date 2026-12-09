@@ -1,6 +1,6 @@
 # Phase 3 contrast redesign: validation of the seed-level rule (WS-STAT round 4)
 
-Status: **PRE-SPECIFICATION**, committed before any run. DEVELOPMENT data only.
+Status: **ROUND 4 DONE: NOT VALIDATED as a whole** (holds under location differences; fails under unequal seed-distribution shape; floor d3 selected; section 10). Sections 1-8 are the pre-specification (b94fab119); 4a/4b are the amendments, recorded before their runs; 9-12 are the results. DEVELOPMENT data only.
 
 * Subject: the seed-level redesign of the Phase 3 primary contrast adopted in **D6-108**, after round 3
   (`docs/STAT_PHASE3_CONTRASTS.md`) found the drafted hierarchical bootstrap's directional size at 11.5-18.1% under
@@ -300,3 +300,224 @@ Computing the CI for every contrast instead of one adds about 50%, included belo
 * Wall time is about 1 h on 2 CPUs.
 * **Stop rule:** I track the measured CPU after each part. If the projection crosses the cap the lead sets, I stop
   and ask before continuing.
+
+## 9. Results (code 6b6044cca; runs 17:46-18:29Z, 2026-12-09; report `r4/report/p4_results.json`)
+
+Rates are in %, with Clopper-Pearson 95% intervals. Classification follows section 4 and amendments 4a/4b. Every
+UNRESOLVED cell was extended (6 cells, n 12,000; section 9.6).
+
+### 9.1 (a) Directional size: HOLDS except under unequal seed-distribution shape (S 5, per family, no floor)
+
+| cell | intake | thermal | ignition | mixing | catalysis | class |
+|---|---|---|---|---|---|---|
+| a3 P2 | 4.42 | 4.30 | 4.52 | 4.67 | 4.60 | HOLDS (all) |
+| a4 P2, FH every arm | 3.50 | 4.23 | 4.10 | 3.50 | 4.10 | HOLDS (all) |
+| a6 F0 | 4.12 | 0.70 | 0.05 | 3.70 | 3.67 | HOLDS (all) |
+| **a9 CAM kappa 2 vs kappa 8** | **7.42 [6.63, 8.28]** | 4.67 | 4.78 | **7.88 [7.06, 8.75]** | **7.03 [6.25, 7.86]** | **VIOLATED (intake, mixing, catalysis)**; HOLDS (thermal, ignition) |
+
+Intake-only cells:
+
+| cell | rate | class |
+|---|---|---|
+| a1 P1, kappa inf | 4.55 | HOLDS |
+| a2 P1 | 5.00 [4.35, 5.72] | HOLDS |
+| a5 FH on CAM only | 4.23 | HOLDS |
+| a5x FH on the competitors only | 4.90 | HOLDS |
+| **a10 CAM kappa 8 vs kappa 2** | **10.38 [9.45, 11.36]** | **VIOLATED** |
+
+* **The failure is directional.** a9's false verdicts are SLOWER (intake x0: 168 SLOWER vs 7 FASTER). a10's are FASTER
+  (153 vs 6).
+* **Mechanism.** At kappa 2 a seed distribution is strongly right-skewed (Beta(0.41, 1.59) at P2 on intake). Its
+  5-seed sample usually sits below its mean, so complete seed separation from a low-variance arm occurs although the
+  means are equal. The exact permutation test is exact for EQUAL DISTRIBUTIONS, not equal means.
+* **With the selected d3 floor:** a9 4.6-5.7% and a10 5.1%. Catalysis a9 (5.7) is flagged.
+* **Per contrast (x0):** 0-4.8% everywhere.
+
+### 9.2 (b) The permutation-inverted CI: agreement exact, coverage fails under non-shift alternatives
+
+* **The CI condition never bound a verdict: 0 cases in every cell.** CI95 lo > 0 exactly when the unadjusted test
+  rejects, as designed.
+* **Miscoverage of the true delta_AUC (x0).**
+  * HOLDS in every equal-shape (a) cell (0.45-5.22%) and every margin cell a7 / a8 (4.7-5.3%, three after
+    extension).
+  * VIOLATED:
+    * unequal shape: a9 5.85-8.45, a10 8.75, a7u 8.85;
+    * late learning: L3 8.6-11.5, L2 17.8, P1L3-0.10 5.65 [5.24, 6.08] on extension;
+    * learner against non-learner (power cells, reported): 14-21.
+* **Reading.** The interval assumes a location shift. Wherever the arms' seed distributions differ in shape (one
+  learns, the other is flat; or the variances differ), it is not a 95% interval for delta. As the CI condition it is
+  harmless, because it is implied by the test. As a reported interval it must not be described as covering delta.
+
+### 9.3 (c) Seed-level equivalence: the TOST alone fails under skewed late learning; the d3 floor holds
+
+False NO DIFFERENT for x0 (pairs, Holm over 1), at n 4,000 unless stated:
+
+| cell | no floor (class) | d3 floor | seed floor | Welch TOST comparator, no floor | NOT ANSWERED with d3 (of 4,000) |
+|---|---|---|---|---|---|
+| L3-0.05 | **30.58 [29.15, 32.03] VIOLATED** | 0.00 HOLDS | **6.35 [5.61, 7.15] VIOLATED** | 29.0 | 3,995 |
+| L3-0.10 | **5.75 [5.05, 6.52] VIOLATED** | 0.00 HOLDS | 2.08 HOLDS | 5.3 | 3,920 |
+| L3-0.15 / L3-0.20 | 1.10 / 0.10 HOLDS | 0.00 | 0.55 / 0.05 | 0.9 / 0.1 | 3,650 / 2,991 |
+| L2-0.10 | n 4,000 5.67 UNRESOLVED; **extension (n 12,000) 5.37 [4.97, 5.78] HOLDS** | 0.00 | 2.27 | 5.2 | 3,919 |
+| P1L3-0.05 / 0.10 / 0.20 | 0.38 / 0.05 / 0.00 HOLDS | 0.00 | 0.33 / 0.05 / 0.00 | 0.3 / 0.1 / 0.0 | 3,557 / 2,947 / 1,126 |
+| a7 (5 types), a8, a7u: margin at every checkpoint (F1) | 0.00 HOLDS (all) | 0.00 | 0.00 | 0.0 | 148-3,976 |
+
+* The seed-level TOST inherits the few-seed failure under skew, exactly as the bootstrap TOST did in round 3.
+* Welch's TOST is no better.
+* At a constant margin difference (a7/a8/a7u) the intersection-union test is very conservative (0%).
+
+### 9.4 (d) Floor selection (the lead's criterion, applied mechanically): **d3 is selected**
+
+* **"seed" FAILS** the false-NO-DIFFERENT criterion at L3-0.05: 6.35% [5.61, 7.15], point above 5.0 and VIOLATED.
+* **"d3" passes in every late-learning cell** (0.00%). It is the only passing definition, so the power comparison does
+  not arise.
+  * For the record, P(FASTER) on d-C0.10 (2x vs a non-learner): d3 2.15% [1.56, 2.89], seed 45.7%.
+  * At 4x (d-C0.20): d3 29.05%, seed 88.0%.
+* **What d3 costs.** A contrast is NOT ANSWERED whenever neither arm's mean gain reaches m* (0.18-0.25) at a
+  checkpoint where all its seeds gain.
+  * FASTER against a non-learner falls to 1.7-4.3% at 2x and 27.7-65.3% at 4x.
+  * At kappa inf, a perfectly resolved advantage of 0.10 or 0.20 over a non-learner is NOT ANSWERED in 100%.
+  * When both arms learn (P1 + C, intake): 8.9% at 2x and 46.2% at 4x.
+
+### 9.5 (e) Seed-count sensitivity (F1 intake, kappa 4; no floor / d3 floor)
+
+| S | smallest p (two-sided) | size a3 / a4 | size a9 (unequal shape) | FASTER vs non-learner 2x / 4x | both learn 2x / 4x |
+|---|---|---|---|---|---|
+| 5 | 0.0079 | 4.4 / 3.5 | **7.4** / 5.0 | 46.1 / 88.1; d3 2.1 / 29.0 | 16.2 / 52.8; d3 8.9 / 46.2 |
+| 6 | 0.0022 | 4.3 / 4.0 | **7.3** / 5.1 | 64.9 / 98.2; d3 1.9 / 28.6 | 21.7 / 65.4; d3 12.5 / 56.9 |
+| 8 | 0.00016 | 4.5 / 4.9 | **7.2** / 5.1 | 85.6 / 99.8; d3 0.9 / 26.8 | 35.1 / 84.2; d3 15.7 / 71.4 |
+
+The S 6 and S 8 size cells are classified at n 6,000. a3 and a4 HOLD; a9-S6 and a9-S8 are VIOLATED (7.33 and 7.22).
+
+**F2 (4 types x 3 contrasts; no floor).** Under Holm over 12 vs per-type Holm over 3:
+* Null, any of the 12 contrasts directional:
+  * Holm-12: 0.0 / 1.3 / 4.0 at S 5 / 6 / 8. It cannot reject at S 5 (2/252 > 0.05/12).
+  * per-type Holm-3: 15.1 / 14.9 / 16.2. That is about 4 types x 4%, family-wise per type only, as D6-108 states.
+* Power per contrast against a non-learner, 2x:
+  * Holm-12: 0 / 87.0 / 98.6;
+  * Holm-3: 83.0 / 92.5 / 98.8;
+  * with the d3 floor, every one of these is 0.8-2.9%.
+* At 4x: Holm-12 0 / 99.6 / 100; with d3 about 50%.
+
+**Reading.** More seeds buy power, substantially when both arms learn (at 4x with d3: 46 / 57 / 71%), and make
+Holm-12 attainable at S >= 6. **More seeds do not fix the unequal-shape size problem** (7.2-7.4% at every S).
+
+### 9.6 Extensions (amendment 4b: every UNRESOLVED cell, n 12,000, independent streams)
+
+| cell, quantity | n 4,000 | extension | class |
+|---|---|---|---|
+| intake / ignition / catalysis a7 and mixing a3: miscoverage | 5.1-5.45 UNRESOLVED | | HOLDS (all 4) |
+| P1L3-0.10: miscoverage | UNRESOLVED | 5.65 [5.24, 6.08] | VIOLATED |
+| L2-0.10: false ND without the floor | 5.67 UNRESOLVED | 5.37 [4.97, 5.78] | HOLDS |
+
+### 9.7 POST-HOC DIAGNOSTIC (amendment 4b.2; outside the pre-specification; validates nothing)
+
+n 2,000 per cell; directional rates per family (power: FASTER x0); no floor / d3 floor.
+
+| cell | D6-108 permutation | studentized permutation | Welch t |
+|---|---|---|---|
+| intake a9 | 7.20 / 4.70 | **7.20 / 4.70 (identical)** | 4.20 / 2.35 |
+| thermal / ignition / mixing / catalysis a9 | 4.80 / 4.90 / 8.30 / 6.85 | identical | 4.30 / 4.50 / 5.30 / 5.00 |
+| intake a10 | 10.50 / 4.70 | identical | 5.05 / 2.30 |
+| intake a3 / a4 | 4.20 / 3.10 | identical | 1.95 / 1.70 |
+| power d-C0.10 (2x vs non-learner) | 46.1 / 2.15 | identical | **3.4** / 0.1 |
+| power d-C0.20 | 88.1 / 29.05 | identical | 14.85 / 6.8 |
+| power P1C0.10 / P1C0.20 (both learn) | 16.2 / 52.8 | identical | 1.8 / 16.5 |
+
+* **The studentized permutation test makes exactly the same decisions as the D6-108 test in every cell.**
+  * At S 5 under Holm over 3, only p = 2/252 or 4/252 can reject a family's first hypothesis.
+  * Both statistics put the completely separated splits at the extreme, so they reject the same experiments.
+  * It is no fix at this S.
+* **Welch's t** keeps size at or near 5% in the unequal-shape cells (4.2-5.3) and is conservative elsewhere (1.7-2.0).
+  It loses nearly all power: 3.4% against 46.1% at 2x vs a non-learner.
+
+## 10. Verdict and recommendation
+
+### 10.1 Verdict on the pre-specified cells
+
+**The D6-108 rule is NOT VALIDATED as a whole.** It holds in the structures that differ only in location.
+
+| item | holds | fails |
+|---|---|---|
+| (a) directional size | every equal-shape cell, FH on either or both sides, every type (3.5-5.0%) | unequal seed-distribution shape: a9 (intake, mixing, catalysis 7.0-7.9%; thermal and ignition hold), a10 10.4%; and at S 6 and 8 (7.2-7.3%) |
+| (b) CI coverage | location-shift-like cells | every non-shift cell; the CI condition itself never binds |
+| (c) equivalence | the TOST with the d3 floor everywhere (0%); without a floor at the margin cells | without a floor (L3-0.05 30.6%, L3-0.10 5.75%), and with the seed floor (6.35%) |
+| (d) | the criterion selects d3 | |
+
+27 point estimates above 5.5% are listed in `p4_results.json` (`flags_point_above_5.5`), all in the failing
+structures above.
+
+### 10.2 Recommendation for the lead
+
+1. **Floor: d3, as the criterion selects.**
+   * It is the only definition that prevents false NO DIFFERENT under skewed late learning.
+   * Its price: contrasts against a non-learner are answerable only once some arm's mean gain reaches m* (0.18-0.25).
+     A difference of 0.10 against a non-learner is NOT ANSWERED, however precise.
+   * The registration should say so in its "what a result does not establish" text.
+2. **Directional test: keep the D6-108 exact permutation test; do not replace it with the studentized test.** The
+   studentized test made identical decisions in every cell, so round 5 for it would change nothing.
+   * Under unequal seed-distribution shapes the directional error is 7-10% per family without the floor, and 4.6-5.7%
+     with d3, against the bar of 5. The registration must name this limitation. The test is exact for "the arms'
+     seed outcomes are exchangeable", not for "equal mean learning speed" when shapes differ.
+   * Welch's t would restore size, but at 3-15% power where the permutation test has 46-88%. I do not recommend it.
+   * Possible mitigation for registration: report the per-arm seed dispersion with every verdict, and qualify a
+     directional verdict whose two arms differ strongly in seed spread.
+   * If you want a guarantee under unequal shapes, the remaining candidates are a pre-registered dispersion check
+     (for example a verdict reported only where the seed SD ratio is below a bound) or a different estimand. Either
+     would need a round 5. I would not spend it unless real learners show such spread.
+3. **CI:** keep the permutation-inverted interval as the agreement condition (it never binds). Do not report it as a
+   95% interval for delta: it under-covers wherever the arms differ in shape (6-21%).
+4. **Seeds: S 6 is the cheapest step that matters.**
+   * F1 power with d3 at 4x when both learn: 46 → 57%. Against a non-learner without the floor at 2x: 46 → 65%.
+   * Holm over 12 becomes attainable in F2.
+   * S 8 adds more: 71% and 86%.
+   * Neither changes the unequal-shape problem or the d3 floor's cost against non-learners.
+   * CAM training scales with S: S 6 is +20% and S 8 +60% of CAM's 255 CPU-h.
+   * My order of value: S 6 if compute allows; S 8 only if the both-learn comparison is the one that matters.
+5. **Keep F2 per-type Holm-3, as ruled.** Its across-type family-wise rate is about 15% under the null; the reports
+   must say it is per type.
+
+## 11. Deviations, incidents and CPU
+
+**CPU, measured from chunk metadata:**
+
+| item | CPU-h |
+|---|---|
+| runs (incl. the 6 extensions) | 1.26 |
+| post-hoc diagnostic | 0.06 |
+| tests, timing and development | about 0.15 |
+| **total** | **about 1.5** |
+
+That is against the 2.5 estimate and the 3.5 hard cap, which was never approached.
+
+**Deviations:**
+1. Evidence is 2.62 MB, against the 2.5 MB target. The encoding is compact and lossless at the decision thresholds,
+   checked against every verdict. The Welch comparator p is kept for the (c) cells only.
+2. A report bug was found before the final export: an extended quantity was flagged with its n-4,000 rate. It was
+   fixed; flags use the extension's rate.
+
+**Operations:**
+* Every waiter was pinned from its first line, and every process was stopped or targeted by explicit PID only.
+* One near-miss: a read-only `ps | grep` listing, run after the diagnostic chains had already exited, used an empty
+  PID pattern and listed other workstreams' unrelated waiter loops. Nothing was signalled. Launches are now gated on
+  a verified PID.
+
+## 12. Reproduction
+
+* Code:
+  * runs: 6b6044cca (frozen `code-6b6044cca`);
+  * diagnostic: 56853bf31;
+  * report and evidence: c6/stat-1 HEAD.
+* Banks: round 2 (`r2/a2bank`).
+* Commands:
+
+```
+python -m crucible6.statval.p4_sim run --out R4 --bank-dir R2/a2bank --cells <name ...> [--ext]
+python -m crucible6.statval.p4_diag run --out R4 --bank-dir R2/a2bank --cells <name ...>
+python -c "from crucible6.statval.p4_report import report; report(R4, evidence=...)"
+```
+
+* Evidence: `evidence/raw/STAT-P3-R4-20261209/` with SHA256SUMS.
+  * `records_p4.npz` holds, per cell, the p counts over |PI| plus the sign, CI-side, floor and coverage bits. It
+    reproduces every verdict under every floor reading (checked at export).
+  * `p4_results.json` is minified.
+* Tests: `tests/test_statval_p4.py` (23).
