@@ -572,7 +572,7 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   development tasks.
 - Spend: $0.
 
-## 23:40 — Phase II wave 1 complete; wave 2 running
+## 23:10 — Phase II wave 1 complete; wave 2 running
 - Reports in (all in `archaeology/`; see ARCHITECTURE_V2 draft 0.3):
   - **P2_knowledge**, $0. `swm2.knowledge` has 76 tests. It is a git-versioned, transactional repository with
     scoped retrieval. On a synthetic repository of 2.7k entries, scoped P@1 is 0.62 against 0.105 for
