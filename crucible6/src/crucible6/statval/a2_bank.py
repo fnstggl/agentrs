@@ -233,10 +233,12 @@ def main():
     ap.add_argument("--hold", nargs="*", default=[], help="types whose candidate-model sources are held (B6)")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--hours", type=float, default=None)
+    ap.add_argument("--n-worlds", type=int, default=None,
+                    help="worlds per split (amendment B9: 256 for thermal and ignition, 512 otherwise)")
     a = ap.parse_args()
     log = lambda m: print(time.strftime("%H:%M:%S"), m, flush=True)        # noqa: E731
     dl = None if a.hours is None else time.time() + 3600 * a.hours
-    print(json.dumps(build(a.out, tuple(a.types), tuple(a.hold), a.shard, dl, log=log)))
+    print(json.dumps(build(a.out, tuple(a.types), tuple(a.hold), a.shard, dl, n_worlds=a.n_worlds, log=log)))
 
 
 if __name__ == "__main__":
