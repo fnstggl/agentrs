@@ -260,11 +260,30 @@ any skill is hand-coded.
 * Development sanity run: Family A (`A-mixed`, WS-EXP's Phase 2 distribution and settings) and Family C `C-fuel`,
   Option-PPO vs recurrent PPO at equal real transitions; reported as development numbers whatever they show.
 
-## 10. CAM's "8 skills" (audit; filled in with evidence in the R1 report section below)
+## 10. CAM's "8 skills" (audit)
 
-Placeholder for the audit of the vendored sl core (`learners/cam/vendor/agentrs/sl/{model,runner,learner}.py`): what the
-skills are, whether they are learned and used, and whether they meet any part of the definition above. No CAM code
-or adapter is modified by WS-SK; CAM hierarchical variants come after Phase 2 numbers (D6-90 ruling 3).
+Code (vendored sl core at 190daabe6, `learners/cam/vendor/agentrs/sl/`; read only, nothing modified):
+
+* **What they are.** `SLCore.skill`, 8 learned 32-d embeddings (`model.py:141`, `skills: 8`, `ds: 32`), a high-level
+  policy `hi` (MLP from the context to 8 logits, `model.py:143`) and a termination head `term` (MLP from the context and
+  the active skill's embedding to one logit, `model.py:144`). At every decision a termination is sampled from
+  sigmoid(term) (forced at an episode start), and on termination a new skill index z is sampled from `hi`
+  (`runner.py:199-211`; the Crucible adapter does the same, `cam_adapter.py` `_decide`). The pointer-policy query and
+  the value are computed from (context, skill[z]) (`model.py:285, 288`). This is the call-and-return option mechanism
+  that Option-PPO (section 9) isolates in a small learner.
+* **Learned?** Yes, end to end by CAM's PPO: the skill decision's log-probability (termination + choice) is part of the
+  PPO ratio and replayed exactly (`learner.py:86-100`), with a 0.1-weighted skill-entropy bonus on choosing steps
+  (`learner.py:148`). There is no deliberation cost, no termination regulariser, no skill-specific objective and no
+  consequence model: nothing in CAM predicts what a skill will do.
+* **Used?** Mechanically, at every decision (the action query and the value depend on the active embedding).
+  Functionally, sl's own diagnostics measured the skills' first-slot action distributions as nearly identical (mean
+  pairwise Jensen-Shannon divergence 0.0000-0.0001: "near-inert", CAM_AUDIT 4.8), and the no-skills configuration was
+  better at 150 k steps on negotiation (amendment 4). In Crucible the adapter declares no `discover_skill` capability
+  and exposes no skill index (the audit reads `CamAdapter.state["z"]` through an evaluator-side subclass,
+  `experiments/skills/sk_cam_audit.py`).
+* **Do they meet the definition?** (ii) holds by construction (the learner initiates and terminates them). (i), (iii),
+  (iv) and (vi) are empirical; the measurement on WS-EXP's Phase 2 CAM checkpoints is reported in section 13. Until a
+  CAM skill passes them, CAM's "8 skills" are 8 explicit skill CANDIDATES, not verified skills.
 
 ## 11. What this does not claim
 
