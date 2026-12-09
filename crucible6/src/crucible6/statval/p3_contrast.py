@@ -13,6 +13,12 @@ The decision (draft 1.4.2-1.4.4) is transcribed here. The bootstrap is `evalx.l1
 `evalx.l1a2.holm`, both imported. Intervals are `numpy.percentile` with its default (linear) interpolation; the draft
 does not name a method.
 
+The lead's tie ruling (after WS-STAT found the transcription-order dependence) is applied:
+1. every weighted sum over checkpoints (the AUC sum_k lambda_k gain_k) uses correctly rounded summation
+   (`math.fsum`, k ascending), which is exactly order-independent;
+2. bootstrap p-values count ties inclusively with an absolute tolerance of 1e-12: q* <= c + 1e-12 for p_le and
+   q* >= c - 1e-12 for p_ge.
+
     python -m crucible6.statval.p3_contrast run --out DIR --bank-dir DIR [--cells type/name ...] [--ext]
     python -m crucible6.statval.p3_contrast dpower --out DIR --bank-dir DIR --v3-sha SHA [--types ...]
     python -m crucible6.statval.p3_contrast fixtures --out FILE
@@ -43,17 +49,18 @@ QUANT = ("auc", "k1", "k2", "k3", "k4")
 VERDICTS = ("NOT_ANSWERED", "FASTER", "SLOWER", "FASTER_WITHIN", "SLOWER_WITHIN", "NO_DIFFERENT", "INCONCLUSIVE")
 CHUNK = 100
 M_STAR_PROVISIONAL = 0.15
+TIE_TOL = 1e-12                                                # the lead's tie ruling
 
 
 # ------------------------------------------------------------------------------------------------ the decision
 def p_le(q: np.ndarray, c: float) -> float:
-    """(1 + #{q* <= c}) / (B + 1)."""
-    return float((1 + np.sum(q <= c)) / (len(q) + 1))
+    """(1 + #{q* <= c + 1e-12}) / (B + 1)."""
+    return float((1 + np.sum(q <= c + TIE_TOL)) / (len(q) + 1))
 
 
 def p_ge(q: np.ndarray, c: float) -> float:
-    """(1 + #{q* >= c}) / (B + 1)."""
-    return float((1 + np.sum(q >= c)) / (len(q) + 1))
+    """(1 + #{q* >= c - 1e-12}) / (B + 1)."""
+    return float((1 + np.sum(q >= c - TIE_TOL)) / (len(q) + 1))
 
 
 def p_tost(q: np.ndarray) -> float:
@@ -70,8 +77,14 @@ def gains(y) -> np.ndarray:
 
 
 def auc(g: np.ndarray) -> np.ndarray:
-    """A = sum_k lambda_k gain_k, computed as gain @ LAMBDA."""
-    return g @ LAMBDA
+    """A = sum_k lambda_k gain_k with correctly rounded summation (math.fsum over k ascending): exactly
+    order-independent (the lead's tie ruling)."""
+    g = np.asarray(g, np.float64)
+    lam = [float(v) for v in LAMBDA]
+    flat = g.reshape(-1, 4)
+    out = np.fromiter((math.fsum([lam[0] * r[0], lam[1] * r[1], lam[2] * r[2], lam[3] * r[3]])
+                       for r in flat.tolist()), np.float64, count=len(flat))
+    return out.reshape(g.shape[:-1])
 
 
 def contrast_stats(y_cam, y_x, t: str, x: str, *, resamples: int = B, suffix: str = "") -> dict:
@@ -246,12 +259,10 @@ def make_fixtures(resamples: int = B) -> dict:
            "resamples": resamples, "suffix": "", "scale": FIXTURE_SCALE,
            "input": "y[type][arm] = y_counts / scale: [5 seeds, W worlds, 5 checkpoints (init, 1e5, 3e5, 1e6, 3e6)]",
            "percentile": "numpy.percentile default (linear interpolation)",
-           "compare": "verdict, floor, learns_*, *_pass and seed counts exactly; p-values within 5 / (B + 1); "
-                      "estimates and CI bounds within 1e-9. Why not exact p-values: caused rates are counts out of "
-                      "8, so AUC replicate deltas hit exact rational ties (0, +-0.05) that the draft counts "
-                      "inclusively, and a different floating summation order of sum_k lambda_k gain_k can move a "
-                      "tie by one bit (measured: up to 2 / (B + 1) on these fixtures, no verdict change). "
-                      "gain @ lambda and numpy.einsum agree exactly.",
+           "tie_rule": "the lead's ruling: AUC by math.fsum over k ascending; p_le counts q* <= c + 1e-12, p_ge counts "
+                       "q* >= c - 1e-12",
+           "compare": "verdict, floor, learns_*, *_pass and seed counts exactly; p-values within 5 / (B + 1) "
+                      "(exact agreement expected under the tie rule); estimates and CI bounds within 1e-9.",
            "cases": []}
     for name, desc, m_star, y in _fixture_cases():
         res = evaluate_family({t: {a: np.asarray(v) / FIXTURE_SCALE for a, v in arms.items()} for t, arms in y.items()},

@@ -170,8 +170,18 @@ rule.
    * A different floating summation order of sum_k lambda_k gain_k moves such a tie by one bit. It changed a fixture
      p_two by 2 / (B + 1); no verdict changed. `gain @ lambda` and `numpy.einsum` agree exactly.
    * The same applies to "CI95 lo > 0" when a percentile lands on a tie.
-   * Proposal for the registry: state the tie handling, either a tolerance (count q* <= c + 1e-12) or exact
-     integer-lattice arithmetic for the AUC (lambda x 10,000 and the counts are integers).
+   * **The lead's ruling (applied before the runs).** Every weighted sum over checkpoints uses correctly rounded
+     summation (`math.fsum`, k ascending). Bootstrap p-values count ties inclusively with an absolute tolerance of
+     1e-12: q* <= c + 1e-12, or q* >= c - 1e-12.
+     * `p3_contrast.py` and the fixtures follow the ruling; the cross-test now expects exact p-value agreement. A
+       test shows that even naive summation orders then reproduce every fixture p-value exactly.
+     * The AUC lattice spacing, 1 / (80,000 S W), is far above 1e-12, so the tolerance never merges distinct
+       values.
+     * The CI comparisons ("CI95 lo > 0", the floor's "lo > 0") have no tolerance under the ruling. With fsum they
+       are bit-identical across implementations.
+   * **Restart.** Runs launched at a91d7084f under the pre-ruling definitions ran under 2 minutes (0.057 CPU-h,
+     counted in the budget). They were stopped and their chunks moved to `r3/discarded/`; every reported number comes
+     from the re-run under the ruling.
 3. **The FH-structure multiplicity family** (WS-REV REV_C6SCI3_A2 nice-to-have; the lead's item 2, only within the
    7.0 CPU-h hard stop). Module `statval/a2_fh.py`.
    * Model: round 2's FH-A_k4_E4 at the boundary (binding learner-like frozen control, kappa_f 4, E 4), evaluated by

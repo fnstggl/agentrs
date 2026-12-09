@@ -42,12 +42,30 @@ def test_lambda_is_the_normalised_log10_trapezoid():
     assert P.LAMBDA.sum() == pytest.approx(1.0, abs=1e-12)
 
 
-def test_p_values_as_drafted():
+def test_p_values_as_drafted_with_the_tie_tolerance():
     q = np.asarray([-0.1, -0.05, 0.0, 0.05, 0.1])
     assert P.p_le(q, 0.0) == 4 / 6 and P.p_ge(q, 0.0) == 4 / 6              # (1 + #{q* <= c}) / (B + 1), inclusive
     assert P.p_le(q, -0.05) == 3 / 6 and P.p_ge(q, 0.05) == 3 / 6
     assert P.p_tost(q) == 3 / 6
     assert P.p_tost(np.zeros(99)) == 1 / 100
+    t = np.asarray([1e-13, -1e-13, 2e-12, -2e-12])                           # the lead's ruling: tolerance 1e-12
+    assert P.p_le(t, 0.0) == (1 + 3) / 5 and P.p_ge(t, 0.0) == (1 + 3) / 5
+    assert P.p_le(np.asarray([-0.05 + 5e-13]), -0.05) == 1.0
+    assert P.p_ge(np.asarray([0.05 - 5e-13]), 0.05) == 1.0
+    assert P.p_ge(np.asarray([0.05 - 5e-12]), 0.05) == 0.5
+
+
+def test_auc_is_correctly_rounded_and_order_independent():
+    import itertools
+    import math as m
+    rs = np.random.default_rng(5)
+    g = rs.integers(-8, 9, (5, 7, 4)) / 8
+    a = P.auc(g)
+    lam = [float(v) for v in P.LAMBDA]
+    for perm in itertools.permutations(range(4)):
+        b = np.asarray([[m.fsum(lam[k] * float(g[s, w, k]) for k in perm) for w in range(7)] for s in range(5)])
+        np.testing.assert_array_equal(a, b)
+    np.testing.assert_allclose(a, g @ P.LAMBDA, atol=1e-15)
 
 
 def test_contrast_calls_the_draft_bootstrap_on_one_stream(monkeypatch):
@@ -66,8 +84,8 @@ def test_contrast_calls_the_draft_bootstrap_on_one_stream(monkeypatch):
     assert {c[3] for c in calls} == {"crucible6/G3-P3-A2-elementary-discovery-v1/contrast/v1/intake/cam-vs-ppo"}
     assert all(c[0] == ["cam", "x"] and c[2] == 10_000 for c in calls)
     gc, gx = yc[..., 1:] - yc[..., :1], yx[..., 1:] - yx[..., :1]
-    np.testing.assert_array_equal(calls[0][1]["cam"], gc @ P.LAMBDA)
-    np.testing.assert_array_equal(calls[0][1]["x"], gx @ P.LAMBDA)
+    np.testing.assert_array_equal(calls[0][1]["cam"], P.auc(gc))
+    np.testing.assert_array_equal(calls[0][1]["x"], P.auc(gx))
     for k in range(4):
         np.testing.assert_array_equal(calls[k + 1][1]["cam"], gc[..., k])
         np.testing.assert_array_equal(calls[k + 1][1]["x"], gx[..., k])
@@ -182,16 +200,17 @@ def test_fixtures_cover_every_verdict_and_the_decisive_cases():
     assert {v["verdict"] for v in by["floor"].values()} == {"NOT_ANSWERED"}
 
 
-def test_fixtures_do_not_depend_on_the_auc_summation_order(monkeypatch):
-    """An independent implementation may sum lambda_k gain_k in another order. Exact rational ties of the AUC
-    replicate deltas (counts out of 8) can then move by one bit, so p-values may differ by a few counts over B + 1;
-    the verdicts must not (the fixtures' policy: p within 5 / (B + 1))."""
+def test_tie_rule_makes_the_fixtures_independent_of_the_summation(monkeypatch):
+    """Before the lead's tie ruling, a naive summation order moved exact AUC ties by one bit (up to 2 / (B + 1) on
+    these fixtures). With the 1e-12 tolerance even naive orders reproduce every p-value exactly (the AUC lattice
+    spacing, 1 / (80,000 S W), is far above 1e-12)."""
     fx = P.load_fixtures(FIX)
+    assert "fsum" in fx["tie_rule"]
     for order in ((3, 2, 1, 0), (0, 1, 2, 3)):
         monkeypatch.setattr(P, "auc", lambda g, o=order: sum(P.LAMBDA[k] * g[..., k] for k in o))
         for case in fx["cases"]:
             got = P.evaluate_family(_y(case), case["m_star"], resamples=fx["resamples"])
-            _compare(got, case["expected"], p_tol=5 / (fx["resamples"] + 1))
+            _compare(got, case["expected"])
     monkeypatch.setattr(P, "auc", lambda g: np.einsum("...k,k->...", g, P.LAMBDA))
     for case in fx["cases"]:
         _compare(P.evaluate_family(_y(case), case["m_star"], resamples=fx["resamples"]), case["expected"])
