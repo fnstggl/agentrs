@@ -106,7 +106,8 @@ def cmd_run(a) -> None:
           "pool_npz_sha256": POOL_SHA256, "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
           "resume_command": " ".join([sys.executable] + sys.argv), "done": False, "development": True,
           "ckpt_sha256": (st or {}).get("ckpt_sha256"), "ckpt_transitions": (st or {}).get("ckpt_transitions"),
-          "ckpt_env_steps": (st or {}).get("ckpt_env_steps"), "at_ckpt": (st or {}).get("at_ckpt"), "cpus": sorted(os.sched_getaffinity(0)),
+          "ckpt_env_steps": (st or {}).get("ckpt_env_steps"), "at_ckpt": (st or {}).get("at_ckpt"),
+          "cpus": sorted(os.sched_getaffinity(0)),
           "torch_threads": torch.get_num_threads(), "allocator": L.describe_architecture()["allocator"]}
     atomic_json(sp, st)
     env = VecEnv(cfg, "jax", n_worlds=N_WORLDS, mode="intake", pool=pool, horizon=cfg.horizon, order="shuffle")

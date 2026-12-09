@@ -56,7 +56,8 @@ ADAPTER_VERSIONS = {
            "replay mismatch measures policy lag); Phase 2 development pilot c6-phase2-dev-pilot-1 only",
 }
 # value written to the checkpoint header. 5.0 keeps the header the pilot's checkpoints carry (adapter_version 1), so
-# those checkpoints load into, and resume byte-identically in, a 5.0 learner; a 6.0 learner refuses them (and vice versa)
+# those checkpoints load into, and resume byte-identically in, a 5.0 learner; a 6.0 learner refuses them (and the
+# reverse)
 HEADER_VERSION = {"5.0": 1, "6.0": "6.0"}
 FLOPS_METHOD = ("exact count of matmul / attention / encoder-layer aten ops, forward and backward (torch "
                 "flop_registry + CPU SDPA and TransformerEncoderLayer fast-path formulas, learners/cam/util.py); "
@@ -841,8 +842,9 @@ class CamAdapter(Learner):
 
     def _header(self) -> dict:
         return {"learner": self.name, "adapter_version": HEADER_VERSION[self.adapter_version],
-                "variant": self.variant, "vendored_commit": self.sl.commit, "vendored_sha256": self.sl.sha256, "config": self.cfg,
-                "obs": self.obs_codec.describe(), "actions": self.act_codec.describe(), "seed": self.seed}
+                "variant": self.variant, "vendored_commit": self.sl.commit, "vendored_sha256": self.sl.sha256,
+                "config": self.cfg, "obs": self.obs_codec.describe(), "actions": self.act_codec.describe(),
+                "seed": self.seed}
 
     def save_checkpoint(self) -> bytes:
         self._need_init()
