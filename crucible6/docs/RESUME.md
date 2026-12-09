@@ -1,7 +1,7 @@
 # Crucible 6 — central resume document (RECOVERY_DIRECTIVE section 24)
 
 A new orchestration session resumes from this file without the previous conversation. Update it at every merge,
-launch and milestone. Last update: 2026-12-09 about 16:45Z (D6-107; R1 round continuing).
+launch and milestone. Last update: 2026-12-09 about 19:00Z (D6-108; R1 round continuing).
 
 ## 1. Read order
 
@@ -26,10 +26,10 @@ Active (status file: `git show origin/<branch>:crucible6/docs/status/R1_<WS>.jso
 | WS | branch | worktree | lane | state |
 |---|---|---|---|---|
 | WS-EXP | c6/exp-wm (contains c6/exp-1) | /workspace/agentrs-wt-c6-exp-wm | 36-37,40-47,92-93,106-111 | Phase 2 pilot arms 1-6 done (0 discoveries); cam60 (CAM adapter 6.0) training, done about 16:00Z, then scoring and PHASE2_PILOT.md sections 0/5 |
-| WS-P3B | c6/p3b-1 | /workspace/agentrs-wt-c6-p3b | 30-31,86-87 | Phase 3 build: O2 separate-process verification (bit-equivalence test), baseline keying, driver, sealing guards, start-moved builder, fused input spy, independent contrast decision cross-tested with statval.p3_contrast |
-| WS-STAT | c6/stat-1 | /workspace/agentrs-wt-c6-stat | 34-35,90-91 | round 3 running (Phase 3 contrast size, late-learning NO DIFFERENT, contrast power, W sensitivity of confirmed-discovery power; hard stop 7.0 CPU-h) |
+| WS-P3B | c6/p3b-1 | /workspace/agentrs-wt-c6-p3b | 30-31,86-87 | round 2: WS-REV build fixes (guards fail closed, seccomp on sockets/kill/ptrace, config and manifest checks, registry records); O2 bit-equivalent (D6-108) |
+| WS-STAT | c6/stat-1 | /workspace/agentrs-wt-c6-stat | 34-35,90-91 | round 4: validating the seed-level Phase 3 contrast redesign (permutation test failed unequal-shape stress; studentized permutation diagnostic; floor selection; S sensitivity); hard cap 3.5 CPU-h |
 | WS-CAMV | c6/camv-1 | /workspace/agentrs-wt-c6-camv | 32-33,38-39,88-89,94-95 | pilot of CAM-ensdis-1 (CAM's own ensemble disagreement as experimentation drive) vs CAM-baseline 6.0 vs ppo_icm |
-| WS-REV | c6/rev-1 | /workspace/agentrs-wt-c6-rev | (idle) | reviews done: C6-SCI-3 r1 and r2, Phase 2 pilot, Phase 3 draft; cam60 section pending |
+| WS-REV | c6/rev-1 | /workspace/agentrs-wt-c6-rev | (idle) | reviews done: C6-SCI-3 r1/r2, Phase 2 pilot, Phase 3 draft, Phase 3 build (cd7c88f5a); cam60 section pending; agent context nearly full, so a fresh reviewer may be needed |
 | WS-G7 | c6/g7-1 | /workspace/agentrs-wt-c6-g7 | 28-29,84-85 | queue running unattended (ppo; ppo_icm and wm_dreamer queued; about 20:30-21:30Z); agent stood down; steps after the queue in R1_G7.json; found C6-FAM-1 |
 | WS-P3 | c6/p3-1 | /workspace/agentrs-wt-c6-p3 | (idle) | Phase 3 prereg DRAFT revision 2 (2bc80ab76) resolves every review item; open slots listed in its section 11 |
 | lead | feat/crucible-6-universe | /workspace/agentrs-wt-c6 | 24-27,80-83 | merges, full suites, records |
