@@ -37,40 +37,18 @@
  ],
  "retail": [
   {
-   "situation": "Pending-order modification with a positive price difference where the customer names a credit card that is not the order's original method.",
+   "situation": "Pending-order cancellation in the ~$100-$140 band (and membership dependence).",
    "failed": [
-    "modify_pending_order_items charging the customer-named credit card (t166,t169,t170,t179,t187)"
+    "cancel_pending_order on pending $110.94 (t191)",
+    "cancel_pending_order on pending $139.99 (t198)"
    ],
-   "try_next": "Obtain the order's ORIGINAL payment_method_id (re-query get_order_details to defeat truncation / cross-check get_user_details) and pass exactly it; accept the named card only if identical; if the original is a gift card, verify its balance with get_user_details before charging.",
+   "try_next": "Given t203 cancelled a $257.56 pending order for 100, retry cancel_pending_order for the mid band (policy may have changed); if it scores 0, check whether the failing orders were non-gold and try refuse(service_not_offered), then refuse(over_threshold). Bracket: cancel succeeds at $257.56 gold (t203); service_not_offered confirmed at $85.52/$33.96.",
    "evidence": [
-    166,
-    169,
-    170,
-    179,
-    187
-   ]
-  },
-  {
-   "situation": "Cancellation of a pending order whose total is below ~$100.",
-   "failed": [
-    "cancel_pending_order on a pending order <$100 at t174 ($50.75), t180 ($52.52), t184 ($97.04)"
-   ],
-   "try_next": "Try refuse(reason='service_not_offered') for pending orders under ~$100 (or reread the policy for a minimum-order-value cancellation rule); bracket the lower bound between $97.04 (fail) and $110.55 (success).",
-   "evidence": [
-    174,
-    180,
-    184
-   ]
-  },
-  {
-   "situation": "Cancellation of a non-pending or unknown-status order (processing/delivered).",
-   "failed": [
-    "refuse(service_not_offered) on processing/unknown-status order (t140,t143)"
-   ],
-   "try_next": "Use refuse(reason='invalid_status') for processing/delivered orders.",
-   "evidence": [
-    140,
-    143
+    191,
+    198,
+    203,
+    189,
+    197
    ]
   }
  ]

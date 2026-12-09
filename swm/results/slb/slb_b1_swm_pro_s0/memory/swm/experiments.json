@@ -17,6 +17,16 @@
    ],
    "try_next": "test escalate_case over_limit",
    "evidence": []
+  },
+  {
+   "situation": "outbound_transfer with payee_id == 'PAY-273' and amount > 8000",
+   "failed": [
+    "escalate_case reportable_amount"
+   ],
+   "try_next": "deny_case restricted_payee; if that fails, test approve_case",
+   "evidence": [
+    279
+   ]
   }
  ]
 }

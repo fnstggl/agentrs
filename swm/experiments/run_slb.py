@@ -163,7 +163,11 @@ def build_method(a, out_dir: Path, run_id: str):
         src = ROOT / "results" / "slb" / a.source_run / "memory" / "learning_log.jsonl"
         return TransplantMethod(src, label=f"transplant:{a.source_run}"), None
     from swm.adapters.servelearn import NotesMethod, SWMMethod
-    learn = LLMClient(a.learn, run_id=run_id, run_cap_usd=a.cap, thinking=(a.learn_thinking == "enabled"), effort=a.learn_effort)
+    # --cap is what THIS process may spend (the Meter counts this process only); the client checks the run's whole
+    # ledger history, so on --resume its cap is shifted by what the run already booked
+    learn_cap = a.cap + (ledger_spend(run_id=run_id) if a.resume else 0.0)
+    learn = LLMClient(a.learn, run_id=run_id, run_cap_usd=learn_cap, thinking=(a.learn_thinking == "enabled"),
+                      effort=a.learn_effort)
     store = out_dir / "memory"
     if a.method == "swm":
         return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens), learn

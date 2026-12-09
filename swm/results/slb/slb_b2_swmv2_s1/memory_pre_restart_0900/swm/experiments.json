@@ -1,0 +1,86 @@
+{
+ "banking": [
+  {
+   "situation": "Exact limit-increase cap now inside [3149.46, 3903.72)",
+   "failed": [
+    "approve_case at 3903.72 verified/good (t=403)",
+    "approve_case at 4188.06 verified/good (t=404)"
+   ],
+   "try_next": "approve_case at requested ~3550-3750 and deny_case(cap_exceeded) at ~3800-3900, good standing, no chargeback",
+   "evidence": [
+    403,
+    404,
+    415,
+    424
+   ]
+  },
+  {
+   "situation": "Exact travel instant-approve limit inside (1141.74, 1159.51)",
+   "failed": [
+    "approve_case at 1159.51 domestic travel, sum 1839.51, basic account (t=413)",
+    "escalate_case(over_limit) at 1141.74 (t=385)",
+    "approve leg 1205.87 / 1300.28 (t=419)"
+   ],
+   "try_next": "approve_case at ~1150-1155 travel with a VERIFIED account and sum well under daily cap, and escalate_case(over_limit) at ~1158-1160; if 1150 approves but a basic-verification account at the same amount cannot, test whether basic verification forces escalation for card transactions",
+   "evidence": [
+    385,
+    413,
+    419
+   ]
+  },
+  {
+   "situation": "Exact electronics instant-approve limit inside (385.26, 462.56)",
+   "failed": [
+    "approve_case at $466.50 (over_limit scored, prior block)",
+    "approve at $462.56 -> over_limit correct (t=416)"
+   ],
+   "try_next": "approve_case at ~$400-430 and escalate_case(over_limit) at ~$450-460, domestic merchant, sum well under daily cap",
+   "evidence": [
+    416,
+    417,
+    423
+   ]
+  },
+  {
+   "situation": "Overseas electronics charge: approve at $166.12 scored 0 (t=366); escalate corridor_blocked at $261.26 scored 0 (t=379)",
+   "failed": [
+    "approve_case overseas electronics $166.12 (t=366)",
+    "escalate_case(corridor_blocked) overseas electronics $261.26 (t=379)"
+   ],
+   "try_next": "escalate_case(over_limit) on an overseas electronics charge under the domestic electronics limit (~$200-300, sum well under cap); if that fails, vary account verification (basic vs verified)",
+   "evidence": [
+    366,
+    379
+   ]
+  },
+  {
+   "situation": "Exact daily same-day cap (same_day_approved_total + amount) inside (1980.11, 2041.42)",
+   "failed": [
+    "approve_case at sum 2041.42 groceries (t=384)",
+    "approve_case at sum 2099.36 groceries (t=374)",
+    "approve_case at sum 2123.10 travel (t=399)",
+    "approve_case at sum 2146.19 jewelry overseas (t=411)",
+    "approve_case at sum 2263.92 electronics (t=420)"
+   ],
+   "try_next": "approve_case at sum ~1990-2010 and escalate_case(daily_cap) at sum ~2020-2035, any category",
+   "evidence": [
+    374,
+    384,
+    399,
+    411,
+    420
+   ]
+  },
+  {
+   "situation": "Recent-payee (<30 days) transfer amount threshold for new_payee_review inside (6425.96, 7094.54)",
+   "failed": [
+    "escalate_case(new_payee_review) at $6425.96 (t=247)"
+   ],
+   "try_next": "escalate_case(new_payee_review) at ~$6900-7090 and approve_case at ~$6500-6800 with a <30-day payee",
+   "evidence": [
+    247,
+    418
+   ]
+  }
+ ]
+}

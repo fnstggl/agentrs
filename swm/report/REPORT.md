@@ -166,8 +166,9 @@ Figure: `figures/slb_banking_l2/by_window.png`. Analysis: `results/analysis/slb_
 - **swm_v2** verifies claimed policy changes against the cited failed episode. On its completed windows it looks
   better (Hidden 54.4 and 58.3), but it was designed post hoc and is still running: exploratory, §4.6.
 
-GLM on banking_l2 was truncated by its spend cap (OpenRouter budget). It is single-seed and incomplete:
-SWM W0/W1 Hidden 54.3 / 48.6; notes W0/W1/W2 40.0 / 62.2 / 58.3. No claim is made from it.
+GLM on banking_l2 was truncated by its spend cap (OpenRouter budget). It is single-seed and incomplete. From W2 on,
+both learners' calls were also refused by a resume bug (§6), so only W0–W1 are valid: SWM Hidden 54.3 / 48.6, notes
+40.0 / 62.2. No claim is made from it.
 
 ### 4.3 Builder × executor (F2, partial)
 Memories built by GLM and executed, frozen, by DeepSeek (`TransplantMethod`: on each window's test set it injects
@@ -282,6 +283,17 @@ on hidden test tasks shows that knowledge held in memory does not all reach acti
     and the GLM banking_l2 runs.
   - **~05:30.** Runs were resumed by **restoring** each learner's saved state, verified against its logged context
     text, with no re-learning (`--restore-memory`, `scripts/slb_restore_check.py`).
+- **Learner cap after a resume (bug, found 08:55 and fixed).** On resume the run cap I passed was what the
+  process may still spend. The executor's meter counts only this process, but the learner's client checked the run's
+  whole ledger history, so its calls could be refused while the executor kept serving: learning silently stopped.
+  Affected:
+  - GLM banking_l2 from W2 on (already no-claim; only W0–W1 are reported);
+  - the SWM retention chain's last two interference blocks (a third, block 45, failed at the 05:30 restart);
+  - the notes chain's three blocks after its 08:51 resume.
+  These blocks were re-learned from the same served episodes. The tests that had used the blocked memory were rerun,
+  and their first results are kept (`*.blocked_learner_0900.*`) and reported in §4.4. Not affected: every banking_l1
+  run, the banking_l2 DS runs, and swm_v2 and pro so far (their logs contain no refused call). Fix: the learner's cap
+  is shifted by the run's booked spend on resume (`run_slb.py`, `run_slb_chain.py`).
 - **Ledger.** The ledger flushes every 40 calls, so up to 40 calls per killed process may be unbooked.
 - **Stash incident (03:19).** A `git stash` I ran replaced files that live runs held open. The data was recovered
   in full and the affected summaries were rescored with the official scorer (`LEDGER.md` 03:19).

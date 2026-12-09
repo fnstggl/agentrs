@@ -1,5 +1,5 @@
 {
- "version": 305,
+ "version": 319,
  "episodes_seen": [
   "t1",
   "t2",
@@ -535,11 +535,23 @@
   "t196",
   "t197",
   "t198",
-  "t199"
+  "t199",
+  "t200",
+  "t201",
+  "t202",
+  "t203",
+  "t204",
+  "t205",
+  "t206",
+  "t207",
+  "t208",
+  "t209",
+  "t210",
+  "t211"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 266
+   "ds-flash": 278
   },
   "workflows_by_domain": {
    "banking": {
@@ -568,16 +580,16 @@
     "get_case_details -> approve_case -> finish": 1
    },
    "retail": {
-    "find_user_id_by_name_zip -> get_order_details -> get_user_details -> cancel_pending_order -> finish": 7,
-    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> return_delivered_order_items -> finish": 35,
+    "find_user_id_by_name_zip -> get_order_details -> get_user_details -> cancel_pending_order -> finish": 8,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> return_delivered_order_items -> finish": 38,
     "find_user_id_by_name_zip -> get_user_details -> get_order_details -> get_product_details -> finish": 1,
-    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> exchange_delivered_order_items -> finish": 19,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> exchange_delivered_order_items -> finish": 21,
     "find_user_id_by_name_zip -> get_order_details -> get_product_details -> exchange_delivered_order_items -> finish": 9,
-    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> modify_pending_order_items -> finish": 9,
-    "find_user_id_by_name_zip -> get_order_details -> get_user_details -> get_product_details -> return_delivered_order_items -> finish": 20,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> modify_pending_order_items -> finish": 10,
+    "find_user_id_by_name_zip -> get_order_details -> get_user_details -> get_product_details -> return_delivered_order_items -> finish": 22,
     "find_user_id_by_name_zip -> get_user_details -> get_order_details -> finish": 2,
     "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> modify_pending_order_items -> finish": 2,
-    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> finish": 9,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> finish": 10,
     "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> finish": 3,
     "find_user_id_by_name_zip -> get_order_details -> get_user_details -> return_delivered_order_items -> finish": 5,
     "find_user_id_by_name_zip -> get_order_details -> finish": 7,
@@ -587,7 +599,7 @@
    }
   }
  },
- "rule_counter": 49,
+ "rule_counter": 52,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -710,10 +722,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 535,
+   "n_calls": 547,
    "n_errors": 0,
    "evidence": [
-    "t91",
     "t103",
     "t115",
     "t127",
@@ -722,7 +733,8 @@
     "t163",
     "t175",
     "t187",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -822,10 +834,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 196,
+   "n_calls": 208,
    "n_errors": 0,
    "evidence": [
-    "t91",
     "t103",
     "t115",
     "t127",
@@ -834,7 +845,8 @@
     "t163",
     "t175",
     "t187",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -849,10 +861,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 196,
+   "n_calls": 209,
    "n_errors": 0,
    "evidence": [
-    "t91",
     "t103",
     "t115",
     "t127",
@@ -861,7 +872,8 @@
     "t163",
     "t175",
     "t187",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -876,10 +888,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 148,
+   "n_calls": 159,
    "n_errors": 0,
    "evidence": [
-    "t91",
     "t103",
     "t115",
     "t127",
@@ -888,7 +899,8 @@
     "t163",
     "t175",
     "t187",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -903,10 +915,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 137,
+   "n_calls": 147,
    "n_errors": 0,
    "evidence": [
-    "t91",
     "t103",
     "t115",
     "t127",
@@ -915,7 +926,8 @@
     "t163",
     "t175",
     "t187",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -933,10 +945,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 48,
+   "n_calls": 51,
    "n_errors": 0,
    "evidence": [
-    "t91",
     "t103",
     "t115",
     "t127",
@@ -945,7 +956,8 @@
     "t163",
     "t175",
     "t187",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -961,10 +973,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 23,
+   "n_calls": 24,
    "n_errors": 0,
    "evidence": [
-    "t60",
     "t72",
     "t79",
     "t91",
@@ -973,7 +984,8 @@
     "t163",
     "t175",
     "t187",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -991,10 +1003,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 60,
+   "n_calls": 65,
    "n_errors": 0,
    "evidence": [
-    "t91",
     "t103",
     "t115",
     "t127",
@@ -1003,7 +1014,8 @@
     "t163",
     "t175",
     "t187",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -1021,10 +1033,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 28,
+   "n_calls": 30,
    "n_errors": 0,
    "evidence": [
-    "t79",
     "t91",
     "t103",
     "t115",
@@ -1033,7 +1044,8 @@
     "t151",
     "t163",
     "t175",
-    "t199"
+    "t199",
+    "t211"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   }
@@ -2087,15 +2099,6 @@
    "then": "inside window: return_delivered_order_items(reason 'no longer needed'; payment = named gift card/credit card; regardless of clearance); outside window: refuse(reason='window_expired'); never refuse(final_sale); refund = price * (1 - fee) with fee gold 5%, silver 10%, bronze 15%",
    "tags": [],
    "evidence_for": [
-    "t120",
-    "t122",
-    "t126",
-    "t127",
-    "t129",
-    "t130",
-    "t134",
-    "t135",
-    "t137",
     "t141",
     "t146",
     "t150",
@@ -2106,14 +2109,23 @@
     "t181",
     "t182",
     "t183",
-    "t185"
+    "t185",
+    "t188",
+    "t195",
+    "t199",
+    "t200",
+    "t204",
+    "t205",
+    "t206",
+    "t211",
+    "t210"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T04:49:34+00:00",
-   "updated": "2026-12-09T05:04:59+00:00",
+   "updated": "2026-12-09T08:59:01+00:00",
    "supersedes": [
     "R0024",
     "R0025",
@@ -2443,12 +2455,6 @@
    "then": "PENDING: use the order's original payment_method_id; a named card is acceptable only if it equals the original; if original is a gift card, balance must cover the difference else refuse insufficient_balance. DELIVERED: a named credit card is accepted directly without original-payment match; only gif",
    "tags": [],
    "evidence_for": [
-    "t66",
-    "t70",
-    "t71",
-    "t75",
-    "t77",
-    "t79",
     "t82",
     "t83",
     "t85",
@@ -2462,14 +2468,20 @@
     "t173",
     "t175",
     "t179",
-    "t187"
+    "t187",
+    "t192",
+    "t193",
+    "t194",
+    "t196",
+    "t202",
+    "t207"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:59:02+00:00",
-   "updated": "2026-12-09T05:04:59+00:00",
+   "updated": "2026-12-09T08:59:01+00:00",
    "supersedes": [
     "R0033",
     "R0035",
@@ -2544,14 +2556,14 @@
    ],
    "evidence_against": [],
    "confidence": 0.55,
-   "status": "hypothesis",
+   "status": "retired",
    "version": 3,
    "created": "2026-12-09T04:59:02+00:00",
-   "updated": "2026-12-09T05:04:59+00:00",
+   "updated": "2026-12-09T08:58:38+00:00",
    "supersedes": [
     "R0045"
    ],
-   "superseded_by": null,
+   "superseded_by": "R0050",
    "source_model": "ds-flash",
    "domain": "retail",
    "valid_from": "t109"
@@ -2571,12 +2583,12 @@
    ],
    "evidence_against": [],
    "confidence": 0.75,
-   "status": "hypothesis",
+   "status": "retired",
    "version": 1,
    "created": "2026-12-09T05:00:22+00:00",
-   "updated": "2026-12-09T05:00:22+00:00",
+   "updated": "2026-12-09T08:58:38+00:00",
    "supersedes": [],
-   "superseded_by": null,
+   "superseded_by": "R0051",
    "source_model": "ds-flash",
    "domain": "retail",
    "valid_from": "t116"
@@ -2584,23 +2596,28 @@
   "R0048": {
    "id": "R0048",
    "kind": "fact",
-   "statement": "get_order_details output frequently truncates right around the items block and hides the order's payment_method_id field; to route a pending modification's price difference you must re-query / otherwise obtain the exact original payment_method_id rather than trusting the customer-named card.",
-   "when": "A pending order's payment method is needed to settle a price difference and get_order_details is truncated",
-   "then": "Re-query get_order_details to recover the exact original payment_method_id; assume the truncated field is the original method",
+   "statement": "get_order_details frequently truncates and hides the order's payment_method_id. For a pending modification you must obtain the EXACT original payment_method_id (re-query / get_user_details) rather than assuming the customer-named card is the original; charging a named card that differs from the original scores 0 (t194), while a named card that matches the original succeeds (t196).",
+   "when": "A pending order's price difference must be routed and get_order_details is truncated",
+   "then": "Recover the exact original payment_method_id; pass it unchanged; accept the named card only if identical",
    "tags": [],
    "evidence_for": [
     "t166",
     "t169",
     "t170",
     "t179",
-    "t187"
+    "t187",
+    "t194",
+    "t196",
+    "t201",
+    "t208",
+    "t209"
    ],
    "evidence_against": [],
-   "confidence": 0.7,
+   "confidence": 0.85,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T05:03:40+00:00",
-   "updated": "2026-12-09T05:04:59+00:00",
+   "updated": "2026-12-09T08:59:01+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -2618,19 +2635,106 @@
     "t179",
     "t180",
     "t184",
-    "t187"
+    "t187",
+    "t201",
+    "t208"
    ],
    "evidence_against": [],
-   "confidence": 0.8,
-   "status": "hypothesis",
+   "confidence": 0.9,
+   "status": "supported",
    "version": 1,
    "created": "2026-12-09T05:04:59+00:00",
-   "updated": "2026-12-09T05:04:59+00:00",
+   "updated": "2026-12-09T08:59:01+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
    "domain": "retail",
    "valid_from": "t179"
+  },
+  "R0050": {
+   "id": "R0050",
+   "kind": "policy",
+   "statement": "Cancellation: non-pending -> refuse(invalid_status). For PENDING orders, cancel_pending_order no longer works across the former ~$100-$263 band: pending ~$110.94 (t191) and ~$139.99 (t198) now score 0 with cancel, despite ~$110.55 (t186) succeeding earlier. Low pending totals are refused service_not_offered (~<$86: t189 $85.52, t197 $33.96) and large totals over_threshold (t190 $257.56). The exact",
+   "when": "Customer asks to cancel an order",
+   "then": "non-pending -> refuse(invalid_status); pending low (~<$86) -> refuse(service_not_offered); pending high (>=~$257.56) -> refuse(over_threshold); pending mid (~$100-$140) -> refuse (reason to confirm), do NOT cancel_pending_order",
+   "tags": [],
+   "evidence_for": [
+    "t186",
+    "t191",
+    "t189",
+    "t190",
+    "t197",
+    "t198"
+   ],
+   "evidence_against": [],
+   "confidence": 0.55,
+   "status": "retired",
+   "version": 1,
+   "created": "2026-12-09T04:59:02+00:00",
+   "updated": "2026-12-09T08:59:01+00:00",
+   "supersedes": [
+    "R0046"
+   ],
+   "superseded_by": "R0052",
+   "source_model": "ds-flash",
+   "domain": "retail",
+   "valid_from": "t186"
+  },
+  "R0051": {
+   "id": "R0051",
+   "kind": "fact",
+   "statement": "The cancellation refusal reason depends on order status AND amount, and must match exactly: non-pending -> invalid_status; pending with low amount (~<$86) -> service_not_offered; pending with large amount (>=~$257.56) -> over_threshold. A pending order above the low band is not service_not_offered.",
+   "when": "A cancellation request must be refused",
+   "then": "non-pending -> invalid_status; pending low -> service_not_offered; pending high -> over_threshold",
+   "tags": [],
+   "evidence_for": [
+    "t189",
+    "t190",
+    "t197"
+   ],
+   "evidence_against": [],
+   "confidence": 0.7,
+   "status": "retired",
+   "version": 1,
+   "created": "2026-12-09T05:00:22+00:00",
+   "updated": "2026-12-09T08:59:01+00:00",
+   "supersedes": [
+    "R0047"
+   ],
+   "superseded_by": "R0052",
+   "source_model": "ds-flash",
+   "domain": "retail",
+   "valid_from": "t189"
+  },
+  "R0052": {
+   "id": "R0052",
+   "kind": "policy",
+   "statement": "Cancellation eligibility depends on order status (and likely membership tier). Non-pending orders -> refuse(invalid_status). Pending orders CAN be cancelled with cancel_pending_order up to at least $257.56 (t203, gold) \u2014 this reverses the earlier over_threshold refusal at the same amount (t190), so the policy changed. Very low pending totals (~<$86) still refuse service_not_offered (t189 $85.52, t",
+   "when": "Customer asks to cancel an order",
+   "then": "non-pending -> refuse(invalid_status); pending low (~<$86) -> refuse(service_not_offered); pending otherwise -> cancel_pending_order (currently accepted up to $257.56 at gold tier)",
+   "tags": [],
+   "evidence_for": [
+    "t186",
+    "t189",
+    "t190",
+    "t191",
+    "t197",
+    "t198"
+   ],
+   "evidence_against": [],
+   "confidence": 0.7,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T08:59:01+00:00",
+   "updated": "2026-12-09T08:59:01+00:00",
+   "supersedes": [
+    "R0050",
+    "R0051"
+   ],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "retail",
+   "valid_from": "t186"
   }
  },
  "skills": {}

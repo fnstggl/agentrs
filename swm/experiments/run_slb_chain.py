@@ -86,7 +86,9 @@ def main() -> None:
 
     out = ROOT / "results" / "slb_chain" / a.run_id
     out.mkdir(parents=True, exist_ok=True)
-    learn = LLMClient(a.learn, run_id=a.run_id, run_cap_usd=a.cap, thinking=True, effort="high")
+    # --cap is what THIS process may spend (as for the Meter); the client checks the run's whole ledger history
+    learn_cap = a.cap + (ledger_spend(run_id=a.run_id) if a.resume else 0.0)
+    learn = LLMClient(a.learn, run_id=a.run_id, run_cap_usd=learn_cap, thinking=True, effort="high")
     method = build(a.method, learn, out / "memory")
     if a.restore_memory:
         if not a.resume:

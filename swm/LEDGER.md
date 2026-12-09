@@ -233,3 +233,18 @@
 ## 06:35 — exam on banking_l2 memories (held out)
 - Adapt: SWM 28.7 / 52.0 vs consolidated notes 64.7 / 64.0. General: SWM 66.7 / 70.0, notes 96.7 / 88.0, no memory 90.7.
 - F11 fails on held-out data (SWM below notes). The SWM memory makes the examinee worse on questions the documents answer, which confirms the fully-specified harm (§4.2) independently of acting.
+
+## 08:59 — runs started at peak on the user's request; learner-cap bug on resume found and fixed; chains repaired
+- At 08:50 the user asked to start the queued runs now instead of at 10:00 (about $2.2 extra at peak). Started: swm_v2 s0/s1, swm_pro_s0, both chains (cap $0.80 each), and the AB pilot (cap raised to $1.50 for peak prices).
+- **Bug (mine).** `run_slb*.py` gave the learner's LLMClient `run_cap_usd = --cap`, but the client checks the run's WHOLE ledger history while the Meter counts only the current process. After a resume, where --cap is the remaining budget, the learner's calls were refused ("cap reached") and the executor kept serving: learning stopped silently.
+- Impact (searched every log for refused learner calls):
+  - GLM banking_l2 swm and notes, from W2 on. Already a no-claim, truncated pair; only W0–W1 are reported now (the notes W2 figure was removed).
+  - SWM chain, blocks 46–47 (retail W1). Block 45 also failed (IncompleteRead) at the 05:30 restart.
+  - Notes chain, blocks 40–42 (after its 08:51 resume).
+  - No other run. swm_v2 and pro were stopped pre-emptively before their learners hit the limit. Two "cap $" hits in swm_v2 s1's log are rule text about banking_l2's approvable cap, not errors.
+- Fix: on --resume the learner's cap = --cap + the run's booked spend. Same meaning as the Meter.
+- Repair:
+  - Each chain's log was cut back to its last good block (SWM 44, notes 39); the removed lines are kept in `memory/learning_log.removed_blocked_learner_0900.jsonl`.
+  - The SWM chain's retail W1 test rows (64) and its banking W3 re-test, both taken with the blocked memory, were moved to `*.blocked_learner_0900.jsonl`. They will be REPORTED alongside the rerun, not dropped. Blocked version: retail W1 70.3, re-test banking W3 100.
+  - The chains were resumed with restore (dry run passed: 44 / 39 blocks, context verified). The affected blocks are re-learned from the same served episodes, and the tests run fresh.
+- swm_v2 s0/s1 and pro were resumed with restore (42 / 38 / 24 blocks) and the fixed cap.
