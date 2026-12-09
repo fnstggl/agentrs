@@ -270,7 +270,9 @@ res = FusedRunner(make_wm(), fe_train, rc, evaluator=FrozenEvaluator(fe_eval, ma
 * The object path (`ObjectRunner`) works too (one jitted act per step; updates every 64 steps).
 * Constraints: v1 / v2 observation layouts (Family A, ladder); in v3 parallel worlds the adapters emit silent symbols
   (no symbol heads; declared). The replay buffer of 256 actors holds 131,072 transitions in float16 (about 229 MB of
-  RAM); v5 checkpoints carry it zlib-compressed (`checkpoint_replay=False` drops it, declared in the header).
+  RAM); v5 checkpoints carry it zlib-compressed: 38.3 MB per checkpoint with a full 256-actor replay (2.5 s to save),
+  9.1 MB with `checkpoint_replay=False` (declared in the header; a learner restored from it starts with an empty
+  buffer). Measured on L0 data (/workspace/crucible6-runs/wm/report/ckpt_size.log).
 * Expected cost per 1e6 real transitions on this lane (2 physical cores): see section 4 (wm_dreamer PHASE2_HP about
   6 min wall, 0.28 CPU-h; ppo_icm about 6.9 min wall, 0.33 CPU-h; recurrent PPO 5.9 min, 0.25 CPU-h). FLOPs per real transition (training / inference) in the table.
 * D1 / D2 (WS-DX): `capabilities()` = predict_future, predict_action_effect, plan; the predictions carry a scoreable
