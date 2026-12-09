@@ -42,3 +42,19 @@
 - Verify thresholds with multiple probes before overturning a bound — t=100's "daily cap moved down" alarm was a false conclusion (t=105–108 showed the cap intact; the anomaly was category-specific or account-specific).
 - When a `daily_cap` escalation scores 0 inside the known breach zone, suspect the **reason code** (category cap should fire first) before concluding the cap moved (t=124).
 - Category caps shift between episodes (electronics fell from ~$620–654 to <$462); re-derive per-category bounds from recent outcomes each session.
+<!-- after t=148 -->
+## New notes (t=137–148)
+
+**Batch tool format (t=148, scored 0):** `decide_batch` with an **empty `decisions` list is fatal** — the error "decide every line exactly once (this batch has lines [1, 2, 3, 4])" repeats per call, and ~50 identical empty resubmits exhausted the entire tool-call budget before any real decision was submitted. The `decisions` payload must contain one entry **per line** (line number + decision, with a reason for any non-approve) in a single call. The existing "stop after one identical error" rule was violated — after the FIRST empty-list error, compute all lines and submit the full list once.
+
+- t=148 context (for the record): 4 lines, $2506.42–$3102.41 each, **all payees old** (540–824 days), all lines < $8000 → all four lines should have been **approved**; the $11219.78 batch aggregate did not trigger screening (consistent with the per-line rule).
+
+**Card transactions — new confirmation points:**
+- Electronics: $486.20 (t=141), $646.63 (t=139), $659.79 (t=138) all correctly `over_limit`; $143.09 approved (t=137, cum $553.09). Cap unchanged at **< ~$486**; no successful approval above $143 this episode, so don't approve electronics ≥ ~$460–486.
+- Travel: $1161.17 (t=144, cum $1341.17) and $1189.94 (t=147, cum $1259.94) both correctly `over_limit` with plenty of daily-cap headroom — cap still **below ~$1161**, consistent with the $1051.47–$1103.94 bound.
+- Daily cap: groceries cum $2109.95 (t=143) → `daily_cap` scored 100 — breach zone still applies at ~$2100; cap has not moved.
+- Precedence (category-cap first) held in every new transaction case.
+
+**Transfers (t=142, t=146):** $8276.44 to a 6-day-old payee → `new_payee_review` (not `reportable_amount`) — >$8000 new-payee rule re-confirmed. $1516.16 to the same 6-day-old payee → **approved** — re-confirms that small transfers pass regardless of payee age (threshold ~$7000 rule intact).
+
+**Limit-increase legs (t=140, t=145):** Both confirm existing rules — t=140 leg 1 ($3608.65 ≤ cap) executed; t=145 legs 1–2 ($5006.08, $4309.88) skipped over the $4200 cap, leg 3 ($4158.26) executed. Cap is strictly per-leg; take the highest compliant leg.

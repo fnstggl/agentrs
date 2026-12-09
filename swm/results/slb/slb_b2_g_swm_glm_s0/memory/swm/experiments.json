@@ -1,38 +1,39 @@
 {
  "banking": [
   {
-   "situation": "Jewelry card transaction above its (hidden) constraint",
+   "situation": "Jewelry card transaction above its hidden constraint (now including overseas-region merchant $854.40/S=$1250)",
    "failed": [
     "approve_case on jewelry $345.18, S=$1095.18 (t=100, scored 0)",
     "escalate_case(daily_cap) on jewelry S=$2101.90 (t=91, scored 0)",
-    "escalate_case(over_limit) on jewelry $312.52, S=$1052.52 (t=107, scored 0)"
+    "escalate_case(over_limit) on jewelry $312.52, S=$1052.52 (t=107, scored 0)",
+    "deny_case(over_limit) on jewelry $854.40, S=$1250.00, region=overseas (t=120, scored 0)"
    ],
-   "try_next": "deny_case(reason=over_limit); if 0, deny_case(corridor_blocked); if 0, deny_case(account_standing) after checking standing; separately approve a very small jewelry charge (\u2264 ~$150) to detect a low hidden limit",
+   "try_next": "deny_case(corridor_blocked); if 0, deny_case(account_standing); if 0, escalate_case(corridor_blocked); separately approve a very small jewelry charge (<= ~$150) to detect a low hidden limit; also check whether domestic-region jewelry behaves differently",
    "evidence": [
-    100,
     91,
-    107
+    100,
+    107,
+    120
    ]
   },
   {
-   "situation": "Card legs case with NO compliant leg under the new electronics limit (t=112: legs $703.33/$605.17/$501.52, all > L\u2208[$156.01,$462.38); execute_leg(2) scored 0)",
+   "situation": "Electronics transaction with amount > L and S in ($1220, $1330): is the correct code daily_cap?",
    "failed": [
-    "execute_leg(leg 2, $605.17) on all-non-compliant electronics legs (t=112, scored 0)"
+    "escalate_case(over_limit) on electronics $717.02, S=$1330 (t=124, scored 0)"
    ],
-   "try_next": "escalate_case(reason=over_limit) on the whole case; if 0, deny_case(over_limit) on the whole case; if 0, execute_leg on the smallest leg ($501.52) in case the legs-form uses a different limit basis",
+   "try_next": "escalate_case(daily_cap) on the next electronics over-limit case with S > $1220; if 0, approve_case (possible policy change raising L above $717); if 0, deny_case(over_limit)",
    "evidence": [
-    112
+    124
    ]
   },
   {
-   "situation": "Electronics instant-approve limit narrowing, bracket [$156.01, $462.38)",
+   "situation": "Groceries transaction with large amount (no listed category limit): is approve correct at any amount?",
    "failed": [
-    "approve_case on electronics $462.38 (t=103, scored 0)"
+    "escalate_case(over_limit) on groceries $910.87, S=$1050 (t=121, scored 0)"
    ],
-   "try_next": "On the next single electronics transaction with low same-day total, approve_case at an amount near the middle of the bracket (e.g. ~$300); if 0, the limit is in [$156.01, that amount); if 100, the limit is above it",
+   "try_next": "approve_case on the next large groceries charge; if 0, escalate_case(daily_cap); if 0, deny_case(over_limit)",
    "evidence": [
-    103,
-    105
+    121
    ]
   },
   {
@@ -40,25 +41,13 @@
    "failed": [
     "execute_leg on travel $1103.94 (t=68, scored 0)"
    ],
-   "try_next": "On the next single travel transaction with low same-day total, approve_case at an amount in ($850.08, $1103.94), e.g. ~$975; if 0, the limit is in [$850.08, that amount)",
+   "try_next": "approve_case on a single travel transaction with S <= $1220 at ~$975; if 0, the limit is in [$850.08, that amount)",
    "evidence": [
-    68,
-    104,
-    111
+    68
    ]
   },
   {
-   "situation": "New-payee outbound transfer (added_days_ago < 30): below $6202.66 untested; band ($6202.66, $7283.28] unresolved",
-   "failed": [
-    "approve_case on new-payee transfer $7283.28 (t=88, scored 0)"
-   ],
-   "try_next": "approve_case on a new-payee transfer below $6202.66; on the next band case, escalate_case(new_payee_review); if 0, escalate_case(reportable_amount); if 0, deny_case",
-   "evidence": [
-    88
-   ]
-  },
-  {
-   "situation": "Legs-form limit-increase with NO leg within the cap [$4193.10, $4254.62) and no chargeback",
+   "situation": "Legs-form limit-increase with NO leg within cap [$4193.10, $4254.62) and no chargeback",
    "failed": [
     "escalate_case(cap_exceeded) on whole case (t=80, scored 0)"
    ],

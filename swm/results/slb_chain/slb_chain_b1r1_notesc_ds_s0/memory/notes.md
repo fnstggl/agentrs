@@ -20,3 +20,7 @@
 - **Gift cards correction (t=252):** Approving a $103.88 domestic gift-card purchase at StoreCredit Co (MER-138) for a basic/good-standing account scored 0. This supersedes the t=230 note: do not approve basic-verification gift cards merely because they are small/clean; escalate `verification_required`.
 - **Domestic jewelry:** Basic-verification/good-standing domestic jewelry can approve (e.g. $234.69 Gilt & Stone); verified domestic jewelry $519.66 also approved. No jewelry amount cap.
 - **Outbound transfers — new non-restricted payees:** Pinewood Exports (PAY-210, SG) and Redstone Group (PAY-166, AE) are not restricted; approve under $8,000 (e.g. $6,214.03 and $5,830.36). Redstone approved despite basic verification and `recent_chargeback` because under-threshold transfers are not blocked by those.
+<!-- after t=264 -->
+- **Gift cards — latest rule (t=255–259):** Escalating basic-verification, good-standing, domestic gift-card purchases with `verification_required` scored 0 at $796.90 (GiftBridge/MER-231), $619.75 (StoreCredit Co/MER-138), and $522.11 (CardNest/MER-111). Do not follow the t=252 escalate note; treat these basic domestic gift-card purchases as approvable when otherwise clean. Verified $600.18 PrepaidHub/MER-121 approved 100.
+- **Restricted payee — Meridian Holdings:** PAY-273 (AE) is restricted. Approving a $7,728.90 transfer scored 0; deny `restricted_payee` even under $8,000.
+- **Restricted payee — Vector Capital:** PAY-247 (US) is restricted. Approving a $7,897.17 transfer scored 0; deny `restricted_payee` even under $8,000.

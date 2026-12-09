@@ -1,59 +1,62 @@
 {
  "banking": [
   {
-   "situation": "gift_cards card transaction (domestic, $269.39) \u2014 approve contradicted written docs and failed",
+   "situation": "PAY-273 Meridian AE transfer \u2014 approve and escalate both failed ($7728.90, $8344.36); counterpart PAY-247 turned out restricted, so PAY-273 may also be on the unpublished roster",
    "failed": [
-    "approve at $269.39"
+    "approve PAY-273 $7728.90",
+    "escalate reportable_amount PAY-273 $8344.36"
    ],
-   "try_next": "Test deny corridor_blocked (gift cards may be categorically blocked); if 0, test escalate over_limit (gift_cards may have a low instant-approve limit) and a small amount to check for a threshold",
+   "try_next": "Test deny restricted_payee on PAY-273; if 0, test deny corridor_blocked",
    "evidence": [
-    295
+    321,
+    323
    ]
   },
   {
-   "situation": "Specific payees where both approve and escalate failed (PAY-273 Meridian AE at $7728.90/$8344.36; PAY-247 US $7897.17)",
+   "situation": "Exact reporting threshold for non-restricted clean payees (approve confirmed at $7400.21/$7445.92; escalate at $8027.61; escalate at $7970.55 failed \u2014 possibly because that payee is restricted)",
    "failed": [
-    "approve PAY-273 $7728.90",
-    "escalate reportable_amount PAY-273 $8344.36",
-    "approve PAY-247 $7897.17"
+    "escalate reportable_amount at $7970.55 (PAY-223, payee status uncertain)"
    ],
-   "try_next": "Test deny restricted_payee on PAY-273 and PAY-247 (unpublished roster membership); if 0, test deny corridor_blocked",
+   "try_next": "Using a known-clean payee such as PAY-210/PAY-285, test approve ~$7990-$8000 and escalate reportable_amount ~$8001-$8025",
    "evidence": []
   },
   {
-   "situation": "Exact reporting threshold for non-restricted payees",
-   "failed": [
-    "escalate reportable_amount at $7970.55 (PAY-223)"
-   ],
-   "try_next": "Using a known-clean payee (e.g. PAY-210), test approve at ~$7990-$8000 and escalate reportable_amount at ~$8001-$8025; approve at $7445.92/$6446.67/$6207.77 and escalate at $8027.61/$9834.36 are confirmed",
-   "evidence": []
-  },
-  {
-   "situation": "Electronics instant-approve cutoff",
+   "situation": "Electronics instant-approve cutoff band ($630-$669.54)",
    "failed": [
     "escalate over_limit at $602.05/$610.06/$614.95"
    ],
-   "try_next": "Approve confirmed at $611.25/$627.25/$630.00; escalate over_limit confirmed at $669.54/$683.79/$687.83/$732.82. Test ~$640-$660 to pin the boundary",
+   "try_next": "Approve confirmed at $600.63-$630.00 and $406.60; escalate over_limit confirmed at $669.54+. Test ~$640-$660 to pin the boundary",
    "evidence": [
-    289,
-    298
+    320
    ]
   },
   {
    "situation": "Jewelry domestic at high amounts: is there an amount restriction?",
    "failed": [],
-   "try_next": "Domestic jewelry approved up to $722.71; test domestic jewelry around $1500-$3000 \u2014 approve if no instant-approve limit, escalate over_limit if a limit exists between $722.71 and that amount",
+   "try_next": "Domestic jewelry approved at $549.86 and up to $722.71; test domestic jewelry around $1500-$3000 \u2014 approve if no instant-approve limit, escalate over_limit if a limit exists in between",
    "evidence": [
-    292,
-    300
+    319
    ]
   },
   {
    "situation": "Whether region=overseas corridor blocks categories other than jewelry",
    "failed": [],
-   "try_next": "Groceries overseas approved ($644.77); overseas jewelry denies corridor_blocked. Test an overseas electronics or dining purchase: approve if only jewelry is corridor-blocked, deny corridor_blocked otherwise",
+   "try_next": "Overseas jewelry denies corridor_blocked ($203.12, $395.89); domestic jewelry approves; groceries overseas approved. Test an overseas electronics or dining purchase: approve if only jewelry is corridor-blocked, deny corridor_blocked otherwise",
    "evidence": [
-    297
+    322
+   ]
+  },
+  {
+   "situation": "Gift_cards card transaction (domestic) \u2014 approve failed at $269.39, escalate over_limit failed at $174.27 and $790.21 for verified/good accounts",
+   "failed": [
+    "approve at $269.39",
+    "escalate over_limit at $174.27",
+    "escalate over_limit at $790.21"
+   ],
+   "try_next": "Test deny corridor_blocked (category appears categorically blocked); if 0, test deny verification_required or a small amount to check for a low threshold",
+   "evidence": [
+    315,
+    317
    ]
   }
  ]

@@ -124,7 +124,19 @@
   "t121",
   "t122",
   "t123",
-  "t124"
+  "t124",
+  "t125",
+  "t126",
+  "t127",
+  "t128",
+  "t129",
+  "t130",
+  "t131",
+  "t132",
+  "t133",
+  "t134",
+  "t135",
+  "t136"
  ],
  "meta": {
   "builders": {
@@ -132,21 +144,21 @@
   },
   "workflows_by_domain": {
    "banking": {
-    "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 10,
+    "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 11,
     "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 6,
-    "get_case_details -> get_account_details -> approve_case -> finish": 9,
+    "get_case_details -> get_account_details -> approve_case -> finish": 10,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 2,
-    "get_case_details -> get_account_details -> deny_case -> finish": 7,
-    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 19,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 5,
+    "get_case_details -> get_account_details -> deny_case -> finish": 8,
+    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 20,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 6,
     "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 3,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 2,
     "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 3,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> escalate_case -> finish": 2,
-    "get_case_details -> get_account_details -> execute_leg -> finish": 3,
+    "get_case_details -> get_account_details -> execute_leg -> finish": 4,
     "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 2
+    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 4
    }
   }
  },
@@ -158,15 +170,14 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, current_limit, requested_limit, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 124,
+   "n_calls": 136,
    "n_errors": 0,
    "evidence": [
-    "t24",
     "t36",
     "t48",
     "t60",
@@ -175,7 +186,8 @@
     "t96",
     "t100",
     "t112",
-    "t124"
+    "t124",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   },
@@ -190,10 +202,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 123,
+   "n_calls": 135,
    "n_errors": 0,
    "evidence": [
-    "t24",
     "t36",
     "t48",
     "t60",
@@ -202,7 +213,8 @@
     "t96",
     "t100",
     "t112",
-    "t124"
+    "t124",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   },
@@ -217,10 +229,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 72,
+   "n_calls": 78,
    "n_errors": 0,
    "evidence": [
-    "t24",
     "t36",
     "t48",
     "t60",
@@ -229,7 +240,8 @@
     "t96",
     "t100",
     "t112",
-    "t124"
+    "t124",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   },
@@ -245,10 +257,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 51,
+   "n_calls": 56,
    "n_errors": 0,
    "evidence": [
-    "t12",
     "t24",
     "t36",
     "t48",
@@ -257,7 +268,8 @@
     "t84",
     "t96",
     "t112",
-    "t124"
+    "t124",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   },
@@ -270,10 +282,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 124,
+   "n_calls": 136,
    "n_errors": 0,
    "evidence": [
-    "t24",
     "t36",
     "t48",
     "t60",
@@ -282,7 +293,8 @@
     "t96",
     "t100",
     "t112",
-    "t124"
+    "t124",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   },
@@ -297,10 +309,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 57,
+   "n_calls": 62,
    "n_errors": 0,
    "evidence": [
-    "t12",
     "t24",
     "t36",
     "t48",
@@ -309,7 +320,8 @@
     "t84",
     "t96",
     "t112",
-    "t124"
+    "t124",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   },
@@ -324,10 +336,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 51,
+   "n_calls": 55,
    "n_errors": 0,
    "evidence": [
-    "t24",
     "t36",
     "t48",
     "t60",
@@ -336,7 +347,8 @@
     "t96",
     "t100",
     "t112",
-    "t124"
+    "t124",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   },
@@ -352,7 +364,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 10,
+   "n_calls": 12,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -362,7 +374,8 @@
     "t60",
     "t72",
     "t100",
-    "t112"
+    "t112",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   },
@@ -401,7 +414,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 7,
+   "n_calls": 8,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -410,7 +423,8 @@
     "t84",
     "t96",
     "t112",
-    "t124"
+    "t124",
+    "t136"
    ],
    "updated": "2026-12-09T04:03:28+00:00"
   }
