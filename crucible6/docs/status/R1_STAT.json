@@ -1,0 +1,42 @@
+{
+ "workstream": "WS-STAT",
+ "round": "R1 (C6-SCI-3 empirical size validation of the Family A D3 rule)",
+ "branch": "c6/stat-1",
+ "base": "origin/feat/crucible-6-universe 07375c725",
+ "worktree": "/workspace/agentrs-wt-c6-stat",
+ "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
+ "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
+ "updated": "2026-12-09T09:20Z",
+ "done": [
+  "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation",
+  "harness crucible6.statval + tests/test_statval.py (19 passed; the rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path)",
+  "pre-run amendment A11 (b22a3b045, 06:52Z) and verdict-preserving short cut (2b196d94a, 07:19Z), both before the first evaluation chunk (07:37Z)",
+  "banks: 5 types x (512 val + 512 test-novel worlds, block 50000), code 737b31e07, 06:24-08:27Z, 6.5 CPU-h",
+  "evaluation: 151 classified cells + 45 power cells, code 2b196d94a, 07:37-09:05Z, 3.4 CPU-h; 4 WAIT-only LFC cells extended to 8000 (post-hoc diagnostic)",
+  "RESULT: all 5 types VALIDATED (151/151 cells HOLD); full-rule size at the boundary 0-1.4%; worst LFC 2.81% [2.46, 3.20] (ignition WAIT-only, n 8000); null 0-0.05%; stress/half-bank/NR all HOLD; P7 (vanish-test null) infeasible on natural banks; across-type FWER up to 4.75% [3.86, 5.78] (S=3); power at 2x margin 2-11% with seed heterogeneity",
+  "evidence/raw/STAT-C6SCI3-20261209 (3.2 MB, SHA256SUMS) and docs/STAT_C6SCI3.md sections 11-13 (results, verdict, reproduction)"
+ ],
+ "in_progress": [],
+ "next_exact_step": "independent re-review (lead arranges) of docs/STAT_C6SCI3.md, src/crucible6/statval, tests/test_statval.py and the evidence; then lead rulings on the proposals below",
+ "runs": [
+  {
+   "path": "/workspace/crucible6-runs/stat/run",
+   "what": "banks + evaluation + report",
+   "state": "done",
+   "resume": "nothing pending; re-run any part with the commands in docs/STAT_C6SCI3.md section 13 (finished parts/chunks are skipped)"
+  }
+ ],
+ "disk_used": "54 MB under /workspace/crucible6-runs/stat (includes three frozen code copies); 3.2 MB evidence in git",
+ "cpu_h": "about 10.7 (bank 6.5, evaluation 3.4, tests/timing/plumbing/duplicated catalysis units about 0.8)",
+ "proposals_for_lead": [
+  "close C6-SCI-3 for the Family A v1 D3 rule (DISC_D3 v2, W=32, S in {3,5}, E in {1,4}) after the independent re-review; keep it open for the tester natural mode (N19.6) and D1/D2",
+  "multiplicity rule before natural-condition claims: declared claim family with Holm, or confirmation of the first VERIFIED (type, checkpoint) on an independent fresh block (protects KM time-to-first-discovery)",
+  "DISC_D3 vanish-test labelling: FAIL only when CI95 lo(intervened - random) > margin; INCONCLUSIVE when only hi > margin (size unchanged; stops REJECTING noisy true positives: 6/25 thermal, 6/31 ignition CAM-like candidates at 2x margin); then validate its own size on the passive_set adversarial worlds",
+  "power: natural-condition experiments with W >= 64, S >= 5 and more than 1 CAM object-path episode per world"
+ ],
+ "head": "(this commit; see git log)",
+ "operational_notes": [
+  "first launch (06:22Z): idle bash/timeout wrappers unpinned for about 1.5 min (python workers pinned); relaunched fully pinned 06:24Z",
+  "catalysis evaluation shards duplicated units (plans computed at different times); stopped and re-partitioned by cell; deterministic atomic chunks, results unaffected"
+ ]
+}
