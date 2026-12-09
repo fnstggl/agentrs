@@ -1,26 +1,26 @@
 {
  "banking": [
   {
-   "situation": "Card transaction, electronics on a basic or verified account at $611.40-$724.86 (t=31 $686.57, t=33 $642.24, and untested amounts just above $611.40) | failed: ['deny(verification_required) t=31, t=33'] | try next: approve; if that fails try escalate(over_limit)",
+   "situation": "Card transaction, electronics, domestic, amount between $640.83 and $669.54 (limit bracket not yet narrowed; $640.83 and below approve, $669.54 escalates)",
    "failed": [
-    "deny(verification_required) t=31, t=33"
+    "approve at $669.54 (t=131)"
    ],
-   "try_next": "approve; if that fails, escalate(over_limit)",
+   "try_next": "approve for amounts near $640.83, escalate(over_limit) for amounts near $669.54; narrow the bound with any further episode in the gap",
    "evidence": [
-    31,
-    33,
-    91
+    103,
+    114,
+    131
    ]
   },
   {
-   "situation": "Card transaction, gift_cards on a BASIC account below $467.23 - unknown whether deny(verification_required) applies at every amount or whether a low-amount approve zone exists",
+   "situation": "Limit-increase, good standing, requested_limit between $4973.46 and $5035.01 (cap bracket not yet narrowed; $4973.46 approves, $5035.01 denies)",
    "failed": [
-    "approve at $467.23 t=90"
+    "deny(cap_exceeded) at $4973.46 (t=132)"
    ],
-   "try_next": "deny(verification_required)",
+   "try_next": "approve for amounts near $4973.46 and deny(cap_exceeded) for amounts near $5035.01; narrow the gap with any further good-standing episode in the interval",
    "evidence": [
-    84,
-    90
+    132,
+    145
    ]
   }
  ]
