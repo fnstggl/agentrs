@@ -26,11 +26,12 @@ from typing import Any, Iterable, Mapping, Sequence
 from .docket import close_question, open_question
 from .retrieval import Embedder, VectorCache, cosine, tokenize
 from .schema import (ACTIVE_STATUSES, Candidate, ContradictionInfo, Entry, Scope, SettleCase, ValidationError,
-                     approx_tokens, common_ancestor, is_within, union)
+                     approx_tokens, common_ancestor, is_within, payload_digest, union)
 
 DEDUP_KINDS = ("fact", "rule", "example", "mechanism", "skill")
 REPORT_KINDS = ("fact", "rule", "mechanism", "skill", "example")
 _NUM = re.compile(r"^\d+(?:\.\d+)?$")
+_ADDR = re.compile(r"^[a-z]+\d+$")  # record addresses such as e0017: provenance, not content
 
 
 # ================================================================================================ helpers
@@ -43,8 +44,13 @@ def _iter(source: Any, kinds: Sequence[str] | None, statuses: Sequence[str] | No
         yield from source.entries(kinds, statuses)
 
 
-def _content(e: Entry) -> tuple[frozenset[str], frozenset[str]]:
-    toks = tokenize(" ".join([e.brief, e.body, e.scope.when, e.scope.not_when]))
+def _content(e: Entry, fields: str = "claim") -> tuple[frozenset[str], frozenset[str]]:
+    """(content words, numbers). 'claim' compares what the entry asserts (brief, when, not_when, open);
+    'all' adds the body. Record addresses (e0017) are provenance, not content, and are ignored."""
+    parts = [e.brief, e.scope.when, e.scope.not_when, e.open]
+    if fields == "all":
+        parts.append(e.body)
+    toks = [t for t in tokenize(" ".join(parts)) if not _ADDR.match(t)]
     words = frozenset(t for t in toks if not _NUM.match(t))
     nums = frozenset(t for t in toks if _NUM.match(t))
     return words, nums
@@ -78,16 +84,17 @@ def _scopes_compatible(a: Entry, b: Entry, policy: str) -> bool:
 
 def similar_pairs(source: Any, *, threshold: float = 0.75, kinds: Sequence[str] = DEDUP_KINDS,
                   statuses: Sequence[str] = ACTIVE_STATUSES, scope_policy: str = "same",
-                  embedder: Embedder | None = None, embed_weight: float = 0.0
+                  embedder: Embedder | None = None, embed_weight: float = 0.0, fields: str = "claim"
                   ) -> list[tuple[str, str, float, bool]]:
-    """All pairs of same-kind entries with content similarity >= ``threshold``: (a, b, sim, same_numbers).
+    """All pairs of same-kind entries with content similarity >= ``threshold``: (a, b, sim, same_values), where
+    same_values means the same numbers and (for entries with payloads) the same payload.
 
     Exact Jaccard with prefix filtering (tokens ordered by document frequency; two sets with J >= t must share
     a token among the first |A| - ceil(t|A|) + 1 of each) so the scan is far below O(n^2) at thousands of
     entries. With an ``embedder`` and ``embed_weight`` > 0, sim = (1-w) J + w cos (candidates still come
     from the lexical prefix filter)."""
     ents = [e for e in _iter(source, kinds, statuses)]
-    feats = {e.id: _content(e) for e in ents}
+    feats = {e.id: _content(e, fields) for e in ents}
     df: dict[str, int] = {}
     for w, _ in feats.values():
         for t in w:
@@ -113,7 +120,9 @@ def similar_pairs(source: Any, *, threshold: float = 0.75, kinds: Sequence[str] 
             va, vb = vc.vectors([a.search_text(), b.search_text()])
             sim = (1 - embed_weight) * sim + embed_weight * max(0.0, cosine(va, vb))
         if sim >= threshold:
-            out.append((a.id, b.id, round(sim, 6), feats[a.id][1] == feats[b.id][1]))
+            same = feats[a.id][1] == feats[b.id][1] and (a.payload is None and b.payload is None
+                                                           or payload_digest(a.payload) == payload_digest(b.payload))
+            out.append((a.id, b.id, round(sim, 6), same))
     out.sort(key=lambda x: (x[0], x[1]))
     return out
 
@@ -163,20 +172,23 @@ def _groups(pairs: Sequence[tuple[str, str, float]], source: Any) -> list[Duplic
 
 def find_near_duplicates(source: Any, *, threshold: float = 0.75, kinds: Sequence[str] = DEDUP_KINDS,
                          statuses: Sequence[str] = ACTIVE_STATUSES, scope_policy: str = "same",
-                         embedder: Embedder | None = None, embed_weight: float = 0.0) -> list[DuplicateGroup]:
+                         embedder: Embedder | None = None, embed_weight: float = 0.0,
+                         fields: str = "claim") -> list[DuplicateGroup]:
     """Groups of near-duplicate entries (same kind, compatible scope, same numbers, similarity >= threshold)."""
     pairs = [(a, b, s) for a, b, s, same in similar_pairs(source, threshold=threshold, kinds=kinds,
                                                           statuses=statuses, scope_policy=scope_policy,
-                                                          embedder=embedder, embed_weight=embed_weight) if same]
+                                                          embedder=embedder, embed_weight=embed_weight,
+                                                          fields=fields) if same]
     return _groups(pairs, source)
 
 
 def find_value_conflicts(source: Any, *, threshold: float = 0.75, kinds: Sequence[str] = ("fact", "rule"),
-                         statuses: Sequence[str] = ACTIVE_STATUSES, scope_policy: str = "overlap"
-                         ) -> list[tuple[str, str, float]]:
+                         statuses: Sequence[str] = ACTIVE_STATUSES, scope_policy: str = "overlap",
+                         fields: str = "claim") -> list[tuple[str, str, float]]:
     """Pairs that say the same thing with different numbers: candidate contradictions or drift."""
     return [(a, b, s) for a, b, s, same in similar_pairs(source, threshold=threshold, kinds=kinds,
-                                                         statuses=statuses, scope_policy=scope_policy) if not same]
+                                                         statuses=statuses, scope_policy=scope_policy,
+                                                         fields=fields) if not same]
 
 
 @dataclasses.dataclass
@@ -314,6 +326,12 @@ class _Snapshot:
 
 
 # ================================================================================================ operations
+def _require(tx: Any, ids: Iterable[str]) -> None:
+    missing = [i for i in ids if not tx.exists(i)]
+    if missing:
+        raise ValidationError([f"[{i}] does not exist" for i in missing])
+
+
 def _absorb(keep: Entry, other: Entry) -> None:
     keep.derived_from = union(keep.derived_from, other.derived_from)
     keep.evidence_for = union(keep.evidence_for, other.evidence_for)
@@ -335,6 +353,7 @@ def deduplicate(tx: Any, ids: Sequence[str], *, keep: str | None = None, t: int 
     ids = list(dict.fromkeys(ids))
     if len(ids) < 2:
         raise ValidationError(["deduplicate needs at least two ids"])
+    _require(tx, ids)
     ents = [tx.get(i) for i in ids]
     if len({e.kind for e in ents}) != 1:
         raise ValidationError(["deduplicate: entries must have the same kind"])
@@ -380,6 +399,7 @@ def merge(tx: Any, ids: Sequence[str], general: Entry, *, exceptions: Sequence[s
     ids = list(dict.fromkeys(ids))
     if not ids:
         raise ValidationError(["merge needs ids"])
+    _require(tx, ids)
     t = tx.t if t is None else t
     exc_ids = [x for x in exceptions if isinstance(x, str)]
     new_exc = [x for x in exceptions if isinstance(x, Entry)]
@@ -446,6 +466,7 @@ def record_contradiction(tx: Any, entries: Sequence[str], *, evidence: Mapping[s
     """Record that ``entries`` cannot all hold. ``evidence`` maps each entry to the records supporting it.
     Each entry gets links.conflicts -> the record; ``demote`` entries get status 'contradicted'. With
     ``settle`` a docket question is opened (candidates = the entries) and linked to the record."""
+    _require(tx, entries)
     ents = [tx.get(i) for i in dict.fromkeys(entries)]
     if len(ents) < 2:
         raise ValidationError(["a contradiction needs at least two distinct entries"])

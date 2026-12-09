@@ -29,7 +29,8 @@ class Git:
 
     def run(self, *args: str, input: bytes | None = None, check: bool = True) -> bytes:
         cmd = ["git", "-C", str(self.root), "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
-               "-c", "core.quotepath=false", "-c", "core.autocrlf=false", *args]
+               "-c", "core.quotepath=false", "-c", "core.autocrlf=false", "-c", "core.fsync=committed",
+               "-c", "gc.auto=0", *args]
         p = subprocess.run(cmd, input=input, capture_output=True, env=self.env)
         if check and p.returncode != 0:
             raise GitError(f"git {' '.join(args[:3])} failed ({p.returncode}): {p.stderr.decode(errors='replace')[-800:]}")

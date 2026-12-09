@@ -64,6 +64,9 @@ class LockError(RuntimeError):
     pass
 
 
+_HELD: set[str] = set()  # lock files held by this process
+
+
 @dataclasses.dataclass
 class CommitResult:
     snapshot_id: str | None  # None when the transaction changed nothing
@@ -475,22 +478,27 @@ class Repository:
 
     # ------------------------------------------------------------------------------------------ locking
     def _acquire(self) -> None:
+        """Exclusive writer lock: a lock file holding the owner's pid. A lock whose process is dead is stale and
+        is taken over; within one process, held locks are tracked so two handles on one directory exclude each
+        other too."""
         path = self.root / ".knowledge.lock"
+        key = str(path.resolve())
         for _ in range(2):
             try:
                 fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 os.write(fd, str(os.getpid()).encode())
                 self._lock_fd = fd
+                _HELD.add(key)
                 return
             except FileExistsError:
                 try:
                     pid = int(path.read_text().strip() or "0")
                 except (OSError, ValueError):
                     pid = 0
+                if pid == os.getpid() and key in _HELD:
+                    raise LockError(f"{self.root} is locked by another handle in this process")
                 if pid and pid != os.getpid() and _pid_alive(pid):
                     raise LockError(f"{self.root} is locked by process {pid}")
-                if pid == os.getpid() and self._tx is not None:
-                    raise LockError("a transaction is already open on this repository")
                 try:
                     path.unlink()  # stale lock (dead process)
                 except FileNotFoundError:
@@ -501,8 +509,10 @@ class Repository:
         if self._lock_fd is not None:
             os.close(self._lock_fd)
             self._lock_fd = None
+            path = self.root / ".knowledge.lock"
+            _HELD.discard(str(path.resolve()))
             try:
-                (self.root / ".knowledge.lock").unlink()
+                path.unlink()
             except FileNotFoundError:
                 pass
 
@@ -698,11 +708,10 @@ def briefing_path(root: Path, scope: str) -> Path:
 
 
 def _atomic_write(path: Path, text: str) -> None:
+    # durability comes from the git commit (core.fsync=committed); the rename keeps each file whole
     tmp = path.with_name(path.name + ".tmp")
     with open(tmp, "wb") as f:
         f.write(text.encode("utf-8"))
-        f.flush()
-        os.fsync(f.fileno())
     os.replace(tmp, path)
 
 
