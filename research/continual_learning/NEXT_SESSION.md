@@ -13,6 +13,15 @@ kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_T
 REPRO-1 done. Running at this update (see STATUS.md table for CPUs): R2-GEN, E-A1b (runs done, analysis pending),
 REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / SYN-MECH / SYN-SIMPLE / SYN-WILD.
 
+## Session 3 (2026-12-09 ~21:55 UTC): Round 7 = the E-B4 follow-up (R7-EB4), RUNNING
+- Design reviews/R7/PLAN.md (§8 = POST HOC R7-DEC-1); frozen predictions reviews/R7/PREDICTIONS.json (26) and
+  PREDICTIONS_PH.json (6); learners experiments/R7-PLAN/learners/r7lb.py (routeL / pooledL / derppL); pre-registration
+  commit b64e91b53. Workers: 12 on CPUs 48-55, 100-103, PIDs in experiments/R7-PLAN/logs/pids.log (kill / wait only those
+  PIDs; never pgrep -f patterns). Order experiments/R7-PLAN/ORDER.txt (calib, hard_cue, post hoc, long stream).
+- If interrupted: `CLR_SEALED_DIR=<sealed dir> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 FIRST_ID=<n> bash
+  experiments/R7-PLAN/launch7.sh` (resumable); then `PYTHONPATH=src python experiments/R7-PLAN/drive7.py finalize
+  $(cat experiments/R7-PLAN/ORDER.txt)` and `PYTHONPATH=src python reviews/R7/make_report7.py`; fold into REPORT.md.
+
 ## State at the end of session 2 (2026-12-09 ~08:30 UTC) — nothing running
 - Final: REPORT.md (classification + 14 verdict answers), reviews/R5/REPORT.md (1,005 sealed cells), reviews/R6/REPORT.md
   (880 cells, byte-matched, 10 new sealed seeds), cam_rehab/INTEGRATION_REPORT.md, results/cam_rehab/C/REPORT.md,
