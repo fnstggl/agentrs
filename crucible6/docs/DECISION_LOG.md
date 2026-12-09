@@ -2410,3 +2410,68 @@ calibrations pcal v1 and pcal2 v2. v2 was declared in 2bc6e0ed3 before it ran. v
    before any natural-condition claim. It is not yet run.
 
 **Suite on the merged tree (24-27,80-83, -n 7, 34 min): 1654 passed, 27 skipped, 8 xfailed, 0 failed.**
+
+## D6-95 CAM fast path and WS-LI v5.1 merged; isolation regression caught and fixed; C6-CAM-1 (2026-12-09)
+
+**WS-PERF (c6/cam-3 f0e20e8ae, merged).** `CamAdapter(impl="fast")` is now the default. It is bit-identical to
+the reference path: byte-identical checkpoints across 26 snapshot runs, ObjectRunner A/B and lockstep runs. It is
+about 1.13x faster end to end.
+
+The rest of CAM's cost is real arithmetic: 74% of wall time is spent in update(), mostly the perception transformer
+over 2 epochs of exact replay. Measured sizing at about 150 transitions/s per 8-thread run:
+* 1e6 is about 1.9 h, and 1e7 is about 18.5 h per seed;
+* packing 4 single-core runs per 8-CPU lane gives 1.27x the aggregate throughput.
+
+No tolerance-level "CAM-baseline-fast" variant was created.
+
+**WS-LI (c6/li-1 60268de42 + ddca48431, merged). Contract v5.1:**
+* evaluator-only event stream with exact replay;
+* run identity required (`RunConfig` refuses without experiment_id and a real world_id);
+* exact fused accounting;
+* FrozenEvaluator modes frozen_weights / memory_only_adaptation / continual_learning;
+* a cross-adapter conformance test over 9 adapters.
+
+**Isolation regression.** The first trial merge FAILED two learner-isolation tests (test_evalx_l2_isolation,
+test_discovery_isolation): env/vecenv.py imported evalx.l1a2 inside a function. Learner inputs were bit-identical
+with the stream on and off, but the static invariant was broken.
+
+**Ruling:** learner-side packages (env, learn, learners) have NO import route to evalx or discovery, including
+function-local and optional imports. Tests are not weakened.
+
+The fix (ddca48431):
+* all evaluator computation moved to benchmarks/evaluator_stream.py;
+* VecEnv exposes only a generic step_observer hook injected by the harness. Its record goes to info["ev"] only,
+  which is outside LEARNER_BATCH_KEYS (conformance-tested).
+
+The lead checked that no learner-side module references evalx or discovery.
+
+**Suite: 1703 passed, 27 skipped, 8 xfailed, 0 failed (37 min).** The first trial gave 1701 passed with the 2
+isolation failures.
+
+**C6-CAM-1 (found by WS-PERF; fixed on c6/cam-4 18c430878, merged next).** Under adapter 5.0, once agents die, the
+per-actor 32-step chunks fall out of phase and carry across updates:
+* 87-88% of rows are stale;
+* the replay mismatch is 0.03-0.23, against sl's about 4e-8;
+* PPO is therefore partly off-policy.
+
+The original sl@190daabe6 collects lock-step segments and updates on exactly the segment just collected (code
+references in CAM_ADAPTER.md 3.5a). Adapter 6.0 restores exact replay at every update by learning only chunks that
+open after the previous update, on a 32-step grid. The cost is about 9% of observed transitions dropped, all counted.
+
+Development impact at 2e5 transitions, n = 2: no detectable learning difference.
+
+**Ruling:**
+* The Phase 2 pilot's CAM arm is "CAM-baseline, adapter 5.0 (C6-CAM-1)".
+* A CAM adapter 6.0 arm is added by protocol amendment.
+* 5.0 and 6.0 refuse each other's checkpoints and are never pooled.
+* New runs set MKL_DYNAMIC=FALSE: one sporadic float-level divergence was seen, with an untested MKL hypothesis.
+
+**WS-WM (c6/wm-1 72bead1bc; merged next).** wm_dreamer is genuinely model-based (audit in docs/WM_LEARNERS.md),
+and ppo_icm is a real curiosity learner. Both join the Phase 2 pilot as development arms by amendment. wm_dreamer's
+PHASE2_HP was selected on development intake worlds, so its numbers carry no held-out-competence claim. wm_dreamer
+does not learn L0 intake.
+
+**Lanes.**
+* WS-CL (continual-learning evaluation protocol, c6/cl-1): 28-29,84-85.
+* WS-SK (skill instrument and hierarchical comparison learner, c6/sk-1): 32-35,88-91.
+* WS-EXP's model-based and curiosity arms: 36-37,92-93.
