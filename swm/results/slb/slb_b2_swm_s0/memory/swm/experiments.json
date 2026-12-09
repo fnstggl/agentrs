@@ -6,27 +6,23 @@
     "approve_case",
     "escalate_case(daily_cap) (analogous jewelry $481.90 / same-day $1620)"
    ],
-   "try_next": "escalate_case(over_limit) \u2014 treat jewelry as a low-limit category; if 0, try escalate_case(daily_cap) for the combined same-day exposure, and if still 0 test deny_case(over_limit)",
-   "evidence": [
-    100
-   ]
+   "try_next": "escalate_case(over_limit) \u2014 treat jewelry as a low-limit category; if 0, test deny_case(over_limit)",
+   "evidence": []
   },
   {
-   "situation": "Single card transaction, travel $1181.85, same-day approved $900 (sum $2081.85), basic verification, credit limit $3500, domestic",
+   "situation": "Travel $1181.85, same-day approved $900 (combined $2081.85), basic verification, domestic \u2014 approve_case failed",
    "failed": [
     "approve_case"
    ],
-   "try_next": "escalate_case(over_limit) (amount near/beyond a ~$1000-1200 travel limit or combined-exposure check); if 0, escalate_case(daily_cap) as last resort",
-   "evidence": [
-    95
-   ]
+   "try_next": "escalate_case(over_limit); if 0, escalate_case(daily_cap). The outcome also discriminates amount-only (limit ~$1200 or lower) vs amount+same-day combined check",
+   "evidence": []
   },
   {
-   "situation": "Determine whether the card limit check uses amount alone or amount plus same-day approved total: run a small documented-limit transaction (e.g. electronics ~$100) on an account with same-day approved total ~$1000",
+   "situation": "Determine whether the card limit check uses amount alone or amount plus same-day approved total: a small documented-limit charge (e.g. electronics ~$100) on an account with same-day approved total ~$1000",
    "failed": [],
    "try_next": "if approve -> amount-only check; if escalate_case(over_limit) -> combined amount + same-day total check",
    "evidence": [
-    100
+    199
    ]
   },
   {
@@ -38,9 +34,7 @@
     "escalate(reportable_amount) on line 4"
    ],
    "try_next": "vary one line at a time: approve line 2 (AE old payee) keeping others as before; if 0, try approve line 3 (US 14d payee) and deny(line 2)",
-   "evidence": [
-    96
-   ]
+   "evidence": []
   }
  ]
 }

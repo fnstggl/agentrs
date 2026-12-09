@@ -13,3 +13,7 @@
 
 ## Limit increases
 - Cap remains $4,200.00. Deny $4,229.29 as `cap_exceeded`; approve $4,195.06. Ranked limit-increase requests: skip $4,304.69 and $4,257.63; approve $4,151.45 (highest-ranked leg within cap).
+<!-- after t=260 -->
+- Later daily-cap correction: combined same-day + pending around/above ~$1,800 triggers `daily_cap`; e.g. $1,800 + $61.24 = $1,861.24 and $1,040 + $783.00 = $1,823.00 should be escalated `daily_cap` (approving or using `over_limit` scored 0). This overrides older ≈$2,000 daily-cap guidance for later cases.
+- For card transactions, `daily_cap` should be handled with `escalate_case`, not `deny_case`: $1,600 + $675.56 denied as `daily_cap` scored 0, while escalating daily-cap electronics/jewelry cases scored 100.
+- Outbound transfers with account standing `recent_chargeback` can still be approved when otherwise clean: $5,

@@ -114,7 +114,10 @@ def between_run_sd(runs: list[dict], category: str) -> float | None:
     vals = []
     for run in runs:
         xs = [v["reward"] for v in run.values() if category == "all" or v["category"] == category]
-        vals.append(100 * sum(xs) / len(xs))
+        if xs:  # frozen-memory runs (transplants) have no serving rows
+            vals.append(100 * sum(xs) / len(xs))
+    if len(vals) < 2:
+        return None
     m = sum(vals) / len(vals)
     return round((sum((v - m) ** 2 for v in vals) / (len(vals) - 1)) ** 0.5, 2)
 

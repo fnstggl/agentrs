@@ -191,3 +191,9 @@
   runs do not fit under the OpenRouter cap ($4.71 spent). Both were resumed with run caps of $0.45 and one shared
   guard that stops OpenRouter at $5.65. They will stop at about the same point, and they are compared only on
   windows both completed (labelled truncated).
+
+## 04:47 — DS banking_l1 learners complete
+- swm s0/s1 hidden 97.6 / 84.5, FS 96.8 / 96.8. notes_consolidated s0/s1 hidden 46.4 / 51.2, FS 91.5 / 95.7 (both notes runs resumed after the 04:24 restart: windows after the resume point use a memory rebuilt by replaying update() over done serving rows).
+- Paired bootstrap (tasks × runs), test phase: Hidden +42.3 [31.0, 53.6], FS +3.2 [-2.7, 9.0]. Serving phase (secondary, pre-registered 03:38 for l2; post-hoc here): Hidden +38.6 [28.1, 49.1], FS +1.8 [-1.6, 5.4].
+- slb_stats.py fix: between_run_sd skipped runs with no rows in a category (transplants have no serving rows) — previously ZeroDivisionError.
+- Spend at 04:47: DeepSeek $9.92 / 20, OpenRouter $5.32 / 6.

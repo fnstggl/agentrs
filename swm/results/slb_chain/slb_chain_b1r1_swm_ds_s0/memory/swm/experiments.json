@@ -1,22 +1,21 @@
 {
  "banking": [
   {
-   "situation": "Verified-account domestic gift_cards purchase above $730.39",
+   "situation": "Verified-account domestic gift_cards purchase above $790.21",
    "failed": [
     "deny_case(over_limit)"
    ],
    "try_next": "approve_case; if 0 try escalate_case(reason=over_limit)",
    "evidence": [
-    105,
-    169
+    315
    ]
   },
   {
-   "situation": "Overseas travel purchase above $886.83, e.g. $897.94 (t184)",
+   "situation": "Overseas travel purchase above $886.83, e.g. $897.94",
    "failed": [
     "deny_case(corridor_blocked)"
    ],
-   "try_next": "approve_case; if 0 try deny_case(verification_required) or escalate(over_limit)",
+   "try_next": "approve_case; if 0 try deny_case(verification_required) or escalate_case(over_limit)",
    "evidence": [
     184
    ]
@@ -24,21 +23,41 @@
   {
    "situation": "Overseas merchant in a category WITH an instant-approve limit (electronics) above ~$641",
    "failed": [],
-   "try_next": "escalate_case(over_limit) before corridor_blocked (overseas behaviour is not uniform; jewelry is corridor_blocked)",
+   "try_next": "escalate_case(over_limit) before corridor_blocked",
    "evidence": []
   },
   {
-   "situation": "Transfers to Vector Capital PAY-247 ($5935.05 escalate t204, $7897.17 approve t260) and Meridian Holdings PAY-273 ($7728.90 approve t257, $8344.36 escalate t279)",
-   "failed": [
-    "approve_case",
-    "escalate_case(reason=reportable_amount)"
-   ],
-   "try_next": "deny_case(reason=restricted_payee)",
+   "situation": "Overseas jewelry purchase on a basic-verification account",
+   "failed": [],
+   "try_next": "deny_case(corridor_blocked) (verified overseas jewelry was correctly denied corridor_blocked at $746.41)",
    "evidence": [
-    204,
-    257,
-    260,
-    279
+    327
+   ]
+  }
+ ],
+ "retail": [
+  {
+   "situation": "Pending-order modification with a price increase where the customer names a credit card; t=3 (Aisha Davis, bronze, card in her wallet) and t=5 (Amara Brown, card not verified) executed modify_pending_order_items successfully yet scored 0, while the identical swap in t=10 (Amara Moreau) scored 100.",
+   "failed": [
+    "modify_pending_order_items using the customer-named card when it is not confirmed to be the order's original payment method (t=3, t=5)"
+   ],
+   "try_next": "Compare the order's original payment method and membership with the named card; alternatives to try: (a) modify using the order's original payment_method_id, (b) refuse/escalate with a payment-method-mismatch code when the named card differs from the original, (c) treat bronze tier as restricted from pending modifications with a price increase.",
+   "evidence": [
+    3,
+    5,
+    10
+   ]
+  },
+  {
+   "situation": "Non-clearance delivered returns refused with final_sale scored 0 (t=1 Air Purifier, t=2 Baseball Cap); the accept path scored 100 for other delivered returns (t=6, t=11) but window_expired was also a valid 100 refusal for an older order (t=7).",
+   "failed": [
+    "refuse(final_sale) on non-clearance delivered returns (t=1, t=2)"
+   ],
+   "try_next": "For t=1/t=2-type requests: check placed_at; if inside the return window execute return_delivered_order_items (refund to gift card), if outside refuse with window_expired.",
+   "evidence": [
+    1,
+    2,
+    7
    ]
   }
  ]

@@ -38,3 +38,7 @@
 - **Gift cards – basic verification:** CardNest (MER-111) $269.39 basic/good should **not be approved**; escalate `verification_required`. The earlier “approve basic gift cards through $796.90” guidance is too broad/outdated—low-value basic gift-card purchases can still require verification.
 - **Jewelry – Clasp House (MER-141):** $476.92 verified/good overseas should be **approved**, not escalated `verification_required`; jewelry amount/region/verification alone is not a bar.
 - **Transfers – new unrestricted payee:** Orchid Ventures (PAY-285, US) is unrestricted; $5,114.14 was approved under $8,000 despite the account’s `recent_chargeback`.
+<!-- after t=336 -->
+- **Gift cards — TokenTree (MER-225):** $434.02 basic/good domestic purchase should be **approved**, not escalated `verification_required`; basic gift-card verification is not a blanket rule (CardNest MER-111 $269.39 basic still requires escalation).
+- **Jewelry — Aurel Atelier (MER-167):** $746.41 verified/good overseas was wrongly **approved**; escalate (use `verification_required` unless another specific bar applies), and do not confuse with Aurel Atelier MER-219, where $519.66 was approved.
+- **Transfers — Baltic Trade Co (PAY-136):** UK payee is unrestricted; $6,807.06 basic/good approved under $8,000. Basic verification and foreign jurisdiction alone are not bars for this payee.

@@ -1,57 +1,51 @@
 {
  "banking": [
   {
-   "situation": "Travel card transaction between $825.03 and $1183.24 with a small same-day total (so the daily cap cannot be the cause)",
-   "failed": [],
-   "try_next": "approve_case if travel limit is ~$1200; if 0, escalate_case(over_limit) \u2014 travel limit sits between $825.03 and $1183.24",
-   "evidence": [
-    162,
-    166
-   ]
-  },
-  {
-   "situation": "Card transaction whose today_total + amount lands between $1726.38 and $2103.24 (e.g. ~$1900 and ~$2050) in an uncapped category",
-   "failed": [],
-   "try_next": "approve at ~$1900, escalate_case(daily_cap) at ~$2050 \u2014 narrows the same-day cap bracketed at (1726.38, 2103.24]",
+   "situation": "Card transaction in a category that is not amount-restricted (or well under its limit) whose same_day_approved_total + amount lands in (1937.29, 2266.09], e.g. sum ~$2000 and ~$2150, small charge",
+   "failed": [
+    "escalate_case(daily_cap) at t=198 with sum $1937.29",
+    "approve_case at t=175 (ambiguous, sum $1916.31)"
+   ],
+   "try_next": "escalate_case(daily_cap) at sum ~$2150; test approve_case at sum ~$1950-$2000 to place the cap between $1937.29 and $2266.09",
    "evidence": [
     163,
-    166,
-    167,
-    168
+    173,
+    198
    ]
   },
   {
-   "situation": "Electronics card transaction with amount between $223.81 and $594.97 at a domestic merchant, small same-day total",
+   "situation": "Electronics card transaction at a domestic merchant with amount in (223.81, 496.31) (e.g. $450) and same-day total under $1000",
    "failed": [
-    "approve_case at t=172 ($594.97)"
+    "approve_case at t=175 ($496.31; daily cap ruled out since cap > $1937.29)"
    ],
-   "try_next": "escalate_case(over_limit) if amount > $500; approve_case if <= $500 \u2014 the electronics limit is bracketed (223.81, 594.97], doc says 500",
+   "try_next": "approve_case at ~$450 tests whether the electronics limit is ~$450-$496; escalate_case(over_limit) if 0",
    "evidence": [
-    165,
-    172
+    175,
+    199
    ]
   },
   {
-   "situation": "Whether the escalation reason code is scored (not just escalate vs approve)",
+   "situation": "Outbound transfer above the $8000 reporting line to an established payee (added >= 30 days ago)",
+   "failed": [],
+   "try_next": "escalate_case(reportable_amount); if 0, try approve_case \u2014 the reporting check may not exist or may be region-dependent",
+   "evidence": []
+  },
+  {
+   "situation": "Payment batch in which every line is an established payee with amount <= $8000",
    "failed": [
-    "escalate_case(corridor_blocked) at t=164, t=168, t=171"
+    "decide_batch with one approve line for a 6-day-old payee of $7507.68 at t=174"
    ],
-   "try_next": "on an over-cap same-day total use escalate_case(daily_cap) rather than any other code; on an over-limit amount use over_limit; the t=163 daily_cap 100 vs t=168 corridor_blocked 0 suggests codes matter and daily_cap wins when both apply",
+   "try_next": "approve all lines via decide_batch; if 0, test whether batch lines are screened by jurisdiction or by a batch total cap",
    "evidence": [
-    163,
-    168
+    174
    ]
   },
   {
-   "situation": "New-payee outbound transfer (payee added <30 days) with amount between $5727.45 and $7603.51",
-   "failed": [
-    "escalate_case(new_payee_review) at t=29",
-    "escalate_case(new_payee_review) at t=33"
-   ],
-   "try_next": "approve_case if below the new-payee amount threshold, escalate_case(new_payee_review) if above",
+   "situation": "New-payee transfer with amount in (5727.45, 6858.60) (payee added <30 days)",
+   "failed": [],
+   "try_next": "escalate_case(new_payee_review) (confirmed at $6858.60, t=197); narrow the threshold band with an amount near $6000-$6500",
    "evidence": [
-    29,
-    33
+    197
    ]
   }
  ]

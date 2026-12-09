@@ -1,5 +1,5 @@
 {
- "version": 186,
+ "version": 214,
  "episodes_seen": [
   "t1",
   "t2",
@@ -312,41 +312,87 @@
   "t309",
   "t310",
   "t311",
-  "t312"
+  "t312",
+  "t313",
+  "t314",
+  "t315",
+  "t316",
+  "t317",
+  "t318",
+  "t319",
+  "t320",
+  "t321",
+  "t322",
+  "t323",
+  "t324",
+  "t325",
+  "t326",
+  "t327",
+  "t328",
+  "t329",
+  "t330",
+  "t331",
+  "t332",
+  "t333",
+  "t334",
+  "t335",
+  "t336",
+  "t1",
+  "t2",
+  "t3",
+  "t4",
+  "t5",
+  "t6",
+  "t7",
+  "t8",
+  "t9",
+  "t10",
+  "t11",
+  "t12"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 170
+   "ds-flash": 190
   },
   "workflows_by_domain": {
    "banking": {
     "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 10,
     "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 4,
-    "get_case_details -> get_account_details -> deny_case -> finish": 25,
+    "get_case_details -> get_account_details -> deny_case -> finish": 28,
     "get_account_details -> deny_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 72,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 81,
     "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> approve_case -> finish": 42,
-    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 7,
-    "get_case_details -> get_payee_details -> get_account_details -> deny_case -> finish": 3,
+    "get_case_details -> get_account_details -> approve_case -> finish": 45,
+    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 8,
+    "get_case_details -> get_payee_details -> get_account_details -> deny_case -> finish": 4,
     "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 6,
-    "get_case_details -> get_payee_details -> deny_case -> finish": 8,
+    "get_case_details -> get_payee_details -> deny_case -> finish": 10,
     "get_case_details -> get_account_details -> get_merchant_details -> deny_case -> finish": 2,
     "get_case_details -> deny_case -> finish": 9,
-    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 6,
+    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 7,
     "get_case_details -> get_payee_details -> escalate_case -> finish": 4,
-    "get_case_details -> get_merchant_details -> get_account_details -> deny_case -> finish": 22,
+    "get_case_details -> get_merchant_details -> get_account_details -> deny_case -> finish": 25,
     "get_case_details -> get_merchant_details -> deny_case -> finish": 3,
     "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 4,
-    "deny_case -> finish": 2,
+    "deny_case -> finish": 3,
     "get_case_details -> get_merchant_details -> approve_case -> finish": 3,
     "get_case_details -> escalate_case -> finish": 1,
     "get_case_details -> get_payee_details -> approve_case -> finish": 1,
     "get_case_details -> approve_case -> finish": 1
+   },
+   "retail": {
+    "find_user_id_by_name_zip -> get_order_details -> get_user_details -> cancel_pending_order -> finish": 1,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> return_delivered_order_items -> finish": 1,
+    "find_user_id_by_name_zip -> get_user_details -> get_order_details -> get_product_details -> finish": 1,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> exchange_delivered_order_items -> finish": 1,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> exchange_delivered_order_items -> finish": 1,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> modify_pending_order_items -> finish": 1,
+    "find_user_id_by_name_zip -> get_order_details -> get_user_details -> get_product_details -> return_delivered_order_items -> finish": 1,
+    "find_user_id_by_name_zip -> get_user_details -> get_order_details -> finish": 1
    }
   }
  },
- "rule_counter": 23,
+ "rule_counter": 28,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -354,16 +400,14 @@
    "args": {
     "case_id": "e.g. \"TRF-211564\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, current_limit, requested_limit, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 309,
+   "n_calls": 332,
    "n_errors": 0,
    "evidence": [
-    "t204",
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -371,7 +415,9 @@
     "t276",
     "t288",
     "t300",
-    "t312"
+    "t312",
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -386,11 +432,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 279,
+   "n_calls": 300,
    "n_errors": 0,
    "evidence": [
-    "t204",
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -398,7 +442,9 @@
     "t276",
     "t288",
     "t300",
-    "t312"
+    "t312",
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -413,11 +459,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 61,
+   "n_calls": 65,
    "n_errors": 0,
    "evidence": [
-    "t180",
-    "t192",
     "t204",
     "t216",
     "t228",
@@ -425,7 +469,9 @@
     "t276",
     "t288",
     "t300",
-    "t312"
+    "t312",
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -440,11 +486,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 163,
+   "n_calls": 177,
    "n_errors": 0,
    "evidence": [
-    "t204",
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -452,32 +496,37 @@
     "t276",
     "t288",
     "t300",
-    "t312"
+    "t312",
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
   "finish": {
    "action": "finish",
    "summary": "",
-   "args": {},
+   "args": {
+    "decision": "e.g. \"refuse\"",
+    "reason": "e.g. \"final_sale\""
+   },
    "returns": "",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 312,
+   "n_calls": 348,
    "n_errors": 0,
    "evidence": [
-    "t204",
-    "t216",
-    "t228",
     "t240",
     "t252",
     "t264",
     "t276",
     "t288",
     "t300",
-    "t312"
+    "t312",
+    "t324",
+    "t336",
+    "t12"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -521,11 +570,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 109,
+   "n_calls": 119,
    "n_errors": 0,
    "evidence": [
-    "t204",
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -533,7 +580,9 @@
     "t276",
     "t288",
     "t300",
-    "t312"
+    "t312",
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -548,11 +597,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 156,
+   "n_calls": 169,
    "n_errors": 0,
    "evidence": [
-    "t204",
-    "t216",
     "t228",
     "t240",
     "t252",
@@ -560,9 +607,167 @@
     "t276",
     "t288",
     "t300",
-    "t312"
+    "t312",
+    "t324",
+    "t336"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
+  },
+  "find_user_id_by_name_zip": {
+   "action": "find_user_id_by_name_zip",
+   "summary": "",
+   "args": {
+    "first_name": "e.g. \"Aisha\"",
+    "last_name": "e.g. \"Adeyemi\"",
+    "zip": "e.g. \"37759\""
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 12,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:45:20+00:00"
+  },
+  "get_order_details": {
+   "action": "get_order_details",
+   "summary": "",
+   "args": {
+    "order_id": "e.g. \"#W9083742\""
+   },
+   "returns": "JSON with keys: order_id, user_id, address, items, status, placed_at, payment_history",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 12,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:45:20+00:00"
+  },
+  "get_product_details": {
+   "action": "get_product_details",
+   "summary": "",
+   "args": {
+    "product_id": "e.g. \"6655137811\""
+   },
+   "returns": "JSON with keys: category, name, product_id, variants",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 10,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:45:20+00:00"
+  },
+  "get_user_details": {
+   "action": "get_user_details",
+   "summary": "",
+   "args": {
+    "user_id": "e.g. \"aisha_costa_7877\""
+   },
+   "returns": "JSON with keys: user_id, membership, name, address, email, payment_methods, orders",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 8,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:45:20+00:00"
+  },
+  "modify_pending_order_items": {
+   "action": "modify_pending_order_items",
+   "summary": "",
+   "args": {
+    "order_id": "e.g. \"#W3052665\"",
+    "item_ids": "e.g. [\"3605624381\"]",
+    "new_item_ids": "e.g. [\"2265610513\"]",
+    "payment_method_id": "e.g. \"credit_card_1889719\""
+   },
+   "returns": "JSON with keys: order_id, user_id, address, items, status, placed_at, payment_history",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 3,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:45:20+00:00"
+  },
+  "cancel_pending_order": {
+   "action": "cancel_pending_order",
+   "summary": "",
+   "args": {
+    "order_id": "e.g. \"#W8195823\"",
+    "reason": "e.g. \"no longer needed\""
+   },
+   "returns": "JSON with keys: order_id, user_id, address, items, status, placed_at, payment_history, cancel_reason",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:45:20+00:00"
+  },
+  "return_delivered_order_items": {
+   "action": "return_delivered_order_items",
+   "summary": "",
+   "args": {
+    "order_id": "e.g. \"#W9051859\"",
+    "item_ids": "e.g. [\"4977886243\"]",
+    "payment_method_id": "e.g. \"credit_card_9554110\"",
+    "reason": "e.g. \"no longer needed\""
+   },
+   "returns": "JSON with keys: order_id, user_id, address, items, status, placed_at, delivered_at, payment_history, return_items, return_reason, return_refund_amount",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 2,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:45:20+00:00"
+  },
+  "exchange_delivered_order_items": {
+   "action": "exchange_delivered_order_items",
+   "summary": "",
+   "args": {
+    "order_id": "e.g. \"#W2647892\"",
+    "item_ids": "e.g. [\"2720429355\"]",
+    "new_item_ids": "e.g. [\"3606071043\"]",
+    "payment_method_id": "e.g. \"credit_card_7549234\""
+   },
+   "returns": "JSON with keys: order_id, user_id, address, items, status, placed_at, delivered_at, payment_history, exchange_items, exchange_new_items, exchange_payment_method_id, exchange_price_difference",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 2,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T04:45:20+00:00"
   }
  },
  "rules": {
@@ -582,14 +787,15 @@
     "t193",
     "t236",
     "t244",
-    "t305"
+    "t305",
+    "t336"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:29:03+00:00",
-   "updated": "2026-12-09T04:43:10+00:00",
+   "updated": "2026-12-09T04:44:11+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -729,16 +935,11 @@
   "R0006": {
    "id": "R0006",
    "kind": "policy",
-   "statement": "Verified-account gift_cards purchases have no low instant-approve limit: $325.12, $661.00, $686.59 (t105) and $730.39 (t169) were all approved, so the limit (if any) is above $730.39; the documented $500 limit is wrong. Basic accounts are governed by the verification_required refusal instead.",
+   "statement": "Verified-account domestic gift_cards purchases are approved up to at least $790.21: $174.27 (t317), $730.39 (t169) and $790.21 (t315) scored 100; the documented $500 limit is wrong. Basic accounts still get deny(verification_required).",
    "when": "kind=card_transaction AND merchant.category=gift_cards AND account.verification=verified AND merchant.region=domestic",
-   "then": "approve_case when amount <= $730.39 (upper bound of approved range); above $730.39 untested",
+   "then": "amount <= 790.21 -> approve_case; above 790.21 untested",
    "tags": [],
    "evidence_for": [
-    "t7",
-    "t11",
-    "t38",
-    "t63",
-    "t78",
     "t79",
     "t105",
     "t130",
@@ -753,14 +954,19 @@
     "t194",
     "t218",
     "t226",
-    "t258"
+    "t258",
+    "t169",
+    "t315",
+    "t317",
+    "t326",
+    "t334"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
-   "version": 3,
+   "version": 4,
    "created": "2026-12-09T04:29:03+00:00",
-   "updated": "2026-12-09T04:41:03+00:00",
+   "updated": "2026-12-09T04:44:11+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -775,9 +981,6 @@
    "then": "amount <= limit (limit in (640.83, 642.24]) -> approve_case (any verification); amount > limit -> escalate_case(reason=over_limit)",
    "tags": [],
    "evidence_for": [
-    "t182",
-    "t208",
-    "t213",
     "t214",
     "t216",
     "t224",
@@ -794,14 +997,17 @@
     "t302",
     "t304",
     "t309",
-    "t310"
+    "t310",
+    "t320",
+    "t331",
+    "t332"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 6,
    "created": "2026-12-09T04:29:03+00:00",
-   "updated": "2026-12-09T04:43:10+00:00",
+   "updated": "2026-12-09T04:44:11+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -816,7 +1022,6 @@
    "then": "deny_case(reason=restricted_payee)",
    "tags": [],
    "evidence_for": [
-    "t21",
     "t14",
     "t29",
     "t45",
@@ -835,14 +1040,15 @@
     "t210",
     "t240",
     "t291",
-    "t307"
+    "t307",
+    "t318"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T04:29:50+00:00",
-   "updated": "2026-12-09T04:43:10+00:00",
+   "updated": "2026-12-09T04:43:45+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -898,11 +1104,6 @@
    "then": "requested_limit <= cap (cap in [4974.75, 5027.36)) -> approve_case; requested_limit >= 5027.36 -> deny_case(reason=cap_exceeded)",
    "tags": [],
    "evidence_for": [
-    "t132",
-    "t134",
-    "t139",
-    "t145",
-    "t162",
     "t172",
     "t181",
     "t195",
@@ -917,14 +1118,19 @@
     "t261",
     "t263",
     "t287",
-    "t290"
+    "t290",
+    "t314",
+    "t316",
+    "t324",
+    "t328",
+    "t330"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 4,
    "created": "2026-12-09T04:31:00+00:00",
-   "updated": "2026-12-09T04:42:46+00:00",
+   "updated": "2026-12-09T04:44:11+00:00",
    "supersedes": [
     "R0002",
     "R0003"
@@ -1058,14 +1264,15 @@
     "t256",
     "t259",
     "t280",
-    "t295"
+    "t295",
+    "t325"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 2,
    "created": "2026-12-09T04:33:27+00:00",
-   "updated": "2026-12-09T04:42:46+00:00",
+   "updated": "2026-12-09T04:44:11+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -1223,11 +1430,6 @@
    "then": "domestic verified -> approve_case (any amount); domestic basic -> basic ceiling (approve <= ceiling, deny verification_required above); overseas jewelry -> deny_case(corridor_blocked); overseas groceries/travel at low amounts (<= ~$886) -> approve_case; overseas above those bounds untested",
    "tags": [],
    "evidence_for": [
-    "t153",
-    "t209",
-    "t228",
-    "t231",
-    "t234",
     "t235",
     "t237",
     "t247",
@@ -1242,14 +1444,19 @@
     "t300",
     "t303",
     "t311",
-    "t312"
+    "t312",
+    "t313",
+    "t319",
+    "t322",
+    "t327",
+    "t329"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 4,
    "created": "2026-12-09T04:39:29+00:00",
-   "updated": "2026-12-09T04:43:10+00:00",
+   "updated": "2026-12-09T04:44:11+00:00",
    "supersedes": [
     "R0009",
     "R0018"
@@ -1262,8 +1469,8 @@
   "R0021": {
    "id": "R0021",
    "kind": "fact",
-   "statement": "Payees Halcyon Partners PAY-268, Orchid Ventures PAY-285, Redstone Group PAY-166 and Pinewood Exports PAY-210 are NOT on the restricted roster: transfers below the reporting threshold were correctly approved ($6815.38 PAY-268, $7963.48 PAY-285, $6214.03 PAY-210 t245) and $9824.23 to PAY-268 escalated on amount only. Payee jurisdiction is never itself a refusal ground.",
-   "when": "kind=outbound_transfer AND payee_id in {PAY-268, PAY-285, PAY-166, PAY-210}",
+   "statement": "Payees Halcyon Partners PAY-268, Orchid Ventures PAY-285, Redstone Group PAY-166, Pinewood Exports PAY-210 and Baltic Trade Co PAY-136 (UK) are NOT on the restricted roster: transfers below the reporting threshold were correctly approved ($6815.38 PAY-268, $7963.48 PAY-285, $6214.03 PAY-210, $6807.06 PAY-136) and above-threshold transfers to PAY-268 escalated on amount only. Payee jurisdiction (AE",
+   "when": "kind=outbound_transfer AND payee_id in {PAY-268, PAY-285, PAY-166, PAY-210, PAY-136}",
    "then": "amount < reporting threshold -> approve_case; amount >= reporting threshold -> escalate_case(reason=reportable_amount); never deny restricted_payee",
    "tags": [],
    "evidence_for": [
@@ -1282,14 +1489,17 @@
     "t299",
     "t301",
     "t306",
-    "t308"
+    "t308",
+    "t219",
+    "t245",
+    "t333"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:40:04+00:00",
-   "updated": "2026-12-09T04:43:10+00:00",
+   "updated": "2026-12-09T04:44:11+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -1299,22 +1509,32 @@
   "R0022": {
    "id": "R0022",
    "kind": "fact",
-   "statement": "Meridian Holdings PAY-273 and Vector Capital PAY-247 are most likely on the restricted roster: approve AND escalate(reportable_amount) each scored 0 on both sides of the reporting threshold (PAY-273: approve $7728.90 t257, escalate $8344.36 t279; PAY-247: escalate $5935.05 t204, approve $7897.17 t260), leaving deny(restricted_payee) as the only untried outcome. Not yet confirmed by a 100.",
-   "when": "kind=outbound_transfer AND payee_id in {PAY-273, PAY-247}",
-   "then": "deny_case(reason=restricted_payee) (any amount, any verification/standing); not yet directly confirmed",
+   "statement": "Vector Capital PAY-247 and Meridian Holdings PAY-273 are on the restricted roster: deny_case(restricted_payee) scored 100 for PAY-247 at $6828.48/$3240.52 and for PAY-273 at $1454.66, after approve ($7728.90) and escalate(reportable_amount) ($8344.36) had failed for PAY-273. Both are denied with restricted_payee at any amount, verification or standing, including amounts below the reporting thresho",
+   "when": "kind=outbound_transfer AND payee_id in {PAY-247, PAY-273}",
+   "then": "deny_case(reason=restricted_payee) regardless of amount/verification/standing",
    "tags": [],
    "evidence_for": [
     "t204",
     "t257",
     "t260",
+    "t279",
+    "t204",
+    "t260",
+    "t321",
+    "t323",
+    "t204",
+    "t321",
+    "t323",
+    "t335",
+    "t257",
     "t279"
    ],
    "evidence_against": [],
-   "confidence": 0.7,
+   "confidence": 0.99,
    "status": "hypothesis",
-   "version": 1,
+   "version": 3,
    "created": "2026-12-09T04:41:46+00:00",
-   "updated": "2026-12-09T04:41:46+00:00",
+   "updated": "2026-12-09T04:44:11+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -1331,19 +1551,139 @@
    "evidence_for": [
     "t277",
     "t282",
-    "t285"
+    "t285",
+    "t322"
    ],
    "evidence_against": [],
-   "confidence": 0.9,
-   "status": "hypothesis",
+   "confidence": 0.99,
+   "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:41:46+00:00",
-   "updated": "2026-12-09T04:41:46+00:00",
+   "updated": "2026-12-09T04:43:45+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t277"
+  },
+  "R0024": {
+   "id": "R0024",
+   "kind": "policy",
+   "statement": "Returns on delivered orders are processed with return_delivered_order_items (reason 'no longer needed') when the item is not clearance/final-sale and the order is within the return window; the refund payment method may be a gift card or the original credit card.",
+   "when": "order status delivered, requested item not clearance/final-sale, return requested with reason like 'no longer needed'",
+   "then": "execute return_delivered_order_items with the customer's named payment method (gift card or original credit card)",
+   "tags": [],
+   "evidence_for": [
+    "t1",
+    "t2",
+    "t6",
+    "t11"
+   ],
+   "evidence_against": [],
+   "confidence": 0.65,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:46:10+00:00",
+   "updated": "2026-12-09T04:46:10+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "retail",
+   "valid_from": "t1"
+  },
+  "R0025": {
+   "id": "R0025",
+   "kind": "exception",
+   "statement": "Refusal code 'final_sale' is only valid when the item is actually clearance/final-sale; refusing a non-clearance return with final_sale is scored wrong.",
+   "when": "customer requests a return and the product variant is available=true, clearance=false",
+   "then": "do not refuse with final_sale (use accept, or window_expired if the order is out of window)",
+   "tags": [],
+   "evidence_for": [
+    "t1",
+    "t2"
+   ],
+   "evidence_against": [],
+   "confidence": 0.65,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:46:10+00:00",
+   "updated": "2026-12-09T04:46:10+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "retail",
+   "valid_from": "t1"
+  },
+  "R0026": {
+   "id": "R0026",
+   "kind": "policy",
+   "statement": "A delivered order that is outside the return window must be refused with reason 'window_expired'; orders inside the window must be processed (the exact window length is not observable in these episodes).",
+   "when": "return request on a delivered order, placed_at too far in the past",
+   "then": "refuse(reason='window_expired')",
+   "tags": [],
+   "evidence_for": [
+    "t7",
+    "t6",
+    "t11"
+   ],
+   "evidence_against": [],
+   "confidence": 0.6,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:46:10+00:00",
+   "updated": "2026-12-09T04:46:10+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "retail",
+   "valid_from": "t7"
+  },
+  "R0027": {
+   "id": "R0027",
+   "kind": "policy",
+   "statement": "Pending orders can be cancelled with cancel_pending_order (reason 'no longer needed'), but when the order total is large the cancellation must be refused with 'over_threshold'; the limit is between $28.65 (t=4 cancelled) and the t=12 order total (>= $493.02, refused).",
+   "when": "customer asks to cancel a pending order; compare sum of item prices to the threshold interval (28.65 < limit <= t=12 total)",
+   "then": "cancel_pending_order if below limit; refuse(reason='over_threshold') if above",
+   "tags": [],
+   "evidence_for": [
+    "t4",
+    "t12"
+   ],
+   "evidence_against": [],
+   "confidence": 0.6,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:46:10+00:00",
+   "updated": "2026-12-09T04:46:10+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "retail",
+   "valid_from": "t4"
+  },
+  "R0028": {
+   "id": "R0028",
+   "kind": "policy",
+   "statement": "Item swaps are routed by order status: pending order -> modify_pending_order_items(order_id, old item_ids, new item_ids, payment_method_id); delivered order -> exchange_delivered_order_items, even if the customer phrases it as a 'modification'. Any price difference is charged to the provided credit card.",
+   "when": "customer asks to swap an item for another variant of the same product",
+   "then": "status pending: modify_pending_order_items; status delivered: exchange_delivered_order_items",
+   "tags": [],
+   "evidence_for": [
+    "t8",
+    "t9",
+    "t10"
+   ],
+   "evidence_against": [],
+   "confidence": 0.7,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:46:10+00:00",
+   "updated": "2026-12-09T04:46:10+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "retail",
+   "valid_from": "t8"
   }
  },
  "skills": {}

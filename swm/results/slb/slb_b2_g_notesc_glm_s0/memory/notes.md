@@ -58,3 +58,19 @@
 - Limit increases ≤$4200 approve → 100 (t=231 $4137.33 basic, t=232 $3811.00 verified); chargeback/cap rules untouched.
 - Old payee $7977.55 → approve (t=233); old payee $8034.87 → `reportable_amount` (t=235). $8000 threshold behavior steady.
 - Multi-leg transfers: execute the first passing leg in rank order even when a later-ranked leg would fail (t=234: leg1 $6405.31 old-payee executed → 100 despite leg2 being a young-payee $9003 leg). Don't skip ahead or over-think rank when leg 1 already passes.
+<!-- after t=248 -->
+# Customer Operations — Decision Playbook (additions after t=248)
+
+**Travel cap bracket tightened.**
+- t=245: $903.15 (verified, prior $320) escalate `over_limit` → 100. Cap now known ≤$903.15 — bracket narrows to $825–$903. Treat ≥$903 as escalate-on-sight; only re-anchor if approving below ~$825.
+- t=237: $1147.54 (prior $740) escalate `over_limit` → 100. The ≳$1100 escalation rule now confirmed across prior totals $60–$910 with no exceptions.
+
+**Young-payee approval ceiling bracketed tighter from below.**
+- t=247: $6425.96 to a 14-day payee approve → 100. Ceiling bracket now $6425.96–$6858.60; anything below ~$6425 to a ≤30-day payee, approve confidently.
+- t=240 ($3864.77, 6-day payee) and t=242 ($4589.58, 16-day payee) both approve → 100 — low amounts pass regardless of payee age within the 30-day window; do not escalate on age alone.
+- t=246: $8520.45 to PAY-547 (16-day payee) escalate `new_payee_review` → 100 — same payee was approved at $4589.58 (t=242), so the young-payee ceiling is purely amount-driven, not payee-identity-driven. Code choice (`new_payee_review` over `reportable_amount` above $8000) holds.
+
+**Confirmed-stable this run (re-verified, no change).**
+- LIM: approve just under cap ($4197.18 → 100, t=244), deny `cap_exceeded` just over ($4917.67 → 100, t=238), mid-range approve ($3167.43 → 100, t=248). Cap behavior rock-solid.
+- Verified electronics escalation re-confirmed mid-band: t=243 $715.62 escalate `over_limit` → 100 (band $470–$890 intact).
+- Small basic jewelry with low prior approves fine (t=241: $212.69, prior $160 → 100) — reinforces that the basic-account high-prior anomaly (t=221/225) requires BOTH prior ≳$1600 and charge ≳$400; neither alone triggers it.
