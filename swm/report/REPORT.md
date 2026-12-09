@@ -1,17 +1,37 @@
 # Symbolic world models as a substrate for continual learning: reconstruction and test
 
-Status: **draft, results incomplete** (2026-12-09). Sections marked *[pending]* are filled from `results/` as runs
-finish. Every number here comes from a run listed in `EXPERIMENTS.md`, including failed and stopped runs.
+Status: **draft; main results in, some runs pending** (2026-12-09). Every number here comes from a run listed in
+`EXPERIMENTS.md`, including failed, stopped and truncated runs. Runs still pending are marked *[pending]*.
+"SWM" below means **our reconstruction**, not NeoCognition's system. Their implementation is unpublished, and
+`report/ARCHITECTURE_SPEC.md` grades which parts of our design are verified from their text and which are our own.
 
 ## 0. Question and answer so far
 NeoCognition's blog ("Continual learning is world modeling", Dec 2026) claims that an agent which keeps a
-**symbolic world model (SWM)** learns on the job better and more cheaply than one that keeps memory notes. The SWM
-has three parts: a map of the software, business knowledge, and executable skills. NeoCognition published no code,
+**symbolic world model (SWM)** learns on the job better and more cheaply than one that keeps memory notes. The SWM has
+three parts: a map of the software, business knowledge, and executable skills. NeoCognition published no code,
 prompts or data (`archaeology/A_neocognition.md`). We reconstructed the idea from public components, built it, and
-tested it on public benchmarks with official evaluators, under controls fixed in advance (`archaeology/G_critique.md`
-§7, F1–F12).
+tested it on public benchmarks with their official evaluators, under criteria fixed before any controlled run
+(`archaeology/G_critique.md` §7, F1–F12; `LEDGER.md` 02:40).
 
-*[pending: headline once banking_l1 DeepSeek replication and second seeds are in]*
+**Answer so far (ServeLearnBench, prompt-only SWM: map + rules + experiment agenda, no executable skills):**
+- **The advantage over consolidated notes depends on the builder.** On the development scenario (banking_l1) with
+  DeepSeek-V4.1-Flash both building the memory and executing, SWM beats consolidated notes by **+42.3 points on
+  hidden-policy test tasks (paired 95% CI [31.0, 53.6], 2 vs 2 runs)**. It does so at lower inference cost per task,
+  lower learning cost and a smaller memory. With GLM-5.3-Flash as builder and executor, both reach ≈95 on the test
+  sets and the difference is +1.6 [−4.0, 7.1]: no difference. That run-to-run SD (2.75) exceeds the difference.
+- **The DeepSeek gap is mostly a weak notes builder, not a weak executor.** GLM-built notes, frozen and executed by
+  DeepSeek, score 95.2 on hidden tasks; DeepSeek-built notes score 46–51. The SWM's structure (rules with evidence and
+  status, supersession, an agenda of failed choices) makes the same model a much better builder of memory than
+  free-form notes do.
+- **SWM adapts faster while serving** under GLM: +11.0 [4.5, 18.4] on hidden served episodes, found post hoc and then
+  pre-registered as the secondary metric for the held-out scenario. Under DeepSeek: +38.6 [28.1, 49.1].
+- **Held-out scenario (banking_l2, pre-registered, DeepSeek):** *[pending: final windows running]*.
+- **Not tested here** (see §5): small-model learning from a frontier teacher (F2), generalisation to unseen
+  mechanisms (F4), executable skills (F8), reliability (F9) and thinking effort (F10). Retention (F5) runs at
+  10:00 UTC.
+
+By the pre-registered decision rule (supported only if F1–F5 all pass), the idea is **not yet supported** in our
+setting. F1 passes on the development scenario; the others are pending or untested.
 
 ## 1. What is verified about NeoCognition's SWM, and what we added
 See `report/ARCHITECTURE_SPEC.md`. That file grades every component V/S/I/O and maps it to public code at a pinned
@@ -40,53 +60,200 @@ commit (`third_party.lock`). The short version:
 - On ServeLearnBench the SWM is prompt-only: after each block of 12 served episodes, one LLM call reads the episode
   records and their scalar scores and edits the rules and the agenda. `context()` renders the memory into the
   acting agent's system prompt. The acting agent, verifier and stream are upstream code, unchanged.
+- The map is built without an LLM, from the observed tool calls. Rules carry evidence for and against, a status
+  (hypothesis / supported) and a validity start. A claimed policy change supersedes the old rule instead of
+  overwriting it.
 
 ## 3. Protocol and controls (what makes a comparison fair here)
 - **Official harness.** ServeLearnBench `57aa919` Runner, agent loop, prompts, verifier and block schedule are used
   unchanged. Methods differ only in `context()`/`update()`.
-- **Isolation (F1 §8, tested in `tests/test_servelearn_adapter.py`).** Learners never touch the bundle's hidden
-  rules, tasks, test sets or task ids. `context()` is a pure function of learned state. Learners see only
-  `EpisodeResult` records and scalar scores, plus the documentation text the agent itself read.
+- **Isolation (tested in `tests/test_servelearn_adapter.py`).** Learners never touch the bundle's hidden rules, tasks,
+  test sets or task ids. `context()` is a pure function of learned state. Learners see only `EpisodeResult` records and
+  scalar scores, plus the documentation text the agent itself read.
 - **Same inputs for every learner.** Notes baselines get exactly the records, scores and documents the SWM learner
-  gets, from the same learner model.
+  gets, from the same learner model, on the same block schedule.
 - **Teacher fixed (G R1).** Builder (learner) and executor are reported for every run. "Small model learns" is
   claimed only when the small model is both.
-- **Cost (G R3).** Every API call is metered at list price for the tariff in force. Learning and acting are booked
-  separately. Comparison tables re-price tokens at off-peak list prices so runs made at different hours compare.
-- **Seeds (G R11, F12).** Several runs per learning condition; paired per-task bootstrap CIs (`scripts/slb_stats.py`).
+- **Cost (G R3).** Every API call is metered at list price for the tariff in force and booked per run. Learning and
+  acting are booked separately. Comparison tables re-price tokens at off-peak list prices so runs made at different
+  hours compare. Self-set limits: DeepSeek \$20, OpenRouter \$6, plus a cap per run.
+- **Seeds (G R11, F12).** Two or three runs per learning condition; paired per-task bootstrap CIs over tasks × runs
+  (`scripts/slb_stats.py`).
+- **Development vs held out.** banking_l1 was the development scenario: learner prompts were revised on its pilots.
+  banking_l2 and retail_l1 are held out. The learning code was frozen at `bcfaed8` before banking_l2 ran
+  (`LEDGER.md` 03:38).
 - **Exam (G R14, F11).** A counterfactual world-model exam (`src/swm/eval/slb_exam.py`). It sits on the evaluation
   side only and is graded against the hidden policy; no learner ever sees it.
+- **Crash recovery.** The container restarted three times during the runs (04:00, 04:24, ~05:30). §6 describes how
+  each was handled and which runs are affected.
 
 ## 4. Results
-### 4.1 ServeLearnBench banking_l1, executor GLM-5.3-Flash *[partial]*
-| condition (builder → executor) | runs | Hidden | Fully Specified | $ total | memory tokens |
-|---|---|---|---|---|---|
-| Blind (official) | 1 | 0.0 | 93.6 | 0.11 | 0 |
-| Oracle (official) | 1 | 100 | 100 | 0.06 | — |
-| SWM, GLM → GLM | 1 of 2 | 95.2 | 98.9 | 0.27 | ≈1,000 |
-| *[pending]* RAG (official), consolidated notes GLM → GLM, SWM seed 2, SWM DS-Pro → GLM | | | | | |
-| paper, GLM-5.3-Flash: Blind / RAG / CH / Prime / Oracle | — | 0.0 / 69.0 / 53.6 / 94.0 / 100 | 95.7 / 95.7 / 63.8 / 98.9 / 100 | | |
 
-### 4.2 ServeLearnBench banking_l1, executor DeepSeek-V4.1-Flash *[pending: waves 1–2, started 04:00 UTC]*
-### 4.3 Builder × executor (F2) *[pending]*
-### 4.4 Retention: banking_l1 → retail_l1 → re-test banking_l1 W3 (F5) *[pending]*
-### 4.5 World-model exam (F11) *[partial: none 0.0 / oracle 100 on adapt questions; GLM-built SWM 90.0]*
-### 4.6 Ablations: no experiment agenda, no map *[pending]*
-### 4.7 AutomationBench: map + skills, System-2 → System-1 (F8) *[pending]*
-### 4.8 Cost and compression (F3, F6, F7) *[pending]*
+### 4.1 banking_l1 (development scenario): 4 windows, 336 served episodes, 178 test tasks (84 hidden-dependent)
+Hidden = test tasks whose answer depends on the drifting hidden policy; FS = fully specified by the documents.
+Costs are USD from the ledger: inference per test task at off-peak list price; learning summed from each learner's
+own block log (each block counted once); memory = injected context tokens after the last block.
 
-## 5. Pre-registered criteria F1–F12 *[pending]*
+| builder → executor | condition | runs | Hidden | FS | $/test task ×1000 | learning $ | memory tok |
+|---|---|---|---|---|---|---|---|
+| — → GLM | Blind (official) | 1 | 0.0 | 93.6 | 0.61 | 0 | 0 |
+| — → GLM | Oracle (official) | 1 | 100 | 100 | 0.32 | 0 | — |
+| — → GLM | RAG (official method) | 1 | 65.5 | 95.7 | 3.05 | 0 | — |
+| GLM → GLM | SWM | 3 | 95.2, 95.2, 100 (mean 96.8) | 98.9, 97.9, 98.9 | 0.43, 0.56, — | 0.036, 0.051, — | 992, 1196 |
+| GLM → GLM | consolidated notes (unscoped / scoped) | 1 + 1 | 95.2 / 95.2 | 98.9 / 92.6 | 0.63 | 0.042 | 1641 |
+| paper, GLM-5.3-Flash | Blind / RAG / CH / Prime / Oracle | — | 0.0 / 69.0 / 53.6 / 94.0 / 100 | 95.7 / 95.7 / 63.8 / 98.9 / 100 | | | |
+| — → DS | Blind (official) | 1 | 0.0 | 95.7 | 0.96 | 0 | 0 |
+| — → DS | Oracle (official) | 1 | 100 | 100 | 0.36 | 0 | — |
+| DS → DS | SWM | 2 | 97.6, 84.5 | 96.8, 96.8 | 0.40, 0.43 | 0.095, 0.105 | 1669, 1620 |
+| DS → DS | consolidated notes | 2 | 46.4, 51.2 | 91.5, 95.7 | 0.53, 0.56 | 0.127, 0.130 | 1875, 2412 |
+| paper, DS-V4.1-Flash | Blind / RAG / CH / Prime / Oracle | — | 0.0 / 52.4 / 83.3 / 71.4 / 100 | 88.3 / 85.1 / 89.4 / 97.9 / 100 | | | |
+
+The third GLM SWM run is phase 1 of a retention chain (the same full banking_l1 stream); its cost is booked with the
+chain. The scoped notes run is phase 1 of the GLM notes chain. Paired differences, SWM − consolidated notes:
+
+| builder = executor | phase | Hidden | FS |
+|---|---|---|---|
+| GLM (3 vs 1 runs; scoped notes: same result) | test | +1.6 [−4.0, 7.1] | −0.4 [−2.5, 1.4] |
+| GLM (3 vs 2, post hoc) | serving | **+11.0 [4.5, 18.4]** | **+7.8 [3.5, 12.3]** |
+| DS (2 vs 2) | test | **+42.3 [31.0, 53.6]** | +3.2 [−2.7, 9.0] |
+| DS (2 vs 2) | serving | **+38.6 [28.1, 49.1]** | +1.8 [−1.6, 5.4] |
+
+Figures: `figures/slb_banking_l1/` (DS) and `figures/slb_banking_l1_glm-flash/` (GLM): test score per window,
+served-reward curve, memory size and learning cost per block, Hidden vs cost. CSV tables sit next to each figure.
+
+**Where the learners still fail** (`results/analysis/slb_b1_ds_failures.md`):
+- DS SWM seed 1 misses one hidden gift-card policy in W0 and W3 (4/4 each). Its experiment agenda kept proposing
+  choices that had already failed and never tried the one remaining (action, reason) pair. Seed 0 found it. This is an
+  exploration gap in the agenda, not forgetting.
+- DS consolidated notes miss the same gift-card policy in every window and the W1 jewelry change in both seeds.
+
+### 4.2 banking_l2 (held out, pre-registered): 5 windows, 500 served, 387 test *[pending]*
+Builder = executor = DeepSeek-V4.1-Flash. Pre-registered (`LEDGER.md` 03:38): primary metric = test Hidden, SWM vs
+consolidated notes, 2 seeds each, pooled; a claim needs a paired 95% CI that excludes 0. Secondary metric = served
+reward.
+
+| condition | runs | Hidden | FS |
+|---|---|---|---|
+| Blind (official) | 1 | 23.1 | 90.5 |
+| Oracle (official) | 1 | 100 | 100 |
+| paper DS-Flash: Blind / RAG / CH / Prime | — | 19.4 / 48.4 / 61.8 / 70.4 | 82.1 / 77.1 / 91.0 / 89.1 |
+| SWM | 2 | *[pending]* | |
+| consolidated notes | 2 | *[pending]* | |
+
+GLM on banking_l2 was truncated by its spend cap (OpenRouter budget). It is single-seed and incomplete:
+SWM W0/W1 Hidden 54.3 / 48.6; notes W0/W1/W2 40.0 / 62.2 / 58.3. No claim is made from it.
+
+### 4.3 Builder × executor (F2, partial)
+Memories built by GLM and executed, frozen, by DeepSeek (`TransplantMethod`: on each window's test set it injects
+the exact text the source run injected there):
+
+| memory (builder) | executor | Hidden | FS |
+|---|---|---|---|
+| SWM (GLM) seed 0 / seed 1 | DS | 95.2 / 95.2 | 98.9 / 98.9 |
+| consolidated notes (GLM) | DS | 95.2 | 98.9 |
+| SWM (DS) seeds 0, 1 | DS | 97.6, 84.5 | 96.8, 96.8 |
+| consolidated notes (DS) seeds 0, 1 | DS | 46.4, 51.2 | 91.5, 95.7 |
+
+- GLM-built memories transfer to DeepSeek without loss.
+- DS-built SWM recovers 96% of the gain over Blind that GLM-built SWM gives the same DS executor (91.1 vs 95.2).
+- DS-built notes recover about 51% of the gain that GLM-built notes give (48.8 vs 95.2).
+- A frontier builder, which F2 asks for, was not run (cost). An SWM built by DeepSeek-Pro for the DS executor
+  is running *[pending]*.
+
+### 4.4 Retention: banking_l1 → retail_l1 (W0–1) → re-test banking_l1 W3 (F5) *[pending]*
+- Two DeepSeek chains (SWM, unscoped consolidated notes) completed phase 1: W3 test 100 and 89.6.
+- They are in phase 2 and resume at 10:00 UTC, off-peak.
+- The GLM chains were stopped by me during phase 2 for budget; retention was not measured there.
+
+### 4.5 World-model exam (F11)
+Counterfactual questions built from the hidden policy (evaluation side only): for an unseen case, what action and
+reason apply in window w? The same examinee (GLM-5.3-Flash) answers for every memory. Adapt = questions whose answer
+depends on the hidden policy.
+
+| memory | adapt | general |
+|---|---|---|
+| none / oracle note | 0.0 / 100 | 95.8 / 100 |
+| SWM, GLM-built, seeds 0 / 1 | 90.0 / 91.7 | 97.5 / 99.2 |
+| consolidated notes, GLM-built | 87.5 | 100 |
+| SWM, DS-built, seeds 0 / 1 | 94.2 / 76.7 | 97.5 / 90.8 |
+| consolidated notes, DS-built, seeds 0 / 1 | 43.3 / 25.0 | 96.7 / 70.0 |
+
+The exam ranks the memories in the same order as their test Hidden scores. It measures knowledge held in the memory,
+separately from acting. Under GLM, SWM leads notes by 2.5–4.2 points, below the +10 F11 asks for. Under DS it leads
+by about 51 points.
+
+### 4.6 Ablations and variants *[pending]*
+- `swm_v2` (post hoc, opt-in): a claimed policy change must cite a failed episode in the block whose actions back
+  it. Otherwise it is rejected and counted as evidence against. Two seeds on banking_l2 resume at 10:00 UTC. This is
+  a post-hoc design from the banking_l1 GLM seed-1 W2 false change claim, so any banking_l2 result is exploratory.
+- The map-only and no-agenda ablations were not run on full streams (budget).
+
+### 4.7 AutomationBench: map + skills, System-2 → System-1 (F8): **not done**
+- Only a smoke run exists: 2 learning and 2 test tasks, the pipeline runs end to end.
+- No controlled AutomationBench result exists, so nothing is claimed about executable skills.
+
+### 4.8 Cost and compression (F3, F6, F7)
+- **F3 (total cost at n_test = 100).** Learning cost plus 100 test tasks, off-peak prices:
+  - DS: SWM \$0.14 / \$0.15 vs notes \$0.18 / \$0.19.
+  - GLM: SWM \$0.079 / \$0.107 vs notes \$0.104.
+  - SWM is cheaper in 3 of 4 run pairs and on the mean under both builders; GLM seed 1 is slightly more expensive.
+  - Learning was metered off-peak for every DeepSeek run counted here.
+  - Serving the stream costs about the same for both (DS \$0.20–0.22 per run).
+- **F6 (learning gets cheaper).** Learning spend per block, last third vs first third of the stream:
+  - SWM: −35%, −10% (GLM); +14%, −39% (DS).
+  - notes: +1% (GLM); +18%, +1% (DS).
+  - No consistent decline, so F6 is **not supported** (`scripts/slb_learning_cost.py`).
+- **F7 (compression).**
+  - Injected memory at the end is smaller for SWM than for consolidated notes in all four comparisons: GLM 992 /
+    1196 vs 1641 tokens; DS 1669 / 1620 vs 1875 / 2412.
+  - Under GLM the SWM stays roughly flat, while the notes peak at 3,163 tokens.
+  - No append-only ("raw") notes run exists, so the growth-rate half of F7 is untested.
+
+## 5. Pre-registered criteria F1–F12
+| ID | status | evidence |
+|---|---|---|
+| F1 SWM beats notes, builder = executor = DS-Flash | **passes on banking_l1 (dev)**; held-out banking_l2 *[pending]* | +42.3 [31.0, 53.6] ≥ +5 with CI excluding 0. Only consolidated notes were run under DS, not the strongest of R4(a–d), so this is weaker than F1 asks |
+| F2 small models learn to frontier level | not tested as specified | no frontier builder. Proxy: DS-built SWM recovers 96% of the gain a GLM-built SWM gives DS (§4.3) |
+| F3 cost advantage after full accounting | passes on means (3 of 4 run pairs; GLM seed 1 +\$0.003) | §4.8. Break-even n_test is 0 for DS (SWM learning is also cheaper) |
+| F4 generalisation to unseen mechanisms | not tested | SLB test sets reuse the serving mechanisms; the exam varies amounts and categories only |
+| F5 retention | *[pending]* (chains resume 10:00 UTC) | §4.4 |
+| F6 learning gets cheaper | not supported | §4.8 |
+| F7 compression | passes on context size; growth-rate half untested | §4.8 |
+| F8 executable skills | not tested | §4.7 |
+| F9 reliability (pass^4, perturbations) | not tested | — |
+| F10 less thinking needed | not tested | — |
+| F11 predictive world model (+10 over notes) | fails under GLM (+2.5 to +4.2), passes under DS (≈ +51) | §4.5. The retrieval and live-access exam arms were not run |
+| F12 reproducibility | GLM banking_l1: between-run SD 2.75 > difference 1.6, so the GLM test comparison is not interpretable. DS: SD 9.3 (SWM) and 3.4 (notes) < difference 42.3 | 2–3 runs per arm, fewer than the ≥ 3 F12 asks |
 
 ## 6. Limitations
-- Benchmarks: OSWorld and WebArena are infeasible here (no KVM, ~400 GB images). ApprenticeBench, NeoCognition's own
-  benchmark, is unreleased. Our evidence comes from ServeLearnBench (hidden drifting policies, scalar feedback) and
-  AutomationBench (API workflows).
-- ServeLearnBench banking tasks take 3–8 tool calls, so executable skills have little to compress there. Skills are
-  tested on AutomationBench.
-- hermit's MetaWorld Model was not run as a baseline: its learner needs bubblewrap (install denied here) and a
+- **Benchmarks.** OSWorld and WebArena are infeasible here (no KVM, ~400 GB images). ApprenticeBench, NeoCognition's
+  own benchmark, is unreleased. Our evidence comes from ServeLearnBench (hidden drifting policies, scalar feedback).
+  AutomationBench reached only a smoke run.
+- **Skills.** ServeLearnBench banking tasks take 3–8 tool calls, so executable skills have little to compress there.
+  The SWM tested here is prompt-only.
+- **Seeds and scenarios.** 2–3 runs per arm and one scenario family (banking). The DS banking_l1 result is on the
+  development scenario, where the learner prompts were tuned.
+- **Container restarts.** There were three, all handled as written in `LEDGER.md`:
+  - **04:00.** Before any rows existed: runs were relaunched.
+  - **04:24.** Runs were resumed with the official Runner `--resume`, which **re-learns** the completed blocks by
+    replaying `update()` over them. Their memory from then on is a re-rolled rebuild, and the replay's learning cost
+    is booked twice. Affected: DS banking_l1 notes s0/s1, the pro-learner run, the banking_l2 learners, both chains
+    and the GLM banking_l2 runs.
+  - **~05:30.** Runs were resumed by **restoring** each learner's saved state, verified against its logged context
+    text, with no re-learning (`--restore-memory`, `scripts/slb_restore_check.py`).
+- **Ledger.** The ledger flushes every 40 calls, so up to 40 calls per killed process may be unbooked.
+- **Stash incident (03:19).** A `git stash` I ran replaced files that live runs held open. The data was recovered
+  in full and the affected summaries were rescored with the official scorer (`LEDGER.md` 03:19).
+- **hermit's MetaWorld Model** was not run as a baseline: its learner needs bubblewrap (install denied here) and a
   coding-agent session per block (`archaeology/I_hermit.md`).
 
 ## 7. Reproduce
-See `README.md` and `scripts/fetch_upstream.sh`. Each result directory holds `manifest.json` (argv, git commit,
-models, caps), the official `rows.jsonl(.gz)`, `memory/` (SWM json, changelog, per-block snapshots,
-`learning_log.jsonl` with the exact injected text) and `summary.json`.
+See `README.md` and `scripts/fetch_upstream.sh`. Each result directory holds:
+- `manifest.json` (argv, git commit, models, caps);
+- the official `rows.jsonl(.gz)`;
+- `memory/` (SWM json, changelog, per-block snapshots, and `learning_log.jsonl` with the exact injected text);
+- `summary.json`.
+
+Stats: `scripts/slb_stats.py`. Figures: `scripts/slb_figures.py`. Failures per family: `scripts/slb_failures.py`.
+Learning cost and size: `scripts/slb_learning_cost.py`. Exam: `experiments/run_slb_exam.py`. Browsable report:
+`python3 scripts/build_site.py` → `report/site/index.html`.

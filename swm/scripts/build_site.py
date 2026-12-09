@@ -79,6 +79,7 @@ def md_to_html(text: str) -> str:
     for src, dst in LINKS.items():
         text = text.replace(f"]({src})", f"]({dst})").replace(f"`{src}`", f"[`{src}`]({dst})")
     text = re.sub(r"\]\((\.\./)?figures/", "](figures/", text)
+    text = text.replace("\\$", "$")  # "\$" keeps GitHub from reading dollar amounts as math; Python-Markdown keeps it
     # Python-Markdown needs a blank line before a list that follows a paragraph line (GitHub does not)
     lines, out = text.splitlines(), []
     item = re.compile(r"^\s*([-*+]|\d+\.)\s")
