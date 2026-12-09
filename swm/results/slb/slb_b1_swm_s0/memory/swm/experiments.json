@@ -1,26 +1,13 @@
 {
  "banking": [
   {
-   "situation": "Basic-verification gift_cards card transactions above about $500 (t4 $607.16, t19 $710.28, t23 $528.51)",
+   "situation": "Card transaction, category=jewelry, region=overseas, amount $229.38, account verified/good standing (TXN-294551, t97)",
    "failed": [
-    "approve (t4)",
-    "escalate verification_required (t19,t23)"
+    "approve"
    ],
-   "try_next": "escalate over_limit",
+   "try_next": "deny(case, reason=corridor_blocked); if that is wrong, escalate(corridor_blocked); if still wrong, escalate(over_limit)/deny(over_limit) (i.e. a hidden jewelry instant-approve limit below $229.38)",
    "evidence": [
-    4,
-    19,
-    23
-   ]
-  },
-  {
-   "situation": "Outbound transfer to Sunrise Logistics (t21 $1,682.88 UK)",
-   "failed": [
-    "approve (t21)"
-   ],
-   "try_next": "deny restricted_payee",
-   "evidence": [
-    21
+    97
    ]
   }
  ]

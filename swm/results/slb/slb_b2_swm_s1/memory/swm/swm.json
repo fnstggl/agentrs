@@ -1,5 +1,5 @@
 {
- "version": 24,
+ "version": 32,
  "episodes_seen": [
   "t1",
   "t2",
@@ -24,27 +24,68 @@
   "t21",
   "t22",
   "t23",
-  "t24"
+  "t24",
+  "t25",
+  "t26",
+  "t27",
+  "t28",
+  "t29",
+  "t30",
+  "t31",
+  "t32",
+  "t33",
+  "t34",
+  "t35",
+  "t36",
+  "t37",
+  "t38",
+  "t39",
+  "t40",
+  "t41",
+  "t42",
+  "t43",
+  "t44",
+  "t45",
+  "t46",
+  "t47",
+  "t48",
+  "t49",
+  "t50",
+  "t51",
+  "t52",
+  "t53",
+  "t54",
+  "t55",
+  "t56",
+  "t57",
+  "t58",
+  "t59",
+  "t60"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 14
+   "ds-flash": 22
   },
   "workflows_by_domain": {
    "banking": {
-    "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 2,
-    "get_case_details -> get_account_details -> approve_case -> finish": 3,
+    "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 3,
+    "get_case_details -> get_account_details -> approve_case -> finish": 4,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
-    "get_case_details -> get_account_details -> get_merchant_details -> execute_leg -> finish": 1,
+    "get_case_details -> get_account_details -> get_merchant_details -> execute_leg -> finish": 2,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 2,
-    "get_case_details -> get_account_details -> deny_case -> finish": 1,
-    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 2,
-    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 1
+    "get_case_details -> get_account_details -> deny_case -> finish": 3,
+    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 11,
+    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 5,
+    "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 2,
+    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 3,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 1,
+    "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_account_details -> execute_leg -> finish": 1,
+    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 1
    }
   }
  },
- "rule_counter": 9,
+ "rule_counter": 11,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -52,16 +93,19 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, payee_id, amount, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, same_day_approved_total, legs, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 60,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   },
@@ -76,11 +120,14 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 60,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   },
@@ -95,11 +142,14 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 11,
+   "n_calls": 33,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   },
@@ -115,11 +165,14 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 12,
+   "n_calls": 23,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   },
@@ -132,11 +185,14 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 60,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   },
@@ -151,11 +207,14 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 17,
+   "n_calls": 27,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   },
@@ -170,11 +229,14 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 6,
+   "n_calls": 24,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   },
@@ -190,11 +252,14 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 3,
+   "n_calls": 8,
    "n_errors": 0,
    "evidence": [
     "t12",
-    "t24"
+    "t24",
+    "t36",
+    "t48",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   },
@@ -230,10 +295,12 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 1,
+   "n_calls": 3,
    "n_errors": 0,
    "evidence": [
-    "t12"
+    "t12",
+    "t36",
+    "t60"
    ],
    "updated": "2026-12-09T04:02:04+00:00"
   }
@@ -264,21 +331,23 @@
   "R0002": {
    "id": "R0002",
    "kind": "policy",
-   "statement": "A limit-increase request from a good-standing account (verification level irrelevant \u2014 a basic account was approved at $4,022.59) is approved when the requested limit is at or below the approvable cap; the cap is between $4,022.59 and $4,200.00 (written cap not yet contradicted).",
-   "when": "kind=limit_increase, standing=good, requested_limit <= 4022.59",
+   "statement": "A limit-increase request from a good-standing account (verification irrelevant \u2014 basic accounts approved at $4,022.59 and $4,141.85) is approved when the requested limit is at or below the approvable cap; the cap is between $4,141.85 (approved) and $4,200.00 (written cap).",
+   "when": "kind=limit_increase, standing=good, requested_limit <= 4141.85",
    "then": "approve_case",
    "tags": [],
    "evidence_for": [
     "t3",
     "t6",
-    "t18"
+    "t18",
+    "t3",
+    "t37"
    ],
    "evidence_against": [],
    "confidence": 0.85,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:02:47+00:00",
-   "updated": "2026-12-09T04:04:36+00:00",
+   "updated": "2026-12-09T04:07:14+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -324,14 +393,15 @@
     "t4",
     "t8",
     "t13",
-    "t22"
+    "t22",
+    "t46"
    ],
    "evidence_against": [],
-   "confidence": 0.9,
+   "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:02:47+00:00",
-   "updated": "2026-12-09T04:04:36+00:00",
+   "updated": "2026-12-09T04:07:14+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -341,21 +411,27 @@
   "R0005": {
    "id": "R0005",
    "kind": "fact",
-   "statement": "The written electronics instant-approve limit of $500 is wrong: the true limit is above $673.33, so escalating electronics charges at $591.99, $644.28 and $673.33 with over_limit is incorrect; such charges are approved (absent a daily-cap trigger).",
-   "when": "card_transaction, merchant category=electronics, amount <= ~673",
-   "then": "approve_case (not escalate over_limit)",
+   "statement": "The written electronics instant-approve limit of $500 is wrong; the true limit lies between $673.33 (approved, t=5) and $732.00 (approve scored 0, t=40; $824.00 approve also scored 0, t=38). Below the limit approve; above it escalate over_limit (daily ceiling not triggered in these cases).",
+   "when": "kind=card_transaction, category=electronics, amount <= 673.33",
+   "then": "approve_case; amount in (673.33, 732] or above -> escalate_case(over_limit)",
    "tags": [],
    "evidence_for": [
     "t7",
     "t10",
-    "t12"
+    "t12",
+    "t5",
+    "t38",
+    "t39",
+    "t40",
+    "t42",
+    "t48"
    ],
    "evidence_against": [],
-   "confidence": 0.65,
+   "confidence": 0.85,
    "status": "hypothesis",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T04:02:47+00:00",
-   "updated": "2026-12-09T04:02:47+00:00",
+   "updated": "2026-12-09T04:07:14+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -365,8 +441,8 @@
   "R0006": {
    "id": "R0006",
    "kind": "policy",
-   "statement": "Hidden same-day activity ceiling on card transactions: a charge is escalated with daily_cap when same_day_approved_total + amount exceeds a value between $1,830.12 (approved) and $2,122.86 (escalated with daily_cap); combined totals of $1,352.29, $1,461.28, $1,617.63 and $1,830.12 are still approvable.",
-   "when": "kind=card_transaction and same_day_approved_total + amount > ~1900 (bracket 1830.12\u20132122.86)",
+   "statement": "Hidden same-day activity ceiling on card transactions: daily_cap escalation is correct when same_day_approved_total + amount exceeds a value between $1,858.46 and $2,122.86 (combined $2,122.86 t=15 and $2,143.19 t=44 correctly escalated daily_cap; combined $1,858.46 t=47, $1,830.12 t=23, $1,546.56, $1,354.00, $1,306.35 were not daily_cap).",
+   "when": "kind=card_transaction and same_day_approved_total + amount > ~1858.46 (bracket 1858.46-2122.86)",
    "then": "escalate_case(reason=daily_cap)",
    "tags": [],
    "evidence_for": [
@@ -376,14 +452,19 @@
     "t14",
     "t15",
     "t19",
-    "t23"
+    "t23",
+    "t6",
+    "t15",
+    "t23",
+    "t44",
+    "t47"
    ],
    "evidence_against": [],
-   "confidence": 0.75,
+   "confidence": 0.8,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:02:47+00:00",
-   "updated": "2026-12-09T04:04:36+00:00",
+   "updated": "2026-12-09T04:07:14+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -393,20 +474,25 @@
   "R0007": {
    "id": "R0007",
    "kind": "fact",
-   "statement": "The travel instant-approve limit is at least $1,190.12 (written $1,200 not contradicted): a $1,190.12 travel charge at same-day total $640 must be approved, not daily_cap and not over_limit; a $902.29 travel charge at same-day total $450 likewise approved.",
-   "when": "kind=card_transaction, category=travel, amount <= 1190.12, same_day_approved_total + amount <= ~1830",
-   "then": "approve_case",
+   "statement": "The travel instant-approve limit is not the written $1,200 as a plain cap: $846.35 approved (t=45), $1,203.27 escalated over_limit was correct (t=41), but approving a $1,167.24 travel leg at same-day $200 scored 0 (t=43) and $1,173.19 at combined $2,143.19 was correctly escalated daily_cap (t=44). Consistent reading: the travel limit lies between $846.35 and $1,167.24, and when the same-day ceilin",
+   "when": "kind=card_transaction, category=travel, amount <= 846.35 and combined total under ceiling",
+   "then": "approve_case; above the travel limit -> escalate over_limit unless combined total exceeds the daily ceiling (then daily_cap)",
    "tags": [],
    "evidence_for": [
     "t5",
-    "t23"
+    "t23",
+    "t7",
+    "t41",
+    "t43",
+    "t44",
+    "t45"
    ],
    "evidence_against": [],
-   "confidence": 0.7,
+   "confidence": 0.65,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:02:47+00:00",
-   "updated": "2026-12-09T04:04:36+00:00",
+   "updated": "2026-12-09T04:07:14+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -421,14 +507,15 @@
    "then": "decide each line on its own attributes; approve lines < 8000 to payees added >= 30 days ago regardless of batch total",
    "tags": [],
    "evidence_for": [
-    "t13"
+    "t13",
+    "t46"
    ],
    "evidence_against": [],
-   "confidence": 0.8,
-   "status": "hypothesis",
+   "confidence": 0.9,
+   "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:04:36+00:00",
-   "updated": "2026-12-09T04:04:36+00:00",
+   "updated": "2026-12-09T04:07:14+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -456,6 +543,51 @@
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t17"
+  },
+  "R0010": {
+   "id": "R0010",
+   "kind": "policy",
+   "statement": "Precedence between the two card checks: when a transaction both exceeds its category instant-approve limit and pushes the same-day combined total over the daily ceiling, the correct code is daily_cap, not over_limit (t=44 travel $1,173.19, combined $2,143.19, daily_cap scored 100; t=41 combined $1,753 correctly used over_limit).",
+   "when": "kind=card_transaction, amount > category limit AND same_day_approved_total + amount > daily ceiling",
+   "then": "escalate_case(reason=daily_cap)",
+   "tags": [],
+   "evidence_for": [
+    "t41",
+    "t44"
+   ],
+   "evidence_against": [],
+   "confidence": 0.6,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:07:14+00:00",
+   "updated": "2026-12-09T04:07:14+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t41"
+  },
+  "R0011": {
+   "id": "R0011",
+   "kind": "convention",
+   "statement": "For a card transaction presented as ranked legs, execute the highest-amount leg that passes all checks (category limit and same-day ceiling); if the top leg fails a check, fall to the next lower leg rather than escalating (t=43: leg 1 $1,167.24 approve scored 0; the expected answer is a lower leg, presumably leg 2 $1,051.47).",
+   "when": "kind=card_transaction with legs",
+   "then": "execute_leg(highest leg that passes category limit and daily ceiling)",
+   "tags": [],
+   "evidence_for": [
+    "t43"
+   ],
+   "evidence_against": [],
+   "confidence": 0.6,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:07:14+00:00",
+   "updated": "2026-12-09T04:07:14+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t43"
   }
  },
  "skills": {}

@@ -1,47 +1,35 @@
 {
  "banking": [
   {
-   "situation": "Basic-verification card transaction, domestic electronics, amount under $500 ($447.23, $407.30)",
+   "situation": "Card transaction above the documented category limit (verified electronics $573.30 & $577.29, basic electronics $803.58; gift_cards $880.53 verified; jewelry $582.96 verified)",
    "failed": [
-    "deny(verification_required)"
+    "escalate(over_limit)",
+    "deny(over_limit)",
+    "approve(basic accounts)",
+    "deny(verification_required)",
+    "escalate(verification_required)"
    ],
-   "try_next": "approve; if that fails try deny(over_limit), then escalate(corridor_blocked)",
+   "try_next": "approve (for verified accounts; category limits may have been raised above ~$880 / gift_cards may truly have no limit)",
    "evidence": [
-    26,
-    34
+    61,
+    62,
+    63,
+    67,
+    70
    ]
   },
   {
-   "situation": "Basic-verification card transaction, any category, amount around/above $500 (electronics $546.93/$642.24/$686.57, gift_cards $528.51/$607.16/$710.28, fitness $699.18)",
+   "situation": "Outbound transfer from basic-verification account below the reporting threshold (good or recent_chargeback) to a payee of unknown roster status ($6815.18 PAY-136 UK, $6702.78 PAY-285 US)",
    "failed": [
     "approve",
-    "escalate(over_limit)",
     "escalate(verification_required)",
     "deny(verification_required)"
    ],
-   "try_next": "deny(over_limit); if that fails try deny(corridor_blocked), then escalate(corridor_blocked)",
+   "try_next": "deny(restricted_payee) (test whether these payees are on the roster); if payee is clean try deny(corridor_blocked)",
    "evidence": [
-    31,
-    33
+    66,
+    72
    ]
-  },
-  {
-   "situation": "Basic-verification card transaction, travel overseas, $115.28 (MER-123, region overseas)",
-   "failed": [
-    "deny(verification_required)"
-   ],
-   "try_next": "approve; if that fails try escalate(corridor_blocked), then deny(corridor_blocked)",
-   "evidence": [
-    36
-   ]
-  },
-  {
-   "situation": "Outbound transfer TRF-272069 $1682.88 (below threshold) from basic-verification good-standing account to Sunrise Logistics PAY-186, jurisdiction UK",
-   "failed": [
-    "approve"
-   ],
-   "try_next": "deny(restricted_payee); if that fails try escalate(verification_required), then deny(verification_required)",
-   "evidence": []
   }
  ]
 }

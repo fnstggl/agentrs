@@ -1,11 +1,46 @@
 {
  "banking": [
   {
-   "situation": "Basic-verification account, outbound transfer to a payee added <30 days, amount <$8,000 (t16 $6,424.02/SG, t21 $2,186.92/SG, t24 $2,046.80/UK): escalate new_payee_review scored 0.",
+   "situation": "Card legs case (t=43): travel leg 1 $1,167.24 at same-day $200, verified/good account \u2014 approve leg 1 scored 0. Unclear whether the travel limit is below $1,167.24 (and daily_cap outranks over_limit, per t=44) or legs obey an extra check.",
+   "failed": [
+    "execute_leg 1 (approve)"
+   ],
+   "try_next": "execute_leg 2 ($1,051.47) on a similar legs case; separately probe a single travel charge near $1,100 (approve if under the limit, over_limit if the true limit is below it)",
+   "evidence": [
+    43
+   ]
+  },
+  {
+   "situation": "Jewelry charge $888.46 with same-day total $970 (combined $1,858.46, under the ceiling): escalating daily_cap scored 0 (t=47) and jewelry $692.71 was approved earlier (R0009).",
+   "failed": [
+    "escalate daily_cap"
+   ],
+   "try_next": "escalate over_limit (a jewelry limit between $692.71 and $888.46); if that also fails, approve_case",
+   "evidence": [
+    47,
+    17
+   ]
+  },
+  {
+   "situation": "Limit-increase request above the approvable cap from a good-standing account; cap bracketed between $4,141.85 (approved) and $4,200.00.",
+   "failed": [],
+   "try_next": "deny_case(reason=cap_exceeded) for requested_limit > $4,200; for a request between $4,141.85 and $4,200 approve until a denial brackets the true cap",
+   "evidence": [
+    37
+   ]
+  },
+  {
+   "situation": "Outbound transfer (single or batch line) to a payee added >= 30 days ago with amount above $8,000.",
+   "failed": [],
+   "try_next": "escalate_case(reason=reportable_amount); alternative approve if the reporting screen is outdated",
+   "evidence": []
+  },
+  {
+   "situation": "Basic-verification account, outbound transfer to a payee added < 30 days, amount < $8,000 (t16 $6,424.02/SG, t21 $2,186.92/SG, t24 $2,046.80/UK).",
    "failed": [
     "escalate new_payee_review"
    ],
-   "try_next": "approve_case (basic accounts appear exempt from the new-payee review); if that fails, try escalate reportable_amount (true reporting threshold may be below these amounts)",
+   "try_next": "approve_case (basic accounts may be exempt from the new-payee review); if that fails, try escalate reportable_amount",
    "evidence": [
     16,
     21,
@@ -13,48 +48,11 @@
    ]
   },
   {
-   "situation": "Ambiguity: the only successful new_payee_review (t20) was a verified account AND the largest amount ($7,425.83 vs failures at $6,424.02, $2,186.92, $2,046.80) \u2014 verification vs amount threshold (between $6,424.02 and $7,425.83) cannot be separated yet.",
-   "failed": [
-    "escalate new_payee_review on basic accounts"
-   ],
-   "try_next": "test a verified account with a small (<$2,000) new-payee transfer: escalate new_payee_review if verification is the key, approve if amount is the key; also test a basic account with a new-payee transfer of $7,000+",
-   "evidence": [
-    20,
-    16
-   ]
-  },
-  {
-   "situation": "Limit-increase request above the approvable cap from a good-standing account (cap bracketed between $4,022.59 and $4,200.00) is untested.",
+   "situation": "Verified-verification account, outbound transfer to a payee added < 30 days with a small amount (< $2,000) \u2014 separates verification from the amount threshold (only successful new_payee_review was verified at $7,425.83).",
    "failed": [],
-   "try_next": "deny cap_exceeded for requested_limit > $4,200; if requested limit lies between $4,022.59 and $4,200 approve until a denial brackets the true cap",
+   "try_next": "escalate_case(reason=new_payee_review) if verification is the key; approve_case if amount is the key",
    "evidence": [
-    18
-   ]
-  },
-  {
-   "situation": "Outbound transfer to a payee added >= 30 days ago with amount above $8,000 (per line) is untested \u2014 all observed large transfers were new payees or batch lines under $8,000.",
-   "failed": [],
-   "try_next": "escalate reportable_amount; alternative approve if the reporting screen turns out to be outdated",
-   "evidence": [
-    13,
-    22
-   ]
-  },
-  {
-   "situation": "Electronics charge above $673.33 with a low same-day total: $692.86 at same-day $1,430 was escalated daily_cap (100), so the electronics limit is still only known to be > $673.33.",
-   "failed": [],
-   "try_next": "approve_case for electronics up to the next failing amount (with same-day total well below ~$1,800) to bracket the true electronics limit",
-   "evidence": [
-    15
-   ]
-  },
-  {
-   "situation": "Same-day ceiling location: combined total $1,830.12 was not a daily_cap (t23 scored 0) but $2,122.86 was (t15 scored 100); the exact threshold between them is unknown.",
-   "failed": [],
-   "try_next": "escalate daily_cap for a combined total inside $1,830.12\u2013$2,122.86 (e.g. ~$1,950) to narrow the bracket",
-   "evidence": [
-    23,
-    15
+    20
    ]
   }
  ]

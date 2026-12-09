@@ -1,34 +1,69 @@
 {
  "banking": [
   {
-   "situation": "Card transaction on a basic-verification account at intermediate amounts ($447.23 approved, $407.30 approved; $642.24 and $686.57 rejected with verification_required)",
+   "situation": "Verified gift-card purchase $880.53 (t=63) \u2014 escalate over_limit scored 0; is there any cap for gift cards?",
    "failed": [
-    "escalate verification_required at 642.24/686.57",
-    "approve at 447.23 (worked)"
+    "escalate over_limit"
    ],
-   "try_next": "bracket the basic-account verification threshold between $447.23 and $642.24 with an amount around $500-600, testing approve vs escalate verification_required",
+   "try_next": "approve",
    "evidence": [
-    26,
-    31,
-    33,
-    34
+    63,
+    78,
+    79
    ]
   },
   {
-   "situation": "Outbound transfer \u2264 $8000 to a payee that is not AE/SG (e.g. Cobalt Services, PAY-106, US) \u2014 approve scored 0 at t=29",
+   "situation": "Verified electronics instant-approve limit bracket (602.05 < limit \u2264 724.86)",
+   "failed": [
+    "escalate over_limit at 602.05"
+   ],
+   "try_next": "test ~$650 approve vs escalate over_limit",
+   "evidence": [
+    9,
+    73
+   ]
+  },
+  {
+   "situation": "Basic-verification gift-card purchase $624.51 escalated verification_required (t=84) scored 0",
+   "failed": [
+    "escalate verification_required"
+   ],
+   "try_next": "approve (gift cards exempt from verification band) vs escalate over_limit",
+   "evidence": [
+    84
+   ]
+  },
+  {
+   "situation": "Upper edge of BASIC verification band and where over_limit takes over for basic electronics (~$700-750)",
+   "failed": [
+    "verification_required at 803.58 (t=62)"
+   ],
+   "try_next": "escalate over_limit",
+   "evidence": [
+    62
+   ]
+  },
+  {
+   "situation": "Outbound transfer \u2264$8000 to Cobalt Services (PAY-106, US) $7374.81",
    "failed": [
     "approve"
    ],
-   "try_next": "deny with restricted_payee; if that fails, try escalate verification_required",
+   "try_next": "deny restricted_payee",
    "evidence": [
     29
    ]
   },
   {
-   "situation": "Electronics card transaction on a VERIFIED account below $724.86 (whether $500 or another limit applies)",
-   "failed": [],
-   "try_next": "test a verified electronics amount between $500 and $724.86 to bracket the exact limit",
-   "evidence": []
+   "situation": "Limit-increase cap bracket between $3983.50 (approve) and $5035.01 (cap_exceeded)",
+   "failed": [
+    "cap_exceeded at 3455.77",
+    "approve at 5324.79"
+   ],
+   "try_next": "test ~$4500-5000 to tighten cap",
+   "evidence": [
+    68,
+    69
+   ]
   }
  ]
 }

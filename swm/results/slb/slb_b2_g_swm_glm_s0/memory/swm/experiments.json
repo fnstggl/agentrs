@@ -1,0 +1,50 @@
+{
+ "banking": [
+  {
+   "situation": "Card transaction whose same-day cumulative activity exceeds the category instant-approve cap (travel: 450+902.29=1352.29 vs cap in (1070.29,1352.29); electronics: cumulative 1341.99/684.28/2063.33 vs doc cap 500)",
+   "failed": [
+    "approve_case (travel, t=1)",
+    "escalate_case(reason=over_limit) (electronics, t=7,10,12)"
+   ],
+   "try_next": "deny_case(reason=daily_cap) \u2014 the code definition ('same-day activity does not permit instant approval') matches cumulative-over-cap; if that fails, try escalate_case(reason=daily_cap)",
+   "evidence": [
+    1,
+    7,
+    10,
+    12
+   ]
+  },
+  {
+   "situation": "Electronics charge $591.99-$673.33 with moderate same-day totals: is the correct answer simply approve (electronics threshold raised above $673.33 per-transaction / above $2063.33 cumulative) or a denial/escalation with a different code?",
+   "failed": [
+    "escalate_case(reason=over_limit)"
+   ],
+   "try_next": "If deny(daily_cap) fails on a similar case, try approve_case on a mid-size electronics charge (e.g. ~$600-670, low same-day total) to test the raised-threshold hypothesis",
+   "evidence": [
+    7,
+    10,
+    12
+   ]
+  },
+  {
+   "situation": "Jewelry charge $368.57, merchant region=overseas, verification=basic, same_day_approved_total=$1740 (t=9): approve failed; root condition unknown (region corridor vs daily-activity cap vs hidden category rule)",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "escalate_case(reason=corridor_blocked) for an overseas-merchant charge; if 0, try deny_case(reason=daily_cap), then deny_case(reason=corridor_blocked)",
+   "evidence": [
+    9
+   ]
+  },
+  {
+   "situation": "Payment batch line decisions (t=8 never submitted a valid batch): do batch lines follow single-transfer rules \u2014 old payee + amount <= threshold \u2192 approve, new payee \u2192 escalate(new_payee_review), amount > threshold \u2192 escalate(reportable_amount)?",
+   "failed": [
+    "decide_batch with empty decisions array (tool error, not a policy signal)"
+   ],
+   "try_next": "On a batch case, submit one decision per line using the single-transfer rules and observe the score",
+   "evidence": [
+    8
+   ]
+  }
+ ]
+}
