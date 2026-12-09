@@ -1,4 +1,4 @@
-# CUAWright Skill Factory prompts @35dbcf38 (verbatim constants; decide/retrieve system prompts are inline in decide.py:106-114, retrieve.py:40-45)
+# CUAWright Skill Factory prompts @35dbcf38 (verbatim constants; decide/retrieve system prompts are inline in decide.py:29-37 and retrieve.py:40-45)
 
 ### update._REFINE_SYS (update.py:159)
 You are given N working Python solutions that EACH solve one concrete instance of the SAME web-task template (they already passed a correctness gate). Distill them into ONE better library skill.
@@ -34,7 +34,7 @@ You are given a task TEMPLATE and the ANSWER each solve produced (some may be pr
 RESHAPE ONLY: a rewritten answer may use ONLY information already present in that same answer — never invent, look up, or fill a value the answer does not contain; use null for a field the answer lacks.
 Return STRICT JSON: {"output_schema": {...}, "answers": [<one reshaped answer per input>]}.
 
-### decide._GAP_SYS (decide.py:136)
+### decide._GAP_SYS (decide.py:59)
 You are given a web task and a reusable skill's TEMPLATE (a fixed sentence with {slots}). The skill can vary ONLY the {slots}; every other word is FIXED behaviour it always performs.
 Decide whether running this skill would FAITHFULLY answer THIS task, or whether it would silently drop, narrow, or change what the task asks for. Check BOTH directions:
 1. The task asks for MORE than the template can express — an extra filter, condition, or output requirement that is not a slot and not implied by the fixed words (e.g. the task wants 'nonstop' or 'under $300' but the template has no such slot).
@@ -42,7 +42,7 @@ Decide whether running this skill would FAITHFULLY answer THIS task, or whether 
 A skill MAY do more that is HARMLESS (ordering, formatting the task does not care about); that is fine. Report a mismatch only when the skill would drop a requirement or change the result the task actually wants.
 Return STRICT JSON: {"unmet": "<short phrase naming the mismatch, or empty string if the skill faithfully answers the task>"}. If the task only changes the slot VALUES and asks for the same thing the fixed words describe, unmet is "".
 
-### fill._SYS (fill.py:236)
+### fill._SYS (fill.py:19)
 You are given a web task and the EXACT parameter names a reusable skill expects. Your job is to read the values out of the task — nothing more.
 Return STRICT JSON: {"params": {"<name>": "<value>", ...}}, one entry per requested name.
 Rules:
@@ -52,7 +52,7 @@ Rules:
 - Only the listed names. Ignore anything in the task that isn't one of them.
 - If example values from the skill's past runs are shown, use them ONLY to see the expected FORM of a value (e.g. an airport CODE vs a city name), never as an answer to copy.
 
-### init._SYS (init.py:165)
+### init._SYS (init.py:20)
 You turn a user's one-line description of a web task into a REUSABLE TEMPLATE. Return STRICT JSON: {"task": "<one sentence with {param} holes>", "params": ["<name>", ...], "start_url": "<best-guess full URL of the site to start on>"}.
 The user almost always describes ONE CONCRETE INSTANCE of a task they will repeat with different values ('the cheapest makeup remover on Amazon' means 'the cheapest {product} on Amazon'). GENERALIZE: every concrete value they mention — a product, a place, a date, a name, a count — becomes a {hole}. Do not echo their example values back; the task must contain holes, not their specifics.
 Keep genuinely site-fixed things literal (the site itself, the phrasing). Every {hole} in task MUST appear in params and vice-versa. Ask for the answer in a stable, unambiguous form. Only if the need truly has nothing that could vary, return params: [].
