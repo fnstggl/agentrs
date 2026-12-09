@@ -3,7 +3,7 @@
  "round": "R1 (D6-92)",
  "branch": "c6/fam-2",
  "base": "origin/c6/integ-d692 (merged 71701e7fa)",
- "head": "d5b4b0f552e58ac81cfcea5a51e4a12511d2f8ec (results and docs commit; this status update follows it)",
+ "head": "02e8bb7f1529fd8759a7cf821e2630517d66170a (before the round-2 results commit; see git log)",
  "lane": "38-39,94-95",
  "done": [
   "family D (functional artifacts): D-hearth (v1) and D-vessel (v2) generators; D6-21 functional verification (gen/disc/functional.py); calibrated (DEF-r2, 32 worlds per type)",
@@ -14,8 +14,7 @@
  ],
  "in_progress": [],
  "proposals_for_lead": [
-  "Family A future pools (NOT applied; Phase 2 pools unchanged): admit thermal / ignition worlds only if the law does not manifest under WAIT-only and under a sitter on / next to its deposit within the horizon, i.e. draw T per world in [sitter peak + 4, one-agent active heating peak - 4] measured by privileged probes (the D-hearth window method). Measured sitter peaks are about 40-50 on deposit cells (median 41.5 in A-thermal worlds), so T would move from [16, 40] to roughly [46, 56]; one agent's 300 energy reaches about 50-56 on an open floor cell, so the window is narrow and should be measured on development pools before adoption.",
-  "Families D-F: admission predicate D4 'the primary manifestation does not occur under WAIT-only or any sitter' (measured 0/16 per type; would reject no measured world). Not enabled, to keep the calibrated pools exactly as calibrated; can be enabled for future pools."
+  "Family A 'A v2' (for the lead's decision; not applied): draw T per world in [sitter peak + 4, one-agent active peak - 4]; the window is non-empty in 32/32 worlds of each type but narrow (median 13-16, min 3), at roughly 49-63."
  ],
  "runs": [
   {
@@ -39,7 +38,7 @@
    "resume": "experiments/discovery/families/idle_def.py --n-worlds 16"
   }
  ],
- "next_exact_step": "lead review; WS-EXP can run learners on D-F pools (gen.disc.build_pool('D-hearth', n, split) etc.); transfer protocol for E in LEARNABILITY 8.2",
+ "next_exact_step": "lead review of round 2; WS-EXP may run learners on D-F pools (F-hearth / F-vessel need the K = 10 layout)",
  "tests": {
   "modules": [
    "tests/test_disc_families_def.py",
@@ -49,19 +48,59 @@
    "tests/test_discovery_disc.py"
   ]
  },
- "disk_used": "5.3M",
+ "disk_used": "5.9M",
  "cpu_h": {
   "calibration_runs": 5.54,
   "aborted_or_crashed_runs": 0.8,
   "idle_pathways": 0.8,
   "development_and_tests": 1.0,
-  "total_approx": 8.1
+  "total_approx": 12.6,
+  "round2": 4.5
  },
  "open_issues": [
-  "F-hearth / F-vessel: the opened law is also reachable by agent REACT (REACT ignores activation and L15 conditions), so the invention adds a cell route but is not necessary; under random play the deepest law is reached almost only via REACT. Proposed fix: pre-empt the embodied route with a second law of X listed first (needs a 4-law profile).",
   "Family A thermal / ignition: passive chance pathway (sitter 15/16, WAIT-only 2-3/16); recorded, not patched; generator proposal above awaits the lead's ruling.",
   "Random-play artifact events (D) are structural predicates; they were not individually verified by the D6-21 removal test.",
   "Observation-only references are coarse identifiers (D-vessel roles 8/32; hearth T_X shifts up to 32 not distinguished); one-life observability is low for D-hearth (1/32) and F-hearth (1/24) because the fuel tests and beds are energetically expensive.",
-  "disc_metric._SPECIES_POS (WS-DX) does not map the new plan stage kinds (ignite, face_pose, attach, wait_until); only relevant if WS-DX extends its verifier to D-F plans."
- ]
+  "disc_metric._SPECIES_POS (WS-DX) does not map the new plan stage kinds (ignite, face_pose, attach, wait_until); only relevant if WS-DX extends its verifier to D-F plans.",
+  "F-hearth / F-vessel now use K = 10 (layouts differ from the K = 6 learners'): 30 / 44 action ids, grid 21 / 29 channels",
+  "F-vessel's optimistic staged chain (6-7e-3) is far above its observed bound (< 2.5e-4): the last staged state has the privileged agent holding Y at the vessel"
+ ],
+ "round2": {
+  "rulings": {
+   "a": "D4 admission adopted and enabled for every new D-F pool",
+   "b": "Family A unchanged; window measured",
+   "c": "F-hearth / F-vessel embodied route closed by a pre-empting law",
+   "d": "D-vessel identifiability improved / explained"
+  },
+  "done": [
+   "D4 enabled in D-hearth, D-vessel, E composites, F-chain3, F-hearth, F-vessel; regenerating the calibrated pools with D4 reproduced every world exactly (D-hearth 32/32, D-vessel 32/32, E-catmix 24/24, E-heatmix 24/24, E-ignheat 24/24, F-chain3 24/24; results/d4_verification.json)",
+   "F-hearth / F-vessel: a pre-empting law of X listed before the opened law; admission check embodied_closed (30 REACT cases per world); K = 10 profiles v1k10r4 / v2k10r3 (with K = 6 no seed offers the second decomposition: 0/600); recalibrated (DEF-r4): opened-law firings are all cell firings, deepest law 0 observed in ~1.5e4 world-episodes per policy (was 3.7e-3 / 4.5e-4, mostly via REACT)",
+   "Family A threshold window (results/A_threshold_window.json): non-empty in 32/32 A-thermal and 32/32 A-ignition worlds; sitter peak median 45 / 48, one-agent active peak median 67.5 / 66, width median 15.5 / 13.5 (min 3); current T above the sitter peak in only 1/32 and 2/32",
+   "D-vessel identifiability: glue tests after the construction experiment; glue alternatives distinguished 44/64 (was 24/64), all roles identified 15/32 (was 8/32); the rest are swaps between species of the same bonding class at 1 and 3 units",
+   "bug fixed: staged chain factor names for any law index (F-hearth chain recomputed from stored summaries, no rollouts)"
+  ],
+  "runs": [
+   {
+    "path": "/workspace/crucible6-runs/fam/calib-def/DEF-r4",
+    "state": "done (F-hearth, F-vessel at d3a45fdf7)"
+   },
+   {
+    "path": "/workspace/crucible6-runs/fam/calib-def/idle_r2_F.json",
+    "state": "done"
+   },
+   {
+    "path": "experiments/discovery/families/round2_checks.py --window --ident --d4",
+    "state": "done (results/ A_threshold_window.json, D-vessel_identifiability_v2.json, d4_verification.json)"
+   }
+  ],
+  "tests": {
+   "tests/test_disc_families_def.py": 18,
+   "tests/test_disc_families_def_ef.py": 17,
+   "tests/test_disc_families_def_idle.py": 2,
+   "tests/test_disc_families.py": 71,
+   "tests/test_discovery_disc.py": 16,
+   "total_passed": 124
+  },
+  "cpu_h_round2": 4.5
+ }
 }
