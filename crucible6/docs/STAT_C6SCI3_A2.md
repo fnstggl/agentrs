@@ -1,6 +1,6 @@
 # C6-SCI-3 round 2: empirical size of DISC_D3 v3 on Family A v2 (WS-STAT)
 
-Status: **PRE-SPECIFICATION**, committed before any Family A v2 bank is built. DEVELOPMENT data only.
+Status: pre-specification committed 42c5a6818 before any Family A v2 bank; amendments in section 3b (each before any evaluation); results, verdict and reproduction in sections 11-13. DEVELOPMENT data only.
 Author: WS-STAT, independent of WS-DX.
 Governing text:
 * the lead's round-2 brief, 2026-12-09;
@@ -243,6 +243,200 @@ named first.
 
 ## 10. (reserved)
 
-## 11. Results
+## 11. Results (filled in after the run; sections 1-10 and the amendments are unchanged)
 
-Not yet run.
+**Run.** DEVELOPMENT data. Every output carries the scope line (R5):
+* **Rule:** DISC_D3 v3, sha256 0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df.
+* **Levels protocol:** sha256 e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af.
+* **Family:** Family A v2 (A2-<type>), block 60000.
+
+Timeline and code:
+* **Banks:** 09:27-11:32Z, code ee04d9bfd / f7c9cc1b2.
+* **R10 reference-v2 sources:** 12:31-13:35Z, code ae53d0d12.
+* **Evaluation:** 13:10-14:41Z, code ae53d0d12, then 237b59bfb for the corrected dependence check and the last
+  catalysis cells. The evaluation path is identical in both commits.
+* CPUs 34, 35, 90 and 91, everything under taskset outside every wrapper.
+
+Evidence: `evidence/raw/STAT-C6SCI3-A2-20261209/`, 2.4 MB, SHA256SUMS 22/22 OK. It holds the banks with manifests,
+the per-cell solutions, int8 records of every subsample (P_claim for the pools; the dependence check), and
+`a2_results.json` / `.md`.
+
+### 11.1 Banks (A v2, v2/v3 attribution, reference v2)
+
+| type | worlds per split | random | worlds with random 0 | WAIT | reference v2 obs_only (test-novel) | worlds where reference v2 never triggers |
+|---|---|---|---|---|---|---|
+| intake | 512 | 0.020 | 36% | 0 | 0.995 (0.991) | 0% |
+| thermal | 256 | 0.0003 | 97% | 0 | 0.449 (0.425) | 17% |
+| ignition | 256 | 0.0001 | 99% | 0 | 0.440 (0.453) | 19% |
+| mixing | 512 | 0.0023 | 84% | 0 | 0.936 (0.928) | 0% |
+| catalysis | 512 | 0.0020 | 86% | 0 | 0.826 (0.811) | 1.6% |
+
+* **Chance is near zero** for every type except intake.
+* **Lab:** every lab world passed (1.0 / 0 / 0).
+* **Zero-by-construction parts:** OK2 and the intake / thermal / ignition OA2 were 0 on every checked world.
+* **Old vs new reference:** reference v1 gave 0.363 on ignition and was never built for thermal; on intake, mixing
+  and catalysis the two references read within 0.015 of each other.
+* **Passive worlds:** random / obs_only ablated / sitter = 0.077 / 0.349 / 0.477 (mixing) and 0.067 / 0.307 / 0.490
+  (catalysis). The vanish null is placed by R8's obs_only route (share 0.363 / 0.380).
+
+### 11.2 Size (Clopper-Pearson 95%, conditional on the bank)
+
+**Full rule at the boundary (k = 1), P(VERIFIED) in %.** The binding control is random in every cell.
+
+| cell | intake | thermal | ignition | mixing | catalysis |
+|---|---|---|---|---|---|
+| A1 M1 kappa inf (WS-DX E2 weak positive) | 0.00 [0, 0.37] | 0.00 [0, 0.37] | 0.00 [0, 0.37] | 0.00 [0, 0.37] | 0.00 [0, 0.37] |
+| A2 M1 kappa 4 (tier 2) | 0.50 [0.16, 1.16] | 0.70 [0.28, 1.44] | 1.40 [0.77, 2.34] | 0.40 [0.11, 1.02] | 0.70 [0.28, 1.44] |
+| A3 M2 kappa inf (tier 2) | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| A4 M2 kappa 4, E 4 | 0.64 [0.28, 1.26] | 0.96 [0.50, 1.67] | 0.72 [0.33, 1.36] | 0.56 [0.23, 1.15] | 1.12 [0.61, 1.87] |
+| A5 M2 kappa 4, E 1 (CAM-like) | 0.10 [0, 0.56] | 0.40 [0.11, 1.02] | 0.50 [0.16, 1.16] | 0.30 [0.06, 0.87] | 0.70 [0.28, 1.44] |
+| C4 M2 kappa 4, S 3, W 32 | 0.56 [0.23, 1.15] | 0.40 [0.13, 0.93] | 1.36 [0.79, 2.17] | 1.04 [0.55, 1.77] | 0.56 [0.23, 1.15] |
+
+* **Null cells (k = 0):** 0.00% everywhere (n 500).
+* **Bootstrap component alone** for the binding control at k = 1: at most 2.88% (ignition C4).
+* **Exact rule with the lab** equals the statistical rule (every lab world passed).
+
+**Least-favourable cells, worst per type and design.** These are the L, G and FH cells; the n = 8,000 figures are R3
+extensions on independent streams.
+
+| type | design A (S 5, W 64): worst | design C (S 3, W 32): worst |
+|---|---|---|
+| intake | FH-A kappa_f 4 E 4: 3.20 [2.20, 4.49] | FH-C kappa_f 4 E 4: 4.58 [4.13, 5.06] (n 8,000), UNRESOLVED |
+| thermal | FH-A kappa_f 4 E 4: 3.33 [2.94, 3.74] (n 8,000) | FH-C kappa_f 4 E 4: 4.88 [4.41, 5.37] (n 8,000), UNRESOLVED |
+| ignition | FH-A kappa_f 4 E 4: 2.80 [1.87, 4.02] | FH-C kappa_f 4 E 4: 4.54 [4.09, 5.02] (n 8,000), UNRESOLVED |
+| mixing | FH-A kappa_f 4 E 4: 3.49 [3.10, 3.91] (n 8,000) | FH-C kappa_f 4 E 4: 4.85 [4.39, 5.34] (n 8,000), UNRESOLVED |
+| catalysis | FH-A kappa_f 4 E 4: 3.50 [2.45, 4.83] | FH-C kappa_f 4 E 4: 4.26 [3.83, 4.73] (n 8,000), HOLDS |
+
+* **Where the size reaches the bar.** The binding learner-like frozen control with kappa_f = 4 seed heterogeneity at
+  S = 3 sits at the 5% bar: 4.26-4.88% at n 8,000, four of five intervals straddle 5%. This reproduces the reviewer's
+  FH4 under v3 and A v2.
+* **Design A:** the same structure at S = 5 reads 2.80-3.50% and HOLDS everywhere.
+* **Every other least-favourable cell** (random, WAIT-only, replay, test-novel random / WAIT-only, FH with
+  kappa_f = inf or E_f = 1) is at most 3.6% and HOLDS.
+* **Vanish test's own size** (R8, passive worlds, P(ablation vanish PASS) at the survival boundary): mixing 1.45
+  [0.97, 2.08] (S 5) and 1.30 [0.85, 1.90] (S 3); catalysis 1.55 [1.06, 2.19] and 2.00 [1.43, 2.71]. All HOLD.
+* **Stress and half-banks (A4, tier 2):** T-up / T-down at most 0.90%; H1 / H2 at most 0.80%. All HOLD.
+* **v3 relabelling at the boundary (A4):** the ablation vanish test FAILs 0 times, PASSes in 57-100% and is
+  INCONCLUSIVE in 0-43% (mixing highest).
+
+**Power (k = 2 / k = 4), P(VERIFIED) in %:**
+
+| cell | k = 2 | k = 4 |
+|---|---|---|
+| A1 | 83-100 | 100 |
+| A3 | 97-100 | 100 |
+| A4 | 8.4-19.0 | 58-93 |
+| A5 | 4.3-12.3 | - |
+| C4 | 4.9-14.9 | 35-71 |
+
+Seed heterogeneity (kappa 4), not the world count, limits power at 2x margin.
+
+### 11.3 Multiplicity (section 8 and R9; per learner, 5 types x 4 checkpoints, at the joint boundary)
+
+FWER (family-wise error) per arm, in %:
+
+| rule | A4, K 4 (250 families) | A4, K 1 | A4, shared worlds and controls, K 4 (200) | C4, K 4 | across 6 arms (A4, independence upper bound) |
+|---|---|---|---|---|---|
+| base (every VERIFIED reported) | 16.8 [12.4, 22.0] | 5.6 [3.1, 9.2] | 11.0 [7.0, 16.2] | 14.4 [10.3, 19.4] | 66.8 [54.8, 77.5] |
+| Holm on P_claim, alpha_family 0.05 | 4.8 [2.5, 8.2] | 4.4 [2.2, 7.7] | 4.0 [1.7, 7.7] | 5.6 [3.1, 9.2] | 25.6 [14.1, 40.3] |
+| confirm the first VERIFIED (one per arm) | 0.0 [0, 1.46] | 0.0 [0, 1.46] | 0.0 [0, 1.83] | 0.0 [0, 1.46] | 0.0 [0, 8.5] |
+| **confirm the first VERIFIED per type (R9, Phase 3)** | **0.0 [0, 1.46]** | 0.0 [0, 1.46] | **0.0 [0, 1.83]** | 0.0 [0, 1.46] | **0.0 [0, 8.5]**; draft structure (4 learning arms at K 4 + random and frozen at K 1) the same |
+
+* **Analytic bound.** The draft's bound 5 x 4 x alpha^2 per arm is 0.13% at the measured per-claim size alpha =
+  0.8% (A4 k = 1 pooled), or 5% at alpha = 0.05.
+* **Consistency.** The empirical 0/250 is consistent with the bound, but its interval (upper 1.46% per arm, 8.5%
+  across 6 arms) is far wider than the bound. The bound itself rests on independence of the claim and its
+  confirmation, which the independent-block design provides.
+
+**Power cost** (one type with a true effect at every checkpoint, the others at the boundary). P(a correct discovery is
+reported), A4, in %:
+
+| effect | base | Holm | per-type confirmation |
+|---|---|---|---|
+| k = 2 | 27.5-57.0 | 10.5-30.5 | 1.0-9.5 |
+| k = 4 | 98-100 | 79.5-99.0 | 57-92.5 |
+
+* Per-type confirmation reported no false discovery in any power family, against base 11-14% and Holm 4-6%.
+* Its power is close to the per-claim power at the first VERIFIED checkpoint: P(some checkpoint VERIFIED) x P(the
+  confirmation VERIFIES).
+
+### 11.4 Incidents
+
+1. **Lane at the GO.** At 12:18Z four WS-REV `p3_confirm_dep.py` processes (launched 12:12Z) were still on CPUs 34,
+   35, 90 and 91. By 12:21Z three had ended and WS-REV re-pinned the fourth to 30-31,86-87. My runs started at 12:31Z.
+2. **Dependence-check bug.** Checkpoints after the first were redrawn with the reference-v1 draw: it crashed on
+   thermal and mixed references on mixing and ignition.
+   * Found at 14:19Z, fixed in 237b59bfb with a regression test that fails on the old line.
+   * The affected outputs were set aside (`r2/discarded/`) and the check was re-run for all five types.
+   * No evaluation cell was affected: `evaluate_one` always used the R10 draw.
+3. **Launcher argument slip.** One queued launcher had an empty wait-pid, so its first command was consumed as the pid.
+   It was caught from the process list and relaunched. Nothing ran on the wrong code or the wrong lane.
+4. **Compute: about 16.5 CPU-h** against about 14.3 approved. I projected 14.5 when R10 started, which was already
+   over; the evaluation then ran over that estimate.
+   * banks 5.99 + 0.77 lost to the B9 restart;
+   * R10 3.84, of which 1.65 was regenerating the heat-type worlds, which the first build had not persisted (the
+     builder now persists them);
+   * evaluation 4.22, against an estimated 3, because of hyperthread contention and eight R3 extensions at n 8,000;
+   * dependence check 0.23;
+   * tests and timing about 1.4.
+
+## 12. Verdict
+
+**Phase 3 scope (design A: W = 64, S = 5, E in {1, 4}): DISC_D3 v3 holds its error rates on Family A v2 for all five
+types.**
+* This includes the learner-like frozen control (R1) binding with seed heterogeneity, and the vanish test's own size
+  on passive worlds (mixing, catalysis).
+* Every tier-1 and tier-2 cell of design A HOLDS:
+  * full rule at the boundary at most 1.40%;
+  * least-favourable components at most 3.50%;
+  * nulls 0;
+  * stress and half-banks at most 0.90%.
+
+**Per-claim natural-condition D3 claims under DISC_D3 v3 on A v2 are supported within this scope:**
+* candidate structures M1 / M2;
+* frozen control modelled as initial-weights behaviour;
+* the stated E;
+* the bank's world distribution.
+
+**At S = 3 (design C) the rule is at its declared 5%, not below it,** whenever a seed-heterogeneous frozen control
+binds. The pre-specified per-type verdict over all cells is therefore NOT VALIDATED (UNRESOLVED) for intake,
+thermal, ignition and mixing, and VALIDATED for catalysis. This confirms D6-103's S >= 5 for Phase 3; no claim at
+S = 3 rests on this validation.
+
+**Multiplicity.** Uncorrected reporting gives a per-learner FWER of 11-17% over 20 claims (and 55-78% across 6 arms).
+**Per-type confirmation on an independent block, the Phase 3 rule, gave 0 false confirmed discoveries:**
+* 0/250 independent families and 0/200 shared-world families per arm;
+* upper bounds 1.46% per arm and 8.5% across 6 arms;
+* consistent with the draft's analytic bound (0.13% at the measured alpha).
+
+Its power cost is large at 2x margin (1-9.5%, against base 27-57%) and moderate at 4x (57-93%). Holm over P_claim
+holds about 5% per arm with less power loss, and may serve the comparative contrast families (not run here; round 3).
+
+**Not validated:**
+* D1 / D2;
+* the tester natural mode;
+* heat types on A v1 under v2 / v3 (declined; unvalidated, no claim);
+* other families;
+* W other than 32 and 64;
+* the Phase 3 primary contrast estimator (round 3, queued);
+* thermal and ignition vanish-test size (no passive path under v2 by construction);
+* learner structures beyond M1 / M2: seed x world interaction, competence concentrated in chance-rich layouts.
+
+## 13. Reproduction (from a clean checkout of c6/stat-1)
+
+```
+cd crucible6; export PYTHONPATH=src CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu OMP_NUM_THREADS=1
+python -m pytest -q -p no:cacheprovider -n 4 tests/test_statval_a2.py        # 26 tests, v3 equivalence included
+V3=0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df
+python -m crucible6.statval.a2_bank --out OUT --types intake mixing catalysis                       # 512 / split
+python -m crucible6.statval.a2_bank --out OUT --types thermal ignition --n-worlds 256 [--hold thermal]
+python -m crucible6.statval.a2_bank --out OUT --ref2 --types intake thermal ignition mixing catalysis  # R10
+python -m crucible6.statval.a2_eval evaluate --out OUT --v3-sha $V3 --tiers 1 2 [--types T] [--cells ...]
+python -m crucible6.statval.a2_eval dependence --out OUT --v3-sha $V3
+python -m crucible6.statval.a2_eval evaluate --out OUT --v3-sha $V3 --tiers 1 2 --types T --ext T/CELL ...  # R3, as listed by the report
+python -m crucible6.statval.a2_eval report --out OUT --evidence DIR
+```
+
+* To re-run only the evaluation, copy the committed `bank_*` files into `OUT/a2bank/`.
+* Every subsample is keyed by `crucible6/statval/a2/v1[/ext]/<type>/<cell>/<i>`, with bootstrap streams
+  `statval-a2-v1[-ext]-<type>-<cell>-<i>`.

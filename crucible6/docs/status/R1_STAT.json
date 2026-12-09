@@ -6,7 +6,7 @@
  "worktree": "/workspace/agentrs-wt-c6-stat",
  "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
  "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
- "updated": "2026-12-09T12:35Z",
+ "updated": "2026-12-09T14:55Z",
  "done": [
   "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation",
   "harness crucible6.statval + tests/test_statval.py (19 passed; the rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path)",
@@ -34,7 +34,7 @@
   "DISC_D3 vanish-test labelling: FAIL only when CI95 lo(intervened - random) > margin; INCONCLUSIVE when only hi > margin (size unchanged; stops REJECTING noisy true positives: 6/25 thermal, 6/31 ignition CAM-like candidates at 2x margin); then validate its own size on the passive_set adversarial worlds",
   "power: natural-condition experiments with W >= 64, S >= 5 and more than 1 CAM object-path episode per world"
  ],
- "head": "(this commit; see git log)",
+ "head": "(see git log)",
  "operational_notes": [
   "first launch (06:22Z): idle bash/timeout wrappers unpinned for about 1.5 min (python workers pinned); relaunched fully pinned 06:24Z",
   "catalysis evaluation shards duplicated units (plans computed at different times); stopped and re-partitioned by cell; deterministic atomic chunks, results unaffected"
@@ -47,22 +47,26 @@
   "runs": [
    {
     "path": "/workspace/crucible6-runs/stat/r2",
-    "what": "R10 reference-v2 sources, then evaluation (tiers 1+2) and dependence per type; frozen code code-ae53d0d12",
-    "state": "running since 12:31Z",
-    "resume": "R=/workspace/crucible6-runs/stat; O=\"--out $R/r2\"; B=\"crucible6.statval.a2_bank $O --ref2\"; V3=0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df; E=\"crucible6.statval.a2_eval evaluate $O --v3-sha $V3 --tiers 1 2\"; D=\"crucible6.statval.a2_eval dependence $O --v3-sha $V3\"; then per CPU (34 thermal, 35 ignition, 90 intake+catalysis, 91 mixing): nohup setsid taskset -c CPU $R/chain_r2c.sh CPU NAME \"$B --types T\" \"$E --types T\" \"$D --types T\" &  (finished parts/chunks skipped)"
+    "what": "round 2 complete",
+    "state": "done; nothing running",
+    "resume": "none needed; reproduction in docs/STAT_C6SCI3_A2.md section 13"
    }
   ],
-  "waiting_on": [
-   "lead: DISC_D3 v3 merged + its sha (then v3 equivalence tests must pass before any evaluation)",
-   "lead: thermal sources go (after WS-DX E2)"
-  ],
-  "next_exact_step": "when all chains end: a2_eval report (lists needs_extension_R3) -> run R3 extensions (evaluate --ext type/cell ...) -> report --evidence crucible6/evidence/raw/STAT-C6SCI3-A2-20261209 -> section 11 of docs/STAT_C6SCI3_A2.md -> final hand-back",
-  "cpu_h_round2": "about 8.0 before R10 (banks 5.99, lost restart 0.77, tests ~1.2); R10 projected ~3.5, evaluation ~3",
+  "waiting_on": [],
+  "next_exact_step": "independent review of round 2 (lead arranges); then round 3 (queued): Phase 3 primary-contrast estimator size (hierarchical_replicates mean-gain contrast + TOST +-0.05)",
+  "cpu_h_round2": "about 16.5 (banks 5.99 + 0.77 lost restart; R10 3.84 incl. 1.65 heat-type world regeneration; evaluation 4.22; dependence 0.23; tests/timing ~1.4) against ~14.3 approved",
   "review": "WS-REV REV_C6SCI3.md (051ffa427 + a7f76a2a3): close with conditions (DISC_D3 v1, Family A v1); round-1 errata section 14 committed fbd0418a4; round-2 amendments R1-R8 committed 0b8cc7a17 / f0fa251b7 before any round-2 evaluation",
   "amendments": "B9 heat-type banks 256/split (f7c9cc1b2); R1 learner-like frozen control + FH cells; R2 LFC at S 3 and 5; R3 only extension rule; R4 infeasible handling; R5 scope line; R6 budget tiers; R7 v1/v2 non-heat equality (PASSED) + wider v3 equivalence test; R8 two-route M3P; R9 per-type confirmation (mandatory confirmation; Holm only for contrast families) evaluated per arm and across 6 arms vs the draft's 5 x 4 x alpha^2 bound (no extra CPU)",
   "rulings": "lead: tiers 1 and 2 approved (round 2 ~12.8 CPU-h); A v1 heat types under v2/v3 declined (stay unvalidated); thermal sources and v3 on hold",
   "v3": "DISC_D3 v3 sha 0c94adfd...934df (c6/dx-2 1adb878b5, merged bf5998017); v3 equivalence tests passed (5 configurations)",
-  "lane_check": "12:18Z: WS-REV's p3_confirm_dep.py (4 processes, launched 12:12Z) were on CPUs 34/35/90/91; by 12:21Z three had ended and the fourth was re-pinned by WS-REV to 30-31,86-87; the lane was clear from then"
+  "lane_check": "12:18Z: WS-REV's p3_confirm_dep.py (4 processes, launched 12:12Z) were on CPUs 34/35/90/91; by 12:21Z three had ended and the fourth was re-pinned by WS-REV to 30-31,86-87; the lane was clear from then",
+  "state": "DONE: results, verdict and evidence committed (docs/STAT_C6SCI3_A2.md sections 11-13; evidence/raw/STAT-C6SCI3-A2-20261209)",
+  "result": "Design A (W64, S5; Phase 3 scope): DISC_D3 v3 VALIDATED on Family A v2 for all five types (full rule <= 1.40%, least-favourable <= 3.50%, nulls 0, stress/half-banks <= 0.90%, vanish-test size on passive worlds <= 2.00%). Design C (S3): binding seed-heterogeneous frozen control at the 5% bar (4.26-4.88% at n 8000; UNRESOLVED in 4 types). Multiplicity: base FWER 11-17%/arm; Holm ~5%/arm; per-type confirmation 0/250 (upper 1.46%/arm, 8.5% across 6 arms).",
+  "incidents": [
+   "12:18Z WS-REV processes still on the lane at the GO; gone/re-pinned by 12:21Z before my runs",
+   "dependence redraw used the reference-v1 draw for checkpoints > 0 (crash on thermal, mixed references on mixing/ignition): fixed 237b59bfb with a regression test; outputs discarded and re-run; no evaluation cell affected",
+   "one launcher queued with an empty wait-pid, caught and relaunched"
+  ]
  },
  "round3_queued": {
   "what": "size check of the Phase 3 primary contrast estimator: hierarchical_replicates bootstrap of the CAM-minus-competitor mean gain (worlds shared across arms, seeds resampled per arm) with TOST +-0.05 (PHASE3_PREREG_DRAFT section 1.4)",
