@@ -14,7 +14,7 @@
   "pilot driver experiments/camv/camv_pilot.py + queue.sh; smoke runs in the scratchpad (not results, deleted after use)",
   "A2 pools built: /workspace/crucible6-runs/camv/pilot/pools/A2 (train 200, heldout 80 = 16/type, familiar 40), records in evaluator/A2 (0700); manifest sha256s"
  ],
- "in_progress": "wave 1 (A2, 1e6 each): camed s0 (32,88) and s1 (33,89) from 07:27Z; cam60 s0 (38,94) and s1 (39,95) from 07:37Z. Queued behind them: camed A1 s0/s1 (32/33); ppo_icm A2 s0/s1, D3 A2 ppo_icm + camed, exteval WS-EXP ppo_icm A1, D3 A1 camed (38); D3 A2 cam60, exteval WS-EXP cam60 A1, D3 A1 cam60 + ppo_icm (39)",
+ "in_progress": "A2 runs past 1e5 (camed s0/s1, cam60 s0/s1; 1e6 expected about 13:45-14:00Z); queued: camed A1 s0/s1, ppo_icm A2 s0/s1, exteval WS-EXP A1, D3",
  "next_exact_step": "when queues finish: `phase2`-style summary: cd /workspace/agentrs-wt-c6-camv/crucible6 && PYTHONPATH=src taskset -c 38,94 /workspace/venvs/crucible/bin/python experiments/camv/camv_pilot.py summarize; write results into docs/CAM_VARIANTS.md section 4",
  "runs": {
   "root": "/workspace/crucible6-runs/camv/pilot",
@@ -28,5 +28,10 @@
   "per_run_state": "/workspace/crucible6-runs/camv/pilot/runs/<FAM>/<arm>-<FAM>-s<seed>/state.json (resume_command inside)"
  },
  "disk_used": "~0.1 GB at 07:40Z (pools; CAM checkpoints ~0.32 GB each, at most latest + final kept per run)",
- "cpu_h": "0"
+ "cpu_h": "0",
+ "interim_observations_development": [
+  "08:45Z, A2 at 1e5 (2 seeds each; nothing scored): camed-s0's policy collapsed onto one EMIT id (eval EMIT share 0.94, entropy 0.25 in training; no mechanism interaction, return 0); camed-s1 stays near uniform (entropy 3.12) with a tiny drive (mean |r_int| 0.12); cam60 s0/s1 near uniform, as CAM-baseline in WS-EXP's pilot",
+  "P1 lift (positive r_int share on mechanism-relevant decisions / their decision share), window 1e4-1e5: s0 0.56 [0.25, 0.90], s1 0.83 [0.71, 1.05]: NOT above 1 so far. APPLY_HEAT receives strongly negative r_int in both seeds (-1.6 to -4.1 mean early): the ensemble is LESS uncertain about heating than about the average action",
+  "the controllable part u is about 0.5 % of the disagreement d (sigma 1-5e-5 vs d 4e-4..6e-3): after normalisation the drive is dominated by action-identity differences of the (initially random) ensemble rather than by state-dependent uncertainty"
+ ]
 }
