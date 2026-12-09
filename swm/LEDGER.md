@@ -31,3 +31,11 @@
   rubric tree (MIT). Recommendation adopted: make grounding mechanical — rules/predictions cite stored transition ids and
   are checked by replay against stored transitions; exam asked with and without SWM. Team D DeepSeek spend $0.0047
   (separate ledger raw/teamD).
+- Team A (NeoCognition) landed: no SWM code/prompts/DSL/schemas/datasets published; ApprenticeBench unreleased (only
+  route: email apprenticebench@neocognition.io; no form, paper or GitHub org — "Neocognition" GitHub org is an unrelated
+  company). Verified: all figure data extracted from the page JS (raw/A/neocog_blog_swm_figures.json). Fig. 2 is an mp4:
+  entry names only — Map {Bill form, Notices, Vendor record, Purchase order, Bills list}; Knowledge {Company policies,
+  Who signs off, Bill conventions, Vendor documents}; Skills {Look up bills, Message and follow up, Draft a bill,
+  Verify vendor documents}. Strongly supported: shared SWM built by Opus 5.5; entries carry provenance + validity dates
+  (exam answers cite task numbers and dated rate versions). Decision: ApprenticeBench is out of scope (blocked:
+  unreleased); primary public testbeds = ServeLearnBench, AutomationBench.
