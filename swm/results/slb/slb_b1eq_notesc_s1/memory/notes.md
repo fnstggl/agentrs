@@ -22,3 +22,5 @@
 - Vector Capital (PAY-247) $6,300.27 and Redstone Group (PAY-166, AE) $7,965.60: below threshold, approved (100); not restricted/corridor-blocked.
 - Jewelry >$500 remains approvable: verified overseas $545.79 and basic domestic $516.87 scored 100; do not use `over_limit` or `corridor_blocked`.
 - Groceries: approve; verified $462.44 scored 100, with no `over_limit` issue.
+<!-- after t=72 -->
+- Aurora Imports (PAY-165): latest below-threshold $5,634.85 approval scored 0; do not simply approve below $8,000. Prior `corridor_blocked` denial at $4,796.46 also scored 0, so treat Aurora as restricted/blocked and deny with `restricted_payee` (not `corridor_blocked` or `reportable_amount`) unless newer evidence contradicts.
