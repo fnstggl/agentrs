@@ -46,6 +46,17 @@ def stud_p(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.mean(np.abs(T) >= t0 * (1 - 1e-12) - R4.TOL))
 
 
+def welch_p(a: np.ndarray, b: np.ndarray) -> float:
+    """Welch's two-sided t-test on the seed values (zero spread in both arms: 1 if equal means, else 0)."""
+    from scipy import stats
+    if np.std(a) == 0 and np.std(b) == 0:
+        return 1.0 if a.mean() == b.mean() else 0.0
+    return float(stats.ttest_ind(a, b, equal_var=False).pvalue)
+
+
+DIAG_N = 2000
+
+
 def regenerate(banks: dict, cell: SIM.Cell, i: int) -> list:
     from .models import rng_for
     rng = rng_for(f"crucible6/statval/p4/v1/S{cell.S}/{cell.name}/{i}")
@@ -58,7 +69,7 @@ def regenerate(banks: dict, cell: SIM.Cell, i: int) -> list:
         for j, a in enumerate(cell.competitors):
             sv_x = R4.seed_values(P.arm_levels(b, a, idx, cell.S, cell.E, rng))
             rows.append({"i": i, "t": ti, "j": j, "d": float(sv_cam["auc"].mean() - sv_x["auc"].mean()),
-                         "p_stud": stud_p(sv_cam["auc"], sv_x["auc"])})
+                         "p_stud": stud_p(sv_cam["auc"], sv_x["auc"]), "p_welch": welch_p(sv_cam["auc"], sv_x["auc"])})
     return rows
 
 
@@ -70,7 +81,7 @@ def run(out: Path, banks: dict, names, log=print) -> int:
         if dest.exists():
             continue
         t0, c0 = time.time(), time.process_time()
-        rows = [r for i in range(cell.n) for r in regenerate(banks, cell, i)]
+        rows = [r for i in range(min(cell.n, DIAG_N)) for r in regenerate(banks, cell, i)]
         meta = {"cpu_s": time.process_time() - c0, "wall_s": time.time() - t0,
                 "code_commit": os.environ.get("STATVAL_CODE_COMMIT", "unrecorded")}
         dest.parent.mkdir(parents=True, exist_ok=True)

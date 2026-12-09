@@ -201,6 +201,65 @@ def seed_table(cells: dict) -> dict:
     return rows
 
 
+DIAG_TESTS = ("d6108", "studentized_perm", "welch")
+
+
+def _subset(cols: dict, n: int) -> dict:
+    m = cols["i"] < n
+    return {k: v[m] for k, v in cols.items()}
+
+
+def diag_decisions(cols: dict, dg: dict, test: str, reading: str) -> np.ndarray:
+    """POST-HOC: [n, F] verdicts with the directional p of `test` (Holm per type family; direction from d; the
+    floor from the stored learns flags). d6108 is the pre-specified rule recomputed on the same subset."""
+    if test == "d6108":
+        return verdicts(cols, reading)
+    key = {"studentized_perm": "p_stud", "welch": "p_welch"}[test]
+    ii, tt = cols["i"].astype(int), cols["t"].astype(int)
+    F = len(ii) // (ii.max() + 1)
+    n = len(ii) // F
+    out = np.empty((n, F), object)
+    for e in range(n):
+        groups = {}
+        for r in range(e * F, e * F + F):
+            groups.setdefault(tt[r], []).append(r)
+        for g in groups.values():
+            stats = {r: {"p_dir": float(dg[key][r]), "p_nd": 1.0, "d": float(cols["d"][r])} for r in g}
+            learn = ({r: (True, True) for r in g} if reading == "none" else
+                     {r: (bool(cols[f"cam_learns_{reading}"][r]), bool(cols[f"x_learns_{reading}"][r])) for r in g})
+            dec = R4.decide(stats, learn)
+            for r in g:
+                out[e, r - e * F] = dec[r]
+    return out
+
+
+def diag_summary(out: Path) -> dict:
+    res = {"label": "POST-HOC DIAGNOSTIC (lead-approved; outside the pre-specification; validates nothing)",
+           "cells": {}, "cpu_s": 0.0}
+    for f in sorted((out / "diag").glob("*.npz")):
+        name = f.stem.replace("__", "/")
+        spec, cols, _ = load(out, name)
+        z = np.load(f)
+        res["cpu_s"] += json.loads(str(z["meta"]))["cpu_s"]
+        dg = {k: z[k] for k in z.files if k != "meta"}
+        o = np.lexsort((dg["j"], dg["t"], dg["i"]))
+        dg = {k: v[o] for k, v in dg.items()}
+        n = int(dg["i"].max()) + 1
+        sub = _subset(cols, n)
+        if not np.array_equal(sub["d"], dg["d"]):
+            raise RuntimeError(f"{name}: regenerated estimates differ from the stored ones")
+        row = {"n": n, "cell": spec["cell"]}
+        for test in DIAG_TESTS:
+            for rd in ("none", "d3"):
+                v = diag_decisions(sub, dg, test, rd)
+                isdir = np.isin(v, DIRECTIONAL)
+                row[f"{test}|{rd}"] = {"directional_family": _rate(isdir.any(1)), "directional_x0": _rate(isdir[:, 0]),
+                                       "faster_x0": _rate(np.isin(v[:, 0], ("FASTER", "FASTER_WITHIN"))),
+                                       "slower_x0": _rate(np.isin(v[:, 0], ("SLOWER", "SLOWER_WITHIN")))}
+        res["cells"][name] = row
+    return res
+
+
 def report(out: Path, evidence=None, dev_cpu_h: float = 0.3) -> dict:
     res = {"schema": "statval-p4-report/v1", "development": True, "cells": {}, "cpu_s": 0.0}
     for c in SIM.cells():
@@ -229,8 +288,13 @@ def report(out: Path, evidence=None, dev_cpu_h: float = 0.3) -> dict:
     res["flags_point_above_5.5"] = flags(res["cells"])
     res["floor_selection"] = floor_selection(res["cells"])
     res["seed_table"] = seed_table(res["cells"])
-    res["cpu"] = {"runs_cpu_h": res.pop("cpu_s") / 3600, "tests_dev_cpu_h": dev_cpu_h}
-    res["cpu"]["total_cpu_h"] = res["cpu"]["runs_cpu_h"] + dev_cpu_h
+    diag_cpu = 0.0
+    if (out / "diag").exists():
+        res["post_hoc_diagnostic"] = diag_summary(out)
+        diag_cpu = res["post_hoc_diagnostic"].pop("cpu_s") / 3600
+    res["cpu"] = {"runs_cpu_h": res.pop("cpu_s") / 3600, "post_hoc_diagnostic_cpu_h": diag_cpu,
+                  "tests_dev_cpu_h": dev_cpu_h}
+    res["cpu"]["total_cpu_h"] = res["cpu"]["runs_cpu_h"] + diag_cpu + dev_cpu_h
     rp = out / "report"
     rp.mkdir(parents=True, exist_ok=True)
     (rp / "p4_results.json").write_text(json.dumps(res, indent=1, sort_keys=True, default=str))

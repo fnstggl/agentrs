@@ -224,6 +224,32 @@ the selected floor (and under "none" for (a)). Otherwise the report names the fa
   NO DIFFERENT of (c), under every floor reading reported.
 * The hard cap is **3.5 CPU-h**. If the projection crosses it, I stop and ask.
 
+### 4b. Amendments during the run (the lead's approval; recorded BEFORE any extension and before the diagnostic)
+
+1. **Extensions.** EVERY classified cell that is UNRESOLVED after its pre-declared n is extended to n 12,000 on an
+   independent stream (labels `crucible6/statval/p4/v1/ext/...`) and classified on the extension alone.
+   * This replaces the 4-extension limit of section 4.
+   * The rule applies uniformly to every UNRESOLVED cell, with no selection by result.
+   * The list of UNRESOLVED cells is computed by the report code from the completed pre-declared cells, and every one
+     is extended.
+2. **POST-HOC DIAGNOSTIC: outside the pre-specification. It validates nothing.**
+   * **Why.** The D6-108 test was VIOLATED at the unequal-variance stress: intake a9 7.42% and a10 10.38% per family.
+   * **Tests compared** (module `statval/p4_diag.py`):
+     * the studentized permutation test: the Welch t statistic permuted over the same C(2S, S) splits, exact under
+       exchangeability and the standard Behrens-Fisher fix;
+     * Welch's t;
+     * the D6-108 test.
+   * **Data.** Experiments are regenerated exactly from the round-4 labels; the regenerated estimate must equal the
+     stored d bit for bit. Each is joined to the stored statistics (the floors and the CI).
+   * **Cells.** a9 on all 5 types, intake a10, a3 and a4 (first n 2,000 each), and the 4 intake kappa-4 power cells
+     (d-C0.10, d-C0.20 at n 2,000; pw-P1C0.10-k4, pw-P1C0.20-k4 at n 1,000).
+   * **Reported**, under no floor and the d3 floor:
+     * directional rate per family and for x0, with FASTER and SLOWER separately;
+     * Holm within the family; direction from the estimate.
+   * The pre-specified classes (including a9/a10 VIOLATED) are reported exactly as they come out, beside the d3-floor
+     readings.
+3. The hard cap stays **3.5 CPU-h**.
+
 ## 5. Scope of a validation, if it holds
 
 * The D6-108 rule at W 64, E 4, S 5, on Family A v2 world distributions, for the learning-curve structures of section
