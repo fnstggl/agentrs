@@ -6,7 +6,7 @@
  "worktree": "/workspace/agentrs-wt-c6-stat",
  "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
  "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
- "updated": "2026-12-09T11:36Z",
+ "updated": "2026-12-09T11:45Z",
  "done": [
   "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation",
   "harness crucible6.statval + tests/test_statval.py (19 passed; the rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path)",
@@ -53,13 +53,13 @@
    }
   ],
   "waiting_on": [
-   "lead: DISC_D3 v3 merged + its sha",
-   "lead: thermal sources go (after WS-DX E2)",
-   "lead: budget decision (Tier 1 evaluation ~2.8 CPU-h + dependence 0.2 + thermal sources ~0.4; Tier 2 +1.2)"
+   "lead: DISC_D3 v3 merged + its sha (then v3 equivalence tests must pass before any evaluation)",
+   "lead: thermal sources go (after WS-DX E2)"
   ],
-  "next_exact_step": "on v3: merge origin/feat (v3), run tests/test_statval_a2.py (v3 equivalence tests unskip), re-export frozen code, then per CPU one type: nohup setsid taskset -c CPU $R/chain_r2b.sh CPU r2evalT \"crucible6.statval.a2_eval evaluate --out $R/r2 --v3-sha SHA --types T --tiers 1\"; then a2_eval dependence; R3 extensions (report lists needs_extension_R3); a2_eval report --evidence crucible6/evidence/raw/STAT-C6SCI3-A2-20261209; section 11 of docs/STAT_C6SCI3_A2.md",
+  "next_exact_step": "on v3: merge origin/feat (v3), run tests/test_statval_a2.py (v3 equivalence tests unskip), re-export frozen code, then per CPU one type: nohup setsid taskset -c CPU $R/chain_r2b.sh CPU r2evalT \"crucible6.statval.a2_eval evaluate --out $R/r2 --v3-sha SHA --types T --tiers 1 2\"; then a2_eval dependence; R3 extensions (report lists needs_extension_R3); a2_eval report --evidence crucible6/evidence/raw/STAT-C6SCI3-A2-20261209; section 11 of docs/STAT_C6SCI3_A2.md",
   "cpu_h_round2": "about 7.2 (bank parts 5.99, 0.77 lost to the B9 restart, tests ~0.4)",
   "review": "WS-REV REV_C6SCI3.md (051ffa427 + a7f76a2a3): close with conditions (DISC_D3 v1, Family A v1); round-1 errata section 14 committed fbd0418a4; round-2 amendments R1-R8 committed 0b8cc7a17 / f0fa251b7 before any round-2 evaluation",
-  "amendments": "B9 heat-type banks 256/split (f7c9cc1b2); R1 learner-like frozen control + FH cells; R2 LFC at S 3 and 5; R3 only extension rule; R4 infeasible handling; R5 scope line; R6 budget tiers; R7 v1/v2 non-heat equality (PASSED) + wider v3 equivalence test; R8 two-route M3P"
+  "amendments": "B9 heat-type banks 256/split (f7c9cc1b2); R1 learner-like frozen control + FH cells; R2 LFC at S 3 and 5; R3 only extension rule; R4 infeasible handling; R5 scope line; R6 budget tiers; R7 v1/v2 non-heat equality (PASSED) + wider v3 equivalence test; R8 two-route M3P",
+  "rulings": "lead: tiers 1 and 2 approved (round 2 ~12.8 CPU-h); A v1 heat types under v2/v3 declined (stay unvalidated); thermal sources and v3 on hold"
  }
 }

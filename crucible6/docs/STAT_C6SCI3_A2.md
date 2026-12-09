@@ -103,6 +103,15 @@ These amend sections 5-8. Where they conflict with the earlier text, they win.
   arms re-rolled with the v2 detector, about 1 CPU-h per type. That is the lead's call.
 * Non-heat types on A v1 carry over to v2 by R7(a), if that test passes.
 
+**Lead's rulings on the banks-built report (2026-12-09, after the banks, before any evaluation).**
+1. **Budget.** Tiers 1 and 2 are both approved (about +2 CPU-h). Round 2 totals about 12.8 CPU-h. Tier 2 is
+   therefore run; its stress and half-bank cells belong to the scope Phase 3 will cite.
+2. **Heat types on Family A v1 under DISC_D3 v2/v3: declined.** Their size stays **UNVALIDATED**, and no claim may be
+   made in that scope. R7(a) passed (v1 and v2 give equal tables on non-heat types), so round 1 carries over to v2 for
+   intake, mixing and catalysis **on A v1 only**.
+3. Thermal candidate sources stay held until WS-DX's E2. DISC_D3 v3: nothing runs before its sha arrives and the v3
+   equivalence tests pass.
+
 **Phase 3 requires S >= 5 (D6-103).** Design A is the Phase 3 scope. Design C (S 3) is kept for comparison with
 round 1 and for the R2 / R1 least-favourable cells.
 
