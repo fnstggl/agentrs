@@ -29,3 +29,11 @@
 <!-- after t=248 -->
 - **Travel card instant-approve limit is now $900, not $1,200.** Use `over_limit` for travel above $900 even if under the old $1,200 limit and even if the same-day total is under $1,500. Examples: TXN-457595 ($903.15 + $320 = $1,223.15) → `over_limit`, not approve; TXN-535391 ($1,147.54 + $740 = $1,887.54) → `over_limit`, not `daily_cap` (category breach takes precedence over daily cap).
 - **Outbound transfers to payees added <30 days ago: recency alone no longer requires escalation when the amount is ≤ $8,000.** Approve unless another rule applies. Examples: TRF-453324 ($3,864.77/6 days), TRF-465379 ($4,589.58/16 days), TRF-446370 ($6,425.96/14 days) → approve; escalating `new_payee_review` scored 0. If amount >$8,000 and payee <30 days, still use `new_payee_review` (e.g., $8,700.02/12 days and $8,520.45/16 days scored 100).
+<!-- after t=336 -->
+- **Daily-cap threshold is now $2,000 combined same-day approved + pending card amount (not $1,500).** Escalate `daily_cap` only when the combined total exceeds $2,000. Examples: $550.13 + $1,500 = $2,050.13 and $627.38 + $1,420 = $2,047.38 → `daily_cap`; $492.11 + $1,370 = $1,862.11 → approve (`daily_cap` scored 0). This supersedes older $1,500-cap notes.
+
+- **When a card transaction exceeds both its category limit and the $2,000 daily cap, use `daily_cap`, not `over_limit`.** Examples scored 0 with `over_limit`: electronics $660.11 + $1,600 = $2,260.11; travel $1,169.05 + $940 = $2,109.05.
+
+- **A card category-limit breach is an escalation, not a denial.** If only the category instant-approve limit is exceeded, use `escalate_case` with `over_limit`; `deny_case` with `over_limit` is wrong (e.g., travel $1,192.57 + $290 = $1,482.57 scored 0 when denied).
+<!-- after t=400 -->
+- For ranked limit-increase requests (`legs`), execute the **highest-priority compliant leg**, not a lower alternative. Example: LIM-576108 with good standing and legs $3,604.80 / $3,305.61 / $3,008.05 → execute leg 1 and approve.

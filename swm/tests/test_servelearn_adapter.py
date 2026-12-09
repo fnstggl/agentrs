@@ -144,3 +144,50 @@ def test_swm_v2_rejects_change_claims_the_records_do_not_back(tmp_path):
                  episode="t1", reason="test", model="fake")
     assert m0._apply_edits([{"op": "revise", "id": "R0001", "changed": True, "statement": "now approve",
                              "evidence": [5]}], "t5")[0]["op"] == "change"
+
+
+def _block(t0):
+    return [EpisodeResult(task_id=f"b1_f_adapt_w0_{t}", instruction=f"Current timestamp: {t}\n\nCard queue...",
+                          timestamp=t, reward=0.0, record=RECORD.replace("timestamp: 5", f"timestamp: {t}"))
+            for t in range(t0, t0 + 3)]
+
+
+@pytest.mark.parametrize("kind", ["swm", "notes"])
+def test_restore_fast_forwards_logged_blocks_without_learning(tmp_path, kind):
+    def make(llm):
+        if kind == "swm":
+            return SWMMethod(llm, tmp_path / "mem", block_size=3)
+        return NotesMethod(llm, tmp_path / "mem", block_size=3, consolidate_every=2)
+    blocks = [_block(t) for t in (1, 4, 7)]
+    a = make(FakeLLM())
+    a.setup(bundle())
+    for b in blocks[:2]:
+        a.update(b)
+    ctx_a = a.context(None, "serving", 0)
+    assert ctx_a  # something was learned
+    with (tmp_path / "mem" / "learning_log.jsonl").open("a") as f:  # a learner-call error line is not a block
+        f.write(json.dumps({"error": "learn_rules: timeout", "block": "t9"}) + "\n")
+    # a crash; the Runner replays the two completed blocks into a fresh learner
+    llm = FakeLLM()
+    b = make(llm)
+    assert b.enable_restore() == 2
+    b.setup(bundle())
+    with pytest.raises(RuntimeError):  # serving cannot resume before the restore point
+        b.context(None, "serving", 0)
+    for blk in blocks[:2]:
+        b.update(blk)
+    assert llm.prompts == []  # nothing re-learned
+    assert b.context(None, "serving", 0) == ctx_a and b.n_blocks == 2
+    b.update(blocks[2])  # learning continues normally after the restore point
+    assert llm.prompts and b.n_blocks == 3
+
+
+def test_restore_refuses_a_replay_that_does_not_match_the_log(tmp_path):
+    a = SWMMethod(FakeLLM(), tmp_path / "mem", block_size=3)
+    a.setup(bundle())
+    a.update(_block(1))
+    b = SWMMethod(FakeLLM(), tmp_path / "mem", block_size=3)
+    b.enable_restore()
+    b.setup(bundle())
+    with pytest.raises(RuntimeError):
+        b.update(_block(4))

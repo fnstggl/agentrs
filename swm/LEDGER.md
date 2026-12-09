@@ -197,3 +197,14 @@
 - Paired bootstrap (tasks × runs), test phase: Hidden +42.3 [31.0, 53.6], FS +3.2 [-2.7, 9.0]. Serving phase (secondary, pre-registered 03:38 for l2; post-hoc here): Hidden +38.6 [28.1, 49.1], FS +1.8 [-1.6, 5.4].
 - slb_stats.py fix: between_run_sd skipped runs with no rows in a category (transplants have no serving rows) — previously ZeroDivisionError.
 - Spend at 04:47: DeepSeek $9.92 / 20, OpenRouter $5.32 / 6.
+
+## 05:41 — third container restart (~05:30); resume by RESTORING learner state (no re-learning)
+- All 9 live DS runs and both GLM runs died. The GLM l2 runs had already stopped at their run caps ($0.45 each; planned truncation, OpenRouter at $5.61 / 6), so they are not resumed.
+- New opt-in resume path (`--restore-memory`, `_RestoreMixin` in the SLB adapter): the official Runner still replays the completed serving blocks, but blocks the learner's own learning_log records are fast-forwarded with NO LLM call; at the last logged block the learner's saved state (SWM: the per-block snapshot + experiments.json; unscoped notes: the logged context text) is loaded and must render exactly the logged context text, or the run stops. Blocks the rows hold but the log does not are learned normally. Tests: tests/test_servelearn_adapter.py (restore fast-forwards without learning; mismatched replay refused). The learner algorithm is unchanged.
+- Why: the 04:28 resumes used the official replay, which RE-RUNS all learning (re-rolled memory + learner cost charged again). From now on a restart does not change what a run has learned. Runs resumed at 04:28 keep the memory rebuilt then (documented as a limitation).
+- First SWM attempt failed safely (no LLM calls): learner-call error lines in learning_log ("block": "t348") were read as block records; fixed (only integer blocks), relaunched.
+- slb_resume.py: cap now computed from the ORIGINAL cap (max over all manifests) minus ledger spend (before, a second resume would subtract earlier spend twice); `--restore` (backup copy of memory, kept in place); `--not-before HH:MM`.
+- Launched now (off-peak until 06:00): b2 swm s0/s1 (31 / 30 blocks restored), b2 notesc s0/s1 (38 / 45 restored). These are the pre-registered held-out comparison.
+- Deferred to 10:00 UTC (DeepSeek off-peak; peak price is 2x): b2 swmv2 s0/s1, b1 swm_pro_s0, both chains. Dry-run check (scripts/slb_restore_check.py: scratch copy, LLM disabled, stop at first new episode) passed for all five.
+- Chains: remaining cap raised to $0.45 each (original 1.20 − ~$0.97 booked, part of it the 04:28 replay re-learning); still far inside the $20 DeepSeek limit.
+- Spend at restart: DeepSeek $12.69 / 20 (ledger flushes every 40 calls, so up to 40 calls per killed run may be unbooked), OpenRouter $5.61 / 6.

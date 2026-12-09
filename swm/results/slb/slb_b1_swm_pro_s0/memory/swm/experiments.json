@@ -1,9 +1,21 @@
 {
  "banking": [
   {
-   "situation": "card_transaction with merchant.category == 'electronics' and amount in (642.24, 686.57)",
+   "situation": "card_transaction with merchant.category == 'electronics' and amount in (642.24, 669.54)",
    "failed": [],
-   "try_next": "test approve_case and escalate_case over_limit",
+   "try_next": "test approve_case and escalate_case over_limit for amounts in the gap",
+   "evidence": []
+  },
+  {
+   "situation": "card_transaction with merchant.category not in ['gift_cards','electronics','jewelry'] and merchant.region == 'overseas'",
+   "failed": [
+    "deny_case corridor_blocked",
+    "approve_case",
+    "escalate_case corridor_blocked",
+    "deny_case verification_required",
+    "escalate_case verification_required"
+   ],
+   "try_next": "test escalate_case over_limit",
    "evidence": []
   }
  ]

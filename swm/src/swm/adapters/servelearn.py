@@ -174,7 +174,65 @@ SLB_RULE_PROMPT_V2 = SLB_RULE_PROMPT.replace(
     '''"evidence": [...], "changed": true|false, "failed_with": {{"t": <t of the NEWER episode where the old decision scored 0>, "action": "<the decision the agent actually took there, e.g. deny_case(corridor_blocked)>"}} (required when changed is true)}},''')
 
 
-class SWMMethod(_DocsMixin, Method):
+class _RestoreMixin:
+    """Resume after a crash WITHOUT re-learning (opt-in, `enable_restore`).
+
+    The official Runner resumes by replaying `update()` over every completed serving block, which for an LLM learner
+    re-runs (and re-rolls) all of its learning. With restore enabled, replayed blocks that the learner's own log
+    already records are fast-forwarded with no LLM call (only the LLM-free document collection is redone), and after
+    the last logged block the learner's saved state is loaded. Each replayed block must match its logged block
+    (block number and t_max), and the loaded state must render exactly the context text the log recorded for that
+    block, or the run stops. Blocks the rows contain but the log does not (a crash inside update) are learned
+    normally. The learner itself is unchanged; this only restores what it had already learned."""
+
+    _restore_recs: list[dict[str, Any]] = []
+    n_blocks: int
+    log_path: Path
+
+    def enable_restore(self) -> int:
+        recs = [json.loads(x) for x in self.log_path.open()] if self.log_path.exists() else []
+        recs = [r for r in recs if isinstance(r.get("block"), int)]  # drop learner-call error lines ("block": "t12")
+        while recs and not self._restorable(recs[-1]):
+            recs.pop()  # crashed between writing the log line and saving the state: learn that block again
+        self._restore_recs = recs
+        return len(recs)
+
+    def _restorable(self, rec: dict[str, Any]) -> bool:
+        return True
+
+    def _load_state(self, rec: dict[str, Any]) -> None:
+        raise NotImplementedError
+
+    def _fast_forward(self, results: list[EpisodeResult]) -> bool:
+        if self.n_blocks >= len(self._restore_recs):
+            return False
+        rec = self._restore_recs[self.n_blocks]
+        t_max = max(r.timestamp for r in results)
+        if rec.get("block") != self.n_blocks + 1 or rec.get("t_max") != t_max:
+            raise RuntimeError(f"restore: replayed block {self.n_blocks + 1} (t_max {t_max}) does not match the "
+                               f"logged block {rec.get('block')} (t_max {rec.get('t_max')})")
+        self.n_blocks += 1
+        self._collect_docs(results)  # type: ignore[attr-defined]
+        if self.n_blocks == len(self._restore_recs):
+            self._load_state(rec)
+            ctx = self._restored_context()
+            if ctx != rec.get("context_text", ""):
+                raise RuntimeError(f"restore: state loaded for block {self.n_blocks} does not render the logged "
+                                   "context text")
+            print(f"[restore] {self.n_blocks} blocks restored from {self.log_path.parent} (no re-learning)",
+                  flush=True)
+        return True
+
+    def _restored_context(self) -> str:
+        raise NotImplementedError
+
+    def _assert_restored(self) -> None:
+        if self._restore_recs and self.n_blocks < len(self._restore_recs):
+            raise RuntimeError(f"restore: serving resumed after block {self.n_blocks} but the log records "
+                               f"{len(self._restore_recs)} blocks")
+
+
+class SWMMethod(_RestoreMixin, _DocsMixin, Method):
     name = "swm"
     learns = True
 
@@ -221,10 +279,13 @@ class SWMMethod(_DocsMixin, Method):
         self._render()
 
     def context(self, task: Any, phase: str, window: int) -> str:
+        self._assert_restored()
         return self._rendered  # pure: same frozen text for every episode until the next update()
 
     def update(self, results: list[EpisodeResult]) -> None:
         with self._lock:
+            if self._fast_forward(results):
+                return
             self.n_blocks += 1
             before = self.usage.cost_usd
             rec: dict[str, Any] = {"block": self.n_blocks, "t_max": max(r.timestamp for r in results),
@@ -249,6 +310,23 @@ class SWMMethod(_DocsMixin, Method):
                 f.write(json.dumps(rec, default=str) + "\n")
             self.swm.save(self.store_dir / "swm", snapshot=True)
             (self.store_dir / "swm" / "experiments.json").write_text(json.dumps(self._exps, indent=1))
+
+    # -- restore (see _RestoreMixin) ---------------------------------------------------
+    def _snapshot_path(self, rec: dict[str, Any]) -> Path:
+        z = rec.get("size") or {}
+        return self.store_dir / "swm" / "snapshots" / f"swm_v{z.get('version', -1):05d}_ep{z.get('episodes', -1):04d}.json"
+
+    def _restorable(self, rec: dict[str, Any]) -> bool:
+        return self._snapshot_path(rec).exists()
+
+    def _load_state(self, rec: dict[str, Any]) -> None:
+        self.swm = SWM.from_dict(json.loads(self._snapshot_path(rec).read_text()))
+        ex = self.store_dir / "swm" / "experiments.json"
+        self._exps = json.loads(ex.read_text()) if ex.exists() else {}
+        self._render()
+
+    def _restored_context(self) -> str:
+        return self._rendered
 
     def row_extra(self, task: Any, phase: str, window: int) -> dict:
         return {"swm_version": self.swm.version, "swm_rules": len(self.swm.active_rules(self.domain)),
@@ -549,7 +627,10 @@ keep the later one and say so with its stream position. Reply with only the note
 {notes}"""
 
 
-class NotesMethod(_DocsMixin, Method):
+NOTES_HEADER = "# Your notes from past served requests\n"
+
+
+class NotesMethod(_RestoreMixin, _DocsMixin, Method):
     name = "notes"
     learns = True
 
@@ -582,9 +663,25 @@ class NotesMethod(_DocsMixin, Method):
         self.store_dir.mkdir(parents=True, exist_ok=True)
 
     def context(self, task: Any, phase: str, window: int) -> str:
-        return ("# Your notes from past served requests\n" + self.notes) if self.notes else ""
+        self._assert_restored()
+        return self._context()
+
+    def _context(self) -> str:
+        return (NOTES_HEADER + self.notes) if self.notes else ""
+
+    # -- restore (see _RestoreMixin): unscoped notes ARE the logged context text minus its header ---------------
+    def _load_state(self, rec: dict[str, Any]) -> None:
+        if self.scoped:
+            raise NotImplementedError("restore is implemented for unscoped notes only")
+        ctx = rec.get("context_text", "")
+        self.notes = ctx[len(NOTES_HEADER):] if ctx.startswith(NOTES_HEADER) else ""
+
+    def _restored_context(self) -> str:
+        return self._context()
 
     def update(self, results: list[EpisodeResult]) -> None:
+        if self._fast_forward(results):
+            return
         self.n_blocks += 1
         before = self.usage.cost_usd
         self._collect_docs(results)
@@ -617,7 +714,7 @@ class NotesMethod(_DocsMixin, Method):
                "mean_reward": sum(r.reward for r in results) / len(results),
                "learn_cost_usd": self.usage.cost_usd - before, "context_tokens": approx_tokens(self.notes) if self.notes else 0,
                "rewritten": rewritten, "added": added[:3000],
-               "context_text": self.context(None, "", 0)}
+               "context_text": self._context()}
         with self.log_path.open("a") as f:
             f.write(json.dumps(rec) + "\n")
         (self.store_dir / "notes.md").write_text(self.notes if not self.scoped else

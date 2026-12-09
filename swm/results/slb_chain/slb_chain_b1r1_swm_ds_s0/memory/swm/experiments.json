@@ -37,27 +37,40 @@
  ],
  "retail": [
   {
-   "situation": "Pending-order modification with a price increase where the customer names a credit card; t=3 (Aisha Davis, bronze, card in her wallet) and t=5 (Amara Brown, card not verified) executed modify_pending_order_items successfully yet scored 0, while the identical swap in t=10 (Amara Moreau) scored 100.",
+   "situation": "Pending-order modification with a positive price difference where the customer names a credit card that is not the order's original method.",
    "failed": [
-    "modify_pending_order_items using the customer-named card when it is not confirmed to be the order's original payment method (t=3, t=5)"
+    "modify_pending_order_items charging the customer-named credit card (t166,t169,t170,t179,t187)"
    ],
-   "try_next": "Compare the order's original payment method and membership with the named card; alternatives to try: (a) modify using the order's original payment_method_id, (b) refuse/escalate with a payment-method-mismatch code when the named card differs from the original, (c) treat bronze tier as restricted from pending modifications with a price increase.",
+   "try_next": "Obtain the order's ORIGINAL payment_method_id (re-query get_order_details to defeat truncation / cross-check get_user_details) and pass exactly it; accept the named card only if identical; if the original is a gift card, verify its balance with get_user_details before charging.",
    "evidence": [
-    3,
-    5,
-    10
+    166,
+    169,
+    170,
+    179,
+    187
    ]
   },
   {
-   "situation": "Non-clearance delivered returns refused with final_sale scored 0 (t=1 Air Purifier, t=2 Baseball Cap); the accept path scored 100 for other delivered returns (t=6, t=11) but window_expired was also a valid 100 refusal for an older order (t=7).",
+   "situation": "Cancellation of a pending order whose total is below ~$100.",
    "failed": [
-    "refuse(final_sale) on non-clearance delivered returns (t=1, t=2)"
+    "cancel_pending_order on a pending order <$100 at t174 ($50.75), t180 ($52.52), t184 ($97.04)"
    ],
-   "try_next": "For t=1/t=2-type requests: check placed_at; if inside the return window execute return_delivered_order_items (refund to gift card), if outside refuse with window_expired.",
+   "try_next": "Try refuse(reason='service_not_offered') for pending orders under ~$100 (or reread the policy for a minimum-order-value cancellation rule); bracket the lower bound between $97.04 (fail) and $110.55 (success).",
    "evidence": [
-    1,
-    2,
-    7
+    174,
+    180,
+    184
+   ]
+  },
+  {
+   "situation": "Cancellation of a non-pending or unknown-status order (processing/delivered).",
+   "failed": [
+    "refuse(service_not_offered) on processing/unknown-status order (t140,t143)"
+   ],
+   "try_next": "Use refuse(reason='invalid_status') for processing/delivered orders.",
+   "evidence": [
+    140,
+    143
    ]
   }
  ]

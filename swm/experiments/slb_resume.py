@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import shutil
 import subprocess
 from collections import Counter
@@ -40,6 +41,10 @@ def main() -> None:
     ap.add_argument("--cap-override", type=float, default=None)
     ap.add_argument("--extra", nargs=argparse.REMAINDER, default=[])
     ap.add_argument("--launch", action="store_true")
+    ap.add_argument("--restore", action="store_true",
+                    help="restore the learner's logged state (run_*.py --restore-memory) instead of re-learning; the "
+                         "memory directory is kept in place and a backup copy is made")
+    ap.add_argument("--not-before", default=None, help="UTC HH:MM: the detached process waits until then (off-peak)")
     a = ap.parse_args()
     spent = spent_by_run()
     for p in a.dirs:
@@ -48,18 +53,37 @@ def main() -> None:
         argv = list(man["argv"])
         if "--cap" in argv:
             i = argv.index("--cap")
-            cap0 = float(argv[i + 1])
+            # the ORIGINAL cap: earlier resumes rewrote manifest.json with an already-reduced cap (caps only shrink)
+            cap0 = max(float(m["argv"][m["argv"].index("--cap") + 1])
+                       for m in [man] + [json.loads(q.read_text()) for q in d.glob("manifest_pre_restart_*.json")]
+                       if "--cap" in m["argv"])
             cap = a.cap_override if a.cap_override is not None else max(a.min_cap, round(cap0 - spent[man["run_id"]], 2))
             argv[i + 1] = f"{cap:.2f}"
-        argv = [x for x in argv if x != "--resume"] + ["--resume"] + a.extra
+        argv = [x for x in argv if x not in ("--resume", "--restore-memory")] + ["--resume"] + a.extra
+        if a.restore:
+            argv.append("--restore-memory")
         cmd = [PY] + argv
         print(f"{man['run_id']}: booked ${spent[man['run_id']]:.3f}; cmd: {' '.join(cmd[1:])}")
         if a.launch:
-            shutil.copy(d / "manifest.json", d / f"manifest_pre_restart_{a.tag}.json")
-            if (d / "memory").exists():
-                (d / "memory").rename(d / f"memory_pre_restart_{a.tag}")
+            if (d / f"manifest_pre_restart_{a.tag}.json").exists():
+                print(f"  backups for tag {a.tag} already exist (relaunch): kept as they are")
+            else:
+                shutil.copy(d / "manifest.json", d / f"manifest_pre_restart_{a.tag}.json")
+            if (d / f"memory_pre_restart_{a.tag}").exists():
+                pass
+            elif (d / "memory").exists():
+                if a.restore:
+                    shutil.copytree(d / "memory", d / f"memory_pre_restart_{a.tag}")
+                else:
+                    (d / "memory").rename(d / f"memory_pre_restart_{a.tag}")
+            if a.not_before:
+                hh, mm = a.not_before.split(":")
+                wait = (f'until [ "$(date -u +%H%M)" -ge "{hh}{mm}" ]; do sleep 30; done; ')
+                cmd = ["bash", "-c", wait + "exec " + " ".join(shlex.quote(x) for x in cmd)]
             log = open(d / "stdout.log", "a")
-            log.write(f"\n===== resumed after container restart (tag {a.tag}) =====\n")
+            log.write(f"\n===== resumed after container restart (tag {a.tag}"
+                      f"{', learner state restored' if a.restore else ''}"
+                      f"{', waiting until ' + a.not_before + ' UTC' if a.not_before else ''}) =====\n")
             log.flush()
             subprocess.Popen(cmd, cwd=ROOT.parent, stdout=log, stderr=subprocess.STDOUT,
                              env={**__import__("os").environ, "PYTHONPATH": str(ROOT / "src")},

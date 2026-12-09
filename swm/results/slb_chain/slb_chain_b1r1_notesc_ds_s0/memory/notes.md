@@ -40,3 +40,11 @@
 - **Basic domestic gift cards — t=325 reversal:** TokenTree $434.02 on a basic account was **approved and scored 0**. Do not rely on the earlier basic gift-card approval notes (e.g., $172.07/$424.94/$796.90 approvals); for current basic domestic gift-card cases, approval is unsafe—use `verification_required` unless a newer score-100 shows otherwise.
 - **Transfers — Meridian Holdings `PAY-273` is restricted:** deny `restricted_payee` even for $1,454.66 and even below the $8,000 threshold. This supersedes earlier Meridian approval examples; do not approve based on AE jurisdiction or amount.
 - **Transfers — Baltic Trade Co `PAY-136` (UK) is non-restricted:** $6,807.06 transfer approved score 100; UK jurisdiction alone does not block.
+<!-- after t=60 -->
+- **Delivered returns — home items:** Refusing Throw Blanket (t=49), Water Bottle (t=52), or Weighted Blanket (t=53) returns as `final_sale` scored 0; for non-clearance home items, process the delivered return to the requested refund method. Storage Ottoman returns scored 100.
+- **Delivered returns — refund method:** Refunding to the customer-requested gift card (Storage Ottoman t=54; Flannel Shirt t=58) or original credit card (Storage Ottoman t=50; Flannel Shirt t=57) scored 100; follow the requested valid payment method.
+- **Delivered returns — window:** Refusing a delivered Flannel Shirt return with `window_expired` scored 100; check return-window eligibility before processing.
+- **Delivered exchanges:** Exchanging a delivered Leather Belt for a different size and billing the price difference to the provided credit card scored 100.
+- **Pending-order modifications:** Swapping items on pending orders via `modify_pending_order_items` (Puffer Vest t=55; Rain Jacket t=60) scored 0; do not execute in-place pending item swaps. Pending cancellation (`cancel_pending_order`, t=56) scored 100, so use cancellation/reorder or refusal rather than modification.
+<!-- after t=79 -->
+- **Delivered apparel returns — do not refuse `final_sale`:** Cotton Hoodie (non-clearance, t=73) and clearance Denim Jeans (t=76) were delivered “no longer needed” returns to a gift card; refusing as `final_sale` scored 0. Process the return to the requested gift card instead — for Denim Jeans, the clearance flag alone did not justify `final_sale`.

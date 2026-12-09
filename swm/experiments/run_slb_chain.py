@@ -77,6 +77,9 @@ def main() -> None:
     p.add_argument("--resume", action="store_true",
                    help="continue phases whose rows file exists (official Runner resume: learner state is rebuilt by "
                         "replaying update() over the recorded served episodes)")
+    p.add_argument("--restore-memory", action="store_true",
+                   help="with --resume: restore the learner's logged state instead of re-learning the completed "
+                        "blocks (verified against the logged context text; see _RestoreMixin)")
     p.add_argument("--interference-windows", type=int, default=0,
                    help="if > 0, scenarios after the first run only their first N windows (shorter interference)")
     a = p.parse_args()
@@ -85,6 +88,12 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     learn = LLMClient(a.learn, run_id=a.run_id, run_cap_usd=a.cap, thinking=True, effort="high")
     method = build(a.method, learn, out / "memory")
+    if a.restore_memory:
+        if not a.resume:
+            raise SystemExit("--restore-memory needs --resume")
+        if not hasattr(method, "enable_restore"):
+            raise SystemExit(f"--restore-memory: {type(method).__name__} has no restore")
+        print(f"[{a.run_id}] restore enabled: {method.enable_restore()} logged blocks", flush=True)
     prov_name, exec_model = MODEL_ALIASES.get(a.exec_model, ("deepseek", a.exec_model))
     meter = Meter(a.run_id, prov_name, exec_model, a.cap, ledger_spend(prov_name), lambda: method.usage.cost_usd)
     orig = slb_llm._record_usage

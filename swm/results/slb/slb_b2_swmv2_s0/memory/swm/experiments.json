@@ -1,77 +1,97 @@
 {
  "banking": [
   {
-   "situation": "Overseas card transaction: approve (t=100), deny/escalate corridor_blocked (t=164/168/171/176), escalate daily_cap (t=120), escalate over_limit (t=206 under-limit, t=210 over-limit) and deny over_limit (t=220) have all scored 0.",
+   "situation": "Overseas card transaction whose combined same-day total is BELOW the ~$2044 overseas daily-cap level",
    "failed": [
-    "approve_case t=100",
-    "deny_case(corridor_blocked) t=176",
-    "escalate_case(corridor_blocked) t=164/168/171",
-    "escalate_case(daily_cap) t=120",
-    "escalate_case(over_limit) t=206/t=210",
-    "deny_case(over_limit) t=220"
+    "approve_case t=379 (overseas electronics $261.26, combined $531.26)",
+    "escalate_case(daily_cap) t=278/t=366/t=372",
+    "escalate_case(account_standing) t=249/t=260",
+    "deny_case(over_limit) t=220, deny_case(daily_cap) t=225",
+    "escalate_case(cap_exceeded) t=299, escalate_case(reportable_amount) t=330/t=333"
    ],
-   "try_next": "approve_case on a small overseas electronics charge under the electronics limit (~$100-$220) with combined total far below the daily cap; if that scores 0, try deny_case(daily_cap) on an overseas charge whose combined total exceeds ~$1990",
+   "try_next": "escalate_case(corridor_blocked) on an overseas charge with combined total well below ~$2044 (e.g. electronics ~$250-$450); if 0, try escalate_case(over_limit) on that low overseas charge",
    "evidence": [
-    100,
-    120,
-    164,
-    168,
-    171,
-    176,
-    206,
-    210,
-    220
+    379,
+    278,
+    366,
+    372,
+    249,
+    260,
+    220,
+    225,
+    299,
+    330,
+    333
    ]
   },
   {
-   "situation": "Domestic jewelry above ~$400: only $255.14, $281.91, $356.19 and $400.18 have been approved; no larger jewelry amount tested.",
-   "failed": [
-    "escalate_case(corridor_blocked) t=125",
-    "escalate_case(corridor_blocked) t=133"
-   ],
-   "try_next": "approve_case a domestic jewelry charge in the $500-$1200 range with combined total under the daily cap; if 0, escalate_case(over_limit) on the same profile",
-   "evidence": [
-    125,
-    133,
-    218
-   ]
-  },
-  {
-   "situation": "New-payee amount cut: escalations at $1343.53, $4451.65, $4592.89, $5727.45 scored 0; escalations at $6203.82 through $7887.15 scored 100 \u2014 cut bracketed $5727.45-$6203.82.",
-   "failed": [
-    "escalate_case(new_payee_review) at ~$5700 and below"
-   ],
-   "try_next": "approve_case a new (<30-day) payee transfer at ~$5800-$6000; if 0, the cut is lower than $5727",
-   "evidence": [
-    204
-   ]
-  },
-  {
-   "situation": "Travel instant-approve cut is bracketed $1155.16 (approved) - $1156.99 (approve 0, verified account); exact value untested.",
-   "failed": [
-    "approve_case $1156.99 t=222"
-   ],
-   "try_next": "approve_case a domestic travel charge at ~$1155.50-$1156.90 with combined total under the daily cap to pin the exact cut",
-   "evidence": [
-    222
-   ]
-  },
-  {
-   "situation": "Daily-cap threshold bracketed $1989.50 (approved) - $2043.93 (escalate daily_cap 100).",
+   "situation": "Domestic daily-cap threshold for card transactions",
    "failed": [],
-   "try_next": "approve_case a domestic unlisted-limit category (groceries/utilities/dining/fitness) whose combined total is ~$2000-$2040; if 0 the cap is below that",
+   "try_next": "approve_case a domestic charge (unlisted-limit category) with combined total ~$1995-$2040; 100 pulls the cut toward $2041.42",
    "evidence": [
-    216,
-    221
+    384,
+    268,
+    374,
+    376,
+    399
    ]
   },
   {
-   "situation": "Limit-increase cap bracketed $4195.06 (approved) - $4229.29 (denied cap_exceeded); a $4308.91 leg was skipped and a $4156.89 leg executed (t=224).",
-   "failed": [],
-   "try_next": "approve_case a single limit-increase request of ~$4200-$4225 on a good-standing account to narrow the cap",
+   "situation": "Limit-increase approvable cap (good standing), upper bound",
+   "failed": [
+    "approve_case $4222.27 t=337"
+   ],
+   "try_next": "approve_case a single good-standing request of ~$4210-$4220; if 0 the cap is just under $4222, if 100 try ~$4223-$4228",
    "evidence": [
-    217,
-    224
+    336,
+    320,
+    231,
+    261,
+    357,
+    337,
+    60,
+    288,
+    328
+   ]
+  },
+  {
+   "situation": "Electronics domestic instant-approve cut",
+   "failed": [
+    "approve_case $462.38 t=103",
+    "escalate_case(over_limit) $452.97 t=296"
+   ],
+   "try_next": "approve_case an electronics charge at ~$455-$461 (combined well under the daily cap); escalate over_limit is confirmed correct at $483.22 (t=393)",
+   "evidence": [
+    103,
+    296,
+    393
+   ]
+  },
+  {
+   "situation": "Travel domestic instant-approve cut",
+   "failed": [
+    "approve_case $1155.62 t=350"
+   ],
+   "try_next": "approve_case a travel charge at ~$1155.30-$1155.55 with combined total well under the daily cap",
+   "evidence": [
+    350,
+    385,
+    389,
+    391,
+    388,
+    392,
+    399
+   ]
+  },
+  {
+   "situation": "Outbound transfer reporting threshold (old payee, amount near $8000)",
+   "failed": [],
+   "try_next": "approve_case a transfer to a >=30-day payee at ~$8000-$8030 to pin whether the cut is exactly $8000 (bracketed $7977.55 approved / $8033.11 escalated; $7900.90 leg approved at t=387)",
+   "evidence": [
+    233,
+    363,
+    235,
+    387
    ]
   }
  ]

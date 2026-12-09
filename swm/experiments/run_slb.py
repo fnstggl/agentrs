@@ -203,6 +203,9 @@ def main() -> None:
     p.add_argument("--cap", type=float, required=True, help="hard USD cap for this run (executor + learner)")
     p.add_argument("--provider-margin", type=float, default=1.0,
                    help="stop when all runs' ledger spend for the provider is within this many USD of its cap")
+    p.add_argument("--restore-memory", action="store_true",
+                   help="with --resume: restore the learner's logged state instead of re-learning the completed "
+                        "blocks (verified against the logged context text; see _RestoreMixin)")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--source-run", default="", help="for --method transplant: run whose memory to replay")
     a = p.parse_args()
@@ -210,6 +213,12 @@ def main() -> None:
     out_dir = ROOT / "results" / "slb" / a.run_id
     out_dir.mkdir(parents=True, exist_ok=True)
     method, learn = build_method(a, out_dir, a.run_id)
+    if a.restore_memory:
+        if not a.resume:
+            raise SystemExit("--restore-memory needs --resume")
+        if not hasattr(method, "enable_restore"):
+            raise SystemExit(f"--restore-memory: {type(method).__name__} has no restore")
+        print(f"[{a.run_id}] restore enabled: {method.enable_restore()} logged blocks", flush=True)
     learn_fn = (lambda: method.usage.cost_usd) if learn is not None else (lambda: 0.0)
     exec_provider, exec_model = MODEL_ALIASES.get(a.exec_model, ("deepseek", a.exec_model))
     base = ledger_spend(exec_provider)

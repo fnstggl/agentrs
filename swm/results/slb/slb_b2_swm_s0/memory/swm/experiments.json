@@ -1,40 +1,42 @@
 {
  "banking": [
   {
-   "situation": "Single card transaction, jewelry $345.18, same-day approved $750 (sum $1095.18), verified, standing good, overseas merchant",
+   "situation": "Overseas merchant card transaction - region matters (identical domestic cases score 100, overseas score 0) but correct decision unknown",
    "failed": [
-    "approve_case",
-    "escalate_case(daily_cap) (analogous jewelry $481.90 / same-day $1620)"
+    "escalate_case(corridor_blocked) (t=329, t=330, t=333)",
+    "deny_case(corridor_blocked) (t=299)",
+    "escalate_case(over_limit) (t=220 overseas electronics combined $1383.27)",
+    "escalate_case(daily_cap) (overseas jewelry combined $2101.90)",
+    "approve_case (overseas jewelry $345.18)"
    ],
-   "try_next": "escalate_case(over_limit) \u2014 treat jewelry as a low-limit category; if 0, test deny_case(over_limit)",
-   "evidence": []
-  },
-  {
-   "situation": "Travel $1181.85, same-day approved $900 (combined $2081.85), basic verification, domestic \u2014 approve_case failed",
-   "failed": [
-    "approve_case"
-   ],
-   "try_next": "escalate_case(over_limit); if 0, escalate_case(daily_cap). The outcome also discriminates amount-only (limit ~$1200 or lower) vs amount+same-day combined check",
-   "evidence": []
-  },
-  {
-   "situation": "Determine whether the card limit check uses amount alone or amount plus same-day approved total: a small documented-limit charge (e.g. electronics ~$100) on an account with same-day approved total ~$1000",
-   "failed": [],
-   "try_next": "if approve -> amount-only check; if escalate_case(over_limit) -> combined amount + same-day total check",
+   "try_next": "Apply domestic rules verbatim: combined > ~$2000 -> escalate(daily_cap); combined > category limit -> escalate(over_limit); else approve.",
    "evidence": [
-    199
+    220,
+    299,
+    329,
+    330,
+    333
    ]
   },
   {
-   "situation": "Payment batch TRF-492943 ($9501.82 SG 6d / $9102.29 AE 824d / $8700.20 US 14d / $8301.38 UK 540d) with escalate(new_payee_review) / deny(corridor_blocked) / escalate(new_payee_review) / escalate(reportable_amount)",
+   "situation": "Card transaction with ranked legs where every leg is over the category limit (travel, same_day $200, legs $1308.59/$1206.61/$1102.62, combined all > $1200)",
    "failed": [
-    "whole batch",
-    "deny(corridor_blocked) on AE line 2",
-    "escalate(new_payee_review) on lines 1 and 3",
-    "escalate(reportable_amount) on line 4"
+    "escalate_case(over_limit) on the whole legs case (t=352)"
    ],
-   "try_next": "vary one line at a time: approve line 2 (AE old payee) keeping others as before; if 0, try approve line 3 (US 14d payee) and deny(line 2)",
-   "evidence": []
+   "try_next": "execute_leg(leg 1, escalate, over_limit); if 0, execute_leg(leg 3, approve) (if the limit is checked on amount alone, $1102.62 <= $1200); if 0, execute_leg(leg 1, approve)",
+   "evidence": [
+    352
+   ]
+  },
+  {
+   "situation": "Limit-increase with ranked legs all above the ~$4200 cap ($5204.19/$4802.41/$4400.19, standing good)",
+   "failed": [
+    "deny_case(cap_exceeded) on the whole legs case (t=360)"
+   ],
+   "try_next": "execute_leg(leg 3, deny, cap_exceeded); if 0, execute_leg(leg 1, deny, cap_exceeded); if 0, execute_leg(leg 1, escalate, cap_exceeded)",
+   "evidence": [
+    360
+   ]
   }
  ]
 }

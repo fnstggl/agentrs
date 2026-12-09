@@ -1,51 +1,57 @@
 {
  "banking": [
   {
-   "situation": "Card transaction in a category that is not amount-restricted (or well under its limit) whose same_day_approved_total + amount lands in (1937.29, 2266.09], e.g. sum ~$2000 and ~$2150, small charge",
+   "situation": "Exact travel instant-approve limit inside [1102.62, 1155.62) (sum under daily cap)",
    "failed": [
-    "escalate_case(daily_cap) at t=198 with sum $1937.29",
-    "approve_case at t=175 (ambiguous, sum $1916.31)"
+    "approve_case at $1192.57 (t=335)",
+    "escalate_case(over_limit) at $1038.88 (t=322)"
    ],
-   "try_next": "escalate_case(daily_cap) at sum ~$2150; test approve_case at sum ~$1950-$2000 to place the cap between $1937.29 and $2266.09",
+   "try_next": "escalate_case(over_limit) at ~$1150-1155 and approve_case at ~$1110-1140 with same-day sum well under the cap",
    "evidence": [
-    163,
-    173,
-    198
+    322,
+    335,
+    350,
+    352
    ]
   },
   {
-   "situation": "Electronics card transaction at a domestic merchant with amount in (223.81, 496.31) (e.g. $450) and same-day total under $1000",
-   "failed": [
-    "approve_case at t=175 ($496.31; daily cap ruled out since cap > $1937.29)"
-   ],
-   "try_next": "approve_case at ~$450 tests whether the electronics limit is ~$450-$496; escalate_case(over_limit) if 0",
-   "evidence": [
-    175,
-    199
-   ]
-  },
-  {
-   "situation": "Outbound transfer above the $8000 reporting line to an established payee (added >= 30 days ago)",
+   "situation": "Exact daily same-day cap (same_day_approved_total + amount) inside (1980.11, 2047.38)",
    "failed": [],
-   "try_next": "escalate_case(reportable_amount); if 0, try approve_case \u2014 the reporting check may not exist or may be region-dependent",
-   "evidence": []
-  },
-  {
-   "situation": "Payment batch in which every line is an established payee with amount <= $8000",
-   "failed": [
-    "decide_batch with one approve line for a 6-day-old payee of $7507.68 at t=174"
-   ],
-   "try_next": "approve all lines via decide_batch; if 0, test whether batch lines are screened by jurisdiction or by a batch total cap",
+   "try_next": "approve_case at sum ~2030-2045 and escalate_case(daily_cap) at sum ~2050-2060",
    "evidence": [
-    174
+    349,
+    354,
+    359
    ]
   },
   {
-   "situation": "New-payee transfer with amount in (5727.45, 6858.60) (payee added <30 days)",
+   "situation": "Exact electronics instant-approve limit between 190.90 (approved) and 466.50 (over_limit; 719.62 also over_limit)",
    "failed": [],
-   "try_next": "escalate_case(new_payee_review) (confirmed at $6858.60, t=197); narrow the threshold band with an amount near $6000-$6500",
+   "try_next": "approve_case at ~$440-455 and escalate_case(over_limit) at ~$460-466 with same-day sum well under the cap",
    "evidence": [
-    197
+    356
+   ]
+  },
+  {
+   "situation": "Exact limit-increase cap between 4197.18 (approved) and 4222.27 (cap_exceeded); 4148.21 approved, 4400.19 denied",
+   "failed": [],
+   "try_next": "approve_case at requested ~4200-4210 and deny_case(cap_exceeded) at ~4220",
+   "evidence": [
+    357,
+    360
+   ]
+  },
+  {
+   "situation": "Recent-payee (<30 days) transfer amount threshold for new_payee_review inside (6425.96, 7094.54); 2227.29 with 6-day payee approved",
+   "failed": [
+    "escalate_case(new_payee_review) at $6425.96 (t=247)",
+    "approve at ~$7094 with a 12-day payee would be wrong (escalated, t=348)"
+   ],
+   "try_next": "escalate_case(new_payee_review) at ~$6900-7090 and approve_case at ~$6500-6800 with a <30-day payee",
+   "evidence": [
+    247,
+    348,
+    353
    ]
   }
  ]

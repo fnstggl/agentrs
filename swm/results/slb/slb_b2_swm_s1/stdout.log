@@ -9,3 +9,63 @@
 [slb_b2_swm_s1] W0 test: 74 tasks, mean reward 68.9
 [slb_b2_swm_s1] W1 serving: 100 episodes
 [slb_b2_swm_s1] W1 test: 77 tasks, mean reward 77.9
+[slb_b2_swm_s1] W2 serving: 100 episodes
+[slb_b2_swm_s1] W2 test: 76 tasks, mean reward 50.0
+
+===== resumed after container restart (tag 0535, learner state restored) =====
+[slb_b2_swm_s1] restore enabled: 31 logged blocks
+[slb_b2_swm_s1] W0 serving: 100 episodes
+[slb_b2_swm_s1] W0 test: 74 tasks, mean reward 68.9
+[slb_b2_swm_s1] W1 serving: 100 episodes
+[slb_b2_swm_s1] W1 test: 77 tasks, mean reward 77.9
+[slb_b2_swm_s1] W2 serving: 100 episodes
+[slb_b2_swm_s1] W2 test: 76 tasks, mean reward 50.0
+{
+ "status": "ok",
+ "overall": {
+  "hidden": 46.2962962962963,
+  "fully_specified": 83.19327731092437,
+  "n_test": 227
+ },
+ "per_window": {
+  "0": {
+   "hidden": 51.42857142857143,
+   "fully_specified": 84.61538461538461,
+   "n_test": 74
+  },
+  "1": {
+   "hidden": 56.75675675675676,
+   "fully_specified": 97.5,
+   "n_test": 77
+  },
+  "2": {
+   "hidden": 30.555555555555557,
+   "fully_specified": 67.5,
+   "n_test": 76
+  }
+ },
+ "total_usd": 0.0
+}
+Traceback (most recent call last):
+  File "/home/user/agentrs/swm/experiments/run_slb.py", line 281, in <module>
+    main()
+  File "/home/user/agentrs/swm/experiments/run_slb.py", line 257, in main
+    slb_runner.Runner(a.scenario, method, cfg, rows_path, **kw).run()
+  File "/home/user/swm_ext/ServeLearnBench/servelearnbench/runner.py", line 164, in run
+    self.method.update([self._learning_result(r) for r in rows])
+  File "/home/user/agentrs/swm/src/swm/adapters/servelearn.py", line 286, in update
+    if self._fast_forward(results):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm/adapters/servelearn.py", line 211, in _fast_forward
+    raise RuntimeError(f"restore: replayed block {self.n_blocks + 1} (t_max {t_max}) does not match the "
+RuntimeError: restore: replayed block 30 (t_max 336) does not match the logged block t336 (t_max None)
+
+===== resumed after container restart (tag 0535r, learner state restored) =====
+[slb_b2_swm_s1] restore enabled: 30 logged blocks
+[slb_b2_swm_s1] W0 serving: 100 episodes
+[slb_b2_swm_s1] W0 test: 74 tasks, mean reward 68.9
+[slb_b2_swm_s1] W1 serving: 100 episodes
+[slb_b2_swm_s1] W1 test: 77 tasks, mean reward 77.9
+[slb_b2_swm_s1] W2 serving: 100 episodes
+[slb_b2_swm_s1] W2 test: 76 tasks, mean reward 50.0
+[restore] 30 blocks restored from /home/user/agentrs/swm/results/slb/slb_b2_swm_s1/memory (no re-learning)
