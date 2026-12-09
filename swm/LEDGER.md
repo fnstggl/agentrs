@@ -111,3 +111,15 @@
   errors are restricted-payee membership questions (roster not yet observed at W0; examinee misapplication at W3).
   DeepSeek-Pro as learner at effort=high spent all 12k tokens on reasoning and returned nothing; at effort=medium with
   32k tokens it works ($0.024/block off-peak). Spend guard: run meters now also re-read the shared ledger.
+- 2026-12-09 03:40 UTC — banking_l1 GLM, both seeds and the baseline done. SWM (GLM → GLM) seed 1: H 95.2 / F 98.9
+  (per-window H 100 / 100 / 80 / 100), learn $0.051. **Consolidated notes (GLM → GLM): H 95.2 / F 98.9 as well**
+  (per-window H 75 / 100 / 100 / 100). On banking_l1 with this executor both learners are at ceiling (80 of 84 adapt
+  test tasks each), so banking_l1 cannot separate them. Exam (adapt questions): SWM s0 90.0, s1 91.7, notes 87.5:
+  a 2–4 point gap, inside run-to-run noise at n = 1–2.
+  **Pre-registration for the held-out scenario.** banking_l1 was the development scenario: the learner prompts were
+  revised on its pilots, and I read its hidden rules to write the exam. banking_l2 (and retail_l1) are held out. The
+  learner and renderer code is frozen at commit `bcfaed8` (`src/swm/adapters/servelearn.py`, `experiments/run_slb.py`)
+  and is not changed after I read banking_l2's hidden rules to build its exam. Planned comparison on banking_l2
+  (DeepSeek-Flash builds and executes): SWM vs consolidated notes, 2 seeds each, plus official Blind / Oracle; starts
+  04:00 UTC (off-peak). The claim "SWM beats notes" needs a hidden-slice difference whose paired 95% CI excludes 0,
+  pooled over seeds; otherwise the result is reported as no difference.
