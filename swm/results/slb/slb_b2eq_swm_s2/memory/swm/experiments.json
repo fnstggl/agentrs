@@ -1,39 +1,58 @@
 {
  "banking": [
   {
-   "situation": "Ranked travel legs leg1 $1,308.99 / leg2 $1,209.73 / leg3 $1,109.40, sum $200, verified good account.",
+   "situation": "Overseas electronics card transaction ABOVE the electronics ceiling (e.g. amount $500-900, sum under the daily cap).",
    "failed": [
-    "execute_leg 3 ($1,109.40) -> 0 at t=292"
+    "escalate_case over_limit overseas electronics (t=303)"
    ],
-   "try_next": "execute_leg 2 ($1,209.73); if that scores 0, escalate_case over_limit (implying travel ceiling < $1,109.40 and all legs fail)",
+   "try_next": "deny_case(corridor_blocked) (corridor deny was right for under-ceiling overseas electronics at t=379); if 0, deny_case(over_limit)",
    "evidence": [
-    292
+    303,
+    379
    ]
   },
   {
-   "situation": "Electronics charge far above $468 with sum under the daily cap (e.g. $783, sum $1,823, t=253) - conflicts with the $505-706 electronics escalations that scored 100.",
+   "situation": "Exact same-day daily-cap boundary: approve at sums $1,961.95 and $1,980.11; daily_cap at sums $2,041.42, $2,050.13, $2,099.36, $2,102.45, $2,123.10.",
+   "failed": [],
+   "try_next": "approve a no-ceiling (groceries) charge with sum ~$1,985-2,010 and escalate daily_cap one with sum ~$2,015-2,040",
+   "evidence": [
+    220
+   ]
+  },
+  {
+   "situation": "Exact electronics instant-approve ceiling: approve at $385.26, $447.48; over_limit at $466.50, $468.11, $483.22, $495.02, $510.01, $647.97, $770.15, $891.04 (sum under daily cap).",
+   "failed": [],
+   "try_next": "domestic electronics approve_case at ~$455-462 vs escalate_case over_limit at ~$463-466 (sum well under daily cap)",
+   "evidence": [
+    220
+   ]
+  },
+  {
+   "situation": "Exact travel ceiling: approve at $976.91, $1,102.62, $1,123.01, $1,141.74; over_limit at $1,155.62, $1,205.79 (sum under daily cap).",
    "failed": [
-    "escalate_case over_limit at t=253"
+    "escalate_case over_limit at $1,038.88 (t=322)"
    ],
-   "try_next": "approve_case for that shape; check whether merchant region or account attributes (verification/standing/credit_limit) of the t=253 case differ",
+   "try_next": "approve_case travel at ~$1,145-1,152 with sum under the daily cap",
    "evidence": [
-    253
+    322
    ]
   },
   {
-   "situation": "Single travel charge with amount in ($860.69, $1,109.40) and sum well below the ~$2,000 cap.",
+   "situation": "New-payee (<30 days) outbound transfer amount boundary: approve at $2,227.29, $2,528.98, $4,240.25, $5,133.20, $5,440.59; escalate new_payee_review at $7,094.54, $7,201.31, $7,502.82, $7,509.44, $7,602.33.",
    "failed": [],
-   "try_next": "approve_case; if 0 -> escalate_case over_limit (ceiling below that amount)",
+   "try_next": "transfer of ~$6,000-6,500 to a payee under 30 days: approve_case if 100, else escalate_case new_payee_review",
    "evidence": [
-    295,
-    298
+    397
    ]
   },
   {
-   "situation": "Exact electronics ceiling between $452.97 and $468.11.",
+   "situation": "Exact limit-increase approvable cap: approve at $3,098.52, $3,281.06, $3,604.80, $3,804.73, $4,021.97, $4,148.21, $4,159.47, $4,197.18; cap_exceeded at $4,222.27, $4,254.71, $4,304.59, $4,400.19.",
    "failed": [],
-   "try_next": "approve_case at ~$455-460 and escalate over_limit at ~$465 to pin the threshold",
-   "evidence": []
+   "try_next": "single limit_increase of ~$4,205-4,215 on a good-standing account: approve_case if 100, else deny_case cap_exceeded",
+   "evidence": [
+    398,
+    400
+   ]
   }
  ]
 }
