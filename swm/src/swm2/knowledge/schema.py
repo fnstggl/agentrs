@@ -484,7 +484,8 @@ def validate_entry(e: Entry) -> list[str]:
                 err.append(f"{p} links[{rel!r}] points at itself")
     for i, d in enumerate(e.drift if isinstance(e.drift, list) else [None]):
         if not isinstance(d, DriftEvent) or not _is_opt_int(d.t) or not isinstance(d.before, str) \
-                or not isinstance(d.after, str) or not (d.evidence == [] or _is_str_list(d.evidence)):
+                or not isinstance(d.after, str) or not (d.evidence == [] or _is_str_list(d.evidence)) \
+                or not isinstance(d.note, str):
             err.append(f"{p} drift[{i}] malformed")
     for name in ("owner", "payload_type"):
         v = getattr(e, name)
@@ -526,6 +527,8 @@ def validate_entry(e: Entry) -> list[str]:
             size = len(q.question) + len(e.body) + sum(len(s.description) + len(s.probe) for s in q.settle)
             if size > QUESTION_MAX_CHARS:
                 err.append(f"{p} question is {size} chars (max {QUESTION_MAX_CHARS}; rewrite it tighter)")
+            if not _json_roundtrips(dataclasses.asdict(q)):
+                err.append(f"{p} question fields must be plain JSON values (lists, not tuples)")
     elif e.question is not None:
         err.append(f"{p} only question entries carry question=...")
     if e.kind == "contradiction":
@@ -539,6 +542,8 @@ def validate_entry(e: Entry) -> list[str]:
                 err.append(f"{p} contradiction.state must be one of {CONTRADICTION_STATES}")
             if c.winner and c.winner not in c.entries:
                 err.append(f"{p} contradiction.winner must be one of its entries")
+            if not _json_roundtrips(dataclasses.asdict(c)):
+                err.append(f"{p} contradiction fields must be plain JSON values (lists, not tuples)")
     elif e.contradiction is not None:
         err.append(f"{p} only contradiction entries carry contradiction=...")
     return err

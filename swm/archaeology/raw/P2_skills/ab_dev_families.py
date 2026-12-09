@@ -119,3 +119,24 @@ for s in sorted(apps.keys() | GENERIC):
         continue
     g = sum(1 for m, _ in r if m == "GET")
     print(f"  {s:16s} GET {g:3d}  write {len(r) - g:3d}")
+
+# share of positive assertion INSTANCES (unit effects to be checked) whose service exposes >= 2 GET routes
+# (a crude proxy for "the effect can be read back through the agent's own API"); services with 0-1 GET routes
+# (or a non-table router) are listed explicitly.
+inst = collections.Counter()
+for name in learn:
+    for x in rows[name]["assertions"]:
+        if not is_neg(x["type"]):
+            inst[x["type"]] += 1
+svc_of = {}
+names = sorted(routes, key=len, reverse=True)
+for t in inst:
+    svc_of[t] = next((s for s in names if t.startswith(s + "_")), t.split("_")[0])
+tot = sum(inst.values())
+weak = collections.Counter()
+for t, c in inst.items():
+    r = routes.get(svc_of[t])
+    if r is None or sum(1 for m, _ in r if m == "GET") < 2:
+        weak[svc_of[t]] += c
+print(f"\npositive assertion instances in dev tasks: {tot}; on services with < 2 GET routes or no route table: "
+      f"{sum(weak.values())} ({100 * sum(weak.values()) / tot:.1f}%): {dict(weak)}")
