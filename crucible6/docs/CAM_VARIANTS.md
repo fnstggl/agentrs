@@ -407,3 +407,36 @@ CAM on the object path with its own adapter version; `full=False` (stops at the 
 After scoring and probing, the four A2 CAM final checkpoints were deleted for the 3 GB disk cap (sha256 and paths in
 `/workspace/crucible6-runs/camv/pilot/deleted_checkpoints_A2.json` and in each run's state file; regenerable from the
 fixed seeds, code and thread count).
+
+## 5. What the pilot says about the next variant (proposals only; nothing implemented or run)
+
+The pilot's negative result has two layers, and they call for different next steps.
+
+1. **Version 1's reward construction is fragile** (fixable within the same idea):
+   * the controllable part u is 0.05 % of the disagreement at initialisation and 0.3-1.3 % later, and is a
+     seed-specific per-action offset; cumulative-RMS normalisation scales that offset to unit rewards, so the policy
+     chases action identities (EMIT, RELEASE) and collapses (CAM's entropy coefficient is 0.01);
+   * a transient disagreement burst (representation drift of the next-embedding target) permanently inflates the
+     cumulative normaliser and switches the drive off (seed 1, about 5e5).
+   Candidate fixes for a CAM-ensdis-2 (each would need its own design commit before any run): subtract a running
+   per-action baseline of u (reward only state-specific excess uncertainty, u(s, a) - mean over visited states of
+   u(., a)); start the drive only after a warm-up of ensemble training; normalise by a windowed or clipped statistic
+   that a burst cannot reset; bound the drive's share of the policy (e.g. a KL or entropy floor per decision).
+2. **CAM's ensemble, trained as it is, carries no mechanism-context signal to exploit** (not fixable by reward
+   shaping alone). In CAM-baseline as in the variant, at 1e6, the action dependence of the disagreement is the same
+   whether or not the agent faces or carries the law's reactant (section 4.4). Even a per-action-baseline version
+   would therefore start from a near-zero state-specific signal. Plausible reasons, untested: the three members share
+   their input (belief, memory read, action embedding) and their minibatches and differ only by initialisation; the
+   target is CAM's own perception embedding, a pooled 192-dimensional summary of the whole 7 x 7 window in which a
+   single cell's change is small; mechanism events are rare (A2 chance about 2e-3 per world-episode for heat types).
+   Options that would change what CAM learns (each a separately named, versioned variant, and two of them touch
+   CAM's world-model training, which the lead must rule on before they can count as "CAM-improved"): train the
+   members on bootstrapped subsets of each segment; give the ensemble a target that resolves the front cell
+   (observation-level change in the cell the agent acts on, like DIAGNOSIS O2, which needs its own ruling on
+   evaluator-blindness); or measure information gain about action outcomes from CAM's episodic memory rather than
+   from the ensemble.
+
+Recommendation to the lead (WS-CAMV): do not register CAM-ensdis-1 as the confirmatory Phase 3 arm on the strength
+of this pilot; the proposed entry in `docs/status/R1_CAMV.json` is given only in case the lead wants the hypothesis
+closed under sealed worlds. A next variant should first pass the model probe of 4.4 (a state-dependent, mechanism-
+context effect in the disagreement) in a short development run before any behavioural pilot.
