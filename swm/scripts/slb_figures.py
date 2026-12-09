@@ -308,7 +308,7 @@ def fig_memory(runs, out: Path):
 def fig_pareto(table, out: Path):
     """Each run is a small dot; each method is labelled once, at the mean of its runs, with label positions nudged
     apart vertically so methods with similar scores stay readable."""
-    fig, ax = plt.subplots(figsize=(7, 4.6))
+    fig, ax = plt.subplots(figsize=(8.5, 4.6))
     by_m: dict[str, list] = defaultdict(list)
     for t in table:
         if t["hidden"] is not None:
@@ -316,21 +316,24 @@ def fig_pareto(table, out: Path):
     labels = []
     for m, pts in by_m.items():
         c = color(m)
+        tx = bool(_parts(m)[2])
         ax.scatter([p[0] for p in pts], [p[1] for p in pts], s=22, color=c, alpha=0.55, zorder=2, linewidth=0)
         mx, my = mean([p[0] for p in pts]), mean([p[1] for p in pts])
-        ax.scatter([mx], [my], s=70, color=c, edgecolor="white", linewidth=2, zorder=3)
-        labels.append([my, mx, f"{label(m)} (n={len(pts)})"])
-    labels.sort(reverse=True)
-    for i in range(1, len(labels)):  # keep labels >= 5 points apart, top-down
-        labels[i][0] = min(labels[i][0], labels[i - 1][0] - 5)
+        ax.scatter([mx], [my], s=70, color="white" if tx else c, edgecolor=c if tx else "white", linewidth=2, zorder=3)
+        labels.append([my, my, mx, f"{label(m)} (n={len(pts)})"])
+    labels.sort(key=lambda lab: -lab[1])
+    for i in range(1, len(labels)):  # label column: keep labels >= 5.5 points apart, top-down
+        labels[i][0] = min(labels[i][0], labels[i - 1][0] - 5.5)
     xmax = max((p[0] for pts in by_m.values() for p in pts), default=1)
-    for (y, x, text), (my, mx) in zip(labels, [(lab[0], lab[1]) for lab in labels]):
-        ax.annotate(text, xy=(x, y), xytext=(x + 0.04 * xmax, y), fontsize=8, color="#333333", va="center")
+    col = xmax * 1.12  # labels sit in a column right of every point; a thin leader line joins label and mean point
+    for ly, py, px, text in labels:
+        ax.annotate(text, xy=(px, py), xytext=(col, ly), fontsize=8, color="#333333", va="center",
+                    arrowprops=dict(arrowstyle="-", color="#b0b0b0", linewidth=0.7, shrinkA=2, shrinkB=5))
     price = "list price, DeepSeek at off-peak" if CUR_EXEC == "ds-flash" else "list price"
     ax.set_xlabel(f"inference cost per test task, USD × 1000 ({price})")
     ax.set_ylabel("Hidden score (all windows)")
     ax.set_ylim(-3, 103)
-    ax.set_xlim(0, xmax * 1.35)
+    ax.set_xlim(0, xmax * 2.25)
     _style(ax)
     fig.tight_layout()
     fig.savefig(out / "pareto_hidden_vs_cost.png", dpi=150)
