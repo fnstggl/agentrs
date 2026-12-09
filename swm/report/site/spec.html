@@ -353,18 +353,20 @@ from public components.</p>
             - the same learner budget for every method compared;
             - the no-update rate reported for every run (<code>scripts/slb_learner_truncation.py</code>) and kept near 0 before a
         comparison counts;
-            - a failed update is retried or carried to the next block, not silently dropped. The retry is not yet
-        implemented.
+            - a failed update is retried or carried to the next block, not silently dropped. The retry is implemented as
+        an opt-in (<code>run_slb.py --learn-retries N</code>, every learning method alike, recorded in the manifest and per
+        block as <code>retries</code>). Its default of 0 keeps every registered run reproducible; no reported run uses it yet.
         - The agenda leak (§4.9) and over-general rules (§4.10) were observed in memories built under this failure.</li>
 <li><strong>Held-out verdict with working learners (V; pre-registered equal-budget replication, REPORT §4.2b).</strong>
         - Setup: banking_l2, DeepSeek-Flash builds and executes, 32,000 tokens per learner call for both methods,
       2 + 2 runs, 2 of 180 blocks without an update.
         - <strong>Accuracy:</strong> SWM − consolidated notes on test Hidden −4.3 [−10.2, 1.6]: no difference. Both are about
-      60 points above Blind.
+      60 points above Blind. A third run per method (registered robustness check) gives −3.4 [−9.1, 2.3] over
+      3 + 3 runs: the same conclusion.
         - <strong>Fully specified:</strong> SWM 99.0 and 100, so the harm attributed to §4.9 and §4.10 does not appear when the
       learner works. Those changes remain sensible safeguards, but they are no longer needed to explain a measured
       loss.
-        - <strong>Cost:</strong> SWM learned for about 37% less and acted for about 24% less.
+        - <strong>Cost:</strong> SWM learned for about 37% less and acted for about 24% less (32% and 20% over 3 + 3 runs).
         - <strong>Conclusion for this version:</strong> as a prompt-only memory (map + rules + agenda), the SWM's structure buys
       cost, not accuracy, over well-fed consolidated notes. An accuracy advantage, if there is one, has to come from
       parts not tested here: executable skills (§4.7 of the report: none admitted yet) or retrieval of only the

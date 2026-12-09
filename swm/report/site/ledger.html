@@ -430,4 +430,50 @@ summary { cursor:pointer; font-weight:600; }
   held-out scenario. SWM gets there for less money. F1 (SWM beats notes) is <strong>not supported</strong>. This agrees with the
   one earlier clean comparison (GLM banking_l1, +1.6 [−4.4, 7.1]).</li>
 <li>DeepSeek spend $22.61 of $26.</li>
+</ul>
+<h2 id="1318-third-seed-for-the-equal-budget-banking_l2-comparison-robustness-within-the-26-limit">13:18 — third seed for the equal-budget banking_l2 comparison (robustness, within the $26 limit)</h2>
+<ul>
+<li>Why: F12 asks for ≥ 3 runs per arm, and the registered comparison has 2 + 2. The user asked why nothing was running. This run fits the remaining DeepSeek budget ($3.39).</li>
+<li>Runs: <code>slb_b2eq_swm_s2</code>, <code>slb_b2eq_notesc_s2</code>, seed 2. Settings identical to 10:21: learner budget 32,000 for both, same code. The learner code is unchanged since 35145c1; the later commits touch only stats and figure scripts and docs.</li>
+<li>Caps: SWM $1.15, notes $1.55, provider margin 0.4, so the global stop is at $25.60. Worst case $25.31.</li>
+<li>Reporting rule, fixed now:<ul>
+<li>The registered 2 + 2 result (−4.3 [−10.2, 1.6]) stays the primary result.</li>
+<li>The 3 + 3 result is reported next to it as a robustness check, whatever it shows.</li>
+<li>Same validity rule (≤ 10% blocks without an update).</li>
+<li>If either run stops on its cap, both seed-2 runs are reported only on the windows both completed.</li>
+</ul>
+</li>
+</ul>
+<h2 id="1322-opt-in-learner-retry-code-only-no-spend">13:22 — opt-in learner retry (code only, no spend)</h2>
+<ul>
+<li>What: <code>run_slb.py --learn-retries N</code> asks a learner call again, up to N times, when it fails or returns no usable
+  answer. A usable answer is parseable JSON for SWM and a non-empty answer for notes. It applies to every learning
+  method alike (SWM and its ablations, all notes variants) and is recorded in the manifest, in <code>config()</code> and per
+  block as <code>retries</code>.</li>
+<li>Default 0 = the behaviour of every run so far. The seed-2 runs started at 13:18 had already loaded the old code and
+  run with retries 0 as registered.</li>
+<li>Also: <code>--learn-max-tokens</code> now reaches the SWM ablations (<code>swm_rules</code>, <code>swm_noexp</code>, <code>swm_map</code>). Before, they
+  always used 12,000; their default is unchanged.</li>
+<li>Tests: 4 new (retry off loses the block's update, as before; retry 1 recovers it), 28 pass.</li>
+</ul>
+<h2 id="1432-third-seed-result-robustness-check-registered-1318">14:32 — third-seed result (robustness check registered 13:18)</h2>
+<ul>
+<li>Runs: <code>slb_b2eq_swm_s2</code> ($0.99) and <code>slb_b2eq_notesc_s2</code> ($1.16). Both finished all 5 windows under their caps
+  and are valid under the registered rule: 0/45 blocks without an update each, no learner call at its 32,000-token
+  budget.</li>
+<li>Seed 2 alone: SWM H 75.3 / FS 98.0; notes H 76.9 / FS 99.0.</li>
+<li>3 + 3, paired bootstrap (deterministic; same script as 11:53):<ul>
+<li>test Hidden −3.4 [−9.1, 2.3];</li>
+<li>FS +0.8 [−1.2, 2.8];</li>
+<li>serving Hidden −0.8 [−6.8, 5.2].</li>
+</ul>
+</li>
+<li>As registered, the 2 + 2 result (−4.3 [−10.2, 1.6]) stays primary and the 3 + 3 is reported beside it. They agree:
+  no detectable accuracy difference.</li>
+<li>Cost over 3 + 3: SWM learned for 32% less and acted for 20% less. Learning + 100 test tasks was cheaper for SWM in
+  all three pairs.</li>
+<li>Spend: DeepSeek $24.76 of $26 (global stop $25.60); OpenRouter $5.73 of $6. Nothing else is running.</li>
+<li>Files: <code>results/slb_stats_banking_l2_ds-flash_eqbudget3{,_serving}.json</code>,
+  <code>results/analysis/slb_b2eq_learning_cost3.json</code>, <code>figures/slb_banking_l2_eqbudget3/</code>. The learner-budget figure
+  was refreshed. REPORT §0, §4.2b, §4.8, §5 (F1, F3, F12) and spec §4.13 updated.</li>
 </ul></main></body></html>

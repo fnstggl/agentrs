@@ -27,7 +27,7 @@ details { border:1px solid var(--line); border-radius:6px; padding:6px 10px; mar
 summary { cursor:pointer; font-weight:600; }
 .muted { color:var(--muted); font-size:13px; }
 </style></head><body><nav><a href="index.html" class="on">Report</a> <a href="spec.html" class="">Architecture spec</a> <a href="experiments.html" class="">Experiments</a> <a href="ledger.html" class="">Ledger</a> <a href="status.html" class="">Status</a> <a href="cam.html" class="">CAM interface</a> <a href="figures.html" class="">Figures</a> <a href="memories.html" class="">Memories</a></nav><main><h1 id="symbolic-world-models-as-a-substrate-for-continual-learning-reconstruction-and-test">Symbolic world models as a substrate for continual learning: reconstruction and test</h1>
-<p>Status: <strong>draft; main, held-out, retention and the equal-budget held-out replication are in</strong> (2026-12-09).
+<p>Status: <strong>draft; main, held-out, retention and the equal-budget held-out replication (with a third seed) are in</strong> (2026-12-09).
 Every number here comes from a run listed in
 <a href="experiments.html"><code>EXPERIMENTS.md</code></a>, including failed, stopped and truncated runs. Runs still pending are marked <em>[pending]</em>.
 "SWM" below means <strong>our reconstruction</strong>, not NeoCognition's system. Their implementation is unpublished, and
@@ -47,10 +47,13 @@ tested it on public benchmarks with their official evaluators, under criteria fi
 <li><strong>Primary, test Hidden:</strong> SWM 80.4 vs notes 84.7, <strong>−4.3 [−10.2, 1.6]</strong>: no difference.</li>
 <li>Fully specified: 99.5 vs 97.8, +1.7 [0.0, 4.2].</li>
 <li>Served Hidden: −0.9 [−7.6, 6.1].</li>
+<li><strong>Robustness, a third run per method</strong> (registered 13:18 before it ran, reported whatever it showed; 3 + 3
+runs, 2 of 270 blocks without an update): test Hidden <strong>−3.4 [−9.1, 2.3]</strong>, fully specified +0.8 [−1.2, 2.8],
+served Hidden −0.8 [−6.8, 5.2]. Same conclusion.</li>
 <li>Both are about 60 points above Blind (23.1) and above the published methods on this scenario (CH 61.8,
 Prime 70.4; indicative only, our runs of the official harness).</li>
-<li><strong>Cost:</strong> SWM's learning cost $0.23 per run against notes' $0.32–0.41, and its whole run $0.90–1.00
-against $1.18–1.45. SWM's memory is no smaller.</li>
+<li><strong>Cost:</strong> SWM's learning cost $0.23–0.29 per run against notes' $0.32–0.41, and its whole run $0.90–1.00
+against $1.16–1.45 (3 runs each). SWM's memory is no smaller.</li>
 </ul>
 </li>
 <li><strong>This agrees with the one clean earlier comparison</strong> (GLM-5.3-Flash builds and executes, banking_l1): test Hidden
@@ -490,7 +493,7 @@ below is reported as pre-registered, but it compares two mostly stale memories.<
 <p>GLM on banking_l2 was truncated by its spend cap (OpenRouter budget). It is single-seed and incomplete. From W2 on,
 both learners' calls were also refused by a resume bug (§6), so only W0–W1 are valid: SWM Hidden 54.3 / 48.6, notes
 40.0 / 62.2. No claim is made from it.</p>
-<h3 id="42b-banking_l2-equal-learner-budgets-pre-registered-replication-ledgermd-1021-result-1153">4.2b banking_l2, equal learner budgets (pre-registered replication, <a href="ledger.html"><code>LEDGER.md</code></a> 10:21; result 11:53)</h3>
+<h3 id="42b-banking_l2-equal-learner-budgets-pre-registered-replication-ledgermd-1021-result-1153-third-seed-1432">4.2b banking_l2, equal learner budgets (pre-registered replication, <a href="ledger.html"><code>LEDGER.md</code></a> 10:21; result 11:53; third seed 14:32)</h3>
 <p>Same stream, executor and learner model as §4.2. The only change: every learner call gets 32,000 tokens
 (<code>--learn-max-tokens 32000</code>); before, SWM had 12,000 and notes 6,000. The design, metric, CI rule, validity rule
 (≤ 10% blocks without an update per run) and budget were registered and committed before the runs (commit 35145c1).</p>
@@ -574,21 +577,98 @@ both learners' calls were also refused by a resume bug (§6), so only W0–W1 ar
 </table>
 <ul>
 <li><strong>Accuracy.</strong> No difference. Between-run SD on Hidden is 4.2 (SWM) and 8.0 (notes).</li>
+<li><strong>Robustness: a third run per method</strong> (<code>slb_b2eq_swm_s2</code>, <code>slb_b2eq_notesc_s2</code>; seed 2, same code and settings;
+  registered in <a href="ledger.html"><code>LEDGER.md</code></a> 13:18 as a robustness check to be reported whatever it showed, the 2 + 2 result above
+  staying primary). Both runs are valid (0/45 blocks without an update each) and finished under their caps.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>run (seed 2)</th>
+<th>Hidden</th>
+<th>FS</th>
+<th>per-window Hidden</th>
+<th>run cost (learn + act)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWM</td>
+<td>75.3</td>
+<td>98.0</td>
+<td>49 / 57 / 75 / 92 / 100</td>
+<td>$0.99 (0.29 + 0.70)</td>
+</tr>
+<tr>
+<td>consolidated notes</td>
+<td>76.9</td>
+<td>99.0</td>
+<td>66 / 84 / 67 / 82 / 85</td>
+<td>$1.16 (0.36 + 0.79)</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>comparison (3 vs 3 runs, paired)</th>
+<th>phase</th>
+<th>Hidden</th>
+<th>FS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWM − notes</td>
+<td>test</td>
+<td>−3.4 [−9.1, 2.3]: no difference</td>
+<td>+0.8 [−1.2, 2.8]</td>
+</tr>
+<tr>
+<td>SWM − notes</td>
+<td>serving</td>
+<td>−0.8 [−6.8, 5.2]: no difference</td>
+<td>−0.5 [−3.2, 2.1]</td>
+</tr>
+<tr>
+<td>SWM − Blind</td>
+<td>test</td>
+<td>+55.6 [48.2, 62.5]</td>
+<td>+8.5 [4.5, 12.8]</td>
+</tr>
+<tr>
+<td>notes − Blind</td>
+<td>test</td>
+<td>+59.0 [51.8, 66.1]</td>
+<td>+7.6 [3.3, 12.1]</td>
+</tr>
+</tbody>
+</table>
+<pre><code>- Means over 3 runs: SWM 78.7, notes 82.1 on Hidden. Between-run SD: 4.2 (SWM) and 7.2 (notes).
+- Seed-2 SWM learned more slowly early on (W0–W1 Hidden 49 / 57) and reached 100 in W4. Notes plateaued in the
+80s.
+</code></pre>
+<ul>
 <li><strong>Fully specified tasks.</strong> The harm seen in §4.2 (−13.4) does not appear: SWM scores 99.0 and 100. The agenda
   leak and the over-general rules described there belong to memories whose learner had failed in most blocks.</li>
 <li><strong>Failures by family</strong> (<code>scripts/slb_failures.py</code>):<ul>
 <li>Batch lines, transfer fallbacks, the limit fallback, the cap and new payees are mostly learned by both methods
 from W1–W2 on.</li>
-<li>Overseas electronics remains the hardest family: it fails in W2 for 3 of 4 runs.</li>
+<li>Overseas electronics remains the hardest family: it fails in W2 in 5 of 6 runs (all 6 of its W2 tasks in
+both seed-2 runs).</li>
 </ul>
 </li>
 <li><strong>Cost (off-peak, metered).</strong><ul>
-<li>SWM learned for 37% less ($0.23 vs $0.36 mean) and acted for 24% less ($0.72 vs $0.95).</li>
+<li>SWM learned for 37% less ($0.23 vs $0.36 mean) and acted for 24% less ($0.72 vs $0.95).
+With the third seed: 32% less learning ($0.25 vs $0.36) and 20% less acting ($0.72 vs $0.90); whole run
+23% less ($0.96 vs $1.26).</li>
 <li>Test cost per task, re-priced: SWM 0.68 / 0.80 ×10⁻³ vs notes 1.16 / 0.90 ×10⁻³.</li>
 <li>Memory at the end: SWM 1,739 / 2,080 tokens, notes 2,064 / 1,726 (§4.8).</li>
 </ul>
 </li>
-<li><strong>Files.</strong> Figures: <code>figures/slb_banking_l2_eqbudget/</code>. Stats: <code>results/slb_stats_banking_l2_ds-flash_eqbudget*.json</code>.</li>
+<li><strong>Files.</strong> Figures: <code>figures/slb_banking_l2_eqbudget/</code> (2 + 2), <code>figures/slb_banking_l2_eqbudget3/</code> (3 + 3).
+  Stats: <code>results/slb_stats_banking_l2_ds-flash_eqbudget{,_serving}.json</code> (2 + 2),
+  <code>..._eqbudget3{,_serving}.json</code> (3 + 3). Learning cost: <code>results/analysis/slb_b2eq_learning_cost{,3}.json</code>.</li>
 <li><strong>Caveat.</strong> This replays the §4.2 scenario, which I had analysed. The learner code and prompts are those frozen
   at <code>bcfaed8</code>; only the budget changed.</li>
 </ul>
@@ -837,14 +917,14 @@ of those returned nothing. The 3 that finished added 2 skills each.</li>
 <li>Learning was metered off-peak for every DeepSeek run counted here.</li>
 <li>Serving the stream costs about the same for both (DS $0.20–0.22 per run).</li>
 <li><strong>Equal-budget banking_l2 replication (§4.2b, the valid comparison).</strong> Learning + 100 test tasks: SWM $0.29 /
-$0.32 vs notes $0.52 / $0.41. SWM is cheaper in both pairs: its learner calls are shorter (median 5,184
+$0.32 / $0.36 vs notes $0.52 / $0.41 / $0.46 (third seed included). SWM is cheaper in all three pairs: its learner calls are shorter (median 5,184
 completion tokens vs 7,243 for notes; largest 17,886 vs 18,642), and its executor spends less per task.</li>
 </ul>
 </li>
 <li><strong>F6 (learning gets cheaper).</strong> Learning spend per block, last third vs first third of the stream:<ul>
 <li>SWM: −35%, −10% (GLM); +14%, −39% (DS).</li>
 <li>notes: +1% (GLM); +18%, +1% (DS).</li>
-<li>Equal-budget banking_l2 replication: SWM −32%, −17%; notes −8%, −17%.</li>
+<li>Equal-budget banking_l2 replication: SWM −32%, −17%, −61%; notes −8%, −17%, +16% (third seed included).</li>
 <li>SWM's learning gets cheaper in the valid replication, but not consistently across the earlier runs, and notes
 decline too. F6 is <strong>not supported</strong> as a SWM-specific advantage (<code>scripts/slb_learning_cost.py</code>).</li>
 </ul>
@@ -874,7 +954,7 @@ vs 2,343 / 2,050. No compression advantage.</li>
 <tr>
 <td>F1 SWM beats notes, builder = executor = DS-Flash</td>
 <td><strong>fails</strong> (valid, pre-registered, held out)</td>
-<td>equal-budget banking_l2 replication: Hidden −4.3 [−10.2, 1.6], no difference; SWM test cost per task ≈ 0.72× notes', not ≤ 0.5× (§4.2b). The first banking_l2 test (+3.0 [−4.8, 11.0]) and banking_l1 (+42.3) were confounded by learner budget exhaustion (§4.0)</td>
+<td>equal-budget banking_l2 replication: Hidden −4.3 [−10.2, 1.6], no difference (third seed, 3 + 3: −3.4 [−9.1, 2.3]); SWM test cost per task ≈ 0.72× notes' (0.74× over 3 + 3), not ≤ 0.5× (§4.2b). The first banking_l2 test (+3.0 [−4.8, 11.0]) and banking_l1 (+42.3) were confounded by learner budget exhaustion (§4.0)</td>
 </tr>
 <tr>
 <td>F2 small models learn to frontier level</td>
@@ -883,7 +963,7 @@ vs 2,343 / 2,050. No compression advantage.</li>
 </tr>
 <tr>
 <td>F3 cost advantage after full accounting</td>
-<td><strong>passes</strong>: in the valid replication SWM is cheaper in both pairs (learning + 100 test tasks $0.29 / $0.32 vs $0.52 / $0.41); under GLM cheaper on the mean (3 of 4 pairs)</td>
+<td><strong>passes</strong>: in the valid replication SWM is cheaper in all three pairs (learning + 100 test tasks $0.29 / $0.32 / $0.36 vs $0.52 / $0.41 / $0.46); under GLM cheaper on the mean (3 of 4 pairs)</td>
 <td>§4.8, §4.2b</td>
 </tr>
 <tr>
@@ -928,8 +1008,8 @@ vs 2,343 / 2,050. No compression advantage.</li>
 </tr>
 <tr>
 <td>F12 reproducibility</td>
-<td>GLM banking_l1: between-run SD 2.75 &gt; difference 1.6. Equal-budget banking_l2: SD 4.2 (SWM) and 8.0 (notes) ≥ the −4.3 difference, so neither shows a detectable difference. The DS banking_l1 difference (42.3 vs SD 9.3 / 3.4) is confounded</td>
-<td>2–3 runs per arm, fewer than the ≥ 3 F12 asks</td>
+<td>GLM banking_l1: between-run SD 2.75 &gt; difference 1.6. Equal-budget banking_l2, now 3 + 3: SD 4.2 (SWM) and 7.2 (notes) ≥ the −3.4 difference, and the 2 + 2 and 3 + 3 results agree (−4.3, −3.4; both CIs span 0). The DS banking_l1 difference (42.3 vs SD 9.3 / 3.4) is confounded</td>
+<td>3 runs per arm on equal-budget banking_l2 (F12's minimum); 2–3 elsewhere</td>
 </tr>
 </tbody>
 </table>
