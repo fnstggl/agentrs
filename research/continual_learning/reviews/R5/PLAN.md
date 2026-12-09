@@ -21,7 +21,9 @@ Candidates (implemented by non-designers as evalx learners): REX (with ADV-FAIR 
 honest state accounting; ADV-EMP changes when they land); VCEN V0+ and V1 (no declared-schema privilege in the main
 arm; schema-conditional arms labelled as such; RES-F's label-free Bayesian router as V1's routing; RES-G components);
 CRISP-lite = RES-G certified gated features + CRISP's region gate (only if ADV-EMP does not reject it); VMWM change core
-(only on E-B6/E-B4 after RES-E reports).
+(only on E-B6/E-B4 after RES-E reports). UPDATE (RES-E reported): RES-E's label-free MechLearner (src/clr/mech, factory
+clr.mech.factory:build) implements the same robust-spawning core and is the mechanism-first arm, run with and without the
+public typed layout (both reported); VMWM is not implemented separately this phase.
 
 ## Benchmarks and seeds
 Screening: 5 sealed seeds on E-B1, E-B3 (+ descriptor-removed control), E-B5 (history + indistinguishable control),
