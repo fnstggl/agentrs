@@ -161,6 +161,44 @@ def cmd_runs() -> dict:
     return out
 
 
+def cmd_fixes() -> dict:
+    """Each diagnostic run: final checkpoint minus its own initial weights (paired worlds, one seed), and minus the
+    pilot's random arm (3 seeds, same worlds), on the sets the run was evaluated on; intake-world metrics separately."""
+    out = {"label": "diagnostic runs, final vs initial / random; development; one learner seed per run", "runs": {}}
+    rnd = {}
+    for d in ("pilot", "pilot-d3"):
+        for p in sorted((ROOT / "evals" / d).glob("random-s*")):
+            ev = load_evals(p)
+            if ev:
+                for nm in ev[0]["sets"]:
+                    rnd.setdefault(nm, {})[p.name] = ev[0]
+    for rd in sorted((ROOT / "evals" / "runs").glob("*")):
+        ev = load_evals(rd)
+        if len(ev) < 2:
+            continue
+        r0, r1 = ev[0], ev[-1]
+        row = {"final_transitions": r1["transitions"], "sets": {}}
+        for nm in r1["sets"]:
+            mt = mtypes_of(nm)
+            res = {}
+            for met, t in (("return", None), ("caused", None), ("return", "intake"), ("caused", "intake"),
+                           ("caused", "thermal"), ("caused", "ignition")):
+                if t is not None and t not in mt:
+                    continue
+                key = met if t is None else f"{met}|{t}"
+                a = world_vec(r1, nm, met, t, mt)
+                b = world_vec(r0, nm, met, t, mt)
+                res[key] = {"final": float(np.nanmean(a)), "initial": float(np.nanmean(b)),
+                            "final_minus_initial": hboot([a], [b])}
+                if nm in rnd:
+                    rr = [world_vec(x, nm, met, t, mt) for x in rnd[nm].values()]
+                    res[key]["random"] = float(np.nanmean(np.stack(rr)))
+                    res[key]["final_minus_random"] = hboot([a], rr)
+            row["sets"][nm] = res
+        out["runs"][rd.name] = row
+    return out
+
+
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     res = {}
@@ -168,6 +206,8 @@ def main():
         res["pilot"] = cmd_pilot()
     if what in ("runs", "all"):
         res["runs"] = cmd_runs()
+    if what in ("fixes", "all"):
+        res["fixes"] = cmd_fixes()
     RESULTS.mkdir(exist_ok=True)
     D.atomic_json(RESULTS / f"summary-{what}.json", res)
     print(json.dumps(res, default=D._jd)[:2000])

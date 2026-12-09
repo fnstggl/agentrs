@@ -101,9 +101,9 @@ Ranked classification (section 5) and testable proposals (section 6). In priorit
   the pilot's training pool, so it is "familiar" for the pilot's PPO and unseen for every other run here.
 * New development pools (`diag.py pools`; manifest `/workspace/crucible6-runs/diag/pools/manifest.json`):
   * `mixL`: 3,000 A-mixed train worlds from dev-seed index 200 on (disjoint from the pilot's training pool);
-  * `int200` / `intL`: 200 / 3,000 intake-type A-mixed train worlds (seed % 5 == 0, i.e. generated exactly like
-    the pilot's intake worlds);
-  * `ign200`: 200 ignition-type worlds;
+  * `intL`: 3,000 intake-type A-mixed train worlds (seed % 5 == 0, i.e. generated exactly like the pilot's intake
+    worlds); `int200` (its first 200) was built but not used;
+  * `ign200`: 200 ignition-type worlds (built, not used);
   * `tiny8`: the first 8 worlds of the pilot's training pool.
   * Every new pool is checked disjoint (requested and used seeds) from every pilot evaluation set.
 * Evaluation-world variants (`diag.variant`, WS-DX's `disc_variants` transforms): `~redraw` (agents moved to other
@@ -378,7 +378,6 @@ and ignition by a factor of about 9.
 | p200 (pilot's 200) | 21 -> 98; 8 -> 103 | 0.039 -> **0.181** | 0.014 -> 0.065 | - | +0.20 |
 | mixL (3,000 mixed) | 21 -> 25; 26 -> 22 | 0.032 -> 0.033 | 0.014 -> 0.004 | - | -0.30 |
 | intL (3,000 intake-only) | 23 -> 27; - | 0.062 -> 0.104 | 0.014 -> 0.026 | 0.004 -> 0.027 (random 0.030) | -0.19 |
-[[INT200ROW]]
 
 Reading:
 * The pilot's measurable learning was memorisation, and memorisation needs a small pool:
@@ -464,9 +463,9 @@ registrations are the lead's.
 
 | id | proposal | why | predicts | test |
 |---|---|---|---|---|
-| L1 | Species-equivariant policy and per-species recurrent memory (`experiments/diagnosis/phase2/eqnet.py`, a declared architectural prior: species ids are interchangeable labels) | the competent intake rule is species-equivariant (grasp what is in front; remember which species paid), but the pilot's network must learn it separately for 6 ids, each rewarded only in the worlds where that id is fuel | [[L1PRED]] | [[L1TEST]] |
-| L2 | Behaviour-cloned initialisation, then RL (BC -> PPO), as an upper-bound diagnostic (not Track A evidence) | the network can represent competence (4.4) | [[L2PRED]] | [[L2TEST]] |
-| L3 | Entropy coefficient 0.01, or a decaying schedule | entropy stays at 0.95-0.99 of uniform | [[L3PRED]] | [[L3TEST]] |
+| L1 | Species-equivariant policy and per-species recurrent memory (`experiments/diagnosis/phase2/eqnet.py`, a declared architectural prior: species ids are interchangeable labels) | the competent intake rule is species-equivariant (grasp what is in front; remember which species paid), but the pilot's network must learn it separately for 6 ids, each rewarded only in the worlds where that id is fuel | intake caused on fresh worlds rises above random within 3e6 on `intL` / `mixL`, where the plain network learns nothing (4.5) | `eq-intL-s0`, `eq-mixL-s0` (4.7); [[L1RESULT]] |
+| L2 | Behaviour-cloned initialisation, then RL (BC -> PPO), as an upper-bound diagnostic (not Track A evidence) | the network can represent competence (4.4) | under H1, RL from the clone keeps or raises intake and ERODES the unrewarded thermal / ignition heating; if instead everything improves, H1 is weaker than claimed | `bcrl-mixL-s0`: PPO (pilot hyperparameters) from the clone, 2e6 on `mixL` (4.7); [[L2RESULT]] |
+| L3 | Entropy coefficient 0.01, or a decaying schedule | entropy stays at 0.95-0.99 of uniform | if entropy pinning blocks learning, ent_coef 0.01 learns intake on unseen worlds where 0.05 does not | `intL-e01-s0/s1`, `mixL-e01-s0` (4.7); [[L3RESULT]] |
 | L4 | In-context identification (meta-RL): many fresh worlds, recurrent policy, an explicit outcome-of-own-REACT input. A per-species memory (L1) is the minimal version | intake's last factor of 2 (reflex 0.45 vs experimenter 0.94) needs remembering which species paid | P(a second rewarded REACT in the episode, given a first) on held-out worlds rises above random's (0.0-0.4 with too few events today; 0.56-0.85 for PPO on its training worlds, where it is memorised) | the in-context probe of `diag.py delays` on held-out worlds |
 
 ## 7. Representative failure trajectories (for the Observatory's failure pages)
