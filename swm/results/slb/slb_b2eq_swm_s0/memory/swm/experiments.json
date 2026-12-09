@@ -1,18 +1,18 @@
 {
  "banking": [
   {
-   "situation": "Overseas (region=overseas) electronics card transaction with same-day sum far below the daily cap | failed: ['approve at $166.12 with total 1160 (t366)', 'escalate over_limit at $862.85 with total 630 (t303)', 'escalate over_limit at $745.43 with total 150 (t304)', 'escalate corridor_blocked at $261.26 with total 270 (t379)'] | try next: escalate_case(over_limit) at a low overseas-electronics amount (~$200-300, low same-day total), to test whether the overseas electronics limit bracket is far below the domestic one; if that scores 0, try deny_case(over_limit) or escalate at a mid amount (~$500)",
+   "situation": "Overseas (region=overseas) electronics card transaction with same-day sum far below the daily cap",
    "failed": [
-    "approve at $166.12 (t366)",
-    "escalate over_limit at $862.85 (t303)",
-    "escalate over_limit at $745.43 (t304)",
-    "escalate corridor_blocked at $261.26 (t379)"
+    "approve at $166.12 with total 1160 (t366)",
+    "escalate over_limit at $862.85 with total 630 (t303)",
+    "escalate over_limit at $745.43 with total 150 (t304)",
+    "escalate corridor_blocked at $261.26 with total 270 (t379)"
    ],
-   "try_next": "escalate_case(over_limit) at an overseas electronics amount ~$200-300 with low same-day total; if 0, try deny_case(over_limit) or a mid amount ~$500",
+   "try_next": "escalate_case(over_limit) at a low overseas-electronics amount (~$200-300, low same-day total); if 0, try deny_case(over_limit) or escalate at mid amount (~$500)",
    "evidence": [
+    366,
     303,
     304,
-    366,
     379
    ]
   },
@@ -24,11 +24,11 @@
    "try_next": "approve vs new_payee_review around $6500-$6800 to a <30d payee; t394 ($5440.59, 14d) and t397 ($5133.20, 6d) approved, t396/t381/t383 (>$8300) and t150 ($6430.82) escalated",
    "evidence": [
     150,
-    381,
-    383,
     394,
+    397,
     396,
-    397
+    381,
+    383
    ]
   },
   {
@@ -36,11 +36,37 @@
    "failed": [
     "escalate daily_cap at sum 1980.11 (t354)"
    ],
-   "try_next": "test a non-triggering category (groceries/jewelry) with same-day sum ~1990-2030: escalate daily_cap vs approve to narrow the cap (t399 triggered at sum 2123.10; t393 approved at sum 1723.22)",
+   "try_next": "test a non-triggering category (groceries/jewelry) with same-day sum ~1990-2030: escalate daily_cap vs approve to narrow the cap (t399 triggered at 2123.10; t393 approved at 1723.22; t411 triggered at 2146.19)",
    "evidence": [
     354,
+    399,
     393,
-    399
+    411
+   ]
+  },
+  {
+   "situation": "Travel domestic instant-approve limit bracket [1057.40,1169.54)",
+   "failed": [
+    "execute leg 1 at $1169.54 (t408)"
+   ],
+   "try_next": "approve vs escalate over_limit for a single travel domestic amount ~$1100-1150; t409 approved $1057.40, t406 approved $980.69",
+   "evidence": [
+    408,
+    409,
+    406
+   ]
+  },
+  {
+   "situation": "Limit-increase approvable cap bracket [3149.46,3903.72)",
+   "failed": [
+    "approve at $3903.72 (t403)",
+    "approve at $4188.06 (t404)"
+   ],
+   "try_next": "deny cap_exceeded vs approve at a requested limit ~$3500-3800 with good standing; t412 approved $3149.46",
+   "evidence": [
+    403,
+    404,
+    412
    ]
   }
  ]
