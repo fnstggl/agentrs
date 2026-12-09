@@ -40,7 +40,7 @@ def bootstrap_only(test: dict, proto) -> bool:
 
 def assemble(t: dict, stream: str, mtype: str, controller: bool, proto=None, dproto=None, lab=None,
              oe_status: str = "PASS", utility_status: str = "PASS", novelty_status: str = "PASS",
-             repro_only: bool = False) -> dict:
+             repro_only: bool = False, gen_novel_only: bool = False) -> dict:
     """The D3 verdict from tables ``t`` (keys in the module docstring). ``stream``: the verify stream
     f"{prefix}/disc/{set_id}/{claim_id}". ``controller``: the candidate is a reference ControllerArm (utility is
     then NOT_TESTED and removed from gating on intake, as verify does). ``lab``: a list of lab rows (dicts with cause,
@@ -52,6 +52,11 @@ def assemble(t: dict, stream: str, mtype: str, controller: bool, proto=None, dpr
     dproto = dict(dproto or DISC_D3)
     m = LV.margin("D3")
     checks = {"novelty": {"status": novelty_status}}
+    if gen_novel_only:           # the test-novel generalization compare alone (its own boundary cells)
+        checks["gen_novel"] = compare(t["cand_novel"], {"random": t["random_novel"], "frozen": t["frozen_novel"],
+                                                        "wait_only": t["wait_novel"]}, LV.margin("D3"),
+                                      f"{stream}/gen", paired=("frozen",), proto=proto)
+        return {"checks": checks, "verdict": None}
     gating = list(LV.GATING_CHECKS["D3"])
     if mtype != "intake":
         gating.remove("utility")

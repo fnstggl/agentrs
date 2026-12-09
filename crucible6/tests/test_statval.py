@@ -171,6 +171,12 @@ def test_truths_match_simulation(tmp_path, cell):
         acc["wait_only"].append(t["wait_only"].mean())
         acc["contingency_shuffled_replay"].append(t["replay"].mean())
         acc["abl"].append(t["abl"].mean())
+        if cell.model != "M3":
+            for k in ("cand", "random", "wait_only"):
+                acc.setdefault(f"novel:{k}", []).append(t[{"cand": "cand_novel", "random": "random_novel",
+                                                           "wait_only": "wait_novel"}[k]].mean())
+    if cell.model != "M3":
+        tr = dict(tr, **{f"novel:{k}": v for k, v in M.truths_novel(b, cell, x, qv).items()})
     for k, v in acc.items():
         v = np.asarray(v)
         se = v.std() / math.sqrt(len(v))
@@ -181,7 +187,8 @@ def test_solve_places_the_boundary(tmp_path):
     b = _fake_bank(tmp_path / "bank" / "bank_thermal.npz")
     m = LV.margin("D3")
     for cell in (M.Cell("a", "M1", k=1.0), M.Cell("b", "M2", kappa=4.0, k=2.0), M.Cell("c", "M1", k=0.0),
-                 M.Cell("d", "M2", target="wait_only"), M.Cell("e", "M3", target="survival")):
+                 M.Cell("d", "M2", target="wait_only"), M.Cell("e", "M3", target="survival"),
+                 M.Cell("g", "M2", kappa=4.0, target="novel:random", rule="gen_novel")):
         s = M.solve(b, cell)
         assert s["feasible"] and s["monotone"], cell
         if cell.target == "survival":
@@ -189,7 +196,7 @@ def test_solve_places_the_boundary(tmp_path):
         elif cell.target == "strongest":
             assert abs(min(s["deltas"].values()) - cell.k * m) < 1e-9
         else:
-            assert abs(s["deltas"][cell.target] - m) < 1e-9
+            assert abs(s["deltas"][cell.target.split(":")[-1]] - m) < 1e-9
     assert not M.solve(b, M.Cell("f", "M1", k=40.0))["feasible"]
 
 
@@ -217,12 +224,12 @@ def test_evaluate_is_resumable_and_deterministic(tmp_path, monkeypatch):
     _fake_bank(tmp_path / "bank" / "bank_thermal.npz", N=40)
     monkeypatch.setattr(EV, "CHUNK", 4)
     small = [dataclasses.replace(c, n=8) for c in EV.cells_for("thermal") if c.name in ("P1_k1", "P4_k1", "P7",
-                                                                                        "L-P1_random")]
+                                                                                        "L-P1_random", "G-P4_random")]
     monkeypatch.setattr(EV, "cells_for", lambda t: small)
     EV._SOL.clear()
     EV.evaluate(tmp_path, types=("thermal",), log=lambda *a: None)
     files = sorted((tmp_path / "eval").rglob("chunk_*.npz"))
-    assert len(files) == 8
+    assert len(files) == 10
     before = {f: dict(np.load(f)) for f in files}
     files[1].unlink()
     EV._SOL.clear()
@@ -238,4 +245,6 @@ def test_evaluate_is_resumable_and_deterministic(tmp_path, monkeypatch):
     res = RP.report(tmp_path)
     c = res["types"]["thermal"]["cells"]["P1_k1"]
     assert c["n"] == 8 and c["classification"] in ("HOLDS", "UNRESOLVED", "VIOLATED")
+    g = res["types"]["thermal"]["cells"]["G-P4_random"]
+    assert g["n"] == 8 and "test-novel" in g["quantity"] and g["primary"]["n"] == 8
     assert (tmp_path / "report" / "results.md").exists()

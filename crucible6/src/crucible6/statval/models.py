@@ -71,10 +71,11 @@ class Cell:
     Ec: int = 4                        # M2: candidate episodes per (seed, world)
     k: float = 1.0                     # excess target in multiples of the margin
     target: str = "strongest"          # strongest | random | wait_only | contingency_shuffled_replay | survival
+    #                                    | novel:random | novel:wait_only (the test-novel generalization compare)
     weights: str = "uniform"           # uniform | tilt_up | tilt_down | half_even | half_odd
     replace: bool = True
     n: int = 2000
-    rule: str = "full"                 # full | repro
+    rule: str = "full"                 # full | repro | gen_novel
     W: int = 32
     role: str = "primary"              # primary | lfc | stress | bank | power
 
@@ -150,20 +151,36 @@ def truths(b: Bank, cell: Cell, x: float, q=None) -> dict:
             "contingency_shuffled_replay": replay, "abl": abl}
 
 
+def truths_novel(b: Bank, cell: Cell, x: float, q=None) -> dict:
+    """Population means of the generalization (test-novel) arms: the candidate on the novel bank and its controls."""
+    if cell.model == "M1":
+        cand = x * _wmean(b.ov, q)
+    elif cell.model == "M2":
+        cand = x * _wmean(b.ov, q) + (1 - x) * _wmean(b.rv, q)
+    else:
+        raise ValueError("novel-set boundary cells are defined for M1 and M2")
+    r = _wmean(b.rv, q)
+    return {"cand": cand, "random": r, "frozen": r, "wait_only": _wmean(b.wtv, q)}
+
+
 def deltas(t: dict) -> dict:
-    return {c: t["cand"] - t[c] for c in REP_KEYS}
+    return {c: t["cand"] - t[c] for c in REP_KEYS if c in t}
+
+
+def _truths_for(b: Bank, cell: Cell, x: float, q=None) -> dict:
+    return truths_novel(b, cell, x, q) if cell.target.startswith("novel:") else truths(b, cell, x, q)
 
 
 def objective(b: Bank, cell: Cell, x: float, q=None) -> float:
     from ..discovery import levels as LV
     m = LV.margin("D3")
-    t = truths(b, cell, x, q)
+    t = _truths_for(b, cell, x, q)
     if cell.target == "survival":
         return t["abl"] - t["random"] - m
     d = deltas(t)
     if cell.target == "strongest":
         return min(d.values()) - cell.k * m
-    return d[cell.target] - cell.k * m
+    return d[cell.target.split(":")[-1]] - cell.k * m
 
 
 def solve(b: Bank, cell: Cell, q=None) -> dict:
@@ -189,7 +206,7 @@ def solve(b: Bank, cell: Cell, q=None) -> dict:
         else:
             up = mid
     x = up
-    t = truths(b, cell, x, q)
+    t = _truths_for(b, cell, x, q)
     return dict(out, feasible=True, x=float(x), objective_at_x=float(objective(b, cell, x, q)),
                 truths=t, deltas=deltas(t), degenerate=bool(x == 0.0))
 

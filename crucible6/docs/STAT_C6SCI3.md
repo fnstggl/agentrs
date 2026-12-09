@@ -66,6 +66,7 @@ of arm X's per-(seed, world) caused rate, and m = 0.05.
 | A8 | per-type bars | Per-claim size does not bound the error of "this learner discovered something" over 5 types and K checkpoints. | Report the across-type FWER at the joint boundary. State the checkpoint multiplicity and propose a rule (section 9). |
 | A9 | bars 5% (boundary) and 1% (null) | At the LFC the binding criterion is CI95 lo > m, a one-sided 2.5% percentile test, stricter than Holm's 5%. 5% is the declared alpha, i.e. the error rate a VERIFIED verdict claims. Point estimates must not decide. | Keep 5% and 1% as the primary bars, decided by Clopper-Pearson intervals (section 7). Report against the effective nominal 2.5% with D6-55's 1.5x tolerance (3.75%) as a secondary statement. Report the bootstrap component alone (p and CI conditions, without the seed and world rules) as a diagnostic, so that any reliance on the heuristic rules is visible. |
 | A10 | D2 discrimination validation | Out of budget this round. | D1 / D2 natural-condition claims stay blocked. |
+| A11 | (pre-run amendment, 06:5xZ, during the bank build, before any evaluation) | A4's logic applies to every component of the intersection-union, including the test-novel generalization compare. Its own boundary is not covered by the reproducibility cells, and the test-novel worlds are a different world distribution (region B). | LFC cells G-P1 / G-P4: that compare alone, with the boundary placed on the test-novel bank against random and against WAIT-only. The nuisance set is a relabelled, redrawn copy of the fresh worlds and is not given separate cells. |
 
 ## 4. Banks
 
@@ -152,6 +153,7 @@ biases this validation towards over-stating size.
 | P6 | M2, E_c 1 | 4 | 3 | 0, 1 (2,000); 2 (500) | primary (CAM-like) |
 | P7 | M3 | inf | 5 | survival boundary (2,000) | primary, thermal and ignition |
 | L-P1, L-P4 | P1, P4 | | | each control's own boundary: random, wait_only, replay (2,000; reproducibility only) | primary (LFC) |
+| G-P1, G-P4 | P1, P4 | | | the test-novel generalization compare at its own boundary vs random and vs wait_only (2,000; that compare only; A11) | primary (LFC) |
 | T-up, T-down | P1, P4 | | | k 1 with the top chance decile (score max(random pool mean, WAIT)) weighted x3 / x1/3, boundary re-solved (2,000) | stress; not applicable when the decile carries no chance mass |
 | H1, H2 | P1, P4 | | | k 1 on the even / odd half-bank (2,000) | bank variability |
 | NR | P1 | | | k 1, worlds without replacement (2,000) | WS-DX's sampling, sensitivity |

@@ -43,6 +43,8 @@ def cells_for(mtype: str) -> list:
     for p in ("P1", "P4"):
         for c in ("random", "wait_only", "contingency_shuffled_replay"):
             out.append(M.Cell(f"L-{p}_{c}", target=c, rule="repro", role="lfc", **base[p]))
+        for c in ("random", "wait_only"):         # A11: the test-novel generalization compare at its own boundary
+            out.append(M.Cell(f"G-{p}_{c}", target=f"novel:{c}", rule="gen_novel", role="lfc", **base[p]))
         for w, tag in (("tilt_up", "T-up"), ("tilt_down", "T-down"), ("half_even", "H1"), ("half_odd", "H2")):
             out.append(M.Cell(f"{tag}_{p}", weights=w, role="stress" if tag.startswith("T") else "bank",
                               **base[p]))
@@ -60,7 +62,7 @@ def cell_by_name(mtype: str, name: str) -> M.Cell:
 def _record(res: dict, proto) -> dict:
     from .rule import bootstrap_only, lfc_pass
     ch = res["checks"]
-    rep = ch["reproducibility"]
+    rep = ch["reproducibility"] if "reproducibility" in ch else ch["gen_novel"]
     r = {"verdict": VERDICT_CODE[res.get("verdict")], "rep": STATUS_CODE[rep["status"]]}
     for c in CONTROLS:
         tt = rep.get("tests", {}).get(c)
@@ -110,7 +112,7 @@ def run_unit(out: Path, bank: M.Bank, cell: M.Cell, chunk: int, sol: dict, q, qv
         stream = f"{PREFIX}/disc/{VERSION}-{bank.type}-{cell.name}-{i}/cand"
         ctrl = cell.model in ("M1", "M3")
         res = assemble(d["tables"], stream, bank.type, controller=ctrl, proto=proto,
-                       repro_only=(cell.rule == "repro"))
+                       repro_only=(cell.rule == "repro"), gen_novel_only=(cell.rule == "gen_novel"))
         rec = _record(res, proto)
         rec["i"] = i
         rec["cand_mean"] = float(d["tables"]["cand"].mean())

@@ -44,6 +44,11 @@ def load_cell(out: Path, mtype: str, name: str):
     return sol, {k: v[order] for k, v in cols.items()}
 
 
+def _nanmean(x):
+    x = np.asarray(x, np.float64)
+    return float(np.nanmean(x)) if np.isfinite(x).any() else None
+
+
 def _rate(mask) -> dict:
     mask = np.asarray(mask, bool)
     k, n = int(mask.sum()), int(mask.size)
@@ -59,10 +64,11 @@ def summarise_cell(cell, sol, cols) -> dict:
         return out
     n = len(cols["i"])
     out["n"] = n
-    if cell.rule == "repro":
-        tgt = cell.target
+    if cell.rule in ("repro", "gen_novel"):
+        tgt = cell.target.split(":")[-1]
         q = cols[f"{tgt}:lfc"] == 1
-        out["quantity"] = f"P(LFC pass of {tgt})"
+        out["quantity"] = (f"P(LFC pass of {tgt})" if cell.rule == "repro" else
+                           f"P(LFC pass of {tgt}), test-novel generalization compare")
         out["primary"] = _rate(q)
         if tgt == "random":
             out["frozen_lfc"] = _rate(cols["frozen:lfc"] == 1)
@@ -82,8 +88,8 @@ def summarise_cell(cell, sol, cols) -> dict:
     out["per_control"] = {c: {"pass": _rate(cols[f"{c}:pass"] == 1), "lfc": _rate(cols[f"{c}:lfc"] == 1),
                               "bootstrap_only": _rate(cols[f"{c}:boot"] == 1),
                               "seed_rule": _rate(cols[f"{c}:seeds"] == 1),
-                              "world_fraction_mean": float(np.nanmean(cols[f"{c}:wfrac"])),
-                              "delta_mean": float(np.nanmean(cols[f"{c}:delta"]))}
+                              "world_fraction_mean": _nanmean(cols[f"{c}:wfrac"]),
+                              "delta_mean": _nanmean(cols[f"{c}:delta"])}
                           for c in ("random", "frozen", "wait_only", "contingency_shuffled_replay")}
     if cell.rule == "full" and sol and sol["solution"].get("deltas"):
         d = sol["solution"]["deltas"]
