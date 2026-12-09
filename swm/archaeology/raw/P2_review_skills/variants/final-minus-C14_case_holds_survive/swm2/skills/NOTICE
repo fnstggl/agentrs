@@ -1,0 +1,48 @@
+swm2.skills -- executable skill acquisition for the SWM Phase II architecture.
+
+No upstream file is copied verbatim. Mechanisms re-implemented here after reading upstream code, with the
+upstream location (also cited in the docstring of each module that uses them):
+
+CUAWright -- https://github.com/microsoft/CUAWright, commit 35dbcf389ce2d9a77eb22f539c79a1274ea53559, MIT License
+  (Copyright (c) Microsoft Corporation). Path abbreviation SF =
+  extensions/skill-factory/src/cuawright/webwright/skill_factory/.
+  * value normalisation before replay comparison: SF/update.py `_norm` (:56)          -> equivalence.py `norm_value`
+  * draws x verify-rounds repair; never overwrite a verified skill with an unverified
+    one; a verified skill without stored regression cases is not refined:
+    SF/update.py `_refine` (:188-308)                                                 -> repair.py
+  * regression examples kept with each skill and replayed: SF/update.py `_save_examples`,
+    `_replay` (:82-156)                                                              -> record.RegressionCase, maintain.py
+  * memorised-answer detection: SF/update.py `_memorized_answer` (:311-331)           -> discovery.literal_provenance
+  * feedback text "fix the GENERAL logic, do NOT hardcode answers": SF/update.py (:257) -> repair.py prompt
+  * three-way route execute / advise / fall back: SF/route.py (:127-151)              -> routing.py
+  * align N solutions, identical parts are the procedure, differing parts become
+    parameters: SF/update.py refine prompt and `_refine` docstring (:163, :190)       -> generalize.py `anti_unify`
+                                                                                         (mechanical, no LLM)
+
+SkillWeaver -- https://github.com/OSU-NLP-Group/SkillWeaver, commit f2a63d65d0f6ff46ac30e817cede8797f8f25b97, MIT License
+  (Copyright (c) 2025 OSU NLP Group).
+  * Python annotation -> JSON schema of the tool: skillweaver/knowledge_base/generate_schema.py
+    `_schemify_annotation` (:7-38)                                                    -> signature.py (re-implemented on ast,
+                                                                                         ints are "integer", Optional/None handled)
+  * code check before admission and a type check against the runtime API:
+    knowledge_base/code_verification.py `check_code` (:39-125),
+    knowledge_base/type_checking.py `find_type_errors` (:43-83)                       -> dialect.py name resolution (AST, no pyright)
+  * a version bump resets the test count: knowledge_base/knowledge_base.py (:205-207) -> library.py (evidence per version)
+
+hermit -- https://github.com/Infini-AI-Lab/hermit, commit 95164814ff01b6c3cdcc16b1d70f401c89432ef4, Apache License 2.0
+  (http://www.apache.org/licenses/LICENSE-2.0).
+  * admission protocol: only admitted tools are discoverable, invoke re-checks admission, tests run only inside a
+    sandbox: hermit/adapter/templates/mwm/mwm_core/capabilities.py (:45-67)            -> plugin.py, library.py
+  * `repairs:` counter and retirement on the third failure:
+    hermit/agent/evolver/methods/mwm/materials/agenda.md (:45-50)                     -> record.py, maintain.py
+  * "the schema is the interface": materials/skills/author-tool/SKILL.md             -> signature.coerce_args
+  Modifications: the protocol is applied to typed SkillRecords stored in swm2.knowledge; isolation comes from
+  swm2.sandbox (namespaces, rlimits, cgroups) instead of bubblewrap.
+
+Project-internal (no licence question): sandbox_exec.run_sandboxed mirrors the RPC loop of swm2/sandbox/skills.py
+`run_skill` (hermit team, this repository) and _child.py speaks the protocol of swm2/sandbox/skill_child.py.
+
+agent-skill-induction (CC BY-SA 4.0) was read for the design discussion in archaeology/P2_skills_diagnosis.md only;
+none of its code or text is used here.
+
+Copyright of the adapted material remains with the respective authors.

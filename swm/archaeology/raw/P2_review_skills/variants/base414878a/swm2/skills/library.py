@@ -1,0 +1,366 @@
+"""The skill library: SkillRecords persisted in the swm2.knowledge repository, with the status state machine and the
+provenance check that keeps hand-written skills out (ARCHITECTURE_V2 §6.9; diagnosis §4.1).
+
+Storage: one knowledge ``Entry(kind="skill", payload=record.to_payload(), payload_type="skills.record/1")`` per skill
+*version*, id ``s-<name>-v<version>``; every write is one git commit through ``repo.transaction`` (author
+"learner"). The entry's ``status`` mirrors the skill status in the repository's vocabulary (candidate -> hypothesis,
+admitted_* / trusted -> confirmed, suspect -> contradicted, retired -> retired); ``brief`` is the catalogue line the
+runtime retrieves by; ``derived_from`` lists the source transitions; ``evidence_for`` / ``evidence_against`` hold
+evidence ids. A superseded version is retired with ``superseded_by`` (nothing is deleted).
+
+Provenance (``verify_provenance``) -- a record enters the library (``propose``) and is promoted (``set_status`` to an
+admitted level) only if all of these hold:
+* ``learner_run`` and ``source_transitions`` are non-empty;
+* kind ``llm``: every ``llm_call_ids`` entry resolves in the LLM call log, with status ok and a skill-learning
+  purpose, and the record's code is (after whitespace / AST normalisation) one of the programs in those outputs;
+* kind ``derived``: the parent record is in the library with verified provenance, the transform is a known
+  deterministic one, and re-applying it to the parent's code reproduces this code exactly;
+* kind ``v1_artifact`` (the LLM-written skills of the v1 pilot): the v1 store file holds a skill of this name with
+  this exact code, and the v1 cost ledger holds that run's ``learn_skills`` call at the skill's creation second.
+A record with any other provenance -- in particular none -- is refused with ``ProvenanceError``.
+
+Admission is protocol-enforced as in hermit's capabilities.py (only admitted tools are discoverable; invoke re-checks
+admission; Apache-2.0, see NOTICE): ``admitted()`` is the only list the runtime plugin reads.
+"""
+from __future__ import annotations
+
+import ast
+import json
+import re
+from pathlib import Path
+from typing import Any, Callable, Iterable
+
+from swm.llm import extract_json
+from swm2.knowledge import Entry, Repository, Scope
+
+from .llmlog import LLMCallLog
+from .record import (ADMITTED, ENTRY_STATUS, LEVEL_RANK, PAYLOAD_TYPE, EvidenceItem, SkillRecord, StatusError,
+                     check_transition, code_digest, record_id)
+
+SKILL_PURPOSES = ("skill_synthesize", "skill_repair")
+
+
+class ProvenanceError(ValueError):
+    pass
+
+
+def _norm_code(code: str) -> str:
+    try:
+        return ast.unparse(ast.parse(code.strip()))
+    except SyntaxError:
+        return code.strip()
+
+
+def programs_in_output(text: str) -> list[str]:
+    """Every program an LLM output proposes: ``code`` strings anywhere in its JSON, and fenced python blocks."""
+    out: list[str] = []
+    try:
+        data = extract_json(text)
+    except ValueError:
+        data = None
+
+    def walk(x: Any) -> None:
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k == "code" and isinstance(v, str):
+                    out.append(v)
+                else:
+                    walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(data)
+    out += re.findall(r"```(?:python)?\s*\n(.*?)```", text or "", flags=re.S)
+    return out
+
+
+# deterministic transforms a derived record may come from: name -> fn(parent_code) -> code
+def _dictify(code: str) -> str:
+    from .dialect import dictify_bodies
+    return dictify_bodies(code)[0]
+
+
+TRANSFORMS: dict[str, Callable[[str], str]] = {"dictify_bodies": _dictify}
+
+
+class SkillLibrary:
+    def __init__(self, repo: Repository, call_log: LLMCallLog | None = None, *, author: str = "learner",
+                 v1_ledger: str | Path | None = None):
+        self.repo = repo
+        self.call_log = call_log
+        self.author = author
+        self.v1_ledger = Path(v1_ledger) if v1_ledger else None
+
+    @classmethod
+    def open(cls, root: str | Path, call_log: str | Path | LLMCallLog | None = None, **kw: Any) -> "SkillLibrary":
+        root = Path(root)
+        repo = Repository.open(root) if (root / "repo.json").exists() else Repository.init(root)
+        log = call_log if isinstance(call_log, LLMCallLog) or call_log is None else LLMCallLog(call_log)
+        return cls(repo, log, **kw)
+
+    # -------------------------------------------------------------------------------------------- reading
+    def _view(self):
+        self.repo.refresh()
+        return self.repo.view
+
+    def records(self, statuses: Iterable[str] | None = None) -> list[SkillRecord]:
+        st = set(statuses) if statuses is not None else None
+        out = []
+        for e in self._view().entries(kinds=["skill"], statuses=None):
+            if e.payload_type != PAYLOAD_TYPE:
+                continue
+            r = SkillRecord.from_payload(e.payload)
+            if st is None or r.status in st:
+                out.append(r)
+        return sorted(out, key=lambda r: (r.name, r.version))
+
+    def get(self, name: str, version: int | None = None) -> SkillRecord | None:
+        if version is None:
+            return self.current(name)
+        e = self._view().peek(record_id(name, version))
+        return SkillRecord.from_payload(e.payload) if e is not None else None
+
+    def versions(self, name: str) -> list[SkillRecord]:
+        return [r for r in self.records() if r.name == name]
+
+    def current(self, name: str) -> SkillRecord | None:
+        """The version the runtime should use: the highest-level admitted version (newest on ties); else the
+        newest non-retired version."""
+        vs = [r for r in self.versions(name) if r.status != "retired"]
+        adm = [r for r in vs if r.status in ADMITTED]
+        if adm:
+            return max(adm, key=lambda r: (LEVEL_RANK[r.status], r.version))
+        return max(vs, key=lambda r: r.version) if vs else None
+
+    def admitted(self) -> list[SkillRecord]:
+        names = sorted({r.name for r in self.records(ADMITTED)})
+        return [r for r in (self.current(n) for n in names) if r is not None and r.status in ADMITTED]
+
+    def candidates(self) -> list[SkillRecord]:
+        return self.records(["candidate"])
+
+    def sources_for(self, rec: SkillRecord, *, admitted_only: bool = True) -> dict[str, str]:
+        """The record's code plus the code of every skill it composes (transitively; current versions)."""
+        out = {rec.name: rec.code}
+        todo = list(rec.uses)
+        while todo:
+            n = todo.pop()
+            if n in out:
+                continue
+            c = self.current(n)
+            if c is None or (admitted_only and c.status not in ADMITTED):
+                raise ProvenanceError(f"{rec.name} composes {n!r}, which is not an admitted skill")
+            out[n] = c.code
+            todo.extend(c.uses)
+        return out
+
+    def search(self, query: str, k: int = 5, *, scope: str | None = None) -> list[SkillRecord]:
+        """Admitted skills ranked by the knowledge repository's retrieval over their catalogue lines."""
+        hits = self._view().search(query, scope=scope, kinds=["skill"], k=max(k * 4, 10),
+                                   statuses=("confirmed",), scope_mode="boost")
+        out, seen = [], set()
+        for h in hits:
+            e = self._view().peek(h.id)
+            if e is None or e.payload_type != PAYLOAD_TYPE:
+                continue
+            r = SkillRecord.from_payload(e.payload)
+            cur = self.current(r.name)
+            if cur is None or cur.status not in ADMITTED or cur.name in seen:
+                continue
+            seen.add(cur.name)
+            out.append(cur)
+            if len(out) >= k:
+                break
+        return out
+
+    # -------------------------------------------------------------------------------------------- provenance
+    def verify_provenance(self, rec: SkillRecord, _depth: int = 0) -> list[str]:
+        p = rec.provenance
+        errs: list[str] = []
+        if not p.learner_run:
+            errs.append("no learner_run")
+        if not p.source_transitions:
+            errs.append("no source_transitions")
+        if p.kind == "llm":
+            errs += self._verify_llm(rec)
+        elif p.kind == "derived":
+            errs += self._verify_derived(rec, _depth)
+        elif p.kind == "v1_artifact":
+            errs += self._verify_v1(rec)
+        else:
+            errs.append(f"unknown provenance kind {p.kind!r} (a skill must come from a learner LLM call)")
+        return errs
+
+    def _verify_llm(self, rec: SkillRecord) -> list[str]:
+        p = rec.provenance
+        if not p.llm_call_ids:
+            return ["no llm_call_ids"]
+        if self.call_log is None:
+            return ["no LLM call log to verify llm_call_ids against"]
+        target = _norm_code(rec.code)
+        found = False
+        errs = []
+        for cid in p.llm_call_ids:
+            c = self.call_log.get(cid)
+            if c is None:
+                errs.append(f"llm call {cid} not in the call log")
+                continue
+            if c.get("status") != "ok" or c.get("purpose") not in SKILL_PURPOSES:
+                errs.append(f"llm call {cid} is not a successful skill-learning call")
+                continue
+            if any(_norm_code(code) == target for code in programs_in_output(c.get("text", ""))):
+                found = True
+        if not found:
+            errs.append("the code is not the output of any of its llm calls")
+        return errs
+
+    def _verify_derived(self, rec: SkillRecord, depth: int) -> list[str]:
+        p = rec.provenance
+        if depth > 8:
+            return ["derivation chain too deep"]
+        if p.transform not in TRANSFORMS:
+            return [f"unknown transform {p.transform!r}"]
+        parent = self._by_id(p.parent)
+        if parent is None:
+            return [f"parent {p.parent!r} not in the library"]
+        errs = [f"parent: {e}" for e in self.verify_provenance(parent, depth + 1)]
+        if _norm_code(TRANSFORMS[p.transform](parent.code)) != _norm_code(rec.code):
+            errs.append(f"code is not {p.transform}(parent code)")
+        return errs
+
+    def _verify_v1(self, rec: SkillRecord) -> list[str]:
+        p = rec.provenance
+        errs = []
+        try:
+            store = json.loads(Path(p.artifact).read_text())
+            sk = store["skills"][rec.name]
+        except (OSError, ValueError, KeyError):
+            return [f"v1 artefact {p.artifact!r} has no skill {rec.name!r}"]
+        if code_digest(sk.get("code", "")) != rec.digest:
+            errs.append("code differs from the v1 artefact")
+        ledger_ok = False
+        for cid in p.llm_call_ids:
+            m = re.fullmatch(r"ledger:(.+)#(.+)@(.+)", cid)
+            if not m:
+                continue
+            path, run, ts = m.groups()
+            if ts != sk.get("created"):
+                continue
+            try:
+                for line in Path(path).read_text().splitlines():
+                    if f'"{ts}"' in line and f'"{run}"' in line:
+                        r = json.loads(line)
+                        if r.get("run_id") == run and r.get("ts") == ts and r.get("purpose") == "learn_skills":
+                            ledger_ok = True
+                            break
+            except OSError:
+                pass
+        if not ledger_ok:
+            errs.append("no matching learn_skills call in the v1 cost ledger at the skill's creation time")
+        return errs
+
+    def _by_id(self, rid: str) -> SkillRecord | None:
+        e = self._view().peek(rid)
+        return SkillRecord.from_payload(e.payload) if e is not None and e.payload_type == PAYLOAD_TYPE else None
+
+    # -------------------------------------------------------------------------------------------- writing
+    def _entry(self, rec: SkillRecord) -> Entry:
+        from .signature import Signature
+        sig = Signature.from_dict(rec.signature).render() if rec.signature else rec.name
+        body = (f"{rec.doc}\n\nSignature: {sig}\nEvidence: {rec.evidence_summary()}\n"
+                f"Effects: {', '.join(e.catalogue_id or e.key for e in rec.effects) or 'none'}")
+        ev_for = [f"ev:{rec.record_id}:{i}" for i, e in enumerate(rec.evidence) if e.verdict == "pass"]
+        ev_against = [f"ev:{rec.record_id}:{i}" for i, e in enumerate(rec.evidence) if e.verdict == "fail"]
+        derived = list(dict.fromkeys(s.replace("\n", " ")[:200] for s in rec.provenance.source_transitions if s))
+        scope = rec.meta.get("scope") or []
+        tags = list(dict.fromkeys(["skill", rec.status] + ([rec.unit_key.split("|")[0]] if rec.unit_key else [])))
+        return Entry(id=rec.record_id, kind="skill", brief=rec.brief(), body=body, scope=Scope(paths=list(scope)),
+                     status=ENTRY_STATUS[rec.status], derived_from=derived, evidence_for=ev_for,
+                     evidence_against=ev_against, tags=tags, payload=json.loads(json.dumps(rec.to_payload())),
+                     payload_type=PAYLOAD_TYPE,
+                     meta={"name": rec.name, "version": rec.version, "skill_status": rec.status,
+                           "signature": sig, "repairs": rec.repairs, "uses_ok": rec.uses_ok,
+                           "uses_failed": rec.uses_failed, "route_default": rec.route_default})
+
+    def _write(self, rec: SkillRecord, message: str, *, t: int | None = None, supersede: str | None = None) -> None:
+        old = self._by_id(supersede) if supersede else None
+        with self.repo.transaction(message, t=t, author=self.author) as tx:
+            e = self._entry(rec)
+            if old is not None:
+                check_transition(old.status, "retired")
+                old.status = "retired"
+                old.route_default = "skip"
+                old.meta = {**old.meta, "status_reason": f"superseded by {rec.record_id}"}
+                tx.put(self._entry(old))
+                tx.supersede(old.record_id, e, note=message)
+            else:
+                tx.put(e)
+
+    def propose(self, rec: SkillRecord, *, t: int | None = None) -> SkillRecord:
+        """Store a new candidate version. Refuses a record without verified learner provenance, a duplicate
+        version, or a status other than candidate."""
+        if rec.status != "candidate":
+            raise StatusError("a new record enters the library as a candidate")
+        errs = self.verify_provenance(rec)
+        if errs:
+            raise ProvenanceError(f"{rec.record_id}: refused, provenance does not verify: {'; '.join(errs)}")
+        if self._view().peek(rec.record_id) is not None:
+            raise StatusError(f"{rec.record_id} already exists (a new version needs a new number)")
+        rec.route_default = "skip"
+        self._write(rec, f"skill candidate {rec.record_id}", t=t)
+        return rec
+
+    def next_version(self, name: str) -> int:
+        vs = [r.version for r in self.versions(name)]
+        return (max(vs) + 1) if vs else 1
+
+    def save(self, rec: SkillRecord, message: str, *, t: int | None = None) -> SkillRecord:
+        """Persist evidence / counters / holds of an existing version (status unchanged)."""
+        old = self._by_id(rec.record_id)
+        if old is None:
+            raise StatusError(f"{rec.record_id} is not in the library (propose it first)")
+        if old.status != rec.status:
+            raise StatusError("use set_status to change the status")
+        if old.code != rec.code or old.version != rec.version:
+            raise StatusError("code and version of a stored record never change (make a new version)")
+        self._write(rec, message, t=t)
+        return rec
+
+    def set_status(self, rec: SkillRecord, new: str, reason: str, *, evidence: Iterable[EvidenceItem] = (),
+                   t: int | None = None) -> SkillRecord:
+        """Move along the state machine. Promotion to an admitted level re-verifies provenance and requires the
+        record to carry no hold."""
+        stored = self._by_id(rec.record_id)
+        if stored is None:
+            raise StatusError(f"{rec.record_id} is not in the library")
+        check_transition(stored.status, new)
+        rec.evidence = list(rec.evidence) + [e for e in evidence if e not in rec.evidence]
+        if new in ADMITTED:
+            errs = self.verify_provenance(rec)
+            if errs:
+                raise ProvenanceError(f"{rec.record_id}: admission refused, provenance does not verify: "
+                                      f"{'; '.join(errs)}")
+            if rec.holds:
+                raise StatusError(f"{rec.record_id}: admission refused, holds: {rec.holds}")
+            if rec.code != stored.code:
+                raise StatusError("code changed after proposal")
+        if new == "suspect":
+            rec.status_before_suspect = stored.status
+        from .record import route_for
+        rec.status = new
+        rec.route_default = route_for(rec)
+        rec.meta = {**rec.meta, "status_reason": reason[:300]}
+        supersede = None
+        if new in ADMITTED:
+            # the new version replaces an older version once it is admitted at least as high (never before)
+            for old in self.versions(rec.name):
+                if old.version < rec.version and old.status != "retired" and \
+                        LEVEL_RANK.get(old.level, 0) <= LEVEL_RANK[new]:
+                    supersede = old.record_id
+                    break
+        self._write(rec, f"skill {rec.record_id}: {stored.status} -> {new} ({reason[:120]})", t=t,
+                    supersede=supersede)
+        return rec
+
+
+__all__ = ["SkillLibrary", "ProvenanceError", "programs_in_output", "TRANSFORMS", "SKILL_PURPOSES"]
