@@ -377,7 +377,13 @@ def cmd_train(a) -> dict:
         L.load_checkpoint(blob)
         trans, seg = int(ck["transitions"]), len(st["segments"])
     else:
+        if a.init:                                  # start from given weights (e.g. the BC clone); fresh optimiser
+            blob0 = Path(a.init).read_bytes()
+            L0 = make_learner(a.arm, cfg, a.seed, hp=hp)
+            L0.load_checkpoint(blob0)
+            L.state = dict(L.state, params=L0.state["params"])
         st = {"schema": "crucible6/diag-run/v1", "run": a.run, "development": True, "pool": a.pool, "arm": a.arm,
+              "init_from": (None if not a.init else {"path": a.init, "sha256": sha256_file(a.init)}),
               "pool_sha256": ws.content_sha256(), "seed": a.seed, "budget": budget, "hp": hp.to_dict(),
               "signal": MODE, "world_slots": N_SLOTS, "checkpoints": [], "segments": [], "argv": sys.argv[1:],
               "mtype_counts": {t: sum(r["mtype"] == t for r in recs) for t in MTYPES}}
@@ -989,6 +995,7 @@ def main(argv=None):
     p.add_argument("--hidden", type=int, default=None)
     p.add_argument("--anneal", action="store_true")
     p.add_argument("--arm", default="ppo", choices=("ppo", "ppo_eq"))
+    p.add_argument("--init", default=None)
     p.add_argument("--cpus", default="28-29,84-85")
     p = sub.add_parser("evalpilot")
     p.add_argument("--arm", required=True)
