@@ -1,0 +1,72 @@
+{
+ "exp_id": "CAM-REHAB-VC2",
+ "version": 1,
+ "status": "registered",
+ "git_commit": "2a38492854ef24466f2a4cb1b5ff9445e97c2430",
+ "question": "(a) REHAB-C claim 2: no CAM-type neural learner beats BOTH its initial parameters and kNN retrieval (Level 6). On REHAB-C's own seeds the REX-CAM full-authority policy on delayed misses this by 0.001 in normalised return (CI vs readouts reset [-0.001, +0.178]) while both raw-return CIs exclude 0. Does REX-CAM pass Level 6 on 20 fresh seeds? (b) REHAB-C claim 5: REX-CAM decisions identical after archive deletion (v) and in a fresh process after load (vi). Spot check in a genuinely fresh OS process, plus attribution: how many persisted decisions change when the non-parametric memories are emptied after loading (vi-b)?",
+ "hypothesis": "[HYP] (a) REX passes Level 6 on none of markov / recurring / delayed at the ordinary policy; at the learned (full-authority) policy delayed is borderline (either outcome plausible). (b) (v) and (vi) bitwise identical on 3/3 cells; (vi-b) changes some decisions (the ordinary policy's base distribution is the kNN context prior).",
+ "refutation": "(a) Per task and policy (ordinary = executed under CAM's betting authority; learned = full-authority counterfactual), paired over seeds 100-119 with VC1's retrieval cell of the same task / seed (same sealed episodes): normalised return (mean over regimes of norm_return; primary) and raw return (secondary), mean with 95 % t-interval and exact sign-flip p. REX passes Level 6 iff the CIs of rex - rex(param_init = readouts reset) and rex - retrieval both lie above 0. Claim 2 is contradicted on fresh seeds iff REX passes on any (task, policy) in the primary metric; it is reported as metric-fragile if REX passes only in raw return. (b) Claim 5 reproduced on a cell iff the (v) and (vi) decision traces (chosen index and U of every evaluation decision, ordinary and learned policies) and evaluation results are bitwise equal to (iii); not reproduced if any differs.",
+ "architecture": {
+  "system_under_test": "rehab_c.rex.RexAgent via rehab_c.agents_c.make_agent_c('rex', seed) (builder code, read-only), CAM's betting authority unchanged",
+  "control": "camrehab RetrievalAgent cells of CAM-REHAB-VC1 (same task, seed, sealed seed, family)",
+  "persistence_check": "reviews/repro/code/REHAB-C-VERIFY/vc2_run.py persist_cell / child (own implementation: evaluator pickled after training, new RexAgent in a subprocess, builder load())"
+ },
+ "environment": {
+  "evaluator": "as CAM-REHAB-VC1 (rehab_c.tasks.TaskEvaluator, 120 learning episodes, final evaluation 48 sealed episodes per policy)",
+  "tasks": [
+   "delayed",
+   "recurring",
+   "markov"
+  ],
+  "persist_cells": [
+   "delayed/100",
+   "recurring/101",
+   "markov/102"
+  ],
+  "process": "in-process agent behind a pickle round-trip handle; (vi) in a separate OS process",
+  "cpu": "taskset -c 99 (reviewer lane 96, 98, 99), 1 thread"
+ },
+ "seeds": {
+  "dev": [
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119
+  ],
+  "sealed": 0,
+  "mapping": "as CAM-REHAB-VC1: family s - 60, sealed 9_700_000 + 10_000 * task_index + s"
+ },
+ "budget": {
+  "cells": 63,
+  "cpu_minutes_estimate": 40,
+  "max_concurrent_processes": 1
+ },
+ "dependencies": {
+  "python": "3.12 (/workspace/venvs/clr)",
+  "numpy": "venv",
+  "torch": "venv (cpu)"
+ },
+ "train_command": "cd research/continual_learning && OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONPATH=src taskset -c 99 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc2_run.py --phase persist; then --phase rex --seeds 100-119",
+ "eval_command": "cd research/continual_learning && PYTHONPATH=src taskset -c 98 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc_analyze.py",
+ "expected_outputs": [
+  "results/cam_rehab/VERIFY-C/CAM-REHAB-VC2/<task>/rex/seed<s>/{result.json,DONE.json}",
+  "results/cam_rehab/VERIFY-C/CAM-REHAB-VC2/persist/<task>/seed<s>/{result.json,DONE.json,parent_traces.json,child_traces.json}"
+ ],
+ "deviations": []
+}

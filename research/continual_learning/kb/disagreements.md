@@ -251,3 +251,15 @@
   REHAB-VERIFY's fresh-family rerun; settled against A2's statement.
 - [D-REHABC-2] SYN-MECH §7: "C0 measures whether CAM's typed fields show recurring mechanism versions" vs
   CAM-REHAB-C0: the label-free statistic fires on stationary worlds; as operationalised it does not discriminate — open.
+- [D-RCV-1] REHAB-C: mech passes Level 6, i.e. "learned state causally improves verified returns beyond memory-only
+  retrieval" (recurring, delayed) vs REHAB-C-VERIFY: on delayed the advantage is the goal parse + planner (global
+  linear ridge = mech; a memory-only transition store passes the same criterion); on recurring versioned statistics
+  are needed but only in combination with the goal parse; on markov the planner loses to retrieval — status: open,
+  evidence CAM-REHAB-VC1 / VC3
+- [D-RCV-2] REHAB-C (tasks.py docstring, test_family_label_withheld_and_regime_silent): the regime is identifiable only
+  from history vs REHAB-C-VERIFY: evaluation episode ids carry the regime label; training ids encode it via the counter —
+  status: open (no arm exploits it; fix proposed)
+- [D-RCV-3] REHAB-C methods: the operator governs ALL learned state vs REHAB-C-VERIFY: context / retrieval memories,
+  experience store and archive contents of the rehab arm are outside the seal — status: open
+- [D-RCV-4] CAM-REHAB-C2 manifest: MSD exponent from |theta_{1+m} - theta_1|^2 vs analyze_c2.py: time-averaged MSD over
+  origins (1.33 vs 0.86 for sparse cam_live) — status: open (verdict unaffected; deviation not recorded)

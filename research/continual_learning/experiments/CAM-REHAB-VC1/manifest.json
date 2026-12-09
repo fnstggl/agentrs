@@ -1,0 +1,105 @@
+{
+ "exp_id": "CAM-REHAB-VC1",
+ "version": 1,
+ "status": "registered",
+ "git_commit": "2a38492854ef24466f2a4cb1b5ff9445e97c2430",
+ "question": "REHAB-C claims Level 6 for its mech / mech_gated arms on recurring and delayed: mech beats its own reset statistics (mech_reset) and the kNN value-retrieval control with paired 95% CIs excluding 0. mech's planner parses the public typed goal vector (variable j, threshold tau, direction) into the exact success test and scores proposals by particle rollouts through the world model; kNN retrieval and the CAM-type arms must learn the goal from verified outcomes. Is mech's advantage caused by the learned mechanism statistics (RES-E MechLearner: parent search, versions, change detection, routing), or by the hand-coded goal parse + planner, which any dynamics memory would also exploit?",
+ "hypothesis": "[HYP] Reviewer priors frozen at registration. (a) Replication on fresh seeds: mech - retrieval > 0 and mech - mech_reset > 0 on recurring and delayed (as REHAB-C). (b) delayed: the same planner over a memory-only kNN transition memory (pknn) beats kNN value retrieval (CI > 0) and is not distinguishable from mech (mech - pknn CI includes 0): the delayed-task advantage is the goal parse + planner. (c) recurring: pknn pools the two silent regimes (R1 reverses action effects) and loses to mech (mech - pknn CI > 0); the history-keyed memory pknnh recovers part of the gap. (d) pridge (one global linear ridge model in the same planner) beats retrieval on delayed.",
+ "refutation": "Per task (recurring, delayed), per seed: normalised return = mean over the task's evaluation regimes of the evaluator's norm_return ((return - random) / (depth-2 true-model oracle - random), same sealed episodes for every arm of a seed); also raw return. Paired differences over the 20 seeds (100-119), mean with a 95% two-sided t-interval (primary) and an exact sign-flip p-value. Primary contrasts: P1 mech - retrieval; P2 mech - mech(param_init) [= mech_reset]; P3 pknn - retrieval; P4 mech - pknn. Secondary: pridge - retrieval, mech - pridge, pknnh - retrieval, mech - pknnh, share of P1 explained by the planner with memory-only dynamics = mean(P3) / mean(P1) (paired percentile bootstrap); mech_gated (learned / ordinary) - retrieval and - mech_gated(param_init). Decision rule per task: 'learned mechanism statistics cause the advantage beyond memory-only retrieval' is SUPPORTED iff the CIs of P1 and P4 both lie above 0; it is REFUTED (advantage attributable to goal parse + planner) iff the CI of P3 lies above 0 and the CI of P4 includes 0 or lies below 0; BOTH CONTRIBUTE iff the CIs of P3 and P4 both lie above 0 (share reported); INCONCLUSIVE otherwise. Reviewer hypothesis (b) is refuted on delayed if mech - pknn has a CI above 0; (c) is refuted on recurring if mech - pknn has a CI including 0. Additionally reported: whether pknn itself passes REHAB-C's Level-6 criterion (pknn - pknn(param_init) and pknn - retrieval both CI > 0); if it does, REHAB-C's criterion does not separate learned statistics from a memory-only transition store.",
+ "architecture": {
+  "system_under_test": "REHAB-C rehab_c.mechagent.MechAgent (condition mech, fixed authority alpha 4, uniform prior; mech_gated: CAM betting authority, context prior) and camrehab RetrievalAgent (kNN value retrieval over (obs, act, goal) -> success + new, k 16, h 0.6, alpha 4), imported read-only, ungoverned (as REHAB-C seeds >= 5)",
+  "controls": "reviews/repro/code/REHAB-C-VERIFY/vc_agents.py PlannerAgent = MechAgent (condition mech) with ONLY the world model replaced: pknn = kNN transition memory (k 16, Gaussian h 0.6, shrink to running mean with weight 0.5; key obs_t, a_t, a_{t-1}); pknnh = same + previous observed change obs_t - obs_{t-1}; pridge = global linear ridge (lambda 0.1) on [obs_t, a_t, a_{t-1}, 1]; noise variance = prequential residual variance per output. Hyperparameters fixed a priori (REHAB-A KernelMemory constants), never tuned.",
+  "arms_primary": [
+   "mech",
+   "retrieval",
+   "pknn",
+   "pridge",
+   "pknnh"
+  ],
+  "arms_secondary": [
+   "mech_gated"
+  ],
+  "policies": {
+   "mech": [
+    "ordinary",
+    "param_init"
+   ],
+   "planner controls": [
+    "ordinary",
+    "param_init"
+   ],
+   "retrieval": [
+    "ordinary"
+   ],
+   "mech_gated": [
+    "ordinary",
+    "learned",
+    "param_init"
+   ]
+  }
+ },
+ "environment": {
+  "evaluator": "rehab_c.tasks.TaskEvaluator (REHAB-A sealed evaluator + recurring / delayed transforms), make_evaluator(task, sealed, family_offset); learning_schedule(task, 120, 30); eval_regimes(task)",
+  "tasks_primary": [
+   "recurring",
+   "delayed"
+  ],
+  "tasks_optional": [
+   "markov (phase markov, run only if budget remains; not part of the decision rule)"
+  ],
+  "learning": "120 learning episodes in 4 blocks of 30 (recurring R0 R1 R0 R1), REHAB-C's stream 'train'",
+  "evaluation": "once after the last block: 48 sealed episodes per policy (recurring: 24 per regime), key 'eval', common random numbers",
+  "process": "in-process agent behind a pickle round-trip handle (data separation, not OS-process separation); process-global RNGs seeded per cell; fidelity phase reruns REHAB-C cells recurring/mech/5, delayed/mech/5, recurring/retrieval/5 and compares the final evaluation bitwise with REHAB-C's result.json",
+  "cpu": "taskset -c 96, OMP/MKL/OPENBLAS/NUMEXPR 1 thread, torch.set_num_threads(1)",
+  "fidelity_result": "run BEFORE registration (REHAB-C seeds only, no control arm run): 3/3 cells bitwise equal to REHAB-C's last checkpoint (success, return, norm_return per policy/regime) and identical training episodes; results/cam_rehab/VERIFY-C/FIDELITY/fidelity_report.json"
+ },
+ "seeds": {
+  "dev": [
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119
+  ],
+  "sealed": 0,
+  "mapping": "agent seed s; task family offset s - 60 (families 40-59; REHAB-C used 0-19); sealed evaluator seed 9_700_000 + 10_000 * task_index(markov 0, recurring 1, delayed 2) + s (REHAB-C: 9_200_000 base)",
+  "note": "seeds 0-19 belong to REHAB-C and are used only in the fidelity phase"
+ },
+ "budget": {
+  "cells_primary": 200,
+  "cells_secondary": 40,
+  "cells_optional_markov": 100,
+  "cpu_minutes_estimate": 90,
+  "max_concurrent_processes": 1,
+  "measured_cost_fidelity": "mech cell 18-20 s, retrieval 1 s (final evaluation only)"
+ },
+ "dependencies": {
+  "python": "3.12 (/workspace/venvs/clr)",
+  "numpy": "venv",
+  "scipy": "venv",
+  "torch": "venv (cpu)"
+ },
+ "train_command": "cd research/continual_learning && OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 taskset -c 96 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc1_run.py --phase primary --seeds 100-119 (then --phase secondary, then optionally --phase markov)",
+ "eval_command": "cd research/continual_learning && taskset -c 96 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc1_analyze.py",
+ "expected_outputs": [
+  "results/cam_rehab/VERIFY-C/CAM-REHAB-VC1/<task>/<arm>/seed<s>/{result.json,DONE.json}",
+  "results/cam_rehab/VERIFY-C/CAM-REHAB-VC1/summary.json",
+  "results/cam_rehab/VERIFY-C/FIDELITY/fidelity_report.json"
+ ],
+ "deviations": []
+}

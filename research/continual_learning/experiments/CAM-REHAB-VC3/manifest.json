@@ -1,0 +1,62 @@
+{
+ "exp_id": "CAM-REHAB-VC3",
+ "version": 1,
+ "status": "registered",
+ "git_commit": "2a38492854ef24466f2a4cb1b5ff9445e97c2430",
+ "question": "Follow-up to CAM-REHAB-VC1 (registered AFTER VC1's results were read; exploratory, not part of VC1's decision rule): on recurring, VC1 found mech - pknn = +0.24 and mech - pridge = +0.26 (regime-pooling dynamics models gain nothing in the same goal-parse planner), with mech stronger in the regime of the last learning block (r1 +0.44) than in r0 (+0.18). Is mech's recurring advantage due to VERSIONED, re-activated mechanism statistics with in-episode routing, or only to tracking the most recent regime?",
+ "hypothesis": "[HYP] Recency-window controls in the same planner (pknnw, pridgew: newest 150 transitions) do well in r1 (the last learning regime) and badly (below random) in r0, so their regime-averaged normalised return stays below mech's (mech - pridgew CI > 0 on recurring). On delayed (stationary) the window costs little relative to the unwindowed control.",
+ "refutation": "Paired over seeds 100-119 with CAM-REHAB-VC1 cells of the same task / seed: mech - pknnw and mech - pridgew (normalised return, mean over regimes; 95 % t-interval, sign-flip p), per regime as well. If mech - pridgew (or mech - pknnw) has a CI including 0 on recurring, mech's recurring advantage is attributable to recency tracking, not to versioned recurrence; if the CI lies above 0 and the window controls are below random in r0, the versioned statistics carry it.",
+ "architecture": {
+  "controls": "reviews/repro/code/REHAB-C-VERIFY/vc3_run.py PlannerW = vc_agents.PlannerAgent (MechAgent planner, condition mech) with KNNWin (vc_agents.KNNDyn on the newest W = 150 transitions) or RidgeWin (ridge lambda 0.1 refit on the newest W = 150 transitions); W fixed before running (~ one 30-episode block)"
+ },
+ "environment": {
+  "as": "CAM-REHAB-VC1",
+  "tasks": [
+   "recurring",
+   "delayed"
+  ],
+  "cpu": "taskset -c 98, 1 thread"
+ },
+ "seeds": {
+  "dev": [
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119
+  ],
+  "sealed": 0,
+  "mapping": "as CAM-REHAB-VC1"
+ },
+ "budget": {
+  "cells": 80,
+  "cpu_minutes_estimate": 15,
+  "max_concurrent_processes": 1
+ },
+ "dependencies": {
+  "python": "3.12 (/workspace/venvs/clr)"
+ },
+ "train_command": "cd research/continual_learning && OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONPATH=src taskset -c 98 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc3_run.py --seeds 100-119",
+ "eval_command": "cd research/continual_learning && PYTHONPATH=src taskset -c 98 /workspace/venvs/clr/bin/python reviews/repro/code/REHAB-C-VERIFY/vc3_analyze.py",
+ "expected_outputs": [
+  "results/cam_rehab/VERIFY-C/CAM-REHAB-VC3/<task>/<arm>/seed<s>/{result.json,DONE.json}"
+ ],
+ "deviations": [
+  "Registered after VC1 results were read (follow-up); reported as exploratory, labelled post-hoc in every report."
+ ]
+}

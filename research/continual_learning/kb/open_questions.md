@@ -341,3 +341,12 @@
 - [Q-REHABC-3] Why does the betting test grant authority to no learned arm on delayed and almost none on recurring
   although the full-authority policies of mech / REX gain there? (bet_increment uses the immediate verified reward of the
   executed decision; with delayed effects the immediate reward of decision t is caused by decision t-1.)
+- [Q-RCV-1] Does any learner keep mech's recurring / delayed advantage when the goal semantics (which variable,
+  threshold, direction count as success) must be learned from verified outcomes instead of hand-coded? (= Q-REHABC-2's
+  first half; VC1 settles its second half for delayed.)
+- [Q-RCV-2] Is a minimal versioned model (two ridge versions + in-episode routing on the previous transition) enough to
+  match mech on recurring, or do MechLearner's parent search / change detection matter?
+- [Q-RCV-3] Why does kNN value retrieval beat the goal-parse planner on markov (-0.16) — planner horizon / soft
+  heuristic, or model error on the informative task's mechanisms?
+- [Q-RCV-4] What property of task families 0-2 makes MechLearner report false recurrences (11-41 switches) that
+  families 40-44 do not (0-4)?

@@ -1,0 +1,22 @@
+rehab python global RNG consumed -> DETECTED 0.9975727797517537
+rehab numpy global (legacy) RNG consumed -> DETECTED 0.6675627429349988
+rehab torch global RNG consumed -> DETECTED 0.4374198913574219
+rehab model root train/eval flag flipped -> DETECTED {'now_training': False}
+rehab one leaf submodule flag flipped -> DETECTED {'now_training': False}
+rehab frozen reference snapshot flag flipped -> DETECTED {'now_training': False}
+rehab uncovered module flag flipped: agent.model_init -> NOT detected {'now_training': False}
+rehab parameter in-place +1e-6 -> DETECTED param
+rehab optimiser lr x1.01 -> DETECTED [None]
+rehab context-prior memory (ctx KernelMemory) entry added -> NOT detected None
+rehab retrieval memory (retr KernelMemory) entry added -> NOT detected None
+rehab context-prior memory value modified -> NOT detected None
+rehab experience-store record modified in place -> NOT detected record.goal[0] += 1
+rehab raw-record archive item modified in place -> NOT detected item type tuple
+mech python global RNG consumed -> DETECTED 0.5907830429388923
+mech numpy global RNG consumed -> DETECTED 0.6375084443578096
+mech torch global RNG consumed -> DETECTED 0.4374198913574219
+mech ctx memory entry added -> DETECTED None
+mech betting state r_n += 1 -> DETECTED None
+mech MechLearner version statistics modified in place -> NOT detected no stats array found
+mech MechLearner config field changed -> NOT detected None
+uncovered module roots: [('agent.model_init', 'CamResearchModel')]
