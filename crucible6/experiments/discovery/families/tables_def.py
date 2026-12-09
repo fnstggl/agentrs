@@ -150,8 +150,9 @@ def f_tables():
         d = load(f)
         if not d:
             continue
-        nodes = [k for k in ("bed_built", "bed_lit", "x_bonded_kb", "law0", "law0_cell", "law1", "law1_cell", "law2")
-                 if k in d["direct"]["composite"]["uniform"]]
+        dd = d["direct"]["composite"]["uniform"]
+        laws = sorted(k for k in dd if k.startswith("law"))
+        nodes = [k for k in ("bed_built", "bed_lit", "x_bonded_kb") if k in dd] + laws
         for pol in ("uniform", "random_survival"):
             x = d["direct"]["composite"][pol]
             ch = d["chain"].get(pol, {})

@@ -695,7 +695,9 @@ def _first_event(stage: str, rec) -> str:
     """The event that leads into a stage (the first factor of the chain)."""
     if stage == "built":
         return "bed_built" if rec.get("artifact", {}).get("removal_test") == "placed" else "x_bonded_kb"
-    return {"after_law0": "law0", "after_law1": "law1"}.get(stage, "law0")
+    if stage.startswith("after_law"):
+        return "law" + stage[len("after_law"):]
+    return "law0"
 
 
 def _next_event(stages, i, rec) -> str:
