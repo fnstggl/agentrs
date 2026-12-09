@@ -39,8 +39,19 @@ def _main(root, *argv):
     return D.main(["--smoke", "--root", str(root), "--sealed-root", str(Path(root) / "sealed-standin"), *argv])
 
 
+@pytest.fixture(scope="module", autouse=True)
+def real_root_standin(tmp_path_factory):
+    """protocol.SEALED_ROOT is replaced by a temporary stand-in for the whole module (as WS-REV did): no guard, Ctx
+    or sealing call in these tests resolves, stats or opens the real sealed root."""
+    mp = pytest.MonkeyPatch()
+    standin = tmp_path_factory.mktemp("real-root-standin")
+    mp.setattr(PR, "SEALED_ROOT", str(standin))
+    yield standin
+    mp.undo()
+
+
 @pytest.fixture(scope="module")
-def run(tmp_path_factory):
+def run(tmp_path_factory, real_root_standin):
     """Smoke pools (development blocks) and trained ppo / cam (small test configuration) runs, built once."""
     mp = pytest.MonkeyPatch()
     mp.setitem(PR.ARM_SPECS, "cam", {"arm": "cam", "cam": {"adapter_version": "6.0", "overrides": TINY_CAM}})
@@ -310,9 +321,9 @@ def test_confirmation_path_runs_only_for_a_planned_discovery(run):
 
 
 # ------------------------------------------------------------------------------------------------ sealing
-def _fake_runs(runs_root: Path, role: str, arms=PR.LEARNING_ARMS, status="completed"):
+def _fake_runs(runs_root: Path, role: str, arms=PR.LEARNING_ARMS, status="completed", smoke=True):
     for arm in arms:
-        for s in PR.seeds_for(role, True):
+        for s in PR.seeds_for(role, smoke):
             rid = PR.run_id(arm, s, role)
             d = runs_root / "runs" / rid
             (d / "checkpoints").mkdir(parents=True, exist_ok=True)
@@ -384,7 +395,7 @@ def test_salts_train_pool_mint_and_verified_load_against_a_temporary_root(tmp_pa
                           "--smoke", "train", "--role", "primary"])
     try:
         time.sleep(0.5)
-        with pytest.raises(SEAL.SealError, match="training processes are alive"):
+        with pytest.raises(SEAL.SealError, match="training is alive"):
             SEAL.mint(root, "eval", runs, mf, repo, **kw)
     finally:
         p.kill()
@@ -479,7 +490,7 @@ def test_contrast_floor_directional_and_equivalence_rules(tmp_path):
     _tables(tmp_path, "ppo", t, (0.0, 0.0, 0.0, 0.0), seed=2)
     _tables(tmp_path, "wm_dreamer", t, (0.20, 0.30, 0.35, 0.40), seed=3)   # learns, more than CAM -> SLOWER
     _tables(tmp_path, "ppo_icm", t, (0.0, 0.0, 0.0, 0.0), seed=4)
-    out = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=(t,), seeds=tuple(range(50, 55)), n_boot=2000)
+    out = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=(t,), seeds=tuple(range(50, 55)), n_boot=2000, rule="r2")
     c = out["contrasts"]
     assert c["intake|ppo"]["verdict"] == "NOT ANSWERED (floor)" and c["intake|ppo"]["floor"]["at_floor"]
     assert c["intake|wm_dreamer"]["verdict"] == "SLOWER" and c["intake|wm_dreamer"]["delta_ci95"][1] < 0
@@ -492,7 +503,7 @@ def test_contrast_floor_directional_and_equivalence_rules(tmp_path):
     _tables(tmp_path, "cam", t2, (0.20, 0.25, 0.30, 0.30), seed=5, sd=0.005)
     _tables(tmp_path, "ppo", t2, (0.20, 0.25, 0.30, 0.30), seed=6, sd=0.005)
     out2 = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=(t2,), seeds=tuple(range(50, 55)), n_boot=2000,
-                      competitors=("ppo",))
+                      competitors=("ppo",), rule="r2")
     c2 = out2["contrasts"]["thermal|ppo"]
     assert c2["verdict"] == "NO DIFFERENT" and c2["family"] == "F2" and "objective-limited" in c2["label"]
     assert max(c2["p_tost"]) == c2["p_nd"]
@@ -501,7 +512,7 @@ def test_contrast_floor_directional_and_equivalence_rules(tmp_path):
     _tables(tmp_path, "cam", t3, (0.20, 0.20, 0.20, 0.33), seed=7, sd=0.004)
     _tables(tmp_path, "ppo", t3, (0.20, 0.20, 0.20, 0.20), seed=8, sd=0.004)
     c3 = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=(t3,), seeds=tuple(range(50, 55)), n_boot=2000,
-                    competitors=("ppo",))["contrasts"]["ignition|ppo"]
+                    competitors=("ppo",), rule="r2")["contrasts"]["ignition|ppo"]
     assert c3["p_tost"][0] < 0.05 and c3["p_tost"][4] > 0.05 and "NO DIFFERENT" not in c3["verdict"]
 
 
@@ -657,7 +668,7 @@ def test_fixture_runner_equals_the_driver_analysis(tmp_path):
     full = CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, types=("intake",), seeds=tuple(range(50, 55)), n_boot=1000,
                       competitors=("ppo",))
     t = {a: CT.load_tables(tmp_path, a, "intake", PR.CLAIM_GRID) for a in ("cam", "ppo")}
-    fx = {"m_star": PR.M_STAR_PROVISIONAL, "n_boot": 1000,
+    fx = {"m_star": PR.M_STAR_BY_TYPE["intake"], "n_boot": 1000,
           "cases": {"intake|ppo": {"stream": PR.contrast_stream(PR.SMOKE_EXPERIMENT_ID, "intake", "ppo"),
                                    **{k: {"y": t[a]["y"].tolist(), "y0": t[a]["y0"].tolist(), "yr": t[a]["yr"].tolist()}
                                       for k, a in (("cam", "cam"), ("x", "ppo"))}}}}
@@ -695,10 +706,412 @@ def test_the_inference_method_is_one_swappable_component(tmp_path):
 
                 def arm_ci(self, arm, lo, hi):
                     return [0.01, 1.0]
+
+                def detects(self, arm, alpha=0.05):
+                    return {"passes": True}
             return C()
     kw = dict(types=("intake",), seeds=tuple(range(50, 55)), competitors=("ppo",))
     v = lambda inf: CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, inference=inf, **kw)["contrasts"]["intake|ppo"]  # noqa
     assert v(Fixed(0.5, -1.0))["verdict"] == "INCONCLUSIVE" and v(Fixed(0.5, -1.0))["inference"] == "stub"
     assert v(Fixed(0.001, -1.0))["verdict"] == "NO DIFFERENT"
     assert CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, n_boot=500, **kw)["contrasts"]["intake|ppo"][
+        "inference"].startswith("seed-permutation")                       # the D6-109 default
+    assert CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, n_boot=500, rule="r2", **kw)["contrasts"]["intake|ppo"][
         "inference"].startswith("hierarchical-bootstrap")
+
+
+
+# ------------------------------------------------------------------------------------------------ WS-REV guard fixes
+def test_rev_a_a_registered_run_refuses_any_sealed_root_but_the_real_one(tmp_path, real_root_standin):
+    """WS-REV bypass (a): with the eval receipt in the real root, a registered run pointed at another root trained."""
+    exp = PR.EXPERIMENT_ID
+    rp = G.receipt_path(G.sealed_dir(real_root_standin, exp), "eval")
+    rp.parent.mkdir(parents=True, exist_ok=True)
+    rp.write_text("{}")
+    try:
+        assert any("receipt exists" in r for r in G.training_refusals(real_root_standin, exp, "primary", 50, False))
+        other = tmp_path / "other-root"
+        other.mkdir()
+        r = G.training_refusals(other, exp, "primary", 50, False)
+        assert any("real sealed root only" in x for x in r)
+        with pytest.raises(G.RefusedError, match="real sealed root"):
+            D.Ctx(False, tmp_path / "runs", other)
+        assert D.Ctx(False, tmp_path / "runs").sealed_root == Path(PR.SEALED_ROOT)
+        with pytest.raises(SEAL.SealError, match="real sealed root"):
+            SEAL.init_salts(other, exp)
+        with pytest.raises(SEAL.SealError, match="real sealed root"):
+            SEAL.mint(other, "eval", tmp_path / "runs", tmp_path / "m.json", tmp_path, exp)
+        with pytest.raises(SystemExit):
+            SEAL.main(["verify", "--role", "eval", "--sealed-root", str(other)])
+    finally:
+        rp.unlink()
+
+
+def test_rev_b_a_symlink_to_the_real_root_is_the_real_root(tmp_path, real_root_standin):
+    """WS-REV bypass (b): a smoke run reached the real root through a symlink (string comparison)."""
+    link = tmp_path / "link-to-real"
+    os.symlink(real_root_standin, link)
+    assert G.is_real_root(link) and G.is_real_root(link / "disc" / "x") and G.is_exact_real_root(link)
+    assert any("real sealed root" in x for x in G.training_refusals(link, PR.SMOKE_EXPERIMENT_ID, "primary", 950,
+                                                                     True))
+    with pytest.raises(G.RefusedError):
+        D.Ctx(True, tmp_path / "runs", link)
+    with pytest.raises(SEAL.SealError):
+        SEAL.init_salts(link, PR.SMOKE_EXPERIMENT_ID)
+
+
+def test_rev_c_live_training_is_seen_in_both_argv_forms_and_through_its_lock(tmp_path):
+    """WS-REV bypass (c): a training process started with '--role=primary' was invisible to the mint's scan. Both
+    forms are read now, and every training run holds an flock the mint checks."""
+    procs = []
+    try:
+        for argv in (["--role", "primary"], ["--role=primary"]):
+            procs.append(subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)",
+                                           str(P3 / "phase3_driver.py"), "--smoke", "train", *argv]))
+        time.sleep(0.5)
+        live = G.running_training_processes("primary", True)
+        assert all(p.pid in live for p in procs)
+    finally:
+        for p in procs:
+            p.kill()
+            p.wait()
+    runs = tmp_path / "runs-root"
+    d = runs / "runs" / "ppo-s950"
+    holder = subprocess.Popen([sys.executable, "-c", "import fcntl, os, sys, time; d = sys.argv[1]; "
+                               "os.makedirs(d, exist_ok=True); fd = os.open(d + '/training.lock', os.O_RDWR | "
+                               "os.O_CREAT); fcntl.flock(fd, fcntl.LOCK_EX); print('held', flush=True); "
+                               "time.sleep(60)", str(d)], stdout=subprocess.PIPE, text=True)
+    try:
+        assert holder.stdout.readline().strip() == "held"
+        assert G.held_training_locks(runs, "primary") == ["ppo-s950"] and G.held_training_locks(runs, "confirm") == []
+        assert any("lock ppo-s950" in r for r in G.mint_refusals("eval", True, runs))
+        assert not G.mint_refusals("confirm", True, runs)
+        with pytest.raises(G.RefusedError, match="another process trains"):
+            G.hold_training_lock(d, "primary", True)
+    finally:
+        holder.kill()
+        holder.wait()
+    assert G.held_training_locks(runs, "primary") == []                   # released when the process ended
+    fd = G.hold_training_lock(d, "primary", True)                         # and this process can take it
+    assert G.held_training_locks(runs, "primary") == ["ppo-s950"]
+    G.release_training_lock(fd)
+    assert G.held_training_locks(runs, "primary") == []
+
+
+def _registered_flow(tmp_path, real_root_standin):
+    """Registered-id salts, a 5-world training pool and committed fake runs on the stand-in real root."""
+    root, runs, exp = Path(real_root_standin), tmp_path / "runs-root", PR.EXPERIMENT_ID
+    sd = G.sealed_dir(root, exp)
+    if not (sd / "salts-receipt.json").exists():
+        SEAL.init_salts(root, exp)
+    if not (runs / "pools" / "manifest.json").exists():
+        SEAL.build_train_pool(root, runs, exp, n=5)
+    _fake_runs(runs, "primary", smoke=False)
+    repo = tmp_path / "repo"
+    repo.mkdir(exist_ok=True)
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "t@example.invalid")
+    _git(repo, "config", "user.name", "t")
+    ctx = D.Ctx(False, runs)
+    mf = repo / "checkpoints-primary.json"
+    D.cmd_sums(ctx, type("A", (), {"role": "primary", "out": str(mf)})())
+    _git(repo, "add", mf.name)
+    _git(repo, "commit", "-qm", "manifest")
+    return root, runs, exp, sd, repo, mf
+
+
+def test_rev_d_e_registered_mint_needs_the_pushed_manifest_and_marks_before_the_salt(tmp_path, real_root_standin,
+                                                                                    monkeypatch):
+    """WS-REV (d): a registered mint without --require-pushed went ahead; it is mandatory now. (e): the mint wrote
+    nothing that closed training until after world selection; it now writes MINTING before it reads any salt, and
+    re-checks live training immediately before writing."""
+    root, runs, exp, sd, repo, mf = _registered_flow(tmp_path, real_root_standin)
+    kw = dict(experiment_id=exp, n=2, types=("intake",), smoke=False)
+    with pytest.raises(SEAL.SealError, match="no remote branch"):
+        SEAL.mint(root, "eval", runs, mf, repo, require_pushed=False, **kw)       # the flag cannot switch it off
+    assert not (sd / "eval" / G.MARKER).exists()
+    # (e) the marker exists, and closes training, when the salt is read
+    seen = {}
+    real_read = SEAL.read_salt
+    real_git = SEAL.git_committed
+
+    def spy_read(sdir, experiment_id, role, registered=None):
+        seen["marker"] = (sdir / role / G.MARKER).exists()
+        seen["refusals"] = G.training_refusals(root, exp, "primary", 50, False)
+        return real_read(sdir, experiment_id, role, registered)
+    monkeypatch.setattr(SEAL, "git_committed", lambda path, repo_, require_pushed=False: dict(
+        real_git(path, repo_, False), pushed=True))                              # stand-in for a pushed commit
+    monkeypatch.setattr(SEAL, "read_salt", spy_read)
+    # a training run that starts DURING the mint (it takes its lock while worlds are being selected): nothing is
+    # written and the marker stays, so training stays closed
+    real_select = SEAL.select
+    lock = {}
+
+    def select_while_training_starts(*a, **k):
+        if "fd" not in lock:
+            lock["fd"] = G.hold_training_lock(runs / "runs" / "ppo-s50", "primary", False)
+        return real_select(*a, **k)
+    monkeypatch.setattr(SEAL, "select", select_while_training_starts)
+    with pytest.raises(SEAL.SealError, match="started during the mint"):
+        SEAL.mint(root, "eval", runs, mf, repo, **kw)
+    G.release_training_lock(lock["fd"])
+    assert seen["marker"] and any("mint has started" in r for r in seen["refusals"])
+    assert (sd / "eval" / G.MARKER).exists() and not (sd / "eval" / "sets").exists()
+    assert any("mint has started" in r for r in G.training_refusals(root, exp, "primary", 50, False))
+    with pytest.raises(SEAL.SealError, match="mint was started"):
+        SEAL.mint(root, "eval", runs, mf, repo, **kw)                            # never silently re-minted
+    # a clean mint (marker removed by the lead after review): receipt, the copied manifest, the scorer's check
+    os.remove(sd / "eval" / G.MARKER)
+    monkeypatch.setattr(SEAL, "select", real_select)
+    rec = SEAL.mint(root, "eval", runs, mf, repo, **kw)
+    assert rec["checkpoint_manifest"]["git"]["pushed"] is True
+    sets, rep = SEAL.load_verified(root, "eval", exp, spot_check=1, allow_test=True)
+    man = json.loads(mf.read_text())
+    assert rep["checkpoint_manifest"] == man
+    ck = man["runs"]["ppo-s50"]["checkpoints"][0]
+    D.check_against_manifest(man, "ppo-s50", 1000, {"sha256": ck["sha256"], "transitions": ck["transitions"]})
+    with pytest.raises(RuntimeError, match="differs from the manifest"):
+        D.check_against_manifest(man, "ppo-s50", 1000, {"sha256": "0" * 64, "transitions": ck["transitions"]})
+    with pytest.raises(RuntimeError, match="initial checkpoint differs"):
+        D.check_against_manifest(man, "ppo-s50", 0, {"sha256": "1" * 64, "transitions": 0})
+    with pytest.raises(RuntimeError, match="not in the checkpoint manifest"):
+        D.check_against_manifest(man, "ppo-s99", 1000, {"sha256": ck["sha256"], "transitions": 1000})
+    f = sd / "eval" / "checkpoint-manifest.json"
+    f.write_bytes(f.read_bytes() + b" ")
+    with pytest.raises(SEAL.SealError, match="copied checkpoint manifest"):
+        SEAL.load_verified(root, "eval", exp, spot_check=1, allow_test=True)
+
+
+def test_rev_config_sent_to_the_learner_process_must_be_the_training_configuration(run):
+    from crucible6.config import WorldConfig
+    from crucible6.discovery import o2
+    ctx = D.Ctx(True, run)
+    good = D.train_config_json(ctx)
+    cfg = WorldConfig.from_json(good)
+    other = json.loads(good)
+    other["horizon"] = int(other["horizon"]) + 1
+    with pytest.raises(o2.LearnerProcessError, match="training configuration"):
+        o2.LearnerProcess(cfg, PR.ARM_SPECS["random"], expected_config_json=json.dumps(other))
+    with D.learner_process(ctx, cfg, "random") as proc:
+        assert proc.pid != os.getpid()
+
+
+# ------------------------------------------------------------------------------------------------ registry, D1/D2, compute
+def test_scorer_writes_registry_records_once_and_the_observatory_renders_them(run, tmp_path):
+    """Lead round 2 item 5: the scorer writes candidate + verification_outcome records (existing schema) once per
+    claim; a confirmed claim writes verified records (one per primary seed run); the Observatory reads and renders
+    them (explicit store paths; under a smoke root they would be flagged as smoke and never counted)."""
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import registry as RG
+    from crucible6.visualization import dataset as DS
+    from crucible6.visualization import report as RP
+    ctx = D.Ctx(True, run)
+    _main(run, "score", "--arm", "ppo", "--role", "primary", "--dev", "--types", "intake")
+    reg = D.registry(ctx)
+    reg.check()                                                            # both hash chains intact
+    cands = reg.candidates()
+    for g in ctx.grid:
+        did = D.claim_discovery_id(ctx, "ppo", "primary", "intake", g, DM.fingerprint(
+            D.load_blocks(ctx, "eval", True)[0]["F-intake"][1][0])["law_key"])
+        kinds = [r["extension"]["record_type"] for r in cands if r["discovery_id"] == did or
+                 r["extension"].get("answers") == did]
+        assert kinds == ["candidate", "verification_outcome"], kinds
+        assert reg.outcome_of(did)["verification_status"] in ("rejected", "inconclusive", "verified")
+    n = len(cands)
+    _main(run, "score", "--arm", "ppo", "--role", "primary", "--dev", "--types", "intake")
+    assert len(reg.candidates()) == n                                      # a re-scoring does not append again
+    # a confirmed claim (synthetic VERIFIED verdicts: the smoke learners verify nothing)
+    blocks = D.load_blocks(ctx, "confirm", True)[0]
+    F, frec = blocks["Fc-intake"]
+    fp = DM.fingerprint(frec[0])
+    p = ctx.paths()["scores"] / "d3-ppo-primary-intake.json"
+    prim = json.loads(p.read_text())
+    saved = p.read_text()
+    assert [r["g"] for r in prim["rows"]] == list(ctx.grid)
+    prim["rows"][1]["verdict"] = "VERIFIED"                               # first VERIFIED at the second claim point
+    p.write_text(json.dumps(prim))
+    try:
+        res = {"verdict": "VERIFIED", "checks": {c: {"status": "PASS"} for c in ("novelty", "reproducibility",
+                                                                                "intervention", "generalization",
+                                                                                "attribution", "utility")},
+               "protocol_sha256": "x" * 64, "disc_protocol_sha256": PR.DISC_D3_V3_SHA256, "scores": {}}
+        g, prev = ctx.grid[1], ctx.grid[0]
+        infos = {s: {"sha256": "c" * 64, "transitions": g} for s in PR.SMOKE_CONFIRM_SEEDS}
+        assert D.register_claim(ctx, "ppo", "confirm", "intake", prev, res, infos, F, fp, "commit", prev).get(
+            "verified_records", []) == []                                    # not the first VERIFIED checkpoint
+        out = D.register_claim(ctx, "ppo", "confirm", "intake", g, res, infos, F, fp, "commit", g)
+        assert len(out["verified_records"]) == len(PR.SMOKE_PRIMARY_SEEDS)
+        ver = reg.verified()
+        assert {r["learner_id"] for r in ver} == {f"ppo-s{s}" for s in PR.SMOKE_PRIMARY_SEEDS}
+        assert all(r["verification_interval"] == {"checkpoint": f"ppo@{g}", "after_transitions": prev,
+                                                  "by_transitions": g} for r in ver)
+        assert all(r["extension"]["verification"]["T_VER"] == [prev, g] for r in ver)
+        assert D.register_claim(ctx, "ppo", "confirm", "intake", g, res, infos, F, fp, "commit", g)["written"] is False
+    finally:
+        p.write_text(saved)
+    # the Observatory reads and renders them
+    Dset = DS.collect(telemetry_roots=[str(ctx.paths()["runs"])], candidate_paths=[str(reg.root / reg.CANDIDATES)],
+                      verified_paths=[str(reg.root / reg.VERIFIED)], include_historical=False,
+                      generated_at="2026-12-09T00:00:00Z", source_commit="test")
+    assert len(Dset.candidates.records) == len(reg.candidates())
+    ids = {r["discovery_id"] for r in Dset.verified_discoveries}
+    assert ids == {r["discovery_id"] for r in ver}
+    from crucible6.visualization.figures import verified_for
+    run950 = next(r for r in Dset.runs if r.run_id == "ppo-s950")
+    assert [x["discovery_id"] for x in verified_for(Dset, run950)]
+    res = RP.generate(tmp_path / "reports", Dset, plotly=False)
+    html_all = "".join(f.read_text(errors="replace") for f in Path(res["latest"]).rglob("*.html"))
+    assert any(i in html_all for i in ids)
+    # found under a registry root above a smoke directory, the same stores are flagged (never counted)
+    assert "smoke" in Path(run).name
+    flagged = DS.collect(registry_roots=[str(Path(run).parent)], include_historical=False, generated_at="x",
+                         source_commit="t")
+    assert flagged.verified.records
+    assert not flagged.verified_discoveries
+
+
+def test_d1_d2_are_cut_and_never_invoked():
+    src = (P3 / "phase3_driver.py").read_text()
+    assert "capability_scoring" not in src and "predictive" not in src and "predict_action_effect" not in src
+    assert PR.declaration()["d1_d2"].startswith("CUT")
+
+
+def test_compute_view_reads_the_run_records(run):
+    out = _main(run, "compute-view")
+    rows = out["ppo-s950"]["checkpoints"]
+    assert rows and rows[0]["transitions"] == 0 and out["ppo-s950"]["chain_errors"] == 0
+    assert all(b["cpu_hours"] >= a["cpu_hours"] and b["transitions"] >= a["transitions"] for a, b in zip(rows,
+                                                                                                         rows[1:]))
+    assert rows[-1]["training_flops"] is not None
+
+
+
+# ------------------------------------------------------------------------------------------------ D6-109 seed-level rule
+def test_seed_permutation_definitions_pinned_on_hand_made_seeds():
+    """D6-109, on hand-made per-seed values (this transcription; WS-STAT's v3 fixtures will cross-check it)."""
+    c = CT.SeedComparison([1.0, 2.0, 3.0], [0.0, 0.0, 0.0])
+    assert c.M.shape == (20, 6) and CT.splits(6, 6).shape == (924, 12) and CT.splits(5, 5).shape == (252, 10)
+    assert c.p_two() == 2 / 20                         # only the observed split and its mirror reach |T| >= 2
+    assert c.p_le(0.0) == 1 / 20 and c.p_ge(0.0) == 20 / 20
+    assert c.p_le(2.0) == 14 / 20 == c.p_ge(2.0)       # shifted by the observed difference: no evidence either way
+    assert c.detects("cam") == {"passes": False, "sign_flip_p": 1 / 8}   # 2^3 patterns: min p 1/8 > 0.05
+    six = CT.SeedComparison([0.30, 0.31, 0.29, 0.32, 0.30, 0.28], [0.01, 0.02, 0.0, 0.01, 0.03, 0.02])
+    assert six.p_two() == 2 / 924 and six.detects("cam")["sign_flip_p"] == 1 / 64
+    lo, hi = six.ci(2.5, 97.5)
+    est = float(np.mean(six.a) - np.mean(six.b))
+    assert 0 < lo < est < hi                            # the agreement interval: on the positive side
+    assert six.p_two(lo - 1e-6) < 0.05 <= six.p_two(est)
+    eq = CT.SeedComparison([0.20, 0.21, 0.19, 0.20, 0.22, 0.18], [0.20, 0.19, 0.21, 0.20, 0.18, 0.22])
+    p_tost = max(eq.p_le(-0.05), eq.p_ge(0.05))
+    assert p_tost == 1 / 924                            # equal arms, shifted by +-0.05: the observed split is extreme
+    tiny = CT.SeedComparison([0.3, 0.3], [0.0, 0.0])    # S = 2: 6 splits, never significant, interval unbounded
+    assert tiny.p_two() == 2 / 6 and tiny.ci(2.5, 97.5) == [-np.inf, np.inf]
+
+
+def _seed_case(cam_gain, x_gain, cam_noise=0.0, x_noise=0.0, S=6, W=8, base=0.02, seed=0, K=4):
+    rng = np.random.default_rng(seed)
+
+    def arm(gain, noise):
+        y0 = np.full((S, W), base)
+        y = np.stack([y0 + gain[k] + noise * rng.standard_normal((S, 1)) + 0.0 * rng.standard_normal((S, W))
+                      for k in range(K)])
+        return np.concatenate([y0[..., None], np.moveaxis(y, 0, -1)], axis=-1)      # [S, W, 1 + K]
+    return arm(cam_gain, cam_noise), arm(x_gain, x_noise)
+
+
+def test_seed_level_rule_verdicts_floor_and_reported_spread():
+    """D6-109 decision on synthetic per-seed curves: FASTER without the seed rule, the agreement condition, the
+    sign-flip floor against m*, NO DIFFERENT through the checkpoint TOSTs, per-seed spread with every verdict."""
+    m = 0.15
+    cam, ppo = _seed_case((0.2, 0.3, 0.35, 0.4), (0.0, 0.0, 0.0, 0.0), cam_noise=0.01, x_noise=0.005, seed=1)
+    _, icm = _seed_case((0, 0, 0, 0), (0.2, 0.3, 0.35, 0.4), x_noise=0.01, seed=2)
+    _, wm = _seed_case((0, 0, 0, 0), (0.2, 0.3, 0.35, 0.4), x_noise=0.01, seed=3)
+    out = CT.evaluate_family({"intake": {"cam": cam, "ppo": ppo, "ppo_icm": icm, "wm_dreamer": wm}}, m)
+    r = out["intake/cam-vs-ppo"]
+    assert r["verdict"] == "FASTER" and r["p_two"] == 2 / 924 and r["agreement_lo"] > 0
+    assert r["p_two_holm"] == 3 * 2 / 924 and "ci95_lo" not in r and "k1:cam_lo" not in r
+    assert len(r["per_seed"]["cam"]["auc"]["per_seed"]) == 6 and r["per_seed"]["cam"]["auc"]["sd"] > 0
+    assert r["learns_cam"] and not r["learns_x"] and r["k1:cam_signflip_p"] == 1 / 64
+    for k in ("intake/cam-vs-ppo_icm", "intake/cam-vs-wm_dreamer"):
+        assert out[k]["verdict"] in ("NO DIFFERENT", "FASTER (within the equivalence margin)",
+                                     "SLOWER (within the equivalence margin)") or out[k]["verdict"].startswith("NO")
+    # floor: a positive gain on every seed (sign-flip passes) but below m* -> not detectable; neither -> NOT ANSWERED
+    c2, p2 = _seed_case((0.05, 0.06, 0.07, 0.08), (0.0, 0.0, 0.0, 0.0), cam_noise=0.002, x_noise=0.002, seed=4)
+    o2 = CT.evaluate_family({"thermal": {"cam": c2, "ppo": p2}}, m)["thermal/cam-vs-ppo"]
+    assert o2["verdict"] == "NOT_ANSWERED" and o2["k1:cam_signflip_p"] == 1 / 64 and not o2["learns_cam"]
+    # a large mean gain carried by mixed-sign seeds fails the sign-flip test -> not detectable either
+    c3, p3 = _seed_case((0.2, 0.2, 0.2, 0.2), (0, 0, 0, 0), seed=5)
+    c3[:3, :, 1:] -= 0.35                                 # three seeds now lose 0.15, three gain 0.2
+    o3 = CT.evaluate_family({"mixing": {"cam": c3, "ppo": p3}}, m)["mixing/cam-vs-ppo"]
+    assert not o3["learns_cam"] and o3["verdict"] == "NOT_ANSWERED"
+    # a late-only difference: the AUC TOST passes, the 3e6 TOST does not -> never NO DIFFERENT
+    c4, p4 = _seed_case((0.2, 0.2, 0.2, 0.33), (0.2, 0.2, 0.2, 0.2), cam_noise=0.002, x_noise=0.002, seed=6)
+    o4 = CT.evaluate_family({"ignition": {"cam": c4, "ppo": p4}}, m)["ignition/cam-vs-ppo"]
+    assert o4["auc:p_tost"] < 0.05 and o4["k4:p_tost"] > 0.05 and "NO" not in o4["verdict"]
+
+
+def test_seed_rule_is_dropped_under_d6_109():
+    """FASTER with CAM above X's mean on only 3 of 6 seeds: the r2 rule refused it, D6-109 does not."""
+    c = {"agreement_interval": [0.01, 0.2], "floor": {"at_floor": False},
+         "seed_rule": {"applies": False, "cam_seeds_above_x": 3, "x_seeds_above_cam": 0, "required_cam": 5,
+                       "required_x": 5}}
+    assert CT.verdict(c, 0.01, 0.9) == "FASTER"
+    c["seed_rule"]["applies"] = True
+    assert CT.verdict(c, 0.01, 0.9) == "INCONCLUSIVE"
+    c2 = {"agreement_interval": [-0.01, 0.2], "floor": {"at_floor": False}, "seed_rule": {"applies": False}}
+    assert CT.verdict(c2, 0.001, 0.9) == "INCONCLUSIVE"     # the agreement condition binds (strict)
+
+
+
+# ------------------------------------------------------------------------------------------------ D6-110
+def test_m_star_is_the_measured_table_and_missing_is_an_error():
+    assert PR.M_STAR_BY_TYPE == {"intake": 0.233, "thermal": 0.162, "ignition": 0.165, "mixing": 0.225,
+                                 "catalysis": 0.216}
+    assert not hasattr(PR, "M_STAR_PROVISIONAL")
+    assert PR.m_star("thermal") == 0.162 and PR.m_star("intake", 0.3) == 0.3
+    with pytest.raises(KeyError, match="no m"):
+        PR.m_star("intake", {"thermal": 0.2})
+    cam, ppo = _seed_case((0.3, 0.3, 0.3, 0.3), (0, 0, 0, 0), cam_noise=0.01, seed=7)
+    with pytest.raises(KeyError):
+        CT.evaluate_family({"intake": {"cam": cam, "ppo": ppo}}, {"thermal": 0.2})
+
+
+def test_shape_label_never_changes_a_verdict():
+    """The shape-sensitive label is additive: every verdict and every other field is identical with and without the
+    label code path; the label is the per-seed AUC SD ratio (larger / smaller) > 1.4."""
+    cam, ppo = _seed_case((0.3, 0.35, 0.4, 0.4), (0, 0, 0, 0), cam_noise=0.03, x_noise=0.01, seed=8)
+    icm = cam.copy()
+    icm[..., 1:] += 0.01                                     # the same per-seed spread as CAM: ratio exactly 1
+    _, wm = _seed_case((0, 0, 0, 0), (0.5, 0.55, 0.6, 0.6), x_noise=0.005, seed=10)
+    y = {"intake": {"cam": cam, "ppo": ppo, "ppo_icm": icm, "wm_dreamer": wm}}
+    a = CT.evaluate_family(y, PR.M_STAR_BY_TYPE, label=False)
+    b = CT.evaluate_family(y, PR.M_STAR_BY_TYPE, label=True)
+    for k in a:
+        assert a[k]["verdict"] == b[k]["verdict"]
+        assert {f: v for f, v in b[k].items() if f not in ("spread_ratio", "shape_sensitive", "degenerate_spread",
+                                                           "cam_seed_sd", "x_seed_sd")} == a[k]
+        assert b[k]["degenerate_spread"] is False
+        r = b[k]
+        sc, sx = r["per_seed"]["cam"]["auc"]["sd"], r["per_seed"]["x"]["auc"]["sd"]
+        assert r["spread_ratio"] == max(sc, sx) / min(sc, sx) and r["shape_sensitive"] == (r["spread_ratio"] > 1.4)
+    assert b["intake/cam-vs-ppo"]["shape_sensitive"] and not b["intake/cam-vs-ppo_icm"]["shape_sensitive"]
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:          # the same through analyse (the driver's contrast command)
+        for arm, arr in (("cam", cam), ("ppo", ppo)):
+            for k, g in enumerate(PR.CLAIM_GRID):
+                np.savez(Path(d) / f"{arm}-primary-intake-{g}.npz", y_k=arr[..., k + 1], y_0=arr[..., 0],
+                         y_random=arr[..., 0], seeds=np.arange(50, 56))
+        kw = dict(types=("intake",), seeds=tuple(range(50, 56)), competitors=("ppo",))
+        x1 = CT.analyse(d, PR.SMOKE_EXPERIMENT_ID, label=False, n_boot=200, **kw)["contrasts"]["intake|ppo"]
+        x2 = CT.analyse(d, PR.SMOKE_EXPERIMENT_ID, label=True, n_boot=200, **kw)["contrasts"]["intake|ppo"]
+        assert x1["verdict"] == x2["verdict"] and "shape_sensitive" not in x1 and x2["shape_sensitive"]
+    zero = {"per_seed": {"cam": {"auc": {"sd": 0.0}}, "x": {"auc": {"sd": 0.0}}}}
+    assert CT.shape_label(zero)["spread_ratio"] == 1.0 and not zero["shape_sensitive"] and zero["degenerate_spread"]
+    one = {"per_seed": {"cam": {"auc": {"sd": 0.02}}, "x": {"auc": {"sd": 0.0}}}}
+    assert CT.shape_label(one)["spread_ratio"] == float("inf") and one["shape_sensitive"] and one["degenerate_spread"]
+    # a non-learner with identical seeds: the label and degenerate_spread, the verdict unchanged
+    c0, p0 = _seed_case((0.3, 0.35, 0.4, 0.4), (0, 0, 0, 0), cam_noise=0.03, x_noise=0.0, seed=11)
+    y0 = {"intake": {"cam": c0, "ppo": p0}}
+    r0, r1 = (CT.evaluate_family(y0, PR.M_STAR_BY_TYPE, label=lb)["intake/cam-vs-ppo"] for lb in (False, True))
+    assert r0["verdict"] == r1["verdict"] == "FASTER"
+    assert r1["degenerate_spread"] and r1["shape_sensitive"] and r1["spread_ratio"] == float("inf")

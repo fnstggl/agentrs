@@ -8,15 +8,19 @@ so it shares no memory with the evaluator (no world, record, detector or sealed 
 speaks only `learners.remote_protocol` frames over the two inherited pipe descriptors; every frame is checked against
 the declared schema on receipt (and was checked by the sender).
 
-Filesystem restriction (`--landlock`, the default of LearnerProcess): BEFORE any third-party import (numpy, jax and
-torch start threads, and Landlock binds only the calling thread and its later children) the process restricts
-itself with Landlock (the filesystem layer of the iso jail; ABI >= 1): read access only to the Python installation,
-the virtual environment, the crucible6 source tree, the system libraries and a few CPU / memory description files
-of /proc and /sys; read-write access only to its own private scratch directory and /dev/null, /dev/zero,
-/dev/urandom; with ABI >= 4 no TCP bind or connect. Everything else, the evaluator's record directories, run
-directories, scratch areas and the sealed root included, cannot be opened. Landlock also stops it from tracing or
-reading the memory of a process outside its domain (the evaluator). Not done here (unlike the full E11 jail): uid
-change, chroot and seccomp; stat() of a guessed path is not mediated.
+Restriction (`--landlock`, the default of LearnerProcess): BEFORE any third-party import (numpy, jax and torch start
+threads, and Landlock and seccomp bind only the calling thread and its later children) the process restricts itself:
+* Landlock (the filesystem layer of the iso jail; ABI >= 1): read access only to the Python installation, the
+  virtual environment, the crucible6 source tree, the system libraries and a few CPU / memory description files of
+  /proc and /sys; read-write access only to its own private scratch directory and /dev/null, /dev/zero,
+  /dev/urandom; with ABI >= 4 no TCP bind or connect. Everything else, the evaluator's record directories, run
+  directories, scratch areas and the sealed root included, cannot be opened. Landlock also stops it from tracing or
+  reading the memory of a process outside its domain (the evaluator);
+* seccomp (the construction of the iso jail's filter; WS-REV REV_PHASE3_BUILD, lead round 2): no socket of any
+  family (UNIX pathname and abstract, UDP, TCP, netlink) and no socket connect / bind / send / receive call, no
+  signal to any process but itself, no ptrace, no access to other processes' memory or descriptors.
+Not done here (unlike the full E11 jail): uid change and chroot; stat() of a guessed path is not mediated (it can
+reveal a path's existence, size and time, never content).
 
 It holds per SLOT one fresh learner built from checkpoint bytes (arm_factory.make + load_checkpoint) and wrapped in
 learners.interface.FrozenView:
@@ -63,8 +67,62 @@ def read_set(src: str) -> list:
     return sorted(paths)
 
 
-def restrict(src: str, home: str) -> int:
-    """Apply the Landlock ruleset to this (still single-threaded) process; returns the Landlock ABI."""
+# seccomp (the construction of crucible6.iso.jail's filter, reduced to the learner process's channels; jail.py runs as a
+# script, so its code cannot be imported): every socket family, the connection / send / receive calls of sockets,
+# signals to any other process, tracing and other processes' memory and descriptors
+SECCOMP_DENY = ("socket", "socketpair", "connect", "bind", "listen", "accept", "accept4", "sendto", "sendmsg",
+                "sendmmsg", "recvfrom", "recvmsg", "recvmmsg", "ptrace", "process_vm_readv", "process_vm_writev",
+                "pidfd_open", "pidfd_send_signal", "pidfd_getfd", "kcmp")
+SECCOMP_SELF_ONLY = ("kill", "tkill", "tgkill", "rt_sigqueueinfo", "rt_tgsigqueueinfo")   # first argument == own pid
+
+
+class _ArgCmp(ctypes.Structure):
+    _fields_ = [("arg", ctypes.c_uint), ("op", ctypes.c_int), ("datum_a", ctypes.c_uint64),
+                ("datum_b", ctypes.c_uint64)]
+
+
+def _seccomp_lib():
+    import ctypes.util
+    sc = ctypes.CDLL(ctypes.util.find_library("seccomp") or "libseccomp.so.2")
+    sc.seccomp_init.restype = ctypes.c_void_p
+    sc.seccomp_init.argtypes = [ctypes.c_uint32]
+    sc.seccomp_syscall_resolve_name.argtypes = [ctypes.c_char_p]
+    sc.seccomp_rule_add.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint]
+    sc.seccomp_rule_add_array.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int, ctypes.c_uint,
+                                          ctypes.POINTER(_ArgCmp)]
+    sc.seccomp_load.argtypes = [ctypes.c_void_p]
+    return sc
+
+
+def seccomp_filter(sc) -> int:
+    """Load the filter (allow by default; EPERM for SECCOMP_DENY and for SECCOMP_SELF_ONLY aimed at another pid).
+    Requires no_new_privs; applied while the process is single-threaded. Returns the number of rules."""
+    ctx = sc.seccomp_init(0x7FFF0000)                       # SCMP_ACT_ALLOW
+    eperm = 0x00050000 | 1                                  # SCMP_ACT_ERRNO(EPERM)
+    n = 0
+    for name in SECCOMP_DENY:
+        nr = sc.seccomp_syscall_resolve_name(name.encode())
+        if nr >= 0:
+            if sc.seccomp_rule_add(ctx, eperm, nr, 0) != 0:
+                raise SystemExit(f"learner process: seccomp rule for {name} failed")
+            n += 1
+    me = os.getpid()
+    for name in SECCOMP_SELF_ONLY:
+        nr = sc.seccomp_syscall_resolve_name(name.encode())
+        cmp = (_ArgCmp * 1)(_ArgCmp(0, 1, me, 0))           # SCMP_CMP_NE: argument 0 != own pid -> EPERM
+        if nr >= 0:
+            if sc.seccomp_rule_add_array(ctx, eperm, nr, 1, cmp) != 0:
+                raise SystemExit(f"learner process: seccomp self-only rule for {name} failed")
+            n += 1
+    if sc.seccomp_load(ctx) != 0:
+        raise SystemExit("learner process: seccomp_load failed")
+    return n
+
+
+def restrict(src: str, home: str, seccomp: bool = True) -> int:
+    """Apply the Landlock ruleset and (default) the seccomp filter to this (still single-threaded) process; returns
+    the Landlock ABI."""
+    sc = _seccomp_lib() if seccomp else None                # resolved before any restriction
     libc = ctypes.CDLL(None, use_errno=True)
     abi = libc.syscall(_LL_CREATE, None, 0, 1)
     if abi < 1:
@@ -101,6 +159,8 @@ def restrict(src: str, home: str) -> int:
     if libc.syscall(_LL_RESTRICT, rfd, 0) != 0:
         raise SystemExit(f"learner process: landlock_restrict_self errno={ctypes.get_errno()}")
     os.close(rfd)
+    if sc is not None:
+        seccomp_filter(sc)
     return int(abi)
 
 
@@ -308,7 +368,7 @@ def main(argv=None) -> None:
             i += 1
     src, home = opts["--src"], opts["--home"]
     os.chdir(home)
-    abi = restrict(src, home) if landlock else 0
+    abi = restrict(src, home, seccomp="--no-seccomp" not in argv) if landlock else 0
     if "--selftest" in argv:                       # the restriction's own test (tests/test_o2_learner_process.py)
         selftest(argv, abi)
         return
@@ -325,7 +385,7 @@ def selftest(argv: list, abi: int) -> None:
     import socket
     out = {"landlock_abi": abi}
     for i, a in enumerate(argv):
-        if a not in ("--read", "--list", "--connect"):
+        if a not in ("--read", "--list", "--connect", "--unix", "--abstract", "--udp", "--kill"):
             continue
         t = argv[i + 1]
         try:
@@ -334,9 +394,18 @@ def selftest(argv: list, abi: int) -> None:
                     f.read(1)
             elif a == "--list":
                 os.listdir(t)
-            else:
+            elif a == "--connect":
                 s = socket.create_connection(("127.0.0.1", int(t)), timeout=2)
                 s.close()
+            elif a in ("--unix", "--abstract"):
+                s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                s.connect(t if a == "--unix" else "\0" + t)
+                s.sendall(b"probe")
+                s.close()
+            elif a == "--udp":
+                socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"probe", ("127.0.0.1", int(t)))
+            else:
+                os.kill(int(t), 0)
             out[f"{a[2:]}:{t}"] = "ok"
         except OSError as e:
             out[f"{a[2:]}:{t}"] = f"denied: {errno.errorcode.get(e.errno, e.errno)}"

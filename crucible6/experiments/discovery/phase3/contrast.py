@@ -1,5 +1,27 @@
 """Phase 3 statistics (PHASE3_PREREG_DRAFT sections 1.3-1.6; build item 9c "contrast / tau / floor"). DRAFT.
 
+THE RULE (lead, D6-109; draft revision 3 to follow), the default (`rule="d6-109"`, component SeedPermutation):
+* per seed s: A_s = mean over the shared worlds of the log-axis AUC gain over the arm's own initial weights
+  (fsum over checkpoints, ascending), G_{s,k} = mean over worlds of the gain at claim checkpoint k;
+* directional: the exact two-sided permutation test of the difference of the arms' mean A_s over ALL C(2S, S) splits
+  of the pooled seeds (S-generic; S = 6 per arm registered: 924 splits; p = share of splits with |T| >= |T_obs|),
+  Holm within the family (F1: A2-intake, CAM vs 3; F2: the other four types, over 12); NO 4-of-5 seed rule;
+* agreement condition: the permutation-inverted interval {delta: p_two(delta) >= 0.05} lies on the verdict's side
+  of 0 (strict); never reported as a 95% CI for Delta;
+* NO DIFFERENT: the permutation TOST of shifted data (H0 Delta <= -0.05 on a - (-0.05), H0 Delta >= +0.05 on
+  a - 0.05; one-sided exact permutation p-values), at the AUC AND every claim checkpoint (p_ND = their max; Holm
+  within the family);
+* floor (d3): an arm learns detectably iff at some checkpoint its per-seed gains pass the exact one-sided sign-flip
+  test (2^S sign patterns, p < 0.05) AND its gain G_hat is at least the type's measured m*; neither arm -> NOT
+  ANSWERED (floor);
+* every verdict carries each arm's per-seed AUC (and per-checkpoint gains) with their spread.
+Readings this build had to choose (cross-test candidates): the statistic is the mean difference; the two-sided p
+counts |T| >= |T_obs|; the sign-flip floor test is one-sided (gain > 0); p_ND is Holm-adjusted like p_two (draft
+1.4.4); p-values are exact shares of all splits (no +1); ties within 1e-12 count. The draft revision-2 method stays
+available as `rule="r2"` (HierarchicalBootstrap) for the cross-test against WS-STAT's v1 fixtures.
+
+DRAFT REVISION 2 (rule "r2"), as transcribed first:
+
 Inputs: per (arm, type, claim checkpoint k) the D3 tables the scorer kept (phase3_driver.cmd_score):
 y_k [S, W] (candidate caused rate per seed and world of F_t), y_0 [S, W] (the frozen-control table: the arm's own
 initial weights, keyed '<arm>@init', identical at every k) and y_random [S, W].
@@ -142,8 +164,14 @@ class BootstrapComparison:
     def arm_ci(self, arm: str, lo, hi) -> list:
         return ci(self.reps[arm], lo, hi)
 
+    def detects(self, arm: str, alpha: float = PR.ALPHA) -> dict:
+        """The drafted floor test: the arm's own CI95 lower bound of its mean gain above 0."""
+        lo = self.arm_ci(arm, 100 * alpha / 2, 100 - 100 * alpha / 2)[0]
+        return {"passes": bool(lo > 0), "ci95_lo": lo}
+
 
 class HierarchicalBootstrap:
+    rule = "r2"
     """The drafted inference: evalx.l1a2.hierarchical_replicates({"cam": M_cam, "x": M_x}, B, stream) (one world draw
     shared by both arms, seeds per arm; the same stream for every quantity of a contrast), percentile intervals,
     p_le / p_ge with the lead's 1e-12 tie rule."""
@@ -157,42 +185,176 @@ class HierarchicalBootstrap:
         return BootstrapComparison(hierarchical_replicates({"cam": cam_m, "x": x_m}, self.n_boot, stream))
 
 
+# ------------------------------------------------------------------------------------------------ D6-109: seed level
+def _splits(n1: int, n2: int) -> np.ndarray:
+    """[C(n1 + n2, n1), n1 + n2] 0/1 membership of group 1 for every split (all of them; the observed one is the
+    first: the n1 CAM seeds are the first n1 positions)."""
+    import itertools
+    rows = []
+    for comb in itertools.combinations(range(n1 + n2), n1):
+        r = np.zeros(n1 + n2)
+        r[list(comb)] = 1.0
+        rows.append(r)
+    return np.asarray(rows)
+
+
+_SPLITS: dict = {}
+
+
+def splits(n1: int, n2: int) -> np.ndarray:
+    k = (int(n1), int(n2))
+    if k not in _SPLITS:
+        _SPLITS[k] = _splits(*k)
+    return _SPLITS[k]
+
+
+class SeedComparison:
+    """Exact permutation inference on per-seed values (D6-109): a = CAM's per-seed means, b = X's (each the mean over
+    the shared worlds). The statistic is the difference of the group means over every split of the pooled seeds."""
+
+    def __init__(self, a, b, tol: float = TIE_TOL):
+        self.a = np.asarray(a, np.float64)
+        self.b = np.asarray(b, np.float64)
+        self.n1, self.n2 = len(self.a), len(self.b)
+        self.M = splits(self.n1, self.n2)
+        self.tol = tol
+        self.c1 = self.M[:, :self.n1].sum(1)                     # CAM seeds in group 1, per split
+        self.k = self.c1 / self.n1 - (self.n1 - self.c1) / self.n2   # d T / d(-delta) per split
+
+    def stats(self, delta: float = 0.0) -> tuple:
+        """(T over every split, observed T) for CAM's values shifted by -delta (H0: Delta = delta)."""
+        z = np.concatenate([self.a - delta, self.b])
+        g1 = self.M @ z / self.n1
+        g2 = (1 - self.M) @ z / self.n2
+        T = g1 - g2
+        return T, float(np.mean(self.a - delta) - np.mean(self.b))
+
+    def p_two(self, delta: float = 0.0) -> float:
+        """Exact two-sided p: the share of all splits with |T| >= |T_obs| (ties within 1e-12 counted)."""
+        T, t = self.stats(delta)
+        return float(np.mean(np.abs(T) >= abs(t) - self.tol))
+
+    def p_le(self, c) -> float:
+        """One-sided p of H0: Delta <= c (vs Delta > c), on the shifted data: share of splits with T >= T_obs."""
+        T, t = self.stats(c)
+        return float(np.mean(T >= t - self.tol))
+
+    def p_ge(self, c) -> float:
+        """One-sided p of H0: Delta >= c (vs Delta < c): share of splits with T <= T_obs."""
+        T, t = self.stats(c)
+        return float(np.mean(T <= t + self.tol))
+
+    def ci(self, lo, hi) -> list:
+        """The permutation-INVERTED interval {delta : p_two(delta) >= alpha}, alpha = 1 - (hi - lo) / 100 (its hull;
+        +-inf when it is unbounded). D6-109: used ONLY as the agreement condition, never reported as a CI."""
+        alpha = 1.0 - (hi - lo) / 100.0
+        T0, t0 = self.stats(0.0)
+        cand = []
+        with np.errstate(divide="ignore", invalid="ignore"):
+            for sgn in (1.0, -1.0):          # T_pi(d) = T0 - d k  vs  sgn * (t0 - d): d = (T0 - sgn t0) / (k - sgn)
+                den = self.k - sgn
+                d = np.where(np.abs(den) > 1e-12, (T0 - sgn * t0) / den, np.nan)
+                cand.append(d[np.isfinite(d)])
+        pts = np.unique(np.concatenate(cand + [np.asarray([t0])]))
+        span = max(1.0, float(np.max(np.abs(pts)))) if pts.size else 1.0
+        mids = (pts[1:] + pts[:-1]) / 2 if pts.size > 1 else np.zeros(0)
+        probe = np.concatenate([pts, mids, [pts.min() - span, pts.max() + span] if pts.size else [0.0]])
+        ok = np.asarray([self.p_two(float(d)) >= alpha for d in probe])
+        acc = probe[ok]
+        if acc.size == 0:
+            return [float("nan"), float("nan")]
+        lo_v = -np.inf if ok[-2] else float(acc.min())
+        hi_v = np.inf if ok[-1] else float(acc.max())
+        return [float(lo_v), float(hi_v)]
+
+    def arm_ci(self, arm: str, lo, hi) -> list:
+        raise NotImplementedError("the seed-level rule's floor uses detects() (sign-flip test), not an interval")
+
+    def detects(self, arm: str, alpha: float = PR.ALPHA) -> dict:
+        """D6-109 floor test: exact one-sided sign-flip test over the 2^S sign patterns of the arm's per-seed gains
+        (H0: mean gain <= 0); passes iff p < alpha."""
+        import itertools
+        g = self.a if arm == "cam" else self.b
+        S = len(g)
+        signs = np.asarray(list(itertools.product((1.0, -1.0), repeat=S)))
+        means = signs @ g / S
+        p = float(np.mean(means >= float(np.mean(g)) - self.tol))
+        return {"passes": bool(p < alpha), "sign_flip_p": p}
+
+
+class SeedPermutation:
+    """THE Phase 3 contrast inference (lead, D6-109): exact two-sided permutation test over all C(2S, S) splits of
+    the per-seed values (S-generic; S = 6 per arm registered: 924 splits), a permutation TOST of shifted data, the
+    permutation-inverted interval as the agreement condition only, and the sign-flip floor test."""
+    rule = "d6-109"
+    name = "seed-permutation/v1 (D6-109: exact permutation over seeds; sign-flip floor)"
+
+    def compare(self, cam_m, x_m, stream: str | None = None) -> SeedComparison:
+        a = np.nanmean(np.asarray(cam_m, np.float64), axis=1)
+        b = np.nanmean(np.asarray(x_m, np.float64), axis=1)
+        return SeedComparison(a, b)
+
+
+DEFAULT_RULE = "d6-109"
+
+
+def _spread(v) -> dict:
+    v = np.asarray(v, np.float64)
+    return {"per_seed": v.tolist(), "min": float(v.min()), "max": float(v.max()), "sd": float(v.std(ddof=1))
+            if v.size > 1 else 0.0}
+
+
 def contrast_one(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, lam, margin=PR.MARGIN,
-                 inference=None) -> dict:
-    """One (type, X) contrast (draft 1.4.2-1.4.3); `inference` defaults to HierarchicalBootstrap(n_boot)."""
-    inf = inference or HierarchicalBootstrap(n_boot)
+                 inference=None, rule: str | None = None) -> dict:
+    """One (type, X) contrast. Rule "d6-109" (default; lead D6-109): seed-level permutation inference, no seed rule,
+    agreement interval, sign-flip floor. Rule "r2": the draft revision-2 method (hierarchical bootstrap, CI95 side,
+    4-of-5 seed rule, CI floor), kept for the cross-test with WS-STAT's v1 fixtures."""
+    rule = rule or getattr(inference, "rule", None) or DEFAULT_RULE
+    inf = inference or (SeedPermutation() if rule == "d6-109" else HierarchicalBootstrap(n_boot))
     qc, qx = arm_quantities(cam, lam), arm_quantities(x, lam)
     K = len(lam)
     iA = inf.compare(qc["A"], qx["A"], stream)
     ik = [inf.compare(qc["gain"][k], qx["gain"][k], stream) for k in range(K)]
-    ilv = [inf.compare(cam["y"][k], x["y"][k], stream) for k in range(K)]
 
     def tost(i):
         return max(i.p_le(-margin), i.p_ge(margin))
-    out = {"inference": getattr(inf, "name", type(inf).__name__),
-           "delta": qc["A_hat"] - qx["A_hat"], "delta_ci95": iA.ci(2.5, 97.5), "delta_ci90": iA.ci(5, 95),
+    out = {"rule": rule, "inference": getattr(inf, "name", type(inf).__name__),
+           "delta": qc["A_hat"] - qx["A_hat"],
            "delta_k": [qc["G_hat"][k] - qx["G_hat"][k] for k in range(K)],
-           "delta_k_ci95": [i.ci(2.5, 97.5) for i in ik], "delta_k_ci90": [i.ci(5, 95) for i in ik],
            "p_two": iA.p_two(), "p_tost": [tost(iA)] + [tost(i) for i in ik]}
+    if rule == "r2":
+        out.update(delta_ci95=iA.ci(2.5, 97.5), delta_ci90=iA.ci(5, 95),
+                   delta_k_ci95=[i.ci(2.5, 97.5) for i in ik], delta_k_ci90=[i.ci(5, 95) for i in ik])
+    else:
+        out["agreement_interval"] = iA.ci(2.5, 97.5)
+        out["agreement_note"] = ("permutation-inverted interval: the agreement condition only, never a 95% CI for "
+                                 "delta (D6-109)")
     out["p_nd"] = max(out["p_tost"])
     learns = {}
     for name, q in (("cam", qc), ("x", qx)):
-        lo = [i.arm_ci(name, 2.5, 97.5)[0] for i in ik]
-        learns[name] = {"G_hat": q["G_hat"], "G_ci95_lo": lo,
-                        "learns_detectably": any(lo[k] > 0 and q["G_hat"][k] >= m_star for k in range(K))}
+        tests = [i.detects(name) for i in ik]
+        learns[name] = {"G_hat": q["G_hat"], "tests": tests,
+                        "G_ci95_lo": [t.get("ci95_lo") for t in tests],
+                        "learns_detectably": any(tests[k]["passes"] and q["G_hat"][k] >= m_star for k in range(K))}
     out["floor"] = {"m_star": m_star, "arms": learns,
                     "at_floor": not (learns["cam"]["learns_detectably"] or learns["x"]["learns_detectably"])}
     S_c, S_x = len(qc["seed_A"]), len(qx["seed_A"])
-    out["seed_rule"] = {"cam_seeds_above_x": int(sum(v > qx["A_hat"] for v in qc["seed_A"])),
+    out["seed_rule"] = {"applies": rule == "r2",
+                        "cam_seeds_above_x": int(sum(v > qx["A_hat"] for v in qc["seed_A"])),
                         "x_seeds_above_cam": int(sum(v > qc["A_hat"] for v in qx["seed_A"])),
                         "required_cam": seed_rule(S_c), "required_x": seed_rule(S_x),
                         "cam_seed_A": qc["seed_A"], "x_seed_A": qx["seed_A"]}
-    out["secondary"] = {
-        "level_contrast": [float(np.nanmean(cam["y"][k]) - np.nanmean(x["y"][k])) for k in range(K)],
-        "level_contrast_ci95": [i.ci(2.5, 97.5) for i in ilv],
-        "linear_axis_auc_delta": float(math.fsum(w * g for w, g in zip(linear_weights(), qc["G_hat"]))
-                                       - math.fsum(w * g for w, g in zip(linear_weights(), qx["G_hat"])))
-        if K == len(PR.CLAIM_GRID) else None}
+    out["per_seed"] = {"cam": {"auc": _spread(qc["seed_A"]),
+                               "gain_k": [_spread(np.nanmean(g, axis=1)) for g in qc["gain"]]},
+                       "x": {"auc": _spread(qx["seed_A"]),
+                             "gain_k": [_spread(np.nanmean(g, axis=1)) for g in qx["gain"]]}}
+    sec = {"level_contrast": [float(np.nanmean(cam["y"][k]) - np.nanmean(x["y"][k])) for k in range(K)],
+           "linear_axis_auc_delta": float(math.fsum(w * g for w, g in zip(linear_weights(), qc["G_hat"]))
+                                          - math.fsum(w * g for w, g in zip(linear_weights(), qx["G_hat"])))
+           if K == len(PR.CLAIM_GRID) else None}
+    if rule == "r2":
+        sec["level_contrast_ci95"] = [inf.compare(cam["y"][k], x["y"][k], stream).ci(2.5, 97.5) for k in range(K)]
+    out["secondary"] = sec
     return out
 
 
@@ -208,11 +370,14 @@ def linear_weights(grid=PR.CLAIM_GRID) -> list:
 
 
 def decision(c: dict, p_two_adj: float, p_nd_adj: float, alpha=PR.ALPHA) -> dict:
-    """Draft 1.4.4 row by row. `faster` / `slower` / `nd` are the directional and equivalence conditions without the
+    """Draft 1.4.4 row by row (D6-109: the agreement interval replaces the CI95 side and the seed rule is dropped). `faster` / `slower` / `nd` are the directional and equivalence conditions without the
     floor (the floor overrides them in the verdict). CI comparisons are strict (no tolerance)."""
     sr = c["seed_rule"]
-    faster = bool(p_two_adj < alpha and c["delta_ci95"][0] > 0 and sr["cam_seeds_above_x"] >= sr["required_cam"])
-    slower = bool(p_two_adj < alpha and c["delta_ci95"][1] < 0 and sr["x_seeds_above_cam"] >= sr["required_x"])
+    lo, hi = c["agreement_interval"] if "agreement_interval" in c else c["delta_ci95"]
+    seeds_f = (not sr.get("applies", True)) or sr["cam_seeds_above_x"] >= sr["required_cam"]
+    seeds_s = (not sr.get("applies", True)) or sr["x_seeds_above_cam"] >= sr["required_x"]
+    faster = bool(p_two_adj < alpha and lo > 0 and seeds_f)
+    slower = bool(p_two_adj < alpha and hi < 0 and seeds_s)
     nd = bool(p_nd_adj < alpha)
     if c["floor"]["at_floor"]:
         v = "NOT ANSWERED (floor)"
@@ -226,6 +391,22 @@ def decision(c: dict, p_two_adj: float, p_nd_adj: float, alpha=PR.ALPHA) -> dict
 
 def verdict(c: dict, p_two_adj: float, p_nd_adj: float, alpha=PR.ALPHA) -> str:
     return decision(c, p_two_adj, p_nd_adj, alpha)["verdict"]
+
+
+def shape_label(c: dict) -> dict:
+    """The shape-sensitive LABEL (lead, D6-110): the arms' per-seed AUC SD ratio, larger over smaller (WS-STAT
+    STAT_PHASE3_R5 9.4: the per-seed AUC spread of CAM and of the competitor), and shape_sensitive = ratio > 1.4: the
+    exact permutation test is exact for equal distributions, and its size exceeds 5% when the seed distributions
+    differ in shape (STAT round 5: 6.0-6.2% in F1 at ratio about 1.6). A label only: it is computed after the verdict
+    and never read by the decision. Both SDs 0: ratio 1; one SD 0: ratio inf."""
+    sc, sx = c["per_seed"]["cam"]["auc"]["sd"], c["per_seed"]["x"]["auc"]["sd"]
+    hi, lo = max(sc, sx), min(sc, sx)
+    ratio = 1.0 if hi == 0 else (float("inf") if lo == 0 else hi / lo)
+    lab = {"spread_ratio": ratio, "shape_sensitive": bool(ratio > PR.SHAPE_RATIO),
+           "degenerate_spread": bool(sc == 0 or sx == 0),    # why a label may carry ratio inf (lead, D6-110)
+           "cam_seed_sd": sc, "x_seed_sd": sx}
+    c.update(lab)
+    return lab
 
 
 # ------------------------------------------------------------------------------------------------ tau
@@ -283,8 +464,8 @@ def tau_contrast(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, gr
 
 # ------------------------------------------------------------------------------------------------ the analysis
 def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seeds=PR.PRIMARY_SEEDS,
-            n_boot: int = PR.BOOTSTRAP, m_star: float = PR.M_STAR_PROVISIONAL, competitors=PR.COMPETITORS,
-            inference=None) -> dict:
+            n_boot: int = PR.BOOTSTRAP, m_star=None, competitors=PR.COMPETITORS,
+            inference=None, rule: str | None = None, label: bool = True) -> dict:
     from crucible6.evalx.l1a2 import holm
     lam = PR.trapezoid_log_weights(grid)
     b_common = float(max(grid))
@@ -303,8 +484,9 @@ def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seed
                 res[(t, X)] = {"status": "INCOMPLETE", "reason": "a contrast needs every declared seed of both arms"}
                 continue
             st = PR.contrast_stream(experiment_id, t, X)
-            c = contrast_one(cam, x, st, n_boot, m_star, lam, inference=inference)
-            c["tau"] = tau_contrast(cam, x, st, n_boot, m_star, grid, b_common)
+            ms = PR.m_star(t, m_star)
+            c = contrast_one(cam, x, st, n_boot, ms, lam, inference=inference, rule=rule)
+            c["tau"] = tau_contrast(cam, x, st, n_boot, ms, grid, b_common)
             c["stream"] = st
             res[(t, X)] = c
     fams = {}
@@ -318,6 +500,8 @@ def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seed
             c["confirmatory"] = fam["confirmatory"]
             c["p_two_holm"], c["p_nd_holm"] = h2[f"{t}|{X}"][0], hn[f"{t}|{X}"][0]
             c["verdict"] = verdict(c, c["p_two_holm"], c["p_nd_holm"])
+            if label and c["rule"] != "r2":             # the label belongs to the final rule (D6-110)
+                shape_label(c)
             if not fam["confirmatory"]:
                 c["label"] = ("reported, objective-limited, not confirmatory: CAM-baseline has no declared drive "
                               "toward this type under the intake signal")
@@ -356,8 +540,8 @@ def discovery_readout(primary_rows: list, confirm_rows: list, grid=PR.CLAIM_GRID
 
 
 # ------------------------------------------------------------------------------------------------ cross-checks
-CANONICAL_FIELDS = ("delta", "delta_ci95", "delta_ci90", "delta_k", "delta_k_ci95", "delta_k_ci90", "p_two", "p_tost",
-                    "p_nd", "p_two_holm", "p_nd_holm", "verdict")
+CANONICAL_FIELDS = ("rule", "delta", "delta_ci95", "delta_ci90", "agreement_interval", "delta_k", "delta_k_ci95",
+                    "delta_k_ci90", "p_two", "p_tost", "p_nd", "p_two_holm", "p_nd_holm", "verdict")
 
 
 def canonical(contrast: dict) -> dict:
@@ -368,6 +552,7 @@ def canonical(contrast: dict) -> dict:
     out["learns_detectably"] = {a: c["floor"]["arms"][a]["learns_detectably"] for a in ("cam", "x")}
     out["G_hat"] = {a: c["floor"]["arms"][a]["G_hat"] for a in ("cam", "x")}
     out["G_ci95_lo"] = {a: c["floor"]["arms"][a]["G_ci95_lo"] for a in ("cam", "x")}
+    out["floor_tests"] = {a: c["floor"]["arms"][a]["tests"] for a in ("cam", "x")}
     out["seeds_above"] = {"cam": c["seed_rule"]["cam_seeds_above_x"], "x": c["seed_rule"]["x_seeds_above_cam"]}
     return out
 
@@ -384,7 +569,8 @@ def run_fixture(fx: dict) -> dict:
     for key, case in fx["cases"].items():
         arms = {a: {"y": np.asarray(case[a]["y"], np.float64), "y0": np.asarray(case[a]["y0"], np.float64),
                     "yr": np.asarray(case[a].get("yr", case[a]["y0"]), np.float64)} for a in ("cam", "x")}
-        res[key] = contrast_one(arms["cam"], arms["x"], case["stream"], int(fx["n_boot"]), float(fx["m_star"]), lam)
+        res[key] = contrast_one(arms["cam"], arms["x"], case["stream"], int(fx["n_boot"]), float(fx["m_star"]), lam,
+                                rule=fx.get("rule"))
     for fam in PR.FAMILIES.values():
         keys = [k for k in res if k.split("|")[0] in fam["types"]]
         h2 = holm({k: res[k]["p_two"] for k in keys}, PR.ALPHA)
@@ -403,7 +589,8 @@ VERDICT_CODE = {"NOT ANSWERED (floor)": "NOT_ANSWERED", "FASTER": "FASTER", "SLO
 
 
 def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: str = "", alpha: float = PR.ALPHA,
-                    experiment_id: str = PR.EXPERIMENT_ID, lam=None, inference=None) -> dict:
+                    experiment_id: str = PR.EXPERIMENT_ID, lam=None, inference=None, rule: str | None = None,
+                    label: bool = True) -> dict:
     """The cross-test API agreed through the lead (2026-12-09), on THIS transcription: y = {type: {arm: [S, W, 1 + K]
     caused rates (the initial weights, then the claim checkpoints ascending)}}, arm "cam" plus competitors; every
     (type, competitor) pair of y is ONE Holm family (the caller passes F1 or F2); m_star a float or {type: float}.
@@ -417,17 +604,20 @@ def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: s
             arr = np.asarray(y[t][a], np.float64)
             return {"y": np.moveaxis(arr[..., 1:], -1, 0), "y0": arr[..., 0], "yr": arr[..., 0]}
         cam = tab("cam")
-        ms = float(m_star[t] if isinstance(m_star, dict) else m_star)
+        ms = PR.m_star(t, m_star)
         for X in sorted(a for a in y[t] if a != "cam"):
             raw[f"{t}/cam-vs-{X}"] = contrast_one(cam, tab(X), PR.contrast_stream(experiment_id, t, X) + suffix,
-                                                  int(resamples), ms, lam, inference=inference)
+                                                  int(resamples), ms, lam, inference=inference, rule=rule)
     h2 = holm({k: c["p_two"] for k, c in raw.items()}, alpha)
     hn = holm({k: c["p_nd"] for k, c in raw.items()}, alpha)
     out = {}
     for k, c in raw.items():
         d = decision(c, h2[k][0], hn[k][0], alpha)
-        r = {"auc:est": c["delta"], "auc:p_tost": c["p_tost"][0], "ci95_lo": c["delta_ci95"][0],
-             "ci95_hi": c["delta_ci95"][1], "p_two": c["p_two"], "p_nd": c["p_nd"], "p_two_holm": h2[k][0],
+        side = c["agreement_interval"] if "agreement_interval" in c else c["delta_ci95"]
+        r = {"auc:est": c["delta"], "auc:p_tost": c["p_tost"][0],
+             **({"agreement_lo": side[0], "agreement_hi": side[1]} if "agreement_interval" in c else
+                {"ci95_lo": side[0], "ci95_hi": side[1]}),
+             "p_two": c["p_two"], "p_nd": c["p_nd"], "p_two_holm": h2[k][0],
              "p_nd_holm": hn[k][0], "floor": c["floor"]["at_floor"],
              "learns_cam": c["floor"]["arms"]["cam"]["learns_detectably"],
              "learns_x": c["floor"]["arms"]["x"]["learns_detectably"],
@@ -437,8 +627,14 @@ def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: s
         for i in range(len(lam)):
             r.update({f"k{i + 1}:est": c["delta_k"][i], f"k{i + 1}:p_tost": c["p_tost"][i + 1],
                       f"k{i + 1}:cam_g": c["floor"]["arms"]["cam"]["G_hat"][i],
-                      f"k{i + 1}:cam_lo": c["floor"]["arms"]["cam"]["G_ci95_lo"][i],
-                      f"k{i + 1}:x_g": c["floor"]["arms"]["x"]["G_hat"][i],
-                      f"k{i + 1}:x_lo": c["floor"]["arms"]["x"]["G_ci95_lo"][i]})
+                      **({f"k{i + 1}:cam_lo": c["floor"]["arms"]["cam"]["G_ci95_lo"][i],
+                          f"k{i + 1}:x_lo": c["floor"]["arms"]["x"]["G_ci95_lo"][i]} if c["rule"] == "r2" else
+                         {f"k{i + 1}:cam_signflip_p": c["floor"]["arms"]["cam"]["tests"][i]["sign_flip_p"],
+                          f"k{i + 1}:x_signflip_p": c["floor"]["arms"]["x"]["tests"][i]["sign_flip_p"]}),
+                      f"k{i + 1}:x_g": c["floor"]["arms"]["x"]["G_hat"][i]})
+        if c["rule"] != "r2":
+            r["per_seed"] = c["per_seed"]
+        if label and c["rule"] != "r2":
+            r.update(shape_label(c))
         out[k] = r
     return out

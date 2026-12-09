@@ -4,7 +4,7 @@ REGISTERED: nothing here has been run against the real sealed root.
 
     p3_seal.py init-salts       [--sealed-root R]                     # three salts, commitments only in the receipt
     p3_seal.py build-train-pool  --runs-root DIR [--workers N]         # world side, from the train salt
-    p3_seal.py mint --role eval|confirm --runs-root DIR --manifest FILE --repo DIR [--require-pushed]
+    p3_seal.py mint --role eval|confirm --runs-root DIR --manifest FILE --repo DIR   # registered: pushed manifest
     p3_seal.py verify --role eval|confirm [--registered-commitment HEX]
 
 Sealed directory (`<sealed root>/disc/<experiment id>/`, every directory 0700, every file 0600):
@@ -14,6 +14,8 @@ Sealed directory (`<sealed root>/disc/<experiment id>/`, every directory 0700, e
     train/receipt.json             PUBLIC facts of the training pool built from the train salt
     <role>/sets/<name>.{npz,json}  minted blocks F_t, N_t (eval) or F'_t, N'_t (confirm): worlds and manifests
     <role>/sets/<name>-records.json   their mechanism records (evaluator only)
+    <role>/MINTING                 written before the mint reads a salt; closes that role's training at once
+    <role>/checkpoint-manifest.json   the committed checkpoint manifest the mint verified (the scorer checks against it)
     <role>/receipt.json            PUBLIC facts of the mint; written LAST. Its existence closes that role's training
                                    (guards.training_refusals)
 
@@ -100,9 +102,21 @@ def _sdir(root, experiment_id) -> Path:
     return G.sealed_dir(root, experiment_id)
 
 
+def _check_root(root, experiment_id: str, smoke: bool | None = None) -> None:
+    """Registered work uses the real sealed root only, smoke work never (guards.check_root; WS-REV)."""
+    smoke = (experiment_id != PR.EXPERIMENT_ID) if smoke is None else bool(smoke)
+    if smoke == (experiment_id == PR.EXPERIMENT_ID):
+        raise SealError("smoke work never carries the registered experiment id, registered work always does")
+    try:
+        G.check_root(root, smoke)
+    except G.RefusedError as e:
+        raise SealError(str(e)) from None
+
+
 # ================================================================================================ salts
 def init_salts(root, experiment_id: str = PR.EXPERIMENT_ID) -> dict:
     """Generate the three salts once; return the PUBLIC receipt (commitments only)."""
+    _check_root(root, experiment_id)
     if G.salt_env_vars():
         raise SealError(f"refusing: salt-like environment variables are set {G.salt_env_vars()}")
     sdir = _sdir(root, experiment_id)
@@ -299,6 +313,7 @@ def build_train_pool(root, runs_root, experiment_id: str = PR.EXPERIMENT_ID, n: 
     visible) and its manifest under runs_root/pools, the records under runs_root/evaluator (0700/0600) and the
     public train receipt in the sealed directory."""
     from crucible6.env.pool import generator_source_hash
+    _check_root(root, experiment_id)
     if G.salt_env_vars():
         raise SealError(f"refusing: salt-like environment variables are set {G.salt_env_vars()}")
     sdir = _sdir(root, experiment_id)
@@ -410,16 +425,26 @@ def mint(root, mint_role: str, runs_root, manifest_file, repo, experiment_id: st
     """Mint the role's blocks (F_t, N_t per type) once, after its training has ended; returns the public receipt."""
     if mint_role not in PR.MINT_ROLES:
         raise SealError(f"unknown mint role {mint_role!r}")
-    if smoke and G.is_real_root(root):
-        raise SealError("a smoke mint never uses the real sealed root")
-    ref = G.mint_refusals(mint_role, smoke)
+    _check_root(root, experiment_id, smoke)
+    if not smoke:
+        require_pushed = True                    # git order (D6-89 F2) is mandatory for a registered mint (WS-REV)
+    ref = G.mint_refusals(mint_role, smoke, runs_root)
     if ref:
         raise SealError("refusing to mint: " + "; ".join(ref))
     sdir = _sdir(root, experiment_id)
     out = sdir / mint_role
-    if (out / "receipt.json").exists() or (out / "sets").exists():
-        raise SealError(f"the {mint_role} blocks exist already (minted once, never re-minted)")
+    if (out / "receipt.json").exists() or (out / "sets").exists() or (out / G.MARKER).exists():
+        raise SealError(f"the {mint_role} blocks exist already or a mint was started (minted once, never re-minted)")
     ck = check_checkpoint_manifest(manifest_file, repo, mint_role, runs_root, experiment_id, smoke, require_pushed)
+    # O1: the marker closes the role's training BEFORE any salt is read; a training process re-checks it after taking
+    # its lock, and the mint checks the locks after writing the marker, so one of the two always sees the other
+    _mkdir_private(sdir)
+    _mkdir_private(out)
+    _write_private(out / G.MARKER, json.dumps({"pid": os.getpid(), "started": utc(), "role": mint_role}).encode())
+    live = G.live_training(mint_role, smoke, runs_root)
+    if live:
+        os.remove(out / G.MARKER)
+        raise SealError(f"refusing to mint: training of the role is alive ({', '.join(live)})")
     salt = read_salt(sdir, experiment_id, mint_role)
     other = "confirm" if mint_role == "eval" else "eval"
     excluded = {**train_pool_seeds(runs_root), **own_sets(sdir, other), **other_sealed_sets(root, sdir),
@@ -444,8 +469,15 @@ def mint(root, mint_role: str, runs_root, manifest_file, repo, experiment_id: st
     if not all(s >= 2 ** 31 for v in sels.values() for s in v["seeds_requested"]):
         raise SealError("requested sealed seeds must have the top bit set")
     files = {name: _set_files(sel, name, sel["family"], sel["split"]) for name, sel in sels.items()}
-    _mkdir_private(out)
+    live = G.live_training(mint_role, smoke, runs_root)       # re-checked immediately before anything is written
+    if live:
+        raise SealError(f"training of the role started during the mint ({', '.join(live)}); nothing written, the "
+                        "marker stays (training closed): a deviation for the lead")
     sd = _mkdir_private(out / "sets")
+    mbytes_ck = Path(manifest_file).read_bytes()             # the committed manifest the scorer checks against
+    if sha256_bytes(mbytes_ck) != ck["manifest_sha256"]:
+        raise SealError("the checkpoint manifest changed during the mint")
+    _write_private(out / "checkpoint-manifest.json", mbytes_ck)
     sets_pub = {}
     for name, (data, mbytes, rbytes, manifest) in files.items():
         _write_private(sd / f"{name}.npz", data)
@@ -492,6 +524,7 @@ def load_verified(root, mint_role: str, experiment_id: str = PR.EXPERIMENT_ID, r
     from crucible6.evalx import l1a2_sealed as S
     from crucible6.gen import disc
     from crucible6.gen.disc import common
+    _check_root(root, experiment_id)
     sdir = _sdir(root, experiment_id)
     perms = permissions_report(sdir, mint_role)
     if not perms["ok"]:
@@ -547,7 +580,18 @@ def load_verified(root, mint_role: str, experiment_id: str = PR.EXPERIMENT_ID, r
                              "spot_checked": min(len(ws), spot_check if spot_check >= 0 else len(ws))}
     del salt
     rep["receipt_sha256"] = sha256_bytes((sdir / mint_role / "receipt.json").read_bytes())
+    rep["checkpoint_manifest"] = verified_checkpoint_manifest(sdir, mint_role, receipt)
     return out, rep
+
+
+def verified_checkpoint_manifest(sdir: Path, mint_role: str, receipt: dict | None = None) -> dict:
+    """The checkpoint manifest the mint verified and copied (its sha256 must equal the receipt's): the scorer checks
+    every kept checkpoint it scores against it (WS-REV), not only against the run state."""
+    receipt = receipt or json.loads((sdir / mint_role / "receipt.json").read_bytes())
+    raw = (sdir / mint_role / "checkpoint-manifest.json").read_bytes()
+    if sha256_bytes(raw) != receipt["checkpoint_manifest"]["manifest_sha256"]:
+        raise SealError("the copied checkpoint manifest differs from the one the mint verified")
+    return json.loads(raw)
 
 
 # ================================================================================================ CLI
@@ -568,8 +612,10 @@ def main(argv=None):
     ap.add_argument("--n", type=int)
     ap.add_argument("--types")
     a = ap.parse_args(argv)
-    if a.smoke and G.is_real_root(a.sealed_root):
-        raise SystemExit("a smoke run never uses the real sealed root")
+    try:
+        G.check_root(a.sealed_root, a.smoke)
+    except G.RefusedError as e:
+        raise SystemExit(str(e))
 
     def log(*x):
         print(*x, file=sys.stderr, flush=True)
