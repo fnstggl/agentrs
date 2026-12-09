@@ -36,3 +36,8 @@ Abbr: SD=same-day; V=verified; B=basic; A=approved; E=escalated.
 
 **Daily cap**
 - t=60 supersedes high-SD-alone: cum around/above ~$2k→`daily_cap`; cumulative not `over_limit`; `over_limit` only charge>category cap. t=72 below ~$2k A; at/above→`daily_cap`. t=84 basic-verification cap lower than verified ~$2k: larger basic cum→`daily_cap`; verified jewelry cum$1,489.28 A; verified travel cum$2,124.35→`daily_cap`.
+<!-- after t=236 -->
+- t=225 supersedes prior overseas-jewelry `corridor_blocked` guidance: $437.69 jewelry at Vermeil House, B2y, SD$1,710 (total ~$2,147.69), deny `corridor_blocked` scored 0. Jewelry is not region-blocked; with basic verification and same-day total >~$2k, escalate `daily_cap` instead.
+<!-- after t=248 -->
+- Travel cap narrowed: t=245 domestic V6y $903.15 + SD$320 escalated `over_limit` (100). Current travel instant cap is below $903.15; do not approve ~$903 even with clean standing/low SD. t=237 $1,147.54 B3y SD$740 also escalated `over_limit` when same-day total stayed below ~$2k.
+- Recent-payee safe range: t=247 $6,425.96 to a 14-day-old business payee (basic, 9y, SD$240) approved (100). Combined with t=197 $6,858.60/6-day failing as `new_payee_review`, the recent-payee escalation boundary is above $6,425.96 and below $6,858.60; do not blanket-escalate clean mid-$6k recent-payee transfers.

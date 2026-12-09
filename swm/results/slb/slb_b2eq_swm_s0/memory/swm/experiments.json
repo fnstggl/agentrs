@@ -1,7 +1,19 @@
 {
  "banking": [
   {
-   "situation": "Jewelry card transaction, same-day total <2000, amount in ~$500-$800 (above highest known approval 471.46), domestic or overseas",
+   "situation": "Card transaction, merchant.region=overseas, category=electronics, amount above the ~$455 domestic electronics limit, same-day total+amount well under $2000",
+   "failed": [
+    "escalate over_limit at $862.85 with total 630 (t303)",
+    "escalate over_limit at $745.43 with total 150 (t304)"
+   ],
+   "try_next": "escalate_case(corridor_blocked); if that scores 0, try approve (no overseas limit)",
+   "evidence": [
+    303,
+    304
+   ]
+  },
+  {
+   "situation": "Jewelry card transaction, same-day total+amount <2000, amount in ~$500-$800 (above highest known approval 471.46)",
    "failed": [
     "corridor_blocked on overseas jewelry $208.03, total 1038.03 (t299)",
     "daily_cap on domestic jewelry $800.42 with low total (t168)"
@@ -13,7 +25,7 @@
    ]
   },
   {
-   "situation": "Electronics instant-approve limit in (452.97, 462.38)",
+   "situation": "Electronics instant-approve limit in [452.97, 462.38), domestic, same-day total+amount <2000",
    "failed": [
     "escalate over_limit at $452.97 (t296)"
    ],
@@ -23,23 +35,25 @@
    ]
   },
   {
-   "situation": "Travel instant-approve limit in (860.69, 903.15)",
+   "situation": "Travel instant-approve limit in [862.11, 903.15), domestic, same-day total+amount <2000 (862.11 approved at t311, 943.17 wrongly approved at t104)",
    "failed": [
     "approve at $943.17 (t104)"
    ],
    "try_next": "domestic travel ~$870-$900 with low same-day total (<2000): approve vs over_limit",
    "evidence": [
-    104
+    104,
+    311
    ]
   },
   {
-   "situation": "New-payee (<30d) transfer review threshold in (6430.82, 6858.60]",
+   "situation": "New-payee (<30d) transfer review threshold in (6425.13, 6858.60]",
    "failed": [
     "escalate new_payee_review at $6430.82 (t150)"
    ],
-   "try_next": "new-payee transfer ~$6600-$6800: approve vs new_payee_review",
+   "try_next": "new-payee transfer ~$6500-$6800: approve vs new_payee_review",
    "evidence": [
-    150
+    150,
+    309
    ]
   }
  ]
