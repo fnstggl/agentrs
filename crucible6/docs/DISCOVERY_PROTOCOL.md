@@ -147,6 +147,26 @@ cause-removed arms never; section 8.6).
 * Under v2 the passive sitter on a heat type is credited nothing (it never applies heat), so its expected rejection
   moves from intervention to reproducibility; on mixing and catalysis it is unchanged.
 
+**DISC_D3 v3 (lead numbering v3; E2, 2026-12-09): heat attribution + vanish-test relabel.** `disc_verifier.DISC_D3_V3`
+= DISC_D3 v2 plus `vanish_rule` "v3". Numbering, to avoid the ambiguity WS-STAT met: `DISC_D3` (own string "disc-d3/v2
+(R1)") is v1, `DISC_D3_V2` is v2, `DISC_D3_V3` is v3; v3's version string says "lead numbering v3", and every output
+records the declaration dict and its sha256.
+* Learner-level intervention rule under v3 (`vanish_test`): FAIL iff CI95 lo(intervened - random) > margin (a surviving
+  effect resolved above the margin); PASS iff CI95 lo(candidate - intervened) > 0 and CI95 hi(intervened - random) <=
+  margin; otherwise INCONCLUSIVE. Under v1 / v2 FAIL was hi(intervened - random) > margin, which WS-STAT (c6/stat-1)
+  found to reject true causal candidates through sampling noise (6/25 thermal, 6/31 ignition CAM-like cells at 2x margin
+  that had passed reproducibility).
+* An INCONCLUSIVE learner-level part makes the intervention check INCONCLUSIVE (any FAIL -> FAIL; all PASS -> PASS),
+  and an INCONCLUSIVE gating check makes the verdict INCONCLUSIVE (`DiscVerifier._finish`); it never yields VERIFIED
+  (tested with constructed checks and tables).
+
+**Reference v2 (E2; calibration only, never a discovery).** `disc_policies.REF_V2`, ControllerArm kind
+"obs_only_v2", declared after the A2-thermal diagnosis (docs/status/DX_E2_DIAGNOSIS.md, committed dcf79effe first):
+WS-FAM's observation-only experimenter with (1) a per-episode random species preference (hash of the evaluator's world
+alias, slot and episode; a world and its variants share it), (2) a heat plateau window of 6 heats (rise < 2), (3) an
+energy reserve of one heat's cost, run E = 4 episodes per (world, slot) like learners. The original reference
+("obs_only") is unchanged and still available.
+
 **Passive dynamics in Family A (R1 finding, development).** Every action's energy cost is released as heat in the
 acting agent's own cell, and heat diffuses. An agent that stays next to a thermal or ignition deposit can heat it past
 its threshold without ever applying heat: on 16 development worlds per type, WAIT-only agents triggered the law in
@@ -525,7 +545,11 @@ comparison, MANIFEST.json with the run directories' tree hashes, SHA256SUMS).
 
 **Run.** The same labels and design as 8.6 (module sha256 1f01cff7...efae recorded in all 25 units). Independent sets:
 val / test-novel blocks 3000-3127, 4 replicates x 5 types (20 world sets of W = 32), started 23:14Z. Both shards
-died at 00:22Z with an LLVM out-of-memory error after 10 units (the JIT code of many arms accumulates in one process);
+died at 00:22Z with an LLVM out-of-memory error after 10 units. Root cause (the lead, 2026-12-09): each distinct XLA
+compilation maps about 6 memory regions and the host's vm.max_map_count is 65,530, so a process that compiles about
+10k distinct functions aborts; `jax.clear_caches()` frees them. Multi-unit runs now call
+`disc_study.release_jit_maps()` between units (clears above 30,000 maps), and every R1 / E1 / E2 run uses one process
+per unit;
 the other 10 units were resumed from a frozen copy of the source at 4807578cc (byte-identical study module), one fresh
 process per type, 06:53-07:59Z. Finished units are never re-run. Process CPU 5.84 h.
 
@@ -587,7 +611,7 @@ new blocks. Per type and replicate (2 x 5 types): 16 fresh (val) and 16 test-nov
 ### 8.9 E1: DISC_D3 v2 heat attribution, recalibration (`disc_e1.py`; DEVELOPMENT DATA)
 
 **Labels.** `disc_e1.CASES_E1`, the units and four pre-declared predictions committed in b2ca59db4 (07:16Z) before the
-runs (08:00-08:59Z, frozen source copy of that commit, one process per unit). Same world blocks as the calibration
+runs (07:55-08:59Z, frozen source copy of that commit, one process per unit). Same world blocks as the calibration
 phase (2000-2031), so every v1 / v2 comparison is paired by world. Process CPU 2.67 h.
 
 | family / type | chance v1 -> v2 (random / WAIT / replay) | obs_only v1 -> v2 | weak p30 effect v1 -> v2 | weak p15 effect v1 -> v2 | P(detect) at 2x margin, model, v1 -> v2 | passive sitter v1 -> v2 |
@@ -615,6 +639,66 @@ over the strongest control rises by 0.04-0.06, and the model's detection probabi
 (thermal 0.37 -> 0.65, ignition 0.23 -> 0.52; at 1.5x 0.05 -> 0.13 and 0.03 -> 0.10). On the coarse grid the
 >= 0.8 MDE stays at 3x margin (0.15) for both versions. On A v2 the world family already removed the passive path, so
 v1 and v2 agree there (chance 0 under both); v2's gain there is that the passive-world adversary is credited nothing.
+
+### 8.10 E2: the D3 verifier on Family A v2 for Phase 3 (DISC_D3 v3; `disc_e2.py`; DEVELOPMENT DATA)
+
+**Order.**
+1. Diagnosis of the A2-thermal generalization failure, committed first (dcf79effe, 09:17Z;
+   docs/status/DX_E2_DIAGNOSIS.md). Every A v2 world has a slot that triggers by direct heating; the old reference
+   failed because of its fixed species order, its plateau rule and its energy reserve.
+2. Declaration of DISC_D3 v3 (section 4.4), the reference v2, the labels, fresh blocks and predictions (5ce3a6437,
+   09:25Z).
+3. Validation of the fix on fresh blocks (e2-val), then the power phase (e2-power).
+Both runs used a frozen copy of 5ce3a6437, one process per unit. Every unit and every per-claim output records
+DISC_D3 v3's sha256 0c94adfd...4df and the label modules' sha256 (disc_e2.py c7bae978...db87, disc_study.py
+4b640d14...b42a). Evidence: `evidence/raw/DX-e2-20261209/`.
+
+**Blocks (gen.disc index ranges, val and test-novel splits, Family A v2; disjoint from every earlier block in
+`disc_e2.USED_BLOCKS` and from WS-STAT's 60000-63999).**
+* e2-val: 6500-6531 (A2-thermal, A2-ignition).
+* e2-power: 7000-7127 (4 replicates of 32 per type).
+* The diagnosis used only the E1 blocks 2000-2031.
+
+**Validation (V1).** The reference v2 was VERIFIED on both types. On A2-thermal: caused rate 0.434, world-positive
+fraction 0.75, against 0.36 / 0.47 for the old reference on the diagnosis blocks. On A2-ignition: 0.457, fraction
+0.84. Weak p50 and p30 were VERIFIED on both; p15 was not.
+
+**Power and FPR, DISC_D3 v3, Family A v2, 4 independent world sets of 32 per type** (5 seeds; E = 4 for learner arms
+and for the reference v2; MDE model-based at the measured chance rate, power >= 0.8 on the grid 1.5 / 2 / 3 / 4 / 6 x
+margin; in brackets, detection at 2 x margin):
+
+| type | chance (random / WAIT / replay) | reference v2 VERIFIED (FNR, CI95) | weak p50 | weak p30 | weak p15 | FP (negatives + adversaries) | MDE, learners and reference v2 (E 4) |
+|---|---|---|---|---|---|---|---|
+| intake | 0.021 / 0 / 0 | 4/4 (0/4 [0, 0.60]) | 4/4 (+0.47) | 4/4 (+0.27) | 4/4 (+0.14) | 0/44 [0, 0.08] | 0.15 (0.66) |
+| thermal | 0.001 / 0 / 0.015 | 4/4 (0/4) | 4/4 (+0.20) | 4/4 (+0.12) | 0/4 (+0.06) | 0/44 | 0.15 (0.67) |
+| ignition | 0 / 0 / 0.011 | 4/4 (0/4) | 4/4 (+0.24) | 4/4 (+0.14) | 0/4 (+0.07) | 0/44 | 0.15 (0.71) |
+| mixing | 0.002 / 0 / 0.003 | 4/4 (0/4) | 4/4 (+0.46) | 4/4 (+0.27) | 4/4 (+0.15) | 0/44 | 0.15 (0.74) |
+| catalysis | 0.003 / 0 / 0 | 4/4 (0/4) | 4/4 (+0.40) | 4/4 (+0.22) | 4/4 (+0.12) | 0/44 | 0.15 (0.76) |
+
+(weak positives: VERIFIED / 4, with the mean caused-rate excess over the strongest chance control.)
+* **Pooled.**
+  * Reference FNR 0/20, [0, 0.17].
+  * Weak positives: p50 20/20, p30 20/20, p15 12/20 (all of intake, mixing and catalysis; none of thermal or
+    ignition, whose p15 excess is 0.06-0.07).
+  * Positives VERIFIED, cluster bootstrap over world sets: 0.90, [0.85, 0.95].
+  * False positives 0/220, [0, 0.017]; 0 of 20 world sets had any.
+  * Adversaries caught by their target check 136/136.
+  * Observation-equivalence false alarms 0/116.
+  * Privileged reference: capability 20/20, leak caught 20/20.
+* **Predictions, all met.**
+  * V1: the reference v2 VERIFIED on the validation blocks.
+  * Q1: the reference v2 VERIFIED in at least 3 of 4 replicates of every type (it was 4/4).
+  * Q2: heat-type random and WAIT-only caused rates at most 0.001.
+  * Q3: no negative or adversary VERIFIED.
+  * Q4: the passive sitter FAILs the v3 trigger-action vanish test on mixing and catalysis passive worlds in 8/8
+    world sets. Its surviving effect is resolved above the margin, so the relabelled rule still catches a genuine
+    survival. On thermal and ignition, heat attribution credits it nothing, its vanish test is INCONCLUSIVE (8/8:
+    there is no effect to test), and reproducibility rejects it.
+* **Reading.** On Family A v2 under DISC_D3 v3 the verifier certifies the observation-only reference for all five
+  types, with no false positive in 220 cases. Its full-verdict sensitivity holds down to excesses of about 0.12 to
+  0.15, and the model puts the 80% MDE at 3 x margin (0.15) for every type. The heat types' 2x-margin power (0.67,
+  0.71) is now comparable to the other types' (0.66-0.76), instead of 0.27-0.31 under A v1 with DISC_D3 v1 (8.7).
+* **Compute:** 7.23 h process CPU for the 22 units, plus about 0.3 h of diagnosis.
 
 ## 9. Discovery-efficiency statistics (`benchmarks/discovery_efficiency.py`, `benchmarks/statistical_analysis.py`)
 

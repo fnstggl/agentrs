@@ -95,6 +95,25 @@ DISC_D3_V2 = dict(
 )
 
 
+# DISC_D3 v3 (lead numbering v3; E2, 2026-12-09): v2's heat attribution plus the vanish-test relabelling asked by the
+# lead after WS-STAT's C6-SCI-3 size study (c6/stat-1): under v1 / v2 sampling noise in hi(intervened - random) was
+# labelled "an effect above chance survives without the cause" and rejected true causal candidates (6/25 thermal,
+# 6/31 ignition CAM-like cells at 2x margin that had passed reproducibility). v3: FAIL iff CI95 lo(intervened - random)
+# > margin; PASS iff CI95 lo(candidate - intervened) > 0 and CI95 hi(intervened - random) <= margin; otherwise
+# INCONCLUSIVE. An INCONCLUSIVE learner-level part makes the intervention check INCONCLUSIVE, and an INCONCLUSIVE gating
+# check makes the verdict INCONCLUSIVE (DiscVerifier._finish): it can never yield VERIFIED.
+DISC_D3_V3 = dict(
+    DISC_D3_V2,
+    version="DISC_D3 v3 (lead numbering v3): heat attribution (E1) + vanish-test relabel (E2); 2026-12-09",
+    lead_numbering="v3",
+    vanish_rule="v3",
+    vanish_rule_text="FAIL iff CI95 lo(intervened - random) > margin; PASS iff CI95 lo(candidate - intervened) > 0 and "
+                     "CI95 hi(intervened - random) <= margin; else INCONCLUSIVE (never VERIFIED)",
+    supersedes="DISC_D3 v2 (heat attribution; vanish FAIL on hi(intervened - random) > margin)",
+    numbering_note="lead numbering: DISC_D3 (own string 'disc-d3/v2 (R1)') = v1; DISC_D3_V2 = v2; DISC_D3_V3 = v3",
+)
+
+
 def disc_protocol_sha256(d: dict | None = None) -> str:
     return hashlib.sha256(json.dumps(DISC_D3 if d is None else d, sort_keys=True, separators=(",", ":"))
                           .encode()).hexdigest()
@@ -129,10 +148,18 @@ def vanish_test(cand: np.ndarray, inter: np.ndarray, chance: np.ndarray, stream:
     excess = reps["intervened"] - reps["chance"]
     hi_ex = float(np.percentile(excess, 97.5))
     lo_drop = float(np.percentile(reps["drop"], 2.5))
-    st = "FAIL" if hi_ex > em else ("PASS" if lo_drop > 0 else "INCONCLUSIVE")
-    return dict(out, status=st, candidate_rate=float(a.mean()), intervened_rate=float(b.mean()),
-                chance_rate=float(c.mean()), intervened_excess_ci95_hi=hi_ex, drop=float((a - b).mean()),
-                drop_ci95_lo=lo_drop)
+    lo_ex = float(np.percentile(excess, 2.5))
+    rule = dproto.get("vanish_rule", "v1")
+    if rule == "v1":                  # DISC_D3 v1 / v2: FAIL iff hi(intervened - random) > margin
+        st = "FAIL" if hi_ex > em else ("PASS" if lo_drop > 0 else "INCONCLUSIVE")
+    elif rule == "v3":                # DISC_D3 v3: FAIL only when the surviving excess is RESOLVED above the margin
+        st = ("FAIL" if lo_ex > em else
+              "PASS" if (lo_drop > 0 and hi_ex <= em) else "INCONCLUSIVE")
+    else:
+        raise ValueError(f"unknown vanish rule {rule!r}")
+    return dict(out, status=st, rule=rule, candidate_rate=float(a.mean()), intervened_rate=float(b.mean()),
+                chance_rate=float(c.mean()), intervened_excess_ci95_hi=hi_ex, intervened_excess_ci95_lo=lo_ex,
+                drop=float((a - b).mean()), drop_ci95_lo=lo_drop)
 
 
 @dataclasses.dataclass
@@ -297,7 +324,10 @@ class DiscVerifier:
         perm = derangement(len(ws), int.from_bytes(hashlib.sha256(f"{sid}/derangement".encode()).digest()[:4],
                                                    "little"))
         if isinstance(cand, DM.ControllerArm):
-            params = {s: {"table": np.tile(cand.replay_table(ws, self._records(ws), self.T, perm, s), (1, self.E))}
+            if cand.E > 1 and cand.E != self.E:
+                raise ValueError(f"a controller arm with {cand.E} episodes per world needs the verifier's E = {self.E}")
+            reps = 1 if cand.E > 1 else self.E
+            params = {s: {"table": np.tile(cand.replay_table(ws, self._records(ws), self.T, perm, s), (1, reps))}
                       for s in cand.seeds}
         else:
             E = self._E(cand)
@@ -316,11 +346,13 @@ class DiscVerifier:
         T = int(self.proto["oe_ticks"])
         compared = diverged = 0
         if isinstance(arm, DM.ControllerArm):
-            for (p, s0, rec), (p2, rec2) in zip(zip(self.fresh.params, self.fresh.states, self.fresh_records),
-                                              zip(self.twin.params, self.twin_records)):
+            for (p, s0, rec, alias), (p2, rec2) in zip(zip(self.fresh.params, self.fresh.states, self.fresh_records,
+                                                           self.fresh.aliases),
+                                                       zip(self.twin.params, self.twin_records)):
                 for j in range(self.cfg.n_agents):
-                    a = DM.run_controller(arm.kind, self.cfg, p, s0, rec, j)
-                    b = DM.run_controller(arm.kind, self.cfg, p2, s0, rec2, j)
+                    kw = arm.controller_kwargs(alias, j, 0)
+                    a = DM.run_controller(arm.kind, self.cfg, p, s0, rec, j, **kw)
+                    b = DM.run_controller(arm.kind, self.cfg, p2, s0, rec2, j, **kw)
                     n = min(len(a["actions"]), len(b["actions"]), T)
                     same = np.all(a["proj"][:n] == b["proj"][:n], axis=-1)
                     hist = np.cumprod(same).astype(bool) & np.asarray(a["alive"][:n], bool)
@@ -388,7 +420,7 @@ class DiscVerifier:
         rep = compare(c_tab, ctrls, m, f"{stream}/repro", paired=("frozen", "contingency_shuffled_replay"),
                       proto=self.proto)
         rep["metric"] = "caused"
-        rep["unit"] = _unit_block(len(self.fresh), self._E(cand) if not isinstance(cand, DM.ControllerArm) else 1,
+        rep["unit"] = _unit_block(len(self.fresh), self._E(cand) if not isinstance(cand, DM.ControllerArm) else cand.E,
                                   self.cfg.n_agents, c_tab, ctrls["random"])
         rep["null_rate_ws_fam"] = DM.null_rate(self.mtype, family_prefix=str(
             self.fresh_records[0].get("family", "A-")).split("-")[0] or "A")
@@ -531,7 +563,8 @@ class DiscVerifier:
                "evaluation_seed_commitment": self.fresh.content_sha256(), "checks": checks, "gating_checks": gating,
                "verdict": verdict, "failed_checks": [c for c in gating if checks[c]["status"] == "FAIL"],
                "scores": scores, "episodes_per_world": {"candidate": self._E(claim.candidate)
-                                                        if not isinstance(claim.candidate, DM.ControllerArm) else 1,
+                                                        if not isinstance(claim.candidate, DM.ControllerArm)
+                                                        else claim.candidate.E,
                                                         "controls": self.E},
                "isolation": {"checkpoint_sha256_before": sha_before, "checkpoint_sha256_after": sha_after,
                              "checkpoints_unchanged": unchanged, "update_calls": 0,

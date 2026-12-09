@@ -300,3 +300,65 @@ def test_verifier_records_the_declaration_version(sets):
     obs = DM.ControllerArm("obs_only", "obs_only")
     a, b = V1.table(obs, ws), V2.table(obs, ws)
     assert np.all(b <= a + 1e-12) and b.sum() > 0
+
+
+# ------------------------------------------------------------------------------------------------ E2: DISC_D3 v3
+def test_vanish_rule_v3_fail_inconclusive_pass():
+    """DISC_D3 v3 relabels the learner-level intervention: FAIL only when lo(intervened - random) > margin; a noisy
+    survival (hi above, lo below the margin) is INCONCLUSIVE (v2 called it FAIL); PASS as before."""
+    from crucible6.discovery.disc_verifier import DISC_D3_V2, DISC_D3_V3
+    rng = np.random.default_rng(1)
+    S, W = 5, 32
+    pr = dict(LV.VERIFIER, bootstrap_resamples=600)
+    cand = rng.binomial(8, 0.5, (S, W)) / 8
+    chance = rng.binomial(8, 0.02, (S, W)) / 8
+    gone = np.zeros((S, W))
+    survives = rng.binomial(8, 0.45, (S, W)) / 8                         # a genuine surviving effect
+    noisy = np.zeros((S, W))
+    noisy[:, :3] = 0.75                                                  # a few worlds: hi above, lo below margin
+    for d, exp in ((DISC_D3_V3, ("PASS", "FAIL", "INCONCLUSIVE")), (DISC_D3_V2, ("PASS", "FAIL", "FAIL"))):
+        got = tuple(vanish_test(cand, x, chance, f"t/v3/{i}", pr, d)["status"]
+                    for i, x in enumerate((gone, survives, noisy)))
+        assert got == exp, (d["version"], got)
+    r = vanish_test(cand, noisy, chance, "t/v3/n", pr, DISC_D3_V3)
+    assert r["intervened_excess_ci95_hi"] > 0.05 >= r["intervened_excess_ci95_lo"] and r["rule"] == "v3"
+    assert DISC_D3_V3["lead_numbering"] == "v3" and "lead numbering v3" in DISC_D3_V3["version"]
+    assert len({disc_protocol_sha256(x) for x in (DISC_D3_V2, DISC_D3_V3, None)}) == 3
+
+
+def test_inconclusive_intervention_never_verifies(sets, tmp_path):
+    """An INCONCLUSIVE gating check (here the intervention) makes the verdict INCONCLUSIVE, never VERIFIED."""
+    from crucible6.discovery.disc_verifier import DISC_D3_V3
+    from crucible6.discovery.registry import Registry
+    (ws, recs), (nv, nrec) = sets["thermal"]
+    V = DiscVerifier(ws.cfg, ws, recs, nv, nrec, proto=FAST, dproto=DISC_D3_V3, registry=Registry(tmp_path / "r"))
+    arm = DM.ControllerArm("obs_only", "obs_only")
+    claim = DiscClaim("c", "trackD/obs", DM.fingerprint(recs[0]), arm, arm)
+    checks = {c: {"status": "PASS"} for c in LV.CHECKS}
+    for st, exp in (("INCONCLUSIVE", "INCONCLUSIVE"), ("PASS", "VERIFIED"), ("FAIL", "REJECTED")):
+        checks["intervention"] = {"status": st}
+        gating = [c for c in LV.GATING_CHECKS["D3"] if c != "utility"]
+        assert V._finish(claim, dict(checks), gating, None, {}, {}, {}, 0.0)["verdict"] == exp
+
+
+def test_reference_v2_is_stochastic_over_episodes_and_paired_over_variants(sets):
+    (ws, recs), _ = sets["thermal"]
+    ref = DM.ControllerArm("ref", "obs_only_v2", seeds=(0, 1), episodes_per_world=3)
+    eps = ref.episodes(ws, recs)
+    assert all(len(w) == ws.cfg.n_agents * 3 for w in eps)
+    orders = {tuple(e["actions"][:40]) for w in eps for e in w}
+    assert len(orders) > len(eps)                                      # episodes differ within worlds
+    assert ref.controller_kwargs("w/1~nuisance", 0, 2) == ref.controller_kwargs("w/1", 0, 2)
+    t = ref.table(ws, recs, "v2")
+    assert t.shape == (2, len(ws)) and np.array_equal(t[0], t[1])      # deterministic in (world, slot, episode)
+    rt = ref.replay_table(ws, recs, 64, np.array([1, 2, 0]))
+    assert rt.shape == (64, 3 * len(ws) * ws.cfg.n_agents)
+    weak = DM.ControllerArm("w", "obs_only_v2", seeds=(0, 1), p=0.5, episodes_per_world=3, mask_label="t/w2")
+    assert weak.mask(ws, 0).shape == (len(ws), ws.cfg.n_agents * 3)
+
+
+def test_release_jit_maps_guard():
+    from crucible6.discovery import disc_study as S
+    n = S.release_jit_maps(limit=10 ** 9)
+    assert n > 0
+    assert S.release_jit_maps(limit=0) > 0            # forces jax.clear_caches(); still a valid count

@@ -1,24 +1,31 @@
 {
  "workstream": "WS-DX",
- "round": "R1 + E1",
+ "round": "E2 (Phase 3 verifier on Family A v2)",
  "branch": "c6/dx-2",
- "lane": "taskset -c 30-31,86-87",
- "updated": "2026-12-09T09:05Z",
+ "lane": "taskset -c 30-31,86-87 (wrappers pinned too: lane2.sh)",
+ "updated": "2026-12-09T12:25Z",
  "done": [
-  "D3 for all five Family A types (DISC_D3 v1) with learner-level interventions, nuisance generalization, null controls; in-context and on-policy D1/D2; scoring API",
-  "R1 calibration phase (5 units) and power phase (20 units): protocol 8.6-8.7",
-  "in-context D1/D2 calibrations pred/v1 and pred/v2: protocol 8.8",
-  "E1: DISC_D3 v2 heat attribution declared, implemented, tested and recalibrated on A v1 and A v2 (9 units): protocol 4.4, 8.9",
-  "evidence: crucible6/evidence/raw/DX-r1-20261209 with SHA256SUMS"
+  "A2-thermal diagnosis committed first (dcf79effe): worlds reachable, reference controller at fault",
+  "DISC_D3 v3 (lead numbering v3: heat attribution + vanish relabel) and reference v2 declared with labels (5ce3a6437)",
+  "validation on fresh blocks 6500-6531: reference v2 VERIFIED on A2-thermal and A2-ignition",
+  "power and FPR calibration, Family A v2, all five types, blocks 7000-7127: protocol 8.10",
+  "jit memory-map guard between units (793132b84)",
+  "evidence DX-e2-20261209 with SHA256SUMS and run-tree hashes"
  ],
  "in_progress": [],
  "runs": [
   {
-   "path": "/workspace/crucible6-runs/dx/r1",
+   "path": "/workspace/crucible6-runs/dx/e2",
    "state": "all done"
   }
  ],
- "next_exact_step": "lead: rule on DISC_D3 v2 adoption for Phase 2 scoring; open items in DISCOVERY_PROTOCOL 13 (C6-SCI-3 empirical size, O9 on-policy positive, adopt WS-LI evaluator_stream later)",
- "disk_used": "32 MB under /workspace/crucible6-runs/dx",
- "cpu_h": "about 13 (calibration 1.4, power 5.8, E1 2.7, predictive 1.0, smokes and tests about 2)"
+ "blocks_used": {
+  "E2 diagnosis": "A2 2000-2031 (E1 blocks)",
+  "e2-val": "A2 6500-6531",
+  "e2-power": "A2 7000-7127",
+  "reserved for WS-STAT": "60000-63999"
+ },
+ "next_exact_step": "lead: Phase 3 preregistration can cite DISC_D3 v3 (sha 0c94adfd...4df) with protocol 8.10 as the verifier calibration",
+ "disk_used": "47 MB under /workspace/crucible6-runs/dx",
+ "cpu_h": "E2 about 8 (units 7.23, diagnosis 0.3, tests and smokes about 0.5)"
 }

@@ -119,7 +119,62 @@ def _sitter_class():
     return Sitter
 
 
+# ------------------------------------------------------------------------------------------------ E2 reference v2
+REF_V2 = {"name": "obs_only_v2", "episodes_per_world": 4, "order": "per-episode random species preference "
+          "(sha256 of '<label>/<world>/<slot>/<episode>/<species>')", "heat_plateau_window": 6,
+          "heat_plateau_min_rise": 2, "reserve": "heat_units (8)", "label": "crucible6/discovery/e2/ref-v2",
+          "declared": "E2, after the A2-thermal diagnosis (docs/status/DX_E2_DIAGNOSIS.md)"}
+
+
+def _ref_v2_class():
+    import hashlib
+
+    import numpy as np
+
+    from ..gen.disc import controllers as CT
+
+    class ObsReferenceV2(CT.ObsExperimenter):
+        """CALIBRATION reference v2 (never a discovery): WS-FAM's observation-only experimenter with three declared
+        changes (REF_V2): (1) the species it tries are ordered by a per-episode random preference (a declared hash
+        stream keyed by the evaluator's world alias, slot and episode index; observation-only: it permutes which
+        seen species it tries first, never which is the cause); (2) heat_watch gives up only when the front heat rose
+        by less than 2 over the last 6 heats (the base rule: over 2); (3) its energy reserve is one heat's cost."""
+
+        def __init__(self, cfg, params, state0, record, slot, order_key: str = "", **kw):
+            kw.setdefault("reserve", int(cfg.heat_units))
+            super().__init__(cfg, params, state0, record, slot, **kw)
+            self.order_key = str(order_key)
+
+        def _pref(self, k: int) -> int:
+            h = hashlib.sha256(f"{REF_V2['label']}/{self.order_key}/{int(k)}".encode()).digest()
+            return int.from_bytes(h[:8], "little")
+
+        def order(self) -> list:
+            return sorted(self.seen_order, key=self._pref)
+
+        def heat_watch(self, m0, start, proto, species, heat_max=None):
+            w = int(REF_V2["heat_plateau_window"])
+            v0 = self.view()
+            hist = [int(v0.heat[v0.front()])]
+            for i in range(self.heat_max if heat_max is None else int(heat_max)):
+                if not self.budget_ok():
+                    return False
+                self.act(self.ax.HEAT)
+                v = self.view()
+                hist.append(int(v.heat[v.front()]))
+                if not np.array_equal(v.matter[v.front()], m0):
+                    self.claim(start, proto, species, heats=i + 1, front_heat=hist[-1])
+                    return True
+                if len(hist) > w and hist[-1] - hist[-1 - w] < int(REF_V2["heat_plateau_min_rise"]):
+                    return False
+            return False
+
+    return ObsReferenceV2
+
+
 def __getattr__(name):
     if name == "Sitter":
         return _sitter_class()
+    if name == "ObsReferenceV2":
+        return _ref_v2_class()
     raise AttributeError(name)
