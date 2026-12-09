@@ -1,7 +1,7 @@
 # Crucible 6 — central resume document (RECOVERY_DIRECTIVE section 24)
 
 A new orchestration session resumes from this file without the previous conversation. Update it at every merge,
-launch and milestone. Last update: 2026-12-09 about 15:05Z (D6-106; R1 round continuing).
+launch and milestone. Last update: 2026-12-09 about 16:45Z (D6-107; R1 round continuing).
 
 ## 1. Read order
 
@@ -26,11 +26,11 @@ Active (status file: `git show origin/<branch>:crucible6/docs/status/R1_<WS>.jso
 | WS | branch | worktree | lane | state |
 |---|---|---|---|---|
 | WS-EXP | c6/exp-wm (contains c6/exp-1) | /workspace/agentrs-wt-c6-exp-wm | 36-37,40-47,92-93,106-111 | Phase 2 pilot arms 1-6 done (0 discoveries); cam60 (CAM adapter 6.0) training, done about 16:00Z, then scoring and PHASE2_PILOT.md sections 0/5 |
-| (free) | - | - | 30-31,86-87 | WS-DX E2 done (DISC_D3 v3 adopted, D6-106); WS-REV finished its Phase 3 draft review here |
-| WS-STAT | c6/stat-1 | /workspace/agentrs-wt-c6-stat | 34-35,90-91 | round 2 evaluating: C6-SCI-3 size of DISC_D3 v3 on Family A v2 (W 64/S 5 and W 32/S 3, E 1/4), multiplicity incl. fresh-seed per-type confirmation (R9), reference-v2 sources (R10); round 3 (Phase 3 contrast checks) queued |
+| WS-P3B | c6/p3b-1 | /workspace/agentrs-wt-c6-p3b | 30-31,86-87 | Phase 3 build: O2 separate-process verification (bit-equivalence test), baseline keying, driver, sealing guards, start-moved builder, fused input spy, independent contrast decision cross-tested with statval.p3_contrast |
+| WS-STAT | c6/stat-1 | /workspace/agentrs-wt-c6-stat | 34-35,90-91 | round 3 running (Phase 3 contrast size, late-learning NO DIFFERENT, contrast power, W sensitivity of confirmed-discovery power; hard stop 7.0 CPU-h) |
 | WS-CAMV | c6/camv-1 | /workspace/agentrs-wt-c6-camv | 32-33,38-39,88-89,94-95 | pilot of CAM-ensdis-1 (CAM's own ensemble disagreement as experimentation drive) vs CAM-baseline 6.0 vs ppo_icm |
-| WS-REV | c6/rev-1 | /workspace/agentrs-wt-c6-rev | (idle) | reviews done: C6-SCI-3, Phase 2 pilot, Phase 3 draft (a2d4c1512); cam60 section pending |
-| WS-G7 | c6/g7-1 | /workspace/agentrs-wt-c6-g7 | 28-29,84-85 | Families D-F development learner pilot (Gate 7): random, frozen, PPO, ppo_icm to 1e6, wm_dreamer to 3e5; descriptive |
+| WS-REV | c6/rev-1 | /workspace/agentrs-wt-c6-rev | (idle) | reviews done: C6-SCI-3 r1 and r2, Phase 2 pilot, Phase 3 draft; cam60 section pending |
+| WS-G7 | c6/g7-1 | /workspace/agentrs-wt-c6-g7 | 28-29,84-85 | queue running unattended (ppo; ppo_icm and wm_dreamer queued; about 20:30-21:30Z); agent stood down; steps after the queue in R1_G7.json; found C6-FAM-1 |
 | WS-P3 | c6/p3-1 | /workspace/agentrs-wt-c6-p3 | (idle) | Phase 3 prereg DRAFT revision 2 (2bc80ab76) resolves every review item; open slots listed in its section 11 |
 | lead | feat/crucible-6-universe | /workspace/agentrs-wt-c6 | 24-27,80-83 | merges, full suites, records |
 
@@ -44,8 +44,8 @@ revision 1 (c6/p3-1 9ab2a664e). Decisions: DECISION_LOG D6-92 .. D6-106.
 
 * Merged in D6-105: c6/obs-4 976ea7005, c6/rev-1 cb9716e43, the C6-TEST-2 guard. The Observatory is redeployed
   from the merged feat (OBSERVATORY.md sections 4 and 9).
-* Next merge batch: c6/p3-1 2bc80ab76 (draft revision 2), c6/rev-1 a2d4c1512 (Phase 3 draft review), c6/exp-wm review
-  fixes plus cam60 results.
+* Next merge batch: c6/rev-1 0efb835c6 (round-2 review), c6/stat-1 (closure records + round 3), c6/exp-wm (review fixes +
+  cam60), c6/g7-1 (Gate 7 pilot), c6/p3b-1 (Phase 3 build).
 * Phase 3 registration prerequisites (PHASE3_PREREG_DRAFT.md section 7/11): cam60 numbers; WS-STAT rounds 2 and 3; the
   Phase 3 build (driver, sealing script, separate-process verification with no-privileged-path and bit-equivalence
   tests, start-moved builder); the disk archive; the WS-REV final review.
