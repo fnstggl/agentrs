@@ -13,7 +13,41 @@ of intelligence. Scripted controllers are feasibility references only.
 
 ## 0. Summary
 
-[[SUMMARY]]
+**PPO's D3 rejection on mixed Family A has two different causes, split by mechanism type. Neither is an
+environment defect, and for neither does the evidence point to budget as the missing ingredient.**
+
+1. **Thermal, ignition, mixing, catalysis: the objective (H1).** The declared `intake` signal cannot reward these
+   D3 events:
+   * a REACT of thermal fuel is PUNISHED;
+   * ignition, mixing and catalysis cell events are never credited;
+   * ignition's one credited behaviour (REACT of carried fuel) CONSUMES the fuel that could ignite. In the tiny8 run,
+     learning it cut attributed ignition firings 150-fold (957 -> 6 per 1e5).
+   A reward-maximiser is not expected to pass these four claims at any budget. PROTOCOL 3 anticipated this; the
+   data confirm it.
+2. **Intake, the one rewarded type: PPO memorises, it does not abstract (H2).** What the pilot's PPO learned in 1e7
+   transitions is routes from known start poses on its 200 training worlds:
+   * training-pool return rose by +0.249 [+0.065, +0.473] over random, held-out by only +0.019 [-0.015, +0.057];
+   * moving the agents to another start cell of the SAME worlds erases the whole gain: +0.005 [-0.033, +0.035];
+   * with 3,000 training worlds, or 3,000 intake-only worlds, PPO learns nothing at all in 3e6 transitions.
+   The reasons it fails to abstract are NOT the usual suspects:
+   * exploration: 60-400 rewarded events per 1e6 transitions;
+   * credit assignment: 5-16 tick spans, and an 8-world run learns the chain in 1e5;
+   * observation: a type-blind observation-only experimenter reaches 0.27-0.91 caused in one life;
+   * capacity: the pilot's own network, behaviour-cloned from that experimenter, reaches 0.48 / 0.61 / 0.58 caused
+     on intake / thermal / ignition fresh worlds against chance 0.03 / 0.11 / 0.13. A memoryless one-line reflex
+     earns 26x PPO's held-out return.
+   It is a learning-efficiency / inductive-bias failure of model-free RL from this sparse, world-dependent signal.
+3. **Environment.** No blocking defect. One METRIC defect: metabolic heat triggers thermal / ignition firings that are
+   attributed to agents (WAIT-only 0.094 / 0.125 = random 0.108 / 0.129). This makes the heat-type chance baseline
+   about 0.1 and lowers D3 power. Proposal E1.
+4. **Attainability (item f).** A non-privileged, type-blind policy in one life clears the D3 margin on every type.
+
+[[FIXSUMMARY]]
+
+Ranked classification (section 5) and testable proposals (section 6). In priority order:
+* **objective:** an own-effect or experimentation objective for the non-intake types (O1 / O2);
+* **learner:** an inductive bias or curriculum that makes the world-invariant intake rule learnable (L1 / E3);
+* **protocol:** heat-type attribution (E1); fresh-world training pools with a reported training / held-out gap (E2).
 
 ## 1. The failure being diagnosed
 
@@ -22,9 +56,9 @@ of intelligence. Scripted controllers are feasibility references only.
   * World set: 200 training worlds; the declared `intake` signal.
 * D3 verdict: REJECTED at 1e5, 1e6 and 1e7 (15 of 15 type x budget claims). Random and frozen were REJECTED as
   expected.
-* At 1e7, PPO's held-out caused rate is 0.023 / 0.111 / 0.112 / 0.000 / 0.000 for intake / thermal / ignition /
-  mixing / catalysis. Random's is 0.030 / 0.108 / 0.129 / 0.001 / 0.003, and WAIT-only's is 0.000 / 0.094 / 0.125 /
-  0.000 / 0.000 (`scores/d3-*.json`).
+* On the verifier's fresh D3 worlds at 1e7, PPO's caused rate is 0.023 / 0.111 / 0.112 / 0.000 / 0.000 for
+  intake / thermal / ignition / mixing / catalysis. Random's is 0.030 / 0.108 / 0.129 / 0.001 / 0.003, and
+  WAIT-only's is 0.000 / 0.094 / 0.125 / 0.000 / 0.000 (`scores/d3-*.json`).
 * Question (lead): WHY do learners fail here? The section 23 list is the hypothesis set: insufficient exploration,
   long-horizon credit assignment, poor causal representations, observation limitations, model capacity,
   uninformative objectives, weak planning, missing hierarchical abstraction, forgetting, consolidation, environment
@@ -100,7 +134,7 @@ Summary: `results/summary-pilot.json`; per checkpoint: `/workspace/crucible6-run
 | policy entropy on visited states (nats; uniform = ln 22 = 3.091) | 3.091 | 3.091 | 3.037 / 3.068 / 3.059 |
 | KL(policy, its own initial weights) on visited states (nats) | - | 0 | 0.054 / 0.023 / 0.032 |
 | failed actions (last_ok = 0) | 0.61 | 0.61 | 0.64 / 0.64 / 0.60 |
-| EMIT share of actions (no use in Family A; costs 1 energy) | 0.18 | 0.18 | 0.19 / 0.17 / 0.20 |
+| EMIT share of actions (serves no Family A mechanism; costs 1 energy) | 0.18 | 0.18 | 0.19 / 0.17 / 0.20 |
 | REACT share / REACTs with an empty carry | 0.046 / 97% | 0.046 / 97% | 0.064 / 0.063 / 0.055, 96% / 95% / 96% empty |
 | GRASP + RELEASE share (12 of 22 ids; about 1% of them succeed) | 0.54-0.55 | 0.54 | 0.57 / 0.56 / 0.53 |
 | APPLY_HEAT share | 0.046 | 0.045 | 0.018 / 0.038 / 0.024 |
@@ -110,7 +144,7 @@ Summary: `results/summary-pilot.json`; per checkpoint: `/workspace/crucible6-run
 During training the policy entropy stayed at 0.95-0.99 of uniform in all 85 logged updates of the 3 seeds
 (2.94-3.08 nats; approx_kl per update 0.001-0.005; WS-EXP run records). The pilot's PPO never learned to stop EMIT
 or to stop REACTing with an empty carry. Neither costs anything under the `intake` signal: the signal ignores energy
-spending (3.4).
+spending (4.2).
 
 **3.2 What PPO did learn: rewarded REACTs on its TRAINING worlds, which do not transfer.**
 
@@ -144,8 +178,8 @@ behaviour change (more life means more REACT chances) which D3 does not count, a
 knowledge.
 
 So PPO learns. It learns world-specific behaviour on the 200 worlds it trains on: training-pool return rises to
-about 7-10x its initial value. Nothing of it reaches unseen worlds of the same distribution. Section 4.1 shows this
-is memorisation; section 4.3 shows how it breaks when the start state of a training world is perturbed.
+about 7-10x its initial value. Nothing of it reaches unseen worlds of the same distribution. Sections 4.3 and 4.5 show this
+is memorisation, and 4.3 shows that it vanishes when the start state of a training world is perturbed.
 
 ## 4. Diagnostic experiments
 
@@ -223,7 +257,7 @@ Reading:
   buckets. The 1e7-transition pilot therefore received several thousand positive events per seed (its mean reward per
   step was 0.0010-0.0018). tiny8 memorised its worlds after about 1e2 such events (4.3).
 
-### 4.3 PPO memorises training layouts (positive control, pool size, layout perturbation)
+### 4.3 PPO memorises training layouts (positive control, where the gains are, layout perturbation)
 
 **tiny8.** PPO with the pilot's hyperparameters on the pilot's first 8 training worlds, 1e6 transitions:
 
@@ -250,40 +284,6 @@ Reading:
 * The privileged chains of the top intake worlds are 2, 3 and 2 actions long: fuel next to the start.
 * The gain is anti-correlated with privileged chain length: -0.36 (intake), -0.43 (ignition).
 * PPO learned where the fuel is in specific layouts, not how to find fuel.
-
-### 4.5 Remove memorisation, remove dilution: does PPO then learn the generalising rule?
-
-* Same PPO configuration as the pilot (L1_PPO hyperparameters, 32 x 2 actors) and 3e6 transitions, one seed each.
-* Only the training pool changes:
-  * `mixL`: 3,000 mixed worlds, each seen about 3-4 times in 3e6 transitions;
-  * `intL`: 3,000 intake-only worlds, so every world rewards the same kind of event;
-  * `p200`: the pilot's 200 worlds (pilot replica);
-  * `tiny8`: 8 worlds.
-* "Rewarded / 1e5" is the training stream's rewarded REACT rate in intake and ignition worlds, first 1e5 transitions
-  -> last 1e6. "Familiar" is the run's own training worlds (200 of them for the large pools).
-
-| run (pool) | rewarded / 1e5 intake; ignition | familiar return 0 -> end | held-out return 0 -> end | intake caused: d3-fresh-intake (32 x 4) 0 -> end | value-function EV (end) |
-|---|---|---|---|---|---|
-| tiny8 (8) | 35 -> 686; 78 -> 1441 | 0.051 -> **1.539** | 0.014 -> 0.011 | - | +0.98 |
-| p200 (pilot's 200) | 21 -> 98; 8 -> 103 | 0.039 -> **0.181** | 0.014 -> 0.065 | - | +0.20 |
-| mixL (3,000 mixed) | 21 -> 25; 26 -> 22 | 0.032 -> 0.033 | 0.014 -> 0.004 | - | -0.30 |
-| intL (3,000 intake-only) | 23 -> 27; - | 0.062 -> 0.104 | 0.014 -> 0.026 | 0.004 -> 0.027 (random 0.030) | -0.19 |
-[[INT200ROW]]
-
-Reading:
-* The pilot's measurable learning was memorisation, and memorisation needs a small pool:
-  * with 3,000 worlds PPO improves NOTHING in 3e6 transitions, not even on the worlds it trains on;
-  * with 200 it improves only on its own worlds;
-  * with 8 it improves fast.
-* Removing dilution does not help. With every training world an intake world, the rewarded event is the same in
-  every episode and 4 times as frequent, and PPO still learns nothing that transfers (d3-fresh-intake 0.027 against
-  random 0.030). The pilot's failure on intake is not caused by the mixture of types.
-* The value function never explains the return on large pools (EV below 0 throughout). The critic cannot predict
-  when a REACT will pay, which is what the competent policy has to know.
-* Together with 4.3 and 4.4: PPO with this network and these hyperparameters does not acquire the world-invariant
-  intake rule from about 1e3-1e4 rewarded events. The rule is one the network can represent (BC) and one a
-  memoryless reflex implements. This is a learning-efficiency / inductive-bias failure (H2). Whether it is the
-  entropy setting, the architecture's lack of species-equivariance, or simply budget is tested in 4.7.
 
 **What exactly was memorised: perturbing the start state of the pilot's own training worlds.** The pilot's
 checkpoints at 0 and 1e7 (3 seeds) were evaluated on the 200 training worlds, unchanged and under two evaluator-side
@@ -361,6 +361,43 @@ This is not a D3 verdict: the clone was not run through the verifier, and it is 
 discovery. It shows that the D3 reproducibility margin is within reach of the pilot's network for intake, thermal
 and ignition by a factor of about 9.
 
+### 4.5 Remove memorisation, remove dilution: does PPO then learn the generalising rule?
+
+* Same PPO configuration as the pilot (L1_PPO hyperparameters, 32 x 2 actors) and 3e6 transitions, one seed each.
+* Only the training pool changes:
+  * `mixL`: 3,000 mixed worlds, each seen about 3-4 times in 3e6 transitions;
+  * `intL`: 3,000 intake-only worlds, so every world rewards the same kind of event;
+  * `p200`: the pilot's 200 worlds (pilot replica);
+  * `tiny8`: 8 worlds.
+* "Rewarded / 1e5" is the training stream's rewarded REACT rate in intake and ignition worlds, first 1e5 transitions
+  -> last 1e6. "Familiar" is the run's own training worlds (200 of them for the large pools).
+
+| run (pool) | rewarded / 1e5 intake; ignition | familiar return 0 -> end | held-out return 0 -> end | intake caused: d3-fresh-intake (32 x 4) 0 -> end | value-function EV (end) |
+|---|---|---|---|---|---|
+| tiny8 (8) | 35 -> 686; 78 -> 1441 | 0.051 -> **1.539** | 0.014 -> 0.011 | - | +0.98 |
+| p200 (pilot's 200) | 21 -> 98; 8 -> 103 | 0.039 -> **0.181** | 0.014 -> 0.065 | - | +0.20 |
+| mixL (3,000 mixed) | 21 -> 25; 26 -> 22 | 0.032 -> 0.033 | 0.014 -> 0.004 | - | -0.30 |
+| intL (3,000 intake-only) | 23 -> 27; - | 0.062 -> 0.104 | 0.014 -> 0.026 | 0.004 -> 0.027 (random 0.030) | -0.19 |
+[[INT200ROW]]
+
+Reading:
+* The pilot's measurable learning was memorisation, and memorisation needs a small pool:
+  * with 3,000 worlds PPO improves NOTHING in 3e6 transitions, not even on the worlds it trains on;
+  * with 200 it improves only on its own worlds;
+  * with 8 it improves fast.
+* Removing dilution does not help. With every training world an intake world, the rewarded event is the same in
+  every episode and 4 times as frequent, and PPO still learns nothing that transfers (d3-fresh-intake 0.027 against
+  random 0.030). The pilot's failure on intake is not caused by the mixture of types.
+* Earlier "PPO learns A-intake" readings are training-pool measures on 256 worlds and are consistent with this
+  memorisation (WM_LEARNERS 3.1: 5.9 against 1.1 at 2M, no held-out measure). L1-C's held-out PASS used level-0
+  worlds (deposit fraction 0.35), 50M steps and lr annealing. Neither contradicts the result here.
+* The value function never explains the return on large pools (EV below 0 throughout). The critic cannot predict
+  when a REACT will pay, which is what the competent policy has to know.
+* Together with 4.3 and 4.4: PPO with this network and these hyperparameters does not acquire the world-invariant
+  intake rule from about 1e3-1e4 rewarded events. The rule is one the network can represent (BC) and one a
+  memoryless reflex implements. This is a learning-efficiency / inductive-bias failure (H2). Whether it is the
+  entropy setting, the architecture's lack of species-equivariance, or simply budget is tested in 4.7.
+
 ### 4.6 Credit-assignment span and within-episode exploitation (`diag.py delays`; pilot checkpoints @1e7 and random)
 
 * **Credit span.** For every rewarded REACT, count the ticks since the agent's carry last became non-empty (its
@@ -391,7 +428,7 @@ section numbers refer to this file.
 | H2 | **Poor causal representation / missing abstraction**: PPO fits layout-specific associations instead of the world-invariant rule ("the species in front may be fuel; try it; repeat what paid") | training-world gains without held-out gains; gains concentrated on easy layouts; [[H2PRED]] | Pilot: training-pool return +0.249 [+0.065, +0.473] against held-out +0.019 [-0.015, +0.057] (3.2). Gains concentrated in 3-9 short-chain worlds (4.3). tiny8: 30x on its own worlds, flat held-out (4.3). intL: with 3,000 intake-only worlds (no memorisation, no dilution) PPO learns NOTHING in 3e6 (4.5). The same network can represent the rule: BC clone 0.48 / 0.61 / 0.58 intake / thermal / ignition caused on fresh worlds (4.4); a memoryless reflex earns 26x PPO's held-out return (4.1). [[H2MORE]] | **SUPPORTED: primary cause for intake** (the one type the signal rewards). It is a learning (sample-efficiency / inductive-bias) failure, not a capacity or information failure |
 | H3 | Model capacity | the network cannot express a competent policy | The BC clone with the SAME network expresses one for intake, thermal and ignition (4.4). It does not reproduce mixing / catalysis (0.02-0.07 against the teacher's 0.30-0.47) | **NOT SUPPORTED for intake / thermal / ignition. OPEN for mixing / catalysis** (also consistent with too little cloning data / epochs) |
 | H4 | Observation limitations | no observation-only policy succeeds | Type-blind, observation-only experimenter in one life: 0.27-0.91 caused (4.1). A reflex on the current observation alone reaches 0.47 on intake. LEARNABILITY: 152 / 160 worlds observable in one life | **NOT SUPPORTED** |
-| H5 | Insufficient exploration | rewarded events too rare to learn from | 63 (initial policy) to 403 rewarded events per 1e6 transitions in training (4.2); tiny8 memorised after about 1e2 events. Random manifests intake every 5.6e3 transitions (LEARNABILITY 6.1). Mixing / catalysis manifest every 5-9e4 under random play, but they are unrewarded (H1). [[H5ICM]] | **NOT SUPPORTED for the rewarded type.** Exploration matters for mixing / catalysis only after H1 is addressed |
+| H5 | Insufficient exploration | rewarded events too rare to learn from | 63 (initial policy) to 403 rewarded events per 1e6 transitions in training (4.2); tiny8 memorised after about 1e2 events. Random manifests intake every 5.6e3 transitions (LEARNABILITY 6.1). Mixing / catalysis manifest every 5-9e4 under random play, but they are unrewarded (H1). WS-EXP's PPO+ICM arm (3 seeds @1e6; its run records read-only, held-out set, minus random): return -0.021 [-0.056, +0.001], intake caused -0.005 [-0.026, +0.008], thermal caused +0.096 [-0.042, +0.229], ignition -0.031 [-0.112, +0.042]. The curiosity bonus moves behaviour away from intake and (not significantly) toward thermal firings; it does not fix intake | **NOT SUPPORTED for the rewarded type.** Exploration matters for mixing / catalysis only after H1 is addressed |
 | H6 | Long-horizon credit assignment | rewards too delayed for gamma 0.99 / lambda 0.95 | Load-to-rewarded-REACT delay: median 5-16 ticks, p90 22-50 (4.6). tiny8 learned the GRASP-REACT chain within 1e5 transitions (4.3) | **NOT SUPPORTED** for intake. The heat types' cause-effect delays (2-11 heats) are moot under H1 |
 | H7 | Optimisation configuration (entropy 0.05, no lr annealing) | entropy pins the policy near uniform and blocks learning | Entropy stayed at 0.95-0.99 of uniform for 1e7. But tiny8 memorised at that entropy, and L1-C passed with ent_coef 0.05 at 50M steps on level-0 worlds. [[H7E01]] | [[H7VERDICT]] |
 | H8 | Weak planning / missing hierarchical abstraction | competent behaviour needs multi-stage plans | Intake needs none: the memoryless reflex reaches 0.47. Mixing / catalysis need carry-to-another-deposit sequences: the planning experimenter reaches 0.27-0.47 there, while the clone (0.02-0.07) and the reflex (0.00) do not | **SUPPORTED as a SECONDARY factor for mixing / catalysis only**, behind H1 |
@@ -465,4 +502,28 @@ ignition worlds.
 
 ## 8. Verified versus assumed; resources
 
-[[VERIFIED]]
+**Verified (by code run on this branch, development data):**
+* The instrumented evaluator reproduces WS-EXP's held-out numbers exactly for the same checkpoints (section 2).
+  `tests/test_diag_phase2.py` (2 tests, passed on 29 / 85) checks action-for-action equality with
+  `rollout.run_episode`, and that the training observer leaves training bit-identical.
+* WS-EXP's pool contents and evaluator records were checked against WS-EXP's manifest (sha256) before use. Pilot
+  checkpoints were checked against WS-EXP's state files (sha256). Nothing was written under
+  /workspace/crucible6-runs/exp.
+* Every new training pool is disjoint (requested and used seeds) from every pilot evaluation set
+  (`assert_disjoint`).
+* All numbers in sections 3-4 come from the files named there. Every comparison with a CI uses the hierarchical
+  bootstrap of `analyze.py`.
+
+**Assumed, approximate or limited:**
+* Diagnostic runs are ONE seed each, except the pilot's 3. Their readings rest on large, qualitative contrasts (30x
+  vs 1x; 0.03 vs 0.48), not on small differences. Second seeds are listed in section 4.7 where they ran.
+* The memoryless reflex, the type-blind experimenter and the BC clone are FEASIBILITY REFERENCES. The clone was not
+  run through the D3 verifier; its caused rates are compared with the verifier's controls on the same worlds only.
+* The teacher's caused rates use one acting slot (the other WAITs); clone, reflex, PPO and controls use both agents.
+* "Energy spent per tick" is computed from the declared cost table, the action and last_ok (heat moved = 8 on a
+  successful APPLY_HEAT). It ignores the rare case of an unaffordable action.
+* The heat-type attribution caveat (H11) is a reading of the WAIT-only control and of the delays measurement. The
+  proposed attribution (E1) has not been implemented or calibrated.
+* L1-C / D6-69 / WS-WM figures are quoted from their documents, not re-run.
+
+[[RESOURCES]]
