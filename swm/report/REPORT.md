@@ -1,6 +1,6 @@
 # Symbolic world models as a substrate for continual learning: reconstruction and test
 
-Status: **draft; main results in, some runs pending** (2026-12-09). Every number here comes from a run listed in
+Status: **draft; main and held-out results in; retention and variants pending** (2026-12-09). Every number here comes from a run listed in
 `EXPERIMENTS.md`, including failed, stopped and truncated runs. Runs still pending are marked *[pending]*.
 "SWM" below means **our reconstruction**, not NeoCognition's system. Their implementation is unpublished, and
 `report/ARCHITECTURE_SPEC.md` grades which parts of our design are verified from their text and which are our own.
@@ -14,24 +14,32 @@ tested it on public benchmarks with their official evaluators, under criteria fi
 (`archaeology/G_critique.md` §7, F1–F12; `LEDGER.md` 02:40).
 
 **Answer so far (ServeLearnBench, prompt-only SWM: map + rules + experiment agenda, no executable skills):**
-- **The advantage over consolidated notes depends on the builder.** On the development scenario (banking_l1) with
+- **On the held-out scenario the pre-registered test finds no difference, and SWM does harm.** On banking_l2,
+  with DeepSeek-V4.1-Flash building and executing, SWM vs consolidated notes on hidden-policy test tasks is
+  **+3.0 [−4.6, 10.8]**: no difference by the pre-registered rule. On fully specified tasks SWM is **worse**:
+  −13.4 [−20.1, −7.2] vs notes, −14.7 vs Blind. Its experiment agenda's "try" suggestions leak into cases the
+  documents already settle. Both learners are only 8–11 points above Blind on hidden tasks, far below the published
+  methods (CH 61.8, Prime 70.4).
+- **On the development scenario (banking_l1) the advantage depended on the builder.** With
   DeepSeek-V4.1-Flash both building the memory and executing, SWM beats consolidated notes by **+42.3 points on
   hidden-policy test tasks (paired 95% CI [31.0, 53.6], 2 vs 2 runs)**. It does so at lower inference cost per task,
   lower learning cost and a smaller memory. With GLM-5.3-Flash as builder and executor, both reach ≈95 on the test
   sets and the difference is +1.6 [−4.0, 7.1]: no difference. That run-to-run SD (2.75) exceeds the difference.
-- **The DeepSeek gap is mostly a weak notes builder, not a weak executor.** GLM-built notes, frozen and executed by
-  DeepSeek, score 95.2 on hidden tasks; DeepSeek-built notes score 46–51. The SWM's structure (rules with evidence and
-  status, supersession, an agenda of failed choices) makes the same model a much better builder of memory than
-  free-form notes do.
-- **SWM adapts faster while serving** under GLM: +11.0 [4.5, 18.4] on hidden served episodes, found post hoc and then
-  pre-registered as the secondary metric for the held-out scenario. Under DeepSeek: +38.6 [28.1, 49.1].
-- **Held-out scenario (banking_l2, pre-registered, DeepSeek):** *[pending: final windows running]*.
+- **The banking_l1 DeepSeek gap is mostly a weak notes builder, not a weak executor.** GLM-built notes, frozen and
+  executed by DeepSeek, score 95.2 on hidden tasks; DeepSeek-built notes score 46–51. On that scenario the SWM's
+  structure (rules with evidence and status, supersession, an agenda of failed choices) made the same model a much
+  better builder of memory than free-form notes did.
+- **Faster adaptation while serving did not hold up on held-out data.** On banking_l1 SWM led on served hidden episodes
+  (GLM +11.0 [4.5, 18.4], found post hoc; DeepSeek +38.6 [28.1, 49.1]). On banking_l2, where this was the
+  pre-registered secondary metric: +7.6 [−0.6, 15.7], so no claim.
 - **Not tested here** (see §5): small-model learning from a frontier teacher (F2), generalisation to unseen
   mechanisms (F4), executable skills (F8), reliability (F9) and thinking effort (F10). Retention (F5) runs at
   10:00 UTC.
 
-By the pre-registered decision rule (supported only if F1–F5 all pass), the idea is **not yet supported** in our
-setting. F1 passes on the development scenario; the others are pending or untested.
+By the pre-registered decision rule (supported only if F1–F5 all pass), the idea is **not supported** in our
+setting. F1 passes on the development scenario but **fails on the held-out scenario**; F2 and F4 were not tested and F5
+is pending. The banking_l1 result is best read as a development-set result that did not generalise. The SWM's
+structure helped a weak builder there, but the agenda, as built, is unsafe once the policy space is larger.
 
 ## 1. What is verified about NeoCognition's SWM, and what we added
 See `report/ARCHITECTURE_SPEC.md`. That file grades every component V/S/I/O and maps it to public code at a pinned
@@ -127,7 +135,7 @@ served-reward curve, memory size and learning cost per block, Hidden vs cost. CS
   exploration gap in the agenda, not forgetting.
 - DS consolidated notes miss the same gift-card policy in every window and the W1 jewelry change in both seeds.
 
-### 4.2 banking_l2 (held out, pre-registered): 5 windows, 500 served, 387 test *[pending]*
+### 4.2 banking_l2 (held out, pre-registered): 5 windows, 500 served, 387 test (186 hidden-dependent)
 Builder = executor = DeepSeek-V4.1-Flash. Pre-registered (`LEDGER.md` 03:38): primary metric = test Hidden, SWM vs
 consolidated notes, 2 seeds each, pooled; a claim needs a paired 95% CI that excludes 0. Secondary metric = served
 reward.
@@ -137,8 +145,26 @@ reward.
 | Blind (official) | 1 | 23.1 | 90.5 |
 | Oracle (official) | 1 | 100 | 100 |
 | paper DS-Flash: Blind / RAG / CH / Prime | — | 19.4 / 48.4 / 61.8 / 70.4 | 82.1 / 77.1 / 91.0 / 89.1 |
-| SWM | 2 | *[pending]* | |
-| consolidated notes | 2 | *[pending]* | |
+| SWM | 2 | 32.3, 36.6 | 79.1, 72.6 |
+| consolidated notes | 2 | 34.9, 28.0 | 88.6, 90.0 |
+
+| comparison (2 vs 2 runs, paired) | phase | Hidden | FS |
+|---|---|---|---|
+| SWM − notes (**primary, pre-registered**) | test | **+3.0 [−4.6, 10.8]**: no difference | **−13.4 [−20.1, −7.2]** |
+| SWM − notes (secondary, pre-registered) | serving | +7.6 [−0.6, 15.7]: no claim | −12.7 [−17.5, −7.6] |
+| SWM − Blind | test | +11.3 [4.3, 18.3] | −14.7 [−21.4, −8.0] |
+| notes − Blind | test | +8.3 [0.5, 16.1] | −1.2 [−7.2, 4.7] |
+
+Figure: `figures/slb_banking_l2/by_window.png`. Analysis: `results/analysis/slb_b2_ds_heldout.md`.
+- **SWM breaks documented cases.** Its agenda stores open questions as free text ("When jewelry $345.18,
+  overseas merchant … try: escalate(daily_cap)"). The executor applies those suggestions to unrelated cases, for
+  example escalating a $321 grocery charge for `daily_cap`. 43% and 67% of SWM's fully specified test failures use a
+  reason code that an agenda suggestion proposed at the time, against 10% and 18% of its fully specified successes.
+  Over-general rules, which the renderer says override the documents, account for most of the rest.
+- **No method learned the composite policies.** Overseas electronics and the multi-leg fallback families (batch
+  lines, limit and transfer fallbacks) fail for Blind and for both learners in nearly every window.
+- **swm_v2** verifies claimed policy changes against the cited failed episode. On its completed windows it looks
+  better (Hidden 54.4 and 58.3), but it was designed post hoc and is still running: exploratory, §4.6.
 
 GLM on banking_l2 was truncated by its spend cap (OpenRouter budget). It is single-seed and incomplete:
 SWM W0/W1 Hidden 54.3 / 48.6; notes W0/W1/W2 40.0 / 62.2 / 58.3. No claim is made from it.
@@ -212,7 +238,7 @@ by about 51 points.
 ## 5. Pre-registered criteria F1–F12
 | ID | status | evidence |
 |---|---|---|
-| F1 SWM beats notes, builder = executor = DS-Flash | **passes on banking_l1 (dev)**; held-out banking_l2 *[pending]* | +42.3 [31.0, 53.6] ≥ +5 with CI excluding 0. Only consolidated notes were run under DS, not the strongest of R4(a–d), so this is weaker than F1 asks |
+| F1 SWM beats notes, builder = executor = DS-Flash | **fails on the held-out scenario** (passes on dev) | banking_l2: +3.0 [−4.6, 10.8], and SWM's test cost per task (\$0.91–1.29 ×10⁻³) is not ≤ 0.5× notes' (\$0.73–0.98 ×10⁻³). banking_l1 (dev): +42.3 [31.0, 53.6] |
 | F2 small models learn to frontier level | not tested as specified | no frontier builder. Proxy: DS-built SWM recovers 96% of the gain a GLM-built SWM gives DS (§4.3) |
 | F3 cost advantage after full accounting | passes on means (3 of 4 run pairs; GLM seed 1 +\$0.003) | §4.8. Break-even n_test is 0 for DS (SWM learning is also cheaper) |
 | F4 generalisation to unseen mechanisms | not tested | SLB test sets reuse the serving mechanisms; the exam varies amounts and categories only |
