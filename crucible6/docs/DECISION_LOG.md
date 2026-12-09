@@ -2623,3 +2623,43 @@ secrets scan (0):
 Their detached runs were not affected: WS-DIAG's diagnostic training and WS-EXP's CAM training and scoring are
 still running. Subagent access was then confirmed with a trivial agent before anything was resumed (the rule from
 the 2026-12-06 interruption).
+
+## D6-100 Family A v2 calibrated; skill instrument and hierarchical comparison learner merged; skill-protocol ruling (2026-12-09)
+
+**WS-FAM round 3 (c6/fam-2 f2a5184dd, merged). Family A v2 is CALIBRATED** (development data; LEARNABILITY 6.4).
+Its family ids are A2-thermal, A2-ignition, A2-intake, A2-mixing, A2-catalysis and A2-mixed, over a seed space
+disjoint from A v1. Thermal and ignition thresholds are drawn in each world's measured window [sitter peak + 4,
+one-agent active peak - 4]; worlds with an empty window are rejected.
+
+Results, A v2 against A v1:
+* WAIT-only and sitter triggers: 0/32 for thermal and 0/32 for ignition, against v1's sitter 15/16.
+* Random rate per world-episode, uniform: 2.3e-3 (thermal) and 2.5e-3 (ignition), against 0.13 and 0.20; about
+  1.1-1.2e5 transitions per event.
+* Observation-only one-life solves: 19/32 and 17/32, against 28 and 31.
+* Threshold identifiable at the protocol's heat resolution even in the narrowest windows.
+* A v1 is byte-unchanged (tested against 4ae05cd9c).
+
+A v2 is now eligible for registration. The confirmatory Phase 3 entry records which version it uses and why, before
+any run.
+
+**WS-SK (c6/sk-1 cea87af7f, merged). The skill instrument (crucible6.skills, evaluator-side) and Option-PPO
+(learners/hierarchical_adapter.py, with an untrained control).** Calibration on 3 independent world draws:
+* expected scripted skills verified 42/42, CI [0.92, 1.00];
+* negatives verified 0/180, CI [0, 0.020];
+* adversarial verified 0/15, CI [0, 0.218].
+
+Learner results (development):
+* 0 verified skills in Option-PPO, recurrent PPO and CAM (cam-s0, adapter 5.0).
+* CAM's 8 skills and Option-PPO's options both collapse to one whole-episode mode by about 1e5-3e5 transitions.
+* Hierarchy did not help at 2e6 real transitions.
+
+**Ruling (skill protocol).** WS-SK proposed v1.2, under which criterion (vi) compares within tier and level, after
+seeing results.
+* The v1.1 verdicts stand, and no re-scoring is done.
+* v1.2 is adopted PROSPECTIVELY. Its text was pushed at 05:44:52 (cea87af7f), before any new evaluation.
+* The two candidates were re-tested under v1.2 on fresh world draws (c6/sk-1 c1d0fa259, merged next), with seeds
+  checked disjoint from 2,392 earlier ones. Neither verified: one is MOTOR_ROUTINE, the other REJECTED (both fail
+  consequence selection on the fresh D).
+* The verified-skill count stays 0. Applying v1.2 retroactively would have produced two false positives.
+
+**Suite (24-27,80-83, -n 7, 45 min): 1921 passed, 27 skipped, 8 xfailed, 0 failed.**
