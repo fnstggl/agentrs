@@ -329,7 +329,9 @@ def build_hearth(cfg, seed, split="train", extend: bool = False):
     chem, m = design_hearth(cfg, seed, C.REGION_OF_SPLIT[split])
     ext = None
     if extend:
-        ext = mixing_on_product(chem, m["P"], {m["B"], m["X"], *m["Q"]}, Draws(seed, rng.STREAM_GEN, C.PH_F))
+        # I must come from the process only: a product of the bed fuel would open the next law without the hearth
+        ext = mixing_on_product(chem, [k for k in m["P"] if k not in m["Q"]], {m["B"], m["X"], *m["Q"]},
+                                Draws(seed, rng.STREAM_GEN, C.PH_F))
         if ext is None:
             raise C.GenerationReject("static: no law on the process product")
         m["distractors"] = [k for k in m["distractors"] if k not in (ext["Y"], ext["I"], *ext["P2"])]

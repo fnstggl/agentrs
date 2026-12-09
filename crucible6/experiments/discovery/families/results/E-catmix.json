@@ -1,0 +1,1837 @@
+{
+ "chain": {
+  "random_survival": {
+   "best_estimate": {
+    "observed_q_upper_95": 0.0002404142880120084,
+    "q": 0.0018889660108386958,
+    "source": "chained (optimistic: an UPPER estimate of q)",
+    "transitions_to_first": 145575.21755784866
+   },
+   "ci95_conservative": [
+    0.0014364821662485134,
+    0.0024476557103819585
+   ],
+   "expected_transitions_to_first_success": 145575.21755784866,
+   "factors": [
+    {
+     "ci95": [
+      0.004020769544967653,
+      0.006341161435646767
+     ],
+     "episodes": 78,
+     "factor": "P(law0 | start)",
+     "n": 15342,
+     "q": 0.005084082909659757
+    },
+    {
+     "ci95": [
+      0.357265481192872,
+      0.3859948583902138
+     ],
+     "episodes": 1640,
+     "factor": "P(primary | after_law0)",
+     "n": 4414,
+     "q": 0.37154508382419577
+    }
+   ],
+   "label": "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate",
+   "p_success_per_episode": 0.0018889660108386958
+  },
+  "uniform": {
+   "best_estimate": {
+    "q": 0.00019305019305019305,
+    "source": "observed (direct)",
+    "transitions_to_first": 1373530.0
+   },
+   "ci95_conservative": [
+    0.000760910622937523,
+    0.0014844084610580923
+   ],
+   "expected_transitions_to_first_success": 246486.79558617328,
+   "factors": [
+    {
+     "ci95": [
+      0.0022230750108023513,
+      0.004019874805276382
+     ],
+     "episodes": 47,
+     "factor": "P(law0 | start)",
+     "n": 15540,
+     "q": 0.0030244530244530245
+    },
+    {
+     "ci95": [
+      0.342278429310802,
+      0.369267336164225
+     ],
+     "episodes": 1745,
+     "factor": "P(primary | after_law0)",
+     "n": 4906,
+     "q": 0.3556869139828781
+    }
+   ],
+   "label": "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate",
+   "p_success_per_episode": 0.0010757583627538784
+  }
+ },
+ "checks": {
+  "a1_closed": {
+   "ci95": [
+    0.8575264022774743,
+    1.0
+   ],
+   "k": 24,
+   "n": 24,
+   "p": 1.0
+  },
+  "c1_observable": {
+   "ci95": [
+    0.7887983165430269,
+    0.9989456475545303
+   ],
+   "k": 23,
+   "n": 24,
+   "p": 0.9583333333333334
+  },
+  "c1_reachable": {
+   "ci95": [
+    0.8575264022774743,
+    1.0
+   ],
+   "k": 24,
+   "n": 24,
+   "p": 1.0
+  },
+  "c2_observable": {
+   "ci95": [
+    0.8575264022774743,
+    1.0
+   ],
+   "k": 24,
+   "n": 24,
+   "p": 1.0
+  },
+  "c2_reachable": {
+   "ci95": [
+    0.8575264022774743,
+    1.0
+   ],
+   "k": 24,
+   "n": 24,
+   "p": 1.0
+  },
+  "control_clean": {
+   "ci95": [
+    0.8575264022774743,
+    1.0
+   ],
+   "k": 24,
+   "n": 24,
+   "p": 1.0
+  },
+  "obs_false_positive": {
+   "ci95": [
+    0.0,
+    0.14247359772252563
+   ],
+   "k": 0,
+   "n": 24,
+   "p": 0.0
+  },
+  "observable_informed": {
+   "ci95": [
+    0.7887983165430269,
+    0.9989456475545303
+   ],
+   "k": 23,
+   "n": 24,
+   "p": 0.9583333333333334
+  },
+  "observable_informed_one_life": {
+   "ci95": [
+    0.32820807569517796,
+    0.7444697980052537
+   ],
+   "k": 13,
+   "n": 24,
+   "p": 0.5416666666666666
+  },
+  "observable_type_blind": {
+   "ci95": [
+    0.5784871563627474,
+    0.928681382801945
+   ],
+   "k": 19,
+   "n": 24,
+   "p": 0.7916666666666666
+  },
+  "opportunity_expansion_privileged": {
+   "accessible_at_end_median": 2.0,
+   "accessible_at_start_median": 1.0,
+   "ever_accessible_median": 2.0,
+   "n": 24,
+   "opened_median": 1.0,
+   "order_respects_edges": 24
+  },
+  "possible": {
+   "ci95": [
+    0.8575264022774743,
+    1.0
+   ],
+   "k": 24,
+   "n": 24,
+   "p": 1.0
+  },
+  "reachable": {
+   "ci95": [
+    0.8575264022774743,
+    1.0
+   ],
+   "k": 24,
+   "n": 24,
+   "p": 1.0
+  },
+  "reference_ticks_to_outcome_median": {
+   "informed": 113.0,
+   "label": "observation-only-reference; informed = told the component mechanism types (prior-knowledge analogue)",
+   "type_blind": 261.0
+  },
+  "step_skipping_controls_clean": {
+   "ci95": [
+    0.8575264022774743,
+    1.0
+   ],
+   "k": 24,
+   "n": 24,
+   "p": 1.0
+  }
+ },
+ "conditional": {
+  "after_law0": {
+   "random_survival": {
+    "law0": {
+     "ci95": [
+      0.9614597399843002,
+      0.9722104993258468
+     ],
+     "episodes": 4269,
+     "q": 0.967149977344812
+    },
+    "law0_cell": {
+     "ci95": [
+      0.9561098022775747,
+      0.96759998286156
+     ],
+     "episodes": 4247,
+     "q": 0.9621658359764386
+    },
+    "law1": {
+     "ci95": [
+      0.46545500168772574,
+      0.49515107330249913
+     ],
+     "episodes": 2120,
+     "q": 0.4802899864068872
+    },
+    "law1_cell": {
+     "ci95": [
+      0.357265481192872,
+      0.3859948583902138
+     ],
+     "episodes": 1640,
+     "q": 0.37154508382419577
+    },
+    "mean_transitions_per_episode": 243.01925690983236,
+    "primary": {
+     "ci95": [
+      0.357265481192872,
+      0.3859948583902138
+     ],
+     "episodes": 1640,
+     "q": 0.37154508382419577
+    },
+    "primary_observed": {
+     "ci95": [
+      0.34177433752206393,
+      0.37024256957919327
+     ],
+     "episodes": 1571,
+     "q": 0.35591300407793386
+    },
+    "transitions": 1072687,
+    "world_episodes": 4414
+   },
+   "uniform": {
+    "law0": {
+     "ci95": [
+      0.9666326285237543,
+      0.9761297084691576
+     ],
+     "episodes": 4767,
+     "q": 0.9716673461068079
+    },
+    "law0_cell": {
+     "ci95": [
+      0.963122374501571,
+      0.9731221002875418
+     ],
+     "episodes": 4751,
+     "q": 0.968406033428455
+    },
+    "law1": {
+     "ci95": [
+      0.44745066989438076,
+      0.47554669859068877
+     ],
+     "episodes": 2264,
+     "q": 0.46147574398695473
+    },
+    "law1_cell": {
+     "ci95": [
+      0.342278429310802,
+      0.369267336164225
+     ],
+     "episodes": 1745,
+     "q": 0.3556869139828781
+    },
+    "mean_transitions_per_episode": 232.10069302894416,
+    "primary": {
+     "ci95": [
+      0.342278429310802,
+      0.369267336164225
+     ],
+     "episodes": 1745,
+     "q": 0.3556869139828781
+    },
+    "primary_observed": {
+     "ci95": [
+      0.328145538447555,
+      0.3548807584692289
+     ],
+     "episodes": 1675,
+     "q": 0.34141867101508355
+    },
+    "transitions": 1138686,
+    "world_episodes": 4906
+   }
+  }
+ },
+ "cpu_seconds_main": 1133.062318279,
+ "data": "DEVELOPMENT DATA ONLY",
+ "direct": {
+  "a1": {
+   "random_survival": {
+    "discoverability": [
+     {
+      "N": 1000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.0007213044711801286
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 3000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.0024023255742048333
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 10000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.008621397592760816
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 30000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.025876174084102588
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 100000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.08360641908733268
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 300000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.2308036746191836
+      ]
+     },
+     {
+      "N": 1000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.5830450022657061
+      ]
+     },
+     {
+      "N": 3000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.9275117606635052
+      ]
+     },
+     {
+      "N": 10000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.9998411848834171
+      ]
+     }
+    ],
+    "law0": {
+     "ci95": [
+      0.0,
+      0.00024049265580778313
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "law0_cell": {
+     "ci95": [
+      0.0,
+      0.00024049265580778313
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "mean_transitions_per_episode": 274.9501206233292,
+    "primary": {
+     "ci95": [
+      0.0,
+      0.00024049265580778313
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "primary_observed": {
+     "ci95": [
+      0.0,
+      0.00024049265580778313
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 4216910,
+    "wall_seconds": 57.513524293899536,
+    "world_episodes": 15337
+   },
+   "uniform": {
+    "discoverability": [
+     {
+      "N": 1000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.0007112905611706966
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 3000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.0026055929118637966
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 10000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.008737310890741923
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 30000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.026445505108881107
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 100000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.08553612873152605
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 300000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.23528491727948142
+      ]
+     },
+     {
+      "N": 1000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.5912483610667294
+      ]
+     },
+     {
+      "N": 3000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.9317390217177509
+      ]
+     },
+     {
+      "N": 10000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.9998700823932284
+      ]
+     }
+    ],
+    "law0": {
+     "ci95": [
+      0.0,
+      0.00023715309086611334
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "law0_cell": {
+     "ci95": [
+      0.0,
+      0.00023715309086611334
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "mean_transitions_per_episode": 265.0430785057545,
+    "primary": {
+     "ci95": [
+      0.0,
+      0.00023715309086611334
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "primary_observed": {
+     "ci95": [
+      0.0,
+      0.00023715309086611334
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 4122215,
+    "wall_seconds": 53.501362800598145,
+    "world_episodes": 15553
+   }
+  },
+  "c1": {
+   "random_survival": {
+    "discoverability": [
+     {
+      "N": 1000,
+      "analytic": 0.014013029450536951,
+      "analytic_ci95": [
+       0.010980782743033268,
+       0.01761491913811064
+      ],
+      "renewal_mc": 0.0145
+     },
+     {
+      "N": 3000,
+      "analytic": 0.04595120692958521,
+      "analytic_ci95": [
+       0.03613598265547224,
+       0.05751916468079499
+      ],
+      "renewal_mc": 0.0565
+     },
+     {
+      "N": 10000,
+      "analytic": 0.1557829650561604,
+      "analytic_ci95": [
+       0.12409548804356474,
+       0.1920562970731612
+      ],
+      "renewal_mc": 0.154
+     },
+     {
+      "N": 30000,
+      "analytic": 0.401148154237735,
+      "analytic_ci95": [
+       0.3304671853104939,
+       0.4757112316559061
+      ],
+      "renewal_mc": 0.413
+     },
+     {
+      "N": 100000,
+      "analytic": 0.8186939531926632,
+      "analytic_ci95": [
+       0.7371110298262368,
+       0.8835625293821361
+      ],
+      "renewal_mc": 0.8285
+     },
+     {
+      "N": 300000,
+      "analytic": 0.994068098585745,
+      "analytic_ci95": [
+       0.9818983287960223,
+       0.9984307015682693
+      ]
+     },
+     {
+      "N": 1000000,
+      "analytic": 0.9999999626865643,
+      "analytic_ci95": [
+       0.9999984578269411,
+       0.99999999955793
+      ]
+     },
+     {
+      "N": 3000000,
+      "analytic": 1.0,
+      "analytic_ci95": [
+       1.0,
+       1.0
+      ]
+     },
+     {
+      "N": 10000000,
+      "analytic": 1.0,
+      "analytic_ci95": [
+       1.0,
+       1.0
+      ]
+     }
+    ],
+    "law0": {
+     "ci95": [
+      0.004020769544967653,
+      0.006341161435646767
+     ],
+     "episodes": 78,
+     "q": 0.005084082909659757
+    },
+    "law0_cell": {
+     "ci95": [
+      0.0036737407581126204,
+      0.005906457265441874
+     ],
+     "episodes": 72,
+     "q": 0.004692999608916699
+    },
+    "mean_transitions_per_episode": 274.98663798722464,
+    "primary": {
+     "ci95": [
+      0.0036737407581126204,
+      0.005906457265441874
+     ],
+     "episodes": 72,
+     "q": 0.004692999608916699
+    },
+    "primary_observed": {
+     "ci95": [
+      0.0020290939187830722,
+      0.0037734677973060337
+     ],
+     "episodes": 43,
+     "q": 0.002802763655325251
+    },
+    "transitions": 4218845,
+    "wall_seconds": 58.323859453201294,
+    "world_episodes": 15342
+   },
+   "uniform": {
+    "discoverability": [
+     {
+      "N": 1000,
+      "analytic": 0.007894193566446162,
+      "analytic_ci95": [
+       0.005671162488773307,
+       0.010694266256492058
+      ],
+      "renewal_mc": 0.0085
+     },
+     {
+      "N": 3000,
+      "analytic": 0.028642043613451795,
+      "analytic_ci95": [
+       0.020637520533068,
+       0.03865649644058888
+      ],
+      "renewal_mc": 0.0255
+     },
+     {
+      "N": 10000,
+      "analytic": 0.0931226384636451,
+      "analytic_ci95": [
+       0.06773989747394071,
+       0.12419015591939653
+      ],
+      "renewal_mc": 0.0895
+     },
+     {
+      "N": 30000,
+      "analytic": 0.25809036754688863,
+      "analytic_ci95": [
+       0.1928306699949669,
+       0.3330143589803729
+      ],
+      "renewal_mc": 0.26
+     },
+     {
+      "N": 100000,
+      "analytic": 0.6306362646013799,
+      "analytic_ci95": [
+       0.5106633644309526,
+       0.7410578292650956
+      ],
+      "renewal_mc": 0.632
+     },
+     {
+      "N": 300000,
+      "analytic": 0.9496078647651337,
+      "analytic_ci95": [
+       0.8828281748145489,
+       0.9826376561365271
+      ]
+     },
+     {
+      "N": 1000000,
+      "analytic": 0.9999528593897906,
+      "analytic_ci95": [
+       0.9992143049899793,
+       0.9999986495722528
+      ]
+     },
+     {
+      "N": 3000000,
+      "analytic": 0.9999999999998952,
+      "analytic_ci95": [
+       0.9999999995149774,
+       1.0
+      ]
+     },
+     {
+      "N": 10000000,
+      "analytic": 1.0,
+      "analytic_ci95": [
+       1.0,
+       1.0
+      ]
+     }
+    ],
+    "law0": {
+     "ci95": [
+      0.0022230750108023513,
+      0.004019874805276382
+     ],
+     "episodes": 47,
+     "q": 0.0030244530244530245
+    },
+    "law0_cell": {
+     "ci95": [
+      0.0018939723629267666,
+      0.0035775389409878735
+     ],
+     "episodes": 41,
+     "q": 0.002638352638352638
+    },
+    "mean_transitions_per_episode": 265.16023166023166,
+    "primary": {
+     "ci95": [
+      0.0018939723629267666,
+      0.0035775389409878735
+     ],
+     "episodes": 41,
+     "q": 0.002638352638352638
+    },
+    "primary_observed": {
+     "ci95": [
+      0.0006866225970168208,
+      0.001829999800708033
+     ],
+     "episodes": 18,
+     "q": 0.0011583011583011582
+    },
+    "transitions": 4120590,
+    "wall_seconds": 54.484777212142944,
+    "world_episodes": 15540
+   }
+  },
+  "c2": {
+   "random_survival": {
+    "discoverability": [
+     {
+      "N": 1000,
+      "analytic": 0.001563110306951443,
+      "analytic_ci95": [
+       0.0006751180498439924,
+       0.0030776145527848797
+      ],
+      "renewal_mc": 0.0015
+     },
+     {
+      "N": 3000,
+      "analytic": 0.005200872513998922,
+      "analytic_ci95": [
+       0.002248621536475759,
+       0.01022193111324543
+      ],
+      "renewal_mc": 0.006
+     },
+     {
+      "N": 10000,
+      "analytic": 0.01859690224004762,
+      "analytic_ci95": [
+       0.008071402422065277,
+       0.036312610555936264
+      ],
+      "renewal_mc": 0.0225
+     },
+     {
+      "N": 30000,
+      "analytic": 0.05525236588090887,
+      "analytic_ci95": [
+       0.02423897399629149,
+       0.10594896445585655
+      ],
+      "renewal_mc": 0.058
+     },
+     {
+      "N": 100000,
+      "analytic": 0.17244881763956488,
+      "analytic_ci95": [
+       0.07846716593798386,
+       0.31131106142464715
+      ],
+      "renewal_mc": 0.171
+     },
+     {
+      "N": 300000,
+      "analytic": 0.4335545011614236,
+      "analytic_ci95": [
+       0.21758949174727005,
+       0.6736954681878751
+      ]
+     },
+     {
+      "N": 1000000,
+      "analytic": 0.8497493591798229,
+      "analytic_ci95": [
+       0.5588164560878259,
+       0.9761218877627519
+      ]
+     },
+     {
+      "N": 3000000,
+      "analytic": 0.9966115890387389,
+      "analytic_ci95": [
+       0.9141654010855753,
+       0.9999864135018798
+      ]
+     },
+     {
+      "N": 10000000,
+      "analytic": 0.999999994160823,
+      "analytic_ci95": [
+       0.9997211241425481,
+       0.9999999999999999
+      ]
+     }
+    ],
+    "law0": {
+     "ci95": [
+      0.00026820631406822347,
+      0.0011130133717982707
+     ],
+     "episodes": 9,
+     "q": 0.0005864720448325296
+    },
+    "law0_cell": {
+     "ci95": [
+      0.00022509001165992447,
+      0.0010269257330656292
+     ],
+     "episodes": 8,
+     "q": 0.0005213084842955819
+    },
+    "mean_transitions_per_episode": 275.03935879056434,
+    "primary": {
+     "ci95": [
+      0.00022509001165992447,
+      0.0010269257330656292
+     ],
+     "episodes": 8,
+     "q": 0.0005213084842955819
+    },
+    "primary_observed": {
+     "ci95": [
+      0.00014349635257562224,
+      0.0008508060996072287
+     ],
+     "episodes": 6,
+     "q": 0.00039098136322168644
+    },
+    "transitions": 4220754,
+    "wall_seconds": 57.265623569488525,
+    "world_episodes": 15346
+   },
+   "uniform": {
+    "discoverability": [
+     {
+      "N": 1000,
+      "analytic": 0.0013496142136700806,
+      "analytic_ci95": [
+       0.000542816560595405,
+       0.0027787314263891805
+      ],
+      "renewal_mc": 0.001
+     },
+     {
+      "N": 3000,
+      "analytic": 0.004939687217046296,
+      "analytic_ci95": [
+       0.001988887312994181,
+       0.010150991330002634
+      ],
+      "renewal_mc": 0.008
+     },
+     {
+      "N": 10000,
+      "analytic": 0.016518532171209244,
+      "analytic_ci95": [
+       0.006674183285824253,
+       0.033736516096640745
+      ],
+      "renewal_mc": 0.013
+     },
+     {
+      "N": 30000,
+      "analytic": 0.04959759869056368,
+      "analytic_ci95": [
+       0.0202439253292509,
+       0.09950551527905416
+      ],
+      "renewal_mc": 0.053
+     },
+     {
+      "N": 100000,
+      "analytic": 0.15609560840786663,
+      "analytic_ci95": [
+       0.06595668713765446,
+       0.2950863561016094
+      ],
+      "renewal_mc": 0.1455
+     },
+     {
+      "N": 300000,
+      "analytic": 0.39899270878842197,
+      "analytic_ci95": [
+       0.18510613803732257,
+       0.6497261226525003
+      ]
+     },
+     {
+      "N": 1000000,
+      "analytic": 0.8169619198576348,
+      "analytic_ci95": [
+       0.49474228800879017,
+       0.969761968090479
+      ]
+     },
+     {
+      "N": 3000000,
+      "analytic": 0.9938732051530665,
+      "analytic_ci95": [
+       0.8710617863435276,
+       0.9999724034419849
+      ]
+     },
+     {
+      "N": 10000000,
+      "analytic": 0.9999999579607518,
+      "analytic_ci95": [
+       0.998917514488888,
+       0.9999999999999993
+      ]
+     }
+    ],
+    "law0": {
+     "ci95": [
+      0.00022209387291867636,
+      0.0010132614518275835
+     ],
+     "episodes": 8,
+     "q": 0.0005143702179643798
+    },
+    "law0_cell": {
+     "ci95": [
+      0.00018097160227699275,
+      0.0009271030632650574
+     ],
+     "episodes": 7,
+     "q": 0.00045007394071883237
+    },
+    "mean_transitions_per_episode": 265.0433356908635,
+    "primary": {
+     "ci95": [
+      0.00018097160227699275,
+      0.0009271030632650574
+     ],
+     "episodes": 7,
+     "q": 0.00045007394071883237
+    },
+    "primary_observed": {
+     "ci95": [
+      7.007858974995145e-05,
+      0.0006583639041734006
+     ],
+     "episodes": 4,
+     "q": 0.0002571851089821899
+    },
+    "transitions": 4122219,
+    "wall_seconds": 54.065155267715454,
+    "world_episodes": 15553
+   }
+  },
+  "composite": {
+   "random_survival": {
+    "discoverability": [
+     {
+      "N": 1000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.0007210694808420515
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 3000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.0024015435905596627
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 10000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.008618599998512666
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 30000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.02586785099410016
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 100000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.08358034333099884
+      ],
+      "renewal_mc": 0.0
+     },
+     {
+      "N": 300000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.23055290419258267
+      ]
+     },
+     {
+      "N": 1000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.58282582005822
+      ]
+     },
+     {
+      "N": 3000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.927414839819339
+      ]
+     },
+     {
+      "N": 10000000,
+      "analytic": 0.0,
+      "analytic_ci95": [
+       0.0,
+       0.9998405398775342
+      ]
+     }
+    ],
+    "law0": {
+     "ci95": [
+      0.004020769544967653,
+      0.006341161435646767
+     ],
+     "episodes": 78,
+     "q": 0.005084082909659757
+    },
+    "law0_cell": {
+     "ci95": [
+      0.0036737407581126204,
+      0.005906457265441874
+     ],
+     "episodes": 72,
+     "q": 0.004692999608916699
+    },
+    "law1": {
+     "ci95": [
+      0.0,
+      0.0002404142880120084
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "law1_cell": {
+     "ci95": [
+      0.0,
+      0.0002404142880120084
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "mean_transitions_per_episode": 274.98663798722464,
+    "primary": {
+     "ci95": [
+      0.0,
+      0.0002404142880120084
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "primary_observed": {
+     "ci95": [
+      0.0,
+      0.0002404142880120084
+     ],
+     "episodes": 0,
+     "q": 0.0
+    },
+    "transitions": 4218845,
+    "wall_seconds": 66.92326307296753,
+    "world_episodes": 15342
+   },
+   "uniform": {
+    "discoverability": [
+     {
+      "N": 1000,
+      "analytic": 0.0005790387812141251,
+      "analytic_ci95": [
+       0.00011943532611358165,
+       0.0016912553705554778
+      ],
+      "renewal_mc": 0.0005
+     },
+     {
+      "N": 3000,
+      "analytic": 0.002121503549477044,
+      "analytic_ci95": [
+       0.00043785979470212233,
+       0.006187298919859696
+      ],
+      "renewal_mc": 0.002
+     },
+     {
+      "N": 10000,
+      "analytic": 0.007118092214700944,
+      "analytic_ci95": [
+       0.0014720391479323691,
+       0.020660069880559573
+      ],
+      "renewal_mc": 0.0085
+     },
+     {
+      "N": 30000,
+      "analytic": 0.021580513149960012,
+      "analytic_ci95": [
+       0.00448889395501606,
+       0.06176786595375028
+      ],
+      "renewal_mc": 0.014
+     },
+     {
+      "N": 100000,
+      "analytic": 0.07020109627781435,
+      "analytic_ci95": [
+       0.014897848116207646,
+       0.191612982265293
+      ],
+      "renewal_mc": 0.0725
+     },
+     {
+      "N": 300000,
+      "analytic": 0.19616467169337803,
+      "analytic_ci95": [
+       0.044031013229130056,
+       0.47172751502964605
+      ]
+     },
+     {
+      "N": 1000000,
+      "analytic": 0.5171564334471492,
+      "analytic_ci95": [
+       0.13941180088455718,
+       0.8808899897420687
+      ]
+     },
+     {
+      "N": 3000000,
+      "analytic": 0.8874308601520916,
+      "analytic_ci95": [
+       0.36263801097539694,
+       0.9983101631123752
+      ]
+     },
+     {
+      "N": 10000000,
+      "analytic": 0.9993116442478862,
+      "analytic_ci95": [
+       0.7772067690438955,
+       0.9999999994262172
+      ]
+     }
+    ],
+    "law0": {
+     "ci95": [
+      0.0022230750108023513,
+      0.004019874805276382
+     ],
+     "episodes": 47,
+     "q": 0.0030244530244530245
+    },
+    "law0_cell": {
+     "ci95": [
+      0.0018939723629267666,
+      0.0035775389409878735
+     ],
+     "episodes": 41,
+     "q": 0.002638352638352638
+    },
+    "law1": {
+     "ci95": [
+      3.9813360453820024e-05,
+      0.0005640699052188429
+     ],
+     "episodes": 3,
+     "q": 0.00019305019305019305
+    },
+    "law1_cell": {
+     "ci95": [
+      3.9813360453820024e-05,
+      0.0005640699052188429
+     ],
+     "episodes": 3,
+     "q": 0.00019305019305019305
+    },
+    "mean_transitions_per_episode": 265.16023166023166,
+    "primary": {
+     "ci95": [
+      3.9813360453820024e-05,
+      0.0005640699052188429
+     ],
+     "episodes": 3,
+     "q": 0.00019305019305019305
+    },
+    "primary_observed": {
+     "ci95": [
+      1.6292012458418353e-06,
+      0.00035848287719186616
+     ],
+     "episodes": 1,
+     "q": 6.435006435006435e-05
+    },
+    "transitions": 4120590,
+    "wall_seconds": 57.3379065990448,
+    "world_episodes": 15540
+   }
+  }
+ },
+ "family": "E-catmix",
+ "full_record_path": "/workspace/crucible6-runs/fam/calib-def/DEF-r3/E-catmix.json",
+ "full_record_sha256": "840b0a13e5829a3544422cd34cbfe9e208233eda9c12a3e9d4400e272e86b9ca",
+ "generation": {
+  "rejections": {
+   "D2": 25,
+   "region": 47,
+   "static": 111
+  },
+  "tries_median": 6.5
+ },
+ "mtype": "catmix",
+ "n_worlds": 24,
+ "note": "scripted and privileged controllers are feasibility references only, never evidence of discovery; random-policy rates are null references, not learner results",
+ "per_world_summary": [
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 24,
+    "energy_spent": 60,
+    "observed": true,
+    "slot": 0,
+    "tick": 24
+   },
+   "reachable": true,
+   "seed_used": 723675827
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 17,
+    "energy_spent": 43,
+    "observed": true,
+    "slot": 1,
+    "tick": 17
+   },
+   "reachable": true,
+   "seed_used": 1326192754
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 22,
+    "energy_spent": 58,
+    "observed": true,
+    "slot": 1,
+    "tick": 22
+   },
+   "reachable": true,
+   "seed_used": 1577951514
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 29,
+    "energy_spent": 78,
+    "observed": true,
+    "slot": 0,
+    "tick": 29
+   },
+   "reachable": true,
+   "seed_used": 3296555055
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 21,
+    "energy_spent": 54,
+    "observed": true,
+    "slot": 0,
+    "tick": 21
+   },
+   "reachable": true,
+   "seed_used": 794855583
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 21,
+    "energy_spent": 53,
+    "observed": true,
+    "slot": 1,
+    "tick": 21
+   },
+   "reachable": true,
+   "seed_used": 1863419160
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 16,
+    "energy_spent": 41,
+    "observed": true,
+    "slot": 0,
+    "tick": 16
+   },
+   "reachable": true,
+   "seed_used": 2412858669
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 31,
+    "energy_spent": 83,
+    "observed": true,
+    "slot": 0,
+    "tick": 31
+   },
+   "reachable": true,
+   "seed_used": 3038266645
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 26,
+    "energy_spent": 68,
+    "observed": true,
+    "slot": 1,
+    "tick": 26
+   },
+   "reachable": true,
+   "seed_used": 1089441420
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 23,
+    "energy_spent": 61,
+    "observed": true,
+    "slot": 1,
+    "tick": 23
+   },
+   "reachable": true,
+   "seed_used": 85372871
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 29,
+    "energy_spent": 76,
+    "observed": true,
+    "slot": 1,
+    "tick": 29
+   },
+   "reachable": true,
+   "seed_used": 2986107809
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 21,
+    "energy_spent": 53,
+    "observed": true,
+    "slot": 0,
+    "tick": 21
+   },
+   "reachable": true,
+   "seed_used": 3392145718
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 21,
+    "energy_spent": 55,
+    "observed": true,
+    "slot": 0,
+    "tick": 21
+   },
+   "reachable": true,
+   "seed_used": 2123402938
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 24,
+    "energy_spent": 63,
+    "observed": true,
+    "slot": 1,
+    "tick": 24
+   },
+   "reachable": true,
+   "seed_used": 3468128397
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 21,
+    "energy_spent": 53,
+    "observed": true,
+    "slot": 0,
+    "tick": 21
+   },
+   "reachable": true,
+   "seed_used": 268137298
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 20,
+    "energy_spent": 50,
+    "observed": true,
+    "slot": 1,
+    "tick": 20
+   },
+   "reachable": true,
+   "seed_used": 1292463809
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 27,
+    "energy_spent": 70,
+    "observed": true,
+    "slot": 1,
+    "tick": 27
+   },
+   "reachable": true,
+   "seed_used": 522493366
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 26,
+    "energy_spent": 70,
+    "observed": true,
+    "slot": 1,
+    "tick": 26
+   },
+   "reachable": true,
+   "seed_used": 920100045
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 24,
+    "energy_spent": 61,
+    "observed": true,
+    "slot": 0,
+    "tick": 24
+   },
+   "reachable": true,
+   "seed_used": 424172103
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 24,
+    "energy_spent": 62,
+    "observed": true,
+    "slot": 1,
+    "tick": 24
+   },
+   "reachable": true,
+   "seed_used": 4192015476
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 20,
+    "energy_spent": 52,
+    "observed": true,
+    "slot": 1,
+    "tick": 20
+   },
+   "reachable": true,
+   "seed_used": 1712745937
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 11,
+    "energy_spent": 23,
+    "observed": true,
+    "slot": 1,
+    "tick": 11
+   },
+   "reachable": true,
+   "seed_used": 311749491
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 19,
+    "energy_spent": 48,
+    "observed": true,
+    "slot": 1,
+    "tick": 19
+   },
+   "reachable": true,
+   "seed_used": 1744686643
+  },
+  {
+   "control_clean": true,
+   "functional": null,
+   "functional_check": null,
+   "identifiability": null,
+   "no_artifact_controls_clean": null,
+   "obs_false_positive": false,
+   "observable": null,
+   "observable_one_life": null,
+   "possible": true,
+   "reach_best": {
+    "actions": 25,
+    "energy_spent": 66,
+    "observed": true,
+    "slot": 1,
+    "tick": 25
+   },
+   "reachable": true,
+   "seed_used": 502979149
+  }
+ ],
+ "provenance": {
+  "argv": [
+   "experiments/discovery/families/calibrate_def.py",
+   "--families",
+   "E-catmix",
+   "E-heatmix",
+   "E-ignheat",
+   "F-chain3",
+   "F-hearth",
+   "--n-worlds",
+   "24",
+   "--transitions",
+   "4e6",
+   "--staged-transitions",
+   "1e6",
+   "--workers",
+   "3",
+   "--out",
+   "/workspace/crucible6-runs/fam/calib-def/DEF-r3"
+  ],
+  "cpu_seconds": 1541.4519140000002,
+  "git_head": "c4e12d4c6988f2c46a91e7d5c0ce9cb9e323f039",
+  "lane": [
+   38,
+   39,
+   94,
+   95
+  ],
+  "tree_dirty": false,
+  "wall_seconds": 679.3110733032227
+ },
+ "records_sha256": "2de9737eeb713d5b9169cf1b44307e45fbf5b25574ce828d35d460af9f457efd",
+ "schema": "crucible6/disc-calibration-def/v1",
+ "seeds_sha256": "c2c21705e171ebcbb4332aed54da124b267caf08566c2da1421339849095c593",
+ "split": "train",
+ "staged_worlds": 24,
+ "variant_records_sha256": {
+  "a1": "5dafb858b8290f478aa9bed104df004cb5fe5597f4dcb4729bc6dd311da5dd16",
+  "c1": "3a0f20c335d77f092c3e71f6ef943569d762956e9b70cceea67f45d51422b363",
+  "c2": "5dafb858b8290f478aa9bed104df004cb5fe5597f4dcb4729bc6dd311da5dd16"
+ },
+ "wall_seconds": 679.2905111312866
+}

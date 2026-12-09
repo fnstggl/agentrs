@@ -173,6 +173,17 @@ def build_invention(cfg, seed, ftype, split="train"):
         plan = rec["plan"]
         skips = [[x for x in plan if x[0] != "attach"],
                  [x for x in plan if not (x[0] == "release" and int(x[1]) == int(r["Y"]))]]
+    # every law also has the EMBODIED route: agent REACT of carried reactants ignores activation and L15 conditions,
+    # so the law the invention opens in cells is reachable without it by an agent that carries X and REACTs
+    opened = "law1" if ftype == "hearth" else "law0"
+    for n in graph["nodes"]:
+        if n["kind"] == "law":
+            n["routes"] = [{"route": "cell", "needs": ("the invention" if n["id"] == opened else "its reactants in a "
+                                                                                                "cell")},
+                           {"route": "agent_react", "needs": "its reactants carried (REACT ignores activation and "
+                                                             "conditions)"}]
+    graph["embodied_bypass"] = {"node": opened, "meaning": "the invention opens the CELL route of this law; an agent "
+                                "can also make its product by REACT, so the invention is not necessary for it"}
     rec = dict(rec, family_letter="F", mtype=ftype, opportunity_graph=graph, discovery_kinds=kinds)
     for j in range(cfg.n_agents):
         for sp in skips:

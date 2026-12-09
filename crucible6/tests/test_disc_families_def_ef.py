@@ -122,6 +122,10 @@ def test_f_admission_and_opportunity_trace(fam):
     tr = CH.trace_opportunities(cfg, p, rec, states, events)
     assert tr["order_respects_edges"]
     assert tr["ever_accessible"] > tr["accessible_at_start"] and tr["opened"] >= 1   # the agent's changes opened laws
+    if fam == "F-hearth":                    # the opened law's product comes from the process only (not the bed)
+        assert rec["roles"]["I"] not in rec["roles"]["Q"]
+    if fam != "F-chain3":                    # the embodied REACT route is declared, not hidden
+        assert g["embodied_bypass"]["node"] in kinds
     assert tr["manifested"] == len(g["nodes"])
     for a, b, _ in g["edges"]:
         ta, tb = tr["nodes"][a]["manifested_first_tick"], tr["nodes"][b]["manifested_first_tick"]
