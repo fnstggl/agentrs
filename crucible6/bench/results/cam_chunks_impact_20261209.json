@@ -1,0 +1,770 @@
+{
+ "bin_transitions": 25000,
+ "budget": 200000,
+ "paired_differences_6_minus_5": {
+  "seed0": {
+   "clipfrac_mean": -0.08143594535223486,
+   "early_stop_rate": -0.03125,
+   "kl_mean": -0.010294161572811607,
+   "learned_fraction": -0.10719226693313921,
+   "lifetime_mean_all": 1.6489792168777626,
+   "lifetime_mean_second_half": 2.88321197741962,
+   "return_mean_all": 0.0011197543790963452,
+   "return_mean_second_half": -0.014490542234089236,
+   "throughput_observed_per_s": 3.786680568952029
+  },
+  "seed1": {
+   "clipfrac_mean": 0.03758894641662913,
+   "early_stop_rate": 0.012440191387559807,
+   "kl_mean": -0.0019801441074386097,
+   "learned_fraction": -0.08553219140823043,
+   "lifetime_mean_all": -2.030679313979107,
+   "lifetime_mean_second_half": -3.4090964013130076,
+   "return_mean_all": -0.026998299319727893,
+   "return_mean_second_half": -0.03287049157218519,
+   "throughput_observed_per_s": 3.230064847962467
+  }
+ },
+ "pool_npz_sha256": "0cbf26b3ff08540f1bb19ad128876b439c4fdad3fcdac91f66624828d6b90a66",
+ "runs": {
+  "v5.0-s0": {
+   "allocator": "tcmalloc",
+   "clipfrac_mean": 0.1413734395981818,
+   "cpu_s": 8418.8,
+   "cpus": [
+    33,
+    89
+   ],
+   "curve": [
+    {
+     "bin": [
+      0,
+      25000
+     ],
+     "clipfrac_mean": 0.3671610779834516,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 154,
+     "kl_mean": 0.030321187720720066,
+     "lifetime_mean": 131.02597402597402,
+     "mismatch_max": 0.20244716107845306,
+     "return_mean": -0.0036525974025974025,
+     "stale_row_fraction": 0.5430555555555555,
+     "updates": 11
+    },
+    {
+     "bin": [
+      25000,
+      50000
+     ],
+     "clipfrac_mean": 0.20981852213541666,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 182,
+     "kl_mean": 0.024431389461672854,
+     "lifetime_mean": 133.1098901098901,
+     "mismatch_max": 0.16048282384872437,
+     "return_mean": 0.0415521978021978,
+     "stale_row_fraction": 0.9479166666666666,
+     "updates": 12
+    },
+    {
+     "bin": [
+      50000,
+      75000
+     ],
+     "clipfrac_mean": 0.16068522135416666,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.16666666666666666,
+     "episodes": 188,
+     "kl_mean": 0.029770097038837973,
+     "lifetime_mean": 132.8404255319149,
+     "mismatch_max": 0.18857453763484955,
+     "return_mean": 0.020611702127659573,
+     "stale_row_fraction": 0.94148244473342,
+     "updates": 12
+    },
+    {
+     "bin": [
+      75000,
+      100000
+     ],
+     "clipfrac_mean": 0.14006212022569445,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.08333333333333333,
+     "episodes": 185,
+     "kl_mean": 0.021065306316207472,
+     "lifetime_mean": 133.03243243243244,
+     "mismatch_max": 0.14985238015651703,
+     "return_mean": -0.006418918918918919,
+     "stale_row_fraction": 0.9291237113402062,
+     "updates": 12
+    },
+    {
+     "bin": [
+      100000,
+      125000
+     ],
+     "clipfrac_mean": 0.06776258680555555,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 195,
+     "kl_mean": 0.012147754366904134,
+     "lifetime_mean": 131.5025641025641,
+     "mismatch_max": 0.12765513360500336,
+     "return_mean": 0.014102564102564103,
+     "stale_row_fraction": 0.8978288633461047,
+     "updates": 12
+    },
+    {
+     "bin": [
+      125000,
+      150000
+     ],
+     "clipfrac_mean": 0.023268479567307692,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 187,
+     "kl_mean": 0.0021508019638601513,
+     "lifetime_mean": 133.83957219251337,
+     "mismatch_max": 0.03875007480382919,
+     "return_mean": 0.10227272727272728,
+     "stale_row_fraction": 0.9249106078665077,
+     "updates": 13
+    },
+    {
+     "bin": [
+      150000,
+      175000
+     ],
+     "clipfrac_mean": 0.11038707399910147,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 189,
+     "kl_mean": 0.008607690006487466,
+     "lifetime_mean": 139.14285714285714,
+     "mismatch_max": 0.06604117155075073,
+     "return_mean": 0.06415343915343916,
+     "stale_row_fraction": 0.9165507649513213,
+     "updates": 11
+    },
+    {
+     "bin": [
+      175000,
+      200000
+     ],
+     "clipfrac_mean": 0.08279914530710532,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 176,
+     "kl_mean": 0.006130899697055635,
+     "lifetime_mean": 143.2784090909091,
+     "mismatch_max": 0.08784062415361404,
+     "return_mean": 0.020241477272727272,
+     "stale_row_fraction": 0.9221698113207547,
+     "updates": 13
+    }
+   ],
+   "done": true,
+   "dropped_transitions": 0,
+   "early_stop_rate": 0.03125,
+   "env_steps": 3231,
+   "episodes": 1457,
+   "epoch_env_steps": null,
+   "final_ckpt_sha256": "b06ab1067477803a2b711a8203d8f679b5128a165df88f1c90e4252c3ebe1e14",
+   "first_update_with_stale_rows": 5,
+   "gradient_updates": 445,
+   "kl_mean": 0.016508899404111013,
+   "learned_fraction": 0.9953657183136614,
+   "learned_transitions": 199104,
+   "lifetime_mean_all": 134.73644474948523,
+   "lifetime_mean_second_half": 136.7941176470588,
+   "max_updates_spanned": 3,
+   "mismatch": {
+    "max": 0.20244716107845306,
+    "median": 0.04247088544070721,
+    "updates_above_1e-6": 92
+   },
+   "return_mean_all": 0.032429649965682913,
+   "return_mean_second_half": 0.05021724598930481,
+   "rows_per_update": {
+    "max": 78,
+    "mean": 64.8125,
+    "min": 64
+   },
+   "seed": 0,
+   "stale_row_fraction": 0.8813886210221794,
+   "stale_rows": 5484,
+   "throughput_learned_per_s": 46.90428514217061,
+   "throughput_observed_per_s": 47.12266484487267,
+   "timers_s": {
+    "act": 706.1,
+    "env": 15.8,
+    "observe": 28.0,
+    "update": 3494.1
+   },
+   "torch_threads": 2,
+   "transitions": 200031,
+   "updates": 96,
+   "updates_with_stale_rows": 92,
+   "version": "5.0",
+   "wall_s": 4244.9
+  },
+  "v5.0-s1": {
+   "allocator": "tcmalloc",
+   "clipfrac_mean": 0.15060915677693848,
+   "cpu_s": 8287.1,
+   "cpus": [
+    34,
+    90
+   ],
+   "curve": [
+    {
+     "bin": [
+      0,
+      25000
+     ],
+     "clipfrac_mean": 0.33264607936143875,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.09090909090909091,
+     "episodes": 142,
+     "kl_mean": 0.048719784357783895,
+     "lifetime_mean": 132.43661971830986,
+     "mismatch_max": 0.22939297556877136,
+     "return_mean": 0.007042253521126761,
+     "stale_row_fraction": 0.5096685082872928,
+     "updates": 11
+    },
+    {
+     "bin": [
+      25000,
+      50000
+     ],
+     "clipfrac_mean": 0.2396918402777778,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.08333333333333333,
+     "episodes": 189,
+     "kl_mean": 0.023575153318233788,
+     "lifetime_mean": 132.94179894179894,
+     "mismatch_max": 0.18868550658226013,
+     "return_mean": 0.05191798941798942,
+     "stale_row_fraction": 0.9299610894941635,
+     "updates": 12
+    },
+    {
+     "bin": [
+      50000,
+      75000
+     ],
+     "clipfrac_mean": 0.23008897569444445,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 187,
+     "kl_mean": 0.026086946288059052,
+     "lifetime_mean": 134.80213903743316,
+     "mismatch_max": 0.14720827341079712,
+     "return_mean": 0.07453208556149733,
+     "stale_row_fraction": 0.92496765847348,
+     "updates": 12
+    },
+    {
+     "bin": [
+      75000,
+      100000
+     ],
+     "clipfrac_mean": 0.08906385633680557,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 190,
+     "kl_mean": 0.007286739536842408,
+     "lifetime_mean": 133.03157894736842,
+     "mismatch_max": 0.11613455414772034,
+     "return_mean": 0.07138157894736842,
+     "stale_row_fraction": 0.9191270860077022,
+     "updates": 12
+    },
+    {
+     "bin": [
+      100000,
+      125000
+     ],
+     "clipfrac_mean": 0.03392198350694445,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 192,
+     "kl_mean": 0.006228288996579876,
+     "lifetime_mean": 131.28125,
+     "mismatch_max": 0.07304152846336365,
+     "return_mean": 0.07942708333333333,
+     "stale_row_fraction": 0.9151670951156813,
+     "updates": 12
+    },
+    {
+     "bin": [
+      125000,
+      150000
+     ],
+     "clipfrac_mean": 0.2650553385416667,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.16666666666666666,
+     "episodes": 191,
+     "kl_mean": 0.03534982428876295,
+     "lifetime_mean": 133.35602094240838,
+     "mismatch_max": 0.18622083961963654,
+     "return_mean": 0.022578534031413612,
+     "stale_row_fraction": 0.926829268292683,
+     "updates": 12
+    },
+    {
+     "bin": [
+      150000,
+      175000
+     ],
+     "clipfrac_mean": 0.01336669921875,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 188,
+     "kl_mean": 0.0012571937879404989,
+     "lifetime_mean": 133.9840425531915,
+     "mismatch_max": 0.03304699435830116,
+     "return_mean": 0.08244680851063829,
+     "stale_row_fraction": 0.910025706940874,
+     "updates": 12
+    },
+    {
+     "bin": [
+      175000,
+      200000
+     ],
+     "clipfrac_mean": 0.01620822482638889,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 191,
+     "kl_mean": 0.0009256596468453105,
+     "lifetime_mean": 131.9895287958115,
+     "mismatch_max": 0.018966227769851685,
+     "return_mean": 0.0068717277486911,
+     "stale_row_fraction": 0.9115384615384615,
+     "updates": 12
+    }
+   ],
+   "done": true,
+   "dropped_transitions": 0,
+   "early_stop_rate": 0.042105263157894736,
+   "env_steps": 3248,
+   "episodes": 1470,
+   "epoch_env_steps": null,
+   "final_ckpt_sha256": "6e0eceb2e0b00a0870634f2dce52e410d04dfedabd3b70638ebbd371c6b04f7c",
+   "first_update_with_stale_rows": 5,
+   "gradient_updates": 454,
+   "kl_mean": 0.01836247682415568,
+   "learned_fraction": 0.9858411327093832,
+   "learned_transitions": 197184,
+   "lifetime_mean_all": 132.9877551020408,
+   "lifetime_mean_second_half": 132.64566929133858,
+   "max_updates_spanned": 3,
+   "mismatch": {
+    "max": 0.22939297556877136,
+    "median": 0.034380070865154266,
+    "updates_above_1e-6": 91
+   },
+   "return_mean_all": 0.0508078231292517,
+   "return_mean_second_half": 0.04773622047244094,
+   "rows_per_update": {
+    "max": 83,
+    "mean": 64.86315789473684,
+    "min": 64
+   },
+   "seed": 1,
+   "stale_row_fraction": 0.8714703018500487,
+   "stale_rows": 5370,
+   "throughput_learned_per_s": 47.2183908045977,
+   "throughput_observed_per_s": 47.89655172413793,
+   "timers_s": {
+    "act": 706.8,
+    "env": 15.9,
+    "observe": 26.8,
+    "update": 3425.1
+   },
+   "torch_threads": 2,
+   "transitions": 200016,
+   "updates": 95,
+   "updates_with_stale_rows": 91,
+   "version": "5.0",
+   "wall_s": 4176.0
+  },
+  "v6.0-s0": {
+   "allocator": "tcmalloc",
+   "clipfrac_mean": 0.059937494245946944,
+   "cpu_s": 7797.8,
+   "cpus": [
+    32,
+    88
+   ],
+   "curve": [
+    {
+     "bin": [
+      0,
+      25000
+     ],
+     "clipfrac_mean": 0.2944946293719113,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 155,
+     "kl_mean": 0.030988848595374298,
+     "lifetime_mean": 131.03870967741935,
+     "mismatch_max": 1.1641532182693481e-07,
+     "return_mean": -0.0036290322580645163,
+     "stale_row_fraction": 0.0,
+     "updates": 8
+    },
+    {
+     "bin": [
+      25000,
+      50000
+     ],
+     "clipfrac_mean": 0.06590648847244059,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 180,
+     "kl_mean": 0.0062513010814977425,
+     "lifetime_mean": 132.86666666666667,
+     "mismatch_max": 8.405186235904694e-08,
+     "return_mean": 0.05590277777777778,
+     "stale_row_fraction": 0.0,
+     "updates": 8
+    },
+    {
+     "bin": [
+      50000,
+      75000
+     ],
+     "clipfrac_mean": 0.010691034208450998,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 184,
+     "kl_mean": 0.0014733187745461225,
+     "lifetime_mean": 132.625,
+     "mismatch_max": 2.9336661100387573e-08,
+     "return_mean": 0.024796195652173912,
+     "stale_row_fraction": 0.0,
+     "updates": 7
+    },
+    {
+     "bin": [
+      75000,
+      100000
+     ],
+     "clipfrac_mean": 0.0076365284829600045,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 189,
+     "kl_mean": 0.0008476554719689196,
+     "lifetime_mean": 135.25925925925927,
+     "mismatch_max": 5.75091689825058e-08,
+     "return_mean": 0.04298941798941799,
+     "stale_row_fraction": 0.0,
+     "updates": 7
+    },
+    {
+     "bin": [
+      100000,
+      125000
+     ],
+     "clipfrac_mean": 0.020611430057518493,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 189,
+     "kl_mean": 0.0019114998350852213,
+     "lifetime_mean": 140.17989417989418,
+     "mismatch_max": 8.312053978443146e-08,
+     "return_mean": 0.013888888888888888,
+     "stale_row_fraction": 0.0,
+     "updates": 6
+    },
+    {
+     "bin": [
+      125000,
+      150000
+     ],
+     "clipfrac_mean": 0.015056056123285089,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 190,
+     "kl_mean": 0.001783745701915444,
+     "lifetime_mean": 142.81578947368422,
+     "mismatch_max": 8.12578946352005e-08,
+     "return_mean": 0.08421052631578947,
+     "stale_row_fraction": 0.0,
+     "updates": 6
+    },
+    {
+     "bin": [
+      150000,
+      175000
+     ],
+     "clipfrac_mean": 0.005964006683955502,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 169,
+     "kl_mean": 0.0004533672626439806,
+     "lifetime_mean": 139.11242603550295,
+     "mismatch_max": 7.613562047481537e-08,
+     "return_mean": 0.041789940828402365,
+     "stale_row_fraction": 0.0,
+     "updates": 7
+    },
+    {
+     "bin": [
+      175000,
+      200000
+     ],
+     "clipfrac_mean": 0.004884556343313307,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 170,
+     "kl_mean": 0.0003829199200623146,
+     "lifetime_mean": 136.2941176470588,
+     "mismatch_max": 6.007030606269836e-08,
+     "return_mean": 0.0,
+     "stale_row_fraction": 0.0,
+     "updates": 6
+    }
+   ],
+   "done": true,
+   "dropped_transitions": 18396,
+   "early_stop_rate": 0.0,
+   "env_steps": 3231,
+   "episodes": 1427,
+   "epoch_env_steps": {
+    "max": 64,
+    "mean": 57.6
+   },
+   "final_ckpt_sha256": "0f7899039364b9248f14f9903738a30f59b289292f0a5457476bf95243e61e56",
+   "first_update_with_stale_rows": null,
+   "gradient_updates": 394,
+   "kl_mean": 0.006214737831299407,
+   "learned_fraction": 0.8881734513805222,
+   "learned_transitions": 177664,
+   "lifetime_mean_all": 136.385423966363,
+   "lifetime_mean_second_half": 139.67732962447843,
+   "max_updates_spanned": 0,
+   "mismatch": {
+    "max": 1.1641532182693481e-07,
+    "median": 6.100162863731384e-08,
+    "updates_above_1e-6": 0
+   },
+   "return_mean_all": 0.03354940434477926,
+   "return_mean_second_half": 0.035726703755215576,
+   "rows_per_update": {
+    "max": 126,
+    "mean": 100.94545454545455,
+    "min": 64
+   },
+   "seed": 0,
+   "stale_row_fraction": 0.0,
+   "stale_rows": 0,
+   "throughput_learned_per_s": 45.216329023719844,
+   "throughput_observed_per_s": 50.9093454138247,
+   "timers_s": {
+    "act": 706.6,
+    "env": 16.0,
+    "observe": 26.5,
+    "update": 3178.8
+   },
+   "torch_threads": 2,
+   "transitions": 200033,
+   "updates": 55,
+   "updates_with_stale_rows": 0,
+   "version": "6.0",
+   "wall_s": 3929.2
+  },
+  "v6.0-s1": {
+   "allocator": "tcmalloc",
+   "clipfrac_mean": 0.1881981031935676,
+   "cpu_s": 7758.5,
+   "cpus": [
+    35,
+    91
+   ],
+   "curve": [
+    {
+     "bin": [
+      0,
+      25000
+     ],
+     "clipfrac_mean": 0.32224731395641965,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.25,
+     "episodes": 142,
+     "kl_mean": 0.03489849697507878,
+     "lifetime_mean": 132.44366197183098,
+     "mismatch_max": 1.0291114449501038e-07,
+     "return_mean": 0.007042253521126761,
+     "stale_row_fraction": 0.0,
+     "updates": 8
+    },
+    {
+     "bin": [
+      25000,
+      50000
+     ],
+     "clipfrac_mean": 0.29658491315785795,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.125,
+     "episodes": 192,
+     "kl_mean": 0.026948037012217835,
+     "lifetime_mean": 132.46875,
+     "mismatch_max": 1.3480894267559052e-07,
+     "return_mean": 0.025716145833333332,
+     "stale_row_fraction": 0.0,
+     "updates": 8
+    },
+    {
+     "bin": [
+      50000,
+      75000
+     ],
+     "clipfrac_mean": 0.1929343044757843,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 188,
+     "kl_mean": 0.01737160575125973,
+     "lifetime_mean": 133.71808510638297,
+     "mismatch_max": 1.5087425708770752e-07,
+     "return_mean": 0.07247340425531915,
+     "stale_row_fraction": 0.0,
+     "updates": 6
+    },
+    {
+     "bin": [
+      75000,
+      100000
+     ],
+     "clipfrac_mean": 0.19369561266752758,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 187,
+     "kl_mean": 0.011016658335786583,
+     "lifetime_mean": 132.6951871657754,
+     "mismatch_max": 1.4062970876693726e-07,
+     "return_mean": 0.023061497326203207,
+     "stale_row_fraction": 0.0,
+     "updates": 7
+    },
+    {
+     "bin": [
+      100000,
+      125000
+     ],
+     "clipfrac_mean": 0.16663601233934364,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 193,
+     "kl_mean": 0.012048028483342986,
+     "lifetime_mean": 130.36269430051814,
+     "mismatch_max": 1.1664815247058868e-07,
+     "return_mean": 0.038860103626943004,
+     "stale_row_fraction": 0.0,
+     "updates": 6
+    },
+    {
+     "bin": [
+      125000,
+      150000
+     ],
+     "clipfrac_mean": 0.13346118479967117,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 190,
+     "kl_mean": 0.00981535546933518,
+     "lifetime_mean": 130.26315789473685,
+     "mismatch_max": 9.359791874885559e-08,
+     "return_mean": 0.009868421052631578,
+     "stale_row_fraction": 0.0,
+     "updates": 7
+    },
+    {
+     "bin": [
+      150000,
+      175000
+     ],
+     "clipfrac_mean": 0.07301559931753825,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 199,
+     "kl_mean": 0.005833324300209226,
+     "lifetime_mean": 130.41206030150755,
+     "mismatch_max": 6.775371730327606e-08,
+     "return_mean": 0.0,
+     "stale_row_fraction": 0.0,
+     "updates": 6
+    },
+    {
+     "bin": [
+      175000,
+      200000
+     ],
+     "clipfrac_mean": 0.07351782566651568,
+     "died_fraction": 1.0,
+     "early_stop_rate": 0.0,
+     "episodes": 200,
+     "kl_mean": 0.006987739953763129,
+     "lifetime_mean": 126.005,
+     "mismatch_max": 8.475035429000854e-08,
+     "return_mean": 0.01125,
+     "stale_row_fraction": 0.0,
+     "updates": 7
+    }
+   ],
+   "done": true,
+   "dropped_transitions": 18809,
+   "early_stop_rate": 0.05454545454545454,
+   "env_steps": 3251,
+   "episodes": 1491,
+   "epoch_env_steps": {
+    "max": 64,
+    "mean": 58.763636363636365
+   },
+   "final_ckpt_sha256": "ec976cd4df61f178dc09906d68023479921aa35d298a218f0a211af00a573580",
+   "first_update_with_stale_rows": null,
+   "gradient_updates": 388,
+   "kl_mean": 0.01638233271671707,
+   "learned_fraction": 0.9003089413011528,
+   "learned_transitions": 180096,
+   "lifetime_mean_all": 130.9570757880617,
+   "lifetime_mean_second_half": 129.23657289002557,
+   "max_updates_spanned": 0,
+   "mismatch": {
+    "max": 1.5087425708770752e-07,
+    "median": 8.987262845039368e-08,
+    "updates_above_1e-6": 0
+   },
+   "return_mean_all": 0.023809523809523808,
+   "return_mean_second_half": 0.014865728900255755,
+   "rows_per_update": {
+    "max": 126,
+    "mean": 102.32727272727273,
+    "min": 64
+   },
+   "seed": 1,
+   "stale_row_fraction": 0.0,
+   "stale_rows": 0,
+   "throughput_learned_per_s": 46.02975003833768,
+   "throughput_observed_per_s": 51.126616572100396,
+   "timers_s": {
+    "act": 717.7,
+    "env": 16.9,
+    "observe": 26.9,
+    "update": 3150.2
+   },
+   "torch_threads": 2,
+   "transitions": 200038,
+   "updates": 55,
+   "updates_with_stale_rows": 0,
+   "version": "6.0",
+   "wall_s": 3912.6
+  }
+ },
+ "what": "paired development comparison, CAM adapter 6.0 (epoch-aligned) minus 5.0 (pilot, stale chunks), CAM-baseline on the Phase 2 pilot's Family A train pool; DEVELOPMENT data, n = 2 seeds"
+}

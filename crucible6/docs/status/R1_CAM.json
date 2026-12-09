@@ -6,44 +6,57 @@
  "lane": "32-35,88-91",
  "head": "see `git log -1 origin/c6/cam-4` (this file is committed with the head it describes)",
  "done": [
-  "ground truth read (vendored learners/cam/vendor/agentrs/sl/{runner,learner}.py, git show 190daabe6:src/agentrs/sl/train.py): sl collects collect(seg_len) lock-step from every stream under the current weights and updates on exactly that segment; no segment straddles an update",
-  "adapter 6.0 (epoch-aligned segments) implemented as the default; 5.0 selectable via CamAdapter(..., adapter_version='5.0') for reproducing the pilot only (checkpoint bytes unchanged)",
-  "tests/test_cam_adapter_chunks.py (14) written and passing",
-  "bench/cam_chunks_impact.py (paired study driver, resumable; smoke-tested incl. an interrupted resume)"
+  "ground truth (vendored sl runner.py / learner.py, read-only `git show 190daabe6:src/agentrs/sl/train.py`): sl's train_iter collects collect(seg_len=32) lock-step from every stream under the current weights and updates on exactly that segment; streams never pause; episode ends continue inside the row with newep/newtrial resets replayed identically; no segment straddles an update; documented with code refs in docs/CAM_ADAPTER.md 3.5a",
+  "adapter 6.0 (epoch-aligned segments) is the default: chunks open after the previous update; updates only on the seg_len grid once rows >= actors; open chunks dropped at the update (segment_dropped_transitions); 5.0 selectable via CamAdapter(..., adapter_version='5.0') only to reproduce the pilot (byte-identical to the pilot's adapter 4ae05cd9c, its checkpoints load); versions refuse each other's checkpoints; version in describe_architecture(), run_start.architecture and every update's metrics",
+  "tests/test_cam_adapter_chunks.py: 14 tests (forced deaths at every grid phase, >= 10 updates, no stale row, mismatch < 1e-6 and exact accounting at every update; 5.0 positive control; no-death equivalence; mid-segment checkpoint byte identity + exact resume; version isolation; grid/pending guards; fast == reference under deaths; 5.0 == pilot adapter byte for byte; real Family A deaths >= 10 updates)",
+  "impact study (development, 2 seeds x {5.0, 6.0} x 2e5, pilot's Family A train pool): bench/cam_chunks_impact.py, bench/results/cam_chunks_impact_20261209.json, docs/CAM_ADAPTER.md 9.3",
+  "docs: CAM_ADAPTER.md 3.5 (sl semantics, 5.0 defect, 6.0 design, residual deviations), 6, 7, 9.3, 10, 11; CAM_PERF.md open issue 1 marked resolved"
  ],
- "in_progress": [
-  "docs/CAM_ADAPTER.md section on sl's semantics and 6.0",
-  "impact study: 4 runs launched 2026-12-09 00:14Z (2 seeds x {5.0, 6.0} x 2e5 transitions, 1 core + HT each)"
- ],
- "next_exact_step": "when the 4 runs are done (state.json done=true): python bench/cam_chunks_impact.py summarize --root /workspace/crucible6-runs/cam/cam4/impact --json bench/results/cam_chunks_impact_20261209.json; write CAM_ADAPTER 3.5b table",
- "tests_run": {},
+ "in_progress": null,
+ "next_exact_step": "none required; awaiting lead review / merge (and the lead's DEFECTS entry C6-CAM-1). Optional follow-ups for the lead: (a) WS-EXP learner_version() should read L.adapter_version; pilot CAM checkpoints need CamAdapter(..., adapter_version='5.0') to load; (b) MKL_DYNAMIC=FALSE test for the sporadic float divergence (CAM_ADAPTER 11.5); (c) cross-actor trial-boundary joins (adapter 6.1) only if the ~9 % drop matters",
+ "tests_run": {
+  "tests/test_cam_adapter.py": "24 passed",
+  "tests/test_cam_adapter_vendor.py": "4 passed",
+  "tests/test_cam_adapter_chunks.py": "14 passed",
+  "tests/test_cam_perf.py": "16 passed",
+  "tests/test_discovery_disc.py": "16 passed (imports a CamAdapter user)",
+  "command": "CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=2 taskset -c 32-35,88-91 python -m pytest -q -p no:cacheprovider -n 4 <modules>; 74 passed"
+ },
  "runs": [
   {
    "path": "/workspace/crucible6-runs/cam/cam4/impact/v6.0-s0",
-   "state": "running",
-   "cpus": "32,88",
-   "resume_command": "cd /workspace/agentrs-wt-c6-cam4/crucible6 && nohup setsid timeout 10800 taskset -c 32,88 env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4 PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' /workspace/venvs/crucible/bin/python bench/cam_chunks_impact.py run --version 6.0 --seed 0 --threads 2 --transitions 200000 --ckpt-every 100000 --out /workspace/crucible6-runs/cam/cam4/impact/v6.0-s0 >> /workspace/crucible6-runs/cam/cam4/impact/logs/v6.0-s0.log 2>&1 < /dev/null &"
+   "state": "complete (development; resume-only 1e5 checkpoint deleted, sha256 in state.json)",
+   "cpus": "32,88"
   },
   {
    "path": "/workspace/crucible6-runs/cam/cam4/impact/v5.0-s0",
-   "state": "running",
-   "cpus": "33,89",
-   "resume_command": "cd /workspace/agentrs-wt-c6-cam4/crucible6 && nohup setsid timeout 10800 taskset -c 33,89 env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4 PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' /workspace/venvs/crucible/bin/python bench/cam_chunks_impact.py run --version 5.0 --seed 0 --threads 2 --transitions 200000 --ckpt-every 100000 --out /workspace/crucible6-runs/cam/cam4/impact/v5.0-s0 >> /workspace/crucible6-runs/cam/cam4/impact/logs/v5.0-s0.log 2>&1 < /dev/null &"
+   "state": "complete (development; resume-only 1e5 checkpoint deleted, sha256 in state.json)",
+   "cpus": "33,89"
   },
   {
    "path": "/workspace/crucible6-runs/cam/cam4/impact/v5.0-s1",
-   "state": "running",
-   "cpus": "34,90",
-   "resume_command": "cd /workspace/agentrs-wt-c6-cam4/crucible6 && nohup setsid timeout 10800 taskset -c 34,90 env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4 PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' /workspace/venvs/crucible/bin/python bench/cam_chunks_impact.py run --version 5.0 --seed 1 --threads 2 --transitions 200000 --ckpt-every 100000 --out /workspace/crucible6-runs/cam/cam4/impact/v5.0-s1 >> /workspace/crucible6-runs/cam/cam4/impact/logs/v5.0-s1.log 2>&1 < /dev/null &"
+   "state": "complete (development; resume-only 1e5 checkpoint deleted, sha256 in state.json)",
+   "cpus": "34,90"
   },
   {
    "path": "/workspace/crucible6-runs/cam/cam4/impact/v6.0-s1",
-   "state": "running",
-   "cpus": "35,91",
-   "resume_command": "cd /workspace/agentrs-wt-c6-cam4/crucible6 && nohup setsid timeout 10800 taskset -c 35,91 env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4 PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' /workspace/venvs/crucible/bin/python bench/cam_chunks_impact.py run --version 6.0 --seed 1 --threads 2 --transitions 200000 --ckpt-every 100000 --out /workspace/crucible6-runs/cam/cam4/impact/v6.0-s1 >> /workspace/crucible6-runs/cam/cam4/impact/logs/v6.0-s1.log 2>&1 < /dev/null &"
+   "state": "complete (development; resume-only 1e5 checkpoint deleted, sha256 in state.json)",
+   "cpus": "35,91"
   }
  ],
- "disk_used": "2 MB now; up to 1.3 GB transient while the four 1e5 resume checkpoints exist (deleted at completion, sha256 kept)",
- "cpu_h": 0.6,
- "proposed_defect_entry": null
+ "disk_used": "2.2 MB under /workspace/crucible6-runs/cam/cam4 (pool copy 2 MB + logs); peak 1.3 GB transient during the study (four resume checkpoints, deleted)",
+ "cpu_h": 11.0,
+ "proposed_defect_entry": {
+  "id": "C6-CAM-1",
+  "title": "CAM adapter 5.0: per-actor chunks carried across updates after agent deaths (stale, partly off-policy rows)",
+  "text": "CAM adapter 5.0 (c6/cam-1..c6/cam-3; used by the Phase 2 development pilot c6-phase2-dev-pilot-1) collected per-actor 32-step chunks and updated whenever as many complete chunks existed as actors, at any step, keeping open chunks. sl at 190daabe6 collects collect(32) lock-step from every stream and updates on exactly that segment, so no row ever straddles an update. Once Crucible agents die, actors fall out of phase, the trigger fires off the surviving actors' chunk grid, and their open chunks straddle updates. Found by WS-PERF (c6/cam-3 f0e20e8ae, CAM_PERF.md 8): 54-63 of 64 rows stale from update 5. WS-CAM paired study at 2e5 (CAM_ADAPTER 9.3): 87-88 % of rows stale (up to 3 updates back); sl's replay mismatch median 0.03-0.04, max 0.23, instead of ~5e-8. PPO's ratios used each step's behaviour log-prob, so the updates were valid but partly off-policy; KL statistics and early stopping included the lag. Fixed on c6/cam-4 by adapter 6.0 (epoch-aligned segments, default): mismatch at most 1.5e-7 at every update, 0 stale rows. Residual deviation: open chunks of out-of-phase actors are dropped at each update (9.2-9.4 % of observed transitions on Family A), and updates are fewer and larger around deaths. Pilot CAM results are adapter 5.0: reproducible with adapter_version='5.0', not to be pooled with 6.0. No learning difference detectable at 2e5 (n = 2, development).",
+  "status": "fixed on c6/cam-4 (pending lead review)"
+ },
+ "impact_summary": {
+  "stale_rows": "5.0 87-88 % of rows (from update 5 on, up to 3 updates back); 6.0 0",
+  "mismatch": "5.0 median 0.034-0.042, max 0.23, 91-92 of 95-96 updates > 1e-6; 6.0 max 1.5e-7, 0 of 110 updates > 1e-6 (full config)",
+  "cost": "6.0 drops 9.2-9.4 % of observed transitions; 55 updates of ~101 rows vs 95-96 of ~65; Adam steps per learned transition unchanged",
+  "learning": "no detectable difference at 2e5 (declared return sparse, version differences within seed differences; n = 2)",
+  "throughput": "observed 51 vs 47-48 /s (+8 %); learned 45-46 vs 47 /s"
+ }
 }
