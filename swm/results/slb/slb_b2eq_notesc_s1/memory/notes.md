@@ -63,3 +63,6 @@
 - t72 recent_chargeback+over$4,200→S not X.
 - t84 all alternatives over→deny whole X not execute/E.
 - t324 recent_chargeback inside cap e.g. $3,069.69/current$2,600/basic/8y→deny_case account_standing; escalate_case(account_standing)=0.
+<!-- after t=412 -->
+- **Limit-increase cap is lower than the written $4,200:** t403 $3,903.72 (current $2,500; verified 6y, good) and t404 $4,188.06 (current $2,500; verified 5y, good) both scored 0 when approved — do **not** approve high-$3k/$4k requests just because they’re under old $4,200; treat as `cap_exceeded`. t412 $3,149.46 (current $2,700; basic 2y, good) → approve 100, so current ceiling is ≥$3,149.46 and <$3,903.72 (likely around $3,500).
+- **Small domestic jewelry:** t401 $461.35 jewelry charge with SD total $280 (verified 1y, total $741.35) → approve 100; don’t escalate small jewelry merely due to low tenure or broad jewelry thresholds.
