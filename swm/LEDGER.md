@@ -224,3 +224,8 @@
 - Families no method learned: overseas electronics, the multi-leg fallback families (F_batch / F_limit / F_transfer), B_cap at W4.
 - swm_v2 (post-hoc; resumes 10:00) looks better on completed windows. Exploratory only, so no claim from it.
 - Figures: `figures/slb_banking_l2/` (swm_v2 drawn from partial runs until they finish).
+
+## 06:21 — AutomationBench pilot scheduled (10:00 UTC, off-peak)
+- `ab_pilot_swm_s0`: SWM (map + rules + restricted-Python skills), DS-Flash builds and executes, 12 learning + 12 test tasks (frozen checkpoints at 0 and 12), cap $0.90, 4 workers. Launcher: `experiments/ab_pilot_launch_1000.sh`.
+- Purpose: a feasibility pilot only. Does the learner admit any skill on AutomationBench, and what do learning and test tasks cost? n = 12 cannot support a claim about learning (F8 stays untested).
+- Budget check: DeepSeek $14.14 now + ≈$1.9 for the deferred ServeLearnBench runs + ≤$0.90 here ≈ $16.9, within the $20 limit with room for unbooked calls.
