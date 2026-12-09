@@ -27,10 +27,10 @@ import os
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping, Sequence
 
-from .gitstore import Git, GitError
+from .gitstore import Git
 from .retrieval import Embedder
 from .schema import (KIND_PREFIX, KINDS, DriftEvent, Entry, FormatError, ValidationError, entry_from_files,
-                     entry_to_files, id_ok, norm_path, path_ok, slugify, union, validate_entry)
+                     entry_to_files, norm_path, path_ok, slugify, union, validate_entry)
 from .view import KnowledgeView
 
 FORMAT = "swm2.knowledge/1"

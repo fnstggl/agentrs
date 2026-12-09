@@ -11,7 +11,7 @@ import dataclasses
 from typing import Any, Iterable, Iterator, Mapping, Sequence
 
 from .retrieval import BM25Index, Embedder, VectorCache, cosine, tokenize
-from .schema import (ACTIVE_STATUSES, Entry, Scope, ancestors, approx_tokens, norm_path, scope_closeness,
+from .schema import (ACTIVE_STATUSES, Entry, ancestors, approx_tokens, norm_path, scope_closeness,
                      scope_relation, situation_match)
 
 STATUS_PRIOR = {"confirmed": 1.0, "hypothesis": 0.5, "contradicted": 0.2, "retired": 0.0}
@@ -250,7 +250,7 @@ class KnowledgeView:
     # ------------------------------------------------------------------------------------------ pull: read
     def read(self, entry_id: str, max_chars: int = READ_OUT_CHARS) -> str:
         """The entry rendered for an agent: header facts in words, then the body. Legible error otherwise
-        (hermit ``read_memory``: close matches on a miss)."""
+        (hermit ``read_memory``, mwm_core/wm_tools.py:263-283: close matches on a miss)."""
         entry_id = (entry_id or "").strip().removesuffix(".md")
         e = self._entries.get(entry_id)
         if e is None:

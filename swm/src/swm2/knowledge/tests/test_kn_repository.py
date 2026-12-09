@@ -7,7 +7,7 @@ import os
 import pytest
 from conftest import rule
 
-from swm2.knowledge import Entry, LockError, Repository, Scope, ValidationError
+from swm2.knowledge import Entry, LockError, Repository, ValidationError
 from swm2.knowledge.gitstore import Git, GitError
 
 
@@ -259,3 +259,31 @@ def test_docket_cap_enforced(tmp_path):
     with pytest.raises(ValidationError, match="docket full"):
         with r.transaction("q3") as tx:
             open_question(tx, "question 3?", scope="a", settle=[SettleCase(description="a case")])
+
+
+def test_lock_excludes_another_process(small_repo, tmp_path):
+    import subprocess
+    import sys
+    import time
+    from pathlib import Path
+    src = str(Path(__file__).resolve().parents[3])
+    ready, release = tmp_path / "ready", tmp_path / "release"
+    code = (f"import time,pathlib;from swm2.knowledge import Repository;r=Repository.open({str(small_repo.root)!r});"
+            f"tx=r.transaction('child');pathlib.Path({str(ready)!r}).write_text('1');"
+            f"t=time.time()\nwhile not pathlib.Path({str(release)!r}).exists() and time.time()-t<60: time.sleep(0.05)\n"
+            "tx.rollback()")
+    p = subprocess.Popen([sys.executable, "-c", code], env={"PYTHONPATH": src, "PATH": "/usr/bin:/bin"})
+    try:
+        t0 = time.time()
+        while not ready.exists() and time.time() - t0 < 60:
+            time.sleep(0.05)
+        assert ready.exists()
+        with pytest.raises(LockError, match="locked by process"):
+            small_repo.transaction("parent")
+        assert Repository.open(small_repo.root).get("r-exchange")  # readers are not blocked
+    finally:
+        release.write_text("1")
+        p.wait(timeout=60)
+    with small_repo.transaction("parent again") as tx:
+        tx.add(rule("r-after-child", "after", ["a"]))
+    assert "r-after-child" in small_repo

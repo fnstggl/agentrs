@@ -19,13 +19,14 @@ Quick start::
 from .consolidate import (ConsolidationReport, DuplicateGroup, MergeCandidate, compression_report, deduplicate,
                           find_near_duplicates, find_value_conflicts, merge, merge_candidates,
                           record_contradiction, resolve_contradiction, similar_pairs)
-from .docket import (DocketItem, SettleMatch, advance, close_question, docket, open_question, settleable)
+from .docket import (DocketItem, SettleMatch, advance, as_dicts, close_question, docket, open_question,
+                     settleable)
 from .repository import CommitResult, LockError, Repository, SnapshotInfo, Transaction
 from .retrieval import BM25Index, HashingEmbedder, tokenize
 from .schema import (ACTIVE_STATUSES, BRIEF_MAX_CHARS, CATALOG_KINDS, KINDS, KNOWLEDGE_KINDS, STATUSES, Candidate,
                      ContradictionInfo, DriftEvent, Entry, FormatError, Question, Scope, SettleCase,
                      ValidationError, approx_tokens, norm_path, scope_relation, validate_entry)
-from .serving import TOOL_SPEC, Package, WMSession, build_package, parse_tool_call
+from .serving import TOOL_SPEC, Package, WMSession, build_package, learner_index, parse_tool_call
 from .view import Hit, KnowledgeView, render_entry
 
 __all__ = [
@@ -33,8 +34,8 @@ __all__ = [
     "Entry", "Scope", "DriftEvent", "Question", "SettleCase", "Candidate", "ContradictionInfo",
     "KINDS", "KNOWLEDGE_KINDS", "CATALOG_KINDS", "STATUSES", "ACTIVE_STATUSES", "BRIEF_MAX_CHARS",
     "ValidationError", "FormatError", "validate_entry", "norm_path", "scope_relation", "approx_tokens",
-    "build_package", "Package", "WMSession", "TOOL_SPEC", "parse_tool_call", "render_entry",
-    "docket", "settleable", "open_question", "advance", "close_question", "DocketItem", "SettleMatch",
+    "build_package", "Package", "WMSession", "TOOL_SPEC", "parse_tool_call", "render_entry", "learner_index",
+    "docket", "settleable", "open_question", "advance", "close_question", "DocketItem", "SettleMatch", "as_dicts",
     "find_near_duplicates", "find_value_conflicts", "merge_candidates", "similar_pairs", "deduplicate", "merge",
     "record_contradiction", "resolve_contradiction", "compression_report", "ConsolidationReport",
     "DuplicateGroup", "MergeCandidate", "BM25Index", "HashingEmbedder", "tokenize",

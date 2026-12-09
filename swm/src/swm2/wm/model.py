@@ -10,14 +10,17 @@ Prediction for one target at a query ``q`` (see ``P2_predictive_wm.md`` §3.4):
 1. ``H_q`` = live hypotheses that apply to ``q`` and have evidence (``n >= min_support``).
 2. **Exceptions override defaults.** ``h1`` is overridden at ``q`` if some ``h2`` in ``H_q`` predicts a different
    value, ``h2``'s evidence is a subset of ``h1``'s (``A2 ⊆ A1``: ``h2`` is a specialisation of ``h1`` on the data),
-   and ``h2`` is right more often than ``h1`` *on h2's own cases*. One counterexample is enough to carve out an
-   exception (one-shot revision); open-future time conditions (``t > c``) need ``temporal_min_support`` cases.
-3. Survivors are weighted by ``acc_eff * exp(-lam * DL / (1 + n))``: a Laplace accuracy in which evidence older
-   than ``recent_window`` steps counts ``old_weight`` (drift adaptation), times a description-length prior whose
-   influence fades as evidence accumulates.
-4. The best survivor per predicted value forms a mixture; each says "my value with probability acc, otherwise
-   one of the other known values". ``confidence = P(best value)``; below ``abstain_below`` the model abstains
-   (the tentative value is still returned for counterfactual use, flagged ``abstained``).
+   ``h2`` is (nearly) consistent (``acc >= override_acc``) and right more often than ``h1`` *on h2's own cases*.
+   One counterexample is enough to carve out an exception (one-shot revision) as long as the exception is not
+   contradicted; open-future time conditions (``t > c``) need ``temporal_min_support`` cases.
+3. The best survivor per predicted value (by ``log_weight``: a log Bayes factor against the frequency baseline
+   minus ``lam * DL``) joins a sleeping-experts mixture together with the always-awake frequency baseline of
+   (target, action) (log-weight 0). Each hypothesis says "my value with probability acc, otherwise one of the
+   other known values", ``acc`` being a Laplace accuracy in which evidence older than ``recent_window`` steps
+   counts ``old_weight`` (drift adaptation); cross-action hypotheses use their local record on the queried action,
+   shrunk towards their global one.
+4. ``confidence = P(best value)``; below ``abstain_below`` the model abstains (the tentative value is still
+   returned for counterfactual use, flagged ``abstained``).
 """
 from __future__ import annotations
 
@@ -42,6 +45,7 @@ class WMConfig:
     abstain_below: float = 0.5
     lam: float = 1.0
     temporal_min_support: int = 3
+    override_acc: float = 0.9
     recent_window: int = 300
     old_weight: float = 0.5
     refute_min_wrong: int = 2
@@ -70,6 +74,7 @@ class Stats:
     last_right_t: float | None = None
     c_before_streak: int = 0
     errors: int = 0  # program crashes / missing copy paths
+    lb: float = 0.0  # sum over covered transitions of the frequency baseline's log-prob of the observed value
 
     @property
     def w(self) -> int:
@@ -79,9 +84,10 @@ class Stats:
     def acc(self) -> float:
         return (self.c + 1) / (self.n + 2)
 
-    def add(self, i: int, correct: bool, t: float | None) -> None:
+    def add(self, i: int, correct: bool, t: float | None, base_lp: float = 0.0) -> None:
         self.A |= 1 << i
         self.n += 1
+        self.lb += base_lp
         if correct:
             self.C |= 1 << i
             self.c += 1
@@ -210,6 +216,7 @@ class WorldModel:
         self.proposers = list(proposers) if proposers is not None else [EnumerativeProposer()]
         self.constants: set[float] = set()
         self.proposal_log: list[dict[str, Any]] = []
+        self.base_lp: dict[tuple[int, str], float] = {}  # (transition index, target) -> prequential base log-prob
         self._event_n = 0
 
     # ============================================================== hypotheses
@@ -240,7 +247,7 @@ class WorldModel:
         for i in idxs:
             ap, ok = self._eval(h, i)
             if ap:
-                st.add(i, ok, self.store.transitions[i].t)
+                st.add(i, ok, self.store.transitions[i].t, self.base_lp.get((i, h.target), 0.0))
         return st
 
     def test_hypothesis(self, h: Hypothesis) -> dict[str, Any]:
@@ -330,16 +337,52 @@ class WorldModel:
             self.retire(hid, "pool cap: lowest evidence-weighted accuracy")
 
     # ============================================================== prediction
-    def _acc_eff(self, st: Stats, recent: int) -> float:
+    def _acc_eff(self, st: Stats, recent: int, scope: int | None = None) -> float:
+        """Laplace accuracy with evidence older than ``recent_window`` down-weighted. With ``scope`` (a bitset,
+        e.g. the queried action's transitions) a cross-action hypothesis is judged by its local record, shrunk
+        towards its global accuracy (empirical-Bayes prior of weight 2)."""
         g = self.cfg.old_weight
-        cr, nr = (st.C & recent).bit_count(), (st.A & recent).bit_count()
-        c = (st.c - cr) * g + cr
-        n = (st.n - nr) * g + nr
-        return (c + 1) / (n + 2)
 
-    def _weight(self, hid: str, recent: int) -> float:
+        def eff(A: int, C: int) -> tuple[float, float]:
+            cr, nr = (C & recent).bit_count(), (A & recent).bit_count()
+            return (C.bit_count() - cr) * g + cr, (A.bit_count() - nr) * g + nr
+
+        c, n = eff(st.A, st.C)
+        acc = (c + 1) / (n + 2)
+        if scope is None:
+            return acc
+        cl, nl = eff(st.A & scope, st.C & scope)  # local record, shrunk towards the global one (prior weight 2)
+        return (cl + 2 * acc) / (nl + 2)
+
+    def _k_values(self, target: str, action: str | None) -> int:
+        if action is not None:
+            return max(2, len(self.store.values.get((target, action), ())))
+        return max([2] + [len(c) for (t, _a), c in self.store.values.items() if t == target])
+
+    def log_weight(self, hid: str) -> float:
+        """Log Bayes factor of "this hypothesis on its own cases, the frequency baseline elsewhere" against the
+        baseline alone, minus the description-length prior: ``log ML_h - sum_{i in A_h} log p_base(y_i) -
+        lam * DL``. ``ML_h`` is the Beta(1,1) marginal likelihood of its right/wrong sequence, a wrong case
+        costing a further ``1/(K-1)`` for which other value occurred. ``p_base`` is the prequential frequency
+        baseline of (target, action) at the time the case was observed. A hypothesis therefore earns weight only
+        by predicting its cases *better than the baseline did*, so a rule that restates the majority gains little
+        and a one-case exception that the baseline found surprising gains a lot."""
         st, h = self.stats[hid], self.hyps[hid]
-        return self._acc_eff(st, recent) * math.exp(-self.cfg.lam * h.dl() / (1 + st.n))
+        k = self._k_values(h.target, h.action)
+        ml = math.lgamma(st.c + 1) + math.lgamma(st.w + 1) - math.lgamma(st.n + 2) - st.w * math.log(k - 1)
+        return ml - st.lb - self.cfg.lam * h.dl()
+
+    def _weight(self, hid: str, recent: int) -> float:  # noqa: ARG002 -- kept for API symmetry
+        return math.exp(min(60.0, self.log_weight(hid)))
+
+    def _base_logp(self, target: str, action: str, value: Any) -> float:
+        """Prequential frequency baseline (KT smoothing, unseen-value mass) for (target, action)."""
+        c = self.store.values.get((target, action), {})
+        n = sum(c.values())
+        a = 0.5
+        k = c.get(vkey(value), 0)
+        p = (k + a) / (n + a * (len(c) + 1))
+        return math.log(p if k else 0.5 * p)  # an unseen value: novelty mass, halved for naming which one
 
     def _min_override(self, h: Hypothesis) -> int:
         return self.cfg.temporal_min_support if h.open_future else 1
@@ -379,6 +422,8 @@ class WorldModel:
                 s2 = self.stats[h2]
                 if s2.n < self._min_override(self.hyps[h2]) or (s2.A & ~s1.A):
                     continue
+                if s2.c < self.cfg.override_acc * s2.n:  # an exception must itself be (nearly) consistent
+                    continue
                 if s2.c - (s1.C & s2.A).bit_count() >= 1:
                     overridden[h1] = h2
                     break
@@ -389,49 +434,68 @@ class WorldModel:
         app_all = self._applicable(q, target, include_untested=True)
         app = [x for x in app_all if self.stats[x[0]].n >= self.cfg.min_support]
         tp.n_applicable = len(app)
-        if not app:
+        base = self.store.values.get((target, q.action), {})
+        if not app and not base:
             tp.reason = "no applicable hypothesis" if not app_all else "only untested hypotheses apply"
             tp.alternatives = [{"id": h, "value": pv, "n": 0, "text": self.hyps[h].text()} for h, pv in app_all[:5]]
             return tp
         recent = self.store.recent_mask(self.cfg.recent_window)
-        surv, overridden = self._survivors(app, recent)
+        surv, overridden = self._survivors(app, recent) if app else ([], {})
         best: dict[str, tuple[float, str, Any]] = {}
         support: dict[str, list[tuple[float, str]]] = defaultdict(list)
         for hid, pv in surv:
             k = vkey(pv)
-            w = self._weight(hid, recent)
-            support[k].append((w, hid))
+            lw = self.log_weight(hid)
+            support[k].append((lw, hid))
             cur = best.get(k)
-            if cur is None or (w, -self.hyps[hid].dl(), hid) > (cur[0], -self.hyps[cur[1]].dl(), cur[1]):
-                best[k] = (w, hid, pv)
-        known = list(self.store.values.get((target, q.action), {}).keys())
-        z = sum(w for w, _, _ in best.values())
+            if cur is None or (lw, -self.hyps[hid].dl(), hid) > (cur[0], -self.hyps[cur[1]].dl(), cur[1]):
+                best[k] = (lw, hid, pv)
+        # sleeping-experts mixture: the best surviving hypothesis per value, plus the always-awake frequency
+        # baseline with log-weight 0 (the reference every log_weight is measured against)
+        m = max([0.0] + [lw for lw, _, _ in best.values()])
+        wts = {k: math.exp(lw - m) for k, (lw, _, _) in best.items()}
+        wb = math.exp(-m)
+        z = sum(wts.values()) + wb
+        known = list(base.keys())
         dist: dict[str, float] = defaultdict(float)
-        for k, (w, hid, _pv) in best.items():
-            pi = w / z
-            acc = self._acc_eff(self.stats[hid], recent)
+        for k, (_lw, hid, _pv) in best.items():
+            pi = wts[k] / z
+            local = self.store.action_bits.get(q.action) if self.hyps[hid].action is None else None
+            acc = self._acc_eff(self.stats[hid], recent, local)
             dist[k] += pi * acc
             rest = pi * (1 - acc)
             others = [o for o in known if o != k]
             dist["<new>"] += rest * (self.cfg.unseen_mass if others else 1.0)
             for o in others:
                 dist[o] += rest * (1 - self.cfg.unseen_mass) / len(others)
-        top_k = max(best, key=lambda k: (dist[k], best[k][0], k))
-        w, hid, pv = best[top_k]
-        tp.value, tp.has_value = pv, True
+        nb = sum(base.values())
+        zb = nb + 0.5 * (len(base) + 1)
+        for k, c in base.items():
+            dist[k] += (wb / z) * (c + 0.5) / zb
+        dist["<new>"] += (wb / z) * 0.5 / zb
+        cands = [k for k in dist if k != "<new>"]
+        top_k = max(cands, key=lambda k: (dist[k], k in best, k))
+        tp.has_value = True
         tp.dist = {k: round(v, 6) for k, v in sorted(dist.items(), key=lambda kv: -kv[1])}
         tp.confidence = dist[top_k]
         tp.abstained = tp.confidence < self.cfg.abstain_below
-        tp.reason = ("competing hypotheses disagree" if len(best) > 1 else "weak evidence") if tp.abstained else ""
-        tp.hypothesis_ids = [h for _, h in sorted(support[top_k], key=lambda x: (-x[0], x[1]))[:5]]
-        tp.evidence_ids = self.store.ids(self.stats[hid].C, 5)
-        tp.source = "program" if self.hyps[hid].kind == "program" else "rules"
+        if top_k in best:
+            _lw, hid, pv = best[top_k]
+            tp.value = pv
+            tp.hypothesis_ids = [h for _, h in sorted(support[top_k], key=lambda x: (-x[0], x[1]))[:5]]
+            tp.evidence_ids = self.store.ids(self.stats[hid].C, 5)
+            tp.source = "program" if self.hyps[hid].kind == "program" else "rules"
+        else:
+            tp.value = unkey(top_k)
+            tp.source = "prior"
+        if tp.abstained:
+            tp.reason = "competing hypotheses disagree" if len(best) > 1 else "weak evidence"
         alts = []
-        for k, (w2, h2, pv2) in sorted(best.items(), key=lambda kv: -kv[1][0]):
+        for k, (lw2, h2, pv2) in sorted(best.items(), key=lambda kv: -kv[1][0]):
             if k == top_k:
                 continue
             s2 = self.stats[h2]
-            alts.append({"id": h2, "value": pv2, "weight": round(w2 / z, 4), "n": s2.n, "correct": s2.c,
+            alts.append({"id": h2, "value": pv2, "weight": round(wts[k] / z, 4), "n": s2.n, "correct": s2.c,
                          "text": self.hyps[h2].text()})
         for h1, h2 in list(overridden.items())[:3]:
             alts.append({"id": h1, "overridden_by": h2, "text": self.hyps[h1].text()})
@@ -463,7 +527,7 @@ class WorldModel:
                 if not ap:
                     continue
                 st = self.stats[hid]
-                st.add(i, ok, tr.t)
+                st.add(i, ok, tr.t, self.base_lp.get((i, target), 0.0))
                 ch = self._update_status(hid)
                 if ch:
                     changes.append((hid, *ch))
@@ -481,7 +545,10 @@ class WorldModel:
         pred = prediction if prediction is not None else self.predict(tr.query(), targets)
         if tr.action in self.cfg.doc_actions and tr.obs:
             self._harvest_constants(tr.obs)
+        lps = {k: self._base_logp(k, tr.action, tr.outcome[k]) for k in targets}
         i = self.store.add(tr)
+        for k, lp in lps.items():
+            self.base_lp[(i, k)] = lp
         self.features.update(self.store.queries[i].view)
         return self._process(i, targets, pred, propose)
 
@@ -492,6 +559,8 @@ class WorldModel:
         tr = self.store.transitions[i]
         fresh = [k for k, v in fields.items() if v is not None and k not in tr.outcome]
         pred = prediction if prediction is not None else self.predict(tr.query(), fresh)
+        for k in fresh:
+            self.base_lp[(i, k)] = self._base_logp(k, tr.action, fields[k])
         self.store.set_outcome(i, {k: fields[k] for k in fresh})
         return self._process(i, fresh, pred, propose)
 
@@ -740,7 +809,8 @@ class WorldModel:
             for e in self.events:
                 f.write(json.dumps(e.to_dict(), default=str) + "\n")
         meta = {"format": "swm2.wm/1", "config": dataclasses.asdict(self.cfg), "constants": sorted(self.constants),
-                "summary": self.summary(), "calibration": self.calib.summary()}
+                "summary": self.summary(), "calibration": self.calib.summary(),
+                "base_logp": [[i, k, lp] for (i, k), lp in sorted(self.base_lp.items())]}
         (d / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
         return d
 
@@ -752,8 +822,12 @@ class WorldModel:
         cfg = WMConfig(**{k: (tuple(v) if isinstance(v, list) else v) for k, v in meta["config"].items()})
         wm = cls(proposers=proposers, config=cfg)
         wm.constants = set(meta.get("constants", []))
+        stored_lp = {(int(i), k): float(lp) for i, k, lp in meta.get("base_logp", [])}
         for tr in TransitionStore.load_jsonl(d / "transitions.jsonl"):
+            lps = {k: wm._base_logp(k, tr.action, v) for k, v in tr.outcome.items() if v is not None}
             i = wm.store.add(tr)
+            for k, lp in lps.items():  # recorded prequential values (they depend on arrival order) win
+                wm.base_lp[(i, k)] = stored_lp.get((i, k), lp)
             wm.features.update(wm.store.queries[i].view)
         for hd in json.loads((d / "hypotheses.json").read_text()):
             h = Hypothesis.from_dict(hd)

@@ -18,6 +18,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import math
+import re
 from typing import Any
 
 MISSING: Any = type("_Missing", (), {"__repr__": lambda self: "MISSING", "__bool__": lambda self: False})()
@@ -30,6 +31,9 @@ def vkey(v: Any) -> str:
 
 def unkey(k: str) -> Any:
     return json.loads(k)
+
+
+_ID_PREFIX = re.compile(r"^([A-Za-z#]{1,8})[-_#]?\d")
 
 
 def flatten_args(args: Any, prefix: str = "args") -> dict[str, Any]:
@@ -49,6 +53,10 @@ def flatten_args(args: Any, prefix: str = "args") -> dict[str, Any]:
                 out[p + "[0]"] = v[0]
         else:
             out[p] = v
+            if isinstance(v, str):
+                m = _ID_PREFIX.match(v)
+                if m:  # typed identifiers (TXN-123, #W81, ACC_9): the type tag is a categorical feature
+                    out[p + "#prefix"] = m.group(1)
     return out
 
 

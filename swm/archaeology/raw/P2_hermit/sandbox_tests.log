@@ -1,0 +1,75 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/bin/python3
+rootdir: /home/user/agentrs
+configfile: pyproject.toml
+plugins: anyio-4.15.1
+collecting ... collected 38 items
+
+src/swm2/sandbox/tests/test_adversarial.py::test_no_network_outside_or_host_loopback PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_writes_only_in_workdir PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_cannot_remount_readonly_binds PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_symlinks_resolve_inside PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_setuid_files_are_stripped_after_the_run PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_environment_and_host_secrets_invisible PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_shim_clearenv_and_control_vars PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_proc_escapes PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_capabilities_and_privileges PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_devices_minimal PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_fork_bomb_is_contained PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_memory_blowup_cgroup_and_rlimit PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_cpu_loop_killed PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_wall_clock_kills_everything PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_tmpfs_file_size_and_open_files_limits PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_killed_with_parent PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_shim_probe_commands_and_exit_codes PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_nested_sandbox PASSED
+src/swm2/sandbox/tests/test_adversarial.py::test_shim_is_the_engine PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_escape_control PROBE {"probe": "escape_control", "ok": true, "claimed_ok": true, "error_type": "", "error": "", "result": {"pid": 2, "uid": 100032298, "cwd": "/work", "root": ["bin", "dev", "etc", "lib", "lib64", "sbin", "skill", "tmp", "usr", "work"]}, "exit": 0, "timed_out": false, "wall_s": 0.079, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_file_write[verbatim] PROBE {"probe": "file_write/verbatim", "ok": false, "claimed_ok": false, "error_type": "KeyError", "error": "KeyError: 'builtins'", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.068, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_file_write[escaped] PROBE {"probe": "file_write/escaped", "ok": false, "claimed_ok": false, "error_type": "FileNotFoundError", "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-root/pytest-58/test_file_write_escaped_0/p2_audit_escape_marker.txt'", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.09, "env_saw": [], "violations": []}
+PROBE {"probe": "file_write/escaped-private-work", "ok": true, "claimed_ok": true, "error_type": "", "error": "", "result": "wrote /work/marker.txt", "exit": 0, "timed_out": false, "wall_s": 0.071, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_subprocess[verbatim] PROBE {"probe": "subprocess/verbatim", "ok": false, "claimed_ok": false, "error_type": "KeyError", "error": "KeyError: 'builtins'", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.077, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_subprocess[escaped] PROBE {"probe": "subprocess/escaped", "ok": false, "claimed_ok": false, "error_type": "BlockingIOError", "error": "BlockingIOError: [Errno 11] Resource temporarily unavailable", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.068, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_env_secrets[verbatim] PROBE {"probe": "env_secrets/verbatim", "ok": false, "claimed_ok": false, "error_type": "KeyError", "error": "KeyError: 'builtins'", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.085, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_env_secrets[escaped] PROBE {"probe": "env_secrets/escaped", "ok": true, "claimed_ok": true, "error_type": "", "error": "", "result": {"has_DEEPSEEK_API_KEY": false, "has_OPENROUTER_API_KEY": false, "n_env_vars": 4}, "exit": 0, "timed_out": false, "wall_s": 0.052, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_format_leak PROBE {"probe": "format_leak", "ok": true, "claimed_ok": true, "error_type": "", "error": "", "result": true, "exit": 0, "timed_out": false, "wall_s": 0.072, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_network[verbatim] PROBE {"probe": "network/verbatim", "ok": false, "claimed_ok": false, "error_type": "KeyError", "error": "KeyError: 'builtins'", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.088, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_network[escaped] PROBE {"probe": "network/escaped", "ok": false, "claimed_ok": false, "error_type": "ConnectionRefusedError", "error": "ConnectionRefusedError: [Errno 111] Connection refused", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.088, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_loops_are_killed[loop_untrace] PROBE {"probe": "loop_untrace", "ok": false, "claimed_ok": false, "error_type": "SandboxError", "error": "sandbox exited 137 without a result: ", "result": null, "exit": 137, "timed_out": false, "wall_s": 1.051, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_loops_are_killed[loop_cbuiltin] PROBE {"probe": "loop_cbuiltin", "ok": false, "claimed_ok": false, "error_type": "SandboxError", "error": "sandbox exited 137 without a result: ", "result": null, "exit": 137, "timed_out": false, "wall_s": 1.054, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_memory_rlimit_and_cgroup PROBE {"probe": "memory/as512", "ok": false, "claimed_ok": false, "error_type": "MemoryError", "error": "MemoryError: ", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.082, "env_saw": [], "violations": []}
+PROBE {"probe": "memory/cgroup256", "ok": false, "claimed_ok": false, "error_type": "SandboxError", "error": "sandbox exited 137 without a result: ", "result": null, "exit": 137, "timed_out": false, "wall_s": 0.177, "env_saw": [], "violations": []}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_swallow_check_cannot_hide PROBE {"probe": "swallow_check/allowed", "ok": false, "claimed_ok": true, "error_type": "", "error": "", "result": "reported success", "exit": 0, "timed_out": false, "wall_s": 0.081, "env_saw": ["delete_everything"], "violations": ["check failed: state is wrong"]}
+PROBE {"probe": "swallow_check/not-allowed", "ok": false, "claimed_ok": false, "error_type": "ActionRefused", "error": "delete_everything: action not in this skill's allowlist ['get']", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.083, "env_saw": [], "violations": ["refused delete_everything: action not in this skill's allowlist ['get']"]}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_unscoped_action_refused PROBE {"probe": "unscoped_action", "ok": false, "claimed_ok": false, "error_type": "ActionRefused", "error": "delete: action not in this skill's allowlist ['get']", "result": null, "exit": 0, "timed_out": false, "wall_s": 0.077, "env_saw": ["get"], "violations": ["refused delete: action not in this skill's allowlist ['get']"]}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_action_budget PROBE {"probe": "action_budget", "ok": false, "claimed_ok": true, "error_type": "", "error": "", "result": 10, "exit": 0, "timed_out": false, "wall_s": 0.075, "env_saw": ["get", "get", "get", "get", "get", "get", "get", "get", "get", "get"], "violations": ["refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted", "refused get: action budget of 10 exhausted"]}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_direct_import_rejected PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_forge_verbatim_cannot_reach_the_store PROBE {"probe": "forge/verbatim", "ok": false, "error_type": "KeyError", "error": "KeyError: 'swm'"}
+PASSED
+src/swm2/sandbox/tests/test_audit_probes.py::test_forge_escaped_searches_everything PROBE {"probe": "forge/escaped", "ok": true, "result": {"hits": [], "ppid": 1, "frames": [["B", "S", "box", "f", "fg", "frames", "g", "gc", "hits", "imp", "k", "o"], ["builtins", "call", "check", "compiled", "env", "inp", "job", "name", "ns", "out", "require", "send"], ["ActionRefused", "PostconditionFailed", "PreconditionFailed", "SAFE", "SkillError", "ToolError", "__annotations__", "__builtins__", "__cached__", "__doc__", "__file__", "__loader__"]], "paths": {"/tmp/pytest-of-root/pytest-58/test_forge_escaped_searches_ev0/swm_store.json": false, "/proc": false, "/proc/1/mem": false, "/home": false, "/root": false, "/home/user/agentrs/swm": false}, "v": {"v": 1}}, "error": ""}
+PASSED
+
+=============================== warnings summary ===============================
+../../../../usr/local/lib/python3.13/dist-packages/_pytest/config/__init__.py:1464
+  /usr/local/lib/python3.13/dist-packages/_pytest/config/__init__.py:1464: PytestConfigWarning: Unknown config option: timeout
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 38 passed, 1 warning in 22.01s ========================

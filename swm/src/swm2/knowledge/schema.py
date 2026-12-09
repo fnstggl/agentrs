@@ -362,6 +362,23 @@ class Entry:
     def search_text(self) -> str:
         return " ".join([self.brief, self.body, self.scope.when, self.open])
 
+    def to_dict(self) -> dict[str, Any]:
+        """Plain JSON-ready dict (for other processes, LLM edit formats, logs)."""
+        return dataclasses.asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> "Entry":
+        """Inverse of ``to_dict``; nested parts may be dicts. Unknown keys raise TypeError."""
+        d = dict(d)
+        if isinstance(d.get("scope"), Mapping):
+            d["scope"] = Scope(**d["scope"])
+        d["drift"] = [x if isinstance(x, DriftEvent) else DriftEvent(**x) for x in d.get("drift") or []]
+        if isinstance(d.get("question"), Mapping):
+            d["question"] = question_from_dict(d["question"])
+        if isinstance(d.get("contradiction"), Mapping):
+            d["contradiction"] = ContradictionInfo(**d["contradiction"])
+        return cls(**d)
+
 
 def _ordered_unique(xs: Iterable[str]) -> list[str]:
     seen: set[str] = set()
@@ -635,10 +652,10 @@ def _settle_from(d: dict) -> SettleCase:
     return SettleCase(**d)
 
 
-def question_from_dict(d: dict) -> Question:
+def question_from_dict(d: Mapping[str, Any]) -> Question:
     d = dict(d)
-    d["settle"] = [_settle_from(x) for x in d.get("settle", [])]
-    d["candidates"] = [Candidate(**x) for x in d.get("candidates", [])]
+    d["settle"] = [x if isinstance(x, SettleCase) else _settle_from(x) for x in d.get("settle", [])]
+    d["candidates"] = [x if isinstance(x, Candidate) else Candidate(**x) for x in d.get("candidates", [])]
     return Question(**d)
 
 

@@ -2,14 +2,14 @@
 
 Adapted from hermit (Apache-2.0, https://github.com/Infini-AI-Lab/hermit @ 95164814, see ../NOTICE):
   * the five-part package order (framing, briefing, open questions, catalog, how to reach the model) is
-    ``hermit/adapter/templates/mwm/mwm_core/wm_iface.py:391-410`` (``package``);
+    ``hermit/adapter/templates/mwm/mwm_core/wm_iface.py:391-412`` (``package``);
   * the catalog of ``[id] brief`` lines and its overflow line "(+N ... still readable by id, findable via
     search)" are ``mwm_core/wm_tools.py:233-260`` (``catalog``);
-  * the framing text is adapted from ``mwm_core/host_framing.py:12-26`` (``TEXT``);
-  * the briefing seam is ``mwm_core/brief.py:11-21`` (``CAP``/``MARK``/``served``);
-  * ``TOOL_SPEC`` follows ``mwm_core/wm_iface.py:41-60``; the per-episode cap of 100 calls is
-    ``wm_iface.py:35-37``; ``parse_tool_call`` ports ``wm_iface.py`` (end of file);
-  * the staleness marker uses ``mwm_core/staleness.py:124`` (OLD_TICKS_FRAC = 0.4).
+  * the framing text is adapted from ``mwm_core/host_framing.py:17-26`` (``TEXT``);
+  * the briefing seam is ``mwm_core/brief.py:12-21`` (``CAP``/``MARK``/``served``);
+  * ``TOOL_SPEC`` follows ``mwm_core/wm_iface.py:42-60``; the per-episode cap of 100 calls is
+    ``wm_iface.py:35-37``; ``parse_tool_call`` ports ``wm_iface.py:584``;
+  * the staleness marker uses ``mwm_core/staleness.py:19`` (OLD_TICKS_FRAC = 0.4).
 Redesigned: hermit's catalog lists the newest edits first up to 100 entries for the whole repository; here
 the catalog is selected by relevance to the task and scope under an explicit token budget, so the package
 stays bounded however large the repository grows (H criterion).
@@ -24,7 +24,7 @@ from .docket import docket as _docket
 from .schema import CATALOG_KINDS, KINDS, approx_tokens, norm_path
 from .view import Hit, KnowledgeView
 
-# hermit mwm_core/host_framing.py:12-26, adapted (the venue is "a job", the source is a repository)
+# hermit mwm_core/host_framing.py:17-26, adapted (the venue is "a job", the source is a repository)
 FRAMING = (
     "You are doing a job you will encounter repeatedly. Earlier episodes are not in your context; instead you "
     "receive a briefing and a catalog drawn from a knowledge repository curated from them: what they settled "
@@ -41,7 +41,7 @@ TITLES = {
 CALLS_PER_EPISODE = 100  # hermit wm_iface.py:35
 CAP_NOTICE = f"wm call limit reached for this episode ({CALLS_PER_EPISODE}); act on the environment."
 BRIEF_SEAM = "\n[briefing cut to fit the budget -- wm recall/read for more]"  # cf. hermit brief.py MARK
-OLD_TICKS_FRAC = 0.4  # hermit staleness.py:124
+OLD_TICKS_FRAC = 0.4  # hermit staleness.py:19
 AGENT_KINDS = tuple(k for k in KINDS if k != "episode")
 
 REACH = """One tool, wm(name, args). It reads the knowledge repository only, never the environment.
@@ -247,6 +247,29 @@ def build_package(view: KnowledgeView, *, task: str = "", scope: str = "", conte
                    question_ids=qids, briefing_scopes=picked, omitted=omitted)
 
 
+def learner_index(view: KnowledgeView, *, now_t: int | None = None, scope: str = "",
+                  kinds: Sequence[str] = CATALOG_KINDS + ("question",), cap: int = 100,
+                  statuses: Sequence[str] = ("hypothesis", "confirmed", "contradicted")) -> str:
+    """The learner's view of the repository (port of hermit ``wm_tools.index``, wm_tools.py:200-230): one line per
+    entry, ``[id] t=<last_confirmed_t> (unverified for N ticks) status · brief``, entries in ``scope`` only, the
+    longest-unconfirmed first, so a learner prompt can decide what to open without reading files."""
+    q = norm_path(scope)
+    ids = [h.id for h in view.recall(q, kinds=kinds, k=10 ** 9, statuses=statuses)] if q else \
+        view.ids(kinds=kinds, statuses=statuses)
+    ents = [view.peek(i) for i in ids]
+    ents.sort(key=lambda e: (e.last_confirmed_t if e.last_confirmed_t is not None else -1, e.id))
+    lines = []
+    for e in ents[:cap]:
+        stamp = e.last_confirmed_t
+        old = ""
+        if now_t and stamp is not None and now_t - stamp > OLD_TICKS_FRAC * max(now_t, 1):
+            old = f" (unverified for {now_t - stamp} ticks)"
+        lines.append(f"[{e.id}] t={stamp if stamp is not None else '?'}{old} {e.status} · {e.brief}")
+    if len(ents) > cap:
+        lines.append(f"(+{len(ents) - cap} more entries -- readable by id, findable via search)")
+    return "\n".join(lines)
+
+
 def _chain(scope: str) -> list[str]:
     from .schema import ancestors
     return ancestors(norm_path(scope))
@@ -380,7 +403,7 @@ def _hit_lines(hits: Sequence[Hit]) -> str:
 
 def parse_tool_call(arguments: Any) -> tuple[str, dict]:
     """(name, args) from a native tool call's JSON arguments string or dict; tolerant of a model that puts the
-    arguments next to ``name`` instead of inside ``args`` (port of hermit wm_iface.parse_tool_call)."""
+    arguments next to ``name`` instead of inside ``args`` (port of hermit mwm_core/wm_iface.py:584 parse_tool_call)."""
     if isinstance(arguments, str):
         try:
             arguments = json.loads(arguments or "{}")

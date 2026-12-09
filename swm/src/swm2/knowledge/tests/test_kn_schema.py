@@ -133,3 +133,13 @@ def test_situation_match():
     assert not situation_match(s, {"category": "books"})
     assert situation_match(s, {"category": "jewelry", "region": "eu"})
     assert not situation_match(s, {"category": "jewelry", "tier": "gold"})
+
+
+def test_dict_round_trip_for_other_processes():
+    import json
+    e = full_entry()
+    d = json.loads(json.dumps(e.to_dict()))
+    assert dataclasses.asdict(Entry.from_dict(d)) == dataclasses.asdict(e)
+    q = Entry(id="q-1", kind="question", brief="?", question=Question(question="?", settle=[
+        SettleCase(description="case")], candidates=[Candidate(label="a")]))
+    assert dataclasses.asdict(Entry.from_dict(json.loads(json.dumps(q.to_dict())))) == dataclasses.asdict(q)

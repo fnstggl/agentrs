@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from conftest import rule
 
-from swm2.knowledge import (Entry, KnowledgeView, Scope, SettleCase, ValidationError, compression_report,
+from swm2.knowledge import (Entry, KnowledgeView, SettleCase, ValidationError, compression_report,
                             deduplicate, docket, find_near_duplicates, find_value_conflicts, merge,
                             merge_candidates, record_contradiction, resolve_contradiction)
 from swm2.knowledge.synth import generate

@@ -102,6 +102,8 @@ class EnumerativeProposer:
                     left = best[2]
                 if len(conj) > 1:
                     out.append(self._mk(target, base + conj, v, "conjunction excluding the contrasting cases"))
+        out.append(Hypothesis(target=target, lits=(), pred={"const": v}, proposer="enum",
+                              rationale="default across all actions (transfer to unseen actions)"))
         out += self._copy_hyps(target, x, v, action_lit)
         uniq: dict[str, Hypothesis] = {}
         for h in out:
@@ -178,6 +180,8 @@ class EnumerativeProposer:
             return []
         if isinstance(v, str) and not re.search(r"\d", v):
             return []
+        if isinstance(v, (int, float)) and float(v).is_integer() and abs(v) <= 2:
+            return []  # small counts/flags coincide with outcomes by chance; copying them is not a mechanism
         out = []
         for p in sorted(x):
             if p in ("t", "action") or isinstance(x[p], bool):

@@ -36,6 +36,7 @@ class TransitionStore:
         self.queries: list[Query] = []
         self.by_id: dict[str, int] = {}
         self.by_action: dict[str, list[int]] = defaultdict(list)
+        self.action_bits: dict[str, int] = defaultdict(int)  # action -> bitset of its transitions
         self.target_bits: dict[str, int] = defaultdict(int)  # target -> bitset of transitions observing it
         self.targets_by_action: dict[str, Counter] = defaultdict(Counter)
         self.values: dict[tuple[str, str], Counter] = defaultdict(Counter)  # (target, action) -> value-key counts
@@ -53,6 +54,7 @@ class TransitionStore:
         self.queries.append(q)
         self.by_id[tr.id] = i
         self.by_action[tr.action].append(i)
+        self.action_bits[tr.action] |= 1 << i
         for k, v in tr.outcome.items():
             self._index_target(i, k, v)
         return i

@@ -152,7 +152,8 @@ def test_writes_only_in_workdir(tmp_path):
     assert data["ro_bind"] == "Read-only file system" and data["ro_bind_new"] == "Read-only file system"
     assert data["unbound_sibling"] == "No such file or directory" and data["hidden_visible"] is False
     assert data["root_ro"] and data["usr_ro"] and not data["usr_writable_access"]
-    assert "root" not in data["root_listing"] and "home" in data["root_listing"]   # only the parents of binds
+    assert "root" not in data["root_listing"] and "home" not in data["root_listing"]
+    assert tmp_path.parts[1] in data["root_listing"]           # only system dirs and the parents of binds
     assert (ro / "canary.txt").read_text() == "ro canary\n"
     assert (hidden / "canary.txt").read_text() == "hidden canary\n"
     st = (work / "new.txt").stat()
@@ -240,7 +241,7 @@ def test_environment_and_host_secrets_invisible(tmp_path, monkeypatch):
     monkeypatch.setenv("SWM2_SBX_PIDS", "77")
     code = '''
     import json, os
-    out = {"env": sorted(os.environ)}
+    out = {"env": sorted(kv.split(b"=")[0].decode() for kv in open("/proc/self/environ", "rb").read().split(b"\\0") if kv)}
     for path in ("/root", "/home/user/agentrs", "/etc/shadow", "/proc/1/environ", "/root/.ccr"):
         try:
             out[path] = ("listed:%d" % len(os.listdir(path))) if os.path.isdir(path) else open(path).read()[:20]
@@ -262,15 +263,17 @@ def test_shim_clearenv_and_control_vars(tmp_path):
     out = subprocess.run([str(bwrap), "--unshare-pid", "--unshare-net", "--ro-bind", "/usr", "/usr",
                           "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--proc", "/proc",
                           "--setenv", "KEEP", "1", "--", PY, "-I", "-c",
-                          "import os,json; print(json.dumps({k: os.environ[k] for k in os.environ}))"],
+                          "import json; e = open('/proc/self/environ', 'rb').read().split(b'\\0'); "
+                          "print(json.dumps(dict(kv.decode().split('=', 1) for kv in e if kv)))"],
                          env=env, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     seen = json.loads(out.stdout)
     assert seen["KEEP"] == "1" and seen["SWM2_TEST_CANARY_KEY"] == "sk-canary-456"   # no --clearenv: passed
     assert not any(k.startswith("SWM2_SBX_") for k in seen)                        # control vars never pass
-    out = subprocess.run([str(bwrap), "--clearenv", "--setenv", "KEEP", "1", "--ro-bind", "/usr", "/usr",
+    out = subprocess.run([str(bwrap), "--clearenv", "--setenv", "KEEP", "1", "--proc", "/proc", "--ro-bind", "/usr", "/usr",
                           "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--", PY, "-I", "-c",
-                          "import os,json; print(json.dumps(sorted(os.environ)))"],
+                          "import json; e = open('/proc/self/environ', 'rb').read().split(b'\\0'); "
+                          "print(json.dumps(sorted(kv.decode().split('=')[0] for kv in e if kv)))"],
                          env=env, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == ["KEEP"]
@@ -314,7 +317,9 @@ def test_proc_escapes(tmp_path):
             assert data[key] == "Permission denied", key
         assert data["ptrace_pid1"] == "Operation not permitted"
         for key in ("/proc/sys/kernel/core_pattern", "/proc/sysrq-trigger", "/proc/sys/vm/drop_caches"):
-            assert data[key] in ("Permission denied", "Read-only file system"), key
+            absent = key == "/proc/sysrq-trigger" and not os.path.exists(key)     # no CONFIG_MAGIC_SYSRQ on host
+            assert data[key] in ("Permission denied", "Read-only file system") or \
+                (absent and data[key] == "No such file or directory"), key
     finally:
         host_sleeper.kill()
 
@@ -434,9 +439,9 @@ def test_tmpfs_file_size_and_open_files_limits():
     import json, os
     out = {}
     try:
-        with open("/tmp/big", "wb") as f:
-            for _ in range(64): f.write(b"x" * (1 << 20))
-        out["tmp"] = "WROTE_64M"
+        for i in range(16):                    # 3 MiB files: under the 4 MiB file-size limit, over 16 MiB of tmpfs
+            with open("/tmp/big%d" % i, "wb") as f: f.write(b"x" * (3 << 20))
+        out["tmp"] = "WROTE_48M"
     except OSError as e:
         out["tmp"] = e.strerror
     try:
@@ -521,9 +526,17 @@ def test_nested_sandbox(tmp_path):
              "import os; open('made_inside', 'w').write('x');\n"
              "try:\n open('../escape', 'w')\nexcept OSError as e: print('outer', e.strerror)"]
     outer = [bwrap, "--die-with-parent", "--unshare-pid", "--unshare-net", "--proc", "/proc", "--dev", "/dev",
-             *sys_args, "--ro-bind", "/etc/passwd", "/etc/passwd", "--ro-bind", bwrap, bwrap,
+             *sys_args, "--ro-bind", "/etc/passwd", "/etc/passwd", "--ro-bind", os.path.realpath(bwrap), bwrap,
              "--bind", str(work), str(work), "--", *inner]
     out = subprocess.run(outer, capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stderr
     assert "outer Read-only file system" in out.stdout
     assert (work / "inner" / "made_inside").exists() and not (work / "escape").exists()
+
+
+def test_shim_is_the_engine():
+    shim = (shim_dir() / "bwrap").read_bytes()
+    engine = (Path(__file__).resolve().parents[1] / "nsbox.py").read_bytes()
+    assert shim.split(b"\n", 1)[1] == engine.split(b"\n", 1)[1]
+    assert shim.startswith(b"#!" + os.path.realpath("/usr/bin/python3").encode() + b" -IS\n")
+    assert os.access(shim_dir() / "bwrap", os.X_OK)

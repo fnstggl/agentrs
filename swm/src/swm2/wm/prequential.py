@@ -8,9 +8,10 @@ the learner through ``Method.update`` after a block).
 
 Baselines, scored on exactly the same predictions slots and updated at the same times:
 
-* ``global``  -- most frequent value of the target overall;
-* ``action``  -- most frequent value for (target, action): what a tool *map* (Phase I) can say;
-* ``sig``     -- most frequent value for (target, action, categorical arguments), backing off to ``action``.
+* ``freq_global`` -- most frequent value of the target overall;
+* ``freq_action`` -- most frequent value for (target, action): what a tool *map* (Phase I) can say;
+* ``freq_sig``    -- most frequent value for (target, action, categorical arguments), backing off to
+  ``freq_action``.
 
 Baselines use add-1/2 (KT) smoothing with an explicit unseen-value mass for log-loss. All metrics are computed from
 the per-slot log (``slots``), so learning curves can be re-binned offline.
@@ -31,7 +32,7 @@ from typing import Any, Callable, Iterable
 
 from .hypothesis import same
 from .model import WMConfig, WorldModel
-from .records import Prediction, TargetPrediction, Transition, vkey
+from .records import Prediction, TargetPrediction, Transition, flatten_args, vkey
 
 K_BINS = [(0, 0), (1, 1), (2, 2), (3, 5), (6, 10), (11, 20), (21, 50), (51, 100), (101, 10**9)]
 POS_BINS = [(0, 24), (25, 49), (50, 99), (100, 199), (200, 399), (400, 799), (800, 1599), (1600, 3199),
@@ -44,9 +45,12 @@ def target_group(t: str) -> str:
 
 
 def signature(tr: Transition) -> str:
-    cat = {k: v for k, v in sorted((tr.args or {}).items())
-           if isinstance(v, str) and v and len(v) <= 32 and not any(ch.isdigit() for ch in v) and " " not in v}
-    return json.dumps([tr.action, cat], sort_keys=True)
+    """Action + categorical arguments + type tags of identifier arguments (``TXN-1`` -> ``TXN``)."""
+    flat = flatten_args(tr.args)
+    sig = {k: v for k, v in sorted(flat.items())
+           if k.endswith("#prefix") or (isinstance(v, str) and v and len(v) <= 32 and " " not in v
+                                        and not any(ch.isdigit() for ch in v))}
+    return json.dumps([tr.action, sig], sort_keys=True)
 
 
 class FreqBaseline:
@@ -87,7 +91,7 @@ def make_baselines() -> dict[str, FreqBaseline]:
     act = FreqBaseline(lambda tr, t: (t, tr.action))
     sig_backoff = FreqBaseline(lambda tr, t: (t, tr.action))
     sig = FreqBaseline(lambda tr, t: (t, signature(tr)), backoff=sig_backoff)
-    return {"global": glob, "action": act, "sig": sig}
+    return {"freq_global": glob, "freq_action": act, "freq_sig": sig}
 
 
 def _group_episodes(trs: list[Transition]) -> list[list[Transition]]:
@@ -230,7 +234,7 @@ def _reward_detail(rows: list[dict[str, Any]], whos: list[str]) -> dict[str, Any
 
 def summarize(res: dict[str, Any]) -> dict[str, Any]:
     slots = res["slots"]
-    whos = ["wm", "global", "action", "sig"]
+    whos = ["wm", "freq_global", "freq_action", "freq_sig"]
     groups = sorted({r["group"] for r in slots})
     out: dict[str, Any] = {"n_transitions": res["n_transitions"], "n_episodes": res["n_episodes"],
                            "n_slots": len(slots), "seconds": round(res["seconds"], 1),
@@ -269,6 +273,7 @@ def main(argv: Iterable[str] | None = None) -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--save-model", action="store_true")
     ap.add_argument("--progress", type=int, default=0)
+    ap.add_argument("--no-slots", action="store_true", help="write only the summary JSON")
     a = ap.parse_args(list(argv) if argv is not None else None)
     parse, how = load_parse_record()
     runs = discover_runs(a.results, a.scenario)
@@ -291,9 +296,10 @@ def main(argv: Iterable[str] | None = None) -> None:
                     top_effect_hypotheses=top_hypotheses(res["model"], "effect:", 8))
         stem = f"{a.scenario}__{name}__{a.reward_delay}"
         (outdir / f"{stem}.json").write_text(json.dumps(summ, indent=1, default=str))
-        with (outdir / f"{stem}.slots.jsonl").open("w") as f:
-            for r in res["slots"]:
-                f.write(json.dumps(r, default=str) + "\n")
+        if not a.no_slots:
+            with (outdir / f"{stem}.slots.jsonl").open("w") as f:
+                for r in res["slots"]:
+                    f.write(json.dumps(r, default=str) + "\n")
         if a.save_model:
             res["model"].save(outdir / f"{stem}.model")
         o = summ["overall"]
@@ -302,5 +308,44 @@ def main(argv: Iterable[str] | None = None) -> None:
               + " ".join(f"{w}={o[w]['logloss']}" for w in o), flush=True)
 
 
+
+
+def aggregate(outdir: str | Path) -> dict[str, Any]:
+    """Mean and range over runs of the per-group metrics in ``outdir/*.json`` (written by ``main``)."""
+    rows: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for f in sorted(Path(outdir).glob("*__*.json")):
+        s = json.loads(f.read_text())
+        rows[(s["scenario"], s["reward_delay"])].append(s)
+    out: dict[str, Any] = {}
+    for (sc, delay), ss in sorted(rows.items()):
+        d: dict[str, Any] = {"runs": [s["run"] for s in ss], "n_transitions": sum(s["n_transitions"] for s in ss)}
+        groups = sorted({g for s in ss for g in s["by_group"]} | {"overall"})
+        for g in groups:
+            per = [s["overall"] if g == "overall" else s["by_group"].get(g) for s in ss]
+            per = [p for p in per if p]
+            gd: dict[str, Any] = {"n_runs": len(per), "n_slots": sum(p["wm"]["n"] for p in per)}
+            for w in ("wm", "freq_global", "freq_action", "freq_sig"):
+                for m in ("acc", "logloss", "ece") + (("coverage", "acc_covered") if w == "wm" else ()):
+                    vals = [p[w][m] for p in per if p[w].get(m) is not None]
+                    if vals:
+                        gd[f"{w}.{m}"] = [round(sum(vals) / len(vals), 4), round(min(vals), 4), round(max(vals), 4)]
+            wins = sum(1 for p in per if p["wm"]["logloss"] < min(p[b]["logloss"] for b in
+                                                                 ("freq_global", "freq_action", "freq_sig")))
+            gd["wm_best_logloss_runs"] = wins
+            awins = sum(1 for p in per if p["wm"]["acc"] >= max(p[b]["acc"] for b in
+                                                               ("freq_global", "freq_action", "freq_sig")))
+            gd["wm_best_or_tied_acc_runs"] = awins
+            d[g] = gd
+        out[f"{sc}|{delay}"] = d
+    return out
+
+
 if __name__ == "__main__":
-    main()
+    import sys as _sys
+
+    if _sys.argv[1:2] == ["aggregate"]:
+        res = aggregate(_sys.argv[2])
+        Path(_sys.argv[2], "AGGREGATE.json").write_text(json.dumps(res, indent=1))
+        print(json.dumps(res, indent=1))
+    else:
+        main()

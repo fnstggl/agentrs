@@ -150,23 +150,23 @@ def _groups(pairs: Sequence[tuple[str, str, float]], source: Any) -> list[Duplic
             x = parent[x]
         return x
 
-    weakest: dict[tuple[str, str], float] = {}
-    for a, b, s in pairs:
+    for a, b, _s in pairs:
         ra, rb = find(a), find(b)
         if ra != rb:
             parent[max(ra, rb)] = min(ra, rb)
     members: dict[str, list[str]] = {}
     for x in sorted(parent):
         members.setdefault(find(x), []).append(x)
-    for a, b, s in pairs:
+    weakest: dict[str, float] = {}
+    for a, _b, s in pairs:
         r = find(a)
-        weakest[(r, r)] = min(weakest.get((r, r), 1.0), s)
+        weakest[r] = min(weakest.get(r, 1.0), s)
     out = []
     for r, ids in sorted(members.items()):
         if len(ids) < 2:
             continue
         ents = [source.peek(i) for i in ids]
-        out.append(DuplicateGroup(sorted(ids), weakest.get((r, r), 1.0), _representative(ents)))
+        out.append(DuplicateGroup(sorted(ids), weakest.get(r, 1.0), _representative(ents)))
     return out
 
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import rule
 
 from swm2.knowledge import (TOOL_SPEC, BM25Index, HashingEmbedder, KnowledgeView, Repository, SettleCase, WMSession,
                             open_question, parse_tool_call, tokenize)
@@ -160,3 +159,26 @@ def test_embedding_hook_is_used_and_cached(small_repo):
     assert sum(calls) == n  # query and entry vectors are cached by content hash
     r.search("card refund rules", scope="retail/returns/x")
     assert sum(calls) == n + 1  # only the new query text is embedded
+
+
+def test_package_cuts_oversized_briefing_with_seam(small_repo):
+    r = small_repo
+    with r.transaction("huge briefing") as tx:
+        tx.set_briefing("retail/returns", "Returns briefing sentence. " * 2000)
+    p = r.package(task="refund", scope="retail/returns", budget_tokens=1000)
+    assert p.tokens <= 1000 and "[briefing cut to fit the budget" in p.text
+    assert p.catalog_ids  # the catalog still gets its share
+
+
+def test_learner_index_marks_stale_entries(small_repo):
+    from swm2.knowledge import learner_index
+    r = small_repo
+    with r.transaction("confirm", t=90) as tx:
+        tx.confirm("r-exchange", "e90", t=90)
+        tx.confirm("r-refund-card", "e5", t=5)
+    idx = learner_index(r.view, now_t=100, scope="retail")
+    lines = idx.splitlines()
+    assert lines[0].startswith("[r-global-id] t=? hypothesis")  # never confirmed: first
+    assert lines[1].startswith("[r-refund-card] t=5 (unverified for 95 ticks)")
+    assert lines[2].startswith("[r-exchange] t=90 hypothesis")
+    assert "r-loan-cap" not in idx

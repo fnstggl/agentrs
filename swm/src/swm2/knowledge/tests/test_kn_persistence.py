@@ -104,5 +104,6 @@ def test_restore_then_fresh_process(built, tmp_path):
     c.restore(first)
     after = probe(clone, qs[:4], "6")
     assert after["head"] != before["head"]
-    assert after["catalog"] == [f"[{i}] {c.view_at(first).peek(i).brief}" for i in c.view_at(first).ids()]
+    old = c.view_at(first)
+    assert after["catalog"] == [f"[{i}] {old.peek(i).brief}" for i in old.ids()]
     assert c.tree_id() == c.tree_id(first)

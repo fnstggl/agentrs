@@ -151,10 +151,12 @@ def run(spec: SandboxSpec, *, input: str | None = None, capture: bool = True,
 
 
 def shim_dir() -> Path:
-    """The directory holding the `bwrap` shim (a byte-identical, executable copy of nsbox.py). Prepend it to PATH
+    """The directory holding the `bwrap` shim: an executable copy of nsbox.py whose shebang names the resolved
+    system interpreter (so it starts inside sandboxes that bind /usr but not /etc/alternatives). Prepend it to PATH
     for hermit runs only; it is never installed system-wide."""
     target = SHIM_DIR / "bwrap"
-    data = NSBOX.read_bytes()
+    body = NSBOX.read_bytes().split(b"\n", 1)[1]
+    data = b"#!" + os.path.realpath("/usr/bin/python3").encode() + b" -IS\n" + body
     if not target.exists() or target.read_bytes() != data:
         SHIM_DIR.mkdir(exist_ok=True)
         tmp = target.with_suffix(".tmp")
