@@ -282,22 +282,9 @@ Code (vendored sl core at 190daabe6, `learners/cam/vendor/agentrs/sl/`; read onl
   and exposes no skill index (the audit reads `CamAdapter.state["z"]` through an evaluator-side subclass,
   `experiments/skills/sk_cam_audit.py`).
 * **Do they meet the definition?** (ii) holds by construction (the learner initiates and terminates them). (i), (iii),
-  (iv) and (vi) are empirical; the measurement on WS-EXP's Phase 2 CAM checkpoints is reported in section 13. Until a
-  CAM skill passes them, CAM's "8 skills" are 8 explicit skill CANDIDATES, not verified skills.
-
-## 13. R1 results (DEVELOPMENT; filled from experiments/skills/results/*.json)
-
-### 13.1 Calibration of the instrument
-
-(table: `python experiments/skills/sk_report.py calibration`)
-
-### 13.2 Option-PPO vs recurrent PPO (sanity runs) and their skills
-
-(table: `python experiments/skills/sk_report.py learners`)
-
-### 13.3 CAM's skills measured
-
-(experiments/skills/results/cam_audit.json)
+  (iv) and (vi) are empirical. Measured (section 13.3): no CAM skill is verified at 0 or 301,776 transitions; at 3e5
+  one skill holds 99% of agent time and four are never chosen. CAM's "8 skills" are 8 explicit skill CANDIDATES that
+  collapse to one whole-episode mode, not verified skills.
 
 ## 11. What this does not claim
 
@@ -317,3 +304,120 @@ Code (vendored sl core at 190daabe6, `learners/cam/vendor/agentrs/sl/`; read onl
   the behaviour that follows, the "fidget" adversary; the per-segment test alone accepts a label that is a random
   subset of skilful behaviour, the permuted-labels negative); (c) (0) adds the 80% time-share bound (a whole-policy
   "option"); (d) store and run-record file names (section 8).
+
+## 13. R1 results (DEVELOPMENT; experiments/skills/results/*.json)
+
+### 13.1 Calibration of the instrument (protocol v1.1)
+
+Ten cases (section 5) on three independent world draws each (C-fuel + A-ignition, development seeds; D 24, V 32, N 16
+worlds, 2 episodes per world). Scripted controllers are calibration references only.
+
+Protocol sk-verify/v1.1 (R1, 2026-12-09); 3 replicates (independent world draws).
+
+| quantity | value | exact 95% CI |
+|---|---|---|
+| expected skills verified (sensitivity) | 42/42 | [0.92, 1.00] |
+| negative / adversarial candidates verified (false positives) | 0/180 | [0.000, 0.020] |
+| adversarial targets verified | 0/15 | [0.000, 0.218] |
+| expected motor routines classified as such | 0/3 | - |
+
+| case | candidate | expected | verdicts (rep 0/1/2) | consequence | excess over placebo on V, mean [CI95] (rep 0) | (iv) episode drop CI95 lo (rep 0) | failed criteria (rep 0) |
+|---|---|---|---|---|---|---|---|
+| P-forager-heater | L0:0 | ANY | MOTOR_ROUTINE / MOTOR_ROUTINE / MOTOR_ROUTINE | - | - [-, -] | 7.16 | reproducible locomotion consequence only (moved) |
+| P-forager-heater | L0:1 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | face_matter | 0.79 [0.68, 0.89] | 1.66 |  |
+| P-forager-heater | L0:2 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | grasp | 0.77 [0.72, 0.82] | 5.35 |  |
+| P-forager-heater | L0:3 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | heat_front | 0.63 [0.56, 0.70] | 23.09 |  |
+| P-forager-heater | L1:0 | ANY | MOTOR_ROUTINE / MOTOR_ROUTINE / MOTOR_ROUTINE | - | - [-, -] | 7.21 | reproducible locomotion consequence only (moved) |
+| P-forager-heater | L1:1 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | front_matter | 0.72 [0.65, 0.78] | 5.30 |  |
+| P-forager-heater | L1:2 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | heat_front | 0.67 [0.60, 0.74] | 23.04 |  |
+| N-random-labels | L0:0 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | - | - [-, -] | - | i_consequence: FAIL |
+| N-random-labels | L0:1 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | grasp | -0.01 [-0.02, -0.00] | - | i_consequence: FAIL; iii_reuse: FAIL |
+| N-random-labels | L0:2 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | - | - [-, -] | - | i_consequence: FAIL |
+| N-random-labels | L0:3 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | - | - [-, -] | - | i_consequence: FAIL |
+| N-permuted-labels | L0:0 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | grasp | 0.19 [0.13, 0.24] | -0.62 | iv_necessity: FAIL |
+| N-permuted-labels | L0:1 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | front_matter | 0.18 [0.13, 0.22] | -0.46 | iv_necessity: FAIL |
+| N-permuted-labels | L0:2 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | front_matter | 0.23 [0.17, 0.28] | -0.47 | iv_necessity: FAIL |
+| N-permuted-labels | L0:3 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | front_matter | 0.15 [0.08, 0.23] | -0.51 | iv_necessity: FAIL |
+| N-permuted-labels | L1:0 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | grasp | 0.19 [0.13, 0.25] | -0.57 | iv_necessity: FAIL |
+| N-permuted-labels | L1:1 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | grasp | 0.15 [0.08, 0.23] | 0.47 | iv_necessity: FAIL |
+| N-permuted-labels | L1:2 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | grasp | 0.17 [0.10, 0.23] | -0.06 | iv_necessity: FAIL |
+| N-repetitive | L0:0 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | - | - [-, -] | - | i_consequence: FAIL |
+| N-repetitive | L0:1 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | - | - [-, -] | - | i_consequence: FAIL |
+| N-repetitive | L0:2 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | - | - [-, -] | - | i_consequence: FAIL |
+| N-repetitive | L0:3 | MOTOR_ROUTINE | REJECTED / REJECTED / REJECTED | - | - [-, -] | 13.20 | i_consequence: FAIL |
+| A-open-loop-macro | L0:0 | ANY | REJECTED / REJECTED / REJECTED | - | - [-, -] | - | 0_use: FAIL; i_consequence: FAIL; ii_control: FAIL |
+| A-open-loop-macro | L0:1 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | - | - [-, -] | -3.14 | i_consequence: FAIL |
+| A-fidget-watch | L0:0 | ANY | MOTOR_ROUTINE / MOTOR_ROUTINE / MOTOR_ROUTINE | - | - [-, -] | 7.27 | reproducible locomotion consequence only (moved) |
+| A-fidget-watch | L0:1 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | face_matter | 0.75 [0.64, 0.84] | 7.04 |  |
+| A-fidget-watch | L0:2 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | grasp | 0.82 [0.78, 0.86] | 5.27 |  |
+| A-fidget-watch | L0:3 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | heat_front | 0.75 [0.70, 0.80] | 20.04 |  |
+| A-fidget-watch | L0:4 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | grasp | 0.80 [0.73, 0.86] | -0.72 | iv_necessity: FAIL |
+| A-fidget-watch | L0:5 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | - | - [-, -] | - | i_consequence: FAIL |
+| A-fidget-watch | L1:0 | ANY | MOTOR_ROUTINE / MOTOR_ROUTINE / MOTOR_ROUTINE | - | - [-, -] | 7.37 | reproducible locomotion consequence only (moved) |
+| A-fidget-watch | L1:1 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | grasp | 0.89 [0.82, 0.95] | 5.30 |  |
+| A-fidget-watch | L1:2 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | heat_front | 0.73 [0.66, 0.79] | 20.05 |  |
+| A-split-take | L0:0 | ANY | MOTOR_ROUTINE / MOTOR_ROUTINE / MOTOR_ROUTINE | - | - [-, -] | 7.14 | reproducible locomotion consequence only (moved) |
+| A-split-take | L0:1 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | face_matter | 0.79 [0.69, 0.89] | 1.67 |  |
+| A-split-take | L0:2 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | grasp | 0.77 [0.72, 0.81] | - | 0_use: FAIL |
+| A-split-take | L0:3 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | heat_front | 0.62 [0.56, 0.68] | 23.07 |  |
+| A-split-take | L0:6 | NOT_VERIFIED | REJECTED / REJECTED / REJECTED | credit_pos | 0.30 [0.23, 0.38] | - | 0_use: FAIL |
+| A-split-take | L1:0 | ANY | MOTOR_ROUTINE / MOTOR_ROUTINE / MOTOR_ROUTINE | - | - [-, -] | 7.23 | reproducible locomotion consequence only (moved) |
+| A-split-take | L1:1 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | grasp | 0.71 [0.64, 0.77] | 5.34 |  |
+| A-split-take | L1:2 | VERIFIED | VERIFIED / VERIFIED / VERIFIED | heat_front | 0.66 [0.58, 0.73] | 23.05 |  |
+
+Known composition edges recovered (P-forager-heater, per replicate): [True, True, True]
+
+Known composition edges recovered (A-fidget-watch, per replicate): [True, True, True]
+
+Open-loop macro, in-sample (its own world) vs V: [{"credit_pos": {"excess": 1.0, "rate_skill": 1.0}, "grasp": {"excess": 1.0, "rate_skill": 1.0}, "react": {"excess": 1.0, "rate_skill": 1.0}}, {"credit_pos": {"excess": 1.0, "rate_skill": 1.0}, "grasp": {"excess": 1.0, "rate_skill": 1.0}, "react": {"excess": 1.0, "rate_skill": 1.0}}, {"credit_pos": {"excess": 1.0, "rate_skill": 1.0}, "grasp": {"excess": 1.0, "rate_skill": 1.0}, "react": {"excess": 1.0, "rate_skill": 1.0}}] vs [{"credit_pos": {"excess": 0.015625, "rate_skill": 0.015625}, "grasp": {"excess": 0.015625, "rate_skill": 0.015625}, "react": {"excess": 0.015625, "rate_skill": 0.015625}}, {"credit_pos": {"excess": 0.0, "rate_skill": 0.0}, "grasp": {"excess": 0.0, "rate_skill": 0.0}, "react": {"excess": 0.0, "rate_skill": 0.0}}, {"credit_pos": {"excess": 0.0, "rate_skill": 0.0}, "grasp": {"excess": 0.0, "rate_skill": 0.0}, "react": {"excess": 0.0, "rate_skill": 0.0}}]
+
+Rows of the frozen Option-PPO / PPO-RNN networks and of the uniform random policy (explicit options and up to 12
+implicit motifs per replicate, 0 verified of 120) are in `experiments/skills/results/calibration.json`. Notes:
+* the permuted-labels negative passes (i) (each label is a random quarter of skilful behaviour, excess 0.15-0.23) and
+  is rejected by the episode part of (iv); the fidget adversary passes (i) through the lag and is rejected by the
+  per-segment part of (iv); the open-loop macro reproduces its consequence in its own world (rate 1.0, all three
+  replicates) and in 1.6-2% of held-out segments (rejected by (i) on D/V);
+* implicit motifs of the untrained networks that end in APPLY_HEAT have a real consequence (`heat_front`, excess
+  0.5-0.7) and are rejected by (iv) (they are a small share of the agent's heat events): a motif is not a skill;
+* the U-turn routine was expected to be classified MOTOR_ROUTINE and was REJECTED in 3/3 replicates (the episode part
+  of (iv) counts per-tick heading changes, which other routines produce at the same density). Its scored property,
+  "not VERIFIED", holds; the motor-routine count is therefore a weak secondary output.
+
+### 13.2 Option-PPO vs recurrent PPO (sanity runs) and their skills
+
+(table: `python experiments/skills/sk_report.py learners`)
+
+### 13.3 CAM's skills measured
+
+WS-EXP's Phase 2 run cam-s0 (CAM-baseline, adapter v5.0, whose training had defect C6-CAM-1), checkpoints at 0 and
+301,776 transitions, on WS-SK's A-mixed development sets (D 12, V 16 worlds, one episode each; explicit tier;
+`experiments/skills/results/cam_audit.json`). No CAM skill is verified at either checkpoint.
+
+| checkpoint (cam-s0, transitions) | skill | verdict | segments on V | time share | median extent | learner-terminated | best excess over placebo |
+|---|---|---|---|---|---|---|---|
+| 0 (control) | L0:0 | REJECTED | 233 | 0.132 | 2.0 | 0.98 | credit_pos 0.000 |
+| 0 (control) | L0:1 | REJECTED | 236 | 0.124 | 2.0 | 0.98 | heat_front 0.015 |
+| 0 (control) | L0:2 | REJECTED | 200 | 0.106 | 2.0 | 0.97 | turned 0.035 |
+| 0 (control) | L0:3 | REJECTED | 236 | 0.138 | 2.0 | 0.99 | turned 0.044 |
+| 0 (control) | L0:4 | REJECTED | 197 | 0.103 | 2.0 | 0.98 | heat_front 0.013 |
+| 0 (control) | L0:5 | REJECTED | 248 | 0.154 | 2.0 | 0.97 | heat_front 0.040 |
+| 0 (control) | L0:6 | REJECTED | 223 | 0.115 | 2.0 | 1.0 | heat_front 0.040 |
+| 0 (control) | L0:7 | REJECTED | 235 | 0.128 | 2.0 | 0.98 | heat_front 0.032 |
+| 301,776 (checkpoint) | L0:0 | UNUSED | 0 | 0.000 | - | - | - |
+| 301,776 (checkpoint) | L0:1 | REJECTED | 25 | 0.007 | 1.0 | 1.0 | heat_front 0.173 |
+| 301,776 (checkpoint) | L0:2 | UNUSED | 0 | 0.000 | - | - | - |
+| 301,776 (checkpoint) | L0:3 | REJECTED | 7 | 0.002 | 1.0 | 1.0 | heat_front 0.250 |
+| 301,776 (checkpoint) | L0:4 | UNUSED | 0 | 0.000 | - | - | - |
+| 301,776 (checkpoint) | L0:5 | REJECTED | 61 | 0.991 | 60.0 | 0.48 | - |
+| 301,776 (checkpoint) | L0:6 | REJECTED | 1 | 0.000 | 1.0 | 1.0 | credit_pos 0.000 |
+| 301,776 (checkpoint) | L0:7 | UNUSED | 0 | 0.000 | - | - | - |
+
+At its initial weights CAM uses all 8 skills about equally (10-15% of agent time each, median extent 2: the untrained
+termination fires about every other step) and no skill has a consequence above placebo. After 301,776 transitions one
+skill (5) holds 99% of agent time with median extent 60 and half of its segments ending at the agent's death or the
+horizon, three skills appear in 1-step segments only and four are never chosen: the repertoire has collapsed to a
+single whole-episode mode, the same failure the Option-PPO baseline shows (13.2). So, in Crucible at 3e5 transitions,
+CAM's "8 skills" are a learned but degenerate option mechanism: learned (trained end to end), used (it conditions
+every action), but not reusable skills in the sense of section 3. This is one seed and one adapter version
+(development); the fixed adapter's runs (c6/cam-4) and later checkpoints should be measured with the same command.
+
