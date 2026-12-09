@@ -2,905 +2,845 @@
 
 # Phase 3 preregistration draft: the confirmatory elementary-discovery comparison (Gate 3)
 
-**Status: DRAFT, revision 2. Nothing here is registered and nothing has been run.** No world was minted, no salt was
+**Status: DRAFT, revision 3. Nothing here is registered and nothing has been run.** No world was minted, no salt was
 generated, no learner was trained and `docs/EXPERIMENT_REGISTRY.json` is unchanged. Inputs that are still being produced
 are marked slots, `[[SLOT: name — filled by <source>]]` (index in section 10). The draft becomes a registration only
 through the order in section 6.7: slots filled, independent review, lead's DECISION_LOG entry, registry commit.
 
-* Author: WS-P3, branch `c6/p3-1`. Revision 1: 9ab2a664e (from feat c1684d4ab). Revision 2: this file, after merging
-  origin/feat dec4bad94 (D6-105).
-* Revision 2 implements:
-  * WS-REV's early adversarial review `docs/reviews/REV_PHASE3_DRAFT.md` (c6/rev-1 a2d4c1512; verdict "needs revision");
-  * the lead's rulings of D6-106 (relayed by the coordinator; the DECISION_LOG entry was not yet on feat at writing);
-  * WS-DX E2 (c6/dx-2 1adb878b5; DISCOVERY_PROTOCOL 8.10).
+* Author: WS-P3, branch `c6/p3-1`.
+  * Revision 1: 9ab2a664e.
+  * Revision 2: 2bc80ab76 (WS-REV's draft review and D6-106).
+  * Revision 3: this file, after merging origin/feat c60abbae7 (D6-108).
+* Revision 3 brings in:
+  * DECISION_LOG D6-106 to D6-108, and the lead's rulings relayed for D6-109 (not yet in the log at writing);
+  * WS-STAT round 3 (`docs/STAT_PHASE3_CONTRASTS.md`) and round 4 (`docs/STAT_PHASE3_R4.md`), both at
+    origin/c6/stat-1 04534fd26;
+  * WS-REV's build review (`docs/reviews/REV_PHASE3_BUILD.md`, origin/c6/rev-1 cd7c88f5a);
+  * the build (`docs/PHASE3_BUILD.md`, WS-P3B).
 
-  Section 11 maps every review item and ruling to its resolution.
+  Section 11 lists every change since revision 2.
 * Governing text: RECOVERY_DIRECTIVE section 22, Gate 3 ("Complete preregistered comparative experiments using
   independently sealed worlds. Determine whether CAM learns faster, slower or no differently from competing
-  architectures."), sections 6, 13, 14 and 21; DECISION_LOG D6-88 to D6-106, in particular D6-90 ruling 3, D6-101,
-  D6-102, D6-103, D6-104 and D6-106.
-* Inputs read:
-  * Phase 2: `experiments/discovery/phase2/PROTOCOL.md` and its driver, `docs/PHASE2_PILOT.md`,
-    `docs/reviews/REV_PHASE2_PILOT.md`, `docs/DIAGNOSIS_PHASE2.md`;
-  * verifier: `docs/DISCOVERY_PROTOCOL.md` (4.4, 8.4-8.10, 9, 11-13), `discovery/{disc_verifier,verifier,levels,scoring}.py`;
-  * statistics: `docs/STAT_C6SCI3.md`, `docs/reviews/REV_C6SCI3.md`, `docs/STAT_C6SCI3_A2.md` (c6/stat-1 9f9a97036);
-  * interfaces: `docs/INTERFACE_CONTRACTS_v5.md`, `env/experience.py` (LEARNER_BATCH_KEYS);
-  * registration and sealing: the L4-T entry with `scripts/l4_seal.py` and `evalx/l1a2_sealed.py`,
-    `tests/test_evalx_registry.py`;
-  * other workstreams: WS-DX E2 (c6/dx-2), WS-CAMV (c6/camv-1), REV_PHASE3_DRAFT and its evidence.
-* Companion script: `experiments/discovery/phase3/estimate.py` (compute plan and provisional precision from committed
-  numbers only; standard library; under a second).
-* The sealed directory was never opened. The sealing mechanism is described from code and documents only.
+  architectures."), sections 6, 13, 14 and 21; DECISION_LOG D6-88 to D6-108 (+ D6-109).
+* Companion script: `experiments/discovery/phase3/estimate.py`. It computes the compute plan and the exact properties
+  of the seed-level tests by enumeration, and quotes the validation numbers. It uses the standard library only and runs
+  in under a second.
+* The sealed directory was never opened. Sealing is described from code and documents only.
 
 ## 0. The design in one table
 
 | item | draft choice | where |
 |---|---|---|
-| confirmatory question | on **A2-intake only** (the one Family A v2 type whose primary manifestation the declared intake signal rewards): does CAM-baseline (adapter 6.0, as vendored, untuned) learn faster, slower or no differently than recurrent PPO, wm_dreamer and ppo_icm (untuned), at equal active-transition experience up to 3e6? Thermal, ignition, mixing and catalysis are reported, objective-limited, never confirmatory | 1.1, 1.7 |
-| discovery readout | per type and arm: time to first VERIFIED D3 (DISC_D3 v3) on a 4-point claim grid (1e5, 3e5, 1e6, 3e6), interval-censored; a claim stands only if the arm, **re-trained from scratch with 5 fresh seeds**, is VERIFIED at the same checkpoint on an independent sealed confirmation block | 1.3 |
-| primary contrast | delta = AUC(CAM) - AUC(X); AUC = log-experience-weighted mean caused-rate gain over the arm's own initial weights on the sealed fresh block; world-paired cluster bootstrap (worlds x seeds), 10,000 resamples | 1.4 |
-| verdicts | FASTER / SLOWER (Holm, CI95, 4 of 5 seeds); NO DIFFERENT only if the AUC TOST AND a TOST at every claim checkpoint pass (margin 0.05 caused-rate gain); **NOT ANSWERED (floor)** when neither arm's gain is distinguishable from 0 (below m*); else INCONCLUSIVE | 1.4 |
-| multiplicity | Holm only within the contrast families (F1: A2-intake x 3 competitors; F2: the other types x 3, reported, objective-limited, not confirmatory); discovery claims are controlled by the mandatory fresh-seed confirmation | 1.4, 5.3 |
-| arms | random, frozen (PPO-RNN initialisation), recurrent PPO, CAM-baseline 6.0, wm_dreamer, ppo_icm; CAM-improved variants only in a separate registration | 2 |
-| hyperparameters | untuned for all: no arm uses a value selected on any Family A run | 2.2 |
-| worlds | Family A v2, all five types; 1,024-world A2-mixed training pool; per type sealed fresh and test-novel blocks of 64 worlds; an independent confirmation pair of 64 + 64 | 3 |
-| sealing | three salts committed before any run; evaluation blocks minted only after every training run has ended and every checkpoint hash is committed; the launcher refuses to train once a mint receipt exists; during verification learner code runs in a separate process that receives only learner-visible data | 3.2-3.4, 6.2 |
-| seeds and episodes | 5 learner seeds per arm (50-54; confirmation 60-64); 4 episodes per world for every arm, CAM included | 4.1 |
+| confirmatory question | on **A2-intake only**: does CAM-baseline (adapter 6.0, as vendored, untuned) learn faster, slower or no differently than recurrent PPO, wm_dreamer and ppo_icm (untuned), at equal active-transition experience up to 3e6? Thermal, ignition, mixing and catalysis are reported, descriptive and objective-limited, never confirmatory | 1.1, 1.7 |
+| discovery readout | per type and arm: time to first VERIFIED D3 (DISC_D3 v3) on a 4-point claim grid (1e5, 3e5, 1e6, 3e6), interval-censored. A claim stands only if the arm, **re-trained from scratch with 6 fresh seeds**, is VERIFIED at the same checkpoint on an independent sealed confirmation block | 1.3 |
+| primary contrast | **exact two-sided permutation test over seeds** (all C(12, 6) = 924 splits) on per-seed log-axis AUC gain over the arm's own initial weights; Holm within the family | 1.4 |
+| verdicts | FASTER / SLOWER (Holm p, with the permutation-inverted CI as an agreement condition only); NO DIFFERENT = seed-level permutation TOST at +-0.05 on the AUC and at every claim checkpoint; **NOT ANSWERED (floor)** unless some arm learns detectably (seed-level sign-flip p < 0.05 AND gain >= the per-type m*); else INCONCLUSIVE | 1.4 |
+| families | F1 (A2-intake, CAM vs 3 competitors; Holm over 3) is the ONLY confirmatory family. F2 (the other four types x 3; Holm over 12) is descriptive and objective-limited | 1.4.5 |
+| seeds and worlds | **S = 6 seeds per arm** (primary 50-55; confirmation 60-65); W = 64 worlds per type per block; E = 4 episodes per world for every arm | 3, 4.1 |
+| arms | random, frozen (PPO-RNN initialisation), recurrent PPO, CAM-baseline 6.0, wm_dreamer, ppo_icm; untuned for all; CAM-improved variants only in a separate registration | 2 |
+| sealing | salts committed before any run; blocks minted only after the training they verify has ended and every checkpoint hash is committed; training refused once a mint receipt exists; learner code isolated in a separate process during verification (Landlock + seccomp) | 3.2-3.4, 6.2 |
 | budgets | B_common = 3e6 for every learning arm; PPO and ppo_icm extended to 1e7 (descriptive only) | 4.2 |
-| compute | about 433 CPU-h expected without a discovery (344 at CAM's packed rate); conditional confirmation up to +437 (CAM +388) spent only if a discovery occurs; about 25 h wall on a 14-CPU lane | 4.4-4.6 |
-| verification | DISC_D3 v3 sha256 0c94adfd...7f934df; v3 on A v2: reference v2 VERIFIED on every type, FPR 0/220 [0, 0.017]; size, m* at W = 64 and the confirmation error: WS-STAT round 2 slots | 5 |
+| compute | about 504 CPU-h expected without a discovery (398 at CAM's packed rate); conditional confirmation up to +524 (CAM +466), spent only if a discovery occurs; about 29 h wall on a 14-CPU lane | 4.4-4.5 |
+| stated limitations | the unequal-shape directional error; seed spread reported with every verdict; differences below m* against a non-learner not answerable; "no discovery" excludes only effects of at least about 4x the margin | 1.10 |
 
 ## 1. Questions, estimands and decision rules
 
 ### 1.1 The question
 
-Gate 3 asks whether CAM learns faster, slower or no differently from competing architectures, on independently
-sealed worlds. In Crucible terms: at equal active-transition experience, how much learning progress does CAM-baseline
-make toward reproducing a hidden mechanism on sealed fresh worlds, compared with each competitor, and when does each
-arm first make a confirmed D3 discovery?
+Gate 3 asks whether CAM learns faster, slower or no differently from competing architectures, on independently sealed
+worlds. In Crucible terms: at equal active-transition experience, how much learning progress does CAM-baseline make
+toward reproducing a hidden mechanism on sealed fresh worlds, compared with each competitor? And when does each arm
+first make a confirmed D3 discovery?
 
-**Confirmatory scope (D6-106 item 4; ruling c).** The confirmatory CAM-baseline question is **A2-intake only**: the one
-type whose primary manifestation the intake signal rewards, and CAM-baseline declares no intrinsic or experimentation
-drive (D6-101 ruling 1). Thermal, ignition, mixing and catalysis are measured with the same estimands and reported as
-objective-limited, never as confirmatory comparative results (1.7). A discovery claim on any type is still a discovery
-claim (1.3).
+**Confirmatory scope (D6-106 ruling 3; D6-108 ruling 2).** The confirmatory CAM-baseline question is **A2-intake
+only**. It is the one type whose primary manifestation the intake signal rewards, and CAM-baseline declares no
+intrinsic or experimentation drive (D6-101 ruling 1). Thermal, ignition, mixing and catalysis are measured with the
+same estimands and reported as descriptive and objective-limited, never as confirmatory comparative results (1.7). A
+confirmed discovery claim on any type is still a discovery claim (1.3).
 
-No directional hypothesis is registered (section 1.9 states pre-declared expectations, which are not criteria).
+No directional hypothesis is registered (1.9 states pre-declared expectations, which are not criteria).
 
 ### 1.2 Units and notation
 
 * **Types** t in (intake, thermal, ignition, mixing, catalysis), the Family A v2 families A2-t. Results are always per
-  type, never pooled across types (D6-101 ruling 1).
+  type, never pooled across types.
 * **Arms** a. CAM = CAM-baseline, adapter 6.0. Competitors X in (PPO, wm_dreamer, ppo_icm). Controls: random, frozen.
+* **Seeds** s = 1..S, with **S = 6** per arm (D6-109). Seeds are independent training runs and the replication unit of
+  every contrast.
 * **Experience** n = cumulative ACTIVE agent transitions (contract v5 section 6). Dead and padded slots, evaluation,
   replayed and imagined transitions are never experience.
 * **Claim grid** G = (g1, g2, g3, g4) = (1e5, 3e5, 1e6, 3e6); g0 = the initial weights. Each run's checkpoint k is the
-  first one the harness takes at or above g_k; its exact count is recorded and analyses use the nominal g_k (Phase 2
-  rule, PROTOCOL section 5: the overshoot is under one update). The grid is fixed: no cut changes it (4.6).
-* **Blocks** (section 3): F_t, the sealed fresh block of A2-t (val split, W = 64); N_t, the sealed test-novel block
-  (W = 64); F'_t and N'_t, the confirmation pair (W = 64 each). Nuisance, knockout, ablation and role-twin sets derive
-  from F_t (or F'_t) exactly as `DiscVerifier` derives them.
-* **The metric** y[a, s, w, k] = the D3 "caused" rate of seed s's checkpoint k on world w of F_t: the fraction of the
+  first one the harness takes at or above g_k. Its exact count is recorded; analyses use the nominal g_k. The grid is
+  fixed.
+* **Blocks** (section 3):
+  * F_t: the sealed fresh block of A2-t (val split, W = 64);
+  * N_t: the sealed test-novel block (W = 64);
+  * F'_t and N'_t: the confirmation pair (W = 64 each).
+
+  Nuisance, knockout, ablation and role-twin sets derive from F_t (or F'_t) as `DiscVerifier` derives them.
+* **The metric.** y[a, s, w, k] is the D3 "caused" rate of seed s's checkpoint k on world w of F_t: the fraction of the
   world's E x A = 4 x 2 agent-episodes in which the agent itself caused the A2-t record's primary manifestation, under
-  DISC_D3 v3 attribution (thermal and ignition: only firings at a cell the agent APPLY_HEATed within 16 ticks; intake:
-  the agent's own credited REACT; mixing and catalysis: v1 proximity). For k >= 1 it is the D3 candidate table; for
-  k = 0 it is the D3 frozen-control table (1.4.1). The primary contrast and the D3 verdicts read the same rollouts.
-* **The unit of analysis** is the (seed, world) cell; the world is the independent layout unit (C6-SCI-3); seeds are
-  independent training runs.
+  DISC_D3 v3 attribution.
+  * For k >= 1 it comes from the D3 candidate table; for k = 0, from the D3 frozen-control table (1.4.1).
+  * The primary contrast and the D3 verdicts read the same rollouts.
+* **Summation.** Every weighted or averaged sum uses correctly rounded, order-independent summation (`math.fsum`):
+  checkpoints ascending, worlds in block order, seeds in seed order. Every comparison in a count (permutation, sign
+  flip) is inclusive with absolute tolerance 1e-12 (D6-107 tie ruling).
 
 ### 1.3 Discovery readout: time to first confirmed VERIFIED D3 (per type and arm)
 
-* **Primary verdicts.** At every claim checkpoint g_k of every learning arm, the D3 verdict for type t is computed by
-  `DiscVerifier(cfg, F_t, ..., N_t, ..., dproto=DISC_D3_V3)` with the arm's 5 seeds (50-54) as the candidate and the
-  standard controls (random on the same worlds; the arm's own initial weights, paired by seed; WAIT-only; the
-  contingency-shuffled replay of its own actions), `full=False` (it stops at the first failing check). Learner code runs
-  in a separate verification process (6.2).
-* **Declared claim family** (D6-103 ruling 3): per learning arm, 5 types x 4 claim checkpoints = 20 claims, ordered by
-  checkpoint ascending, then intake, thermal, ignition, mixing, catalysis. random and frozen: 5 claims each at g0 (known
-  negatives; trip-wire O8).
-* **Mandatory confirmation by independent replication** (D6-106 item 1). Let g_k* be the first claim checkpoint at
-  which (a, t) is VERIFIED on F_t. The claim stands only if:
-  1. arm a is **re-trained from scratch with 5 fresh seeds** (60-64; never 50-54) on the same training pool, with the
-     same code, configuration and budget rules, to g_k*; and
-  2. at g_k* those fresh-seed checkpoints are VERIFIED for type t on the independent confirmation pair F'_t / N'_t, with
-     the fresh seeds' own initial weights as the frozen control.
+* **Primary verdicts.** At every claim checkpoint g_k of every learning arm, the D3 verdict for type t is computed with
+  `DiscVerifier(cfg, F_t, ..., N_t, ..., dproto=DISC_D3_V3)` (through the O2 learner process, 6.2):
+  * the candidate is the arm's 6 seeds (50-55);
+  * the controls are random on the same worlds; the arm's own initial weights, paired by seed; WAIT-only; and the
+    contingency-shuffled replay of its own actions;
+  * `full=False`: it stops at the first failing check.
 
-  One fresh-seed re-training per arm serves every type that needs confirmation: it runs to the largest g_k* of that
-  arm and keeps a checkpoint at every needed g_k*. Seeds 50-54 are never reused for confirmation. WS-REV measured that
-  72-86% of seed-driven false discoveries re-confirm when the confirming checkpoints share the discovery's seeds
-  (REV_PHASE3_DRAFT section 3), which is why shared-seed confirmation is not allowed.
-* **T_VER(a, t)** = the interval (g_{k*-1}, g_k*] iff the claim is confirmed. Otherwise:
-  * if the first VERIFIED checkpoint is not confirmed, (a, t) is reported as "first VERIFIED at g_k*, not confirmed"
-    and censored at B_common, with no second confirmation attempt;
+  With S = 6, the rule's at-least-80%-of-seeds condition means 5 of 6 seeds.
+* **Declared claim family** (D6-103 ruling 3): per learning arm, 5 types x 4 claim checkpoints = 20 claims, ordered by
+  checkpoint ascending, then intake, thermal, ignition, mixing, catalysis. random and frozen: 5 claims each at g0
+  (known negatives; trip-wire O8).
+* **Mandatory confirmation by independent replication** (D6-106 item 1). Let g_k* be the first claim checkpoint at
+  which (a, t) is VERIFIED on F_t. The claim stands only if both hold:
+  1. arm a is **re-trained from scratch with 6 fresh seeds** (60-65; never 50-55) on the same training pool, with the
+     same code, configuration and budget rules, to g_k*;
+  2. at g_k*, those fresh-seed checkpoints are VERIFIED for type t on the independent pair F'_t / N'_t, with the fresh
+     seeds' own initial weights as the frozen control.
+
+  One fresh-seed re-training per arm serves every type that needs confirmation. It runs to the largest g_k* and keeps
+  every needed checkpoint. Shared-seed confirmation is not allowed: WS-REV measured that 72-86% of seed-driven false
+  discoveries re-confirm with shared seeds.
+* **T_VER(a, t)** = (g_{k*-1}, g_k*] iff the claim is confirmed. Otherwise:
+  * if the first VERIFIED checkpoint is not confirmed, (a, t) is reported as "first VERIFIED at g_k*, not confirmed",
+    censored at B_common, with no second attempt;
   * if no checkpoint is VERIFIED, (a, t) is right-censored at B_common.
 
-  No exact discovery time inside an interval is claimed (RECOVERY_DIRECTIVE section 14).
-* **The fresh-seed runs** are used for nothing else: no contrast, no curve, no pooling with seeds 50-54. Their verdicts
-  at other checkpoints or types are not claims.
-* **Error control.** The per-type false-confirmed rate under fresh-seed confirmation is measured by WS-STAT round 2:
-  `[[SLOT: per-type fresh-seed confirmation error (P(false claim confirmed) per type and per learner) — filled by WS-STAT round 2]]`. No analytic independence bound is claimed; revision 1's 5 x 4 x alpha^2 bound is withdrawn (it assumed
-  independence that shared seeds break; REV).
-* T_VER is a verdict sequence, not an estimate. It is not bootstrapped: it is discrete, thresholded and censored, and a
-  bootstrap of verdict times is a double bootstrap whose percentile interval behaves poorly. The between-arm comparison
-  of learning speed is the continuous contrast of 1.4.
-* **Supersedes DISCOVERY_PROTOCOL section 9 for confirmatory use** (D6-106 item 9; ruling a). Section 9's per-seed
-  Kaplan-Meier time to first verified discovery is not computable for D3, which needs at least 2 seeds and is an
-  arm-level verdict. For confirmatory use it is replaced by this arm-level, interval-censored time. The amendment to
-  DISCOVERY_PROTOCOL is listed for the lead (section 9.2); this draft does not edit that document.
-* random and frozen are verified once per type at g0. A VERIFIED verdict there is checked with fresh seeds 60-64 on
-  F'_t / N'_t (no training involved). If it is confirmed, that is an instrument failure for the type (O8), not a
-  discovery.
+  No exact discovery time inside an interval is claimed.
+* The fresh-seed runs are used for nothing else: no contrast, no curve, no pooling.
+* **Error control (measured, development data).** Confirmation's measured rates come from WS-STAT at S = 5:
+  * false confirmed discovery per arm: 0/250 [0, 1.46%] at the A4 structure;
+  * under the binding seed-heterogeneous frozen control (FH, full v3 rule): 1.2% [0.6, 2.1];
+  * across 6 arms: an upper bound of about 7.0% (FH; round 3 section 11.5);
+  * without confirmation, 36% of null arms at FH would carry a VERIFIED claim.
 
-### 1.4 Primary contrast: learning progress at equal experience
+  At the registered S = 6: `[[SLOT: confirmation FWER and power at S = 6 — filled by WS-STAT round 5]]`.
+* **Power of a confirmed discovery** (round 2 R9, S = 5, W = 64): 1.0-9.5% at 2x the margin and 57-92.5% at 4x. So
+  "no discovery" excludes only effects of at least about 4x the margin (1.10).
+* **Arm-level, not per seed.** T_VER is a verdict sequence and is not bootstrapped. It supersedes DISCOVERY_PROTOCOL
+  section 9's per-seed Kaplan-Meier for confirmatory use (D6-106 ruling 1; the amendment is listed in 9.2).
+* random and frozen are verified once per type at g0. A VERIFIED verdict there is checked with fresh seeds 60-65 on
+  F'_t / N'_t, without training; if confirmed it is an instrument failure (O8).
 
-**Estimator (exact).** For arm a, seed s, world w of F_t:
+### 1.4 Primary contrast: learning progress at equal experience (seed-level inference, D6-108)
+
+#### 1.4.1 Inputs and the initial-weights baseline
+
+**Per-(seed, world) quantities**, for arm a, seed s and world w of F_t:
 
 ```
 gain[a, s, w, k] = y[a, s, w, k] - y[a, s, w, 0]                   (paired by seed and world; k = 1..4)
-A[a, s, w]       = sum_k lambda_k * gain[a, s, w, k]
-lambda           = (0.1615, 0.3385, 0.3385, 0.1615)
+A[a, s, w]       = fsum_k lambda_k * gain[a, s, w, k]                (k ascending)
 ```
 
-lambda is the trapezoid rule on log10(n) over [log10 1e5, log10 3e6], normalised to sum 1 (interval widths 0.4771,
-0.5229, 0.4771 decades; verified by WS-REV). A[a, s, w] is the mean gain over the initial weights along the
-log-experience axis (the AUC convention of DISCOVERY_PROTOCOL section 9). The arm estimates are
+**lambda.** The exact trapezoid weights on log10(n) over [log10 1e5, log10 3e6], normalised to sum 1, in double
+precision (D6-108 ruling 1):
 
 ```
-A_hat[a] = mean over s, w of A[a, s, w]        G_hat[a, k] = mean over s, w of gain[a, s, w, k]
+lambda = (0.16150375373557727, 0.3384962462644227, 0.3384962462644227, 0.16150375373557727)
 ```
 
-and the contrasts against competitor X are
+The interval widths are log10 3, log10(10/3) and log10 3 decades. The four-decimal print (0.1615, 0.3385, ...) is a
+rounding and is not used.
+
+**Per-seed values (the inferential unit).** The worlds of the sealed block are fixed design points shared by every arm:
 
 ```
-delta[t, X]    = A_hat[CAM] - A_hat[X]                             (positive = CAM made more progress)
-delta_k[t, X]  = G_hat[CAM, k] - G_hat[X, k],  k = 1..4            (the same contrast at each claim checkpoint)
+v[a, s]    = fsum_w A[a, s, w] / W                    per-seed log-axis AUC gain over the initial weights
+g[a, s, k] = fsum_w gain[a, s, w, k] / W              per-seed gain at claim checkpoint k
 ```
 
-Why the gain over each arm's own initial weights: architectures differ in their untrained behaviour, and Gate 3 asks
-about learning, so the initial offset is removed per seed and world. Since A = sum_k lambda_k y_k - y_0, the noise of y_0
-enters with coefficient 1 (REV). The bootstrap carries it, because it resamples the per-(seed, world) values.
+**Units.** All are caused-rate units: the fraction of agent-episodes in which the agent itself caused the primary
+manifestation. v is that quantity averaged over the log10-experience axis ("AUC units"); g is the same quantity at a
+checkpoint. The equivalence margin Delta = 0.05 is in the same units, one D3 margin.
 
-**Units.** Every contrast is in caused-rate units: the fraction of agent-episodes in which the agent itself caused the
-primary manifestation. delta is that quantity averaged over the log10-experience axis ("AUC units"); delta_k is the same
-quantity at checkpoint k. The equivalence margin Delta = 0.05 is in the same units: one D3 margin (`levels.margin("D3")`).
-
-#### 1.4.1 The initial-weights baseline y[a, s, w, 0] and the key scheme (D6-106 item 5)
-
-REV found that revision 1 assumed common random numbers (CRN) between y_k and y_0, which the existing driver does not
-provide: Phase 2's candidate arms are tagged `f"{arm}@{budget}"` and the frozen control `f"{arm}@init"`, and fused
-action-sampling keys are derived from the tag. Revision 2 assumes no CRN and fixes the baseline as follows.
-
-* **y_0 is the D3 frozen-control table**, keyed exactly as the calibrated verifier keys it (WS-DX, WS-STAT). It is
-  NOT a separate CRN evaluation.
-* **Fused arms** (PPO, wm_dreamer, ppo_icm, frozen):
-  * candidate at claim checkpoint k: `verifier.Arm` tagged `"<arm>@<g_k>"` with the nominal integer (for example
-    `ppo@1000000`);
-  * frozen control: tagged `"<arm>@init"`;
-  * action-sampling key label `crucible6/discovery/verify/disc/<set id of F_t tiled x4>/<tag>/<seed>`
-    (`DiscVerifier.episode`).
-
-  The frozen control's label does not depend on k, so its table is identical at every claim checkpoint. It is computed
-  once per (arm, type, block) and reused. y_k and y_0 use independent streams.
-* **Object arms (CAM):**
-  * `ObjectArm` tagged `"cam@<g_k>"` and `"cam@init"`;
-  * there is no key label: action sampling comes from the sampling state inside the checkpoint bytes (a fresh learner
-    built from the bytes under FrozenView);
-  * y_0 comes from the initial checkpoint, regenerated from the seed, with its sha256 equal to the one recorded at run
+**The initial-weights baseline y[a, s, w, 0]** (D6-106 item 5). y_0 is the D3 frozen-control table, keyed as the
+calibrated verifier keys it. No common random numbers are assumed between y_k and y_0.
+* **Fused arms:**
+  * candidate tags are `"<arm>@<g_k>"`; the frozen-control tag is `"<arm>@init"`;
+  * the action-sampling key label is `crucible6/discovery/verify/disc/<set id of F_t tiled x4>/<tag>/<seed>`.
+* **CAM:**
+  * `cam@<g_k>` / `cam@init` object arms, sampling from the state inside the checkpoint bytes;
+  * the initial checkpoint is regenerated inside the learner process and checked against the sha256 recorded at run
     start.
+* **Table reuse.** The frozen-control table is computed once per (arm, type, block) and reused. Its ledger key is
+  (`<arm>@init`, block set id, seeds, E, DISC_D3 v3 sha prefix); a recomputation that differs raises. This is built
+  and tested (PHASE3_BUILD section 1 item (d)).
+* **Confirmation runs:** `<arm>-conf@<g_k*>` / `<arm>-conf@init`, seeds 60-65, on F'_t / N'_t.
+* **Secondary (familiar, start-moved) evaluation keys:** `crucible6/<exp>/eval/<set>/<arm>/s<seed>`, fixed per
+  (set, arm, seed) and identical across checkpoints (PHASE3_BUILD section 6 item 5).
 
-  The table is deterministic for fixed code, threads (2) and MKL_DYNAMIC=FALSE. It is computed once per (type, block)
-  and reused.
-* **Confirmation:** the fresh-seed arm is tagged `"<arm>-conf@<g_k*>"` and `"<arm>-conf@init"`, seeds 60-64, on
-  F'_t / N'_t.
-* **Build item** (section 7, item 9d): the Phase 3 driver reuses the frozen-control table across claim checkpoints. It
-  either keeps one `DiscVerifier` instance per (arm, type, block), whose episode cache is keyed by (tag, seed, set id,
-  ...), or it keeps a table cache keyed (arm tag "@init", block set id, seed, E, DISC_D3 sha) that stores the table's
-  sha256. A test recomputes one fused and one object-path frozen table and requires bit equality with the cache.
-* The secondary familiar and start-moved evaluations keep the Phase 2 evaluator's keying: for fused arms, keys are fixed
-  per (set, arm, seed) and identical across checkpoints; for CAM, the learner's own sampling state.
+#### 1.4.2 The directional test: exact permutation over seeds
 
-#### 1.4.2 Bootstrap and p-values
+For a contrast CAM vs X, pool the 2S = 12 per-seed AUC values, CAM first.
+* PI is the set of all splits of the pool into two groups of S: |PI| = C(12, 6) = 924, enumerated exactly.
+* D_pi = mean(group 1) - mean(group 2). The observed difference d = mean_s v[CAM, s] - mean_s v[X, s] is the identity
+  split.
+* **p_dir** = #{pi : |D_pi| >= |d| - 1e-12} / |PI|, two-sided and exact.
+* The smallest attainable p is 2/924 = 0.00216. With no ties the per-test level at alpha 0.05 is 46/924 = 4.98%
+  (estimate.py, by enumeration).
 
-* **The bootstrap.** For each competitor X, call `evalx.l1a2.hierarchical_replicates({"cam": M[CAM], "x": M[X]}, 10_000,
-  stream)` with:
-  * M = A for delta, or M = gain[., ., ., k] for delta_k, each a 5 x 64 matrix;
-  * stream = `crucible6/G3-P3-A2-elementary-discovery-v1/contrast/v1/<t>/cam-vs-<X>`, the same for delta and every
-    delta_k.
+**Agreement condition (never reported as a CI).**
+* CI95 = {delta : p(delta) >= 0.05}, where p(delta) is the two-sided permutation p of the shifted data (CAM - delta
+  against X).
+* For a split with m CAM seeds in group 1, D_pi(delta) = D_pi - delta (2m - S) / S, compared with |d - delta| within
+  the tie tolerance.
+* The bounds are found by bisection outward from d (60 halvings).
+* It agrees with the unadjusted test by construction: it never bound a verdict in round 4. It under-covers the true
+  difference by 6-21% whenever the arms' seed distributions differ in shape. **It is used only as the agreement
+  condition and is never reported as a confidence interval for the difference.**
 
-  Worlds are resampled with one draw shared by both arms (they are evaluated on the same F_t), seeds per arm. Because
-  `hierarchical_replicates` derives its draws from the stream label alone, delta and every delta_k use the same world
-  and seed draws in every replicate.
-* **Replicates:** delta* = rep["cam"] - rep["x"] (and delta_k* likewise), B = 10,000.
-* **Intervals** are percentile intervals: CI95 = [2.5, 97.5] and CI90 = [5, 95] percentiles of the replicates.
-* **One-sided p-values** for a quantity q with replicates q*:
-  * p_le(q, c) = (1 + #{q* <= c}) / (B + 1);
-  * p_ge(q, c) = (1 + #{q* >= c}) / (B + 1).
-* **Two-sided directional p-value:** p_two = min(1, 2 min(p_le(delta, 0), p_ge(delta, 0))).
-* **TOST p-value** for one quantity q: p_TOST(q) = max(p_le(q, -Delta), p_ge(q, +Delta)), with Delta = 0.05.
-* **NO DIFFERENT p-value** (an intersection-union test over the AUC and the four checkpoints):
-  p_ND = max(p_TOST(delta), p_TOST(delta_1), ..., p_TOST(delta_4)). For a single test, p_ND < 0.05 is equivalent to every
-  one of the five CI90s lying inside (-0.05, +0.05).
+#### 1.4.3 NO DIFFERENT: the seed-level permutation TOST at the AUC and at every claim checkpoint
 
-#### 1.4.3 The floor (D6-106 item 2)
+The test uses Delta = 0.05 and q in {v, g_1, g_2, g_3, g_4}, with d_q the observed difference of q and D_pi(.) as
+above, computed on q's per-seed values:
 
-* An arm **learns detectably** iff at some claim checkpoint k both hold:
-  * the CI95 lower bound of G_hat[a, k] is above 0 (the same bootstrap, the arm's own replicates);
-  * G_hat[a, k] >= m*, where m* is the D3 verdict's minimum detectable effect at this design
-    `[[SLOT: m* at W 64, S 5, E 4 with seed heterogeneity — filled by WS-STAT round 2]]`. Provisional value 0.15: the
-    80% MDE on A v2 under v3 at W = 32 with homogeneous seeds (DISCOVERY_PROTOCOL 8.10).
-* A contrast is **AT FLOOR** iff neither arm learns detectably, that is, neither arm's gain over its initial weights is
-  distinguishable from 0 at the instrument's resolution.
+```
+p_up(q)   = #{pi : D_pi(+Delta) <= d_q - Delta + 1e-12} / |PI|        (H0: delta_q >= +Delta)
+p_lo(q)   = #{pi : D_pi(-Delta) >= d_q + Delta - 1e-12} / |PI|        (H0: delta_q <= -Delta)
+p_TOST(q) = max(p_up(q), p_lo(q))
+p_ND      = max over the five quantities of p_TOST(q)                 (intersection-union; B_common included)
+```
 
-#### 1.4.4 Decision rule per (t, X)
+#### 1.4.4 The floor (selected by the lead's pre-declared criterion: d3)
 
-alpha = 0.05. Holm is applied within a contrast family (below).
+* **Sign-flip test.** For the per-seed gains g[a, ., k] at a checkpoint:
+  p_flip = #{eps in {+1, -1}^S : fsum_s eps_s |g_s| >= fsum_s g_s - 1e-12} / 2^S, one-sided and exact.
+  At S = 6 the smallest p is 1/64. The test rejects (p < 0.05) iff at most 3 of the 64 sign assignments reach the
+  observed sum.
+* **Learns detectably.** Arm a learns detectably on type t iff at some claim checkpoint k:
+  * p_flip(g[a, ., k]) < 0.05, AND
+  * mean_s g[a, s, k] >= m*(t), the per-type D3 minimum detectable effect:
+    `[[SLOT: m* per type at S = 6 — filled by WS-STAT round 5]]`. Provisional values are round 3's at S = 5: intake
+    0.243, thermal 0.183, ignition 0.184, mixing 0.247, catalysis 0.228.
+* **AT FLOOR.** A contrast is AT FLOOR iff neither arm learns detectably.
+* **Why d3.** Round 4 applied the lead's criterion mechanically: false NO DIFFERENT <= 5% in every late-learning cell,
+  then maximum FASTER power. d3 is the only definition that passed: 0.00% false NO DIFFERENT in every late-learning
+  cell. The sign-flip-only floor gave 6.35% at L3-0.05.
+
+#### 1.4.5 Verdicts and families
+
+**Families** (alpha 0.05; Holm with `evalx.l1a2.holm`, run separately over the p_dir values and over the p_ND values):
+* **F1, confirmatory (the ONLY confirmatory family):** A2-intake, CAM vs {PPO, wm_dreamer, ppo_icm}. Holm over 3.
+* **F2, descriptive, objective-limited:** {thermal, ignition, mixing, catalysis} x {PPO, wm_dreamer, ppo_icm}. Holm over
+  12 (D6-109). At S = 6 this is attainable: 2/924 < 0.05/12. Under the null, Holm-12 gives any F2 directional verdict
+  in 1.3% at S = 6 (round 4, 9.5). F2 results are never confirmatory and carry the label of 1.7.
+
+**Verdict per contrast:**
 
 | verdict | condition |
 |---|---|
-| NOT ANSWERED (floor) | the contrast is AT FLOOR. It overrides every other verdict. The directional and TOST results are reported only as a footnote, never as the headline, and never as NO DIFFERENT |
-| FASTER | not at floor AND Holm-adjusted p_two < 0.05 AND CI95 lower bound of delta > 0 AND at least 4 of 5 CAM seeds have mean_w A[CAM, s, w] > A_hat[X] |
-| SLOWER | not at floor AND Holm-adjusted p_two < 0.05 AND CI95 upper bound of delta < 0 AND at least 4 of 5 X seeds have mean_w A[X, s, w] > A_hat[CAM] |
-| NO DIFFERENT | not at floor AND Holm-adjusted p_ND < 0.05 (the AUC TOST and the TOST at every claim checkpoint, B_common included) AND neither FASTER nor SLOWER |
-| FASTER (or SLOWER) within the equivalence margin | not at floor, the directional verdict passes and the NO DIFFERENT test also passes: reported as a resolved difference smaller than 0.05 at every checkpoint |
+| NOT ANSWERED (floor) | the contrast is AT FLOOR. It overrides every other verdict; the test results are reported only as a footnote, never as the headline and never as NO DIFFERENT |
+| FASTER | not at floor AND Holm-adjusted p_dir < 0.05 AND d > 0 AND the agreement condition (CI95 lower bound > 0) |
+| SLOWER | not at floor AND Holm-adjusted p_dir < 0.05 AND d < 0 AND CI95 upper bound < 0 |
+| NO DIFFERENT | not at floor AND Holm-adjusted p_ND < 0.05 AND neither FASTER nor SLOWER |
+| FASTER (or SLOWER) within the margin | not at floor, and the directional verdict and the NO DIFFERENT test both pass |
 | INCONCLUSIVE | otherwise |
 
-* The Holm-adjusted p and the unadjusted CI95 must agree in direction for FASTER or SLOWER. They always do when both
-  conditions hold, because both come from the same replicates.
-* The 4-of-5 seed rule (as L4-T) guards against a difference carried by one seed. Resampling S seeds sees about
-  (S - 1)/S of the between-seed variance (REV_PHASE2_PILOT section 3; REV_C6SCI3 FH4/FH5). NO DIFFERENT has no seed rule.
-* **Why the checkpoint-wise TOSTs.** A difference d present only at 3e6 enters the AUC as 0.1615 d. With the AUC TOST
-  alone, a late-only difference of up to about 0.06-0.17 on A2-intake could be declared NO DIFFERENT (REV;
-  estimate.py), up to the verifier's MDE. The TOST at every claim checkpoint caps it at about 0.010-0.028 (5.4).
-* **Why the checkpoint-wise TOSTs use the gain, not the level.** The gain is the primary estimand's integrand. A
-  constant difference between untrained architectures is not a learning difference and should not block equivalence.
-  The level contrasts are reported as secondaries (1.6 item 4).
+The 4-of-5 seed-agreement rule of revision 2 is removed (D6-108 ruling 1). **Every verdict is reported with each arm's
+seed spread** (1.10).
 
-**Contrast families and multiplicity** (Holm applies only here, D6-106 item 1):
-* **F1 (confirmatory):** A2-intake x {PPO, wm_dreamer, ppo_icm}. Holm over the 3 p_two values; separately, Holm over the
-  3 p_ND values.
-* **F2 (reported, objective-limited, not confirmatory):** {thermal, ignition, mixing, catalysis} x {PPO, wm_dreamer,
-  ppo_icm}. Holm over 12 within each test kind. Every F2 result carries the label of section 1.7.
-* Discovery claims (1.3) are not in a Holm family. They are controlled by the mandatory fresh-seed confirmation.
+### 1.5 Key secondary: time to the verifier's detectable effect (descriptive)
 
-### 1.5 Key secondary: time to the verifier's detectable effect
+* e[a, k] = mean_s g'[a, s, k], where g'[a, s, k] = fsum_w (y[a, s, w, k] - y[random, s, w]) / W is the excess over
+  random on the same worlds, with random's seeds paired by position.
+* tau[a] is defined as follows:
+  * g1 if e[a, 1] >= m*(t);
+  * otherwise the log-linear interpolation at the first k with e[a, k] >= m*(t);
+  * otherwise censored at B_common.
 
-* e[a, k] = mean_{s,w} y[a, s, w, k] - mean_{s',w} y[random, s', w] (the excess over the random arm on the same worlds).
-* tau[a] is defined as follows, with m* as in 1.4.3:
-  * tau[a] = g1 if e[a, 1] >= m* (left-censored at the first claim checkpoint);
-  * otherwise, at the first k with e[a, k] >= m*, the log-linear interpolation
-    log10 tau = log10 g_{k-1} + (m* - e[a, k-1]) / (e[a, k] - e[a, k-1]) x (log10 g_k - log10 g_{k-1});
-  * otherwise tau[a] is censored at B_common.
+  L[a] = log10 min(tau[a], B_common). The same is computed per seed from g'[a, s, .].
+* rho = L[CAM] - L[X] is reported with the per-seed tau values of both arms. It is NOT ESTIMABLE when both arms are
+  censored.
+* **No inferential verdict.** Revision 2's bootstrap verdict on rho is withdrawn with the bootstrap (D6-108). No
+  seed-level method for it was validated.
 
-  L[a] = log10 min(tau[a], B_common), the restricted log-time.
-* rho[t, X] = L[CAM] - L[X] (negative = CAM faster). Bootstrap: the stream of 1.4.2 with `/tau` appended. Each replicate
-  draws the same worlds and seeds at every k, so its curve is coherent; tau and L are recomputed per replicate.
-* **NOT ESTIMABLE** when both arms' point estimates are censored (the WS-CL precedent, D6-97: never reported as a ratio
-  of 1).
-* **Otherwise the verdicts are:**
-  * CAM faster iff the CI95 upper bound of rho < 0;
-  * CAM slower iff the CI95 lower bound > 0;
-  * equivalent iff the CI90 lies inside (-0.5, +0.5) decades (one claim-grid step, a factor of about 3.2);
-  * else inconclusive.
+### 1.6 Other secondary measures (reported, descriptive, not gating)
 
-  No Holm: this is a secondary measure, reported beside the primary verdict and never replacing it. tau uses the excess
-  over random rather than the gain, so it can disagree with the primary (O7).
-
-### 1.6 Other secondary measures (reported, not gating)
+Intervals on secondary measures are seed-level and descriptive. Each reports the six per-seed values, their mean, SD
+and range, and a one-sided 95% seed-level t bound (df 5) where a bound is stated.
 
 1. **Held-out return curves:** declared intake return per agent-episode on F_t at g0..g4 (and 1e7 for the extended
-   arms), per type and arm, with CIs, against the arm's initial weights and against random.
-2. **Familiar / start-moved / held-out side by side** (D6-101 ruling 3): return and caused rate on three sets, at every
-   evaluated checkpoint, with the gaps held-out minus familiar and start-moved minus familiar and their CIs. A
-   training-pool gain alone is never reported as learning a mechanism.
-   * familiar: 32 training-pool worlds per type;
-   * start-moved: the same worlds with the agents moved to another reachable start cell
-     (`disc_variants.agent_redraw_reachable`, species unchanged);
-   * held-out: F_t.
-3. **Frozen-evaluation upper bounds:** per arm, type and claim checkpoint, the CI95 upper bound of (y[a] - y[random])
-   and of the gain over the initial weights on F_t. When nothing is verified these are the main negative evidence
-   (REV_PHASE2_PILOT item 4).
-4. **Level contrasts at every claim checkpoint**, mean y[CAM, ., ., k] - mean y[X, ., ., k] with CI95, and the
-   **linear-experience-axis AUC** of the gain beside the primary log-axis AUC (REV nice-to-have). Both make
-   late-learning cases visible.
-5. **Compute-normalised view** (RECOVERY_DIRECTIVE section 14): CPU-h, training FLOPs and wall clock to each checkpoint
-   per arm; the curves of item 1 and the AUC are plotted against CPU-h as well as transitions. Sample, compute and
-   wall-clock efficiency are reported separately; only the transition axis is gating.
-6. **D1 / D2: descriptive only** (D6-102 ruling 3), at B_common only:
-   * CAM: in-context D1 / D2 is UNAVAILABLE (D6-94 ruling 3); its on-policy A-intake readout is reported without a
-     verdict;
-   * wm_dreamer: in-context D1 / D2 reported without a verdict;
-   * PPO, ppo_icm, random, frozen: UNAVAILABLE.
-7. **Extension checkpoints** (PPO and ppo_icm at 1e7): D3 verdicts, curves and upper bounds, all descriptive. They are
-   outside every claim family and never enter a Gate 3 contrast. A VERIFIED verdict there is reported as exploratory
-   and needs its own registration.
-8. **Per-seed values** of every quantity above, so that no pooled number hides seed heterogeneity.
+   arms), per type and arm.
+2. **Familiar, start-moved and held-out side by side** (D6-101 ruling 3), with the gaps held-out minus familiar and
+   start-moved minus familiar. A training-pool gain alone is never reported as learning a mechanism.
+3. **Frozen-evaluation upper bounds:** per arm, type and claim checkpoint, the seed-level upper bound of the excess over
+   random and of the gain over the initial weights on F_t. When nothing is verified these are the main negative
+   evidence.
+4. **Level contrasts at every claim checkpoint, and the linear-experience-axis AUC of the gain**, beside the primary.
+5. **The compute-normalised view** (formula in 1.6.1).
+6. **Extension checkpoints** (PPO and ppo_icm at 1e7): D3 verdicts, curves and bounds. All are descriptive and outside
+   every family; a VERIFIED verdict there is exploratory.
+7. **Per-seed values** of every quantity above.
 
-### 1.7 Objective scope (D6-101 ruling 1) and what is interpretable
+**Descriptive D1/D2 are cut** (D6-108: no detectable minimum effect at this design; D6-102 ruling 3).
 
-Under the intake signal only A2-intake's primary manifestation is rewarded. Thermal, ignition, mixing and catalysis
-are "not reward-driven under the declared intake signal", and learner comparisons there are interpretable only for
-learners with a declared intrinsic or experimentation drive. Among the Phase 3 arms only ppo_icm has one. CAM-baseline
-has none (CAM_AUDIT: no intrinsic reward; the ensemble disagreement is unused). Hence:
+#### 1.6.1 The compute-normalised view (fixed formula; descriptive, never gating)
 
-* the confirmatory CAM-baseline question is **A2-intake only** (family F1);
-* on the other four types every CAM-baseline result is reported with the label "reported, objective-limited, not
-  confirmatory: CAM-baseline has no declared drive toward this type under the intake signal". A failure there is never
-  reported as "cannot discover";
-* a confirmed CAM-baseline discovery on a non-intake type is still a discovery claim (it reproduces a mechanism the
-  signal does not reward), and is reported as such;
-* the CAM-improved variant CAM-ensdis-1 declares a drive, so its own registration (section 2.3) can make confirmatory
-  statements on those types.
+All inputs come from the run states and manifests (contract v5 section 6). Only TRAINING compute counts: evaluation,
+scoring, minting and confirmation compute are excluded and reported separately.
+
+* **Per seed s of arm a, at claim checkpoint k (and the 1e7 extension):**
+  * C[a, s, k]: cumulative training CPU-seconds at checkpoint k (process user + system, children included, from
+    `ComputeMeter`; a resumed run keeps its lost segment's compute);
+  * F[a, s, k]: cumulative training FLOPs, including replay, imagination and planning, with the method recorded;
+  * H[a, s, k]: cumulative training wall-clock seconds.
+* **Arm values:** C_bar[a, k] = fsum_s C[a, s, k] / S, and likewise F_bar and H_bar.
+* **Efficiency rates per 1e6 active transitions:**
+  * CPU-h = C_bar[a, k] / 3600 / (n[a, k] / 1e6), where n[a, k] is the mean exact checkpoint count over seeds;
+  * training FLOPs = F_bar[a, k] / (n[a, k] / 1e6);
+  * wall-h = H_bar[a, k] / 3600 / (n[a, k] / 1e6).
+* **Compute-axis curves:** the points (log10 C_bar[a, k], G[a, k]) for k = 1..4 (and 1e7), with
+  G[a, k] = mean_s g[a, s, k]; the same against log10 F_bar.
+* **Gain at matched training compute.** For CAM's checkpoint k and competitor X:
+  * G_X(C_bar[CAM, k]) is the log-linear interpolation of X's points (log10 C_bar[X, j], G[X, j]), j over X's
+    measured checkpoints including 1e7, evaluated at log10 C_bar[CAM, k];
+  * it is "outside X's measured range" when C_bar[CAM, k] lies outside [C_bar[X, 1], C_bar[X, last]];
+  * the difference is G[CAM, k] - G_X(C_bar[CAM, k]).
+
+  The mirror (X's checkpoint, CAM interpolated) is also reported. These are point values with the per-seed gains
+  beside them, and no inference.
+* The code is required before the results review (D6-108 ruling 3); this formula is fixed now.
+
+### 1.7 Objective scope (D6-101 ruling 1)
+
+Under the intake signal, only A2-intake's primary manifestation is rewarded. Learner comparisons on thermal, ignition,
+mixing and catalysis are interpretable only for learners with a declared drive; of the Phase 3 arms only ppo_icm has
+one. Hence:
+* the confirmatory question is F1 (A2-intake) only;
+* every F2 result is labelled "descriptive, objective-limited, not confirmatory: CAM-baseline has no declared drive
+  toward this type under the intake signal", and a failure there is never reported as "cannot discover";
+* a confirmed discovery on any type is still a discovery claim;
+* CAM-ensdis-1's own registration (2.3) can make confirmatory statements on those types.
 
 ### 1.8 What each outcome would and would not show
 
-Per type. Only A2-intake outcomes are confirmatory answers to Gate 3.
+Per type. Only F1 (A2-intake) outcomes are confirmatory answers to Gate 3.
 
 | # | outcome | would show | would NOT show |
 |---|---|---|---|
-| O1 | CAM's claim confirmed (fresh seeds, T_VER at g_k) with X unconfirmed through g_k, and delta FASTER | CAM-baseline (6.0, untuned) reaches verified, independently replicated reproduction of A2-t on sealed fresh worlds with fewer active transitions than X, and makes more learning progress at equal experience | compute efficiency (CAM costs about 70x PPO's CPU per transition; always reported beside it); mechanism understanding (D1/D2); any component's role (no ablation is registered); tuned-configuration superiority; other families or signals; budgets beyond 3e6 |
-| O2 | delta FASTER (not at floor), no confirmed discovery in either arm | at least one arm learns detectably, and CAM makes more progress at equal experience within B_common | a discovery; that the difference persists at larger budgets |
-| O3 | NOT ANSWERED (floor) | within 3e6 transitions neither arm's gain over its initial weights reaches the instrument's resolution (m*); the Gate 3 comparison is not answered on this type at this budget. The frozen-evaluation upper bounds state how small any learning is | "no different"; that CAM (or X) cannot learn A2-t; anything about larger budgets, other signals, curricula or tuned settings |
-| O4 | NO DIFFERENT (not at floor) | at least one arm learns detectably (gain >= m*, resolved), and the two arms' gains agree within plus or minus 0.05 at every claim checkpoint and on the log-axis average. So BOTH arms learn (the other is within 0.05 of a gain of at least m*), at indistinguishable rates over the whole grid | equality beyond B_common; equal compute cost; equality of final competence after learning saturates |
-| O5 | SLOWER (mirror of O1 / O2) | CAM-baseline makes less progress than X at equal experience | that CAM's architecture is worse in general (untuned, one signal, one family) |
-| O6 | INCONCLUSIVE | the CI is reported; the design could not resolve the difference | anything directional or equivalence |
-| O7 | primary and secondary disagree (delta vs rho, or delta vs the T_VER ordering) | both are reported side by side; the headline follows the primary rule and the disagreement is flagged | a resolution of the disagreement |
-| O8 | random or frozen VERIFIED, and confirmed with fresh seeds, on a type | an instrument failure on that type: every claim for that type is suspended (INVALID) pending review | a discovery by anyone |
-| O9 | any result on thermal, ignition, mixing, catalysis | as O1-O6, labelled "reported, objective-limited, not confirmatory" (1.7) | that a reward-only learner "cannot discover" the type |
+| O1 | CAM's claim confirmed with fresh seeds (T_VER at g_k), X unconfirmed through g_k, and FASTER | CAM-baseline (6.0, untuned) reaches verified, independently replicated reproduction with fewer active transitions than X, and more learning progress at equal experience | compute efficiency (CAM costs about 70x PPO's CPU per transition: 1.6.1); mechanism understanding; any component's role; tuned-configuration superiority; other families, signals or budgets beyond 3e6 |
+| O2 | FASTER (not at floor), no confirmed discovery | at least one arm learns detectably, and CAM's seeds make more progress at equal experience within B_common | a discovery; persistence at larger budgets |
+| O3 | NOT ANSWERED (floor) | within 3e6 neither arm's gain reaches the instrument's resolution (seed-level sign flip and m*). The comparison is not answered on this type at this budget, and the frozen-evaluation bounds state how small any learning is | "no different"; that either arm cannot learn A2-t; anything about larger budgets, other signals or settings. A precisely resolved difference below m* against a non-learner is also NOT ANSWERED (1.10) |
+| O4 | NO DIFFERENT (not at floor) | at least one arm learns detectably and the arms' seed-level differences are within +-0.05 at every claim checkpoint and on the log-axis average, so both learn, at indistinguishable rates over the grid | equality beyond B_common; equal compute cost |
+| O5 | SLOWER (mirror of O1 / O2) | CAM's seeds make less progress than X's | that CAM's architecture is worse in general |
+| O6 | INCONCLUSIVE | the design could not resolve the difference; d and the per-seed values are reported | anything directional or equivalence |
+| O7 | primary and secondary disagree (d vs rho, or d vs the T_VER ordering) | both reported; the headline follows the primary rule and the disagreement is flagged | a resolution |
+| O8 | random or frozen VERIFIED and confirmed on a type | an instrument failure on that type: every claim for it is suspended (INVALID) pending review | a discovery |
+| O9 | any F2 result | as O1-O6, labelled descriptive and objective-limited | that a reward-only learner "cannot discover" the type |
 
 ### 1.9 Pre-declared expectations (development-based; NOT criteria)
 
-The expectations are drawn from the Phase 2 pilot (0 of 122 claims verified; no arm passed "learns at all" at its final
-checkpoint) and from WS-DIAG (H1 objective, H2 memorisation):
+From the Phase 2 pilot (0 of 122 claims verified) and WS-DIAG:
 * (E1) no arm confirms a D3 discovery on any type within 3e6;
-* (E2) on A2-intake every CAM-vs-X verdict is NOT ANSWERED (floor) or INCONCLUSIVE;
+* (E2) every F1 verdict is NOT ANSWERED (floor) or INCONCLUSIVE;
 * (E3) PPO's familiar-layout return rises by 1e7 without a held-out or start-moved gain.
 
-They are recorded so that the report cannot redefine success afterwards. None is tested or gating. The floor rule and
-the checkpoint-wise TOSTs exist so that E2 cannot be reported as "CAM learns no differently" (REV section 1).
+None is tested or gating.
+
+### 1.10 Stated limitations (also in the registry entry)
+
+1. **Unequal seed-distribution shape.** The exact permutation test is exact for exchangeable seed outcomes (equal
+   distributions), not for equal mean learning speed when the arms' seed distributions differ in shape. Under such
+   shapes (round 4 cells a9 / a10: kappa 2 vs kappa 8), the per-family directional error is:
+   * 7-10% without the floor (7.0-10.4% at S = 5; 7.3% at S = 6);
+   * about 5% with the d3 floor (4.6-5.7% at S = 5; 5.1% at S = 6).
+
+   Equal-shape structures hold at 3.5-5.0%, including FH on either side.
+2. **Seed spread with every verdict.** Every verdict is reported with each arm's six per-seed AUC values, their SD and
+   range, and the ratio of the two arms' SDs. A strongly unequal spread signals the regime of limitation 1.
+3. **Small differences against a non-learner are not answerable.** A difference below m* (0.18-0.25 at S = 5) against
+   a non-learner is NOT ANSWERED (floor), however precisely it is resolved. At 2x the margin against a non-learner,
+   FASTER occurs in only 1.9% with the floor at S = 6 (64.9% without it). The floor is the price of protection against
+   false NO DIFFERENT under late learning.
+4. **"No discovery" excludes only large effects.** It excludes effects of at least about 4x the margin (an excess of
+   about 0.20 or more). Confirmed-discovery power is 1.0-9.5% at 2x and 57-92.5% at 4x (S = 5).
+5. **The permutation-inverted CI is not a confidence interval for the difference** (1.4.2).
+6. **The D3 rule's validated scope is S = 5** (5.2). Its re-validation at S = 6 is a round-5 slot.
 
 ## 2. Arms
 
 ### 2.1 The arms
 
 Every arm sees:
-* the v5 observation (`env.observe` of the A v2 profile);
+* the v5 observation;
 * the same 22 physical action ids;
 * the same training pool;
 * the declared intake signal;
-* 32 world slots x 2 agents = 64 actors, horizon 256.
+* 32 world slots x 2 agents = 64 actors, horizon 256, as in Phase 2.
 
-This is exactly as in Phase 2 (PROTOCOL sections 2-3). No arm receives a family name, mechanism type, hidden
-parameter, recipe, plan, solution trajectory, detector output or verifier outcome.
+No arm receives a family name, mechanism type, hidden parameter, recipe, plan, solution trajectory, detector output or
+verifier outcome.
 
 | arm | adapter (v5) | path | learns | budget | role |
 |---|---|---|---|---|---|
-| random | `learners.baselines.RandomLearner` (uniform over the 22 ids) | fused | no | none (evaluation only) | chance control; D3 known negative |
-| frozen | `learners.baselines.FrozenLearner(hp=L1_PPO)`: the PPO-RNN at seed s's initialisation | fused | no | none (evaluation only) | random-initialisation control; equals PPO's g0 |
+| random | `learners.baselines.RandomLearner` | fused | no | evaluation only | chance control; D3 known negative |
+| frozen | `learners.baselines.FrozenLearner(hp=L1_PPO)` (PPO-RNN at seed s's initialisation) | fused | no | evaluation only | random-initialisation control; equals PPO's g0 |
 | PPO | `learners.ppo_adapter.RecurrentPPO(hp=L1_PPO)` | fused | yes | 3e6 common, extended to 1e7 | competitor |
-| CAM | `learners.cam_adapter.CamAdapter("CAM-baseline")`, adapter 6.0, impl "fast", torch threads 2, vendored sl core 190daabe6 with base.yaml (VENDOR.json verified at import) | object | yes | 3e6 | the architecture under test; immutable |
-| wm_dreamer | `make_wm_learner("wm_dreamer", cfg, seed)` with `DreamerHParams()` defaults (2.2) | fused | yes | 3e6 | model-based competitor |
+| CAM | `learners.cam_adapter.CamAdapter("CAM-baseline")`, adapter 6.0, impl "fast", torch threads 2, vendored sl core 190daabe6, base.yaml | object | yes | 3e6 | the architecture under test; immutable |
+| wm_dreamer | `make_wm_learner("wm_dreamer", cfg, seed)`, `DreamerHParams()` defaults | fused | yes | 3e6 | model-based competitor |
 | ppo_icm | `make_curiosity_learner("ppo_icm", cfg, seed, L1_PPO)`, `ICMHParams()` defaults | fused | yes | 3e6 common, extended to 1e7 | curiosity competitor (the only arm with an intrinsic drive) |
-| wm_dreamer_p2hp (optional) | wm_dreamer with `PHASE2_HP` | fused | yes | 3e6 | REPORTED arm only: tuned on Family A v1 intake development worlds; never in a Gate 3 contrast; the first allowed cut |
+| wm_dreamer_p2hp (optional) | wm_dreamer with `PHASE2_HP` | fused | yes | 3e6 | reported only (tuned on Family A v1 intake); never in a contrast; the first allowed cut |
 
-Every CAM record carries "CAM-baseline, adapter 6.0" with its adapter version, impl, threads and module sha256
-(Phase 2 amendment C). Adapter 5.0 is never used or pooled. MKL_DYNAMIC=FALSE for every run.
+Every CAM record carries "CAM-baseline, adapter 6.0" with its version, impl, threads and module sha256.
+MKL_DYNAMIC=FALSE for every run.
 
-### 2.2 Hyperparameter policy: untuned for all
+### 2.2 Hyperparameters: untuned for all (D6-106 ruling 4)
 
-**Policy.** No arm uses a hyperparameter value that was selected using any Family A run (v1 or v2, development or
-otherwise). Every arm runs the configuration fixed before its first Family A training: the declared tuning budget on
-Family A is zero configurations for every arm.
+No arm uses a value selected on any Family A run:
+* CAM: base.yaml at 190daabe6;
+* PPO and frozen: `L1_PPO` (ladder L1);
+* ppo_icm: L1_PPO + `ICMHParams()`;
+* wm_dreamer: `DreamerHParams()` (ladder level-0 pilots).
 
-| arm | configuration | where it was chosen |
-|---|---|---|
-| CAM | sl `configs/sl/base.yaml` at 190daabe6 (vendored) | CAM's original development; never on Crucible |
-| PPO, frozen | `benchmarks.runner.L1_PPO` (lr 3e-4 constant, ent 0.05, 4 x 4 minibatches, T 64, GRU 128) | Crucible ladder L1 worlds (L1-A) |
-| ppo_icm | L1_PPO + `ICMHParams()` | as PPO; ICM published defaults |
-| wm_dreamer | `DreamerHParams()` (head_input "current", vec_coef 1, repval_coef 0, rew_event_weight 0) | Crucible ladder level-0 pilots (WM_LEARNERS; the DreamerHParams docstring) |
-
-**Why not an equal tuning budget per arm.** CAM-baseline is immutable as vendored (D6-90; D6-101 ruling 5). Tuning any
-of its hyperparameters creates a named CAM variant, and D6-90 ruling 3 allows a variant only in a separate
-registration. Within this registration, "untuned for all" is the only symmetric policy. WS-REV confirmed it (ruling d).
-
-**Residual asymmetry, disclosed:**
-* PPO's, ppo_icm's and wm_dreamer's defaults were chosen inside Crucible (ladder L0/L1 worlds, intake signal, same
-  interfaces). CAM's were chosen in its own environment.
-* Known development weaknesses are kept as they are, because fixing them would be Family A tuning:
-  * PPO's entropy coefficient 0.05 (DIAGNOSIS_PHASE2 H7: contributing, not sufficient);
-  * wm_dreamer's defaults (WM_LEARNERS 3.1: did not learn A-intake in 2M transitions, one seed). The model-based
-    competitor is therefore weaker than Phase 2's tuned arm.
+An equal tuning budget is impossible without a CAM variant (D6-90 ruling 3). Disclosed limitations:
+* the competitors' defaults were chosen inside Crucible, CAM's in its own environment;
+* untuned wm_dreamer did not learn intake in development (one seed);
+* PPO's entropy coefficient (0.05) is kept.
 
 ### 2.3 CAM-improved variants (separate registration only)
 
 `[[SLOT: CAM-improved variant registration(s) — filled by the lead after WS-CAMV's CAM-ensdis-1 pilot and cam60's Phase 2 numbers; a separate registry entry (D6-90 ruling 3, D6-101 ruling 5)]]`
 
-Proposed for that entry, so that it is comparable with Phase 3 without contaminating it:
-* the same design: training-pool salt and pool content, budgets, claim grid, W, S, E, sets, statistics, the floor rule
-  and fresh-seed confirmation;
-* its OWN evaluation and confirmation salts, committed before its runs and minted after them;
-* the CAM-baseline comparator can be either of two, at the lead's choice:
-  * Phase 3's CAM-baseline training runs, identified by their committed checkpoint hashes and re-scored on the
-    variant's own sealed blocks (training never touches sealed worlds; this saves about 170-255 CPU-h);
-  * fresh runs;
-* its confirmatory contrast is CAM-ensdis-1 vs CAM-baseline per type. CAM-ensdis-1 declares an experimentation drive,
-  so the non-intake types are interpretable for it (D6-101 ruling 1).
+Proposed for that entry:
+* the same design (training-pool salt and content, S = 6, W, E, grid, statistics, floor, fresh-seed confirmation);
+* its OWN evaluation and confirmation salts;
+* the CAM-baseline comparator: either Phase 3's CAM-baseline checkpoints, identified by their committed hashes and
+  re-scored on the variant's own blocks, or fresh runs;
+* its confirmatory contrasts per type. CAM-ensdis-1 declares a drive, so the non-intake types are interpretable for it.
 
 ## 3. Worlds
 
-### 3.1 Family and why
+### 3.1 Family, W and partition
 
-Family A v2 (`gen.disc.family_a2`; A2-intake, A2-thermal, A2-ignition, A2-mixing, A2-catalysis, A2-mixed), calibrated in
-D6-100 (LEARNABILITY 6.4, f2a5184dd). The reason is environment-level and independent of any learner's result (D6-101
-ruling 2):
-* in A v1 the passive heat path lets WAIT-only agents trigger thermal and ignition laws (the sitter triggers them in
-  15/16 worlds);
-* A v2 draws the thermal and ignition thresholds inside each world's measured window. Sitter and WAIT-only triggers
-  are 0/32; random is about 2.3-2.5e-3 per world-episode;
-* its intake, mixing and catalysis types are the A v1 types re-exported unchanged, under the A2 names and a disjoint
-  seed space.
+* **Family A v2** (`gen.disc.family_a2`, all five types; calibrated D6-100). It was chosen for an environment-level
+  reason (D6-101 ruling 2).
+* **W = 64 worlds per type per block is kept** (D6-108 ruling 3; WS-STAT round 3 (d)). Seed heterogeneity dominates
+  the D3 verdict's variance, so more worlds barely move its power:
+  * at 4x the margin, W = 96 or 128 adds 0-7 points of confirmed-discovery probability;
+  * that would cost +43 or +86 CPU-h expected (+224 / +448 at the every-check upper bound);
+  * at 2x, confirmed discovery stays at or below 18% at any W.
 
-All five types are used.
-
-The mechanism-region partition is the one A v2 was calibrated with:
-* train, val and test-same draw from region A; test-novel draws from region B;
-* the partition is set by the public development salt id `gen.disc.common.PUBLIC_SALT_ID`.
-
-Sealing applies to world seeds, not to the region partition. WS-REV accepted this: for learners trained from scratch
-with no Family A tuning the partition is unusable. "Novel" means **novel to the learner**: the experimenters
-calibrated A v2 and the verifier knowing region B. The registry says so.
+  The design lever is seeds, hence S = 6 (4.1).
+* **Region partition.** The test-novel region partition is the public development one (PUBLIC_SALT_ID): novelty is
+  to the learner, not to the experimenters.
 
 ### 3.2 Salts, blocks and seed rules
 
-* **Generation.** Three salts are generated once by the evaluator procedure (`p3_seal.py init-salts`, to be built on
-  the `l4_seal.py` / `l1a2_sealed.py` pattern). Each is `secrets.token_hex(32)`.
-* **Storage.** They are stored only in the experiment's sealed directory under the sealed root that DISCOVERY_PROTOCOL
-  O1 approves (`/root/.crucible6_sealed/disc/<experiment-id>/`), with modes 0700 / 0600. They are never put in an
-  environment variable and never printed.
-* **Commitments.** Their commitments are published in the registration commit, before any run:
+* **Generation.** Three salts (train, eval, confirm) are generated once by `p3_seal.py init-salts` (built,
+  PHASE3_BUILD section 1 item (e)). Each is `secrets.token_hex(32)`.
+* **Storage.** They are stored only in the sealed directory under the approved root
+  (`/root/.crucible6_sealed/disc/<experiment-id>/`, 0700 / 0600), never in an environment variable, never printed.
+* **Commitments,** published in the registration commit before any run:
 
 ```
 commitment[role] = sha256("crucible6/G3-P3-A2-elementary-discovery-v1/salt-commitment/<role>/" + salt[role])
-role in (train, eval, confirm)
+seed_i = int.from_bytes(sha256("crucible6/G3-P3-A2-elementary-discovery-v1/<role>/<family>/<split>/<salt>/<i>")[:4],
+                        "little") | 2**31
 ```
 
 `[[SLOT: salt commitments (train, eval, confirm) — filled by the evaluator's init-salts receipt before the registration commit]]`
 
-Seeds follow the L4-T rule, with a role, family and split in the hash input:
-
-```
-seed_i = int.from_bytes(sha256("crucible6/G3-P3-A2-elementary-discovery-v1/<role>/<family>/<split>/<salt>/<i>")[:4],
-                        "little") | 2**31          # top bit set; development seeds have it clear (gen.disc.dev_seeds)
-```
-
-* **Admission.** Worlds are admitted by `gen.disc.generate(family, seed, split)` (deterministic seed walk; A v2 rejects
-  worlds with an empty threshold window). A set is the first n admitted candidates in order.
-* **Overlap refusals.** Minting refuses, writing nothing, if any requested or used seed meets another role's set,
-  another type's set, the training pool or any other sealed set under the root. A candidate whose walked seed collides
-  is skipped and counted.
-* **Development blocks.** Every development block (WS-DX, WS-STAT, Phase 2, WS-CAMV and WS-DIAG pools) has the top bit
-  clear, so it is disjoint by construction. The check is still run against every pool manifest under
-  `/workspace/crucible6-runs` that names A v2 seeds.
+* **Admission.** Worlds are admitted by `gen.disc.generate(family, seed, split)`; a set is the first n admitted
+  candidates in order.
+* **Overlaps.** Minting refuses on any overlap with another role's set, another type's set, the training pool or any
+  other sealed set. Colliding candidates are skipped and counted. Development seeds have the top bit clear.
 
 ### 3.3 Sets
 
 | set | role | salt / family / split | worlds | built | learner-visible |
 |---|---|---|---|---|---|
-| train pool | training (VecEnv, shuffled order) | train / A2-mixed / train | 1,024 (type = seed mod 5, about 205 per type) | at registration, before any run `[[SLOT: train pool content sha256 and seed-list commitment — filled by the pool build before the registration commit]]` | yes |
-| familiar | secondary evaluation | the first 32 training-pool worlds of each type | 160 | with the pool | yes (training worlds) |
-| start-moved | secondary evaluation | familiar, agents moved to another reachable start cell (`agent_redraw_reachable`; species unchanged) | 160 | with the pool | variant of training worlds |
-| F_t | D3 fresh block, primary contrast, held-out curves | eval / A2-t / val | 64 per type | after every primary training run has ended (6.7) | no |
-| N_t | D3 generalisation part (a) | eval / A2-t / test-novel | 64 per type | with F_t | no |
-| nuisance, knockout, ablation map, role twins | D3 checks | derived from F_t (or F'_t) by `DiscVerifier` | as the parent | at scoring | no |
-| F'_t, N'_t | confirmation | confirm / A2-t / val and test-novel | 64 + 64 per type | only if a confirmation is needed, after every fresh-seed confirmation run has ended (6.7) | no |
+| train pool | training | train / A2-mixed / train | 1,024 (about 205 per type) | at registration, before any run `[[SLOT: train pool content sha256 and seed-list commitment — filled by the pool build before the registration commit]]` | yes |
+| familiar | secondary evaluation | the first 32 training-pool worlds of each type | 160 | with the pool | yes |
+| start-moved | secondary evaluation | familiar, agents moved to another reachable start cell (`discovery/start_moved.py`) | 160 | with the pool | variant of training worlds |
+| F_t, N_t | D3 fresh and test-novel blocks; the primary contrast | eval / A2-t / val, test-novel | 64 + 64 per type | after every primary training run has ended (6.7) | no |
+| F'_t, N'_t | confirmation | confirm / A2-t / val, test-novel | 64 + 64 per type | only if a confirmation is needed, after every confirmation run has ended | no |
 
-**Why 1,024 training worlds** (Phase 2 used 200):
-* WS-DIAG found that 200 worlds let recurrent PPO memorise start-pose routes (H2), and D6-101 ruling 3 requires the
-  training-pool gain to be reported apart from held-out learning.
-* 1,024 is the L-series standard and costs about 1.1 CPU-h to generate. Each world is visited about 10 times at 3e6
-  transitions, instead of about 50.
-* A larger pool does not by itself produce generalisation (WS-DIAG 4.5: 3,000 worlds, no learning in 3e6).
+### 3.4 Sealing order and guards (O1; D6-106 item 7; REV build review)
 
-### 3.4 Sealing order and refusals (D6-106 item 7)
+* **Ordering.** Salts are committed before any run. Each block is minted only after every training run that it
+  verifies has ended and that training's checkpoint SHA256SUMS is committed and pushed. The amendment of
+  DISCOVERY_PROTOCOL O1 is listed in 9.2.
+* **Guards (built: PHASE3_BUILD section 4).**
+  * Training refuses once the role's mint receipt exists, and while a salt-like variable is set.
+  * The mint refuses while training lives or without a committed, matching checkpoint manifest.
+  * Blocks are never re-minted; salts are never regenerated; the receipt is written last.
+* **Guard fixes required before registration** (WS-REV build review, D6-108; WS-P3B round 2):
+  * a registered run refuses any `--sealed-root` other than the protocol's;
+  * `is_real_root` compares `realpath`;
+  * the mint's live-training scan parses `--role=` (or uses a per-run pid / lock file);
+  * `--require-pushed` is mandatory for non-smoke mints;
+  * a "minting" marker is written before any salt read, checked by the training guard, with live training re-checked
+    before any write.
 
-* **Salts before any run, worlds after training.** Phase 3 commits its salts BEFORE any run, so the evaluator cannot
-  draw a second set after seeing anything, and git order shows it. It mints worlds AFTER training:
-  * F_t / N_t only after every primary training run has ended and every checkpoint's SHA256SUMS is committed and pushed;
-  * F'_t / N'_t only after every fresh-seed confirmation run has ended and its SHA256SUMS is committed and pushed.
-
-  This is stricter than DISCOVERY_PROTOCOL O1's "minted at registration time". O1's amendment is listed for the lead
-  (9.2).
-* **Training refusals.** The training launcher refuses to start or resume:
-  * a primary run (seeds 50-54) once the evaluation mint receipt exists;
-  * a confirmation run (seeds 60-64) once the confirmation mint receipt exists;
-  * any run while a salt-like environment variable is set.
-
-  Receipts are the public-facts files the mint writes in the sealed directory (the `l4_seal.py` pattern). Checking for a
-  receipt's existence reads no secret.
-* **Mint refusals.** `p3_seal.py mint` refuses while any Phase 3 training process of the relevant role is alive (the
-  `l4_seal.py` check). A post-mint training run would be detectable anyway: its checkpoints would be missing from the
-  committed SHA256SUMS.
-* **Salt access.** The train salt is read once, by the world-side pool builder at registration (cache_dir None). The
-  training pool is learner-visible in any case. The eval and confirm salts are read only by `mint` and `load_verified`.
-* **Disclosed exposure.** During confirmation re-training, F_t / N_t (already scored) exist on disk. No learner-side
-  code reads them (static import test). The block that verifies those runs, F'_t / N'_t, does not exist until they end.
-* **Tamper evidence.** As in L4-T, isolation of the files is procedural (one root user) and git order is the tamper
-  evidence (D6-89 F2): salt commitments before any run; checkpoint SHA256SUMS before each mint; minted seed-list
-  commitments before each scoring. Process isolation during verification is in 6.2.
+  Each fix comes with a bypass test that now fails closed.
+* **Checkpoint check.** The scorer checks kept checkpoints against the mint receipt's committed manifest, not only
+  against the run state.
+* **Disclosed exposure.** During confirmation re-training, F_t / N_t exist on disk. The training entry point imports no
+  discovery, evalx, gen, iso or sealing module (tested). Applying the O2 `restrict()` to training processes too is
+  recommended (D6-108); training-time isolation is otherwise procedural.
 
 ## 4. Budgets, seeds, checkpoints and compute
 
-### 4.1 Seeds and keys
+### 4.1 Seeds
 
-* **Primary learner seeds:** 50, 51, 52, 53, 54 for every arm (random: action-sampling seeds; frozen: PPO-RNN
+* **S = 6 seeds per arm** (D6-109). Round 4 (9.5) shows what S = 6 buys over S = 5 at the same size:
+  * F1 power with the d3 floor, both arms learning, 46 → 57% at 4x;
+  * against a non-learner without the floor at 2x, 46 → 65%;
+  * Holm over 12 in F2 becomes attainable.
+
+  It does not fix the unequal-shape limitation (7.3% vs 7.4%).
+* **Primary seeds:** 50, 51, 52, 53, 54, 55 for every arm (random: action-sampling seeds; frozen: PPO-RNN
   initialisation seeds).
-* **Confirmation seeds:** 60, 61, 62, 63, 64.
-* Both sets are re-checked unused at registration, as L4-T did (run manifests under `/workspace/crucible6-runs` and
-  the registry).
-* Environment and rollout keys follow the Phase 2 driver's conventions and are fixed in the protocol module
+* **Confirmation seeds:** 60, 61, 62, 63, 64, 65.
+* **Smoke seeds** (the build): 950-951 primary and 960-961 confirmation.
+* All the lists are disjoint. The registered lists are re-checked unused at registration, against run manifests under
+  `/workspace/crucible6-runs` and the registry.
+* Environment and rollout keys are fixed in the protocol module
   `[[SLOT: protocol_sha256 — filled by the Phase 3 build at the registration commit]]`.
-* Verifier and evaluation keying: 1.4.1. No common random numbers are assumed between a checkpoint and the initial
-  weights.
 
-### 4.2 Budgets and how the asymmetry is handled
+### 4.2 Budgets
 
-| arm | active-transition budget | checkpoints kept | claim checkpoints (D3, contrasts) |
+| arm | budget (active transitions) | checkpoints kept | claim checkpoints |
 |---|---|---|---|
-| PPO | 1e7 | 0, 1e3, 3e3, 1e4, 3e4, 1e5, 3e5, 1e6, 3e6, 1e7 | 1e5, 3e5, 1e6, 3e6 |
-| ppo_icm | 1e7 | as PPO | as PPO |
-| wm_dreamer (and the optional p2hp arm) | 3e6 | 0 ... 3e6 | as PPO |
-| CAM | 3e6 | 1e5, 3e5, 1e6, 3e6 and the latest resume state; the initial checkpoint is regenerated from the seed (its sha256 recorded at run start and checked) | as PPO |
+| PPO, ppo_icm | 1e7 | 0, 1e3, 3e3, 1e4, 3e4, 1e5, 3e5, 1e6, 3e6, 1e7 | 1e5, 3e5, 1e6, 3e6 |
+| wm_dreamer (and the optional p2hp arm) | 3e6 | 0 ... 3e6 | as above |
+| CAM | 3e6 | 1e5, 3e5, 1e6, 3e6 and the latest resume state; the initial checkpoint is regenerated and checked | as above |
 | random, frozen | none | - | g0 only |
-| confirmation (conditional) | to the arm's largest g_k* needing confirmation | every needed g_k* and the initial checkpoint | the needed g_k* only |
+| confirmation (conditional) | the arm's largest g_k* needing confirmation | every needed g_k* | the needed g_k* only |
 
-* **B_common = 3e6** for every learning arm; every Gate 3 contrast stops there.
-  * Why 3e6: the pilot showed no learning by any arm at 1e6 (D6-104), so a 1e6 comparison would almost certainly be at
-    floor.
-  * 3e6 is one half-decade beyond 1e6, at a CAM cost of about 255 CPU-h (planning rate) for 5 seeds.
-  * 1e7 for CAM (about 850 CPU-h) is out of proportion.
-  * B_common is not a cut candidate (4.6).
-* **Declared asymmetry.** PPO and ppo_icm continue to 1e7 because they are cheap (12.5 and 21.5 CPU-h for 5 seeds) and
-  because PPO's memorisation at 1e7 (PHASE2_PILOT section 3) is a reference point. Their 1e7 results are descriptive
-  (1.6 item 7). No other budget differs.
-* **What counts toward a budget.** Active transitions only. Adapter 6.0's dropped transitions (about 9%, CAM_ADAPTER
-  3.5) are real experience and count toward CAM's budget. Imagined (wm_dreamer) and replayed transitions never count.
-* **No early stopping, no interim look.** Every run goes to its budget; sealed blocks do not exist until the runs end.
+* **B_common = 3e6** for every learning arm; every contrast stops there. It is not a cut candidate.
+* PPO and ppo_icm continue to 1e7, descriptive only.
+* Budgets count active transitions only. Adapter 6.0's dropped transitions count; imagined and replayed transitions
+  never do.
+* No early stopping and no interim look.
 
 ### 4.3 Evaluation schedule
 
-* Training processes evaluate nothing (no in-process evaluation, unlike Phase 2). All evaluation is post hoc, from kept
-  checkpoints, by the evaluator:
-  * familiar and start-moved (E = 2) at g0..g4 for every learning arm, plus 1e3-3e4 for the fused arms and 1e7 for the
-    extended arms;
+* Training processes evaluate nothing. All evaluation is post hoc, from kept checkpoints, through the O2 learner
+  process:
+  * familiar and start-moved (E = 2) at g0..g4, plus 1e3-3e4 for the fused arms and 1e7 for the extended arms;
   * F_t (E = 4) through the D3 scoring at g0..g4.
-* Training progress telemetry (training-pool return, losses, entropy) is written to the run records for the
-  Observatory. No decision may depend on it.
+* Training telemetry goes to the run records for the Observatory. No decision may depend on it.
 
-### 4.4 Compute plan (CPU-h; `estimate.py`, development rates)
+### 4.4 Compute plan (CPU-h; `estimate.py`, S = 6, development rates)
 
 **Rates:**
-* training per 1e6 active transitions per seed, from PHASE2_PILOT section 6: CAM 17, PPO 0.25, wm_dreamer 1.06, ppo_icm
-  0.43;
-* CAM's packed adapter-6.0 rate (2 CPUs at about 50 transitions/s, at most 11.1) as an alternative, valid only once
-  cam60's measured cost confirms it `[[SLOT: cam60 measured costs — filled by WS-EXP]]`;
-* object-path decisions: 1.63 CPU-h per 1e6 for frozen evaluation (cam60) and 4.5 for D3 scoring (Phase 2's CAM D3
-  time; the separate verification process (6.2) is assumed not to change it, to be measured by the build);
-* fused D3: DISCOVERY_PROTOCOL section 11, scaled to this design (655,360 decisions per rollout set).
+* training per 1e6 active transitions per seed: CAM 17, PPO 0.25, wm_dreamer 1.06, ppo_icm 0.43;
+* CAM's packed adapter-6.0 rate (at most 11.1) as the alternative, valid once cam60's measured cost confirms it
+  `[[SLOT: cam60 measured costs — filled by WS-EXP]]`;
+* object-path decisions: 1.63 CPU-h per 1e6 for evaluation and 4.5 for D3 scoring;
+* the O2 learner process costs CAM -10% to +3%, which is noise (PHASE3_BUILD section 3).
 
 | component | planning (CAM 17 / 1e6) | CAM packed (11.1 / 1e6) |
 |---|---|---|
-| training: CAM (5 x 3e6) | 255.0 | 166.7 |
-| training: PPO (5 x 1e7) / ppo_icm (5 x 1e7) / wm_dreamer (5 x 3e6) | 12.5 / 21.5 / 15.9 | same |
-| evaluation, familiar + start-moved: CAM / all fused arms | 13.3 / 2.5 | same |
-| D3 scoring, expected (every claim fails reproducibility, as all 122 Phase 2 claims did): CAM / fused arms | 74.1 / 10.6 | same |
+| training: CAM (6 x 3e6) | 306.0 | 200.0 |
+| training: PPO (6 x 1e7) / ppo_icm (6 x 1e7) / wm_dreamer (6 x 3e6) | 15.0 / 25.8 / 19.1 | same |
+| evaluation, familiar + start-moved: CAM / all fused arms | 16.0 / 3.2 | same |
+| D3 scoring, expected (every claim fails reproducibility): CAM / fused arms | 88.9 / 12.7 | same |
 | world generation: training pool / sealed blocks | 1.1 / 1.4 | same |
-| allowances: descriptive D1/D2; smoke runs, tests, build (including the verification learner process) | 10.0 / 15.0 | same |
-| **total, expected (no discovery, hence no confirmation)** | **433** | **344** |
-| upper bound, primary (every check computed at every claim checkpoint) | 794 | 706 |
-| **conditional confirmation, worst case** (spent only if a discovery occurs): every learning arm re-trained with 5 fresh seeds to 3e6 and every type confirmed | **+437** | **+348** |
-| of which CAM: re-training 255 + confirmation scoring 133 | +388 | +300 |
-| upper bound including confirmation | 1,231 | 1,054 |
-| optional reported arm wm_dreamer_p2hp (training + scoring) | +19 | +19 |
+| smoke runs, tests, registration-commit equivalence evidence (allowance) | 15.0 | same |
+| **total, expected (no discovery, hence no confirmation)** | **504** | **398** |
+| upper bound, primary (every check at every claim checkpoint) | 938 | 832 |
+| **conditional confirmation, worst case** (spent only if a discovery occurs; every learning arm re-trained with 6 fresh seeds to 3e6, every type confirmed) | **+524** | **+418** |
+| of which CAM: re-training 306 + confirmation scoring 160 | +466 | +360 |
+| upper bound including confirmation | 1,462 | 1,250 |
+| optional reported arm wm_dreamer_p2hp | +23 | +23 |
 
-The confirmation budget (D6-106 item 1) is conditional. It is spent only for arms with a first VERIFIED claim, only to
-the largest checkpoint that needs confirming, and only for the types that need it. Its worst case is the outcome in
-which every arm verifies every type, which would justify the compute.
+### 4.5 Wall clock
 
-### 4.5 Wall clock under realistic lanes
+* **Critical path.** Each CAM run uses 2 logical CPUs at about 50 transitions/s, so 3e6 takes about 16.7 h. All 6 CAM
+  seeds run at once on 12 CPUs, and every CAM seed uses the same thread count.
+* Lanes never touch CPUs 0-23, 56-79, 48-55 or 96-103. `[[SLOT: lane allocation — filled by the lead]]`
+* In the model, fused training uses the CPUs CAM leaves free, and the rest runs on the whole lane after CAM ends.
 
-Lanes are 2-14 logical CPUs and never touch CPUs 0-23, 56-79, 48-55 or 96-103.
-* **Critical path.** Each CAM run uses 2 logical CPUs at about 50 transitions/s, so 3e6 takes about 16.7 h whatever the
-  lane.
-* **Thread count.** Every CAM seed must use the same thread count, because it changes floating-point reduction order.
-  8 threads give about 150 transitions/s with the fast path (D6-95), but 2-thread packing has 1.27x the aggregate
-  throughput per CPU, and five 8-thread runs would need 40 CPUs at once. Below about 40 CPUs, 2 threads give the
-  shorter wall clock.
-* **Likely lanes** once cam60, WS-DX E2 and WS-STAT rounds 2-3 have finished: 40-47,106-111 (14 CPUs; WS-EXP's), plus
-  possibly one or two 4-CPU lanes. `[[SLOT: lane allocation and disk plan — filled by the lead]]`
-
-| lane CPUs | CAM runs in parallel | training wall (h) | post-training, expected (h) | total expected (h) | total upper, primary (h) | conditional confirmation, worst (h) |
+| lane CPUs | CAM runs in parallel (waves) | training wall (h) | post-training, expected (h) | total expected (h) | total upper, primary (h) | conditional confirmation, worst (h) |
 |---|---|---|---|---|---|---|
-| 10 | 5 | 21.7 | 12.0 | 33.6 | 76.2 | +38.0 |
-| 14 | 5 | 16.7 | 8.6 | 25.2 | 55.6 | +31.9 |
-| 22 | 5 | 16.7 | 5.4 | 22.1 | 41.4 | +26.4 |
-| 30 | 5 | 16.7 | 4.0 | 20.7 | 34.8 | +23.8 |
+| 10 | 5 (2) | 39.3 | 14.3 | 53.7 | 104.7 | +59.0 |
+| 14 | 6 (1) | 18.6 | 10.2 | 28.8 | 65.3 | +35.0 |
+| 22 | 6 (1) | 16.7 | 6.5 | 23.2 | 46.4 | +28.3 |
+| 30 | 6 (1) | 16.7 | 4.8 | 21.4 | 38.5 | +25.2 |
 
 ### 4.6 If compute is short (D6-106 item 3; NOT part of the registry entry)
 
-No cut may touch the primary question: not the arms, seeds, worlds, episodes per world (E = 4 for every arm, ruling e),
-claim grid (it fixes lambda and T_VER's resolution), B_common, confirmation, sealing order or review. Allowed cuts,
-decided before registration, in order (cumulative; CPU-h):
+No cut may touch the primary question: not the arms, S, W, E, the claim grid, B_common, confirmation, sealing or review.
+Allowed cuts, in order and cumulative (CPU-h):
 
 | step | allowed cut | expected (no discovery) | upper incl. confirmation |
 |---|---|---|---|
-| 0 | full draft, optional reported arm included | 452 | 1,281 |
-| 1 | drop the optional tuned arm wm_dreamer_p2hp | 433 | 1,231 |
-| 2 | drop the PPO and ppo_icm extensions beyond 3e6 | 408 | 1,201 |
-| 3 | drop the descriptive D1/D2 | 398 | 1,191 |
-| 4 | plan CAM at the packed rate, where cam60's measured cost validates it | 309 | 1,015 |
+| 0 | full draft, optional reported arm included | 527 | 1,521 |
+| 1 | drop the optional tuned arm wm_dreamer_p2hp | 504 | 1,462 |
+| 2 | drop the PPO and ppo_icm extensions beyond 3e6 | 474 | 1,426 |
+| 3 | plan CAM at the packed rate, where cam60's measured cost validates it | 368 | 1,214 |
 
-If compute is still short after step 4, **Phase 3 is delayed, not cut**. The registry entry carries only the
-post-cut design. After registration nothing is cut: a shortfall is a deviation (6.4).
+(Descriptive D1/D2 are already cut, D6-108.) If compute is still short, **Phase 3 is delayed, not cut**. After
+registration nothing is cut: a shortfall is a deviation.
 
 ### 4.7 Disk
 
-* Kept checkpoints: CAM 8.35 GB (334 MB each: 4 claim checkpoints plus the latest resume state, 5 seeds) and the fused
-  arms about 0.9 GB (wm_dreamer and ppo_icm sizes assumed). The total, about 9.3 GB, is against about 9 GB usable above
-  the 15 GB reserve at D6-102 (RESUME section 6).
-* A CAM confirmation re-training adds up to 8.3 GB.
-* **Hard prerequisite (REV):** archive the Phase 2 run tree's CAM checkpoints (now including cam60's) to a verified
-  pre-release first, or another disk ruling. Raw outputs go to a pre-release with a committed manifest (D6-97 ruling).
+* Kept checkpoints: CAM 10.0 GB (334 MB each: 4 claim checkpoints plus the latest resume state, 6 seeds) and the fused
+  arms about 1.1 GB; total about 11.2 GB.
+* A CAM confirmation adds up to 10.0 GB.
+* Usable above the 15 GB reserve: about 9 GB. **The lossless archive of D6-107 is a hard prerequisite** (tar + zstd
+  with sha256 manifests and a restore test; archiving acceptance/E12 alone frees about 9-11 GB).
 
 ## 5. Verification and statistics
 
-### 5.1 The D3 rule (WS-DX E2, DISCOVERY_PROTOCOL 8.10)
+### 5.1 The D3 rule
 
-* **Declaration:** DISC_D3 v3 (lead numbering; D6-103 ruling 4) = v2's heat attribution (E1, D6-102) + the vanish-test
-  relabel (FAIL iff CI95 lo(intervened - random) > margin; INCONCLUSIVE when unresolved, never VERIFIED). Declared at
-  5ce3a6437; results at c6/dx-2 1adb878b5 (being merged as D6-106).
-  **sha256 = 0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df.**
-* **Reference controller (the instrument rule of revision 1 is satisfied for all five types):**
-  * reference v2 VERIFIED on A2-thermal (caused 0.434) and A2-ignition (0.457) on the fresh validation blocks 6500-6531;
-  * reference v2 VERIFIED 4/4 per type on every type at the power blocks 7000-7127.
+* **DISC_D3 v3**, sha256 0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df: the Phase 3 D3 version
+  (D6-106).
+* **Levels protocol:** e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af.
+* **Calibration on Family A v2** (DISCOVERY_PROTOCOL 8.10; W = 32, S = 5 homogeneous seeds, E = 4):
+  * reference v2 VERIFIED on every type (FNR 0/20);
+  * FPR 0/220 [0, 0.017];
+  * MDE 0.15 at homogeneous seeds.
+* **Instrument rule.** A type whose reference is not VERIFIED under v3 on fresh blocks is reported as "instrument not
+  validated on this type". This is satisfied for all five types.
 
-  The rule stays registered: a type whose reference is not VERIFIED under v3 on fresh blocks is reported as "instrument
-  not validated on this type" for its D3 claims.
-* **Calibration on Family A v2 under v3** (4 world sets of 32 per type, 5 homogeneous seeds, E = 4):
-  * false positives 0/220 [0, 0.017], 0 of 20 world sets affected; adversaries caught by their target check 136/136;
-  * chance rates: random 0-0.021, WAIT-only 0, replay at most 0.015;
-  * weak p30 VERIFIED 20/20, p15 12/20 (none on thermal or ignition, whose excess was 0.06-0.07);
-  * model MDE80 0.15 for every type; detection at 2x the margin 0.66-0.76.
-* **Levels protocol:** `levels.protocol_sha256()` = e50c1d5f...053af (alpha 0.05, 4,000 resamples, at least 80% of
-  seeds and 50% of worlds positive, margin 0.05). DISC_D3 v1 = 4d9d1e05...43021a92c8, v2 = 7d4beac0...283a302d. Every
-  verifier output records the declaration and its sha.
+### 5.2 Size in scope: the citation (D6-107 ruling 1(b), verbatim)
 
-### 5.2 Size in this scope
+The registration cites REV_C6SCI3_A2.md section 7 verbatim (c6/rev-1 0efb835c6, merged in D6-108):
 
-`[[SLOT: size validated in this scope (DISC_D3 v3, Family A v2, W 64, S 5, E 4; least-favourable cells including the frozen-binding FH cells and the vanish V cells) — filled by WS-STAT round 2]]`.
+> **Per-claim size of DISC_D3 v3** (lead numbering; declaration sha256
+> 0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df; levels.VERIFIER protocol sha256
+> e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af) **on Family A v2** (A2-intake, A2-thermal,
+> A2-ignition, A2-mixing, A2-catalysis; gen.disc family_a2), validated by WS-STAT round 2
+> (docs/STAT_C6SCI3_A2.md, c6/stat-1 52ce79966; evidence/raw/STAT-C6SCI3-A2-20261209) and independently reviewed
+> (docs/reviews/REV_C6SCI3_A2.md), **at W = 64 worlds per type and S = 5 seeds per arm**. Candidate E is 4 (E = 1 also
+> validated). Controls have E = 4; the frozen control has E = 4 (E = 1 also validated). Candidate structures: M1
+> (WS-DX's weak positive) and M2 (learner-like; seed heterogeneity kappa in {inf, 4}). The frozen control is modelled
+> as a learner's initial-weights behaviour, including a binding, seed-heterogeneous frozen control (kappa_f = 4). The
+> scope is conditional on the round-2 banks (block 60000-63999; 512 worlds per split, 256 for thermal and ignition),
+> on the in-process verification path, and on the plug-in model of world and episode sampling.
+>
+> **Result:**
+> * full rule at the boundary <= 1.40%;
+> * every least-favourable component <= 3.50%. The worst is the binding seed-heterogeneous frozen control, at
+>   2.80-3.50%: above the effective nominal 2.5%, within the declared 5%, and not resolved below the 3.75% tolerance
+>   in 8 cells;
+> * nulls 0%;
+> * the vanish test's own size on passive mixing and catalysis worlds is 1.45-1.55%.
+>
+> **Multiplicity:** per-type confirmation by an arm RE-TRAINED with fresh seeds, on an independent block (D6-106),
+> gave 0/250 false confirmed discoveries per arm (CP upper 1.46%) at the A4 structure. At the least-favourable
+> structure the analytic per-arm bound is <= 2.3%. Across 6 arms the bound is about 8.5% (A4) to 13% (FH): claims
+> are per arm. The power of that confirmation: 1.0-9.5% at 2x the margin, 57-92.5% at 4x.
+>
+> **Not covered:**
+> * S < 5. At S = 3 a binding seed-heterogeneous frozen control is at the 5% bar: 4.26-4.88%, with 4 of 5 types
+>   UNRESOLVED;
+> * W other than 64 (and 32);
+> * confirmation with shared seeds;
+> * Family A v1 heat types under v2/v3;
+> * other families;
+> * D1/D2;
+> * the Phase 3 contrast estimator (round 3);
+> * the separate-process verification path until its bit-equivalence test passes;
+> * learner structures beyond M1/M2: seed x world interaction, and competence concentrated in chance-rich layouts.
 
-Until it lands, no natural-condition claim rests on the D3 rule in this scope (D6-103 ruling 1). Context:
-* Round 1 (DISC_D3 v1, A v1, W = 32): full rule 0-1.40% at the boundary; worst single component about 2.8%.
-* WS-REV's probe at the registered W = 64, S = 5, E = 4 (A v1 banks of intake, mixing and catalysis; development
-  evidence): with seed heterogeneity in a binding frozen control (FH), the per-claim discovery rate at the boundary is
-  3.3-3.8%. That is closer to the 5% bar than at W = 32, because more worlds make the seed variance dominate.
+**Re-validation at the registered S = 6.** The cited scope is S = 5; Phase 3 uses S = 6. With S = 6 the rule's 80% seed
+condition becomes 5 of 6.
+`[[SLOT: D3 size at S = 6 (re-validation of the cited scope: full rule, least-favourable FH cells, vanish V cells) — filled by WS-STAT round 5]]`
 
-### 5.3 Multiplicity and confirmation (D6-106 item 1)
+The cited "until its bit-equivalence test passes" condition on the separate-process path is met:
+* D6-108: 302 rollouts, 0 differing records;
+* WS-REV re-confirmed it at the build head, including a new CAM configuration.
 
-* **The declared claim family** is in 1.3: per learning arm, 5 types x 4 checkpoints.
-* **The rule:** every discovery claim must be confirmed by independent replication. The first VERIFIED checkpoint per
-  (arm, type) must be confirmed by fresh-seed re-training (seeds 60-64) and verification on F'_t / N'_t. This is
-  revision 1's option C, with fresh seeds.
-* **Holm is not an alternative for discovery claims.** It applies only within the comparative-contrast families
-  F1 / F2 (1.4.4). Revision 1's options A (Holm across the claim family) and B (confirm only the learner's first claim)
-  are withdrawn.
-* **Residual error:** `[[SLOT: per-type fresh-seed confirmation error — filled by WS-STAT round 2]]`. No analytic bound
-  is used. WS-REV's probe showed that confirmation with shared seeds re-confirms 72-86% of seed-driven false discoveries
-  (per-claim false-confirmed rate 0.8-3.1% against 0.01-0.14% under independence). Fresh seeds remove that dependence by
-  construction; WS-STAT measures what remains.
+The evidence must still be regenerated at the registration commit (6.2).
 
-### 5.4 Power and precision at the registered design (PROVISIONAL)
+### 5.3 Multiplicity and confirmation
 
-**D3 verdict.**
-* On A v2 under v3 at W = 32 with 5 homogeneous seeds (DISCOVERY_PROTOCOL 8.10): MDE80 0.15 for every type; P(VERIFIED)
-  at 2x the margin is 0.66-0.76.
-* DISCOVERY_PROTOCOL 8.4's model (A v1 setting) gives, at W = 64 and chance about 0.01, 0.92 / 1.00 at 2x / 4x the
-  margin. Chance on A v2 under v3 is 0-0.021 on every type, so that row applies.
-* With realistic seed heterogeneity (WS-STAT P4, kappa 4, W = 32) an effect of 2x the margin is verified in only
-  6.8-10.8% of cases, and one of 4x in 58-63%.
-* At W = 64 with seed heterogeneity: `[[SLOT: D3 power and m* at W 64, S 5 with seed heterogeneity (cells A4 k 2 and 4) — filled by WS-STAT round 2]]`.
+* **Discovery claims:** mandatory per-type fresh-seed confirmation (1.3). Holm does not apply to discovery claims.
+* **Contrasts:** Holm within F1 (3) and within F2 (12) only (1.4.5).
+* **Measured rates** (S = 5): per-arm false confirmed discovery 0/250 [0, 1.46%] (A4) and 1.2% [0.6, 2.1] (FH, full
+  v3 rule); across 6 arms at most about 7.0% (FH). At S = 6:
+  `[[SLOT: confirmation FWER and power at S = 6 — filled by WS-STAT round 5]]`.
 
-A non-verdict is weak evidence of absence. That is why the frozen-evaluation upper bounds (1.6 item 3), the floor rule
-and the contrasts carry the negative statements.
+### 5.4 Validation of the contrast rule (development data)
 
-**Primary contrast** (estimate.py). Phase 2's held-out per-type gains at 1e6 (16 worlds, 3 seeds, E 4), scaled to
-W = 64, S = 5. Conservative scaling assumes seed-dominated variance (x sqrt(3/5)); optimistic assumes world-dominated
-variance (x sqrt(16/64)). Phase 2 had NULL-LIKE variance (nobody learned), so these figures are optimistic for any
-scenario with learning and seed heterogeneity.
+**Round 3** (STAT_PHASE3_CONTRASTS.md, c6/stat-1 8b30d9d51) found the revision-2 hierarchical-bootstrap contrast NOT
+VALIDATED: 11 of 28 primary cells VIOLATED. The directional size at kappa 4 was 12.0-18.1% per F1 family. The
+bootstrap is withdrawn.
 
-| type, CAM vs PPO / wm_dreamer / ppo_icm | CI95 half-width, one checkpoint (cons. / opt.) | MDE80 for FASTER/SLOWER (cons.) | P(NO DIFFERENT) at a true delta of 0 (cons.; opt.), between independent and perfectly correlated checkpoints | largest late-only difference (at 3e6 only) passing: AUC TOST alone / with the checkpoint TOSTs (cons.) |
-|---|---|---|---|---|
-| intake | 0.041-0.048 / 0.026-0.031 | 0.058-0.069 | 0.01-0.55; 0.57-0.96 | 0.060-0.098 / 0.010-0.016 |
-| thermal | 0.065-0.121 / 0.042-0.078 | 0.09-0.17 | about 0 | about 0 / about 0 |
-| ignition | 0.047-0.061 / 0.031-0.040 | 0.07-0.09 | 0-0.33; 0.12-0.88 | 0-0.064 / 0-0.010 |
-| mixing, catalysis | 0.004-0.011 / 0.003-0.007 | 0.006-0.016 | 1.00 | 0.25-0.29 / 0.040-0.047 |
+**Round 4** (STAT_PHASE3_R4.md, c6/stat-1 04534fd26) tested the redesigned rule (1.4) at S = 5:
+* directional size holds in every equal-shape cell (3.5-5.0%, FH on either side), and fails under unequal shape
+  (limitation 1);
+* the permutation-inverted CI never binds a verdict, but under-covers under non-shift alternatives (limitation 5);
+* the seed-level TOST without a floor fails under skewed late learning (L3-0.05: 30.6%); with the d3 floor it is
+  0.00% in every late-learning cell. The criterion selected d3.
 
-Notes:
-* The heat-type figures carry A v1's body-heat noise, which A v2 under v3 removes.
-* The CAM figures are adapter 5.0's `[[SLOT: cam60 Phase 2 numbers — filled by WS-EXP]]`.
-* Under the optimistic scaling, the AUC TOST alone would pass late-only differences of up to 0.15-0.17 on intake.
-* On mixing and catalysis, NO DIFFERENT at a true delta of 0 is near certain only when nothing moves off the floor. The
-  floor rule then reports NOT ANSWERED instead.
+**Seed-count table** (round 4, 9.5; F1 intake, kappa 4; no floor / d3 floor; %):
 
-**Required statistical checks before registration** (D6-106 item 8):
-* WS-STAT round 2 (in progress): size in scope (5.2); m* and D3 power at W = 64 with seed heterogeneity; the per-type
-  fresh-seed confirmation error (5.3).
-* WS-STAT round 3 (contrast checks, new):
-  `[[SLOT: contrast checks — filled by WS-STAT round 3: (i) contrast size with kappa 4 seed heterogeneity (P(FASTER or SLOWER) at equal truth <= 5%; P(NO DIFFERENT) <= 5% at a true difference of exactly the margin); (ii) P(NO DIFFERENT) under late-learning profiles (one arm's gain only at 3e6, or only at 1e6-3e6, at 0.05-0.15), with the checkpoint-wise TOSTs; (iii) contrast power when learning occurs (e.g. WS-STAT's M2 at k 2 on A v2 banks), replacing the Phase 2 null-like precision above]]`.
+| S | smallest p | size a3 / a4 | size a9 (unequal shape) | FASTER vs non-learner, 2x / 4x | both learn, 2x / 4x |
+|---|---|---|---|---|---|
+| 5 | 0.0079 | 4.4 / 3.5 | 7.4 / 5.0 | 46.1 / 88.1; d3 2.1 / 29.0 | 16.2 / 52.8; d3 8.9 / 46.2 |
+| **6 (registered)** | 0.0022 | 4.3 / 4.0 | 7.3 / 5.1 | 64.9 / 98.2; d3 1.9 / 28.6 | 21.7 / 65.4; d3 12.5 / 56.9 |
+| 8 | 0.00016 | 4.5 / 4.9 | 7.2 / 5.1 | 85.6 / 99.8; d3 0.9 / 26.8 | 35.1 / 84.2; d3 15.7 / 71.4 |
 
-### 5.5 Statistical settings (fixed)
+The S = 6 and S = 8 size cells were classified at n 6,000 (a3 and a4 HOLD; a9 VIOLATED).
 
-* **D3:** `levels.VERIFIER` as merged (4,000 resamples, verifier streams), DISC_D3 v3. S = 5 is required for a
-  confirmatory verdict; a claim checkpoint where an arm has fewer than 5 seeds is reported, not claimed.
-* **Contrasts and secondary CIs:** `hierarchical_replicates`, 10,000 resamples, streams
-  `crucible6/G3-P3-A2-elementary-discovery-v1/{contrast,secondary}/v1/<type>/<pair or arm>` (tau: the contrast stream
-  with `/tau` appended), percentile intervals.
-* **Holm:** `evalx.l1a2.holm`, within F1 and within F2 only.
+**F2 at S = 6** (round 4, 9.5; no floor):
+* under the null, any of the 12 contrasts directional: 1.3% (Holm-12);
+* per-contrast power against a non-learner at 2x: 87.0% without the floor, 0.8-2.9% with d3.
+
+**Exact properties at S = 6** (estimate.py, by enumeration):
+* 924 splits; smallest two-sided p 2/924 = 0.00216; per-test level 46/924 = 4.98%;
+* Holm-3 and Holm-12 first steps both attainable;
+* sign flip: 64 assignments, smallest p 1/64, rejects iff at most 3 assignments reach the observed sum.
+
+**Still required at S = 6** `[[SLOT: end-to-end table at S = 6 (the full Phase 3 rule: contrasts with the d3 floor at the round-5 m*, D3 verdicts and fresh-seed confirmation, per type and family) — filled by WS-STAT round 5]]`.
+
+### 5.5 The cross-checked implementation
+
+The contrast decision is implemented twice and cross-tested on shared fixtures:
+* WS-P3B's `experiments/discovery/phase3/contrast.py`, whose inference is one swappable component;
+* WS-STAT's `statval` module (round 4: `statval/p4_rule.py`).
+
+The swap from the bootstrap to the seed-level rule is a WS-P3B round 2 item. Its cross-test against `p4_rule` on
+fixtures covering every verdict, the floor and Holm-12 is a registration prerequisite (7).
 
 ## 6. Integrity
 
-### 6.1 Exact experience and compute accounting
+### 6.1 Accounting
 
-* **Per run,** from the harness ledger and `ComputeMeter` (contract v5 section 6):
-  * active transitions (the budget unit);
-  * inactive slot-steps, environment ticks and episodes (terminated, truncated);
-  * gradient updates;
-  * replayed and imagined transitions, each in its own counter;
-  * training, inference and planning FLOPs, each with its method;
-  * CPU-s, wall clock, peak RSS and parameter count;
-  * prior experience (none) and pretraining (none).
-* **Evaluation transitions and ticks** are counted separately, per evaluation record, and never as experience.
-* **Identities checked at scoring** (REV_PHASE2_PILOT item 2):
-  * active + inactive = agents x ticks per run;
-  * evaluation transitions = the sum over evaluation records;
-  * PPO replayed = 3 x active.
-* **Scoring and minting** record their own CPU-s, wall, argv and registry path (C6-PROC-4).
-* **Confirmatory identity.** Every confirmatory run, including the confirmation runs, declares phase `confirmatory`,
-  `registry_entry` and a clean worktree (`run_identity` refuses otherwise). Confirmation runs are also marked by their
-  seeds (60-64) and the run-id suffix `-conf`.
+* Per run, exactly as in contract v5 section 6 and revision 2: active transitions; inactive slot-steps, ticks and
+  episodes; gradient updates; replayed and imagined transitions in their own counters; FLOPs with their method; CPU-s,
+  wall and RSS; prior experience and pretraining (none).
+* Evaluation transitions are counted separately.
+* Identities are checked at scoring.
+* Scoring and minting record their compute, argv and registry path.
+* Every confirmatory run, confirmation runs included, declares phase `confirmatory`, `registry_entry` and a clean
+  worktree.
 
-### 6.2 Isolation: no evaluator data reaches a learner
+### 6.2 Isolation: the O2 verification path (D6-106 item 7; D6-108; REV build review)
 
-* **Static isolation.** Learner-side packages (env, learn, learners) have no import route to evalx, discovery or the
-  sealing module, including function-local imports (D6-95 ruling; static tests). The Phase 3 driver's training entry
-  point imports neither.
-* **Records and outputs.**
-  * Pool files carry seeds and walk counts only.
-  * Mechanism records live in an evaluator directory (0700) and only in evaluator objects.
-  * Verifier outputs go to an evaluator-private directory (0600); no API returns a verdict to a learner.
-* **No world during training.** No evaluation world exists while any learner whose verdict uses it trains (3.4).
-* **Verification in a separate learner process** (D6-106 item 7, the O2 ruling).
-  * During verification and every frozen evaluation, learner code runs in a separate process: CAM's vendored code, and
-    the policy step of every fused arm.
-  * That process receives only learner-visible data:
-    * the v5 observation fields and the Transition fields in `env.experience.LEARNER_BATCH_KEYS` (grid, vec, first,
-      action, reward, done, valid, terminated, truncated);
-    * the declared reward as CAM's previous-reward input (D6-90 ruling 1);
-    * the checkpoint bytes.
-  * It returns actions (and, for D1/D2, the learner's own predictions).
-  * The world states, hidden parameters, mechanism records, detector outputs, sealed sets and verdicts stay in the
-    evaluator process.
-  * Build items (section 7, items 9a-9b) and a registration prerequisite:
-    * the learner-process protocol;
-    * a test that no privileged path reaches the learner process. It spies on everything that crosses the process
-      boundary and requires only LEARNER_BATCH_KEYS fields and checkpoint bytes, and it fails on any record, world
-      parameter, detector or sealed-set field;
-    * a bit-equivalence test of the separate-process path against the in-process path on development worlds, for one
-      fused arm and for CAM. The D3 calibration was done in-process.
-* **Leak test.** The D3 attribution check runs the observation-equivalence leak test on role twins for every candidate
-  that reaches it (`DiscVerifier.oe_test`, object-path arms included).
-* **Fused-path input spy test**, matching the object-path one (REV_PHASE2_PILOT nice-to-have; build item).
+**The learner process (built: PHASE3_BUILD section 2).**
+* During verification and every frozen evaluation, learner code runs in a separate learner process. This covers CAM's
+  vendored code and every fused policy step.
+* The process is a fresh `python -I -B` interpreter, never a fork. It has a whitelisted environment and a private 0700
+  home, and its only file descriptors are /dev/null, its log and two pipes.
+
+**What crosses the boundary.** Messages are schema-checked by both sender and receiver.
+* To the learner:
+  * the LEARNER_BATCH_KEYS fields;
+  * the per-tick action-sampling subkey `key`, accepted by D6-108 ruling 2: a derived PRNG output; the label holding
+    the set id never crosses;
+  * checkpoint bytes;
+  * at `init`, the training world configuration and the arm's spec. A build fix asserts that the configuration equals
+    the training pool manifest's `cfg_json`.
+* From the learner: actions, the learner's own logp / value, digests and status.
+* Never: world parameters or states, mechanism records, detector outputs, set ids, key labels or verdicts.
+
+**Restriction.**
+* **Landlock (ABI 4)** is applied before any third-party import. Reads are limited to the interpreter, venv, the
+  crucible6 source and system libraries; writes to its home only; TCP is denied.
+* **A seccomp filter is being added** (WS-P3B round 2, D6-108). It denies sockets (AF_UNIX, AF_INET, AF_INET6,
+  AF_NETLINK), kill of other pids, and ptrace. Until it lands, UNIX-domain sockets, UDP and signals are open channels
+  (no data path), as WS-REV found. They are accepted explicitly only if the filter breaks torch or bit-equivalence.
+* `stat()` of a guessed path reveals existence, not content.
+
+**Evidence.**
+* Bit-equivalent to the calibrated in-process path: 302 rollouts, 0 differing records (D6-108). WS-REV re-confirmed it
+  at the build head.
+* **The equivalence evidence is regenerated at the registration commit.** It must cover every configuration,
+  including at least one VERIFIED path and the registered `DreamerHParams()` wm_dreamer (REV build review, required
+  item 5).
+
+**Other isolation.**
+* Learner-side packages have no import route to evalx, discovery or the sealing module. Pool files carry seeds and walk
+  counts only. Verifier outputs are evaluator-private. The leak test runs for every candidate that reaches attribution.
+* Fused-path input spy test: built.
 
 ### 6.3 Frozen evaluation
 
-* Every evaluation and verification rollout uses a FRESH learner built from the checkpoint bytes, inside the learner
-  process, wrapped in `FrozenView` (`FrozenEvaluator(mode="frozen_weights")`).
-  * Only episode state may change: no weight, optimiser, buffer or long-term memory change.
-  * `knowledge_state()` must be byte-identical afterwards, else `EvaluationViolation` and the unit is INVALID.
-* CAM receives the declared reward as its previous-reward input identically in training and evaluation (D6-90 ruling 1).
-* The verifier re-hashes every checkpoint after verification and declares the unit INVALID on any change.
+* Every rollout uses a fresh learner built from the checkpoint bytes, inside the learner process, under FrozenView.
+* `knowledge_state()` must be byte-identical afterwards, else the unit is INVALID.
+* Checkpoints are re-hashed after verification and checked against the mint receipt's manifest (3.4).
 
-### 6.4 Deviations, crashes, resumes and partial runs
+### 6.4 Deviations, crashes, resumes, partial runs
 
-* **A deviation** is any departure, after registration, from:
-  * the entry's design, code trees, protocol sha, arms and configurations;
-  * environment variables that affect numerics (thread counts, MKL_DYNAMIC);
-  * budgets, seeds, salts, sets and streams;
-  * statistics;
-  * the order of operations in 6.7.
-
-  Lane changes and wall time are not deviations. Each deviation is recorded in a DECISION_LOG entry and in the
-  result's `failures` list, before scoring when it is known by then, and reported. Criteria are never edited: changing
-  a criterion needs a new superseding entry (`register_superseding`) with its own salts.
-* **Crashes and resumes.**
-  * Every run is resumable from its latest checkpoint (Phase 2 section 11 machinery).
-  * A resumed run keeps the compute of the lost segment, restarts experience from the checkpoint, restarts the
-    environment with fresh episodes and writes a `resume` record. This is not a deviation.
-  * A run is never restarted from scratch under a different seed, and a seed is never replaced.
-  * Scoring units are resumable from cached tables; multi-unit processes use the `jax.clear_caches()` map guard
-    (C6-TEST-2).
-* **Partial runs.**
-  * A run that cannot reach a checkpoint is right-censored at its last checkpoint.
-  * A claim checkpoint at which an arm has fewer than 5 seeds yields no confirmatory claim.
-  * A contrast needs all 5 seeds of both arms at every claim checkpoint. Otherwise it is reported as INCOMPLETE (a
-    deviation), with the available-seed numbers descriptive.
-  * A confirmation run that cannot reach g_k* leaves the claim unconfirmed (censored), as a deviation.
-* **Stopping.** There is no early stopping for success or futility and no interim analysis. If the lead stops the
-  experiment, it is reported as "stopped: deviation" with what was completed, every claim labelled.
+As in revision 2.
+* **Deviation:** any departure after registration from the entry's design, code, protocol sha, arms, configurations,
+  numerics-affecting environment, budgets, seeds, salts, sets, statistics or order of operations. Each is recorded in a
+  DECISION_LOG entry and in the result's `failures`. Criteria are never edited; a criterion change needs a superseding
+  entry with its own salts.
+* **Crashes and resumes:** runs are resumed from their latest checkpoint (the lost segment's compute is kept, fresh
+  episodes are recorded). Seeds are never replaced.
+* **Partial runs:**
+  * a run that cannot reach a checkpoint is censored there;
+  * a claim checkpoint with fewer than 6 seeds of an arm yields no confirmatory claim;
+  * a contrast needs all 6 seeds of both arms at every claim checkpoint, otherwise it is INCOMPLETE (a deviation),
+    with the numbers descriptive;
+  * a confirmation run that cannot reach g_k* leaves the claim unconfirmed.
+* **Stopping:** no early stopping, no interim look.
 
 ### 6.5 Smoke runs
 
-* Smoke runs never carry the registered experiment id. They use `c6-phase3-smoke`, development seeds from a declared
-  block (A2 dev block 90000-90063, disjoint from every block in 3.2), and the directory
-  `/workspace/crucible6-runs/p3/smoke/`, which the Observatory excludes from the experiment's views.
-* They never touch the sealed directory.
-* They are moved below the smoke directory, never deleted (D6-104); the sha256 of anything removed is committed.
+* Smoke runs use `c6-phase3-smoke`, development seeds (950-951 and 960-961, as built), development worlds only, and the
+  directory `/workspace/crucible6-runs/p3b/smoke/` (the build's) or `/workspace/crucible6-runs/p3/smoke/`.
+* They never carry the registered experiment id and never touch the sealed root.
+* They are moved, never deleted, and the sha256 of anything removed is committed.
 
 ### 6.6 Independent review
 
-* WS-REV's early review of revision 1 is done (REV_PHASE3_DRAFT, "needs revision"); section 11 maps its items.
-* An independent, fresh-context review of the final draft with every slot filled, of the build and of the registry
-  entry is REQUIRED before the registration is committed
-  `[[SLOT: WS-REV review of the final draft — filled by WS-REV]]`.
-* A second review of the results precedes any Gate 3 statement (RECOVERY_DIRECTIVE section 21; the L4-T precedent).
+The reviews so far:
+* WS-REV's reviews of revisions 1-2 (REV_PHASE3_DRAFT);
+* the C6-SCI-3 round-2 review (REV_C6SCI3_A2);
+* the build review (REV_PHASE3_BUILD).
+
+A final, fresh-context review of this draft with every slot filled, of the build and of the entry is REQUIRED before
+registration `[[SLOT: WS-REV final review — filled by WS-REV]]`. A results review precedes any Gate 3 statement.
 
 ### 6.7 Order of operations (tamper evidence is git order)
 
-1. Slots filled; WS-REV final review; revisions; the lead's DECISION_LOG entry approving registration.
-2. Build merged with a full suite (section 7, item 9).
-3. Evaluator: `p3_seal.py init-salts` (three salts; the receipt holds commitments only). World side: the training pool
-   is built from the train salt, the familiar and start-moved sets are derived, and the content hashes are recorded.
-4. **Registration commit**, pushed BEFORE the first training run: the registry entry with the protocol sha, code trees,
-   salt commitments, pool hashes and the learner-seed re-check.
-5. Primary training of every arm (seeds 50-54) from a dedicated clean worktree at the registration commit (phase
-   `confirmatory`).
-6. After every primary run has ended: a manifest-only commit of every checkpoint's SHA256SUMS and every run record's
-   final hash, pushed BEFORE the mint (D6-89 F2).
-7. Evaluator: `p3_seal.py mint --role eval`, which refuses while primary training processes are alive, then `verify`
-   (salt to commitment; spot-check regeneration). The lead records the minted seed-list commitments and pool sha256s in
-   the registry and pushes them BEFORE scoring
+1. Slots filled; WS-REV final review; the lead's DECISION_LOG entry approving registration.
+2. Build (WS-P3B round 2) merged with a full suite; the equivalence evidence is regenerated at the registration
+   commit.
+3. `p3_seal.py init-salts`; the training pool is built from the train salt; the familiar and start-moved sets are
+   derived; hashes are recorded.
+4. **Registration commit** pushed BEFORE the first training run.
+5. Primary training, seeds 50-55, from a clean worktree at the registration commit.
+6. Checkpoint SHA256SUMS and run-record hashes are committed and pushed BEFORE the mint.
+7. `mint --role eval --require-pushed`, then `verify`. The minted commitments are recorded and pushed before scoring
    `[[SLOT: minted seed-list commitments and pool sha256s (eval) — filled by the lead, from the mint receipt, after training and before scoring]]`.
-8. Scoring of the primary blocks: frozen evaluation, D3 at every claim checkpoint, contrasts.
-9. **Conditional confirmation**, only for (arm, type) pairs with a first VERIFIED checkpoint:
-   * re-train each such arm with seeds 60-64 to its largest needed g_k*;
-   * commit those SHA256SUMS;
-   * `mint --role confirm`;
-   * record those commitments `[[SLOT: minted seed-list commitments and pool sha256s (confirm) — filled by the lead, from the confirm mint receipt, before confirmation scoring]]`;
-   * verify on F'_t / N'_t.
-10. Results are appended with `append_results` (bound to the criteria fingerprint); raw outputs are archived to a
-    pre-release.
-11. Independent review of the results; DECISION_LOG; ACCEPTANCE_MANIFEST.
+8. Scoring through the O2 learner process: frozen evaluation, D3 at every claim checkpoint, the contrasts.
+9. **Conditional confirmation:** re-training with seeds 60-65, then SHA256SUMS, then `mint --role confirm`
+   `[[SLOT: minted seed-list commitments and pool sha256s (confirm) — filled by the lead, from the confirm mint receipt, before confirmation scoring]]`,
+   then verification on F'_t / N'_t.
+10. Results appended (bound to the criteria fingerprint); discovery-registry records written; raw outputs archived.
+11. Results review; DECISION_LOG; ACCEPTANCE_MANIFEST.
 
-## 7. Prerequisites checklist (state at about 15Z, 2026-12-09)
+## 7. Prerequisites checklist (state at about 19Z, 2026-12-09)
 
 | # | input | owner | state | blocks registration? |
 |---|---|---|---|---|
-| 1 | cam60's Phase 2 numbers (CAM-baseline adapter 6.0 at 1e5 / 1e6, D3-scored; measured costs) `[[SLOT: cam60 Phase 2 numbers — filled by WS-EXP (PHASE2_PILOT section 5) and WS-REV (cam60 section)]]` | WS-EXP, then WS-REV | training / scoring | yes (D6-92 ruling 3; Gate 2) |
-| 2 | Phase 2 report fixes required by WS-REV | WS-EXP | sent with cam60 (D6-104) | yes |
-| 3 | WS-DX E2: A2-thermal diagnosis; reference v2 validated; DISC_D3 v3 declared; v3 power and FPR on A v2 | WS-DX | **done** (c6/dx-2 1adb878b5; DISCOVERY_PROTOCOL 8.10), being merged as D6-106 | - |
-| 4 | WS-STAT round 2: v3 size on A v2 at W 64 / S 5 (FH and V cells); m* and D3 power at W 64 with seed heterogeneity; the per-type fresh-seed confirmation error | WS-STAT | evaluating (lane 34-35,90-91) | yes |
-| 5 | WS-STAT round 3 (contrast checks): kappa-4 contrast size; NO DIFFERENT under late-learning profiles; contrast power when learning occurs | WS-STAT, lead | not started | yes |
-| 6 | DISCOVERY_PROTOCOL amendments: O1 (mint after training), O2 (the separate learner process during verification), section 9 (arm-level discovery time supersedes the per-seed KM for confirmatory use) (9.2) | lead | ruled in D6-106; text not yet amended | yes (records) |
-| 7 | Disk: about 9.3 GB above the reserve (+8.3 GB if a CAM confirmation is needed); archive Phase 2's CAM checkpoints (including cam60) first | lead | open | yes (hard) |
-| 8 | Lanes: at least 14 logical CPUs for about 1-3 days (+1-2 days if a confirmation is needed) `[[SLOT: lane allocation and disk plan — filled by the lead]]` | lead | open | yes |
-| 9 | **Build** (merged with a full suite before registration): (a) the verification learner process (LEARNER_BATCH_KEYS boundary) with (b) the no-privileged-path test and the bit-equivalence test against the in-process path; (c) the Phase 3 driver (train / evaluate / score / contrast / tau / floor / confirmation phase; `-conf` runs); (d) frozen-control table reuse across claim checkpoints with its bit-identity test (1.4.1); (e) `p3_seal.py` (init-salts, build-train-pool, mint --role eval / confirm, verify, refusals, tests); (f) launcher refusals on the mint receipts and salt-like variables; (g) the protocol module and protocol_sha256; (h) the start-moved set builder; (i) the fused-path input spy test; (j) the scorer manifest with argv and registry path; (k) the map guard | lead assigns (e.g. WS-EXP round 2) | not started | yes |
-| 10 | WS-REV review of the final draft `[[SLOT: WS-REV review of the final draft — filled by WS-REV]]` | WS-REV | early review of revision 1 done (a2d4c1512) | yes |
-| 11 | Learner seeds 50-54 and confirmation seeds 60-64 re-checked unused | lead, at registration | - | yes |
-| 12 | CAM-ensdis-1 pilot (for the SEPARATE variant registration, 2.3) | WS-CAMV | running | no (separate entry) |
+| 1 | cam60's Phase 2 numbers and measured costs `[[SLOT: cam60 Phase 2 numbers — filled by WS-EXP (PHASE2_PILOT section 5) and WS-REV (cam60 section)]]` | WS-EXP, WS-REV | expected about 19:45Z | yes |
+| 2 | WS-CAMV's CAM-ensdis-1 pilot | WS-CAMV | running | no: it feeds the SEPARATE variant registration (2.3) |
+| 3 | **WS-STAT round 5:** m* per type at S = 6; D3 size at S = 6; confirmation FWER and power at S = 6; the end-to-end table | WS-STAT | to be pre-specified and run | yes |
+| 4 | **WS-P3B round 2:** the four guard fixes plus the minting marker, each with a bypass test; the seccomp filter; the corrected O2 deviation statement; the `cfg_json` assertion; scorer checks against the mint receipt's manifest; the seed-level contrast swapped in, cross-tested against `statval.p4_rule`; Phase 3 discovery-registry records (Observatory schema); S = 6 and seeds 50-55 / 60-65 in the protocol module; the compute-normalised view (code before the results review) | WS-P3B | ruled in D6-108; in progress | yes, except the compute-normalised view's code |
+| 5 | Disk: the lossless archive (D6-107 procedure) before about 11.2 GB of kept checkpoints (+10.0 GB if a CAM confirmation is needed) | lead | open | yes (hard) |
+| 6 | WS-REV final review of this draft, the build and the entry | WS-REV | after items 1, 3 and 4 | yes |
+| 7 | D6-109 recorded (S = 6, F2 Holm over 12, the rulings in section 11) | lead | relayed, not yet in the log | yes |
+| 8 | DISCOVERY_PROTOCOL amendments (O1, O2, section 9) (9.2) | lead | ruled; text not yet amended | yes (records) |
+| 9 | Lanes: at least 14 logical CPUs for about 1.5 days (+1.5 if a confirmation is needed) | lead | open | yes |
+| 10 | Seeds 50-55 and 60-65 re-checked unused | lead, at registration | - | yes |
+| 11 | WS-DX E2, WS-STAT rounds 2-4, the build's O2 bit-equivalence, the WS-REV build review | - | **done** (D6-106 to D6-108) | - |
 
 ## 8. The would-be registry entry
 
-Not added to `docs/EXPERIMENT_REGISTRY.json`. The entry carries the post-cut design only; the cut list (4.6) is not in
-it. Slots are strings so that the entry is syntactically complete; the registration commit replaces every one.
-Validation (section 8.1) ran on a temporary copy of the registry outside the repository.
+The entry is not added to `docs/EXPERIMENT_REGISTRY.json`. It carries the post-cut design only (no cut list) and the
+stated limitations. Slots are strings so that it is syntactically complete; the registration commit replaces every
+one.
 
 ```json
 {
@@ -908,7 +848,7 @@ Validation (section 8.1) ran on a temporary copy of the registry outside the rep
  "acceptance": "G3",
  "kind": "learning",
  "track": "A",
- "status": "DRAFT - NOT REGISTERED (docs/PHASE3_PREREG_DRAFT.md revision 2, c6/p3-1); slots open",
+ "status": "DRAFT - NOT REGISTERED (docs/PHASE3_PREREG_DRAFT.md revision 3, c6/p3-1); slots open",
  "protocol_sha256": "[[SLOT: protocol_sha256 — filled by the Phase 3 build at the registration commit]]",
  "training_code_trees": {
   "src": "[[SLOT: crucible6/src tree — filled by the lead at the registration commit]]",
@@ -918,15 +858,18 @@ Validation (section 8.1) ran on a temporary copy of the registry outside the rep
  "approval": "[[SLOT: DECISION_LOG entry approving registration — filled by the lead]]",
  "declarations": {
   "track": "A: every learner from random initialisation; no pretrained weights or encoders, demonstrations or language",
-  "family": "Family A v2 (gen.disc.family_a2: A2-intake, A2-thermal, A2-ignition, A2-mixing, A2-catalysis, A2-mixed), calibrated D6-100 (LEARNABILITY 6.4); chosen for an environment-level reason (D6-101 ruling 2: A v1's passive heat path)",
-  "signal": "intake (D6-22) for every arm, in training and frozen evaluation; per agent and tick the net chemical energy credited for the agent's own successful REACT / 16",
-  "intrinsic_rewards": {"ppo_icm": "ICM curiosity bonus, ICMHParams() defaults", "other arms": null},
-  "confirmatory_scope": "the confirmatory CAM-baseline question is A2-intake only (the one type whose primary manifestation the intake signal rewards; CAM-baseline declares no drive, D6-101 ruling 1, D6-106 ruling c); thermal, ignition, mixing and catalysis are reported, objective-limited, never confirmatory comparative results",
-  "hyperparameter_policy": "untuned for all: no arm uses a value selected on any Family A run (CAM base.yaml at 190daabe6; L1_PPO; L1_PPO + ICMHParams(); DreamerHParams() defaults); tuning budget on Family A = 0 configurations for every arm",
-  "verifier": "DISC_D3 v3 sha256 0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df (D6-106; DISCOVERY_PROTOCOL 8.10); levels protocol e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+  "family": "Family A v2 (gen.disc.family_a2: A2-intake, A2-thermal, A2-ignition, A2-mixing, A2-catalysis, A2-mixed), calibrated D6-100; chosen for an environment-level reason (D6-101 ruling 2)",
+  "signal": "intake (D6-22) for every arm, in training and frozen evaluation",
+  "intrinsic_rewards": {
+   "ppo_icm": "ICM curiosity bonus, ICMHParams() defaults",
+   "other arms": null
+  },
+  "confirmatory_scope": "the ONLY confirmatory family is F1: A2-intake, CAM-baseline vs PPO, wm_dreamer and ppo_icm (CAM-baseline declares no drive; D6-101 ruling 1, D6-106 ruling 3, D6-108 ruling 2); thermal, ignition, mixing and catalysis (F2) are descriptive and objective-limited, never confirmatory",
+  "hyperparameter_policy": "untuned for all: no arm uses a value selected on any Family A run (CAM base.yaml at 190daabe6; L1_PPO; L1_PPO + ICMHParams(); DreamerHParams() defaults)",
+  "verifier": "DISC_D3 v3 sha256 0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df (D6-106); levels protocol e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
   "novelty": "test-novel worlds are region B under the public development salt id: novel to the learner, not to the experimenters"
  },
- "hypothesis": "No directional hypothesis. Confirmatory question (A2-intake only): does CAM-baseline (adapter 6.0, as vendored, untuned) make faster, slower or no different learning progress toward reproducing the A2-intake mechanism on sealed fresh worlds than recurrent PPO, wm_dreamer and ppo_icm (untuned), at equal active-transition experience up to 3e6, under the declared intake signal. The same contrasts on A2-thermal, A2-ignition, A2-mixing and A2-catalysis are reported, objective-limited, not confirmatory. Discovery readout on every type: per arm, the first claim checkpoint whose D3 verdict (DISC_D3 v3) is VERIFIED and is confirmed by an independent fresh-seed replication on an independent sealed block.",
+ "hypothesis": "No directional hypothesis. Confirmatory question (F1, A2-intake only): does CAM-baseline (adapter 6.0, as vendored, untuned) make faster, slower or no different learning progress toward reproducing the A2-intake mechanism on sealed fresh worlds than recurrent PPO, wm_dreamer and ppo_icm (untuned), at equal active-transition experience up to 3e6, under the declared intake signal, judged by an exact seed-level permutation test on per-seed log-axis AUC gain over each arm's initial weights (S = 6 seeds per arm). The same contrasts on the other four A2 types (F2) are descriptive and objective-limited. Discovery readout on every type: per arm, the first claim checkpoint whose D3 verdict (DISC_D3 v3) is VERIFIED and is confirmed by a fresh-seed re-training verified on an independent sealed block.",
  "learner": {
   "arms": {
    "random": "learners.baselines.RandomLearner, uniform over the 22 physical action ids; evaluation only",
@@ -936,25 +879,46 @@ Validation (section 8.1) ran on a temporary copy of the registry outside the rep
    "wm_dreamer": "make_wm_learner('wm_dreamer', cfg, seed) with learn.wm.dreamer.DreamerHParams() defaults (not PHASE2_HP)",
    "ppo_icm": "make_curiosity_learner('ppo_icm', cfg, seed, L1_PPO), learn.wm.icm.ICMHParams() defaults"
   },
-  "common": "v5 observation (env.observe), 22 action ids, 32 world slots x 2 agents = 64 actors, horizon 256, MKL_DYNAMIC=FALSE; no family name, mechanism type, hidden parameter, recipe, plan, trajectory, detector output or verdict reaches any learner"
+  "common": "v5 observation, 22 action ids, 32 world slots x 2 agents = 64 actors, horizon 256, MKL_DYNAMIC=FALSE; no family name, mechanism type, hidden parameter, recipe, plan, trajectory, detector output or verdict reaches any learner"
  },
  "design": {
-  "types": ["intake", "thermal", "ignition", "mixing", "catalysis"],
-  "claim_grid_active_transitions": [100000, 300000, 1000000, 3000000],
+  "types": [
+   "intake",
+   "thermal",
+   "ignition",
+   "mixing",
+   "catalysis"
+  ],
+  "seeds_per_arm": 6,
+  "claim_grid_active_transitions": [
+   100000,
+   300000,
+   1000000,
+   3000000
+  ],
   "common_budget": 3000000,
-  "worlds_per_type": {"fresh F_t": 64, "test-novel N_t": 64, "confirmation F'_t": 64, "confirmation N'_t": 64},
-  "episodes_per_world": {"D3 and the primary contrast, every arm including CAM": 4, "familiar and start-moved": 2},
+  "worlds_per_type": {
+   "fresh F_t": 64,
+   "test-novel N_t": 64,
+   "confirmation F'_t": 64,
+   "confirmation N'_t": 64
+  },
+  "worlds_reason": "W = 64 kept: WS-STAT round 3 (d), larger W adds 0-7 points of confirmed-discovery probability at 4x margin for +43 / +86 CPU-h; seed heterogeneity dominates (D6-108 ruling 3)",
+  "episodes_per_world": {
+   "D3 and the primary contrast, every arm including CAM": 4,
+   "familiar and start-moved": 2
+  },
   "train_pool": "1,024 admitted A2-mixed train-split worlds from the train salt (type = seed mod 5)",
-  "secondary_sets": "familiar = the first 32 training-pool worlds of each type; start-moved = the same worlds with agents redrawn to another reachable start cell (disc_variants.agent_redraw_reachable), species unchanged",
-  "evaluation": "post hoc from kept checkpoints only; FrozenEvaluator(mode='frozen_weights'); learner code in a separate process receiving only LEARNER_BATCH_KEYS fields, the declared reward and checkpoint bytes",
-  "initial_weights_baseline": "y0 = the D3 frozen-control table: fused arms tagged '<arm>@init' (key label crucible6/discovery/verify/disc/<set id of F_t tiled x4>/<tag>/<seed>), candidates tagged '<arm>@<g_k>'; CAM: ObjectArm 'cam@init' from the regenerated initial checkpoint (sha256 equal to the run's recorded init), sampling from the checkpoint's own state; no common random numbers between y_k and y0; the frozen-control table is computed once per (arm, type, block) and reused"
+  "secondary_sets": "familiar = the first 32 training-pool worlds of each type; start-moved = the same worlds with agents redrawn to another reachable start cell (discovery/start_moved.py), species unchanged",
+  "evaluation": "post hoc from kept checkpoints only, through the O2 learner process; FrozenEvaluator(mode='frozen_weights')",
+  "initial_weights_baseline": "y0 = the D3 frozen-control table: fused arms tagged '<arm>@init' (key label crucible6/discovery/verify/disc/<set id of F_t tiled x4>/<tag>/<seed>), candidates '<arm>@<g_k>'; CAM 'cam@init' from the initial checkpoint regenerated in the learner process (sha256 equal to the run's record); no common random numbers between y_k and y0; one table per (arm, type, block), ledger key (tag, block set id, seeds, E, v3 sha prefix)"
  },
  "arms": {
   "gating": {
    "cam": "the architecture under test",
-   "ppo": "competitor (F1 confirmatory on A2-intake; F2 reported)",
-   "wm_dreamer": "competitor (F1 confirmatory on A2-intake; F2 reported)",
-   "ppo_icm": "competitor (F1 confirmatory on A2-intake; F2 reported)"
+   "ppo": "competitor (F1 confirmatory on A2-intake; F2 descriptive)",
+   "wm_dreamer": "competitor (F1 confirmatory on A2-intake; F2 descriptive)",
+   "ppo_icm": "competitor (F1 confirmatory on A2-intake; F2 descriptive)"
   },
   "controls": {
    "random": "chance control; D3 known negative (trip-wire)",
@@ -966,16 +930,59 @@ Validation (section 8.1) ran on a temporary copy of the registry outside the rep
  },
  "metrics": {
   "caused": "y[a,s,w,k]: per (seed, world) the fraction of the world's 4 episodes x 2 agents in which the agent itself caused the A2-type record's primary manifestation, DISC_D3 v3 attribution (k >= 1: the D3 candidate table; k = 0: the D3 frozen-control table)",
-  "primary_contrast": "delta[t,X] = A_hat[CAM] - A_hat[X]; A[a,s,w] = sum_k lambda_k (y[a,s,w,k] - y[a,s,w,0]), lambda = (0.1615, 0.3385, 0.3385, 0.1615) (trapezoid on log10 n over 1e5..3e6, normalised); checkpoint contrasts delta_k[t,X] = G_hat[CAM,k] - G_hat[X,k] with G_hat[a,k] = mean over s,w of (y[a,s,w,k] - y[a,s,w,0])",
-  "units": "caused-rate units (fraction of agent-episodes in which the agent itself caused the primary manifestation); delta is that quantity averaged over the log10-experience axis (AUC units), delta_k at checkpoint k",
-  "discovery_readout": "T_VER(a,t): interval (g_{k*-1}, g_k*] of the first claim checkpoint g_k* whose D3 verdict is VERIFIED on F_t AND whose fresh-seed replication (seeds 60-64, re-trained from scratch to g_k*) is VERIFIED on F'_t / N'_t; otherwise censored at 3e6 ('first VERIFIED, not confirmed' when the replication fails); no second confirmation attempt",
-  "key_secondary": "tau[a]: restricted log10 active transitions at which the excess over random reaches m* (log-linear interpolation on the claim grid); rho = L[CAM] - L[X]; NOT ESTIMABLE when both arms are censored; faster iff CI95 hi(rho) < 0, slower iff CI95 lo(rho) > 0, equivalent iff CI90 inside (-0.5, +0.5) decades",
-  "secondary": ["held-out (F_t) intake return curves", "familiar / start-moved / held-out side by side with gaps", "frozen-evaluation CI95 upper bounds of y - y_random and of the gain", "level contrasts and the linear-axis AUC at every claim checkpoint", "compute-normalised curves (CPU-h, FLOPs, wall)", "D1/D2 descriptive", "1e7 extension verdicts descriptive", "per-seed values"]
+  "lambda": {
+   "definition": "the exact trapezoid weights on log10(n) over [log10 1e5, log10 3e6], normalised to sum 1, in double precision (D6-108 ruling 1)",
+   "values": [
+    0.16150375373557727,
+    0.3384962462644227,
+    0.3384962462644227,
+    0.16150375373557727
+   ]
+  },
+  "per_seed_values": "gain[a,s,w,k] = y[a,s,w,k] - y[a,s,w,0]; A[a,s,w] = fsum_k lambda_k gain[a,s,w,k] (k ascending); v[a,s] = fsum_w A[a,s,w] / W; g[a,s,k] = fsum_w gain[a,s,w,k] / W",
+  "units": "caused-rate units (fraction of agent-episodes in which the agent itself caused the primary manifestation); v is that quantity averaged over the log10-experience axis (AUC units), g at checkpoint k",
+  "discovery_readout": "T_VER(a,t): interval (g_{k*-1}, g_k*] of the first claim checkpoint g_k* whose D3 verdict is VERIFIED on F_t AND whose fresh-seed replication (seeds 60-65, re-trained from scratch to g_k*) is VERIFIED on F'_t / N'_t; otherwise censored at 3e6; no second attempt",
+  "key_secondary": "tau: restricted log10 active transitions at which the arm's excess over random reaches m*(t); per arm and per seed; rho = L[CAM] - L[X]; descriptive, no inferential verdict; NOT ESTIMABLE when both censored",
+  "compute_normalised_view": "descriptive: C_bar[a,k] = fsum_s C[a,s,k] / S, with C the cumulative TRAINING CPU-seconds at checkpoint k (likewise training FLOPs and wall); rates per 1e6 active transitions; curves (log10 C_bar[a,k], mean_s g[a,s,k]); gain at matched training compute by log-linear interpolation of the competitor's curve at log10 C_bar[CAM,k], 'outside X's measured range' when not bracketed (draft 1.6.1)",
+  "secondary": [
+   "held-out (F_t) intake return curves",
+   "familiar / start-moved / held-out side by side with gaps",
+   "seed-level upper bounds of the excess over random and of the gain (descriptive)",
+   "level contrasts and the linear-axis AUC at every claim checkpoint",
+   "the compute-normalised view",
+   "1e7 extension verdicts (descriptive)",
+   "per-seed values"
+  ],
+  "cut": "descriptive D1/D2 are cut (D6-108)"
  },
  "seeds": {
-  "learner_seeds": [50, 51, 52, 53, 54],
-  "confirmation_seeds": [60, 61, 62, 63, 64],
-  "learner_seed_recheck": "at registration, for both sets, as L4-T G2: run manifests under /workspace/crucible6-runs and the registry",
+  "learner_seeds": [
+   50,
+   51,
+   52,
+   53,
+   54,
+   55
+  ],
+  "confirmation_seeds": [
+   60,
+   61,
+   62,
+   63,
+   64,
+   65
+  ],
+  "smoke_seeds": {
+   "primary": [
+    950,
+    951
+   ],
+   "confirmation": [
+    960,
+    961
+   ]
+  },
+  "learner_seed_recheck": "at registration, for the learner and confirmation lists, as L4-T G2: run manifests under /workspace/crucible6-runs and the registry",
   "train_world_seeds": {
    "rule": "seed_i = sha256('crucible6/G3-P3-A2-elementary-discovery-v1/train/A2-mixed/train/<train salt>/<i>')[:4] little-endian | 2**31; the first 1,024 admitted",
    "salt_commitment": "[[SLOT: train salt commitment — filled by the evaluator init-salts receipt, before the registration commit]]",
@@ -986,89 +993,119 @@ Validation (section 8.1) ran on a temporary copy of the registry outside the rep
    "rule": "per type t: F_t = the first 64 admitted candidates of sha256('crucible6/G3-P3-A2-elementary-discovery-v1/eval/A2-<t>/val/<eval salt>/<i>')[:4] little-endian | 2**31; N_t likewise with split test-novel; refused on any overlap with the training pool, the confirmation sets, another type's sets or any other sealed set",
    "count": "64 + 64 per type (640 worlds)",
    "sha256_commitment": "[[SLOT: eval salt commitment — filled by the evaluator init-salts receipt, before the registration commit]]",
-   "minted": "by p3_seal.py mint --role eval only after every primary training run has ended and the checkpoint SHA256SUMS commit is pushed",
+   "minted": "by p3_seal.py mint --role eval --require-pushed only after every primary training run has ended and the checkpoint SHA256SUMS commit is pushed",
    "minted_seed_commitments": "[[SLOT: per-set seed-list commitments and pool sha256s (eval) — filled by the lead from the mint receipt, before scoring]]"
   },
   "sealed_confirmation_world_seeds": {
    "rule": "as sealed_eval_world_seeds with role 'confirm' and the confirm salt: F'_t and N'_t, 64 + 64 per type",
    "sha256_commitment": "[[SLOT: confirm salt commitment — filled by the evaluator init-salts receipt, before the registration commit]]",
-   "minted": "by p3_seal.py mint --role confirm only if a confirmation is needed, after every fresh-seed confirmation run has ended and its SHA256SUMS commit is pushed",
+   "minted": "by p3_seal.py mint --role confirm --require-pushed only if a confirmation is needed, after every fresh-seed confirmation run has ended and its SHA256SUMS commit is pushed",
    "minted_seed_commitments": "[[SLOT: per-set seed-list commitments and pool sha256s (confirm) — filled by the lead from the confirm mint receipt, before confirmation scoring]]"
   },
-  "smoke": "c6-phase3-smoke; A2 development block 90000-90063; /workspace/crucible6-runs/p3/smoke/"
+  "smoke": "c6-phase3-smoke; development worlds and seeds only; /workspace/crucible6-runs/p3b/smoke/ (or .../p3/smoke/)"
  },
  "statistics": {
-  "unit": "the (seed, world) cell; worlds are the independent layout unit; seeds are independent runs",
-  "bootstrap": "evalx.l1a2.hierarchical_replicates: one world draw shared by the two arms of a contrast, seeds per arm; B = 10,000 resamples; percentile intervals (CI95 = 2.5/97.5, CI90 = 5/95 percentiles); stream crucible6/G3-P3-A2-elementary-discovery-v1/contrast/v1/<type>/cam-vs-<X>, the same for delta and every delta_k (identical world and seed draws); tau: the same stream + '/tau'",
+  "unit": "the seed: per-seed values over the W fixed worlds of the sealed block are the replication unit of every contrast; worlds are shared, fixed design points",
+  "summation_and_ties": "every weighted or averaged sum uses math.fsum (checkpoints ascending, worlds in block order, seeds in seed order); every comparison inside a permutation or sign-flip count is inclusive with absolute tolerance 1e-12 (D6-107)",
   "decision": {
    "alpha": 0.05,
-   "p_values": "for a quantity q with replicates q*: p_le(q,c) = (1 + #{q* <= c}) / (B + 1); p_ge(q,c) = (1 + #{q* >= c}) / (B + 1); p_two = min(1, 2 min(p_le(delta,0), p_ge(delta,0))); p_TOST(q) = max(p_le(q,-0.05), p_ge(q,+0.05)); p_ND = max(p_TOST(delta), p_TOST(delta_1), ..., p_TOST(delta_4)) (intersection-union over the AUC and every claim checkpoint, B_common included)",
-   "equivalence_margin": "0.05 in caused-rate units (one D3 margin), applied to delta (AUC units) and to every delta_k",
-   "floor_rule": "arm a learns detectably iff at some claim checkpoint k the CI95 lower bound of G_hat[a,k] > 0 AND G_hat[a,k] >= m* ([[SLOT: m* at W 64, S 5, E 4 with seed heterogeneity — filled by WS-STAT round 2]]; provisional 0.15, DISCOVERY_PROTOCOL 8.10 at W 32 with homogeneous seeds); a contrast is AT FLOOR iff neither arm learns detectably; at floor the verdict is NOT ANSWERED (floor), overriding every other verdict; the directional and TOST results are a footnote, never the headline and never NO DIFFERENT",
-   "FASTER": "not at floor AND Holm-adjusted p_two < 0.05 AND CI95 lower bound of delta > 0 AND >= 4 of 5 CAM seeds have mean_w A[CAM,s,w] > A_hat[X]",
-   "SLOWER": "not at floor AND Holm-adjusted p_two < 0.05 AND CI95 upper bound of delta < 0 AND >= 4 of 5 X seeds have mean_w A[X,s,w] > A_hat[CAM]",
-   "NO_DIFFERENT": "not at floor AND Holm-adjusted p_ND < 0.05 (single test: every one of the five CI90s inside (-0.05, +0.05)) AND neither FASTER nor SLOWER; FASTER or SLOWER with a passing NO DIFFERENT test is reported as a resolved difference within the margin",
+   "directional_test": "exact two-sided permutation test: pool the 2S = 12 per-seed AUC values v (CAM first); PI = every split into two groups of S, |PI| = C(12, 6) = 924, enumerated; D_pi = mean(group 1) - mean(group 2); d = mean_s v[CAM,s] - mean_s v[X,s]; p_dir = #{pi: |D_pi| >= |d| - 1e-12} / |PI|; smallest p 2/924; per-test level 46/924 = 4.98%",
+   "agreement_condition": "CI95 = {delta: p(delta) >= 0.05}, p(delta) the two-sided permutation p of CAM - delta against X, D_pi(delta) = D_pi - delta (2m - S) / S for a split with m CAM seeds in group 1, bounds by bisection outward from d (60 halvings); used ONLY as the agreement condition of a directional verdict, never reported as a confidence interval for the difference",
+   "equivalence_test": "seed-level permutation TOST, Delta = 0.05, for each q in {v, g_1, g_2, g_3, g_4}: p_up(q) = #{pi: D_pi(+Delta) <= d_q - Delta + 1e-12} / |PI|; p_lo(q) = #{pi: D_pi(-Delta) >= d_q + Delta - 1e-12} / |PI|; p_TOST(q) = max(p_up, p_lo); p_ND = max over the five quantities (intersection-union; B_common included)",
+   "equivalence_margin": "0.05 in caused-rate units (one D3 margin), applied to v (AUC units) and to every g_k",
+   "floor_rule": "d3 floor (selected by the lead's pre-declared criterion, WS-STAT round 4): arm a learns detectably on type t iff at some claim checkpoint k the one-sided exact sign-flip test p_flip = #{eps in {+1,-1}^S: fsum_s eps_s |g_s| >= fsum_s g_s - 1e-12} / 2^S of g[a,.,k] is < 0.05 AND mean_s g[a,s,k] >= m*(t); a contrast is AT FLOOR iff neither arm learns detectably; at floor the verdict is NOT ANSWERED (floor), overriding every other verdict, never NO DIFFERENT",
+   "m_star": "[[SLOT: m* per type at S = 6 — filled by WS-STAT round 5]]; provisional (round 3, S = 5): intake 0.243, thermal 0.183, ignition 0.184, mixing 0.247, catalysis 0.228",
+   "FASTER": "not at floor AND Holm-adjusted p_dir < 0.05 AND d > 0 AND CI95 lower bound > 0",
+   "SLOWER": "not at floor AND Holm-adjusted p_dir < 0.05 AND d < 0 AND CI95 upper bound < 0",
+   "NO_DIFFERENT": "not at floor AND Holm-adjusted p_ND < 0.05 AND neither FASTER nor SLOWER; a directional verdict with a passing NO DIFFERENT test is reported as a resolved difference within the margin",
    "INCONCLUSIVE": "otherwise",
+   "seed_spread": "every verdict is reported with each arm's six per-seed AUC values, their SD and range, and the ratio of the two arms' SDs",
    "families": {
-    "F1": "confirmatory: A2-intake x {ppo, wm_dreamer, ppo_icm}; Holm over 3 for p_two and separately over 3 for p_ND",
-    "F2": "reported, objective-limited, not confirmatory: {thermal, ignition, mixing, catalysis} x {ppo, wm_dreamer, ppo_icm}; Holm over 12 per test kind"
+    "F1": "the ONLY confirmatory family: A2-intake, CAM vs {ppo, wm_dreamer, ppo_icm}; Holm (evalx.l1a2.holm) over 3, separately over p_dir and over p_ND",
+    "F2": "descriptive, objective-limited, never confirmatory: {thermal, ignition, mixing, catalysis} x {ppo, wm_dreamer, ppo_icm}; Holm over 12 (attainable at S = 6: 2/924 < 0.05/12), separately over p_dir and over p_ND"
    },
-   "holm_scope": "Holm applies only within the contrast families F1 and F2; discovery claims are controlled by mandatory fresh-seed confirmation"
+   "holm_scope": "Holm applies only within the contrast families; discovery claims are controlled by mandatory fresh-seed confirmation"
   },
   "d3": {
-   "rule": "DiscVerifier(..., dproto=DISC_D3_V3), levels.VERIFIER (alpha 0.05, 4,000 resamples, >= 80% of seeds, >= 50% of worlds, margin 0.05), full=False; S = 5 required for a confirmatory verdict",
+   "rule": "DiscVerifier(..., dproto=DISC_D3_V3) through the O2 learner process, levels.VERIFIER (alpha 0.05, 4,000 resamples, >= 80% of seeds (5 of 6), >= 50% of worlds, margin 0.05), full=False; S = 6 required for a confirmatory verdict",
    "claim_family": "per learning arm: 5 types x 4 claim checkpoints, ordered by checkpoint then intake, thermal, ignition, mixing, catalysis; random and frozen: 5 claims at g0 (known negatives)",
-   "confirmation": "MANDATORY for every discovery claim: the first VERIFIED claim checkpoint g_k* of (arm, type) stands only if the arm, re-trained from scratch with 5 fresh seeds (60-64) on the same training pool and configuration to g_k*, is VERIFIED for that type at g_k* on the independent confirmation pair F'_t / N'_t (its own fresh-seed initial weights as the frozen control); one re-training per arm serves every type; shared-seed confirmation is not allowed; no second attempt",
-   "confirmation_error": "[[SLOT: per-type fresh-seed confirmation error — filled by WS-STAT round 2]]",
-   "size_in_scope": "[[SLOT: size validated in this scope — filled by WS-STAT round 2]]",
-   "calibration": "DISCOVERY_PROTOCOL 8.10 (WS-DX E2, A v2, W 32, 5 homogeneous seeds, E 4): reference v2 VERIFIED on every type (FNR 0/20); FPR 0/220 [0, 0.017]; MDE80 0.15 every type"
+   "confirmation": "MANDATORY for every discovery claim: the first VERIFIED claim checkpoint g_k* of (arm, type) stands only if the arm, re-trained from scratch with 6 fresh seeds (60-65) on the same training pool and configuration to g_k*, is VERIFIED for that type at g_k* on F'_t / N'_t (its own fresh-seed initial weights as the frozen control); one re-training per arm serves every type; shared-seed confirmation is not allowed; no second attempt",
+   "confirmation_error": "measured at S = 5 (development): 0/250 [0, 1.46%] per arm (A4), 1.2% [0.6, 2.1] per arm (FH, full v3 rule), about 7.0% across 6 arms (FH upper bound); at S = 6: [[SLOT: confirmation FWER and power at S = 6 — filled by WS-STAT round 5]]",
+   "size_in_scope": {
+    "citation": "REV_C6SCI3_A2.md section 7, verbatim (D6-107 ruling 1(b))",
+    "text": "**Per-claim size of DISC_D3 v3** (lead numbering; declaration sha256\n0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df; levels.VERIFIER protocol sha256\ne50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af) **on Family A v2** (A2-intake, A2-thermal,\nA2-ignition, A2-mixing, A2-catalysis; gen.disc family_a2), validated by WS-STAT round 2\n(docs/STAT_C6SCI3_A2.md, c6/stat-1 52ce79966; evidence/raw/STAT-C6SCI3-A2-20261209) and independently reviewed\n(docs/reviews/REV_C6SCI3_A2.md), **at W = 64 worlds per type and S = 5 seeds per arm**. Candidate E is 4 (E = 1 also\nvalidated). Controls have E = 4; the frozen control has E = 4 (E = 1 also validated). Candidate structures: M1\n(WS-DX's weak positive) and M2 (learner-like; seed heterogeneity kappa in {inf, 4}). The frozen control is modelled\nas a learner's initial-weights behaviour, including a binding, seed-heterogeneous frozen control (kappa_f = 4). The\nscope is conditional on the round-2 banks (block 60000-63999; 512 worlds per split, 256 for thermal and ignition),\non the in-process verification path, and on the plug-in model of world and episode sampling.\n\n**Result:**\n* full rule at the boundary <= 1.40%;\n* every least-favourable component <= 3.50%. The worst is the binding seed-heterogeneous frozen control, at\n  2.80-3.50%: above the effective nominal 2.5%, within the declared 5%, and not resolved below the 3.75% tolerance\n  in 8 cells;\n* nulls 0%;\n* the vanish test's own size on passive mixing and catalysis worlds is 1.45-1.55%.\n\n**Multiplicity:** per-type confirmation by an arm RE-TRAINED with fresh seeds, on an independent block (D6-106),\ngave 0/250 false confirmed discoveries per arm (CP upper 1.46%) at the A4 structure. At the least-favourable\nstructure the analytic per-arm bound is <= 2.3%. Across 6 arms the bound is about 8.5% (A4) to 13% (FH): claims\nare per arm. The power of that confirmation: 1.0-9.5% at 2x the margin, 57-92.5% at 4x.\n\n**Not covered:**\n* S < 5. At S = 3 a binding seed-heterogeneous frozen control is at the 5% bar: 4.26-4.88%, with 4 of 5 types\n  UNRESOLVED;\n* W other than 64 (and 32);\n* confirmation with shared seeds;\n* Family A v1 heat types under v2/v3;\n* other families;\n* D1/D2;\n* the Phase 3 contrast estimator (round 3);\n* the separate-process verification path until its bit-equivalence test passes;\n* learner structures beyond M1/M2: seed x world interaction, and competence concentrated in chance-rich layouts.",
+    "S6_revalidation": "[[SLOT: D3 size at S = 6 (re-validation of the cited scope) — filled by WS-STAT round 5]]"
+   },
+   "calibration": "DISCOVERY_PROTOCOL 8.10 (WS-DX E2, A v2, W 32, 5 homogeneous seeds, E 4): reference v2 VERIFIED on every type (FNR 0/20); FPR 0/220 [0, 0.017]; MDE 0.15"
   },
-  "contrast_checks": "[[SLOT: contrast checks — filled by WS-STAT round 3: kappa-4 contrast size; NO DIFFERENT under late-learning profiles; contrast power when learning occurs]]",
-  "trip_wire": "a VERIFIED verdict for random or frozen on a type that is confirmed with fresh seeds 60-64 on F'_t / N'_t suspends every claim for that type (INVALID pending review)",
-  "instrument_rule": "a type on which the obs-only reference v2 is not VERIFIED under v3 on fresh blocks is reported as 'instrument not validated on this type' for its D3 claims (satisfied for all five types at DISCOVERY_PROTOCOL 8.10)"
+  "validation": {
+   "round3": "STAT_PHASE3_CONTRASTS.md (c6/stat-1 8b30d9d51): the hierarchical-bootstrap contrast NOT VALIDATED (11 of 28 primary cells VIOLATED); withdrawn",
+   "round4": "STAT_PHASE3_R4.md (c6/stat-1 04534fd26): the seed-level rule holds in every equal-shape cell (3.5-5.0%, FH on either side) and fails under unequal seed-distribution shape; the d3 floor gives 0.00% false NO DIFFERENT in every late-learning cell; seed-count table S 5 / 6 / 8",
+   "end_to_end_S6": "[[SLOT: end-to-end table at S = 6 — filled by WS-STAT round 5]]"
+  },
+  "trip_wire": "a VERIFIED verdict for random or frozen on a type that is confirmed with fresh seeds 60-65 on F'_t / N'_t suspends every claim for that type (INVALID pending review)",
+  "instrument_rule": "a type on which the obs-only reference v2 is not VERIFIED under v3 on fresh blocks is reported as 'instrument not validated on this type' (satisfied for all five types, DISCOVERY_PROTOCOL 8.10)"
  },
+ "limitations": [
+  "Unequal seed-distribution shape: the exact permutation test is exact for exchangeable seed outcomes, not for equal mean learning speed when the arms' seed distributions differ in shape; under such shapes the per-family directional error is 7-10% without the floor (7.0-10.4% at S = 5, 7.3% at S = 6) and about 5% with the d3 floor (4.6-5.7% at S = 5, 5.1% at S = 6) (WS-STAT round 4)",
+  "Each arm's seed spread (six per-seed AUC values, SD, range, SD ratio) is reported with every verdict",
+  "A difference below m* (0.18-0.25 at S = 5) against a non-learner is NOT ANSWERED (floor) however precisely resolved; FASTER against a non-learner at 2x the margin occurs in 1.9% with the floor at S = 6 (64.9% without)",
+  "'No discovery' excludes only effects of about 4x the margin or more (an excess of about 0.20); confirmed-discovery power is 1.0-9.5% at 2x and 57-92.5% at 4x (S = 5)",
+  "The permutation-inverted CI is an agreement condition only; it under-covers the true difference by 6-21% under non-shift alternatives and is never reported as a CI",
+  "The D3 rule's cited size scope is S = 5; re-validation at S = 6 is pending (WS-STAT round 5)"
+ ],
  "controls": {
   "chance": "random on the same worlds (every D3 verdict and the excess curves)",
   "initial_weights": "each learning arm's own initial weights, paired by seed (D3 frozen control; the gain baseline of the primary contrast)",
   "wait_only": "D3 reproducibility and generalisation control",
-  "contingency_shuffled_replay": "D3 reproducibility control (each seed's own actions replayed open-loop on deranged worlds)",
-  "frozen_arm": "PPO-RNN at initialisation, seeds 50-54",
+  "contingency_shuffled_replay": "D3 reproducibility control",
+  "frozen_arm": "PPO-RNN at initialisation, seeds 50-55",
   "known_negatives": "random and frozen D3 verdicts at g0 (trip-wire)",
   "interventions": "world-level lab; learner-level do(trigger actions := WAIT) and cause knockout (DISC_D3 v3 vanish rule)",
   "leak_test": "observation-equivalence on role twins"
  },
  "budget": {
-  "active_transitions_per_seed": {"cam": 3000000, "wm_dreamer": 3000000, "ppo": 10000000, "ppo_icm": 10000000, "random": 0, "frozen": 0},
+  "active_transitions_per_seed": {
+   "cam": 3000000,
+   "wm_dreamer": 3000000,
+   "ppo": 10000000,
+   "ppo_icm": 10000000,
+   "random": 0,
+   "frozen": 0
+  },
   "common_budget": 3000000,
-  "seeds_per_arm": 5,
-  "cpu_hours_expected": "about 433 without a discovery at the planning rates (CAM 17 CPU-h per 1e6 per seed), about 344 at CAM's packed rate; upper bound of the primary about 794 (experiments/discovery/phase3/estimate.py)",
-  "confirmation_conditional": "spent only if a discovery occurs: worst case +437 CPU-h (CAM +388: re-training 255 + scoring 133), about +32 h wall on a 14-CPU lane",
-  "wall_clock": "about 25 h on a 14-CPU lane (CAM training about 16.7 h is the critical path)",
-  "disk": "about 9.3 GB of kept checkpoints (CAM 8.35 GB), up to +8.3 GB for a CAM confirmation",
-  "lanes": "[[SLOT: lane allocation and disk plan — filled by the lead]]; never CPUs 0-23, 56-79, 48-55, 96-103; taskset outside every wrapper"
+  "seeds_per_arm": 6,
+  "cpu_hours_expected": "about 504 without a discovery at the planning rates (CAM 17 CPU-h per 1e6 per seed), about 398 at CAM's packed rate; upper bound of the primary about 938 (experiments/discovery/phase3/estimate.py)",
+  "confirmation_conditional": "spent only if a discovery occurs: worst case +524 CPU-h (CAM +466: re-training 306 + scoring 160), about +35 h wall on a 14-CPU lane",
+  "wall_clock": "about 29 h on a 14-CPU lane (CAM training about 16.7 h on 12 CPUs is the critical path)",
+  "disk": "about 11.2 GB of kept checkpoints (CAM 10.0 GB), up to +10.0 GB for a CAM confirmation; the lossless archive of D6-107 first",
+  "lanes": "[[SLOT: lane allocation — filled by the lead]]; never CPUs 0-23, 56-79, 48-55, 96-103; taskset outside every wrapper"
  },
- "scope_if_answered": "Gate 3 for CAM-baseline (adapter 6.0, untuned) against recurrent PPO, wm_dreamer and ppo_icm (untuned) on Family A v2 under the intake signal, up to 3e6 active transitions, Track A; confirmatory on A2-intake only; the other four types reported, objective-limited; a NOT ANSWERED (floor) verdict answers nothing",
+ "scope_if_answered": "Gate 3 for CAM-baseline (adapter 6.0, untuned) against recurrent PPO, wm_dreamer and ppo_icm (untuned) on Family A v2 under the intake signal, up to 3e6 active transitions, S = 6, W = 64, Track A; confirmatory on A2-intake (F1) only; F2 descriptive; a NOT ANSWERED (floor) verdict answers nothing",
  "does_not_establish": [
-  "compute or wall-clock efficiency as a gating result (reported beside the transition axis)",
+  "compute or wall-clock efficiency as a gating result (the compute-normalised view is descriptive)",
   "superiority or equivalence at budgets above 3e6, for tuned configurations, other signals, curricula or other families",
-  "mechanism understanding (D1/D2 are descriptive)",
+  "mechanism understanding (D1/D2 are cut)",
   "the contribution of any CAM component (no ablation is registered)",
   "anything about CAM-improved variants (separate registration)",
   "discovery ability on thermal, ignition, mixing or catalysis for reward-only learners",
-  "'no difference' when neither arm learns detectably (floor)"
+  "'no difference' when neither arm learns detectably (floor)",
+  "equal mean learning speed when the arms' seed distributions differ in shape (limitation 1)",
+  "the absence of effects below about 4x the margin from 'no discovery'"
  ],
  "provenance": {
-  "runs": "crucible6.run_record v2, hash-chained; identity with experiment_id, phase confirmatory, registry_entry, source_commit, worktree_dirty false, learner_version (CAM adapter label, version, impl, threads, module sha256); confirmation runs carry seeds 60-64 and the run-id suffix -conf",
-  "checkpoints": "SHA256SUMS of every kept checkpoint and the final run-record hash committed and pushed before each mint",
-  "scoring": "manifest with protocol and registry-entry hashes, argv, registry path, code state, sealed-set facts (commitments, pool hashes, permissions, spot checks), versions, hardware; SHA256SUMS last"
+  "runs": "crucible6.run_record v2, hash-chained; identity with experiment_id, phase confirmatory, registry_entry, source_commit, worktree_dirty false, learner_version (CAM adapter label, version, impl, threads, module sha256); confirmation runs carry seeds 60-65 and the run-id suffix -conf",
+  "checkpoints": "SHA256SUMS of every kept checkpoint and the final run-record hash committed and pushed before each mint; the scorer checks kept checkpoints against the mint receipt's manifest",
+  "scoring": "manifest with protocol and registry-entry hashes, argv, registry path, code state, sealed-set facts, versions, hardware; SHA256SUMS last; discovery-registry records (Observatory schema)",
+  "o2_equivalence": "the O2 bit-equivalence evidence is regenerated at the registration commit, covering every configuration, at least one VERIFIED path and the registered DreamerHParams() wm_dreamer"
  },
  "sealing": {
   "salts": "three secrets.token_hex(32) salts (train, eval, confirm) generated once by p3_seal.py init-salts before the registration commit, stored only in the sealed directory (0700 / 0600), never in an environment variable, never printed; commitments sha256('crucible6/G3-P3-A2-elementary-discovery-v1/salt-commitment/<role>/' + salt) in this entry",
-  "mint": "eval blocks only after every primary training run has ended and its checkpoint SHA256SUMS commit is pushed; confirmation blocks only after every confirmation run has ended and its SHA256SUMS commit is pushed; refuses while training processes of that role live or a salt-like variable is set; cache_dir None; refuses on any overlap",
-  "learner_side": "the training launcher refuses primary runs once the eval mint receipt exists, confirmation runs once the confirm mint receipt exists, and any run while a salt-like variable is set; learner-side packages have no import route to the sealing module (static test)",
-  "verification_isolation": "during verification and frozen evaluation, learner code (CAM's vendored code and every fused policy step) runs in a separate process that receives only LEARNER_BATCH_KEYS fields, the declared reward and checkpoint bytes; mechanism records, world parameters and states, detector outputs, sealed sets and verdicts stay in the evaluator process (D6-106, O2 ruling); a no-privileged-path test is a registration prerequisite",
+  "mint": "eval blocks only after every primary training run has ended and its checkpoint SHA256SUMS commit is pushed (--require-pushed mandatory); confirmation blocks only after every confirmation run has ended likewise; refuses while training of that role lives (argv including --role=, or per-run lock files) or a salt-like variable is set; a minting marker is written before any salt read; refuses on any overlap; never re-minted",
+  "learner_side": "the training launcher refuses once the role's mint receipt or minting marker exists, while a salt-like variable is set, and for any --sealed-root other than the protocol's; the real root is compared by realpath; the training entry point imports no discovery, evalx, gen, iso or sealing module",
+  "verification_isolation": "during verification and frozen evaluation, learner code (CAM's vendored code and every fused policy step) runs in a separate python -I process with a whitelisted environment, restricted by Landlock (ABI 4: filesystem read set, home-only writes, no TCP) and a seccomp filter denying sockets (AF_UNIX, AF_INET, AF_INET6, AF_NETLINK), kill of other pids and ptrace; it receives only LEARNER_BATCH_KEYS fields, the per-tick sampling subkey, checkpoint bytes, and at init the training configuration (asserted equal to the training pool's cfg_json) and its arm spec; mechanism records, world parameters and states, detector outputs, set ids, key labels, sealed sets and verdicts stay in the evaluator process (D6-106 item 7, D6-108); residual: stat() of a guessed path reveals existence, not content",
   "region_partition": "public (PUBLIC_SALT_ID); novelty is to the learner",
-  "isolation": "files: procedural (all processes run as root on this host), tamper evidence is git order; processes: separated during verification"
+  "isolation": "files: procedural (one root user), tamper evidence is git order; processes: separated and restricted during verification"
  },
  "procedure": "docs/PHASE3_PREREG_DRAFT.md section 6.7, steps 3-11, from a dedicated clean worktree at the registration commit, every process under taskset in the allocated lanes",
  "registered_at": null,
@@ -1078,123 +1115,107 @@ Validation (section 8.1) ran on a temporary copy of the registry outside the rep
 
 ### 8.1 Validation (scratch copy, not committed)
 
-The JSON block above was extracted from this file by a scratch script and appended to a copy of
-`docs/EXPERIMENT_REGISTRY.json` in the session's scratch directory, outside the repository. It was then checked with the
-repository's own validator, under `taskset -c 24-25` (the lead lane, as instructed). Nothing from the check was added to
-the repository. Results are recorded in section 11.3.
+The JSON block was extracted by a scratch script, appended to a copy of `docs/EXPERIMENT_REGISTRY.json` outside the
+repository, and checked with the repository's validator under `taskset -c 24-25`. Results are in 11.3.
 
 ## 9. Open issues and amendments for the lead
 
-### 9.1 Contradictions and choices from revision 1, and their state after D6-106
+### 9.1 Open
 
-| # | issue (revision 1, section 9) | state |
-|---|---|---|
-| 1 | per-seed discovery time (DISCOVERY_PROTOCOL 9) is incompatible with the arm-level D3 rule | resolved by ruling (a): arm-level, interval-censored T_VER; DISCOVERY_PROTOCOL 9 amendment listed (9.2) |
-| 2 | WS-STAT's confirm-first rule gives one discovery per learner | resolved by D6-106 item 1: per-type confirmation with fresh seeds |
-| 3 | D6-103 ruling 3 ambiguous (Holm vs confirmation) | resolved by D6-106 item 1: confirmation is mandatory; Holm only for contrasts |
-| 4 | D6-101 ruling 1 limits CAM-baseline's confirmatory question to A2-intake | resolved by ruling (c), D6-106 item 4: worded in section 0, 1.1 and the registry |
-| 5 | hyperparameter symmetry vs CAM immutability | resolved by ruling (d): untuned for all; the weaker wm_dreamer is disclosed |
-| 6 | "> 1 CAM episode" vs validated E in {1, 4} | resolved by ruling (e): E = 4 for every arm; the E 4 -> 2 cut is removed |
-| 7 | sealed seeds, public region partition | accepted by WS-REV; "novel to the learner" in the registry |
-| 8 | training pool 1,024 vs Phase 2's 200 | not contested by WS-REV; kept |
-| 9 | jailed verifier (O2) | resolved by D6-106 item 7: a separate learner process during verification; build item and prerequisite test |
-| 10 | L4-T's refusal on the sealed directory | resolved by D6-106 item 7: the launcher refuses on the mint receipt |
-| 11 | in-process evaluation vs sealed held-out worlds; disk | post hoc evaluation kept; disk is a hard prerequisite |
-| 12 | contrast bootstrap not size-validated | WS-STAT round 3 slot (5.4), with the kappa-4 scenario |
-| 13 | learner seeds 50-54 | kept; confirmation seeds 60-64 added; both re-checked at registration |
+* (i) **The unequal-shape limitation** (1.10 item 1) is disclosed, not fixed. Round 4 names the remaining options; each
+  would need a round 5 item:
+  * a pre-registered dispersion check;
+  * a different estimand;
+  * Welch's t, which is valid but has 3-15% power where the permutation test has 46-88%.
+* (ii) **The F2 Holm.** D6-108 ruled per-type Holm-3 for F2; the relayed D6-109 ruling is Holm over 12 at S = 6, which
+  this draft implements. Round 4 measured both: under the null, Holm-12 gives 1.3% and per-type Holm-3 about 15% across
+  types.
+* (iii) **Secondary intervals** (1.6) are seed-level t bounds, labelled descriptive and not validated. The
+  hierarchical bootstrap is no longer used anywhere in Phase 3's analysis; the D3 verifier's own statistics are
+  unchanged.
+* (iv) **The tau secondary** (1.5) has no inferential verdict.
 
-**Still open, for the lead:**
-* (i) The interpretation in 1.4.4 that the checkpoint-wise equivalence tests use the gain contrast (the primary's
-  integrand) rather than the level contrast. The level contrasts are reported.
-* (ii) The definition of "learns detectably" in 1.4.3: resolved above 0 AND at least m*, at some checkpoint. This is the
-  operational reading of "not distinguishable from 0, i.e. below m*". At floor the verdict is NOT ANSWERED even when a
-  small difference below m* is resolved.
-* (iii) The separate-process verification path must be shown bit-equivalent to the calibrated in-process path. If it
-  is not, the D3 calibration (8.10) and WS-STAT's size runs would have to be repeated on the new path.
+### 9.2 Amendments to other documents (for the lead; not edited here)
 
-### 9.2 Amendments to other documents (listed for the lead; this draft does not edit them)
-
-* **DISCOVERY_PROTOCOL 13, O1:** replace "Sets are minted only by an evaluator script at registration time" with "salts
-  are generated and committed at registration time; sets are minted only after every training run whose verdict uses
-  them has ended and its checkpoint hashes are committed" (D6-106 item 7).
-* **DISCOVERY_PROTOCOL 13, O2:** record the ruling. During verification, learner code (including CAM's vendored code)
-  runs in a separate process that receives only learner-visible observations (LEARNER_BATCH_KEYS); mechanism records
-  stay in the evaluator process; a no-privileged-path test is required before confirmatory use.
+* **DISCOVERY_PROTOCOL 13, O1:** salts are generated and committed at registration; sets are minted only after every
+  training run whose verdict uses them has ended and its checkpoint hashes are committed.
+* **DISCOVERY_PROTOCOL 13, O2:** during verification, learner code runs in a separate process that receives only
+  learner-visible data. It is restricted by Landlock and a seccomp filter (D6-108), with a no-privileged-path test and a
+  bit-equivalence test required before confirmatory use.
 * **DISCOVERY_PROTOCOL 9:** for confirmatory use, the per-seed Kaplan-Meier time to first verified discovery is
-  superseded by the arm-level, interval-censored time to first confirmed VERIFIED verdict on the claim grid (ruling a).
-  The per-seed form remains for levels whose verdict is per seed, if any.
+  superseded by the arm-level, interval-censored time to the first confirmed VERIFIED verdict (D6-106 ruling 1).
 
 ## 10. Slot index
 
 | slot | filled by | section |
 |---|---|---|
-| cam60 Phase 2 numbers (and measured costs) | WS-EXP (PHASE2_PILOT section 5), WS-REV (cam60 section) | 4.4, 5.4, 7 |
-| m* at W 64, S 5, E 4 with seed heterogeneity (floor rule, tau) | WS-STAT round 2 | 1.4.3, 1.5, 5.4, 8 |
-| size validated in this scope | WS-STAT round 2 | 5.2, 8 |
-| per-type fresh-seed confirmation error | WS-STAT round 2 | 1.3, 5.3, 8 |
-| D3 power at W 64 with seed heterogeneity | WS-STAT round 2 | 5.4 |
-| contrast checks (kappa-4 size; late-learning NO DIFFERENT; power under learning) | WS-STAT round 3 | 5.4, 8 |
+| m* per type at S = 6 | WS-STAT round 5 | 1.4.4, 1.5, 8 |
+| D3 size at S = 6 (re-validation of the cited scope) | WS-STAT round 5 | 5.2, 8 |
+| confirmation FWER and power at S = 6 | WS-STAT round 5 | 1.3, 5.3, 8 |
+| end-to-end table at S = 6 | WS-STAT round 5 | 5.4, 8 |
+| cam60 Phase 2 numbers and measured costs | WS-EXP, WS-REV | 4.4, 7 |
 | CAM-improved variant registration(s) | the lead, after WS-CAMV and cam60 | 2.3 |
-| protocol_sha256 | Phase 3 build | 4.1, 8 |
+| protocol_sha256 | the Phase 3 build at the registration commit | 4.1, 8 |
 | training_code_trees, proposal_commit, approval, registration | the lead | 8 |
-| salt commitments (train, eval, confirm) | evaluator init-salts receipt | 3.2, 8 |
-| train pool content sha256 and seed-list commitment | pool build | 3.3, 8 |
+| salt commitments (train, eval, confirm) | the evaluator's init-salts receipt | 3.2, 8 |
+| train pool content sha256 and seed-list commitment | the pool build | 3.3, 8 |
 | minted seed-list commitments and pool sha256s (eval; confirm) | the lead, from each mint receipt | 6.7, 8 |
-| WS-REV review of the final draft | WS-REV | 6.6, 7 |
-| lane allocation and disk plan | the lead | 4.5, 7, 8 |
-| ~~v3 sha; v3 power and FPR on A v2; A2-thermal reference~~ | filled from WS-DX E2 (DISCOVERY_PROTOCOL 8.10) in revision 2 | 5.1 |
+| WS-REV final review | WS-REV | 6.6, 7 |
+| lane allocation | the lead | 4.5, 8 |
 
-## 11. Revision log: revision 1 (9ab2a664e) to revision 2
+## 11. Revision log
 
-### 11.1 WS-REV's review (REV_PHASE3_DRAFT, a2d4c1512)
+### 11.1 Revision 3 (this revision): every change since revision 2 (2bc80ab76)
 
-| REV item | finding | resolution in revision 2 |
-|---|---|---|
-| overall 1 | confirmation on fresh worlds with the same checkpoints is not independent (72-86% re-confirm; per-claim 0.8-3.1%); the 5 x 4 x alpha^2 bound is invalid | confirmation = independent replication with fresh seeds 60-64 re-trained from scratch (D6-106 item 1; 1.3, 5.3); the bound is removed; the residual error is a WS-STAT round 2 slot; the conditional cost is budgeted (4.4) |
-| overall 2 | the AUC-only TOST accepts late-only differences of 0.06-0.17; O4 misreports | NO DIFFERENT = the AUC TOST AND a TOST at every claim checkpoint (1.4.2, 1.4.4); estimate.py shows the late-only limit falls to 0.010-0.028; O4 rewritten to require that both arms learn (1.8) |
-| 1 (floor) | NO DIFFERENT + NEITHER-LEARNS is a floor result, not an answer | the floor rule (1.4.3): NOT ANSWERED (floor) overrides every verdict; O3 rewritten; in the registry (`floor_rule`, `scope_if_answered`, `does_not_establish`) |
-| 1 / (c) wording | section 0 and the registry hypothesis said "per type" | the confirmatory question is A2-intake only (0, 1.1, registry `hypothesis`, `confirmatory_scope`); F2 named "reported, objective-limited, not confirmatory" |
-| 2 (CRN) | y_k and y_0 share no keys under the current driver | no CRN assumed; y_0 = the D3 frozen-control table with the calibrated keying; tags and labels specified; reuse across checkpoints; build item with a bit-identity test (1.4.1, 7 item 9d, registry `initial_weights_baseline`) |
-| 2 (Holm vs CI) | state that the Holm p and the unadjusted CI95 agree in direction | stated (1.4.4) |
-| 2 (m*) | E2's MDE is at W 32, homogeneous seeds | provisional 0.15 from 8.10; m* at W 64 with heterogeneity stays a WS-STAT round 2 slot (1.4.3) |
-| 3 (missing checks) | confirmation FWER with shared seeds; NO DIFFERENT under late learning; contrast power under learning; kappa-4 contrast size | shared seeds are no longer used; the fresh-seed confirmation error is a round 2 slot; the other three are the WS-STAT round 3 slot (5.4; D6-106 item 8) |
-| 4 (sealing) | the launcher should refuse on the mint receipt; amend O1 | the launcher refuses on each role's mint receipt (3.4, registry `learner_side`); O1 amendment listed (9.2) |
-| 4 (O2) | CAM's code runs inside the verifier process | D6-106 item 7: separate learner process with only LEARNER_BATCH_KEYS; no-privileged-path test and bit-equivalence test as build items and prerequisite (6.2, 7) |
-| 4 (partition) | "novel to the learner" | in 3.1 and the registry (`novelty`, `region_partition`) |
-| 5 (cuts) | step 4 contradicts ruling (e); step 5 changes the primary weights; step 6 makes the question unanswerable | removed; the allowed cuts are the optional arm, the extensions, D1/D2 and the packed CAM rate; then delay, not cut (4.6, D6-106 item 3) |
-| 5 (disk) | the archive is a hard prerequisite | stated (4.7; 7 item 7), with the confirmation's extra disk |
-| 6 (registry) | p-value / TOST definitions, margin units, floor rule, mandatory confirmation, tau bound, hypothesis wording; the cut list should not be in the entry | all added; the cut list removed; Holm removed from the discovery rule (8) |
-| 7 (Phase 2 findings) | S-small seed variance reappears in the confirmation | addressed by fresh-seed confirmation (1.3) |
-| (a) | DISCOVERY_PROTOCOL 9 still per-seed | noted as superseded for confirmatory use (1.3); amendment listed (9.2) |
-| nice to have | linear-axis AUC and level contrasts at every checkpoint; learning-scenario power | added as secondaries (1.6 item 4); power under learning is in the round 3 slot |
-| slots filled by E2 | v3 sha, reference, FPR, MDE | filled (5.1; registry `verifier`, `calibration`) |
+| # | change | source | where |
+|---|---|---|---|
+| 1 | Contrast rule replaced: an exact two-sided permutation test over seeds (all C(2S, S) = 924 splits) on per-seed log-axis AUC gain; Holm within the family; the 4-of-5 seed rule removed; the permutation-inverted CI is an agreement condition only, never reported as a CI; NO DIFFERENT = seed-level permutation TOST at +-0.05 on the AUC and every claim checkpoint; the floor = d3 (seed-level sign-flip p < 0.05 AND gain >= the per-type m*). The hierarchical bootstrap and the Phase 2-based provisional precision are withdrawn | D6-108, STAT rounds 3-4, D6-109 item 1 | 1.4, 5.4, 8 |
+| 2 | Families: F1 (A2-intake, CAM vs 3; Holm over 3) is the only confirmatory family; F2 (the other four types) is descriptive and objective-limited, with Holm over 12 at S = 6 | D6-108 ruling 2, D6-109 item 2 | 1.4.5, 1.7, 8 |
+| 3 | S = 6 seeds per arm; primary seeds 50-55, confirmation 60-65, smoke 950-951 / 960-961 (disjoint); the D3 seed condition becomes 5 of 6; compute re-estimated (504 expected, conditional confirmation +524) | D6-109 item 3 | 0, 1.3, 4, 8 |
+| 4 | W = 64 kept, with the round-3 (d) reason | D6-108 ruling 3 | 3.1 |
+| 5 | lambda defined as the exact trapezoid weights in full precision; fsum for every sum; ties inclusive within 1e-12 | D6-107, D6-108 ruling 1 | 1.2, 1.4.1, 8 |
+| 6 | Stated limitations (unequal-shape error 7-10% without the floor, about 5% with d3; seed spread with every verdict; differences below m* against a non-learner not answerable; "no discovery" excludes only effects of at least about 4x the margin), also in the registry | D6-109 item 6, STAT round 4 10.2 | 1.10, 8 |
+| 7 | Round-5 slots: m* per type at S = 6, D3 size at S = 6, confirmation FWER and power at S = 6, the end-to-end table; round 3's m* at S = 5 (0.18-0.25) is provisional | D6-109 item 7 | 1.4.4, 5, 10 |
+| 8 | Descriptive D1/D2 removed | D6-108 | 1.6, 4.4, 4.6 |
+| 9 | The compute-normalised view's formula written | D6-108 ruling 3, D6-109 item 9 | 1.6.1 |
+| 10 | Scope citation: REV_C6SCI3_A2.md section 7 verbatim, with a slot for re-validation at S = 6 | D6-107 ruling 1(b), D6-109 item 10 | 5.2, 8 |
+| 11 | Build references: the O2 path (Landlock + the seccomp filter being added), the guard fixes from the build review, equivalence evidence regenerated at the registration commit | D6-108, REV_PHASE3_BUILD | 3.4, 6.2, 7 |
+| 12 | Prerequisite checklist: cam60 (about 19:45Z), WS-CAMV pilot (separate registration), WS-STAT round 5, WS-P3B round 2, the disk archive, WS-REV final review | D6-109 item 12 | 7 |
+| 13 | Consequential: the tau secondary is descriptive (no bootstrap verdict); secondary intervals are seed-level and descriptive; the confirmation-error and confirmed-discovery power figures are quoted from rounds 2-3 | follows from 1 | 1.3, 1.5, 1.6 |
+| 14 | estimate.py: S = 6; the D1/D2 allowance removed; the cut ladder (optional arm, extensions, packed CAM rate); the seed-level tests' exact properties by enumeration replace the Phase 2 bootstrap precision; quoted round 3-4 numbers | - | estimate.py |
 
-### 11.2 Lead rulings (D6-106)
+### 11.2 Revisions 1-2
 
-| item | ruling | where |
-|---|---|---|
-| 1 | confirmation = independent fresh-seed replication; conditional cost; no independence bound; Holm only for contrasts | 1.3, 4.4, 5.3, 8 |
-| 2 | NO DIFFERENT needs the AUC TOST and the checkpoint-wise TOSTs; floor = NOT ANSWERED; O4 | 1.4.2-1.4.4, 1.8, 8 |
-| 3 | allowed cuts only; delay rather than cut; the cut list is not in the registry | 4.6, 8 |
-| 4 | the confirmatory question is A2-intake only | 0, 1.1, 1.7, 8 |
-| 5 | initial-weights baseline tables and keys; build item | 1.4.1, 7, 8 |
-| 6 | registry: floor rule, p-value and TOST definitions, margin units, mandatory confirmation; no cut list; re-validated | 8, 11.3 |
-| 7 | sealing: O1 amended (mint after training); refusal on the mint receipt; O2 separate learner process plus test | 3.4, 6.2, 7, 9.2 |
-| 8 | WS-STAT dependencies: round 3 for the contrast checks; round 2 for m*, power and the confirmation error | 5.4, 7, 10 |
-| 9 | DISCOVERY_PROTOCOL 9 superseded for confirmatory use; amendment listed | 1.3, 9.2 |
+Revision 2 (2bc80ab76) implemented WS-REV's draft review (a2d4c1512) and D6-106:
+* fresh-seed confirmation;
+* checkpoint-wise equivalence;
+* the floor;
+* the initial-weights keying;
+* O1 / O2;
+* the cut order;
+* ruling (c) wording.
 
-### 11.3 Registry validation (revision 2)
+Its section 11 table is in git history. Revision 1 is 9ab2a664e.
+
+### 11.3 Registry validation (revision 3)
 
 * **Entry checks:** `entry_kind` = learning; `validate_entry` = [] (no problems).
 * **Temporary registry:** `validate_registry` on the 5-entry temporary registry is ok, with no duplicates, no missing
   superseded ids and no entry with problems.
 * **Criteria fingerprint** of the entry as printed in section 8:
-  21e7015950d840669756c218346c1d583638dfa721648382069f9cee571481d2. It changes when any slot is filled, as it should.
-* **Test module:** a copy of `tests/test_evalx_registry.py` with `REG` pointed at the temporary registry gives
-  5 passed, 1 skipped (the proposals test, pointed at no file); the unmodified module on the repository's registry gives 6 passed.
+  aa3e37a0fa87a401b6f5f1ca9e40924d694346a7222167078e5713683ba22add. It changes when any slot is filled, as it should.
+* **Test module:** a copy of `tests/test_evalx_registry.py` with `REG` pointed at the temporary registry gives 5
+  passed, 1 skipped (the proposals test, pointed at no file). The unmodified module on the repository's registry gives
+  6 passed.
 * **Negative checks** on the same entry: removing `seeds.learner_seeds`, `seeds.sealed_eval_world_seeds` or
-  `seeds.train_world_seeds`, emptying the sealed `sha256_commitment`, or removing `statistics.decision` each produces the
-  validator's expected problem.
+  `seeds.train_world_seeds`, emptying the sealed `sha256_commitment`, or removing `statistics.decision` each produces
+  the validator's expected problem.
+* **Content checks:**
+  * no cut list in the entry;
+  * no bootstrap in `statistics.decision`;
+  * no Holm in `statistics.d3`;
+  * the learner and confirmation seed lists are disjoint;
+  * `statistics.d3.size_in_scope.text` is read programmatically from REV_C6SCI3_A2.md section 7.
 * **Slots:** the entry carries 18 distinct slot strings. They satisfy the validator's non-empty checks only as
   placeholders. The registration commit must replace every one, and the lead's registration check should refuse any
   entry that still contains `[[SLOT`.
