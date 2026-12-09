@@ -167,13 +167,20 @@ Return JSON:
 At most 8 edits and 6 open experiments in total (replace the list of experiments entirely)."""
 
 
+# swm_v2: a change claim must cite the newer failing episode and the decision the agent actually took there; the claim is
+# checked mechanically against that episode's parsed actions (LLM-free) before the old rule is retired.
+SLB_RULE_PROMPT_V2 = SLB_RULE_PROMPT.replace(
+    '''"evidence": [...], "changed": true|false}},''',
+    '''"evidence": [...], "changed": true|false, "failed_with": {{"t": <t of the NEWER episode where the old decision scored 0>, "action": "<the decision the agent actually took there, e.g. deny_case(corridor_blocked)>"}} (required when changed is true)}},''')
+
+
 class SWMMethod(_DocsMixin, Method):
     name = "swm"
     learns = True
 
     def __init__(self, learn_llm: LLMClient, store_dir: str | Path, *, block_size: int = 12,
                  use_map: bool = True, use_rules: bool = True, use_experiments: bool = True,
-                 consolidate_every: int = 8, max_rules: int = 30, label: str = "swm",
+                 consolidate_every: int = 8, max_rules: int = 30, label: str = "swm", verify_changes: bool = False,
                  learn_max_tokens: int = 12000) -> None:
         self.llm = learn_llm
         self.block_size = block_size
@@ -184,6 +191,8 @@ class SWMMethod(_DocsMixin, Method):
         self.consolidate_every = consolidate_every
         self.max_rules = max_rules
         self.learn_max_tokens = learn_max_tokens  # reasoning + answer budget per learner call
+        self.verify_changes = verify_changes  # swm_v2
+        self._block: list[EpisodeResult] = []
         self.name = label
         self.swm = SWM()
         self._exps: dict[str, list[dict[str, Any]]] = {}  # open questions per job (domain)
@@ -305,7 +314,9 @@ class SWMMethod(_DocsMixin, Method):
         eps = "\n\n".join(compact_record(r) for r in sorted(results, key=lambda r: r.timestamp))
         exps = "\n".join(f"- {e.get('situation')} | failed: {e.get('failed')} | try next: {e.get('try_next')}"
                          for e in self.experiments) or "(none)"
-        prompt = SLB_RULE_PROMPT.format(domain=self.domain, docs=self._docs_text(), rules=self._rules_table(),
+        self._block = list(results)
+        tmpl = SLB_RULE_PROMPT_V2 if self.verify_changes else SLB_RULE_PROMPT
+        prompt = tmpl.format(domain=self.domain, docs=self._docs_text(), rules=self._rules_table(),
                                         experiments=exps,
                                         episodes=eps[:60000], kinds=list(RULE_KINDS))
         out = self._call(prompt, "learn_rules", ep_id, max_tokens=self.learn_max_tokens)
@@ -317,6 +328,34 @@ class SWMMethod(_DocsMixin, Method):
         if self.use_experiments and isinstance(out.get("experiments"), list):
             self.experiments = [e for e in out["experiments"] if isinstance(e, dict)][:6]
         rec["experiments_list"] = self.experiments
+
+    def _unverified_change(self, e: dict[str, Any], old: Rule) -> str:
+        """'' if the change claim is backed by this block's records, else the reason it is not (swm_v2, LLM-free).
+        Checks: the cited episode is in this block and scored below 100; the agent actually took the cited decision
+        there (action name, and reason code if one is given); that decision is the one the old rule prescribed."""
+        fw = e.get("failed_with") if isinstance(e.get("failed_with"), dict) else {}
+        try:
+            t = int(str(fw.get("t", "")).lstrip("t"))
+        except ValueError:
+            return "no failing episode cited"
+        ep = next((r for r in self._block if int(r.timestamp) == t), None)
+        if ep is None:
+            return f"t{t} is not in this block"
+        if ep.reward >= 1.0:
+            return f"t{t} scored 100"
+        m = re.match(r"\s*([A-Za-z_]+)\s*(?:\((.*)\))?", str(fw.get("action", "")))
+        if not m:
+            return "no action named"
+        name, code = m.group(1), (m.group(2) or "").split("=")[-1].strip(" '\"")
+        taken = [s_ for s_ in parse_record(ep.record) if s_["action"] == name]
+        if not taken:
+            return f"t{t}: the agent never called {name}"
+        if code and not any(code in json.dumps(s_["args"]) for s_ in taken):
+            return f"t{t}: {name} was not called with {code}"
+        rule_text = f"{old.statement} {old.then}"
+        if name not in rule_text and (not code or code not in rule_text):
+            return f"{old.id} does not prescribe {name}({code})"
+        return ""
 
     def _mine(self, rid: Any) -> bool:
         """A rule this job may edit: it exists and belongs to the current domain (or is global)."""
@@ -344,6 +383,12 @@ class SWMMethod(_DocsMixin, Method):
                         done.append({"op": "add", "id": rid, "text": r.text()})
                 elif op == "revise" and self._mine(e.get("id")):
                     old = self.swm.rules[e["id"]]
+                    if e.get("changed") and self.verify_changes:
+                        why = self._unverified_change(e, old)
+                        if why:
+                            old.evidence_against = (old.evidence_against + ev)[-20:]
+                            done.append({"op": "rejected_change", "id": old.id, "why": why})
+                            continue
                     if e.get("changed"):  # policy change: keep the old version, add a dated new one
                         rid = self.swm.new_rule_id()
                         r = dataclasses.replace(old, id=rid, statement=str(e.get("statement") or old.statement)[:400],

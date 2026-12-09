@@ -109,3 +109,38 @@ def test_swm_rule_rendered(tmp_path):
     assert "last confirmed t5" in ctx
     assert (tmp_path / "swm" / "swm.json").exists()
     assert protocol.strip_timestamp(result().instruction).startswith("Card queue")
+
+
+def test_swm_v2_rejects_change_claims_the_records_do_not_back(tmp_path):
+    """swm_v2: a change claim is accepted only if the cited failing episode is in the block, scored < 100, actually
+    contains the cited decision, and the old rule prescribed that decision. The default SWM is unaffected."""
+    from swm.store import Rule
+    m = SWMMethod(FakeLLM(), tmp_path, verify_changes=True, label="swm_v2")
+    m.domain = "banking"
+    m.swm.apply("add", "rule", "R0001", Rule(id="R0001", kind="policy", statement="electronics over 500 escalate",
+                                              when="electronics", then="escalate_case(over_limit)", domain="banking"),
+                episode="t1", reason="test", model="fake")
+    ep = EpisodeResult(task_id="x", instruction="Current timestamp: 5\n\nq", timestamp=5, reward=0.0, record=RECORD)
+    m._block = [ep]
+    old = m.swm.rules["R0001"]
+    ok = {"failed_with": {"t": 5, "action": "escalate_case(over_limit)"}}
+    assert m._unverified_change(ok, old) == ""
+    assert "never called" in m._unverified_change({"failed_with": {"t": 5, "action": "deny_case(corridor_blocked)"}}, old)
+    assert "not in this block" in m._unverified_change({"failed_with": {"t": 9, "action": "escalate_case"}}, old)
+    assert "no failing episode" in m._unverified_change({}, old)
+    m._block = [EpisodeResult(task_id="x", instruction="q", timestamp=5, reward=1.0, record=RECORD)]
+    assert "scored 100" in m._unverified_change(ok, old)
+    # a rejected claim keeps the old rule active and counts the cited episodes against it
+    m._block = [ep]
+    done = m._apply_edits([{"op": "revise", "id": "R0001", "changed": True, "statement": "now approve",
+                            "evidence": [5], "failed_with": {"t": 5, "action": "approve_case"}}], "t5")
+    assert done[0]["op"] == "rejected_change" and m.swm.rules["R0001"].status != "retired"
+    assert "t5" in m.swm.rules["R0001"].evidence_against
+    # default SWM: same edit is applied as a change (frozen behaviour)
+    m0 = SWMMethod(FakeLLM(), tmp_path / "d")
+    m0.domain = "banking"
+    m0.swm.apply("add", "rule", "R0001", Rule(id="R0001", kind="policy", statement="s", when="w",
+                                               then="escalate_case(over_limit)", domain="banking"),
+                 episode="t1", reason="test", model="fake")
+    assert m0._apply_edits([{"op": "revise", "id": "R0001", "changed": True, "statement": "now approve",
+                             "evidence": [5]}], "t5")[0]["op"] == "change"

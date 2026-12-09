@@ -40,8 +40,9 @@ class Meter:
     """Thread-safe executor meter: prices each API usage at the tariff in force when it arrives."""
 
     def __init__(self, run_id: str, provider: str, model: str, cap: float, provider_base: float,
-                 learn_usage_fn) -> None:
+                 learn_usage_fn, provider_margin: float = 1.0) -> None:
         self.run_id, self.provider, self.model, self.cap = run_id, provider, model, cap
+        self.provider_margin = provider_margin  # stop when the shared ledger is within this of the provider cap
         self.provider_base = provider_base
         self.learn_usage_fn = learn_usage_fn
         self.lock = threading.Lock()
@@ -94,7 +95,7 @@ class Meter:
             f.write(json.dumps(rec) + "\n")
         self.pending = {k: 0 if isinstance(v, int) else 0.0 for k, v in self.pending.items()}
         # global guard: parallel runs each flush every 40 calls, so leave $1 of slack under the provider cap
-        if ledger_spend(self.provider) > PROVIDER_CAPS[self.provider] - 1.0:
+        if ledger_spend(self.provider) > PROVIDER_CAPS[self.provider] - self.provider_margin:
             self.global_over = True
 
     def flush(self) -> None:
@@ -166,6 +167,8 @@ def build_method(a, out_dir: Path, run_id: str):
     store = out_dir / "memory"
     if a.method == "swm":
         return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens), learn
+    if a.method == "swm_v2":  # change claims verified against the cited episode's parsed actions (post-hoc variant)
+        return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens, verify_changes=True, label="swm_v2"), learn
     if a.method == "swm_rules":  # rules + experiments, no map
         return SWMMethod(learn, store, use_map=False, label="swm_rules"), learn
     if a.method == "swm_noexp":  # rules + map, no exploration agenda
@@ -198,6 +201,8 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--cap", type=float, required=True, help="hard USD cap for this run (executor + learner)")
+    p.add_argument("--provider-margin", type=float, default=1.0,
+                   help="stop when all runs' ledger spend for the provider is within this many USD of its cap")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--source-run", default="", help="for --method transplant: run whose memory to replay")
     a = p.parse_args()
@@ -208,7 +213,7 @@ def main() -> None:
     learn_fn = (lambda: method.usage.cost_usd) if learn is not None else (lambda: 0.0)
     exec_provider, exec_model = MODEL_ALIASES.get(a.exec_model, ("deepseek", a.exec_model))
     base = ledger_spend(exec_provider)
-    meter = Meter(a.run_id, exec_provider, exec_model, a.cap, base, learn_fn)
+    meter = Meter(a.run_id, exec_provider, exec_model, a.cap, base, learn_fn, provider_margin=a.provider_margin)
     orig = slb_llm._record_usage
 
     def wrapped(u, judge):
