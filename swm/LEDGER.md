@@ -248,3 +248,21 @@
   - The SWM chain's retail W1 test rows (64) and its banking W3 re-test, both taken with the blocked memory, were moved to `*.blocked_learner_0900.jsonl`. They will be REPORTED alongside the rerun, not dropped. Blocked version: retail W1 70.3, re-test banking W3 100.
   - The chains were resumed with restore (dry run passed: 44 / 39 blocks, context verified). The affected blocks are re-learned from the same served episodes, and the tests run fresh.
 - swm_v2 s0/s1 and pro were resumed with restore (42 / 38 / 24 blocks) and the fixed cap.
+
+## 09:10 — finished runs; learner budget exhaustion found (DeepSeek comparisons confounded)
+- Finished: swm_v2 s1 (H 70.4 / F 93.5), pro builder (banking_l1 H 78.6 / F 87.2), both DS chains (re-test banking W3: SWM 100 → 100, notes 89.6 → 89.6).
+- swm_v2 vs SWM on banking_l2 hidden: +30.1 [22.0, 37.6] (post hoc). Its verifier rejected only 0 and 4 change claims, which cannot explain that. Counting learner errors led to the cause.
+- **Finding.** DeepSeek learner calls often spend the whole token budget on reasoning and return nothing, so the block teaches nothing. Budgets I set: SWM 12,000, notes 6,000 (unequal, never checked). Blocks without an update:
+  - DS notes: banking_l1 54–57%, banking_l2 82–84%, chain 57%.
+  - DS SWM: banking_l1 7%, banking_l2 67–82%, chain 6%.
+  - swm_v2: 29–31%.
+  - GLM: 0–3%, except the resume-bug runs.
+  (, .)
+- **Consequences.** Confounded:
+  - every DS SWM-vs-notes comparison (banking_l1 +42.3, banking_l2 pre-registered +3.0, the swm_v2 gain);
+  - the DS exam comparisons;
+  - the DS learning-cost comparison.
+  The earlier reading "DS is a weak notes builder; SWM structure makes it a better builder" is withdrawn. The pre-registered banking_l2 result stays recorded as run but did not test learning as intended. The only clean SWM-vs-notes comparison is GLM banking_l1: +1.6 [−4.0, 7.1] test, no difference.
+- Fix (code only; old runs reproduce): `NotesMethod(learn_max_tokens=...)`; `run_slb.py --learn-max-tokens` applies one budget to every method and the manifest records it.
+- Next: an equal-budget pilot (banking_l2 W0, swm and notes, 32,000 tokens each, off-peak after 10:00) to check the no-update rate. A full rerun needs budget beyond the $20 DeepSeek limit, so I will ask before starting it.
+- Ledger at 09:13: DeepSeek $17.00, OpenRouter $5.73.
