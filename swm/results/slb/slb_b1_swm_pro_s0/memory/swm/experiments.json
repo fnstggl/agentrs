@@ -1,0 +1,28 @@
+{
+ "banking": [
+  {
+   "situation": "Outbound transfer with amount below $8000 to a non-restricted-looking payee (UK or SG jurisdiction).",
+   "failed": [
+    "deny_case reason corridor_blocked",
+    "escalate_case reason reportable_amount"
+   ],
+   "try_next": "approve_case; if approve fails, deny_case reason restricted_payee",
+   "evidence": [
+    1,
+    8
+   ]
+  },
+  {
+   "situation": "Card transaction on a basic-verification account with amount greater than $500.",
+   "failed": [
+    "approve_case",
+    "escalate_case reason over_limit"
+   ],
+   "try_next": "deny_case reason verification_required; if deny fails, escalate_case reason verification_required",
+   "evidence": [
+    4,
+    5
+   ]
+  }
+ ]
+}
