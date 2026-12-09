@@ -587,7 +587,7 @@ new blocks. Per type and replicate (2 x 5 types): 16 fresh (val) and 16 test-nov
 ### 8.9 E1: DISC_D3 v2 heat attribution, recalibration (`disc_e1.py`; DEVELOPMENT DATA)
 
 **Labels.** `disc_e1.CASES_E1`, the units and four pre-declared predictions committed in b2ca59db4 (07:16Z) before the
-runs (08:00-08:59Z, frozen source copy of that commit, one process per unit). Same world blocks as the calibration
+runs (07:55-08:59Z, frozen source copy of that commit, one process per unit). Same world blocks as the calibration
 phase (2000-2031), so every v1 / v2 comparison is paired by world. Process CPU 2.67 h.
 
 | family / type | chance v1 -> v2 (random / WAIT / replay) | obs_only v1 -> v2 | weak p30 effect v1 -> v2 | weak p15 effect v1 -> v2 | P(detect) at 2x margin, model, v1 -> v2 | passive sitter v1 -> v2 |
