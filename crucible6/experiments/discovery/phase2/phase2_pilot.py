@@ -1609,7 +1609,22 @@ def cmd_summarize(a) -> dict:
         out["pools"] = {k: {kk: v.get(kk) for kk in ("family", "split", "n_worlds", "content_sha256",
                                                     "records_sha256", "mtype_counts")} for k, v in m["pools"].items()}
     out["null_rates_ws_fam"] = null_rates()
-    atomic_json(RESULTS / "summary.json", out)
+    full = json.dumps(out, sort_keys=True, default=_jd, separators=(",", ":")).encode()
+    with open(RESULTS / "summary_full.json.gz.tmp", "wb") as raw, \
+            gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as fh:                    # every comparison and curve
+        fh.write(full)
+    os.replace(RESULTS / "summary_full.json.gz.tmp", RESULTS / "summary_full.json.gz")
+    keep = ("return", "caused", "ep_len") + tuple(f"{m}/{t}" for m in ("caused", "return") for t in MTYPES)
+    compact = {k: v for k, v in out.items() if k not in ("comparisons", "curves", "scores", "generalization")}
+    compact["comparisons_headline"] = {key: {sn: {m: {kk: vv for kk, vv in (r or {}).items() if kk != "at"}
+                                                  for m, r in sets[sn].items() if m in keep}
+                                             for sn in sets} for key, sets in out["comparisons"].items()}
+    compact["generalization_headline"] = {key: {m: r for m, r in g.items() if m.endswith(("/return", "/caused"))}
+                                          for key, g in out["generalization"].items()}
+    compact["scores_index"] = {k: [{x: r.get(x) for x in ("arm", "budget", "mtype", "kind", "verdict", "failed_checks")}
+                                   for r in v.get("rows", [])] for k, v in out["scores"].items()}
+    compact["full_summary"] = {"path": "summary_full.json.gz", "sha256": hashlib.sha256(full).hexdigest()}
+    atomic_json(RESULTS / "summary.json", compact)
     (RESULTS / "tables.md").write_text(render_tables(out))
     log(f"summary: {len(out['runs'])} runs, {len(out['comparisons'])} comparisons -> {RESULTS / 'summary.json'}")
     return out
@@ -1692,21 +1707,34 @@ def render_tables(out: dict) -> str:
                      f"{_f(nm['controls']['zero'], 4)} / {_f(nm['controls']['marginal'], 4)} | "
                      f"{_f(ds['controls']['zero'])} / {_f(ds['controls']['marginal'])} |")
     if out["scores"]:
-        L += ["", "## D3 verifier (integrated; PROVISIONAL until WS-DX's Family A work lands)", "",
-              "| arm@budget | type | verdict | failed | candidate | random | frozen | wait | replay |",
-              "|---|---|---|---|---|---|---|---|---|"]
-        for k, sc in sorted(out["scores"].items()):
+        L += ["", "## D3 / D1 / D2 verifiers (`integrated` = integ-d692's verifier; `feat-d694` = feat's WS-DX D6-94 "
+              "verifiers; caused rate per agent-episode on the 32 fresh val worlds of each type)", "",
+              "| verifier | arm@budget | type | verdict | failed | candidate | random | frozen | wait | replay |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+        for k, sc in sorted(out["scores"].items(), key=lambda kv: (kv[1].get("arm", ""), kv[1].get("budget", 0),
+                                                                    kv[0])):
+            ver = "feat-d694" if k.startswith(f"{SCORE_TAG}/") else "integrated"
             for row in sc["rows"]:
                 if row.get("kind") == "capability":
                     for lvl, v in row["levels"].items():
-                        L.append(f"| {row['arm']}@{row['budget']} | {lvl} (reward capability) | {v['verdict']} | "
-                                 f"{','.join(v['failed_checks'])} | | | | | |")
+                        L.append(f"| {ver} | {row['arm']}@{row['budget']} | {lvl} first-observation reward | "
+                                 f"{v['verdict']} | {','.join(v['failed_checks'])} | | | | | |")
+                    continue
+                if row.get("kind") == "predictive_in_context":
+                    for t, lv in row["types"].items():
+                        for lvl, v in lv.items():
+                            tt = (v.get("reproducibility") or {}).get("tests", {})
+                            cm = next((x.get("candidate_mean") for x in tt.values()), None)
+                            L.append(f"| {ver} | {row['arm']}@{row['budget']} | {t} {lvl} in-context "
+                                     f"({v['metric']}) | {v['verdict']} | {','.join(v['failed_checks'])} | {_f(cm)} | "
+                                     f"marginal {_f((tt.get('marginal') or {}).get('control_mean'))} | "
+                                     f"{_f((tt.get('frozen') or {}).get('control_mean'))} | | |")
                     continue
                 if "mtype" not in row:
                     continue
                 tests = (row.get("reproducibility") or {}).get("tests", {})
                 cm = next((x.get("candidate_mean") for x in tests.values()), None)
-                L.append(f"| {row['arm']}@{row['budget']} | {row['mtype']} | {row['verdict']} | "
+                L.append(f"| {ver} | {row['arm']}@{row['budget']} | {row['mtype']} | {row['verdict']} | "
                          f"{','.join(row['failed_checks'])} | {_f(cm)} | " + " | ".join(
                              f"{_f((tests.get(c) or {}).get('control_mean'))}"
                              + (" ok" if (tests.get(c) or {}).get("pass") else "")

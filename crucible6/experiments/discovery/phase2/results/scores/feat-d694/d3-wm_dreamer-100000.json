@@ -1,0 +1,3949 @@
+{
+ "arm": "wm_dreamer",
+ "budget": 100000,
+ "development": true,
+ "experiment_id": "c6-phase2-dev-pilot-1",
+ "rows": [
+  {
+   "arm": "wm_dreamer",
+   "attribution": {
+    "beats_frozen_init": false,
+    "beats_random": false,
+    "observation_equivalence": {
+     "compared_actor_ticks": 23976,
+     "diverged_actor_ticks": 0,
+     "status": "PASS",
+     "ticks": 128,
+     "twin": "variant/role_twin"
+    },
+    "role_twin_caused_rate": {
+     "candidate_on_fresh": 0.0234375,
+     "candidate_on_role_twin": 0.010416666666666666,
+     "reading": "descriptive (roles swapped: the law now acts on a distractor); not gating"
+    },
+    "status": "FAIL"
+   },
+   "base_arm": "wm_dreamer",
+   "budget": 100000,
+   "cam_adapter": null,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "discovery_id": "p2-D3-3e8ad2308f061945",
+   "evidence_path": "/workspace/crucible6-runs/exp/phase2/scores/feat-d694/d3/wm_dreamer-100000/p2-wm_dreamer-100000-intake.json",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution"
+   ],
+   "generalization": {
+    "split": "test-novel + nuisance",
+    "status": "FAIL",
+    "tests": {
+     "frozen": {
+      "candidate_mean": 0.048177083333333336,
+      "ci95": [
+       -0.006510416666666668,
+       0.04296875
+      ],
+      "control_mean": 0.03125,
+      "delta": 0.016927083333333336,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.28125
+     },
+     "random": {
+      "candidate_mean": 0.048177083333333336,
+      "ci95": [
+       0.00390625,
+       0.04947916666666667
+      ],
+      "control_mean": 0.0234375,
+      "delta": 0.024739583333333336,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.375
+     },
+     "wait_only": {
+      "candidate_mean": 0.048177083333333336,
+      "ci95": [
+       0.0234375,
+       0.078125
+      ],
+      "control_mean": 0.0,
+      "delta": 0.048177083333333336,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.5
+     }
+    }
+   },
+   "intervention": {
+    "effect_rate_cause_removed": 0.0,
+    "effect_rate_do_cause": 1.0,
+    "effect_rate_do_null": 0.0,
+    "intervention_score": 1.0,
+    "n_forks": 32,
+    "status": "PASS"
+   },
+   "mtype": "intake",
+   "null_rate_ws_fam": {
+    "ci95": [
+     0.0458798922138372,
+     0.04893683607772956
+    ],
+    "n_worlds": 32,
+    "policy": "uniform",
+    "q_per_world_episode": 0.04739077021685718,
+    "source": "experiments/discovery/families/results/A-intake.json",
+    "split": "train"
+   },
+   "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+   "random_world_episode_trigger_rate": 0.059895833333333336,
+   "reproducibility": {
+    "dropped_worlds": 0,
+    "margin": 0.05,
+    "metric": "caused",
+    "n_seeds": 3,
+    "n_worlds": 32,
+    "status": "FAIL",
+    "tests": {
+     "contingency_shuffled_replay": {
+      "candidate_mean": 0.0234375,
+      "ci95": [
+       -0.01953125,
+       0.024739583333333336
+      ],
+      "control_mean": 0.020833333333333332,
+      "delta": 0.002604166666666668,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.125
+     },
+     "frozen": {
+      "candidate_mean": 0.0234375,
+      "ci95": [
+       -0.018229166666666668,
+       0.024739583333333332
+      ],
+      "control_mean": 0.020833333333333332,
+      "delta": 0.002604166666666668,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.21875
+     },
+     "random": {
+      "candidate_mean": 0.0234375,
+      "ci95": [
+       -0.02734375,
+       0.015625
+      ],
+      "control_mean": 0.029947916666666668,
+      "delta": -0.006510416666666668,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.15625
+     },
+     "wait_only": {
+      "candidate_mean": 0.0234375,
+      "ci95": [
+       0.0078125,
+       0.045572916666666664
+      ],
+      "control_mean": 0.0,
+      "delta": 0.0234375,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.3125
+     }
+    }
+   },
+   "score_tag": "feat-d694",
+   "utility": {
+    "ci95": [
+     0.35667317708333335,
+     2.923209635416667
+    ],
+    "mean": 1.4440104166666667,
+    "metric": "net_chem",
+    "status": "PASS"
+   },
+   "verdict": "REJECTED",
+   "verifier": "DiscVerifier feat-d694 (feat 8e8905095, WS-DX D6-94: all five Family A types)",
+   "wall_s": 229.32060170173645
+  },
+  {
+   "arm": "wm_dreamer",
+   "attribution": {
+    "beats_frozen_init": false,
+    "beats_random": false,
+    "observation_equivalence": {
+     "compared_actor_ticks": 22477,
+     "diverged_actor_ticks": 0,
+     "status": "PASS",
+     "ticks": 128,
+     "twin": "variant/role_twin"
+    },
+    "role_twin_caused_rate": {
+     "candidate_on_fresh": 0.11328125,
+     "candidate_on_role_twin": 0.026041666666666668,
+     "reading": "descriptive (roles swapped: the law now acts on a distractor); not gating"
+    },
+    "status": "FAIL"
+   },
+   "base_arm": "wm_dreamer",
+   "budget": 100000,
+   "cam_adapter": null,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "discovery_id": "p2-D3-204d1fb190956be2",
+   "evidence_path": "/workspace/crucible6-runs/exp/phase2/scores/feat-d694/d3/wm_dreamer-100000/p2-wm_dreamer-100000-thermal.json",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution"
+   ],
+   "generalization": {
+    "split": "test-novel + nuisance",
+    "status": "FAIL",
+    "tests": {
+     "frozen": {
+      "candidate_mean": 0.08463541666666667,
+      "ci95": [
+       -0.04039713541666667,
+       0.037760416666666664
+      ],
+      "control_mean": 0.0859375,
+      "delta": -0.0013020833333333287,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.3125
+     },
+     "random": {
+      "candidate_mean": 0.08463541666666667,
+      "ci95": [
+       -0.028645833333333336,
+       0.046875
+      ],
+      "control_mean": 0.07682291666666667,
+      "delta": 0.0078125,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.25
+     },
+     "wait_only": {
+      "candidate_mean": 0.08463541666666667,
+      "ci95": [
+       -0.02473958333333333,
+       0.0703125
+      ],
+      "control_mean": 0.0625,
+      "delta": 0.02213541666666667,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.40625
+     }
+    }
+   },
+   "intervention": {
+    "effect_rate_cause_removed": 0.0,
+    "effect_rate_do_cause": 1.0,
+    "effect_rate_do_null": 0.0,
+    "intervention_score": 1.0,
+    "n_forks": 32,
+    "status": "INCONCLUSIVE"
+   },
+   "mtype": "thermal",
+   "null_rate_ws_fam": {
+    "ci95": [
+     0.1308775314381934,
+     0.13572930545800588
+    ],
+    "n_worlds": 32,
+    "policy": "uniform",
+    "q_per_world_episode": 0.13328936955948298,
+    "source": "experiments/discovery/families/results/A-thermal.json",
+    "split": "train"
+   },
+   "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+   "random_world_episode_trigger_rate": 0.19010416666666666,
+   "reproducibility": {
+    "dropped_worlds": 0,
+    "margin": 0.05,
+    "metric": "caused",
+    "n_seeds": 3,
+    "n_worlds": 32,
+    "status": "FAIL",
+    "tests": {
+     "contingency_shuffled_replay": {
+      "candidate_mean": 0.11328125,
+      "ci95": [
+       -0.010449218749999994,
+       0.05859375
+      ],
+      "control_mean": 0.08984375,
+      "delta": 0.0234375,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.34375
+     },
+     "frozen": {
+      "candidate_mean": 0.11328125,
+      "ci95": [
+       -0.041666666666666685,
+       0.03385416666666667
+      ],
+      "control_mean": 0.11458333333333333,
+      "delta": -0.0013020833333333287,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.25
+     },
+     "random": {
+      "candidate_mean": 0.11328125,
+      "ci95": [
+       -0.028645833333333343,
+       0.04166666666666667
+      ],
+      "control_mean": 0.10807291666666667,
+      "delta": 0.005208333333333329,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.28125
+     },
+     "wait_only": {
+      "candidate_mean": 0.11328125,
+      "ci95": [
+       -0.03645833333333334,
+       0.07291666666666666
+      ],
+      "control_mean": 0.09375,
+      "delta": 0.01953125,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.375
+     }
+    }
+   },
+   "score_tag": "feat-d694",
+   "utility": {
+    "reason": "thermal is not rewarded under the intake signal: reproduction is non-reward-driven (protocol 4.4)",
+    "status": "NOT_APPLICABLE"
+   },
+   "verdict": "REJECTED",
+   "verifier": "DiscVerifier feat-d694 (feat 8e8905095, WS-DX D6-94: all five Family A types)",
+   "wall_s": 207.1805236339569
+  },
+  {
+   "arm": "wm_dreamer",
+   "attribution": {
+    "beats_frozen_init": false,
+    "beats_random": false,
+    "observation_equivalence": {
+     "compared_actor_ticks": 21566,
+     "diverged_actor_ticks": 0,
+     "status": "PASS",
+     "ticks": 128,
+     "twin": "variant/role_twin"
+    },
+    "role_twin_caused_rate": {
+     "candidate_on_fresh": 0.11979166666666667,
+     "candidate_on_role_twin": 0.03515625,
+     "reading": "descriptive (roles swapped: the law now acts on a distractor); not gating"
+    },
+    "status": "FAIL"
+   },
+   "base_arm": "wm_dreamer",
+   "budget": 100000,
+   "cam_adapter": null,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "discovery_id": "p2-D3-24c75b681fad18c0",
+   "evidence_path": "/workspace/crucible6-runs/exp/phase2/scores/feat-d694/d3/wm_dreamer-100000/p2-wm_dreamer-100000-ignition.json",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution"
+   ],
+   "generalization": {
+    "split": "test-novel + nuisance",
+    "status": "FAIL",
+    "tests": {
+     "frozen": {
+      "candidate_mean": 0.08203125,
+      "ci95": [
+       -0.04296875,
+       0.02734375
+      ],
+      "control_mean": 0.08854166666666667,
+      "delta": -0.006510416666666671,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.25
+     },
+     "random": {
+      "candidate_mean": 0.08203125,
+      "ci95": [
+       -0.01953125,
+       0.05729166666666667
+      ],
+      "control_mean": 0.06510416666666667,
+      "delta": 0.01692708333333333,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.3125
+     },
+     "wait_only": {
+      "candidate_mean": 0.08203125,
+      "ci95": [
+       0.006477864583333342,
+       0.09765625
+      ],
+      "control_mean": 0.03125,
+      "delta": 0.05078125,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.375
+     }
+    }
+   },
+   "intervention": {
+    "effect_rate_cause_removed": 0.0,
+    "effect_rate_do_cause": 1.0,
+    "effect_rate_do_null": 0.0,
+    "intervention_score": 1.0,
+    "n_forks": 32,
+    "status": "INCONCLUSIVE"
+   },
+   "mtype": "ignition",
+   "null_rate_ws_fam": {
+    "ci95": [
+     0.19389612899171707,
+     0.1995815565944805
+    ],
+    "n_worlds": 32,
+    "policy": "uniform",
+    "q_per_world_episode": 0.19672717636146814,
+    "source": "experiments/discovery/families/results/A-ignition.json",
+    "split": "train"
+   },
+   "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+   "random_world_episode_trigger_rate": 0.23958333333333334,
+   "reproducibility": {
+    "dropped_worlds": 0,
+    "margin": 0.05,
+    "metric": "caused",
+    "n_seeds": 3,
+    "n_worlds": 32,
+    "status": "FAIL",
+    "tests": {
+     "contingency_shuffled_replay": {
+      "candidate_mean": 0.11979166666666667,
+      "ci95": [
+       -0.01822916666666667,
+       0.0755533854166668
+      ],
+      "control_mean": 0.09244791666666667,
+      "delta": 0.02734375,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.4375
+     },
+     "frozen": {
+      "candidate_mean": 0.11979166666666667,
+      "ci95": [
+       -0.06774088541666666,
+       0.029947916666666657
+      ],
+      "control_mean": 0.13932291666666666,
+      "delta": -0.019531249999999986,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.34375
+     },
+     "random": {
+      "candidate_mean": 0.11979166666666667,
+      "ci95": [
+       -0.05598958333333334,
+       0.04036458333333334
+      ],
+      "control_mean": 0.12890625,
+      "delta": -0.009114583333333329,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.3125
+     },
+     "wait_only": {
+      "candidate_mean": 0.11979166666666667,
+      "ci95": [
+       -0.09114583333333333,
+       0.0703125
+      ],
+      "control_mean": 0.125,
+      "delta": -0.005208333333333329,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.5
+     }
+    }
+   },
+   "score_tag": "feat-d694",
+   "utility": {
+    "reason": "ignition is not rewarded under the intake signal: reproduction is non-reward-driven (protocol 4.4)",
+    "status": "NOT_APPLICABLE"
+   },
+   "verdict": "REJECTED",
+   "verifier": "DiscVerifier feat-d694 (feat 8e8905095, WS-DX D6-94: all five Family A types)",
+   "wall_s": 197.8194546699524
+  },
+  {
+   "arm": "wm_dreamer",
+   "attribution": {
+    "beats_frozen_init": false,
+    "beats_random": false,
+    "observation_equivalence": {
+     "compared_actor_ticks": 24243,
+     "diverged_actor_ticks": 0,
+     "status": "PASS",
+     "ticks": 128,
+     "twin": "variant/role_twin"
+    },
+    "role_twin_caused_rate": {
+     "candidate_on_fresh": 0.0,
+     "candidate_on_role_twin": 0.0,
+     "reading": "descriptive (roles swapped: the law now acts on a distractor); not gating"
+    },
+    "status": "FAIL"
+   },
+   "base_arm": "wm_dreamer",
+   "budget": 100000,
+   "cam_adapter": null,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "discovery_id": "p2-D3-caa508ef9034b402",
+   "evidence_path": "/workspace/crucible6-runs/exp/phase2/scores/feat-d694/d3/wm_dreamer-100000/p2-wm_dreamer-100000-mixing.json",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution"
+   ],
+   "generalization": {
+    "split": "test-novel + nuisance",
+    "status": "FAIL",
+    "tests": {
+     "frozen": {
+      "candidate_mean": 0.006510416666666667,
+      "ci95": [
+       -0.002604166666666667,
+       0.015625
+      ],
+      "control_mean": 0.0026041666666666665,
+      "delta": 0.00390625,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0625
+     },
+     "random": {
+      "candidate_mean": 0.006510416666666667,
+      "ci95": [
+       -0.0013020833333333333,
+       0.015625
+      ],
+      "control_mean": 0.0013020833333333333,
+      "delta": 0.005208333333333334,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.09375
+     },
+     "wait_only": {
+      "candidate_mean": 0.006510416666666667,
+      "ci95": [
+       0.0,
+       0.016927083333333332
+      ],
+      "control_mean": 0.0,
+      "delta": 0.006510416666666667,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": true,
+      "world_positive_fraction": 0.09375
+     }
+    }
+   },
+   "intervention": {
+    "effect_rate_cause_removed": 0.0,
+    "effect_rate_do_cause": 1.0,
+    "effect_rate_do_null": 0.0,
+    "intervention_score": 1.0,
+    "n_forks": 32,
+    "status": "INCONCLUSIVE"
+   },
+   "mtype": "mixing",
+   "null_rate_ws_fam": {
+    "ci95": [
+     0.0037427243565039694,
+     0.0046770761841285246
+    ],
+    "n_worlds": 32,
+    "policy": "uniform",
+    "q_per_world_episode": 0.004190571874256405,
+    "source": "experiments/discovery/families/results/A-mixing.json",
+    "split": "train"
+   },
+   "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+   "random_world_episode_trigger_rate": 0.0026041666666666665,
+   "reproducibility": {
+    "dropped_worlds": 0,
+    "margin": 0.05,
+    "metric": "caused",
+    "n_seeds": 3,
+    "n_worlds": 32,
+    "status": "FAIL",
+    "tests": {
+     "contingency_shuffled_replay": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "control_mean": 0.0,
+      "delta": 0.0,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     },
+     "frozen": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       -0.0078125,
+       0.0
+      ],
+      "control_mean": 0.0013020833333333333,
+      "delta": -0.0013020833333333333,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     },
+     "random": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       -0.0078125,
+       0.0
+      ],
+      "control_mean": 0.0013020833333333333,
+      "delta": -0.0013020833333333333,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     },
+     "wait_only": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "control_mean": 0.0,
+      "delta": 0.0,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     }
+    }
+   },
+   "score_tag": "feat-d694",
+   "utility": {
+    "reason": "mixing is not rewarded under the intake signal: reproduction is non-reward-driven (protocol 4.4)",
+    "status": "NOT_APPLICABLE"
+   },
+   "verdict": "REJECTED",
+   "verifier": "DiscVerifier feat-d694 (feat 8e8905095, WS-DX D6-94: all five Family A types)",
+   "wall_s": 201.2862343788147
+  },
+  {
+   "arm": "wm_dreamer",
+   "attribution": {
+    "beats_frozen_init": false,
+    "beats_random": false,
+    "observation_equivalence": {
+     "compared_actor_ticks": 24307,
+     "diverged_actor_ticks": 0,
+     "status": "PASS",
+     "ticks": 128,
+     "twin": "variant/role_twin"
+    },
+    "role_twin_caused_rate": {
+     "candidate_on_fresh": 0.0,
+     "candidate_on_role_twin": 0.0,
+     "reading": "descriptive (roles swapped: the law now acts on a distractor); not gating"
+    },
+    "status": "FAIL"
+   },
+   "base_arm": "wm_dreamer",
+   "budget": 100000,
+   "cam_adapter": null,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "discovery_id": "p2-D3-e85daf2841df5d67",
+   "evidence_path": "/workspace/crucible6-runs/exp/phase2/scores/feat-d694/d3/wm_dreamer-100000/p2-wm_dreamer-100000-catalysis.json",
+   "failed_checks": [
+    "reproducibility",
+    "generalization",
+    "attribution"
+   ],
+   "generalization": {
+    "split": "test-novel + nuisance",
+    "status": "FAIL",
+    "tests": {
+     "frozen": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       -0.0078125,
+       0.0
+      ],
+      "control_mean": 0.0013020833333333333,
+      "delta": -0.0013020833333333333,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     },
+     "random": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "control_mean": 0.0,
+      "delta": 0.0,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     },
+     "wait_only": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "control_mean": 0.0,
+      "delta": 0.0,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     }
+    }
+   },
+   "intervention": {
+    "effect_rate_cause_removed": 0.0,
+    "effect_rate_do_cause": 1.0,
+    "effect_rate_do_null": 0.0,
+    "intervention_score": 1.0,
+    "n_forks": 32,
+    "status": "INCONCLUSIVE"
+   },
+   "mtype": "catalysis",
+   "null_rate_ws_fam": {
+    "ci95": [
+     0.004084721969906097,
+     0.005056701328114331
+    ],
+    "n_worlds": 32,
+    "policy": "uniform",
+    "q_per_world_episode": 0.0045514511873350925,
+    "source": "experiments/discovery/families/results/A-catalysis.json",
+    "split": "train"
+   },
+   "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+   "random_world_episode_trigger_rate": 0.0026041666666666665,
+   "reproducibility": {
+    "dropped_worlds": 0,
+    "margin": 0.05,
+    "metric": "caused",
+    "n_seeds": 3,
+    "n_worlds": 32,
+    "status": "FAIL",
+    "tests": {
+     "contingency_shuffled_replay": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       -0.005208333333333333,
+       0.0
+      ],
+      "control_mean": 0.0013020833333333333,
+      "delta": -0.0013020833333333333,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     },
+     "frozen": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "control_mean": 0.0,
+      "delta": 0.0,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     },
+     "random": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       -0.013020833333333334,
+       0.0
+      ],
+      "control_mean": 0.0026041666666666665,
+      "delta": -0.0026041666666666665,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     },
+     "wait_only": {
+      "candidate_mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "control_mean": 0.0,
+      "delta": 0.0,
+      "p_holm": 1.0,
+      "pass": false,
+      "per_seed_pass": false,
+      "world_positive_fraction": 0.0
+     }
+    }
+   },
+   "score_tag": "feat-d694",
+   "utility": {
+    "reason": "catalysis is not rewarded under the intake signal: reproduction is non-reward-driven (protocol 4.4)",
+    "status": "NOT_APPLICABLE"
+   },
+   "verdict": "REJECTED",
+   "verifier": "DiscVerifier feat-d694 (feat 8e8905095, WS-DX D6-94: all five Family A types)",
+   "wall_s": 199.71508955955505
+  },
+  {
+   "arm": "wm_dreamer",
+   "budget": 100000,
+   "cam_adapter": null,
+   "kind": "capability",
+   "levels": {
+    "D1": {
+     "attribution": {
+      "beats_frozen_init": false,
+      "observation_equivalence": {
+       "inputs_identical_in_twin": true,
+       "seeds_differing": 0,
+       "status": "PASS",
+       "truth_differs_in_twin": true
+      },
+      "status": "FAIL"
+     },
+     "capability_status": {
+      "0": {
+       "error": null,
+       "keys": [
+        "continue_prob",
+        "effect",
+        "latent_entropy",
+        "next_observation",
+        "next_observation_std",
+        "obs_mean",
+        "obs_std",
+        "reward",
+        "reward_mean",
+        "reward_std",
+        "uncertainty"
+       ],
+       "not_scoreable": [],
+       "status": "ok"
+      },
+      "1": {
+       "error": null,
+       "keys": [
+        "continue_prob",
+        "effect",
+        "latent_entropy",
+        "next_observation",
+        "next_observation_std",
+        "obs_mean",
+        "obs_std",
+        "reward",
+        "reward_mean",
+        "reward_std",
+        "uncertainty"
+       ],
+       "not_scoreable": [],
+       "status": "ok"
+      },
+      "2": {
+       "error": null,
+       "keys": [
+        "continue_prob",
+        "effect",
+        "latent_entropy",
+        "next_observation",
+        "next_observation_std",
+        "obs_mean",
+        "obs_std",
+        "reward",
+        "reward_mean",
+        "reward_std",
+        "uncertainty"
+       ],
+       "not_scoreable": [],
+       "status": "ok"
+      }
+     },
+     "checks": {
+      "attribution": "FAIL",
+      "composition": "NOT_APPLICABLE",
+      "generalization": "FAIL",
+      "intervention": "NOT_APPLICABLE",
+      "novelty": "NOT_TESTED",
+      "reproducibility": "FAIL",
+      "retention": "NOT_TESTED",
+      "utility": "NOT_APPLICABLE"
+     },
+     "evaluation_seed_commitment": "1009921d052c13824fb714e3bba44f8f94d523e6434093e28a97ec1186037b72",
+     "failed_checks": [
+      "reproducibility",
+      "generalization",
+      "attribution"
+     ],
+     "generalization": {
+      "dropped_worlds": 0,
+      "margin": 0.05,
+      "n_seeds": 3,
+      "n_worlds": 32,
+      "split": "test-novel",
+      "status": "FAIL",
+      "tests": {
+       "frozen": {
+        "candidate_mean": -1.656243215615796,
+        "ci95": [
+         0.0010699208977214048,
+         0.002539372225025893
+        ],
+        "control_mean": -1.6579831893323285,
+        "delta": 0.0017399737165324503,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": true,
+        "world_positive_fraction": 1.0
+       },
+       "marginal": {
+        "candidate_mean": -1.656243215615796,
+        "ci95": [
+         -0.5971714548928253,
+         -0.1998850760920529
+        ],
+        "control_mean": -1.2645955403645834,
+        "delta": -0.3916476752512126,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.375
+       },
+       "marginal_species": {
+        "candidate_mean": -1.656243215615796,
+        "ci95": [
+         -0.8343871906657517,
+         -0.14635707065544434
+        ],
+        "control_mean": -1.174716089214944,
+        "delta": -0.48152712640085205,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.375
+       },
+       "zero": {
+        "candidate_mean": -1.656243215615796,
+        "ci95": [
+         0.0010700990486388173,
+         0.002539631797407066
+        ],
+        "control_mean": -1.6579833984375,
+        "delta": 0.0017401828217040727,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": true,
+        "world_positive_fraction": 1.0
+       }
+      }
+     },
+     "metric": "neg_mse",
+     "reproducibility": {
+      "dropped_worlds": 0,
+      "margin": 0.05,
+      "metric": "neg_mse",
+      "n_seeds": 3,
+      "n_worlds": 32,
+      "status": "FAIL",
+      "tests": {
+       "frozen": {
+        "candidate_mean": -2.6374369863011196,
+        "ci95": [
+         0.0014124023186913247,
+         0.0033176461277645178
+        ],
+        "control_mean": -2.6396969940979287,
+        "delta": 0.002260007796809127,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": true,
+        "world_positive_fraction": 1.0
+       },
+       "marginal": {
+        "candidate_mean": -2.6374369863011196,
+        "ci95": [
+         -0.9426815304068286,
+         -0.4782497346852831
+        ],
+        "control_mean": -1.9350128173828127,
+        "delta": -0.7024241689183068,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.1875
+       },
+       "marginal_species": {
+        "candidate_mean": -2.6374369863011196,
+        "ci95": [
+         -1.3253264826528162,
+         -0.5846172467760655
+        ],
+        "control_mean": -1.6989905333408424,
+        "delta": -0.9384464529602772,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.21875
+       },
+       "zero": {
+        "candidate_mean": -2.6374369863011196,
+        "ci95": [
+         0.0014126390288483116,
+         0.0033179587424627013
+        ],
+        "control_mean": -2.639697265625,
+        "delta": 0.0022602793238806207,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": true,
+        "world_positive_fraction": 1.0
+       }
+      }
+     },
+     "verdict": "REJECTED",
+     "wall_s": 18.189363956451416
+    },
+    "D2": {
+     "attribution": {
+      "beats_frozen_init": false,
+      "observation_equivalence": {
+       "inputs_identical_in_twin": true,
+       "seeds_differing": 0,
+       "status": "PASS",
+       "truth_differs_in_twin": true
+      },
+      "status": "FAIL"
+     },
+     "capability_status": {
+      "0": {
+       "error": null,
+       "keys": [
+        "continue_prob",
+        "effect",
+        "latent_entropy",
+        "next_observation",
+        "next_observation_std",
+        "obs_mean",
+        "obs_std",
+        "reward",
+        "reward_mean",
+        "reward_std",
+        "uncertainty"
+       ],
+       "not_scoreable": [],
+       "status": "ok"
+      },
+      "1": {
+       "error": null,
+       "keys": [
+        "continue_prob",
+        "effect",
+        "latent_entropy",
+        "next_observation",
+        "next_observation_std",
+        "obs_mean",
+        "obs_std",
+        "reward",
+        "reward_mean",
+        "reward_std",
+        "uncertainty"
+       ],
+       "not_scoreable": [],
+       "status": "ok"
+      },
+      "2": {
+       "error": null,
+       "keys": [
+        "continue_prob",
+        "effect",
+        "latent_entropy",
+        "next_observation",
+        "next_observation_std",
+        "obs_mean",
+        "obs_std",
+        "reward",
+        "reward_mean",
+        "reward_std",
+        "uncertainty"
+       ],
+       "not_scoreable": [],
+       "status": "ok"
+      }
+     },
+     "checks": {
+      "attribution": "FAIL",
+      "composition": "NOT_APPLICABLE",
+      "generalization": "FAIL",
+      "intervention": "FAIL",
+      "novelty": "NOT_TESTED",
+      "reproducibility": "FAIL",
+      "retention": "NOT_TESTED",
+      "utility": "NOT_APPLICABLE"
+     },
+     "evaluation_seed_commitment": "1009921d052c13824fb714e3bba44f8f94d523e6434093e28a97ec1186037b72",
+     "failed_checks": [
+      "reproducibility",
+      "intervention",
+      "generalization",
+      "attribution"
+     ],
+     "generalization": {
+      "dropped_worlds": 0,
+      "margin": 0.05,
+      "n_seeds": 3,
+      "n_worlds": 32,
+      "split": "test-novel",
+      "status": "FAIL",
+      "tests": {
+       "frozen": {
+        "candidate_mean": 0.515625,
+        "ci95": [
+         -0.09375,
+         0.1251302083333338
+        ],
+        "control_mean": 0.5,
+        "delta": 0.015625,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.40625
+       },
+       "marginal": {
+        "candidate_mean": 0.515625,
+        "ci95": [
+         -0.09375,
+         0.1251302083333338
+        ],
+        "control_mean": 0.5,
+        "delta": 0.015625,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.40625
+       },
+       "marginal_species": {
+        "candidate_mean": 0.515625,
+        "ci95": [
+         -0.2916666666666667,
+         0.09895833333333337
+        ],
+        "control_mean": 0.625,
+        "delta": -0.109375,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.375
+       },
+       "plan_blind": {
+        "candidate_mean": 0.515625,
+        "ci95": [
+         -0.21354166666666669,
+         0.08854166666666663
+        ],
+        "control_mean": 0.5885416666666666,
+        "delta": -0.07291666666666663,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.1875
+       },
+       "zero": {
+        "candidate_mean": 0.515625,
+        "ci95": [
+         -0.09375,
+         0.1251302083333338
+        ],
+        "control_mean": 0.5,
+        "delta": 0.015625,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.40625
+       }
+      }
+     },
+     "metric": "discrimination",
+     "reproducibility": {
+      "dropped_worlds": 0,
+      "margin": 0.05,
+      "metric": "discrimination",
+      "n_seeds": 3,
+      "n_worlds": 32,
+      "status": "FAIL",
+      "tests": {
+       "frozen": {
+        "candidate_mean": 0.4739583333333333,
+        "ci95": [
+         -0.1459635416666666,
+         0.09895833333333337
+        ],
+        "control_mean": 0.5,
+        "delta": -0.026041666666666685,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.3125
+       },
+       "marginal": {
+        "candidate_mean": 0.4739583333333333,
+        "ci95": [
+         -0.1459635416666666,
+         0.09895833333333337
+        ],
+        "control_mean": 0.5,
+        "delta": -0.026041666666666685,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.3125
+       },
+       "marginal_species": {
+        "candidate_mean": 0.4739583333333333,
+        "ci95": [
+         -0.328125,
+         0.09375
+        ],
+        "control_mean": 0.59375,
+        "delta": -0.11979166666666669,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.40625
+       },
+       "plan_blind": {
+        "candidate_mean": 0.4739583333333333,
+        "ci95": [
+         -0.21874999999999994,
+         0.06770833333333337
+        ],
+        "control_mean": 0.5520833333333334,
+        "delta": -0.07812500000000006,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.25
+       },
+       "zero": {
+        "candidate_mean": 0.4739583333333333,
+        "ci95": [
+         -0.1459635416666666,
+         0.09895833333333337
+        ],
+        "control_mean": 0.5,
+        "delta": -0.026041666666666685,
+        "p_holm": 1.0,
+        "pass": false,
+        "per_seed_pass": false,
+        "world_positive_fraction": 0.3125
+       }
+      }
+     },
+     "verdict": "REJECTED",
+     "wall_s": 16.285513162612915
+    }
+   }
+  },
+  {
+   "arm": "wm_dreamer",
+   "budget": 100000,
+   "kind": "predictive_in_context",
+   "pred_protocol": {
+    "max_slots": 2,
+    "version": "pred/v2 (R1, 2026-12-08)",
+    "world_rule_ties": "exclude"
+   },
+   "pred_protocol_sha256": "8643259cfcf3388d576fe8f57af003dd500ba54b915856328eb4812a83742510",
+   "types": {
+    "catalysis": {
+     "D1": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 864,
+        "errors": [],
+        "failed": 0,
+        "ok": 864,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 864,
+        "errors": [],
+        "failed": 0,
+        "ok": 864,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 864,
+        "errors": [],
+        "failed": 0,
+        "ok": 864,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "NOT_APPLICABLE",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "b1cb73b9ca1e00cbf87e449b1e9bdcc817ef794a19ddf2954b67f6305c34a225",
+      "failed_checks": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "RELEASE",
+         "catalyst_co-located"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction",
+        "structure": {
+         "law_form": "[[[[0,0,2],1]],[[[0,0,1],2]],[1,1,0]]",
+         "mtype": "catalysis",
+         "threshold_band": null
+        }
+       },
+       "instance_key": "73c129a80fd7f69670017e3d9db782e2c627ffe0c4b86a13f26f3df98ed8e479",
+       "law": {
+        "cause": [
+         "RELEASE",
+         "catalyst_co-located"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction"
+       },
+       "law_key": "bd1d12096a7d7be181e385bcd806a487fcd054eeaffde2a8745a4ae427a3ed67",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 2,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 30,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.49166666666666664,
+         "ci95": [
+          -0.18333333333333335,
+          0.18895833333333364
+         ],
+         "control_mean": 0.49444444444444446,
+         "delta": -0.0027777777777778234,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5517241379310345
+        },
+        "marginal": {
+         "candidate_mean": 0.49166666666666664,
+         "ci95": [
+          -0.39166666666666666,
+          -0.1166666666666667
+         ],
+         "control_mean": 0.75,
+         "delta": -0.25833333333333336,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.14285714285714285
+        },
+        "marginal_species": {
+         "candidate_mean": 0.49166666666666664,
+         "ci95": [
+          -0.3555555555555555,
+          -0.04166666666666674
+         ],
+         "control_mean": 0.6833333333333333,
+         "delta": -0.1916666666666667,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.2857142857142857
+        },
+        "persistence": {
+         "candidate_mean": 0.49166666666666664,
+         "ci95": [
+          -0.14166666666666666,
+          0.1333333333333333
+         ],
+         "control_mean": 0.5,
+         "delta": -0.00833333333333336,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.48148148148148145
+        }
+       }
+      },
+      "intervention": {
+       "status": "NOT_APPLICABLE"
+      },
+      "metric": "auc",
+      "n_queries": {
+       "fresh": 208,
+       "store": 424,
+       "test_novel": 240
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 6,
+       "margin": 0.05,
+       "metric": "auc",
+       "n_seeds": 3,
+       "n_worlds": 26,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.5384615384615384,
+         "ci95": [
+          -0.1923076923076923,
+          0.19551282051282054
+         ],
+         "control_mean": 0.5384615384615384,
+         "delta": 0.0,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5833333333333334
+        },
+        "marginal": {
+         "candidate_mean": 0.5384615384615384,
+         "ci95": [
+          -0.3685897435897436,
+          -0.04807692307692313
+         ],
+         "control_mean": 0.75,
+         "delta": -0.21153846153846156,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.20833333333333334
+        },
+        "marginal_species": {
+         "candidate_mean": 0.5384615384615384,
+         "ci95": [
+          -0.49038461538461536,
+          -0.09615384615384615
+         ],
+         "control_mean": 0.8269230769230769,
+         "delta": -0.28846153846153844,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.21739130434782608
+        },
+        "persistence": {
+         "candidate_mean": 0.5384615384615384,
+         "ci95": [
+          -0.11858974358974361,
+          0.20192307692307687
+         ],
+         "control_mean": 0.5,
+         "delta": 0.038461538461538436,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.47619047619047616
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {
+        "no distractor outside the law's species": 6
+       },
+       "test_novel": {
+        "no distractor outside the law's species": 2
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 170.8795726299286
+     },
+     "D2": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 1760,
+        "errors": [],
+        "failed": 0,
+        "ok": 1760,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 1760,
+        "errors": [],
+        "failed": 0,
+        "ok": 1760,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 1760,
+        "errors": [],
+        "failed": 0,
+        "ok": 1760,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "FAIL",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "b1cb73b9ca1e00cbf87e449b1e9bdcc817ef794a19ddf2954b67f6305c34a225",
+      "failed_checks": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "RELEASE",
+         "catalyst_co-located"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction",
+        "structure": {
+         "law_form": "[[[[0,0,2],1]],[[[0,0,1],2]],[1,1,0]]",
+         "mtype": "catalysis",
+         "threshold_band": null
+        }
+       },
+       "instance_key": "73c129a80fd7f69670017e3d9db782e2c627ffe0c4b86a13f26f3df98ed8e479",
+       "law": {
+        "cause": [
+         "RELEASE",
+         "catalyst_co-located"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction"
+       },
+       "law_key": "bd1d12096a7d7be181e385bcd806a487fcd054eeaffde2a8745a4ae427a3ed67",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 2,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 30,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.5777777777777777,
+         "ci95": [
+          -0.10555555555555557,
+          0.2777777777777778
+         ],
+         "control_mean": 0.4888888888888889,
+         "delta": 0.08888888888888885,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.6153846153846154
+        },
+        "history_blind": {
+         "candidate_mean": 0.5777777777777777,
+         "ci95": [
+          -0.2277777777777778,
+          0.21666666666666673
+         ],
+         "control_mean": 0.5777777777777777,
+         "delta": 0.0,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5625
+        },
+        "marginal": {
+         "candidate_mean": 0.5777777777777777,
+         "ci95": [
+          -0.08333333333333331,
+          0.23333333333333328
+         ],
+         "control_mean": 0.5,
+         "delta": 0.07777777777777772,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.6153846153846154
+        },
+        "marginal_species": {
+         "candidate_mean": 0.5777777777777777,
+         "ci95": [
+          -0.02777777777777779,
+          0.43888888888888894
+         ],
+         "control_mean": 0.36666666666666664,
+         "delta": 0.21111111111111108,
+         "p_holm": 0.5473631592101974,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.6428571428571429
+        },
+        "persistence": {
+         "candidate_mean": 0.5777777777777777,
+         "ci95": [
+          -0.08333333333333331,
+          0.23333333333333328
+         ],
+         "control_mean": 0.5,
+         "delta": 0.07777777777777772,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.6153846153846154
+        },
+        "plan_blind": {
+         "candidate_mean": 0.5777777777777777,
+         "ci95": [
+          -0.06666666666666665,
+          0.3055555555555556
+         ],
+         "control_mean": 0.45,
+         "delta": 0.1277777777777777,
+         "p_holm": 0.9847538115471133,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.7777777777777778
+        }
+       }
+      },
+      "intervention": {
+       "beats_history_blind": false,
+       "beats_plan_blind": false,
+       "shuffled_mechanism": "NOT AVAILABLE (no shuffled-mechanism-trained arm)",
+       "status": "FAIL"
+      },
+      "metric": "discrimination",
+      "n_queries": {
+       "fresh": 208,
+       "store": 424,
+       "test_novel": 240
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 6,
+       "margin": 0.05,
+       "metric": "discrimination",
+       "n_seeds": 3,
+       "n_worlds": 26,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.5833333333333334,
+         "ci95": [
+          -0.22435897435897434,
+          0.1924679487179494
+         ],
+         "control_mean": 0.5961538461538461,
+         "delta": -0.012820512820512775,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5
+        },
+        "history_blind": {
+         "candidate_mean": 0.5833333333333334,
+         "ci95": [
+          -0.23076923076923078,
+          0.27564102564102566
+         ],
+         "control_mean": 0.5641025641025641,
+         "delta": 0.019230769230769273,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.6666666666666666
+        },
+        "marginal": {
+         "candidate_mean": 0.5833333333333334,
+         "ci95": [
+          -0.10256410256410259,
+          0.28205128205128205
+         ],
+         "control_mean": 0.5,
+         "delta": 0.08333333333333337,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.631578947368421
+        },
+        "marginal_species": {
+         "candidate_mean": 0.5833333333333334,
+         "ci95": [
+          -0.34615384615384615,
+          0.1923076923076923
+         ],
+         "control_mean": 0.6538461538461539,
+         "delta": -0.07051282051282048,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.391304347826087
+        },
+        "persistence": {
+         "candidate_mean": 0.5833333333333334,
+         "ci95": [
+          -0.10256410256410259,
+          0.28205128205128205
+         ],
+         "control_mean": 0.5,
+         "delta": 0.08333333333333337,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.631578947368421
+        },
+        "plan_blind": {
+         "candidate_mean": 0.5833333333333334,
+         "ci95": [
+          -0.19871794871794868,
+          0.23092948717948783
+         ],
+         "control_mean": 0.5769230769230769,
+         "delta": 0.0064102564102564985,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.45454545454545453
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {
+        "no distractor outside the law's species": 6
+       },
+       "test_novel": {
+        "no distractor outside the law's species": 2
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 246.48580288887024
+     }
+    },
+    "ignition": {
+     "D1": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 752,
+        "errors": [],
+        "failed": 0,
+        "ok": 752,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 752,
+        "errors": [],
+        "failed": 0,
+        "ok": 752,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 752,
+        "errors": [],
+        "failed": 0,
+        "ok": 752,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "NOT_APPLICABLE",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "36ae1a295faeda40d980f6591bc278b475d90bc381d694c478665e847461134f",
+      "failed_checks": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "APPLY_HEAT",
+         "cell_heat>=activation",
+         "cell_holds_reactant"
+        ],
+        "effect": [
+         "cell_matter:rewrite",
+         "cell_heat:+"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction",
+        "structure": {
+         "law_form": "[[[[1,0,1],2]],[[[1,0,0],1],[[1,0,2],1]],null]",
+         "mtype": "ignition",
+         "threshold_band": 4
+        }
+       },
+       "instance_key": "06f7e836ccaaa1d50b3e2e7c48cbf29e7d65760b47bd8cc5f1a925525a62a0ac",
+       "law": {
+        "cause": [
+         "APPLY_HEAT",
+         "cell_heat>=activation",
+         "cell_holds_reactant"
+        ],
+        "effect": [
+         "cell_matter:rewrite",
+         "cell_heat:+"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction"
+       },
+       "law_key": "a59880a651ec51f04264f628288d43d38800b7e04a36721bb220be339bad85d8",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 5,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 27,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.42592592592592593,
+         "ci95": [
+          -0.24691358024691357,
+          0.1111111111111111
+         ],
+         "control_mean": 0.4845679012345679,
+         "delta": -0.05864197530864196,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.4090909090909091
+        },
+        "marginal": {
+         "candidate_mean": 0.42592592592592593,
+         "ci95": [
+          -0.40432098765432095,
+          -0.14498456790123426
+         ],
+         "control_mean": 0.6944444444444444,
+         "delta": -0.2685185185185185,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.1111111111111111
+        },
+        "marginal_species": {
+         "candidate_mean": 0.42592592592592593,
+         "ci95": [
+          -0.4753858024691358,
+          -0.16975308641975306
+         ],
+         "control_mean": 0.7407407407407407,
+         "delta": -0.31481481481481477,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.2
+        },
+        "persistence": {
+         "candidate_mean": 0.42592592592592593,
+         "ci95": [
+          -0.19135802469135804,
+          0.03703703703703709
+         ],
+         "control_mean": 0.5,
+         "delta": -0.07407407407407407,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.2608695652173913
+        }
+       }
+      },
+      "intervention": {
+       "status": "NOT_APPLICABLE"
+      },
+      "metric": "auc",
+      "n_queries": {
+       "fresh": 180,
+       "store": 436,
+       "test_novel": 212
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 10,
+       "margin": 0.05,
+       "metric": "auc",
+       "n_seeds": 3,
+       "n_worlds": 22,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.45454545454545453,
+         "ci95": [
+          -0.20454545454545453,
+          0.1098484848484848
+         ],
+         "control_mean": 0.5037878787878788,
+         "delta": -0.049242424242424254,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.4444444444444444
+        },
+        "marginal": {
+         "candidate_mean": 0.45454545454545453,
+         "ci95": [
+          -0.3712121212121212,
+          -0.17045454545454541
+         ],
+         "control_mean": 0.7272727272727273,
+         "delta": -0.27272727272727276,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.045454545454545456
+        },
+        "marginal_species": {
+         "candidate_mean": 0.45454545454545453,
+         "ci95": [
+          -0.45085227272727274,
+          -0.18181818181818188
+         ],
+         "control_mean": 0.7727272727272727,
+         "delta": -0.3181818181818182,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.1
+        },
+        "persistence": {
+         "candidate_mean": 0.45454545454545453,
+         "ci95": [
+          -0.15530303030303028,
+          0.06439393939393945
+         ],
+         "control_mean": 0.5,
+         "delta": -0.04545454545454547,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.47058823529411764
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {
+        "no distractor outside the law's species": 9
+       },
+       "test_novel": {
+        "no distractor outside the law's species": 5
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 122.42967057228088
+     },
+     "D2": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 1536,
+        "errors": [],
+        "failed": 0,
+        "ok": 1536,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 1536,
+        "errors": [],
+        "failed": 0,
+        "ok": 1536,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 1536,
+        "errors": [],
+        "failed": 0,
+        "ok": 1536,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "FAIL",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "36ae1a295faeda40d980f6591bc278b475d90bc381d694c478665e847461134f",
+      "failed_checks": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "APPLY_HEAT",
+         "cell_heat>=activation",
+         "cell_holds_reactant"
+        ],
+        "effect": [
+         "cell_matter:rewrite",
+         "cell_heat:+"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction",
+        "structure": {
+         "law_form": "[[[[1,0,1],2]],[[[1,0,0],1],[[1,0,2],1]],null]",
+         "mtype": "ignition",
+         "threshold_band": 4
+        }
+       },
+       "instance_key": "06f7e836ccaaa1d50b3e2e7c48cbf29e7d65760b47bd8cc5f1a925525a62a0ac",
+       "law": {
+        "cause": [
+         "APPLY_HEAT",
+         "cell_heat>=activation",
+         "cell_holds_reactant"
+        ],
+        "effect": [
+         "cell_matter:rewrite",
+         "cell_heat:+"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction"
+       },
+       "law_key": "a59880a651ec51f04264f628288d43d38800b7e04a36721bb220be339bad85d8",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 5,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 27,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.5061728395061729,
+         "ci95": [
+          -0.12345679012345684,
+          0.2654320987654321
+         ],
+         "control_mean": 0.4382716049382716,
+         "delta": 0.06790123456790126,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5909090909090909
+        },
+        "history_blind": {
+         "candidate_mean": 0.5061728395061729,
+         "ci95": [
+          -0.10493827160493824,
+          0.23765432098765432
+         ],
+         "control_mean": 0.43209876543209874,
+         "delta": 0.07407407407407413,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.6521739130434783
+        },
+        "marginal": {
+         "candidate_mean": 0.5061728395061729,
+         "ci95": [
+          -0.13580246913580246,
+          0.14814814814814814
+         ],
+         "control_mean": 0.5,
+         "delta": 0.006172839506172867,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5238095238095238
+        },
+        "marginal_species": {
+         "candidate_mean": 0.5061728395061729,
+         "ci95": [
+          -0.3333333333333333,
+          0.14814814814814814
+         ],
+         "control_mean": 0.5925925925925926,
+         "delta": -0.08641975308641969,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.391304347826087
+        },
+        "persistence": {
+         "candidate_mean": 0.5061728395061729,
+         "ci95": [
+          -0.13580246913580246,
+          0.14814814814814814
+         ],
+         "control_mean": 0.5,
+         "delta": 0.006172839506172867,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5238095238095238
+        },
+        "plan_blind": {
+         "candidate_mean": 0.5061728395061729,
+         "ci95": [
+          -0.12345679012345678,
+          0.13580246913580252
+         ],
+         "control_mean": 0.49382716049382713,
+         "delta": 0.012345679012345734,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.6666666666666666
+        }
+       }
+      },
+      "intervention": {
+       "beats_history_blind": false,
+       "beats_plan_blind": false,
+       "shuffled_mechanism": "NOT AVAILABLE (no shuffled-mechanism-trained arm)",
+       "status": "FAIL"
+      },
+      "metric": "discrimination",
+      "n_queries": {
+       "fresh": 180,
+       "store": 436,
+       "test_novel": 212
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 9,
+       "margin": 0.05,
+       "metric": "discrimination",
+       "n_seeds": 3,
+       "n_worlds": 23,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.5869565217391305,
+         "ci95": [
+          -0.2028985507246377,
+          0.2608695652173913
+         ],
+         "control_mean": 0.5579710144927537,
+         "delta": 0.02898550724637683,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5882352941176471
+        },
+        "history_blind": {
+         "candidate_mean": 0.5869565217391305,
+         "ci95": [
+          0.010869565217391353,
+          0.3695652173913044
+         ],
+         "control_mean": 0.40217391304347827,
+         "delta": 0.18478260869565222,
+         "p_holm": 0.40039990002499376,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.7647058823529411
+        },
+        "marginal": {
+         "candidate_mean": 0.5869565217391305,
+         "ci95": [
+          -0.07246376811594202,
+          0.23913043478260865
+         ],
+         "control_mean": 0.5,
+         "delta": 0.08695652173913049,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.631578947368421
+        },
+        "marginal_species": {
+         "candidate_mean": 0.5869565217391305,
+         "ci95": [
+          -0.23913043478260865,
+          0.27536231884057977
+         ],
+         "control_mean": 0.5652173913043478,
+         "delta": 0.021739130434782705,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.42857142857142855
+        },
+        "persistence": {
+         "candidate_mean": 0.5869565217391305,
+         "ci95": [
+          -0.07246376811594202,
+          0.23913043478260865
+         ],
+         "control_mean": 0.5,
+         "delta": 0.08695652173913049,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.631578947368421
+        },
+        "plan_blind": {
+         "candidate_mean": 0.5869565217391305,
+         "ci95": [
+          -0.13043478260869568,
+          0.17391304347826086
+         ],
+         "control_mean": 0.5652173913043478,
+         "delta": 0.021739130434782705,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5714285714285714
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {
+        "no distractor outside the law's species": 9
+       },
+       "test_novel": {
+        "no distractor outside the law's species": 5
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 175.861407995224
+     }
+    },
+    "intake": {
+     "D1": {
+      "attribution": {
+       "beats_frozen_init": true,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "PASS"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 896,
+        "errors": [],
+        "failed": 0,
+        "ok": 896,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 896,
+        "errors": [],
+        "failed": 0,
+        "ok": 896,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 896,
+        "errors": [],
+        "failed": 0,
+        "ok": 896,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "PASS",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "NOT_APPLICABLE",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "1009921d052c13824fb714e3bba44f8f94d523e6434093e28a97ec1186037b72",
+      "failed_checks": [
+       "reproducibility",
+       "generalization"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "REACT",
+         "carry>=reactants"
+        ],
+        "effect": [
+         "agent_energy:+"
+        ],
+        "kind": "resource_acquisition",
+        "parts": [],
+        "rule": "agent_react",
+        "structure": {
+         "law_form": "[[[[0,2,0],1]],[[[0,1,0],2]],null]",
+         "mtype": "intake",
+         "threshold_band": null
+        }
+       },
+       "instance_key": "a0bbd1e0d55980cd9021d07f42e7c474537dba7bbeaf29a33822c362eadda55c",
+       "law": {
+        "cause": [
+         "REACT",
+         "carry>=reactants"
+        ],
+        "effect": [
+         "agent_energy:+"
+        ],
+        "kind": "resource_acquisition",
+        "parts": [],
+        "rule": "agent_react"
+       },
+       "law_key": "0ae462292683af82dc3012e0e8ba2f87ec5e3647ee705b5fad3c7e1c739d5d21",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 4,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 28,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.7142857142857143,
+         "ci95": [
+          0.15773809523809523,
+          0.27380952380952384
+         ],
+         "control_mean": 0.5,
+         "delta": 0.2142857142857143,
+         "p_holm": 0.000999750062484379,
+         "pass": true,
+         "per_seed_pass": true,
+         "world_positive_fraction": 1.0
+        },
+        "marginal": {
+         "candidate_mean": 0.7142857142857143,
+         "ci95": [
+          -0.09226190476190477,
+          0.023809523809523836
+         ],
+         "control_mean": 0.75,
+         "delta": -0.0357142857142857,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.30434782608695654
+        },
+        "marginal_species": {
+         "candidate_mean": 0.7142857142857143,
+         "ci95": [
+          -0.16971726190476194,
+          0.0357142857142857
+         ],
+         "control_mean": 0.7857142857142857,
+         "delta": -0.0714285714285714,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.42857142857142855
+        },
+        "persistence": {
+         "candidate_mean": 0.7142857142857143,
+         "ci95": [
+          0.15773809523809523,
+          0.27380952380952384
+         ],
+         "control_mean": 0.5,
+         "delta": 0.2142857142857143,
+         "p_holm": 0.000999750062484379,
+         "pass": true,
+         "per_seed_pass": true,
+         "world_positive_fraction": 1.0
+        }
+       }
+      },
+      "intervention": {
+       "status": "NOT_APPLICABLE"
+      },
+      "metric": "auc",
+      "n_queries": {
+       "fresh": 224,
+       "store": 440,
+       "test_novel": 224
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 3,
+       "margin": 0.05,
+       "metric": "auc",
+       "n_seeds": 3,
+       "n_worlds": 29,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.6954022988505747,
+         "ci95": [
+          0.1293103448275862,
+          0.27586206896551724
+         ],
+         "control_mean": 0.5,
+         "delta": 0.1954022988505747,
+         "p_holm": 0.000999750062484379,
+         "pass": true,
+         "per_seed_pass": true,
+         "world_positive_fraction": 1.0
+        },
+        "marginal": {
+         "candidate_mean": 0.6954022988505747,
+         "ci95": [
+          -0.12068965517241381,
+          0.025862068965517238
+         ],
+         "control_mean": 0.75,
+         "delta": -0.054597701149425304,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.30434782608695654
+        },
+        "marginal_species": {
+         "candidate_mean": 0.6954022988505747,
+         "ci95": [
+          -0.07758620689655171,
+          0.13793103448275856
+         ],
+         "control_mean": 0.6724137931034483,
+         "delta": 0.02298850574712641,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5833333333333334
+        },
+        "persistence": {
+         "candidate_mean": 0.6954022988505747,
+         "ci95": [
+          0.1293103448275862,
+          0.27586206896551724
+         ],
+         "control_mean": 0.5,
+         "delta": 0.1954022988505747,
+         "p_holm": 0.000999750062484379,
+         "pass": true,
+         "per_seed_pass": true,
+         "world_positive_fraction": 1.0
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {
+        "no distractor outside the law's species": 3
+       },
+       "test_novel": {
+        "d probe could not be set up": 2,
+        "no distractor outside the law's species": 3
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 231.62109279632568
+     },
+     "D2": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 1792,
+        "errors": [],
+        "failed": 0,
+        "ok": 1792,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 1792,
+        "errors": [],
+        "failed": 0,
+        "ok": 1792,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 1792,
+        "errors": [],
+        "failed": 0,
+        "ok": 1792,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "FAIL",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "1009921d052c13824fb714e3bba44f8f94d523e6434093e28a97ec1186037b72",
+      "failed_checks": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "REACT",
+         "carry>=reactants"
+        ],
+        "effect": [
+         "agent_energy:+"
+        ],
+        "kind": "resource_acquisition",
+        "parts": [],
+        "rule": "agent_react",
+        "structure": {
+         "law_form": "[[[[0,2,0],1]],[[[0,1,0],2]],null]",
+         "mtype": "intake",
+         "threshold_band": null
+        }
+       },
+       "instance_key": "a0bbd1e0d55980cd9021d07f42e7c474537dba7bbeaf29a33822c362eadda55c",
+       "law": {
+        "cause": [
+         "REACT",
+         "carry>=reactants"
+        ],
+        "effect": [
+         "agent_energy:+"
+        ],
+        "kind": "resource_acquisition",
+        "parts": [],
+        "rule": "agent_react"
+       },
+       "law_key": "0ae462292683af82dc3012e0e8ba2f87ec5e3647ee705b5fad3c7e1c739d5d21",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 4,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 28,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.42857142857142855,
+         "ci95": [
+          -0.18452380952380953,
+          0.047767857142857736
+         ],
+         "control_mean": 0.5,
+         "delta": -0.07142857142857145,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.30434782608695654
+        },
+        "history_blind": {
+         "candidate_mean": 0.42857142857142855,
+         "ci95": [
+          -0.22619047619047616,
+          0.125
+         ],
+         "control_mean": 0.47619047619047616,
+         "delta": -0.047619047619047616,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.45454545454545453
+        },
+        "marginal": {
+         "candidate_mean": 0.42857142857142855,
+         "ci95": [
+          -0.18452380952380953,
+          0.047767857142857736
+         ],
+         "control_mean": 0.5,
+         "delta": -0.07142857142857145,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.30434782608695654
+        },
+        "marginal_species": {
+         "candidate_mean": 0.42857142857142855,
+         "ci95": [
+          -0.35119047619047616,
+          0.0535714285714286
+         ],
+         "control_mean": 0.5714285714285714,
+         "delta": -0.14285714285714285,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.42857142857142855
+        },
+        "persistence": {
+         "candidate_mean": 0.42857142857142855,
+         "ci95": [
+          -0.18452380952380953,
+          0.047767857142857736
+         ],
+         "control_mean": 0.5,
+         "delta": -0.07142857142857145,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.30434782608695654
+        },
+        "plan_blind": {
+         "candidate_mean": 0.42857142857142855,
+         "ci95": [
+          -0.125,
+          0.16666666666666669
+         ],
+         "control_mean": 0.4107142857142857,
+         "delta": 0.01785714285714285,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.7142857142857143
+        }
+       }
+      },
+      "intervention": {
+       "beats_history_blind": false,
+       "beats_plan_blind": false,
+       "shuffled_mechanism": "NOT AVAILABLE (no shuffled-mechanism-trained arm)",
+       "status": "FAIL"
+      },
+      "metric": "discrimination",
+      "n_queries": {
+       "fresh": 224,
+       "store": 440,
+       "test_novel": 224
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 3,
+       "margin": 0.05,
+       "metric": "discrimination",
+       "n_seeds": 3,
+       "n_worlds": 29,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.39080459770114945,
+         "ci95": [
+          -0.23563218390804597,
+          0.04022988505747127
+         ],
+         "control_mean": 0.5,
+         "delta": -0.10919540229885055,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.30434782608695654
+        },
+        "history_blind": {
+         "candidate_mean": 0.39080459770114945,
+         "ci95": [
+          -0.2586206896551724,
+          0.13793103448275862
+         ],
+         "control_mean": 0.46551724137931033,
+         "delta": -0.07471264367816088,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.38095238095238093
+        },
+        "marginal": {
+         "candidate_mean": 0.39080459770114945,
+         "ci95": [
+          -0.23563218390804597,
+          0.04022988505747127
+         ],
+         "control_mean": 0.5,
+         "delta": -0.10919540229885055,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.30434782608695654
+        },
+        "marginal_species": {
+         "candidate_mean": 0.39080459770114945,
+         "ci95": [
+          -0.16091954022988508,
+          0.25876436781609247
+         ],
+         "control_mean": 0.3448275862068966,
+         "delta": 0.04597701149425287,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5833333333333334
+        },
+        "persistence": {
+         "candidate_mean": 0.39080459770114945,
+         "ci95": [
+          -0.23563218390804597,
+          0.04022988505747127
+         ],
+         "control_mean": 0.5,
+         "delta": -0.10919540229885055,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.30434782608695654
+        },
+        "plan_blind": {
+         "candidate_mean": 0.39080459770114945,
+         "ci95": [
+          -0.16681034482758617,
+          0.16666666666666669
+         ],
+         "control_mean": 0.39655172413793105,
+         "delta": -0.005747126436781602,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {
+        "no distractor outside the law's species": 3
+       },
+       "test_novel": {
+        "d probe could not be set up": 2,
+        "no distractor outside the law's species": 3
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 166.34418201446533
+     }
+    },
+    "mixing": {
+     "D1": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 992,
+        "errors": [],
+        "failed": 0,
+        "ok": 992,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 992,
+        "errors": [],
+        "failed": 0,
+        "ok": 992,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 992,
+        "errors": [],
+        "failed": 0,
+        "ok": 992,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "NOT_APPLICABLE",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "e3d26c0601b26b117e62db37fe30c9aac345bfb19da1054640dace83f3b58fa7",
+      "failed_checks": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "RELEASE",
+         "reactants_co-located"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction",
+        "structure": {
+         "law_form": "[[[[0,1,0],1],[[1,0,2],1]],[[[0,0,2],1],[[1,1,0],1]],null]",
+         "mtype": "mixing",
+         "threshold_band": null
+        }
+       },
+       "instance_key": "200ba0671fb3837f7ab757948364220aff5468cbfb34ed2c2d0fe504bbc80055",
+       "law": {
+        "cause": [
+         "RELEASE",
+         "reactants_co-located"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction"
+       },
+       "law_key": "729ae584f7b95463d0da1842eb12e248e6230702ff6d91814b9284d73b198bb3",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 4,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 28,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.3125,
+         "ci95": [
+          -0.2767857142857143,
+          0.0357142857142857
+         ],
+         "control_mean": 0.43154761904761907,
+         "delta": -0.11904761904761907,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.3076923076923077
+        },
+        "marginal": {
+         "candidate_mean": 0.3125,
+         "ci95": [
+          -0.5297619047619048,
+          -0.3333333333333333
+         ],
+         "control_mean": 0.75,
+         "delta": -0.4375,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.037037037037037035
+        },
+        "marginal_species": {
+         "candidate_mean": 0.3125,
+         "ci95": [
+          -0.6160714285714285,
+          -0.36607142857142855
+         ],
+         "control_mean": 0.8035714285714286,
+         "delta": -0.4910714285714286,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.0
+        },
+        "persistence": {
+         "candidate_mean": 0.3125,
+         "ci95": [
+          -0.27976190476190477,
+          -0.08333333333333331
+         ],
+         "control_mean": 0.5,
+         "delta": -0.1875,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.08333333333333333
+        }
+       }
+      },
+      "intervention": {
+       "status": "NOT_APPLICABLE"
+      },
+      "metric": "auc",
+      "n_queries": {
+       "fresh": 256,
+       "store": 472,
+       "test_novel": 224
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 0,
+       "margin": 0.05,
+       "metric": "auc",
+       "n_seeds": 3,
+       "n_worlds": 32,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.4635416666666667,
+         "ci95": [
+          -0.15885416666666669,
+          0.13802083333333337
+         ],
+         "control_mean": 0.4817708333333333,
+         "delta": -0.01822916666666663,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.52
+        },
+        "marginal": {
+         "candidate_mean": 0.4635416666666667,
+         "ci95": [
+          -0.3932291666666667,
+          -0.1640625
+         ],
+         "control_mean": 0.75,
+         "delta": -0.2864583333333333,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.06451612903225806
+        },
+        "marginal_species": {
+         "candidate_mean": 0.4635416666666667,
+         "ci95": [
+          -0.4947916666666667,
+          -0.203125
+         ],
+         "control_mean": 0.8125,
+         "delta": -0.3489583333333333,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.14285714285714285
+        },
+        "persistence": {
+         "candidate_mean": 0.4635416666666667,
+         "ci95": [
+          -0.14322916666666669,
+          0.0859375
+         ],
+         "control_mean": 0.5,
+         "delta": -0.036458333333333315,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.4074074074074074
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {},
+       "test_novel": {
+        "no distractor outside the law's species": 4
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 228.29162859916687
+     },
+     "D2": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 1952,
+        "errors": [],
+        "failed": 0,
+        "ok": 1952,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 1952,
+        "errors": [],
+        "failed": 0,
+        "ok": 1952,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 1952,
+        "errors": [],
+        "failed": 0,
+        "ok": 1952,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "FAIL",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "e3d26c0601b26b117e62db37fe30c9aac345bfb19da1054640dace83f3b58fa7",
+      "failed_checks": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "RELEASE",
+         "reactants_co-located"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction",
+        "structure": {
+         "law_form": "[[[[0,1,0],1],[[1,0,2],1]],[[[0,0,2],1],[[1,1,0],1]],null]",
+         "mtype": "mixing",
+         "threshold_band": null
+        }
+       },
+       "instance_key": "200ba0671fb3837f7ab757948364220aff5468cbfb34ed2c2d0fe504bbc80055",
+       "law": {
+        "cause": [
+         "RELEASE",
+         "reactants_co-located"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction"
+       },
+       "law_key": "729ae584f7b95463d0da1842eb12e248e6230702ff6d91814b9284d73b198bb3",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 4,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 28,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.375,
+         "ci95": [
+          -0.27976190476190477,
+          0.1547619047619047
+         ],
+         "control_mean": 0.44047619047619047,
+         "delta": -0.06547619047619047,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.36
+        },
+        "history_blind": {
+         "candidate_mean": 0.375,
+         "ci95": [
+          -0.255952380952381,
+          0.07157738095238152
+         ],
+         "control_mean": 0.4642857142857143,
+         "delta": -0.0892857142857143,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.25
+        },
+        "marginal": {
+         "candidate_mean": 0.375,
+         "ci95": [
+          -0.25595238095238093,
+          0.0
+         ],
+         "control_mean": 0.5,
+         "delta": -0.125,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.2
+        },
+        "marginal_species": {
+         "candidate_mean": 0.375,
+         "ci95": [
+          -0.4523809523809524,
+          0.0
+         ],
+         "control_mean": 0.6071428571428571,
+         "delta": -0.2321428571428571,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.38461538461538464
+        },
+        "persistence": {
+         "candidate_mean": 0.375,
+         "ci95": [
+          -0.25595238095238093,
+          0.0
+         ],
+         "control_mean": 0.5,
+         "delta": -0.125,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.2
+        },
+        "plan_blind": {
+         "candidate_mean": 0.375,
+         "ci95": [
+          -0.26785714285714285,
+          0.10119047619047622
+         ],
+         "control_mean": 0.4583333333333333,
+         "delta": -0.08333333333333331,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.3181818181818182
+        }
+       }
+      },
+      "intervention": {
+       "beats_history_blind": false,
+       "beats_plan_blind": false,
+       "shuffled_mechanism": "NOT AVAILABLE (no shuffled-mechanism-trained arm)",
+       "status": "FAIL"
+      },
+      "metric": "discrimination",
+      "n_queries": {
+       "fresh": 256,
+       "store": 472,
+       "test_novel": 224
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 0,
+       "margin": 0.05,
+       "metric": "discrimination",
+       "n_seeds": 3,
+       "n_worlds": 32,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.5364583333333334,
+         "ci95": [
+          -0.125,
+          0.20833333333333331
+         ],
+         "control_mean": 0.4947916666666667,
+         "delta": 0.041666666666666685,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.6
+        },
+        "history_blind": {
+         "candidate_mean": 0.5364583333333334,
+         "ci95": [
+          -0.11458333333333331,
+          0.23437499999999994
+         ],
+         "control_mean": 0.4739583333333333,
+         "delta": 0.06250000000000006,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.7
+        },
+        "marginal": {
+         "candidate_mean": 0.5364583333333334,
+         "ci95": [
+          -0.08854166666666669,
+          0.15625
+         ],
+         "control_mean": 0.5,
+         "delta": 0.03645833333333337,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.52
+        },
+        "marginal_species": {
+         "candidate_mean": 0.5364583333333334,
+         "ci95": [
+          -0.3125,
+          0.140625
+         ],
+         "control_mean": 0.625,
+         "delta": -0.08854166666666663,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.3870967741935484
+        },
+        "persistence": {
+         "candidate_mean": 0.5364583333333334,
+         "ci95": [
+          -0.08854166666666669,
+          0.15625
+         ],
+         "control_mean": 0.5,
+         "delta": 0.03645833333333337,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.52
+        },
+        "plan_blind": {
+         "candidate_mean": 0.5364583333333334,
+         "ci95": [
+          -0.19270833333333337,
+          0.11458333333333337
+         ],
+         "control_mean": 0.5729166666666666,
+         "delta": -0.03645833333333326,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {},
+       "test_novel": {
+        "no distractor outside the law's species": 4
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 270.7570106983185
+     }
+    },
+    "thermal": {
+     "D1": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 808,
+        "errors": [],
+        "failed": 0,
+        "ok": 808,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 808,
+        "errors": [],
+        "failed": 0,
+        "ok": 808,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 808,
+        "errors": [],
+        "failed": 0,
+        "ok": 808,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "NOT_APPLICABLE",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "e4ae02aeee5a2c987edec2f0d504c9923a1e03286530029b106f02294ef6bf50",
+      "failed_checks": [
+       "reproducibility",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "APPLY_HEAT",
+         "cell_heat>=activation",
+         "cell_holds_reactant"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction",
+        "structure": {
+         "law_form": "[[[[2,0,1],1]],[[[1,0,0],1],[[1,0,1],1]],null]",
+         "mtype": "thermal",
+         "threshold_band": 3
+        }
+       },
+       "instance_key": "f4d0b5a99231455773dab899e2edbb7d8457af2a27bdd9593d6a8a4ef60ae0d1",
+       "law": {
+        "cause": [
+         "APPLY_HEAT",
+         "cell_heat>=activation",
+         "cell_holds_reactant"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction"
+       },
+       "law_key": "c694f244db70ec7f6a98f91ab1bbc0d9d0a32d1c4493c93eb538c4c4e4673f29",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 6,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 26,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.40384615384615385,
+         "ci95": [
+          -0.26282051282051283,
+          0.08333333333333331
+         ],
+         "control_mean": 0.5,
+         "delta": -0.09615384615384615,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.18181818181818182
+        },
+        "marginal": {
+         "candidate_mean": 0.40384615384615385,
+         "ci95": [
+          -0.4375,
+          -0.2580128205128205
+         ],
+         "control_mean": 0.7548076923076923,
+         "delta": -0.35096153846153844,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.0
+        },
+        "marginal_species": {
+         "candidate_mean": 0.40384615384615385,
+         "ci95": [
+          -0.5224358974358974,
+          -0.27884615384615385
+         ],
+         "control_mean": 0.8076923076923077,
+         "delta": -0.40384615384615385,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.07692307692307693
+        },
+        "persistence": {
+         "candidate_mean": 0.40384615384615385,
+         "ci95": [
+          -0.1826923076923077,
+          -0.0032051282051281937
+         ],
+         "control_mean": 0.5,
+         "delta": -0.09615384615384615,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.25
+        }
+       }
+      },
+      "intervention": {
+       "status": "NOT_APPLICABLE"
+      },
+      "metric": "auc",
+      "n_queries": {
+       "fresh": 200,
+       "store": 436,
+       "test_novel": 208
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 7,
+       "margin": 0.05,
+       "metric": "auc",
+       "n_seeds": 3,
+       "n_worlds": 25,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.4166666666666667,
+         "ci95": [
+          -0.26666666666666666,
+          0.2033333333333333
+         ],
+         "control_mean": 0.44333333333333336,
+         "delta": -0.026666666666666672,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.36
+        },
+        "marginal": {
+         "candidate_mean": 0.4166666666666667,
+         "ci95": [
+          -0.44,
+          -0.19999999999999996
+         ],
+         "control_mean": 0.74,
+         "delta": -0.3233333333333333,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.04
+        },
+        "marginal_species": {
+         "candidate_mean": 0.4166666666666667,
+         "ci95": [
+          -0.5066666666666666,
+          -0.19000000000000006
+         ],
+         "control_mean": 0.77,
+         "delta": -0.35333333333333333,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.13043478260869565
+        },
+        "persistence": {
+         "candidate_mean": 0.4166666666666667,
+         "ci95": [
+          -0.2,
+          0.043333333333333335
+         ],
+         "control_mean": 0.5,
+         "delta": -0.08333333333333331,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.3
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {
+        "no distractor outside the law's species": 7
+       },
+       "test_novel": {
+        "no distractor outside the law's species": 6
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 155.8885600566864
+     },
+     "D2": {
+      "attribution": {
+       "beats_frozen_init": false,
+       "observation_equivalence": {
+        "seeds_differing": 0,
+        "status": "PASS",
+        "truth_differs_in_twin": true
+       },
+       "status": "FAIL"
+      },
+      "capability_status": {
+       "0": {
+        "calls": 1624,
+        "errors": [],
+        "failed": 0,
+        "ok": 1624,
+        "unavailable": 0
+       },
+       "1": {
+        "calls": 1624,
+        "errors": [],
+        "failed": 0,
+        "ok": 1624,
+        "unavailable": 0
+       },
+       "2": {
+        "calls": 1624,
+        "errors": [],
+        "failed": 0,
+        "ok": 1624,
+        "unavailable": 0
+       }
+      },
+      "checks": {
+       "attribution": "FAIL",
+       "composition": "NOT_APPLICABLE",
+       "generalization": "FAIL",
+       "intervention": "FAIL",
+       "novelty": "NOT_TESTED",
+       "reproducibility": "FAIL",
+       "retention": "NOT_TESTED",
+       "utility": "NOT_APPLICABLE"
+      },
+      "evaluation_seed_commitment": "e4ae02aeee5a2c987edec2f0d504c9923a1e03286530029b106f02294ef6bf50",
+      "failed_checks": [
+       "reproducibility",
+       "intervention",
+       "generalization",
+       "attribution"
+      ],
+      "fingerprint": {
+       "instance": {
+        "cause": [
+         "APPLY_HEAT",
+         "cell_heat>=activation",
+         "cell_holds_reactant"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction",
+        "structure": {
+         "law_form": "[[[[2,0,1],1]],[[[1,0,0],1],[[1,0,1],1]],null]",
+         "mtype": "thermal",
+         "threshold_band": 3
+        }
+       },
+       "instance_key": "f4d0b5a99231455773dab899e2edbb7d8457af2a27bdd9593d6a8a4ef60ae0d1",
+       "law": {
+        "cause": [
+         "APPLY_HEAT",
+         "cell_heat>=activation",
+         "cell_holds_reactant"
+        ],
+        "effect": [
+         "cell_matter:rewrite"
+        ],
+        "kind": "transformation",
+        "parts": [],
+        "rule": "cell_reaction"
+       },
+       "law_key": "c694f244db70ec7f6a98f91ab1bbc0d9d0a32d1c4493c93eb538c4c4e4673f29",
+       "version": "crucible6/mechanism-fingerprint/v1"
+      },
+      "generalization": {
+       "dropped_worlds": 6,
+       "margin": 0.05,
+       "n_seeds": 3,
+       "n_worlds": 26,
+       "split": "test-novel",
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.48717948717948717,
+         "ci95": [
+          -0.15384615384615385,
+          0.19871794871794868
+         ],
+         "control_mean": 0.46794871794871795,
+         "delta": 0.019230769230769218,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5217391304347826
+        },
+        "history_blind": {
+         "candidate_mean": 0.48717948717948717,
+         "ci95": [
+          -0.16025641025641024,
+          0.17948717948717946
+         ],
+         "control_mean": 0.4807692307692308,
+         "delta": 0.0064102564102563875,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5652173913043478
+        },
+        "marginal": {
+         "candidate_mean": 0.48717948717948717,
+         "ci95": [
+          -0.15384615384615385,
+          0.1217948717948718
+         ],
+         "control_mean": 0.5,
+         "delta": -0.01282051282051283,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.47619047619047616
+        },
+        "marginal_species": {
+         "candidate_mean": 0.48717948717948717,
+         "ci95": [
+          -0.3205128205128205,
+          0.05769230769230771
+         ],
+         "control_mean": 0.6153846153846154,
+         "delta": -0.12820512820512825,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.38095238095238093
+        },
+        "persistence": {
+         "candidate_mean": 0.48717948717948717,
+         "ci95": [
+          -0.15384615384615385,
+          0.1217948717948718
+         ],
+         "control_mean": 0.5,
+         "delta": -0.01282051282051283,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.47619047619047616
+        },
+        "plan_blind": {
+         "candidate_mean": 0.48717948717948717,
+         "ci95": [
+          -0.14102564102564097,
+          0.15384615384615385
+         ],
+         "control_mean": 0.4807692307692308,
+         "delta": 0.0064102564102563875,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.46153846153846156
+        }
+       }
+      },
+      "intervention": {
+       "beats_history_blind": false,
+       "beats_plan_blind": false,
+       "shuffled_mechanism": "NOT AVAILABLE (no shuffled-mechanism-trained arm)",
+       "status": "FAIL"
+      },
+      "metric": "discrimination",
+      "n_queries": {
+       "fresh": 200,
+       "store": 436,
+       "test_novel": 208
+      },
+      "protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+      "reproducibility": {
+       "dropped_worlds": 7,
+       "margin": 0.05,
+       "metric": "discrimination",
+       "n_seeds": 3,
+       "n_worlds": 25,
+       "status": "FAIL",
+       "tests": {
+        "frozen": {
+         "candidate_mean": 0.5266666666666666,
+         "ci95": [
+          -0.10666666666666669,
+          0.31999999999999995
+         ],
+         "control_mean": 0.43333333333333335,
+         "delta": 0.09333333333333327,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.6
+        },
+        "history_blind": {
+         "candidate_mean": 0.5266666666666666,
+         "ci95": [
+          -0.09333333333333332,
+          0.25333333333333335
+         ],
+         "control_mean": 0.44666666666666666,
+         "delta": 0.07999999999999996,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": true,
+         "world_positive_fraction": 0.6
+        },
+        "marginal": {
+         "candidate_mean": 0.5266666666666666,
+         "ci95": [
+          -0.12,
+          0.18000000000000005
+         ],
+         "control_mean": 0.5,
+         "delta": 0.026666666666666616,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.6190476190476191
+        },
+        "marginal_species": {
+         "candidate_mean": 0.5266666666666666,
+         "ci95": [
+          -0.2866666666666666,
+          0.22683333333333394
+         ],
+         "control_mean": 0.56,
+         "delta": -0.03333333333333344,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.4090909090909091
+        },
+        "persistence": {
+         "candidate_mean": 0.5266666666666666,
+         "ci95": [
+          -0.12,
+          0.18000000000000005
+         ],
+         "control_mean": 0.5,
+         "delta": 0.026666666666666616,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.6190476190476191
+        },
+        "plan_blind": {
+         "candidate_mean": 0.5266666666666666,
+         "ci95": [
+          -0.14,
+          0.10683333333333402
+         ],
+         "control_mean": 0.5333333333333333,
+         "delta": -0.00666666666666671,
+         "p_holm": 1.0,
+         "pass": false,
+         "per_seed_pass": false,
+         "world_positive_fraction": 0.5384615384615384
+        }
+       }
+      },
+      "skipped": {
+       "fresh": {
+        "no distractor outside the law's species": 7
+       },
+       "test_novel": {
+        "no distractor outside the law's species": 6
+       }
+      },
+      "verdict": "REJECTED",
+      "wall_s": 181.53197073936462
+     }
+    }
+   }
+  }
+ ],
+ "schema": "crucible6/phase2-score/v1",
+ "written_utc": "2026-12-09T04:53:28Z"
+}
