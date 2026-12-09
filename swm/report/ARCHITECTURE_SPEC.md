@@ -1,7 +1,7 @@
 # SWM architecture specification (evidence-graded)
 
-Status: draft v0.3 (2026-12-09). Written after archaeology teams A, B, C, D, E, F1, F2, G, H, J, L reported.
-Team I (hermit) is pending; the rows it affects are marked.
+Status: draft v0.4 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
+after the first full ServeLearnBench streams. v0.4 changes: §4.5–4.6 resolved, §4.7–4.8 added from run evidence.
 
 Grades used for every claim:
 - **V (Verified):** shown in public source code, or stated directly by the authors (blog text or figure data).
@@ -102,7 +102,25 @@ Design decisions, each graded:
 4. **Skills on ServeLearnBench (O).** Banking and retail episodes are 3–8 tool calls, so executable skills have
    little to compress. On ServeLearnBench the SWM is map + rules + agenda, and executable skills are evaluated on
    AutomationBench, where tasks need 50–70 actions.
-5. **Skill admission (S, from J and ASI):** replay-in-reset-environment gate, regression set, and ≥2-success
-   synthesis. Not implemented yet; tracked in `TODO.md`.
-6. **Pending (I):** whether hermit's MetaWorld Model is a baseline, an implementation base, or a source of
-   components.
+5. **Skill admission (S, from J and ASI; implemented, opt-in):** a candidate skill is replayed in a fresh copy of the
+   environment of the episode it came from. It is admitted only if the replay runs, succeeds by the skill's own
+   postconditions (never the grader) and makes no write the source episode did not make
+   (`learner.py::_replay_gate`, `harness.py::Run._replay`, unit-tested). Paired synthesis from two successes with
+   overlapping action sets (Jaccard ≥ 0.3). Conditions `swm_gated` and `notes_skills_gated` on AutomationBench.
+6. **hermit (Team I, `archaeology/I_hermit.md`): source of ideas, not a baseline or a base (O).** Running its MetaWorld
+   Model needs bubblewrap (install denied here) and a coding-agent learner session per block. Two ideas were
+   adopted: "last confirmed at t" stamps on every rule, and an explicit "applies when / does not apply when"
+   scope. Its docket of open cases converges independently with our experiment agenda.
+7. **Failure mode found in a full stream: misattributed change claims (V, our runs; LEDGER 03:23).** With
+   GLM-5.3-Flash as learner, one serving failure was read as "the old decision now scores 0". The acting agent had
+   in fact taken a different decision, an approval without a region check. The learner retired a correct rule,
+   and test accuracy on that policy fell from 12/12 to 0/4 for a window. The prompt-level requirement
+   (same-situation earlier pass and later fail) did not prevent it. **Candidate fix (O, `swm_v2`, evaluated
+   separately from the pre-registered comparison):** a change claim must cite the failing episode and the
+   decision taken there. It is accepted only if that episode's parsed actions (LLM-free) contain the decision
+   and the old rule prescribed it. Otherwise it is logged as `rejected_change` and counts as evidence against the
+   rule.
+8. **Compression (V, our runs; provisional n = 2).** On banking_l1 the SWM's injected memory stays at ≈1,000–1,500
+   tokens (rules + agenda + map). Consolidated notes oscillate between ≈1,200 and ≈3,100 tokens (append, then
+   rewrite every 4 blocks). Hidden accuracy is equal (95.2 each, GLM builds and executes). Lower test-time tokens
+   per task for the SWM is the only measured advantage so far (`figures/slb_banking_l1_glm-flash/`).
