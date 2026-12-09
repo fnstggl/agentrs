@@ -59,11 +59,33 @@ def cmd_create(a):
     u.close()
 
 
+def _ranges(cpus) -> str:
+    cpus, out = sorted(cpus), []
+    for c in cpus:
+        if out and c == out[-1][1] + 1:
+            out[-1][1] = c
+        else:
+            out.append([c, c])
+    return ",".join(f"{a}-{b}" if a != b else f"{a}" for a, b in out)
+
+
+def resume_command() -> str:
+    """The exact command that resumes this run: working directory, bounded-thread environment, CPU lane, nice,
+    interpreter and arguments (detached with nohup setsid; add an outer `timeout` as the original launch had)."""
+    import os
+    env = " ".join(f"{k}={shlex.quote(os.environ.get(k, ''))}" for k in
+                   ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "XLA_FLAGS", "CUDA_VISIBLE_DEVICES", "JAX_PLATFORMS",
+                    "PYTHONPATH"))
+    lane = _ranges(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None
+    pre = f"taskset -c {lane} " if lane else ""
+    return ("cd " + shlex.quote(str(Path(__file__).resolve().parents[1])) + f" && {env} nohup setsid {pre}nice -n 10 "
+            + " ".join(shlex.quote(x) for x in [sys.executable, *sys.argv]) + " &")
+
+
 def cmd_run(a):
     from crucible6.universe import Universe
     u = Universe.open(a.dir)
-    u.resume_command = ("cd " + shlex.quote(str(Path(__file__).resolve().parents[1])) + " && " +
-                        " ".join(shlex.quote(x) for x in [sys.executable, *sys.argv]))
+    u.resume_command = resume_command()
     t0 = time.monotonic()
     try:
         status = u.run(a.until, wall_limit_s=a.wall_limit,

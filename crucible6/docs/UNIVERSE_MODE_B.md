@@ -305,6 +305,29 @@ thousand ticks on CPUs 104-105 under `nice`, under `/workspace/crucible6-runs/pe
 sustains a long horizon with deaths, births, online updates, artifacts and records persisting, exact accounting,
 resumable checkpoints, replay and branching. It is labelled engineering evidence, never learning evidence.
 
+**Result (2026-12-08/09, development, ENGINEERING EVIDENCE ONLY)**: `/workspace/crucible6-runs/persist/demo-20261208`
+(experiment `PERSIST-DEMO-20261208`, universe `persist-863011362f4c`, code 9e5d21a04).
+
+* 524,288 world ticks without a reset; 2,620,576 active agent transitions (525,152 inactive slot-steps), 16,411 deaths
+  and 16,411 births (every slot turned over thousands of times), 32,768 mind updates (131,072 gradient steps,
+  5,641,440 replayed transitions, never counted as experience); about 1.9 h wall, about 2.3 CPU-h, 66 MB on disk.
+* Persistence: live artifacts grew from 16 (first epoch) to 289; the oldest live artifact at the end was created at
+  tick 132 (age 524,156 ticks, through every death); 348 record cells and 272 marked cells at the end; matter
+  displaced from the initial state L1 = 233,781 units.
+* Resumability: SIGKILL at about tick 41,000 (mid-segment), resumed with the recorded command; the 18 regenerated log
+  files of ticks 32,768-41,984 are byte-identical to the abandoned ones.
+* Replay: the whole main line (recorded on `jaxb`, across the kill) replays bit-identically on the reference backend
+  (32 checkpoint hashes, 512 chunk-end hashes and 512 chunk event summaries verified).
+* Counterfactual branch (frozen minds, checkpoint 507,904, horizon 1,024): excising the oldest artifact (one cell of
+  matter carrying a record) removed 1,024 firings each of two spontaneous reactions in the counterfactual branch (O2,
+  O3 diverge at the first tick; agents, O1, unchanged over the horizon); the frozen minds' knowledge was unchanged;
+  the main line was not touched. No functional-artifact claim is made: no placebo controls were run on this branch.
+* Uncontrolled observation, not a result: PPO bodies died less often than random bodies (6,775 vs 9,642 bodies over
+  4 vs 2 slots) and the mean declared reward moved from -0.23 to -0.06. There is no frozen or fresh control, one seed
+  and no registration; this is not learning evidence.
+* The Observatory loader reads the run record (rendered offline: run COMPLETED, 2,620,576 transitions, "not a
+  discovery-protocol run"); the deployed service watches `/workspace/crucible6-runs/exp` only.
+
 ## 14. Implementation notes (as built)
 
 | module | side | content |

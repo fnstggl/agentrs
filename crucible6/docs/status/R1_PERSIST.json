@@ -8,18 +8,21 @@
  "head": "the commit that carries this file (git log -1 origin/c6/persist-1)",
  "lane": "taskset -c 104-105 (shared with the read-only Observatory service; nice 10, 2 threads), no GPU",
  "disk_cap": "2 GB under /workspace/crucible6-runs/persist/",
- "updated": "2026-12-08T23:58Z",
+ "updated": "2026-12-09T02:35Z",
  "done": [
   "design doc docs/UNIVERSE_MODE_B.md (committed d9b9962dc before any code) + implementation notes (section 14)",
   "package src/crucible6/universe: spec, codec (packed joint action code), population (learner side, compiled acting / update, x32 numerics), accounting, telemetry (EpochStats, tracker, transmission built-ins, hooks, bounded lineage), runner (Universe over kernel.runner / kernel.store, atomic state file, retention), branch (Evaluator: branch / compare / probe / verify_branch)",
   "scripts/universe_run.py CLI (create / run / status / verify / branch / summary; presets demo, smoke)",
   "tests: test_universe_replay.py (10), test_universe_fork.py (6), test_universe_accounting.py (6), test_universe_persistence.py (7), test_universe_isolation.py (5): 34 passed",
-  "demo kill drill: SIGKILL at about tick 41000 (mid-segment, last checkpoint 32768), resumed with the recorded resume command; the 18 regenerated log files of ticks 32768-41984 are byte-identical to the abandoned ones (store/runs/main/abandoned/0001)"
+  "demo kill drill: SIGKILL at about tick 41000 (mid-segment, last checkpoint 32768), resumed with the recorded resume command; the 18 regenerated log files of ticks 32768-41984 are byte-identical to the abandoned ones (store/runs/main/abandoned/0001)",
+  "demo completed: 524,288 ticks, 2,620,576 active transitions, 16,411 deaths / births, 32,768 mind updates; status completed (run_end written)",
+  "full main-line replay of the jaxb-recorded demo on the reference backend: 524,288 ticks, 32 checkpoints, 512 chunk-end hashes, 512 summaries verified (/workspace/crucible6-runs/persist/demo-20261208.verify-ref-full.json)",
+  "counterfactual branch cf-oldest-excise (frozen minds, checkpoint 507904, horizon 1024): /workspace/crucible6-runs/persist/demo-20261208/branches/cf-oldest-excise.report.json",
+  "offline Observatory render of the persist root: run read as COMPLETED, 2,620,576 transitions, not a discovery-protocol run",
+  "scripts/universe_run.py records a complete resume command (cwd, thread env, taskset lane, nice) in universe_state.json"
  ],
- "in_progress": [
-  "engineering demo run (below)"
- ],
- "next_exact_step": "when the demo run ends (status in universe_state.json): scripts/universe_run.py verify --dir D --from-checkpoint -2 --backend ref (cross-backend replay of the jaxb main line), branch --checkpoint -2 --artifact oldest --mode excise --horizon 1024 --policy frozen --name cf-oldest, summary; record results here; push",
+ "in_progress": [],
+ "next_exact_step": "lead review and merge of c6/persist-1; to show Mode B runs in the deployed Observatory add /workspace/crucible6-runs/persist as a telemetry root (WS-OBS); next research steps (not started): newcomer-condition run with the same world seed, frozen / fresh controls, placebo-controlled removal probes of long-lived artifacts, a G15 / artifact-survival view of universe_epochs.jsonl (WS-OBS)",
  "runs": [
   {
    "path": "/workspace/crucible6-runs/persist/demo-20261208",
@@ -28,14 +31,17 @@
    "universe": "persist-863011362f4c",
    "spec": "preset demo: default v4 world 20x20, 6 agents (4 PPO GRU64/conv16 independent + 2 random), seed 7, newborn inherit, signal viability, rollout 64, epoch 1024, checkpoint 16384, jaxb main-line step",
    "target_ticks": 524288,
-   "state": "RUNNING (launched 23:44Z; SIGKILL drill 23:52Z; resumed 23:53Z with the resume command; wall limit 10800 s per invocation)",
+   "state": "COMPLETED 2026-12-09T01:43Z (524,288 ticks; SIGKILL drill at about tick 41,000 resumed byte-identically)",
    "log": "/workspace/crucible6-runs/persist/demo-20261208.log",
    "state_file": "/workspace/crucible6-runs/persist/demo-20261208/universe_state.json",
    "telemetry": "/workspace/crucible6-runs/persist/demo-20261208/telemetry/run_record.jsonl (run_record v2), /workspace/crucible6-runs/persist/demo-20261208/telemetry/universe_epochs.jsonl",
-   "resume_command": "cd /workspace/agentrs-wt-c6-persist/crucible6 && OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS=\"--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2\" CUDA_VISIBLE_DEVICES=\"\" JAX_PLATFORMS=cpu PYTHONPATH=src nohup setsid timeout 11400 taskset -c 104-105 nice -n 10 /workspace/venvs/crucible/bin/python scripts/universe_run.py run --dir /workspace/crucible6-runs/persist/demo-20261208 --until 524288 --wall-limit 10800 --disk-cap-gb 1.8 --min-free-gb 15 --finish >> /workspace/crucible6-runs/persist/demo-20261208.log 2>&1 &"
+   "resume_command": "not needed (completed; run_end written). A finished universe is read-only: branch / verify / summary via scripts/universe_run.py",
+   "summary": "/workspace/crucible6-runs/persist/demo-20261208.summary.json",
+   "verification": "/workspace/crucible6-runs/persist/demo-20261208.verify-ref-full.json",
+   "reproduce": "cd /workspace/agentrs-wt-c6-persist/crucible6 && OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 XLA_FLAGS=\"--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2\" CUDA_VISIBLE_DEVICES=\"\" JAX_PLATFORMS=cpu PYTHONPATH=src taskset -c 104-105 nice -n 10 /workspace/venvs/crucible/bin/python scripts/universe_run.py create --dir <new dir> --preset demo --seed 7 --experiment-id PERSIST-DEMO-20261208 && ... run --dir <new dir> --until 524288 --wall-limit 10800 --disk-cap-gb 1.8 --min-free-gb 15 --finish"
   }
  ],
  "observatory": "the deployed Observatory watches /workspace/crucible6-runs/exp only; to show this run, add /workspace/crucible6-runs/persist as a telemetry root (WS-OBS / lead). The run record loads cleanly with telemetry.loader.load_run.",
- "disk_used": "about 10 MB at launch",
- "cpu_h": 0.9
+ "disk_used": "66 MB under /workspace/crucible6-runs/persist (cap 2 GB)",
+ "cpu_h": 3.8
 }
