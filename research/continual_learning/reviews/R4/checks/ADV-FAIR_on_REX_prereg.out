@@ -1,0 +1,147 @@
+{
+ "design": "REX",
+ "frozen_file": "reviews/R3/SYN-SIMPLE/PREREG_FROZEN_DESIGN.md",
+ "sha256_now": "aa2fd7483e0dd9a69b23a95fd4ab47d02651f5847d1cfea56b82325074d18738",
+ "sha256_stated": "aa2fd7483e0dd9a69b23a95fd4ab47d02651f5847d1cfea56b82325074d18738",
+ "hash_matches": true,
+ "sha256_of_HEAD_blob": "aa2fd7483e0dd9a69b23a95fd4ab47d02651f5847d1cfea56b82325074d18738",
+ "commits_touching_frozen_file": [
+  "f4a0b2a93201ac1231f80948ea39bf4d5577ec17 2026-12-08T23:25:22+00:00 CLR Round 3 SYN-SIMPLE: REX design (replay-trained MLP encoder from a fixed raw archive, predictions only from a gated frozen snapshot through an exact float64 ridge readout, LOO commit gate with per-arrival-bin check, optional readout library + change detector for current-regime queries, all state byte-budgeted); ~40 predictions frozen (sha256 aa2fd748...) before dev checks: held on E-B1, E-B6 (0.970 vs replay 0.743, savings 0.74 vs 0.06), E-B8 h1000, 3-10x lower forgetting than byte-matched replay; look wrong on E-B3 (0.544 vs ridge 0.831), E-B7 phase-1, E-B12 frontier (below replay at <=1 MiB) and detector false spawns on stationary streams; minimal REX-CAM proposal (~0.27 M encoder params); KB merged"
+ ],
+ "lines_removed_in_git_history": 0,
+ "frozen_mtime": "2026-12-08T23:03:30.690648Z",
+ "check_outputs_older_than_freeze": [
+  [
+   "22:49:34",
+   "checks/out_a/cls__rex__0.json"
+  ],
+  [
+   "22:49:35",
+   "checks/out_a/cls__rex__1.json"
+  ],
+  [
+   "22:49:37",
+   "checks/out_a/cls__rex__2.json"
+  ],
+  [
+   "22:49:47",
+   "checks/out_a/cls__replay__0.json"
+  ],
+  [
+   "22:49:48",
+   "checks/out_a/cls__replay__1.json"
+  ],
+  [
+   "22:49:49",
+   "checks/out_a/cls__replay__2.json"
+  ],
+  [
+   "22:49:50",
+   "checks/out_a/cls__replay_all__0.json"
+  ],
+  [
+   "22:49:50",
+   "checks/out_a/cls__replay_all__1.json"
+  ],
+  [
+   "22:49:51",
+   "checks/out_a/cls__replay_all__2.json"
+  ],
+  [
+   "22:49:53",
+   "checks/out_a/cls__rex_nogate__0.json"
+  ],
+  [
+   "22:49:54",
+   "checks/out_a/cls__rex_nogate__1.json"
+  ],
+  [
+   "22:49:56",
+   "checks/out_a/cls__rex_nogate__2.json"
+  ],
+  [
+   "22:49:58",
+   "checks/out_a/cls__rex_frozen_v0__0.json"
+  ],
+  [
+   "22:49:59",
+   "checks/out_a/cls__rex_frozen_v0__1.json"
+  ],
+  [
+   "22:50:01",
+   "checks/out_a/cls__rex_frozen_v0__2.json"
+  ],
+  [
+   "22:50:19",
+   "checks/out_a/comp__replay__0.json"
+  ],
+  [
+   "22:50:21",
+   "checks/out_a/comp__replay__1.json"
+  ],
+  [
+   "22:50:23",
+   "checks/out_a/comp__replay__2.json"
+  ],
+  [
+   "22:50:27",
+   "checks/out_a/comp__rex__0.json"
+  ],
+  [
+   "22:50:30",
+   "checks/out_a/comp__rex__1.json"
+  ],
+  [
+   "22:50:34",
+   "checks/out_a/comp__rex__2.json"
+  ],
+  [
+   "22:50:38",
+   "checks/out_a/comp__rex_nogate__0.json"
+  ],
+  [
+   "22:50:41",
+   "checks/out_a/comp__rex_nogate__1.json"
+  ],
+  [
+   "22:50:45",
+   "checks/out_a/comp__rex_nogate__2.json"
+  ],
+  [
+   "22:50:48",
+   "checks/out_a/comp__rex_frozen_v0__0.json"
+  ],
+  [
+   "22:50:51",
+   "checks/out_a/comp__rex_frozen_v0__1.json"
+  ],
+  [
+   "22:50:55",
+   "checks/out_a/comp__rex_frozen_v0__2.json"
+  ],
+  [
+   "22:56:30",
+   "checks/out_a/SUMMARY.md"
+  ]
+ ],
+ "first_check_output_after_freeze": [
+  "23:05:56",
+  "checks/out_b/E-B1__calib__rex0__B1048576__s0.json"
+ ],
+ "n_check_outputs_after_freeze": 94,
+ "design_vs_frozen_changed_lines": 110,
+ "design_vs_frozen_diff_head": [
+  "-| **G3** (C, statistical) | At each accepted commit, with V_b the validation rows of arrival bin b: candidate LOO risk ≤ (1 + ρ) × old LOO risk on V_b, and overall LOO risk does not increase. If V_b is an i.i.d. sample of a fixed bin distribution, independent of the candidate (true for the encoder: V is never in a gradient step; and LOO removes the row from the readout exactly), then for losses clipped to [0, L_max] the true risk increase is ≤ ρ·R̂_old + L_max·√(2 ln(1/δ)/|V_b|) per bin with probability ≥ 1 − δ (Hoeffding on paired differences in [−L_max, L_max]) | (i) only for bins whose truth did not change (revised cells excluded, §11 F); (ii) per commit, so with N commits a union bound costs ln(N/δ). V is *reused* across commits, so the gate is an adaptively reused holdout and the bound is optimistic: a reusable-holdout mechanism would be needed for a rigorous statement; (iii) arrival bins, not tasks: a task is covered only through the bin(s) holding its rows, and a task with very few archived rows gets a weak bound; (iv) for the deployed readout, which also fits V, the bound is approximate | statistical (finite-sample, distributional), not structural | [THM-ours] (Hoeffding); scope [HYP] |",
+  "-| **G4** (A, L1 on a finite set) | With a declared protected set P (|P| ≤ D, Z_P of full row rank), every readout solve, including the rebuild at every commit, imposes Z_v(P) W_c = Y_P (KKT). Protected outputs are then preserved through readout updates and re-versioning. If a candidate makes the constraint infeasible (rank-deficient Z′_P), it is rejected | finite set P only. Nothing is claimed off P: R2 conclusion 2 and REPRO-1's off-probe drift 0.15–0.84 apply. Each protected point consumes one of D readout dimensions per output | exact in exact arithmetic; float64 tolerance, measured as max abs drift | [THM-ours] |",
+  "+| **G3** (C, statistical) | At each accepted commit, with V_b the validation rows of arrival bin b: candidate LOO risk ≤ (1 + ρ) × old LOO risk on V_b, and overall LOO risk does not increase. If V_b is an i.i.d. sample of a fixed bin distribution, independent of the candidate (true for the encoder: V is never in a gradient step; and LOO removes the row from the readout exactly), then for losses clipped to [0, L_max] the true risk increase is ≤ ρ·R̂_old + L_max·√(2 ln(1/δ)/#V_b) per bin with probability ≥ 1 − δ (Hoeffding on paired differences in [−L_max, L_max]) | (i) only for bins whose truth did not change (revised cells excluded, §11 F); (ii) per commit, so with N commits a union bound costs ln(N/δ). V is *reused* across commits, so the gate is an adaptively reused holdout and the bound is optimistic: a reusable-holdout mechanism would be needed for a rigorous statement; (iii) arrival bins, not tasks: a task is covered only through the bin(s) holding its rows, and a task with very few archived rows gets a weak bound; (iv) for the deployed readout, which also fits V, the bound is approximate | statistical (finite-sample, distributional), not structural | [THM-ours] (Hoeffding); scope [HYP] |",
+  "+| **G4** (A, L1 on a finite set) | With a declared protected set P (#P ≤ D, Z_P of full row rank), every readout solve, including the rebuild at every commit, imposes Z_v(P) W_c = Y_P (KKT). Protected outputs are then preserved through readout updates and re-versioning. If a candidate makes the constraint infeasible (rank-deficient Z′_P), it is rejected | finite set P only. Nothing is claimed off P: R2 conclusion 2 and REPRO-1's off-probe drift 0.15–0.84 apply. Each protected point consumes one of D readout dimensions per output | exact in exact arithmetic; float64 tolerance, measured as max abs drift | [THM-ours] |",
+  "-| P1c | E-B1 calib | |REX − exact analytic (VCEN V0 / min-norm LS)| ≤ 0.005 on span and ordinary tasks: REX ties the exact designs here and does not lose | VCEN V0 | REX below the exact analytic learner by > 0.005 on span |",
+  "+| P1c | E-B1 calib | \\|REX − exact analytic (VCEN V0 / min-norm LS)\\| ≤ 0.005 on span and ordinary tasks: REX ties the exact designs here and does not lose | VCEN V0 | REX below the exact analytic learner by > 0.005 on span |",
+  "-| P3c | E-B3 calib | |REX − ridge| ≤ 0.10 on fresh, boundary and unseen_region | ridge | |Δ| > 0.10 on any of the three |",
+  "+| P3c | E-B3 calib | \\|REX − ridge\\| ≤ 0.10 on fresh, boundary and unseen_region | ridge | \\|Δ\\| > 0.10 on any of the three |",
+  "-| P9c | E-B9 calib | unseen_region within 0.05 of replay | replay | |Δ| > 0.05 |",
+  "+| P9c | E-B9 calib | unseen_region within 0.05 of replay | replay | \\|Δ\\| > 0.05 |",
+  "-### 8.1 E-B checks after the freeze",
+  "-"
+ ]
+}

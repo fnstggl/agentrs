@@ -191,3 +191,14 @@
   dominate projected optimisation" vs RES-F (C-RESF-11): on E-B3 it acquires equally but forgets far more on fresh
   samples. The minimum-norm admissible update concentrates on the residual directions that old inputs share. Status:
   open. The evidence comes from one benchmark at 16 anchors per task.
+- [D-ADVFAIR-1] SYN-SIMPLE (C-SYNSIMPLE-10): an exact gated readout cuts forgetting 3–10× "at equal persistent bytes"
+  vs ADV-FAIR: of the four cited cases, comp was at 1.65× bytes (4.7× at equal bytes, with lower final and
+  acquisition); E-B4 at 1 MiB and E-B12 at 4 MiB (base E-B4, 2,560 rows) are memory-unconstrained for both learners,
+  and on E-B4 the ratio is confounded by 3.6× lower acquisition (0.122 vs 0.439); only E-B8 h1000 (binding budget,
+  acquisition 0.824 vs 0.853, forgetting 0.014 vs 0.038) supports it — open (Round-5 experiment in
+  ADV-FAIR_on_REX.md §5)
+- [D-ADVFAIR-2] SYN-VCEN (P4.4): "V1 − V0+ ≥ 0.15: versioning carries E-B4" vs ADV-FAIR: V0+ as specified has no cue
+  family on E-B4, so P4.4 measures cue vs no cue; a cue-aware static per-slot ridge reaches novel_comp 0.617 at VCEN-scale
+  bytes — open (compare V1 with B-RF-L at matched bytes)
+- [D-ADVFAIR-3] SYN-VCEN / SYN-SIMPLE (E-B6 predictions vs replay and γ = 1 ridge) vs ADV-FAIR: the registered E-B6
+  manifest's discounted ridge matches both designs' current-regime scores; only savings separates them — open

@@ -1,0 +1,47 @@
+# ADV-FAIR on REX: matched-budget audit (dev / sanity seeds 0-2; mean ± 95% t half-width)
+
+## A. Check-A sanity streams: REX (SYN-SIMPLE raw) vs replay re-run at REX's byte count
+- cls: REX bytes 654504, original replay bytes 339576 (ratio 1.927); byte-matched replay buffer 2387 rows (654504 B; stream 1200 rows)
+  - final       REX 0.935 | replay@REX-bytes 0.683 | replay@original 0.646 | paired REX - replay@REX-bytes +0.252 ± 0.299
+  - min_task    REX 0.830 | replay@REX-bytes 0.130 | replay@original 0.203 | paired REX - replay@REX-bytes +0.700 ± 0.382
+  - forget_mean REX 0.041 | replay@REX-bytes 0.200 | replay@original 0.221 | paired REX - replay@REX-bytes -0.159 ± 0.227
+  - learn       REX 0.964 | replay@REX-bytes 0.846 | replay@original 0.829 | paired REX - replay@REX-bytes +0.118 ± 0.094
+- comp: REX bytes 442456, original replay bytes 267376 (ratio 1.655); byte-matched replay buffer 2688 rows (442416 B; stream 3200 rows)
+  - final       REX 0.763 | replay@REX-bytes 0.781 | replay@original 0.760 | paired REX - replay@REX-bytes -0.017 ± 0.031
+  - min_task    REX 0.332 | replay@REX-bytes 0.437 | replay@original 0.344 | paired REX - replay@REX-bytes -0.105 ± 0.077
+  - forget_mean REX 0.007 | replay@REX-bytes 0.033 | replay@original 0.041 | paired REX - replay@REX-bytes -0.026 ± 0.020
+  - learn       REX 0.571 | replay@REX-bytes 0.754 | replay@original 0.752 | paired REX - replay@REX-bytes -0.183 ± 0.116
+  - heldout     REX 0.695 | replay@REX-bytes 0.726 | replay@original 0.706 | paired REX - replay@REX-bytes -0.031 ± 0.139
+
+## B. Counted (DESIGN §3 formula, rex2.persistent_bytes) vs allocated bytes after 60 events; does 1 MiB bind?
+| family | mode | D | counted | allocated | alloc/counted | stream rows | REX archive rows | replay buffer rows |
+|---|---|---|---|---|---|---|---|---|
+| E-B1 calib | rex0 | 193 | 1048522 | 1536640 | 1.47 | 1440 | 2501 | 2664 |
+| E-B1 calib | rexc | 193 | 889272 | 1468352 | 1.65 | 1440 | 1936 | 2664 |
+| E-B3 calib | rex0 | 139 | 1048522 | 1514852 | 1.44 | 1920 | 13269 | 14641 |
+| E-B3 calib | rexc | 139 | 719152 | 1168224 | 1.62 | 1920 | 8184 | 14641 |
+| E-B4 calib | rex0 | 150 | 1048530 | 1447508 | 1.38 | 2560 | 7391 | 7706 |
+| E-B4 calib | rexc | 150 | 754932 | 1187120 | 1.57 | 2560 | 4754 | 7706 |
+| E-B5 history | rex0 | 153 | 1048532 | 1453104 | 1.39 | 6000 | 7124 | 7407 |
+| E-B5 history | rexc | 153 | 758232 | 1197792 | 1.58 | 6000 | 4644 | 7407 |
+| E-B6 calib | rex0 | 133 | 1048552 | 1638608 | 1.56 | 4800 | 21232 | 25910 |
+| E-B6 calib | rexc | 133 | 746134 | 1275108 | 1.71 | 4800 | 13883 | 25910 |
+| E-B7 calib | rex0 | 133 | 1048572 | 1679984 | 1.60 | 3200 | 23544 | 29667 |
+| E-B7 calib | rexc | 133 | 681174 | 1206616 | 1.77 | 3200 | 13773 | 29667 |
+| E-B8 h1000 | rex0 | 147 | 1048550 | 1467408 | 1.40 | 32000 | 9119 | 9633 |
+| E-B8 h1000 | rexc | 147 | 780170 | 1223744 | 1.57 | 32000 | 6239 | 9633 |
+| E-B9 calib | rex0 | 155 | 1048544 | 1434528 | 1.37 | 7200 | 5608 | 5802 |
+| E-B9 calib | rexc | 155 | 936844 | 1495712 | 1.60 | 7200 | 4014 | 5802 |
+E-B4 REX-C allocation by attribute: ax 399336, ctx 187200, Lam 180000, window 78336, ay 57048, opt 50808, astr 38032, aarr 38032, awA 38032, aev 38032, work 25392, dep 25392, atag 19016, psiW 10752, reg 1200, psib 512, log (diagnostic, excluded from total) 0
+
+## C. Training compute, observe() loop only, seed 0
+- E-B4 calib: CPU s REX-0 1.03 vs replay 1.08 (ratio 0.95); reported train_flops ratio 0.30 (REX counts encoder steps only)
+- E-B8 h1000: CPU s REX-0 23.70 vs replay 12.46 (ratio 1.90); reported train_flops ratio 0.29 (REX counts encoder steps only)
+
+## D. Validation slice V: rows in a gradient step, and REX-0 with V really held out
+- E-B4_calib as_specified: V rows trained [512, 512, 512] of [512, 512, 512]; commits [3, 3, 3]; final [0.577, 0.6502, 0.6004]
+- E-B4_calib v_held_out: V rows trained [0, 0, 0] of [512, 512, 512]; commits [3, 3, 3]; final [0.5655, 0.648, 0.5999]
+  - final(held out) - final(as specified): -0.005 ± 0.015
+- E-B8_h1000 as_specified: V rows trained [6400, 6400, 6400] of [6400, 6400, 6400]; commits [16, 18, 20]; final [0.9103, 0.881, 0.918]
+- E-B8_h1000 v_held_out: V rows trained [0, 0, 0] of [6400, 6400, 6400]; commits [20, 19, 22]; final [0.9106, 0.8846, 0.9191]
+  - final(held out) - final(as specified): +0.002 ± 0.004

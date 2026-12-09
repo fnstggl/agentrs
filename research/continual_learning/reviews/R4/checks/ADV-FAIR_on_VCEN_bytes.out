@@ -1,0 +1,11 @@
+budget    65536: quoted D<=   20 | versions only   20 | + window & filter    0 | + ledger(min)    0 | + ledger(per absorb)    0
+budget   262144: quoted D<=   52 | versions only   49 | + window & filter   40 | + ledger(min)   38 | + ledger(per absorb)   30
+budget  1048576: quoted D<=  113 | versions only  109 | + window & filter  105 | + ledger(min)  104 | + ledger(per absorb)  101
+budget  4194304: quoted D<=  234 | versions only  230 | + window & filter  227 | + ledger(min)  227 | + ledger(per absorb)  226
+fixed terms (bytes): pending windows 36864, stream filters 36864, ledger >= 18000 (spawn+seal only) or 66000 (one entry per slot per event)
+declared-schema per-slot D_j in DESIGN §3.3 table = 4 + 48 = 52: one version costs 15744 B; 18 versions 283392 B; + window + filter = 357120 B
+E-B8 h1000 tensor: VCEN statistics / calibration replay bytes = 54.0x (DESIGN §3.3 numbers)
+E-B8 h10000 tensor: VCEN statistics / calibration replay bytes = 106.2x (DESIGN §3.3 numbers)
+E-B4 schema-free: VCEN statistics / calibration replay bytes = 17.2x (DESIGN §3.3 numbers)
+E-B9 declared: VCEN statistics / calibration replay bytes = 2.3x (DESIGN §3.3 numbers)
+E-B6: VCEN statistics / calibration replay bytes = 1.9x (DESIGN §3.3 numbers)

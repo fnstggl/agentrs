@@ -1,0 +1,150 @@
+# ADV-FAIR re-aggregation of SYN-SIMPLE check-B raw files (dev seeds)
+
+## P1a   quoted: low-energy 1.000, unit-probe 1.000, span 1.000, ordinary 1.000
+- low_energy                                       [E-B1 calib rex0 @1048576] extras.low_energy_final_mean: 1.000 ± 0.000 (n=3; 1.000, 1.000, 1.000) OK
+- unit_probe                                       [E-B1 calib rex0 @1048576] extras.low_energy_unit_probe_mean: 1.000 ± 0.000 (n=3; 1.000, 1.000, 1.000) OK
+- span                                             [E-B1 calib rex0 @1048576] extras.span_final: 1.000 ± 0.000 (n=3; 1.000, 1.000, 1.000) OK
+- ordinary                                         [E-B1 calib rex0 @1048576] extras.ordinary_final_mean: 1.000 ± 0.000 (n=3; 1.000, 1.000, 1.000) OK
+
+## P3a   quoted: protected 0.579 vs fresh 0.544
+- protected                                        [E-B3 calib rex0 @1048576] summary.split_protected_mean: 0.579 ± 0.103 (n=3; 0.607, 0.531, 0.598) OK
+- fresh(final_mean)                                [E-B3 calib rex0 @1048576] summary.final_mean: 0.544 ± 0.062 (n=3; 0.572, 0.531, 0.527) OK
+
+## P3b/P3c   quoted: REX 0.544 ± 0.062; replay 0.332 ± 0.856; ridge 0.831 ± 0.096
+- rex                                              [E-B3 calib rex0 @1048576] summary.final_mean: 0.544 ± 0.062 (n=3; 0.572, 0.531, 0.527) OK
+- replay                                           [E-B3 calib replay @1048576] summary.final_mean: 0.332 ± 0.856 (n=3; -0.047, 0.417, 0.626) OK
+- ridge                                            [E-B3 calib ridge @1048576] summary.final_mean: 0.831 ± 0.096 (n=3; 0.786, 0.849, 0.857) OK
+- rex boundary                                     [E-B3 calib rex0 @1048576] summary.split_boundary_mean: 0.427 ± 0.053 (n=3; 0.432, 0.404, 0.446) 
+- ridge boundary                                   [E-B3 calib ridge @1048576] summary.split_boundary_mean: 0.705 ± 0.117 (n=3; 0.667, 0.691, 0.758) 
+- rex unseen                                       [E-B3 calib rex0 @1048576] summary.split_unseen_region_mean: 0.159 ± 0.702 (n=3; 0.449, -0.116, 0.143) 
+- ridge unseen                                     [E-B3 calib ridge @1048576] summary.split_unseen_region_mean: 0.325 ± 1.168 (n=3; 0.643, -0.215, 0.548) 
+
+## P4a   quoted: REX 0.609 ± 0.093; replay 0.633 ± 0.128; ridge 0.540 ± 0.053
+- rex                                              [E-B4 calib rex0 @1048576] summary.final_mean: 0.609 ± 0.093 (n=3; 0.577, 0.650, 0.600) OK
+- replay                                           [E-B4 calib replay @1048576] summary.final_mean: 0.633 ± 0.128 (n=3; 0.575, 0.653, 0.672) OK
+- ridge                                            [E-B4 calib ridge @1048576] summary.final_mean: 0.540 ± 0.053 (n=3; 0.520, 0.563, 0.539) OK
+
+## P4b   quoted: novel 0.082, novelslot -0.241
+- novel (summary.novel_mean = novel+novelslot pooled) [E-B4 calib rex0 @1048576] summary.novel_mean: -0.080 ± 0.597 (n=3; 0.098, -0.353, 0.016) MISMATCH (quoted 0.082)
+- novel_comp (extras)                              [E-B4 calib rex0 @1048576] extras.novel_comp_mean: 0.082 ± 0.876 (n=3; 0.314, -0.324, 0.256) 
+- novelslot (extras)                               [E-B4 calib rex0 @1048576] extras.novelslot_mean: -0.241 ± 0.332 (n=3; -0.118, -0.383, -0.224) OK
+
+## P4d   quoted: forgetting 0.017 vs replay 0.077
+- rex                                              [E-B4 calib rex0 @1048576] summary.forgetting_mean: 0.017 ± 0.039 (n=3; 0.021, 0.000, 0.031) OK
+- replay                                           [E-B4 calib replay @1048576] summary.forgetting_mean: 0.077 ± 0.091 (n=3; 0.116, 0.073, 0.043) OK
+- rex acq (just-trained)                           [E-B4 calib rex0 @1048576] summary.acq_mean: 0.122 ± 0.235 (n=3; 0.150, 0.016, 0.199) 
+- replay acq (just-trained)                        [E-B4 calib replay @1048576] summary.acq_mean: 0.439 ± 0.096 (n=3; 0.483, 0.422, 0.411) 
+
+## P5c/P5d   quoted: REX-0 0.658 ± 0.208, Bayes 0.996; REX-C 0.643
+- rex0                                             [E-B5 history rex0 @1048576] summary.final_mean: 0.658 ± 0.208 (n=3; 0.595, 0.752, 0.625) OK
+- bayes                                            [E-B5 history rex0 @1048576] refs.bayes_final_mean: 0.996 ± 0.002 (n=3; 0.996, 0.997, 0.996) OK
+- rexc                                             [E-B5 history rexc @1048576] summary.final_mean: 0.643 ± 0.240 (n=3; 0.563, 0.750, 0.615) OK
+- rexc spawns                                      [E-B5 history rexc @1048576] resources.spawns: 0.000 ± 0.000 (n=3; 0.000, 0.000, 0.000) OK
+
+## P6a/P6b   quoted: REX-0 0.240 ± 0.644; REX-C 0.970 ± 0.023; replay 0.743 ± 0.293 (P6b text: 'score at phase ends')
+- rex0 final (last phase only)                     [E-B6 calib rex0 @1048576] summary.final_mean: 0.240 ± 0.644 (n=3; 0.388, 0.392, -0.059) OK
+- rexc final (last phase only)                     [E-B6 calib rexc @1048576] summary.final_mean: 0.970 ± 0.023 (n=3; 0.973, 0.977, 0.959) OK
+- replay final (last phase only)                   [E-B6 calib replay @1048576] summary.final_mean: 0.743 ± 0.293 (n=3; 0.813, 0.810, 0.607) OK
+- rex0 acq = mean over the 5 phase ends            [E-B6 calib rex0 @1048576] summary.acq_mean: 0.416 ± 0.215 (n=3; 0.384, 0.513, 0.349) 
+- rexc acq = mean over the 5 phase ends            [E-B6 calib rexc @1048576] summary.acq_mean: 0.967 ± 0.012 (n=3; 0.970, 0.970, 0.961) 
+- replay acq = mean over the 5 phase ends          [E-B6 calib replay @1048576] summary.acq_mean: 0.749 ± 0.112 (n=3; 0.714, 0.800, 0.734) 
+
+## P6c   quoted: savings 0.740 ± 0.142 (replay 0.059 ± 0.367)
+- rexc                                             [E-B6 calib rexc @1048576] extras.savings: 0.740 ± 0.142 (n=3; 0.674, 0.779, 0.767) OK
+- replay                                           [E-B6 calib replay @1048576] extras.savings: 0.059 ± 0.367 (n=3; -0.098, 0.196, 0.079) OK
+- rex0                                             [E-B6 calib rex0 @1048576] extras.savings: 0.323 ± 0.242 (n=3; 0.299, 0.431, 0.241) 
+- rexc other regimes                               [E-B6 calib rexc @1048576] extras.final_on_other_regimes: -0.732 ± 0.189 (n=3; -0.699, -0.678, -0.819) 
+- replay other regimes                             [E-B6 calib replay @1048576] extras.final_on_other_regimes: -0.310 ± 0.683 (n=3; -0.619, -0.219, -0.092) 
+
+## P6e sparse   quoted: final 0.980, savings 0.704
+- final                                            [E-B6 sparse rexc @1048576] summary.final_mean: 0.980 ± 0.005 (n=3; 0.982, 0.979, 0.978) OK
+- savings                                          [E-B6 sparse rexc @1048576] extras.savings: 0.704 ± 0.037 (n=3; 0.709, 0.716, 0.687) OK
+
+## P6e false spawn   quoted: E-B4 0 spawns; E-B3 3-4 spawns on 2/3 seeds (final -0.33 / 0.20); E-B8 2-3 spawns 3/3 (0.837 vs 0.903)
+- E-B4 rexc spawns                                 [E-B4 calib rexc @1048576] resources.spawns: 0.000 ± 0.000 (n=3; 0.000, 0.000, 0.000) 
+- E-B3 rexc spawns                                 [E-B3 calib rexc @1048576] resources.spawns: 2.333 ± 5.171 (n=3; 0.000, 3.000, 4.000) 
+- E-B3 rexc final                                  [E-B3 calib rexc @1048576] summary.final_mean: 0.146 ± 1.128 (n=3; 0.572, -0.332, 0.196) 
+- E-B8 rexc spawns                                 [E-B8 h1000 rexc @1048576] resources.spawns: 2.667 ± 1.434 (n=3; 3.000, 2.000, 3.000) 
+- E-B8 rexc final                                  [E-B8 h1000 rexc @1048576] summary.final_mean: 0.837 ± 0.208 (n=3; 0.744, 0.857, 0.908) OK
+- E-B8 rex0 final                                  [E-B8 h1000 rex0 @1048576] summary.final_mean: 0.903 ± 0.049 (n=3; 0.910, 0.881, 0.918) OK
+
+## P7a/P7b   quoted: phase-2 0.763 ± 0.144, shell 0.764; phase-1 REX -0.762 ± 1.03, replay -0.826 ± 0.749, ridge -0.352 ± 1.62
+- rex phase2                                       [E-B7 calib rex0 @1048576] extras.phase2_final_mean: 0.763 ± 0.144 (n=3; 0.726, 0.830, 0.733) OK
+- rex shell                                        [E-B7 calib rex0 @1048576] extras.shell_final: 0.764 ± 0.251 (n=3; 0.647, 0.816, 0.828) OK
+- rex phase1                                       [E-B7 calib rex0 @1048576] extras.phase1_final_mean: -0.762 ± 1.026 (n=3; -1.000, -1.000, -0.285) OK
+- replay phase1                                    [E-B7 calib replay @1048576] extras.phase1_final_mean: -0.826 ± 0.749 (n=3; -1.000, -1.000, -0.478) OK
+- ridge phase1                                     [E-B7 calib ridge @1048576] extras.phase1_final_mean: -0.352 ± 1.620 (n=3; -0.438, -0.956, 0.339) OK
+
+## P8a/P8c/P8e   quoted: REX 0.903 ± 0.049, replay 0.894 ± 0.005, ridge 0.719 ± 0.110; acq 0.824 vs 0.853; forgetting 0.014 vs 0.038; acq_minus_fresh +0.059 ± 0.141
+- rex final                                        [E-B8 h1000 rex0 @1048576] summary.final_mean: 0.903 ± 0.049 (n=3; 0.910, 0.881, 0.918) OK
+- replay final                                     [E-B8 h1000 replay @1048576] summary.final_mean: 0.894 ± 0.005 (n=3; 0.893, 0.893, 0.896) OK
+- ridge final                                      [E-B8 h1000 ridge @1048576] summary.final_mean: 0.719 ± 0.110 (n=3; 0.751, 0.669, 0.737) OK
+- rex acq                                          [E-B8 h1000 rex0 @1048576] summary.acq_mean: 0.824 ± 0.060 (n=3; 0.836, 0.797, 0.840) OK
+- replay acq                                       [E-B8 h1000 replay @1048576] summary.acq_mean: 0.853 ± 0.067 (n=3; 0.865, 0.821, 0.872) OK
+- rex new_mech acq                                 [E-B8 h1000 rex0 @1048576] extras.acq_by_type.new_mech: 0.417 ± 0.343 (n=3; 0.391, 0.293, 0.566) OK
+- replay new_mech acq                              [E-B8 h1000 replay @1048576] extras.acq_by_type.new_mech: 0.632 ± 0.503 (n=3; 0.715, 0.401, 0.780) OK
+- rex forgetting                                   [E-B8 h1000 rex0 @1048576] summary.forgetting_mean: 0.014 ± 0.003 (n=3; 0.013, 0.015, 0.014) OK
+- replay forgetting                                [E-B8 h1000 replay @1048576] summary.forgetting_mean: 0.038 ± 0.016 (n=3; 0.040, 0.031, 0.044) OK
+- rex acq_minus_fresh                              [E-B8 h1000 rex0 @1048576] extras.acq_minus_fresh_mean: 0.059 ± 0.141 (n=3; 0.104, 0.077, -0.005) OK
+- replay acq_minus_fresh                           [E-B8 h1000 replay @1048576] extras.acq_minus_fresh_mean: 0.373 ± 0.196 (n=3; 0.427, 0.283, 0.409) 
+
+## P9a/P9b/P9c   quoted: zero-shot 0.345; few-shot cumulative 0.373 vs fresh 0.623; unseen-region 0.791
+- zero-shot (summary.novel_mean)                   [E-B9 calib rex0 @1048576] summary.novel_mean: 0.315 ± 0.117 (n=3; 0.314, 0.362, 0.268) MISMATCH (quoted 0.345)
+- novel_dev_zero_shot                              [E-B9 calib rex0 @1048576] extras.novel_dev_zero_shot: 0.345 ± 0.020 (n=3; 0.337, 0.354, 0.344) 
+- few-shot cumulative                              [E-B9 calib rex0 @1048576] extras.few_shot_cumulative: 0.373 ± 0.098 (n=3; 0.394, 0.398, 0.328) OK
+- few-shot fresh                                   [E-B9 calib rex0 @1048576] extras.few_shot_fresh: 0.623 ± 0.045 (n=3; 0.610, 0.643, 0.615) OK
+- unseen region                                    [E-B9 calib rex0 @1048576] extras.unseen_region_mean: 0.791 ± 0.031 (n=3; 0.776, 0.796, 0.800) OK
+
+## P12a/P12b   quoted: REX - replay: 64K 0.110 vs 0.444; 256K -0.048; 1M -0.024; 4M +0.033 (0.693 vs 0.660, forgetting 0.008 vs 0.062)
+- rex 64K                                          [E-B12 calib rex0 @65536] summary.final_mean: 0.110 ± 0.219 (n=3; 0.020, 0.196, 0.114) OK
+- replay 64K                                       [E-B12 calib replay @65536] summary.final_mean: 0.444 ± 0.134 (n=3; 0.382, 0.470, 0.480) OK
+- rex 256K                                         [E-B12 calib rex0 @262144] summary.final_mean: 0.484 ± 0.215 (n=3; 0.387, 0.555, 0.510) 
+- replay 256K                                      [E-B12 calib replay @262144] summary.final_mean: 0.532 ± 0.158 (n=3; 0.461, 0.584, 0.551) 
+- rex 1M (= E-B4 calib)                            [E-B4 calib rex0 @1048576] summary.final_mean: 0.609 ± 0.093 (n=3; 0.577, 0.650, 0.600) 
+- replay 1M (= E-B4 calib)                         [E-B4 calib replay @1048576] summary.final_mean: 0.633 ± 0.128 (n=3; 0.575, 0.653, 0.672) 
+- rex 4M                                           [E-B12 calib rex0 @4194304] summary.final_mean: 0.693 ± 0.056 (n=3; 0.675, 0.718, 0.685) OK
+- replay 4M                                        [E-B12 calib replay @4194304] summary.final_mean: 0.660 ± 0.107 (n=3; 0.612, 0.675, 0.693) OK
+- rex 4M forgetting                                [E-B12 calib rex0 @4194304] summary.forgetting_mean: 0.008 ± 0.021 (n=3; 0.005, 0.002, 0.018) OK
+- replay 4M forgetting                             [E-B12 calib replay @4194304] summary.forgetting_mean: 0.062 ± 0.112 (n=3; 0.108, 0.060, 0.018) OK
+
+## PX1   quoted: REX 0.609 vs REX frozen at v0 0.290
+- rex                                              [E-B4 calib rex0 @1048576] summary.final_mean: 0.609 ± 0.093 (n=3; 0.577, 0.650, 0.600) OK
+- rex v0                                           [E-B4 calib rex0_v0 @1048576] summary.final_mean: 0.290 ± 0.021 (n=3; 0.280, 0.296, 0.294) OK
+
+## paired REX - replay differences by budget (seed-paired)
+-    65536 B: -0.334 ± 0.129 (n=3; -0.362, -0.274, -0.366)
+-   262144 B: -0.048 ± 0.058 (n=3; -0.074, -0.029, -0.041)
+-  1048576 B: -0.024 ± 0.102 (n=3; 0.002, -0.003, -0.072)
+-  4194304 B: 0.033 ± 0.092 (n=3; 0.063, 0.043, -0.008)
+
+## persistent_bytes recorded per cell (min..max over seeds) and its ratio to the budget
+- ('E-B1', 'calib', 'rex0', 1048576): 1048522..1048522  (1.000 of budget)
+- ('E-B12', 'calib', 'replay', 65536): 64868..64868  (0.990 of budget)
+- ('E-B12', 'calib', 'replay', 262144): 259500..259500  (0.990 of budget)
+- ('E-B12', 'calib', 'replay', 4194304): 4152348..4152348  (0.990 of budget)
+- ('E-B12', 'calib', 'rex0', 65536): 65428..65428  (0.998 of budget)
+- ('E-B12', 'calib', 'rex0', 262144): 262144..262144  (1.000 of budget)
+- ('E-B12', 'calib', 'rex0', 4194304): 4194232..4194232  (1.000 of budget)
+- ('E-B3', 'calib', 'replay', 1048576): 1038056..1038056  (0.990 of budget)
+- ('E-B3', 'calib', 'rex0', 1048576): 1048522..1048522  (1.000 of budget)
+- ('E-B3', 'calib', 'rexc', 1048576): 719152..1048560  (1.000 of budget)
+- ('E-B3', 'calib', 'ridge', 1048576): 1002520..1002520  (0.956 of budget)
+- ('E-B4', 'calib', 'replay', 1048576): 1038028..1038028  (0.990 of budget)
+- ('E-B4', 'calib', 'rex0', 1048576): 1048530..1048530  (1.000 of budget)
+- ('E-B4', 'calib', 'rex0_v0', 1048576): 1048530..1048530  (1.000 of budget)
+- ('E-B4', 'calib', 'rexc', 1048576): 754932..754932  (0.720 of budget)
+- ('E-B4', 'calib', 'ridge', 1048576): 960480..960480  (0.916 of budget)
+- ('E-B5', 'history', 'rex0', 1048576): 1048532..1048532  (1.000 of budget)
+- ('E-B5', 'history', 'rexc', 1048576): 758232..758232  (0.723 of budget)
+- ('E-B6', 'calib', 'replay', 1048576): 1038064..1038064  (0.990 of budget)
+- ('E-B6', 'calib', 'rex0', 1048576): 1048552..1048552  (1.000 of budget)
+- ('E-B6', 'calib', 'rexc', 1048576): 897350..897350  (0.856 of budget)
+- ('E-B6', 'sparse', 'rexc', 1048576): 893062..893062  (0.852 of budget)
+- ('E-B7', 'calib', 'replay', 1048576): 1038072..1038072  (0.990 of budget)
+- ('E-B7', 'calib', 'rex0', 1048576): 1048572..1048572  (1.000 of budget)
+- ('E-B7', 'calib', 'ridge', 1048576): 999696..999696  (0.953 of budget)
+- ('E-B8', 'h1000', 'replay', 1048576): 1038072..1038072  (0.990 of budget)
+- ('E-B8', 'h1000', 'rex0', 1048576): 1048550..1048550  (1.000 of budget)
+- ('E-B8', 'h1000', 'rexc', 1048576): 959050..1048490  (1.000 of budget)
+- ('E-B8', 'h1000', 'ridge', 1048576): 954960..954960  (0.911 of budget)
+- ('E-B9', 'calib', 'rex0', 1048576): 1048544..1048544  (1.000 of budget)

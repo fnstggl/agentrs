@@ -48,7 +48,7 @@ reserves exactly these for CLR and claims 40-47 and 104-111; the session-2 launc
 | SYN-WILD | H | Round 3: fundamentally different operator/representation | reviews/R3/SYN-WILD/ | 49 | DONE (CRISP: certified-region protection, gated local blocks, MDL consolidation; sealed E-B7 bitwise on fresh phase-1 inputs; pool-vs-isolate rule unsolved) |
 | ADV-MATH | B (R4) | Round 4: guarantees/proofs of VCEN, VMWM | reviews/R4/ | 49 | running |
 | ADV-EMP | J (R4) | Round 4: executable counterexamples vs REX, CRISP | reviews/R4/ | 50, 55 | running |
-| ADV-FAIR | J (R4) | Round 4: pre-registration / budgets / leakage audit of VCEN, REX | reviews/R4/ | 52 | running |
+| ADV-FAIR | J (R4) | Round 4: pre-registration / budgets / leakage audit of VCEN, REX | reviews/R4/ | 52 | DONE (hashes verified; VCEN: proceed V0+ and V1 only, declared schema carries much of the predicted gain, budgets unmatched; REX: proceed with changes, byte-matching not honest as claimed, savings is its real advantage on E-B6) |
 | ADV-CAM | K (R4) | Round 4: implementability and CAM path of VMWM, CRISP | reviews/R4/ | 97 | running |
 
 Planned next (wave 2): Round 3 synthesis (several designs incl. VCEN), Round 4 adversarial review, V0–V3 prototypes vs

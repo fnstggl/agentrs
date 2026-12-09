@@ -1,0 +1,33 @@
+## E-B6 calib — discounted RF ridge, tuned on seed 100: {'gamma': 0.995, 'lam': 0.1} (tuning final_mean 0.978, 0.931, 0.984, 0.951, 0.987, 0.967, 0.589, 0.670)
+- D = 352, strict bytes 1016600, persistent_bytes reported 1002520
+- final_mean (current regime, last phase): 0.976 ± 0.030 (0.983, 0.982, 0.962)
+- acq_mean (current regime at every phase end): 0.978 ± 0.013 (0.981, 0.982, 0.972)
+- savings: -0.624 ± 1.155 (-1.077, -0.148, -0.646)
+- final_on_same_regime_old_phases: 0.975 ± 0.036 (0.981, 0.985, 0.958)
+- final_on_other_regimes: -0.718 ± 0.147 (-0.697, -0.673, -0.785)
+
+## E-B6 calib — cumulative RF ridge, tuned on seed 100: {'gamma': 1.0, 'lam': 10.0} (tuning final_mean 0.044, 0.052, 0.118)
+- D = 352, strict bytes 1016600, persistent_bytes reported 1002520
+- final_mean (current regime, last phase): 0.247 ± 0.616 (0.384, 0.397, -0.039)
+- acq_mean (current regime at every phase end): 0.424 ± 0.224 (0.386, 0.527, 0.360)
+- savings: 0.310 ± 0.241 (0.277, 0.419, 0.234)
+- final_on_same_regime_old_phases: 0.206 ± 0.733 (0.391, 0.360, -0.134)
+- final_on_other_regimes: 0.152 ± 0.554 (-0.104, 0.254, 0.305)
+
+## E-B6 sparse — discounted RF ridge, tuned on seed 100: {'gamma': 0.995, 'lam': 0.1} (tuning final_mean 0.973, 0.923, 0.983, 0.943, 0.986, 0.960, 0.810, 0.846)
+- D = 352, strict bytes 1019424, persistent_bytes reported 1005344
+- final_mean (current regime, last phase): 0.978 ± 0.010 (0.977, 0.982, 0.974)
+- acq_mean (current regime at every phase end): 0.979 ± 0.011 (0.979, 0.983, 0.974)
+- savings: -0.123 ± 0.738 (-0.466, 0.042, 0.055)
+- final_on_same_regime_old_phases: 0.980 ± 0.012 (0.984, 0.982, 0.975)
+- final_on_other_regimes: 0.176 ± 0.448 (0.358, -0.002, 0.171)
+
+## E-B6 sparse — cumulative RF ridge, tuned on seed 100: {'gamma': 1.0, 'lam': 10.0} (tuning final_mean 0.597, 0.599, 0.616)
+- D = 352, strict bytes 1019424, persistent_bytes reported 1005344
+- final_mean (current regime, last phase): 0.730 ± 0.229 (0.836, 0.682, 0.672)
+- acq_mean (current regime at every phase end): 0.780 ± 0.131 (0.838, 0.736, 0.764)
+- savings: 0.462 ± 0.160 (0.388, 0.506, 0.492)
+- final_on_same_regime_old_phases: 0.720 ± 0.234 (0.824, 0.695, 0.640)
+- final_on_other_regimes: 0.670 ± 0.172 (0.733, 0.596, 0.681)
+
+Reference (SYN-SIMPLE check B raw files, same harness, 1 MiB): E-B6 calib REX-C final 0.970 ± 0.023, acq 0.967 ± 0.012, savings 0.740 ± 0.142; replay final 0.743, savings 0.059; sparse REX-C final 0.980, savings 0.704. VCEN thresholds: P6.1 final >= 0.90, savings >= 0.60, same-regime old phases >= 0.90; P6.4 (sparse) final >= 0.92. REX thresholds: P6b final >= 0.80 and >= replay + 0.05; P6c savings >= 0.40.

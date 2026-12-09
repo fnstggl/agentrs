@@ -1,0 +1,43 @@
+{
+ "family": "E-B5",
+ "preset": "history",
+ "mode": "rexc",
+ "rule": {
+  "H": 64,
+  "psi": true,
+  "skip": true,
+  "K_max": 4,
+  "M": 4644,
+  "model_bytes": 500520
+ },
+ "D": 153,
+ "H": 64,
+ "counted_persistent_bytes": 758232,
+ "allocated_bytes": 1197792,
+ "allocated_over_counted": 1.579717025923464,
+ "allocated_breakdown": {
+  "psiW": 12288,
+  "psib": 512,
+  "work": 24080,
+  "opt": 48184,
+  "dep": 24080,
+  "reg": 1224,
+  "Lam": 187272,
+  "ctx": 189720,
+  "window": 78848,
+  "ax": 445824,
+  "ay": 18576,
+  "atag": 18576,
+  "astr": 37152,
+  "aarr": 37152,
+  "awA": 37152,
+  "aev": 37152,
+  "log (diagnostic, excluded from total)": 0
+ },
+ "stream_rows": 6000,
+ "rex_archive_rows": 4644,
+ "replay_buffer_rows_at_1MiB": 7407,
+ "budget_binds_rex": true,
+ "budget_binds_replay": false,
+ "note": "counted = DESIGN \u00a73 formula as coded in rex2.persistent_bytes (packed A, int16 tag, no stratum/event-index arrays, contexts in use only); allocated = arrays actually held"
+}

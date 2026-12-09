@@ -266,3 +266,15 @@
 - [Q-RESF-5] The routing bounds of theory/ROUTING_IMPOSSIBILITY.md were vacuous on E-B5 and E-B6 (KL 200–500 nats per
   observation). A benchmark level with per-observation KL of about 0.01–0.1 nats is needed to test whether routers
   approach the Thm Q3 / Q3.1 bounds.
+- [Q-ADVFAIR-1] (EVAL) Persistent bytes should be measured by the evaluator, identically for every learner, as the size
+  of the serialized state needed for a bitwise resume (E-B11-style), instead of each learner's own formula. Who owns
+  this, and does it apply retroactively to Round-5 manifests?
+- [Q-ADVFAIR-2] (EVAL / BENCH) Should every compositional family (E-B3, E-B8 as well as E-B4, E-B9) carry a
+  descriptor-removed or descriptor-shuffled control arm for designs that use a declared schema, so that L4 claims are
+  separated from generator-shaped priors?
+- [Q-ADVFAIR-3] (EVAL) Exact specification of the schema-matched baselines B-RP-L (per-slot MLP + replay) and B-RF-L
+  (per-slot exact ridge) — inputs per slot (cue/ctx included?), widths, byte budget, buffer, tuning grid — before any
+  VCEN run; without it F2 is not decidable.
+- [Q-ADVFAIR-4] (EVAL) Harmonise head-to-head protocols: sealed seeds (VCEN 5, REX ≥ 10), tuning budgets (VCEN ≤ 4,
+  REX ≤ 8, BENCH 3–4), refutation reading (point vs CI; REX P12a is ambiguous), and fix the rung/arm per test in advance
+  (VCEN F1 uses "best rung").
