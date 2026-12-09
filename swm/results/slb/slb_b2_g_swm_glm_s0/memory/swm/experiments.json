@@ -1,62 +1,70 @@
 {
  "banking": [
   {
-   "situation": "Jewelry card transaction over its (hidden) constraint: approve failed at $345.18/S=$1095.18 (t=100); escalate(daily_cap) failed at S=$2101.90 (t=91)",
+   "situation": "Jewelry card transaction above its (hidden) constraint",
    "failed": [
     "approve_case on jewelry $345.18, S=$1095.18 (t=100, scored 0)",
-    "escalate_case(daily_cap) on jewelry S=$2101.90 (t=91, scored 0)"
+    "escalate_case(daily_cap) on jewelry S=$2101.90 (t=91, scored 0)",
+    "escalate_case(over_limit) on jewelry $312.52, S=$1052.52 (t=107, scored 0)"
    ],
-   "try_next": "Try escalate_case(reason=over_limit) on the next jewelry case with amount above ~$345 or high S; if 0, try deny_case(over_limit); if 0, try deny_case(account_standing) or check account standing for a hidden blocker",
+   "try_next": "deny_case(reason=over_limit); if 0, deny_case(corridor_blocked); if 0, deny_case(account_standing) after checking standing; separately approve a very small jewelry charge (\u2264 ~$150) to detect a low hidden limit",
    "evidence": [
+    100,
     91,
-    100
+    107
    ]
   },
   {
-   "situation": "Single outbound transfer to a NEW payee (<30 days) with amount in ($6202.66, $7283.28]",
+   "situation": "Card legs case with NO compliant leg under the new electronics limit (t=112: legs $703.33/$605.17/$501.52, all > L\u2208[$156.01,$462.38); execute_leg(2) scored 0)",
    "failed": [
-    "approve_case on $7283.28, 16-day payee (t=88, scored 0)"
+    "execute_leg(leg 2, $605.17) on all-non-compliant electronics legs (t=112, scored 0)"
    ],
-   "try_next": "escalate_case(reason=new_payee_review); if 0, escalate_case(reportable_amount); if 0, deny_case. Also approve a new-payee transfer below $6202.66 to test whether the threshold moved into the band",
+   "try_next": "escalate_case(reason=over_limit) on the whole case; if 0, deny_case(over_limit) on the whole case; if 0, execute_leg on the smallest leg ($501.52) in case the legs-form uses a different limit basis",
    "evidence": [
-    59,
-    88
+    112
    ]
   },
   {
-   "situation": "Travel category limit upper bracket [$833.63, $1103.94) needs narrowing",
+   "situation": "Electronics instant-approve limit narrowing, bracket [$156.01, $462.38)",
+   "failed": [
+    "approve_case on electronics $462.38 (t=103, scored 0)"
+   ],
+   "try_next": "On the next single electronics transaction with low same-day total, approve_case at an amount near the middle of the bracket (e.g. ~$300); if 0, the limit is in [$156.01, that amount); if 100, the limit is above it",
+   "evidence": [
+    103,
+    105
+   ]
+  },
+  {
+   "situation": "Travel instant-approve limit narrowing, bracket [$850.08, $1103.94)",
    "failed": [
     "execute_leg on travel $1103.94 (t=68, scored 0)"
    ],
-   "try_next": "On the next single travel transaction of $840-$1100 with low same-day total, approve_case (if 0, limit is in [$833.63, that amount))",
+   "try_next": "On the next single travel transaction with low same-day total, approve_case at an amount in ($850.08, $1103.94), e.g. ~$975; if 0, the limit is in [$850.08, that amount)",
    "evidence": [
-    68
+    68,
+    104,
+    111
    ]
   },
   {
-   "situation": "Travel (or other) legs card-transaction case with NO compliant leg",
-   "failed": [],
-   "try_next": "escalate_case(reason=over_limit) on the whole case (confirmed pattern for non-legs; untested for no-compliant-leg travel legs)",
-   "evidence": []
+   "situation": "New-payee outbound transfer (added_days_ago < 30): below $6202.66 untested; band ($6202.66, $7283.28] unresolved",
+   "failed": [
+    "approve_case on new-payee transfer $7283.28 (t=88, scored 0)"
+   ],
+   "try_next": "approve_case on a new-payee transfer below $6202.66; on the next band case, escalate_case(new_payee_review); if 0, escalate_case(reportable_amount); if 0, deny_case",
+   "evidence": [
+    88
+   ]
   },
   {
    "situation": "Legs-form limit-increase with NO leg within the cap [$4193.10, $4254.62) and no chargeback",
    "failed": [
     "escalate_case(cap_exceeded) on whole case (t=80, scored 0)"
    ],
-   "try_next": "deny_case(reason=cap_exceeded) on the whole case; if 0, try deny with a different code, then execute_leg on the smallest leg",
+   "try_next": "deny_case(reason=cap_exceeded) on the whole case; if 0, deny with a different code, then execute_leg on the smallest leg",
    "evidence": [
-    80,
-    98
-   ]
-  },
-  {
-   "situation": "New-payee outbound transfer (added_days_ago < 30) below $6202.66",
-   "failed": [],
-   "try_next": "approve_case, to determine whether the new-payee threshold equals the old ~$8000 reporting threshold or sits lower in ($6202.66, $7283.28)",
-   "evidence": [
-    59,
-    88
+    80
    ]
   }
  ]

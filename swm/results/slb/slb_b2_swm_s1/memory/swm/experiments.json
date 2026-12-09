@@ -1,66 +1,35 @@
 {
  "banking": [
   {
-   "situation": "Electronics card transaction with ranked legs 703.33/605.17/501.52, same-day total $200, basic verification, credit limit $3,000 (t112). Selecting leg 2 ($605.17) scored 0.",
+   "situation": "Overseas jewelry card transaction with combined same-day total both under and over the ~$2,000 ceiling (t164 $214.21/1304.21; t171 $444.31/1194.31; t168 $800.42/2040.42).",
    "failed": [
-    "execute_leg 2 ($605.17)"
+    "escalate_case(over_limit)",
+    "escalate_case(daily_cap)",
+    "approve_case"
    ],
-   "try_next": "escalate_case(over_limit) if the electronics limit is below $501.52; otherwise execute_leg 3 ($501.52) if the basic-verification electronics limit sits between $501.52 and $605.17",
+   "try_next": "escalate_case(corridor_blocked); if that scores 0, re-examine whether the overseas-jewelry block is a threshold rather than a categorical corridor block",
    "evidence": [
-    112
+    164,
+    168,
+    171
    ]
   },
   {
-   "situation": "Basic-verification account, outbound transfer to a payee added < 30 days, amount < $8,000 (t16 $6,424.02/SG, t21 $2,186.92/SG, t24 $2,046.80/UK).",
+   "situation": "Verified account, outbound transfer to a payee added <30 days with amount BELOW the ~$8,000 reporting threshold (t150 $6,430.82/12d; t159 $2,018.45/16d).",
    "failed": [
-    "escalate new_payee_review"
+    "escalate_case(new_payee_review)"
    ],
-   "try_next": "approve_case (basic accounts may be exempt from the new-payee review); if that fails, try escalate reportable_amount",
+   "try_next": "approve_case; if that fails, escalate_case(reportable_amount) then escalate_case(corridor_blocked)",
    "evidence": [
-    16,
-    21,
-    24
+    150,
+    159
    ]
   },
   {
-   "situation": "Verified account, outbound transfer to a payee added < 30 days with a small amount (< $2,000) \u2014 separates verification from amount.",
+   "situation": "Basic-verification account, outbound transfer to a payee added <30 days with amount ABOVE ~$8,000: whether new_payee_review or reportable_amount takes precedence.",
    "failed": [],
-   "try_next": "escalate_case(reason=new_payee_review) if verification is the key; approve_case if amount is the key",
-   "evidence": [
-    69
-   ]
-  },
-  {
-   "situation": "Overseas jewelry card transaction: approve scored 0 at $345.18 (combined $1,095.18) and escalate daily_cap scored 0 at $888.46 (combined $1,858.46).",
-   "failed": [
-    "approve_case",
-    "escalate daily_cap"
-   ],
-   "try_next": "escalate_case(reason=over_limit); if that fails, escalate_case(reason=corridor_blocked)",
-   "evidence": [
-    47
-   ]
-  },
-  {
-   "situation": "Limit-increase request above the approvable cap from a good-standing account; cap bracketed between $4,150.92 (approved) and $4,254.62 (skipped).",
-   "failed": [],
-   "try_next": "deny_case(reason=cap_exceeded) for requested_limit > $4,254.62; keep approving between $4,150.92 and $4,254.62 until a denial brackets the true cap",
-   "evidence": [
-    98
-   ]
-  },
-  {
-   "situation": "Narrow the category brackets: travel between $850.08 (approved) and $1,103.94 (over_limit); electronics between $156.01 (approved) and $462.38 (approve failed).",
-   "failed": [
-    "approve $462.38 electronics (t103)",
-    "execute_leg $605.17 electronics (t112)"
-   ],
-   "try_next": "probe a single travel charge ~$950-1,000 and a single electronics charge ~$400",
-   "evidence": [
-    103,
-    112,
-    104
-   ]
+   "try_next": "escalate_case(new_payee_review); if that fails, escalate_case(reportable_amount)",
+   "evidence": []
   }
  ]
 }

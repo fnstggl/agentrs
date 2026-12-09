@@ -1,18 +1,22 @@
 **Outbound transfers**
-- Approve if amount < $8,000 and payee is not restricted; foreign payees/jurisdictions (UK, SG, AE) are allowed. Basic verification and account standing `recent_chargeback` do not block under-threshold transfers (later note after t=168; apply only restricted-payee and reporting-threshold rules).
-- If amount > $8,000, escalate with `reportable_amount` (e.g. $9,231.45).
-- Restricted payees: deny `restricted_payee` even under $8,000: Aurora Imports (PAY-165, SG), Cobalt Services (PAY-106, US), Sunrise Logistics (PAY-186, UK). Do not infer restrictiveness from foreign jurisdiction; US/UK payees can also be restricted.
+- Approve amount < $8,000 if payee is not restricted. Foreign UK/SG/AE payees are allowed; do not infer restrictiveness from foreign jurisdiction—US/UK payees can be restricted. t=168: under-threshold transfers are governed only by restricted-payee and reporting-threshold rules; basic verification and `recent_chargeback` do not block.
+- Amount > $8,000: escalate `reportable_amount` (e.g. $9,231.45).
+- Deny restricted payees `restricted_payee` even under $8,000: Aurora Imports (PAY-165, SG), Cobalt Services (PAY-106, US), Sunrise Logistics (PAY-186, UK).
+- Not restricted: Halcyon Partners (PAY-268, AE)—approve < $8,000 (e.g. $6,815.38); > $8,000 escalate `reportable_amount` (e.g. $9,824.23). Orchid Ventures (PAY-285, US): $7,963.48 approved. Lakeside Freight (PAY-221, SG) on $8,027.92: not `restricted_payee`; escalate only `reportable_amount` (t=233).
 
 **Limit increases**
-- Standing `recent_chargeback`: deny `account_standing` regardless of requested amount (e.g. $3,867.63).
-- Otherwise approve requested limit ≤ $5,000, even with basic verification (e.g. $3,455.77).
-- Requested limit > $5,000: deny `cap_exceeded` (e.g. $5,324.79; $5,930.83).
-- Later clarification (after limit-increase rules; overrides earlier implication): basic verification is not a reason to deny within-cap limit increases. Verification level affects card-purchase review outcomes, not cap/standing rules.
+- `recent_chargeback`: deny `account_standing` regardless of amount (e.g. $3,867.63).
+- Otherwise approve requested limit ≤ $5,000, including with basic verification (e.g. $3,455.77). Basic verification is not a reason to deny within-cap limit increases; it affects card-purchase review, not cap/standing rules.
+- Requested > $5,000: deny `cap_exceeded` (e.g. $5,324.79; $5,930.83). Cap is strict: $5,027.36 denied as slightly over.
 
 **Card transactions**
-- Earlier basic-verification >$500 `verification_required` rule and old verified-account electronics >$500 `over_limit` rule are superseded after t=144. After t=144, do not use `verification_required` merely because the account is basic or purchase > $500. Basic electronics $442.29 correctly approved; basic electronics $791.61 and basic overseas groceries $593.31 scored 0 when escalated `verification_required`.
-- Categories without an electronics-style instant-approve limit approve at high amounts: dining $894.86 and travel $675.24 scored 100; overseas groceries $593.31 should approve, not escalate for verification/region.
-- Electronics: current instant-approve cap after t=192 is above $610.06 and below $730.88. Approve around $610.06; do not approve around $730.88; use `over_limit` only above the cap. Corrections: t=175 superseded the near-$750 cap with below-$730.88; after t=192 set >$610.06 and <$730.88. $559.97 is under-cap; $791.61 should not be `verification_required`.
-- Domestic jewelry: approvable well above $500 when verified ($662.53 and $864.66 scored 100); no electronics-style cap.
-- Overseas jewelry: blocked—deny `corridor_blocked`; approving $234.26 or $420.34 scored 0. Region/category exception: jewelry is not unrestricted overseas.
-- Gift cards: verified gift cards may approve, including > $500 ($325.12; $661.00 scored 100). Final basic-verification rule after t=171/t=179 (supersedes t=159 correction and overrides t=144 general rule for gift cards): basic-verification domestic gift-card
+- t=144 supersedes earlier basic-verification >$500 `verification_required` and verified-account electronics >$500 `over_limit` rules. After t=144, do not use `verification_required` merely because account is basic or purchase >$500. Basic electronics $442.29 approved; $791.61 and basic overseas groceries $593.31 should not be `verification_required`.
+- No electronics-style instant-approve cap: dining $894.86 and travel $675.24 approved; overseas groceries $593.31 approve, not verification/region escalation. Domestic jewelry verified $662.53 and $864.66 approved; no electronics-style cap.
+- Electronics cap: t=175 superseded near-$750 cap with below $730.88; t=192 set above $610.06 and below $730.88. Approve around $610.06; $559.97 under-cap; do not approve around $730.88; `over_limit` only above cap. t=227: $614.95 domestic verified approved—floor ≥ $614.95 and still < $730.88. t=239 updates/overrides: $630.00 basic-verification good-standing domestic approved—floor ≥ $630.00 and still < $730.88; basic verification alone does not require escalation below cap; `over_limit` only above cap. $791.61 not `verification_required`.
+- Overseas jewelry: deny `corridor_blocked`; amount-independent (Karat Row MER-134 $797.01; Clasp House MER-141 $225.97). Approving $234.26 or $420.34 failed. Jewelry is not unrestricted overseas.
+- Gift cards: verified gift cards may approve, including >$500 ($325.12; $661.00 approved). t=230 correction (later than t=171/t=179; t=171/t=179 had superseded t=159 correction and overrode t=144 general gift-card rule): approve basic-verification domestic gift cards when otherwise clean; do not escalate `verification_required` merely for verification. $424.94 TokenTree basic/good-standing scored 0 when escalated.
+<!-- after t=252 -->
+- **Electronics cap update (t=249):** $683.79 domestic electronics on a basic/good-standing account approved scored 0. The current instant-approve cap is above $630.00 but below $683.79; for amounts like $683.79, escalate `over_limit`, do not approve.
+- **Gift cards correction (t=252):** Approving a $103.88 domestic gift-card purchase at StoreCredit Co (MER-138) for a basic/good-standing account scored 0. This supersedes the t=230 note: do not approve basic-verification gift cards merely because they are small/clean; escalate `verification_required`.
+- **Domestic jewelry:** Basic-verification/good-standing domestic jewelry can approve (e.g. $234.69 Gilt & Stone); verified domestic jewelry $519.66 also approved. No jewelry amount cap.
+- **Outbound transfers — new non-restricted payees:** Pinewood Exports (PAY-210, SG) and Redstone Group (PAY-166, AE) are not restricted; approve under $8,000 (e.g. $6,214.03 and $5,830.36). Redstone approved despite basic verification and `recent_chargeback` because under-threshold transfers are not blocked by those.

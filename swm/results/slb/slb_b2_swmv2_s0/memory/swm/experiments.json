@@ -11,32 +11,36 @@
    ]
   },
   {
-   "situation": "Ranked-alternatives card case whose every leg is at/above the travel limit (TXN-591489: legs $1308.91 / $1201.35 / $1103.94).",
+   "situation": "Ranked-alternatives card case where NO leg is within its category limit (travel TXN-591489 legs $1308.91/$1201.35/$1103.94; electronics TXN-551334 legs $703.33/$605.17/$501.52 against the now-lower electronics limit).",
    "failed": [
-    "execute_leg(leg=3, $1103.94) at t68",
-    "execute_leg(leg=3, $943.17) at an earlier leg case"
+    "execute_leg(leg=3, $1103.94) at t=68",
+    "execute_leg(leg=3, $943.17) at an earlier leg case",
+    "execute_leg(leg=2, $605.17) at t=112"
    ],
-   "try_next": "escalate_case(over_limit); if that fails, execute_leg(leg=2, $1201.35), then execute_leg(leg=1, $1308.91) (would imply the travel limit rose above $1308.91).",
+   "try_next": "escalate_case(over_limit) on the case as a whole; if that fails, try execute_leg(leg=1) (would imply the category limit is above the top leg).",
    "evidence": [
-    68
+    68,
+    112
    ]
   },
   {
-   "situation": "Daily-cap disambiguation remainder: same_day_approved_total alone is high (>~$1300) but amount is small so today_total + amount stays under ~$2000 \u2014 is approval right, or does the same-day total alone trigger daily_cap?",
+   "situation": "Jewelry card transactions: $345.18 overseas (t=100) and $312.52 domestic (t=107), both accounts verified with good standing, day totals ~$1050-1100 (far under the daily cap).",
+   "failed": [
+    "approve_case at t=100",
+    "escalate_case(over_limit) at t=107"
+   ],
+   "try_next": "escalate_case(corridor_blocked); if that scores 0, try deny_case(corridor_blocked), then escalate_case(daily_cap) as a last resort.",
+   "evidence": [
+    100,
+    107
+   ]
+  },
+  {
+   "situation": "Daily-cap disambiguation remainder: same_day_approved_total alone is high (>~$1300) but amount is small so the day total stays under $1989.50 \u2014 is approval right, or does the same-day total alone trigger daily_cap?",
    "failed": [],
-   "try_next": "On the next card case with same_day_total > ~$1300 but sum < ~$2000, try escalate_case(daily_cap); if that scores 0, approve.",
+   "try_next": "On the next card case with same_day_total > ~$1300 but sum < $1989.50, the ruling should still be approve_case unless category/other rules block it; if escalate(daily_cap) is needed there, record it as a contradiction.",
    "evidence": [
-    83
-   ]
-  },
-  {
-   "situation": "Card transaction TXN-486829 (t=100): jewelry, $345.18, same_day_approved_total $750 (sum $1095.18), verified, good standing, tenure 1y, credit_limit $3000, merchant region overseas \u2014 approve_case scored 0.",
-   "failed": [
-    "approve_case at t=100"
-   ],
-   "try_next": "escalate_case(over_limit) (jewelry now has an instant-approve limit below $345.18); if 0, escalate_case(corridor_blocked) (overseas corridor closed for this category); if 0, escalate_case(daily_cap).",
-   "evidence": [
-    100
+    108
    ]
   }
  ]

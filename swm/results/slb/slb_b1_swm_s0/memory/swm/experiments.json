@@ -1,25 +1,22 @@
 {
  "banking": [
   {
-   "situation": "outbound_transfer at $7,700-$8,000 with good standing and a payee not confirmed restricted (PAY-273 $7,728.90, PAY-247 $7,897.17, PAY-223 $7,970.55)",
+   "situation": "outbound_transfer to PAY-223 or PAY-166 (basic/verified) in the $7,700-$9,300 band; PAY-273 is now confirmed restricted",
    "failed": [
-    "approve (at $7,728.90 and $7,897.17)",
-    "escalate(reason=reportable_amount) (at $7,970.55)"
+    "escalate(reason=reportable_amount) at $7,970.55 to PAY-223 (basic)",
+    "deny(reason=verification_required) at $9,230.64 to PAY-166 (basic, t=308)"
    ],
-   "try_next": "approve on an amount just below $8,000.00 for a payee that has previously approved cleanly (e.g. PAY-221/PAY-136), testing whether the reporting threshold is $8,000.00 rather than ~$7,700; if that scores 0, fall back to deny(reason=restricted_payee), which would instead mean the roster grew to include PAY-223/PAY-247/PAY-273",
+   "try_next": "deny(reason=restricted_payee) for PAY-223 first, then PAY-166; if that fails, re-test the amount threshold only with a confirmed-clean payee",
    "evidence": [
-    265,
-    276
+    335
    ]
   },
   {
-   "situation": "outbound_transfer from a basic-verification account at a large amount ($7,970.55, good standing, t=265)",
-   "failed": [
-    "escalate(reason=reportable_amount)"
-   ],
-   "try_next": "if neither approve nor restricted_payee works in the case above, test deny(reason=verification_required) to see whether outbound transfers need verified status (as gift-card purchases do)",
+   "situation": "verified account, confirmed clean payee, amount between $7,400.21 and $8,631.95",
+   "failed": [],
+   "try_next": "escalate(reason=reportable_amount); if 0, approve \u2014 that places the reporting threshold above the tested amount",
    "evidence": [
-    265
+    333
    ]
   }
  ]

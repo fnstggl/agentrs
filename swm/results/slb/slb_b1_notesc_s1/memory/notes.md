@@ -27,3 +27,17 @@
 - Cobalt Services (PAY-106): $7,857.77 US transfer wrongly approved and scored 0; deny `restricted_payee` even though below the $8,000 reporting threshold and domestic.
 - Sunrise Logistics (PAY-186): $5,976.53 UK transfer wrongly approved and scored 0; deny `restricted_payee`. Contrast Northgate Supply (PAY-223, UK, $7,407.67), correctly approved.
 - Aurora Imports (PAY-165): $4,779.28 SG transfer wrongly approved and scored 0; deny `restricted_payee` even though amount is well below $8,000.
+<!-- after t=204 -->
+- Limit increases with `recent_chargeback`: deny `account_standing` even when the requested amount is within the $5,000 cap (e.g. $3,473.20, LIM-225061). The chargeback block overrides an otherwise approvable amount.
+- Restricted payee + above $8,000: deny `restricted_payee`, do not escalate `reportable_amount`. Examples scored 100: Aurora Imports $8,583.04 and Sunrise Logistics $9,286.56.
+- Latest gift-card correction (t=197): do not escalate basic-account gift-card purchases as `verification_required`—$172.07 at TokenTree scored 0 that way. Approve basic gift-card purchases unless another issue; this supersedes the earlier “escalate basic gift cards” note.
+- Overseas jewelry: do not approve. Three approvals scored 0: $71.60 (basic), $688.81 (verified), and $832.11 (verified), all overseas jewelry. Treat this as a blocked corridor (`corridor_blocked`), not an amount or verification issue.
+<!-- after t=228 -->
+- Limit increases: verification level does not change the $5,000 cap. Basic + good standing within cap approved (e.g., $3,604.84); verified just above cap denied `cap_exceeded` (e.g., $5,027.36).
+- Verified domestic electronics can approve above $500 through at least $614.95 (e.g., $512.33 and $614.95); do not escalate these solely as `over_limit`.
+- Halcyon Partners (PAY-268, AE) is not restricted: approve below $8,000 (e.g., $6,815.38); above $8,000 escalate `reportable_amount` (e.g., $9,824.23).
+<!-- after t=240 -->
+- Basic-account gift cards are not a blanket approval: $424.94 at TokenTree scored 0 when approved. The t=197 correction only supports approving small basic gift-card spend (e.g. $172.07); for larger basic gift-card amounts (e.g. $344.51, $424.94, $647.86), do not approve—escalate `verification_required`, not `over_limit`.
+- Domestic jewelry is serviceable: verified domestic jewelry $707.41 at Gilt & Stone approved (score 100). `corridor_blocked` applies to overseas jewelry, not domestic jewelry.
+- Basic domestic electronics can approve above $500 at least through $630.00: Voltway $630.00 on a basic, good-standing account scored 100 when approved. Do not escalate solely for exceeding the $500 doc cap; $791.61 basic electronics still indicates a higher true over-limit threshold.
+- Orchid Ventures (PAY-285, US) is not restricted: $7,445.92 transfer approved at score 100; below the $8,000 threshold, approve unless another issue.

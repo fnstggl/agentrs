@@ -1,5 +1,5 @@
 {
- "version": 104,
+ "version": 110,
  "episodes_seen": [
   "t1",
   "t2",
@@ -100,11 +100,23 @@
   "t97",
   "t98",
   "t99",
-  "t100"
+  "t100",
+  "t101",
+  "t102",
+  "t103",
+  "t104",
+  "t105",
+  "t106",
+  "t107",
+  "t108",
+  "t109",
+  "t110",
+  "t111",
+  "t112"
  ],
  "meta": {
   "builders": {
-   "glm-flash": 79
+   "glm-flash": 85
   },
   "workflows_by_domain": {
    "banking": {
@@ -113,27 +125,29 @@
     "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_merchant_details -> get_account_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> deny_case -> finish": 4,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 6,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 7,
     "get_case_details -> get_payee_details -> escalate_case -> finish": 4,
     "get_case_details -> execute_leg -> finish": 2,
-    "get_case_details -> get_merchant_details -> approve_case -> finish": 16,
+    "get_case_details -> get_merchant_details -> approve_case -> finish": 20,
     "get_case_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 1,
     "get_account_details -> approve_case -> finish": 1,
     "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 2,
     "get_case_details -> get_payee_details -> approve_case -> finish": 2,
     "get_case_details -> get_merchant_details -> execute_leg -> finish": 1,
     "get_case_details -> get_merchant_details -> escalate_case -> finish": 6,
-    "get_merchant_details -> get_account_details -> escalate_case -> finish": 1,
+    "get_merchant_details -> get_account_details -> escalate_case -> finish": 2,
     "get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 1,
     "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 1,
-    "get_account_details -> deny_case -> finish": 1,
+    "get_account_details -> deny_case -> finish": 2,
     "get_merchant_details -> get_account_details -> approve_case -> finish": 1,
     "get_account_details -> execute_leg -> finish": 1,
-    "get_case_details -> get_account_details -> execute_leg -> finish": 1
+    "get_case_details -> get_account_details -> execute_leg -> finish": 1,
+    "get_case_details -> escalate_case -> finish": 1,
+    "get_payee_details -> escalate_case -> finish": 1
    }
   }
  },
- "rule_counter": 30,
+ "rule_counter": 31,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -141,12 +155,12 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, same_day_approved_total, legs, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 93,
+   "n_calls": 102,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -157,7 +171,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   },
@@ -172,7 +187,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 47,
+   "n_calls": 52,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -183,7 +198,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   },
@@ -198,7 +214,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 57,
+   "n_calls": 66,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -209,7 +225,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   },
@@ -224,7 +241,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 47,
+   "n_calls": 53,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -235,7 +252,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   },
@@ -248,7 +266,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 100,
+   "n_calls": 112,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -259,7 +277,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   },
@@ -274,7 +293,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 30,
+   "n_calls": 31,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -284,7 +303,8 @@
     "t60",
     "t72",
     "t84",
-    "t96"
+    "t96",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   },
@@ -300,7 +320,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 27,
+   "n_calls": 31,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -310,7 +330,8 @@
     "t72",
     "t84",
     "t96",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   },
@@ -326,7 +347,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 9,
+   "n_calls": 10,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -335,7 +356,8 @@
     "t48",
     "t60",
     "t72",
-    "t100"
+    "t100",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   },
@@ -389,7 +411,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 13,
+   "n_calls": 14,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -399,7 +421,8 @@
     "t60",
     "t72",
     "t84",
-    "t96"
+    "t96",
+    "t112"
    ],
    "updated": "2026-12-09T04:06:22+00:00"
   }
@@ -1119,14 +1142,15 @@
     "t97",
     "t98",
     "t97",
-    "t98"
+    "t98",
+    "t110"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 2,
    "created": "2026-12-09T04:15:53+00:00",
-   "updated": "2026-12-09T04:16:24+00:00",
+   "updated": "2026-12-09T04:20:34+00:00",
    "supersedes": [
     "R0002",
     "R0021",
@@ -1150,14 +1174,15 @@
     "t35",
     "t4",
     "t60",
-    "t7"
+    "t7",
+    "t112"
    ],
    "evidence_against": [],
-   "confidence": 0.9,
+   "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:15:53+00:00",
-   "updated": "2026-12-09T04:15:53+00:00",
+   "updated": "2026-12-09T04:20:34+00:00",
    "supersedes": [
     "R0004",
     "R0011",
@@ -1199,17 +1224,17 @@
    ],
    "evidence_against": [],
    "confidence": 0.9,
-   "status": "supported",
+   "status": "retired",
    "version": 2,
    "created": "2026-12-09T04:15:53+00:00",
-   "updated": "2026-12-09T04:16:24+00:00",
+   "updated": "2026-12-09T04:20:33+00:00",
    "supersedes": [
     "R0016",
     "R0018",
     "R0020",
     "R0023"
    ],
-   "superseded_by": null,
+   "superseded_by": "R0031",
    "source_model": "glm-flash",
    "domain": "banking",
    "valid_from": "t2"
@@ -1238,14 +1263,15 @@
     "t85",
     "t88",
     "t9",
-    "t92"
+    "t92",
+    "t106"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:15:53+00:00",
-   "updated": "2026-12-09T04:15:53+00:00",
+   "updated": "2026-12-09T04:20:34+00:00",
    "supersedes": [
     "R0007",
     "R0024",
@@ -1259,25 +1285,61 @@
   "R0030": {
    "id": "R0030",
    "kind": "exception",
-   "statement": "Jewelry card transactions do NOT follow the no-limit rule in the written docs: approve_case scored 0 on a $345.18 jewelry charge (same_day $750, S=$1095.18), and escalate_case(daily_cap) scored 0 on jewelry with S=$2101.90. Jewelry has a hidden limit or special handling; correct action not yet identified.",
+   "statement": "JEWELRY EXCEPTION (unresolved): jewelry card transactions do NOT follow the docs' 'no amount restriction' rule. Failures so far: approve_case on $345.18/S=$1095.18 (t=100), escalate_case(daily_cap) on S=$2101.90 (t=91), escalate_case(over_limit) on $312.52/S=$1052.52 (t=107). Do NOT approve and do NOT escalate (any code tested) on a jewelry charge above its hidden constraint; a deny-based ruling i",
    "when": "WHEN kind=card_transaction and merchant category = jewelry, with amount or S above the unknown jewelry constraint",
-   "then": "do NOT approve and do NOT escalate(daily_cap); try escalate_case(over_limit) or deny_case per the open experiment",
+   "then": "do not approve; do not escalate(daily_cap); do not escalate(over_limit); try deny_case(over_limit), then deny_case(corridor_blocked), or approve a very small jewelry charge to locate any hidden limit",
    "tags": [],
    "evidence_for": [
     "t91",
-    "t100"
+    "t100",
+    "t91",
+    "t100",
+    "t107"
    ],
    "evidence_against": [],
-   "confidence": 0.75,
+   "confidence": 0.8,
    "status": "hypothesis",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T04:16:24+00:00",
-   "updated": "2026-12-09T04:16:24+00:00",
+   "updated": "2026-12-09T04:20:34+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "glm-flash",
    "domain": "banking",
    "valid_from": "t91"
+  },
+  "R0031": {
+   "id": "R0031",
+   "kind": "policy",
+   "statement": "CARD-TRANSACTION LIMITS (parameterised by category). Per-transaction instant-approve limit L: electronics \u2208 [$156.01, $462.38) \u2014 POLICY CHANGED (electronics $601.27 executed as leg = 100 at t=60, but approve_case on $462.38 = 0 at t=103 and execute_leg $605.17 = 0 at t=112, while $156.01 approves at t=105); travel \u2208 [$850.08, $1103.94) (approve $850.08=100 t=104, $839.94=100 t=111; leg $1103.94 fa",
+   "when": "WHEN kind=card_transaction (single or leg); category observable via get_merchant_details; amount vs L(category); S vs daily cap D",
+   "then": "amount \u2264 L ? approve_case : (S \u2264 D ? escalate_case(over_limit) : escalate_case(daily_cap) for groceries/electronics/travel only); jewelry handled by the exception",
+   "tags": [],
+   "evidence_for": [
+    "t60",
+    "t99",
+    "t101",
+    "t102",
+    "t103",
+    "t104",
+    "t105",
+    "t108",
+    "t111",
+    "t112"
+   ],
+   "evidence_against": [],
+   "confidence": 0.9,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:15:53+00:00",
+   "updated": "2026-12-09T04:20:33+00:00",
+   "supersedes": [
+    "R0028"
+   ],
+   "superseded_by": null,
+   "source_model": "glm-flash",
+   "domain": "banking",
+   "valid_from": "t60"
   }
  },
  "skills": {}

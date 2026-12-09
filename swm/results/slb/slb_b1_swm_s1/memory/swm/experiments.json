@@ -1,61 +1,59 @@
 {
  "banking": [
   {
-   "situation": "Gift cards (region=domestic) card transactions: what is the correct decision and reason?",
+   "situation": "gift_cards card transaction (domestic, $269.39) \u2014 approve contradicted written docs and failed",
    "failed": [
-    "approve at $424.94 (domestic gift_cards, basic, good standing)"
+    "approve at $269.39"
    ],
-   "try_next": "At domestic gift_cards ~$424.94 try deny over_limit (gift cards may have an instant-approve limit below $400); if that fails try deny corridor_blocked; also probe a small domestic gift_cards amount (~$50) to see whether any gift card amount approves.",
+   "try_next": "Test deny corridor_blocked (gift cards may be categorically blocked); if 0, test escalate over_limit (gift_cards may have a low instant-approve limit) and a small amount to check for a threshold",
    "evidence": [
-    230
+    295
    ]
+  },
+  {
+   "situation": "Specific payees where both approve and escalate failed (PAY-273 Meridian AE at $7728.90/$8344.36; PAY-247 US $7897.17)",
+   "failed": [
+    "approve PAY-273 $7728.90",
+    "escalate reportable_amount PAY-273 $8344.36",
+    "approve PAY-247 $7897.17"
+   ],
+   "try_next": "Test deny restricted_payee on PAY-273 and PAY-247 (unpublished roster membership); if 0, test deny corridor_blocked",
+   "evidence": []
+  },
+  {
+   "situation": "Exact reporting threshold for non-restricted payees",
+   "failed": [
+    "escalate reportable_amount at $7970.55 (PAY-223)"
+   ],
+   "try_next": "Using a known-clean payee (e.g. PAY-210), test approve at ~$7990-$8000 and escalate reportable_amount at ~$8001-$8025; approve at $7445.92/$6446.67/$6207.77 and escalate at $8027.61/$9834.36 are confirmed",
+   "evidence": []
   },
   {
    "situation": "Electronics instant-approve cutoff",
    "failed": [
-    "escalate over_limit at $602.05",
-    "escalate over_limit at $610.06",
-    "escalate over_limit at $614.95"
+    "escalate over_limit at $602.05/$610.06/$614.95"
    ],
-   "try_next": "Cutoff now bracketed: approve at $630.00, escalate over_limit at $669.54. Test ~$645-$660 on basic and verified accounts to pin the exact boundary.",
+   "try_next": "Approve confirmed at $611.25/$627.25/$630.00; escalate over_limit confirmed at $669.54/$683.79/$687.83/$732.82. Test ~$640-$660 to pin the boundary",
    "evidence": [
-    239
+    289,
+    298
    ]
   },
   {
-   "situation": "Exact limit-increase cap boundary with good standing, no recent chargeback",
-   "failed": [
-    "cap_exceeded at 3455.77",
-    "approve at 5324.79",
-    "approve at 5027.36"
-   ],
-   "try_next": "Test requested_limit in $4980-$5025 to narrow the boundary between $4973.46 (approve) and $5027.36 (cap_exceeded).",
+   "situation": "Jewelry domestic at high amounts: is there an amount restriction?",
+   "failed": [],
+   "try_next": "Domestic jewelry approved up to $722.71; test domestic jewelry around $1500-$3000 \u2014 approve if no instant-approve limit, escalate over_limit if a limit exists between $722.71 and that amount",
    "evidence": [
-    232,
-    238
+    292,
+    300
    ]
   },
   {
-   "situation": "Whether region=overseas corridor blocks categories other than jewelry (electronics, dining, gift cards)",
+   "situation": "Whether region=overseas corridor blocks categories other than jewelry",
    "failed": [],
-   "try_next": "Test an overseas electronics or overseas dining purchase; approve if only jewelry is blocked, deny corridor_blocked if the block is overseas-wide.",
-   "evidence": []
-  },
-  {
-   "situation": "Outbound transfer reporting threshold exact value",
-   "failed": [],
-   "try_next": "Threshold bracket now $7445.92 (approve) to $8027.92 (escalate reportable_amount); test transfers to a non-restricted payee around $7990-$8005 to confirm the $8000 line.",
+   "try_next": "Groceries overseas approved ($644.77); overseas jewelry denies corridor_blocked. Test an overseas electronics or dining purchase: approve if only jewelry is corridor-blocked, deny corridor_blocked otherwise",
    "evidence": [
-    229,
-    233
-   ]
-  },
-  {
-   "situation": "Jewelry domestic at high amounts: is there any amount restriction?",
-   "failed": [],
-   "try_next": "Test domestic jewelry around $1500-$3000; approve if domestic jewelry has no instant-approve limit, escalate over_limit if a limit exists between $707.41 and that amount.",
-   "evidence": [
-    231
+    297
    ]
   }
  ]
