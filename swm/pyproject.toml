@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "swm"
+version = "0.1.0"
+description = "Symbolic world models for continual learning with frozen LLMs (agentrs research track)"
+requires-python = ">=3.11"
+dependencies = []  # core is stdlib-only so it can be installed into any benchmark venv
+
+[project.optional-dependencies]
+analysis = ["numpy>=1.26", "matplotlib>=3.8", "pandas>=2.1"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
