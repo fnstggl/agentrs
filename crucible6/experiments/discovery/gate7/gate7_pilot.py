@@ -98,6 +98,10 @@ GEN_WORKERS = 1
 # enumerated over these blocks and checked disjoint from every requested and used seed of this pilot.
 FOREIGN_BLOCKS = ((0, 2100), (3000, 3200), (4000, 4200), (5000, 5400), (6000, 7000), (9000, 9100), (32768, 42000),
                   (50000, 50600), (60000, 64000))
+# family-scoped foreign blocks: WS-DX E2 (D6-106) used Family A v2 blocks 6500-6531 (validation) and 7000-7127 (power);
+# added after the pilot's runs at the lead's request (checked before: 0 integer collisions, logs/e2_blocks_check.json).
+# Scoped to the Family A / A2 types, because this pilot's own D-F seeds live at index 7000+ of the D-F types.
+FOREIGN_BLOCKS_BY_PREFIX = {("A-", "A2-"): ((6500, 6532), (7000, 7128))}
 FOREIGN_RECORD_GLOBS = ("/workspace/crucible6-runs/exp/phase2/pools/manifest.json",
                         "/workspace/crucible6-runs/fam/**/*.records.json",
                         "/workspace/crucible6-runs/g7/smoke/**/manifest.json")
@@ -161,12 +165,14 @@ def foreign_seeds(log_fn=None) -> dict:
     from crucible6.gen.disc.common import SPLITS
     bases = sorted({f["name"].split("/", 1)[0] for f in disc.list_families() if f["status"] == "built"
                     and f["profile"] not in (None, "m4")})
-    hi = max(b for _, b in FOREIGN_BLOCKS)
     req = set()
     for fam in bases:
+        blocks = tuple(FOREIGN_BLOCKS) + tuple(bb for pre, bl in FOREIGN_BLOCKS_BY_PREFIX.items()
+                                               if fam.startswith(pre) for bb in bl)
+        hi = max(b for _, b in blocks)
         for split in SPLITS:
             allv = disc.dev_seeds(fam, hi, split)
-            for a, b in FOREIGN_BLOCKS:
+            for a, b in blocks:
                 req.update(int(s) for s in allv[a:b])
     used, sources = set(), []
     for g in FOREIGN_RECORD_GLOBS:
@@ -189,7 +195,8 @@ def foreign_seeds(log_fn=None) -> dict:
     if log_fn:
         log_fn(f"foreign seeds: {len(req)} requested over {len(bases)} families x {len(SPLITS)} splits x "
                f"{len(FOREIGN_BLOCKS)} blocks; {len(used)} recorded from {len(sources)} files")
-    return {"requested": req, "used": used, "sources": sources, "families": bases, "blocks": FOREIGN_BLOCKS}
+    return {"requested": req, "used": used, "sources": sources, "families": bases, "blocks": FOREIGN_BLOCKS,
+            "blocks_by_prefix": {"/".join(k): [list(x) for x in v] for k, v in FOREIGN_BLOCKS_BY_PREFIX.items()}}
 
 
 def ws_of(pool, name: str, family: str, split: str):
@@ -348,6 +355,7 @@ def cmd_pools(a) -> dict:
     man["disjoint_checked"] = {"within_pilot": sorted(man["pools"]), "foreign_requested": len(fs["requested"]),
                                "foreign_used_recorded": len(fs["used"]), "foreign_families": fs["families"],
                                "foreign_blocks": [list(b) for b in FOREIGN_BLOCKS],
+                               "foreign_blocks_by_prefix": fs["blocks_by_prefix"],
                                "foreign_sources": fs["sources"], "checked_utc": utc()}
     atomic_json(man_p, man)
     log(json.dumps({k: (v["n_worlds"], v["content_sha256"][:12]) for k, v in man["pools"].items()}))
