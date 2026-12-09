@@ -3,7 +3,7 @@
  "round": "R1 (D6-92)",
  "branch": "c6/fam-2",
  "base": "origin/c6/integ-d692 (merged 71701e7fa)",
- "head": "02e8bb7f1529fd8759a7cf821e2630517d66170a (before the round-2 results commit; see git log)",
+ "head": "see git log (round-3 results commit)",
  "lane": "38-39,94-95",
  "done": [
   "family D (functional artifacts): D-hearth (v1) and D-vessel (v2) generators; D6-21 functional verification (gen/disc/functional.py); calibrated (DEF-r2, 32 worlds per type)",
@@ -38,7 +38,7 @@
    "resume": "experiments/discovery/families/idle_def.py --n-worlds 16"
   }
  ],
- "next_exact_step": "lead review of round 2; WS-EXP may run learners on D-F pools (F-hearth / F-vessel need the K = 10 layout)",
+ "next_exact_step": "lead review of A v2 calibration (calib-a2/r1)",
  "tests": {
   "modules": [
    "tests/test_disc_families_def.py",
@@ -48,14 +48,15 @@
    "tests/test_discovery_disc.py"
   ]
  },
- "disk_used": "5.9M",
+ "disk_used": "7.0M",
  "cpu_h": {
   "calibration_runs": 5.54,
   "aborted_or_crashed_runs": 0.8,
   "idle_pathways": 0.8,
   "development_and_tests": 1.0,
-  "total_approx": 12.6,
-  "round2": 4.5
+  "total_approx": 16.1,
+  "round2": 4.5,
+  "round3": 3.5
  },
  "open_issues": [
   "Family A thermal / ignition: passive chance pathway (sitter 15/16, WAIT-only 2-3/16); recorded, not patched; generator proposal above awaits the lead's ruling.",
@@ -102,5 +103,35 @@
    "total_passed": 124
   },
   "cpu_h_round2": 4.5
+ },
+ "round3": {
+  "ruling": "A v2 approved as a NEW versioned family; A v1 generators, pools and seeds byte-unchanged",
+  "done": [
+   "gen/disc/family_a2.py: A2-thermal / A2-ignition thresholds drawn in the measured window [sitter peak + 4, one-agent active peak - 4] (rule and peaks recorded); A2-intake / mixing / catalysis re-exported; A2-mixed; own ids and disjoint seed space; D4 at admission; heat budget 40 (protocol_params)",
+   "calibration run calib-a2/r1 (5 types x 32 worlds, 2e7 transitions per policy) from the clean commit 3ff96148d, completed (log FINISHED); compact results match the full records' sha256; the WIP commit a5f7c8d1e preserved exactly these files",
+   "idle / sitter: 0/32 WAIT-only and 0/32 sitter for every A v2 type (A v1 sitter 15/16)",
+   "threshold identifiable at the minimum window width: undistinguished shift 0-2 (thermal) / 0-4 (ignition), never above the window width; 0 in the width-0 worlds",
+   "LEARNABILITY 6.4 (A v2 section, v1 vs v2 table) and section 0 summary",
+   "tests/test_disc_families_a2.py: A v1 byte-unchanged vs the original base 4ae05cd9c (12 worlds: 6 families x 2 regions), seed spaces disjoint, window and D4, re-exported types equal A v1, ref == jaxb, detectors"
+  ],
+  "runs": [
+   {
+    "path": "/workspace/crucible6-runs/fam/calib-a2/r1",
+    "state": "done"
+   },
+   {
+    "path": "/workspace/crucible6-runs/fam/calib-a2/r0-superseded",
+    "state": "superseded (A v1 heat budget 12 for the observation-only reference)"
+   }
+  ],
+  "tests": {
+   "tests/test_disc_families_a2.py": 17,
+   "tests/test_disc_families.py": 71,
+   "tests/test_disc_families_def_idle.py": 2,
+   "tests/test_disc_families_def.py": 18,
+   "tests/test_discovery_disc.py": 16,
+   "tests/test_disc_families_def_ef.py": 17
+  },
+  "cpu_h_round3": 3.5
  }
 }
