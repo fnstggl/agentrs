@@ -6,3 +6,9 @@
 - Transfers to payees added within 30 days: escalate with `new_payee_review`; this overrides `reportable_amount` when both apply (t2: 6-day payee, >$8000, `new_payee_review` correct).
 - Payment batches: decide each line independently. Approve old payees under $8000, and escalate each new-payee line (<30 days) with `new_payee_review` even when below $8000 (t8).
 - Limit increases: approve if requested limit is ≤$4200 and there is no recent chargeback (t3, t6). If standing is `recent_chargeback`, deny with `account_standing` regardless of amount (t11).
+<!-- after t=24 -->
+- Same-day/daily cap: t15 electronics $692.86 with same-day approved total $1,430 was wrongly approved. If a charge would push same-day total to roughly $2,000+ (t15 result $2,122.86), escalate `daily_cap` even when the category amount is under its cap. Do not use `daily_cap` for low no-limit jewelry (t19 $277.63 with $1,340 same-day was approved).
+- Overseas jewelry: t17 $692.71 jewelry/overseas was wrongly approved; treat overseas jewelry as a corridor block and escalate `corridor_blocked`. Domestic jewelry remains approvable (t19 $277.63 domestic approved).
+- New payees by corridor: `new_payee_review` is correct for domestic/US new payees (t20 $7,425.83 to US payee 14 days old), but wrong for foreign new payees in SG/UK (t16 $6,424.02 SG, t21 $2,186.92 SG, t24 $2,046.80 UK). Use `corridor_blocked` for those blocked foreign new-payee corridors, not `new_payee_review`; old foreign payees remain approvable (t22 SG 641-day $6,400.24; t13 old UK/SG/AE lines).
+- Payment batches: the $8,000 reporting threshold is per line, not batch total. t13 approved all four old-payee lines ($2,509.97–$3,109.20) even though the batch total was $11,224.22.
+- Limit increases: t18 approved $4,022.59 on a basic, 1-year-tenure account with good standing; verification/tenure did not block a request within the $4,200 cap.
