@@ -2623,3 +2623,97 @@ secrets scan (0):
 Their detached runs were not affected: WS-DIAG's diagnostic training and WS-EXP's CAM training and scoring are
 still running. Subagent access was then confirmed with a trivial agent before anything was resumed (the rule from
 the 2026-12-06 interruption).
+
+## D6-100 Family A v2 calibrated; skill instrument and hierarchical comparison learner merged; skill-protocol ruling (2026-12-09)
+
+**WS-FAM round 3 (c6/fam-2 f2a5184dd, merged). Family A v2 is CALIBRATED** (development data; LEARNABILITY 6.4).
+Its family ids are A2-thermal, A2-ignition, A2-intake, A2-mixing, A2-catalysis and A2-mixed, over a seed space
+disjoint from A v1. Thermal and ignition thresholds are drawn in each world's measured window [sitter peak + 4,
+one-agent active peak - 4]; worlds with an empty window are rejected.
+
+Results, A v2 against A v1:
+* WAIT-only and sitter triggers: 0/32 for thermal and 0/32 for ignition, against v1's sitter 15/16.
+* Random rate per world-episode, uniform: 2.3e-3 (thermal) and 2.5e-3 (ignition), against 0.13 and 0.20; about
+  1.1-1.2e5 transitions per event.
+* Observation-only one-life solves: 19/32 and 17/32, against 28 and 31.
+* Threshold identifiable at the protocol's heat resolution even in the narrowest windows.
+* A v1 is byte-unchanged (tested against 4ae05cd9c).
+
+A v2 is now eligible for registration. The confirmatory Phase 3 entry records which version it uses and why, before
+any run.
+
+**WS-SK (c6/sk-1 cea87af7f, merged). The skill instrument (crucible6.skills, evaluator-side) and Option-PPO
+(learners/hierarchical_adapter.py, with an untrained control).** Calibration on 3 independent world draws:
+* expected scripted skills verified 42/42, CI [0.92, 1.00];
+* negatives verified 0/180, CI [0, 0.020];
+* adversarial verified 0/15, CI [0, 0.218].
+
+Learner results (development):
+* 0 verified skills in Option-PPO, recurrent PPO and CAM (cam-s0, adapter 5.0).
+* CAM's 8 skills and Option-PPO's options both collapse to one whole-episode mode by about 1e5-3e5 transitions.
+* Hierarchy did not help at 2e6 real transitions.
+
+**Ruling (skill protocol).** WS-SK proposed v1.2, under which criterion (vi) compares within tier and level, after
+seeing results.
+* The v1.1 verdicts stand, and no re-scoring is done.
+* v1.2 is adopted PROSPECTIVELY. Its text was pushed at 05:44:52 (cea87af7f), before any new evaluation.
+* The two candidates were re-tested under v1.2 on fresh world draws (c6/sk-1 c1d0fa259, merged next), with seeds
+  checked disjoint from 2,392 earlier ones. Neither verified: one is MOTOR_ROUTINE, the other REJECTED (both fail
+  consequence selection on the fresh D).
+* The verified-skill count stays 0. Applying v1.2 retroactively would have produced two false positives.
+
+**Suite (24-27,80-83, -n 7, 45 min): 1921 passed, 27 skipped, 8 xfailed, 0 failed.**
+
+## D6-101 Phase 2 failure diagnosis (WS-DIAG); rulings for Phase 3 and the first CAM-improved variant (2026-12-09)
+
+**WS-DIAG (c6/diag-1 b3612b6fa; docs/DIAGNOSIS_PHASE2.md). All of it is development data.** The instrumented
+evaluator reproduces WS-EXP's held-out pilot numbers exactly.
+
+Recurrent PPO at 1e7 is close to random on held-out worlds:
+* entropy is 0.98-0.99 of uniform;
+* KL to its initial weights is 0.02-0.05 nats;
+* 96% of its REACTs carry nothing.
+
+Its training-pool return gain is +0.249 [+0.065, +0.473] against random. That gain vanishes when the start cell
+moves (+0.005 [-0.033, +0.035]) and survives species relabelling (+0.174): it is a memorised route.
+
+Ranked diagnosis:
+1. **H1, objective.** This is the primary cause for thermal, ignition, mixing and catalysis.
+   * The declared intake signal rewards REACTs only in intake and ignition worlds, punishes thermal REACTs, and
+     gives 0-1 rewarded events per 1e5 transitions in mixing and catalysis.
+   * BC of a competent experimenter followed by PPO on the declared signal unlearns heating in 3/3 runs: thermal
+     caused -0.344, ignition -0.391.
+2. **H2, no abstraction (memorisation).** This is the primary cause for intake.
+3. **H7, entropy 0.05.** Contributing, not sufficient.
+4. **H8, planning.** Secondary, for mixing and catalysis only.
+
+Rejected or not supported: observation, credit assignment, and exploration for the rewarded type.
+
+Reachability without privilege: a type-blind observation-only experimenter reaches caused rates of 0.91, 0.88,
+0.88, 0.36 and 0.27 (intake, thermal, ignition, mixing, catalysis). Capacity check: a BC clone in the pilot network
+reaches 0.48, 0.61, 0.58, 0.07 and 0.02.
+
+One environment defect, metric only (H11): body heat lets WAIT-only "cause" heat-type firings at about 0.1.
+
+**Rulings:**
+1. **Objective scope.** In every Phase 2 and Phase 3 report, thermal, ignition, mixing and catalysis are marked "not
+   reward-driven under the declared intake signal". A reward-only learner's failure on them is reported as
+   objective-limited, never as "cannot discover". On those types, learner comparisons are interpretable only for
+   learners with a declared intrinsic or experimentation drive. Results are always reported per type.
+2. **Family version for Phase 3.** The confirmatory Phase 3 entry uses Family A v2 (A2-mixed) for every type. The
+   reason is environment-level and independent of any learner's result: the passive heat path in v1 (WS-DX D6-94,
+   WS-FAM D6-97/98, WS-DIAG H11) inflates the heat-type chance baseline to about 0.1. The DISC_D3 attribution change
+   E1 (a heat-type firing counts only if the agent heated that cell) is assigned to WS-DX as a versioned DISC_D3
+   change. It needs its own calibration and a DECISION_LOG entry before any use.
+3. **Generalisation reporting.** Every learning result reports familiar-layout, start-cell-moved and held-out
+   performance side by side (proposal E2). A training-pool gain alone is never reported as learning a mechanism.
+4. **Declared conditions only.** Curricula (E3), an energy price (O3) and any own-effect signal (O2) are separate
+   declared experimental conditions in Mode A, registered as such and never mixed in silently. O2 additionally
+   needs a ruling that its content is derived only from what the agent senses.
+5. **CAM-improved variant #1 is approved for implementation** (registration still only after CAM-baseline's Phase 2
+   numbers, D6-90 ruling 3). CAM-baseline has no intrinsic drive, and its 3-member world-model ensemble's
+   disagreement is computed but unused (CAM_AUDIT). The first variant adds an experimentation drive from CAM's OWN
+   ensemble disagreement, with CAM's network, backbone and hyperparameters otherwise unchanged. It is named and
+   versioned separately: CAM-baseline stays immutable.
+
+**Suite for D6-101 merges (diag-1 b3612b6fa, sk-1 c1d0fa259; 24-27,80-83, -n 7, 49 min): 1924 passed, 27 skipped, 8 xfailed, 0 failed.** WS-CAMV (c6/camv-1, lane 32-33,38-39,88-89,94-95) launched for CAM-improved variant #1; E1 queued with WS-DX after its power phase.

@@ -32,6 +32,11 @@ embodied route pre-empted, K = 10) 0 observed in about 1.5e4 world-episodes (cha
 No primary manifestation of D-F occurs with agents that only WAIT or sit by the matter (section 8.5); Family A
 thermal / ignition laws do (a known chance pathway, section 9).
 
+Family A v2 (R1 round 3, section 6.4; A v1 above is unchanged): thermal / ignition thresholds drawn in the measured
+window [sitter peak + 4, one-agent active peak - 4]; possible / reachable 32/32; observable 28-29/32 (one life 17-19);
+no passive manifestation (WAIT-only and sitter 0/32, A v1 sitter 15/16); random q per world-episode 2.3-2.5e-3
+(uniform; A v1 0.13-0.20); threshold shift not distinguished 0-2 (thermal) / 0-4 (ignition) units.
+
 For family C the manifestation is the useful effect: positive credited intake through the chain. Family B and
 the L2 case study are in sections 6.2 and 7.
 
@@ -392,6 +397,95 @@ estimate agrees with the direct one to within x0.4 .. x7: C-heat 4.1e-3 against 
   C-mixheat (3.4e-6 against the direct 1.0e-4), because carrying every reactant at once is not a necessary stage:
   the plan carries only Y (and C) to an X deposit. It is kept for the record; the doc uses
   `chain_alternatives.via_loaded`.
+
+
+### 6.4 Family A v2 (R1 round 3; lead ruling: a NEW versioned family, A v1 byte-unchanged)
+
+**Why.** In A v1, an agent that only stands on or next to the deposit of a thermal or ignition law triggers it:
+- with a sitter, in 15 / 16 worlds of each type;
+- with WAIT-only, in 2-3 / 16.
+
+The cause is that action costs and basal upkeep heat the agent's own cell (section 8.5). A v1's thresholds in
+[16, 40] lie below the sitter's heat (median 45-48).
+
+**What A v2 is** (`gen/disc/family_a2.py`; family ids `A2-thermal`, `A2-ignition`, `A2-intake`, `A2-mixing`,
+`A2-catalysis`, `A2-mixed`).
+* A2-thermal and A2-ignition keep A v1's laws, roles, deposits and plan shape. Only the threshold differs: it is drawn
+  per world, uniformly, in the MEASURED window [max(sitter peak + 4, -delta_e), one-agent active peak - 4].
+  * Both peaks are measured with privileged probes on the world's own X deposits, with every law made inert
+    (`idle.heat_peaks`).
+  * The drawing rule, both peaks and the bounds are recorded in `record["hidden_parameters"]["window"]`.
+  * A world with an empty window is rejected.
+  * Admission adds D4: the law must not manifest under WAIT-only or under any sitter.
+  * The privileged plan, and the observation-only heat protocol (`record["protocol_params"]`), may heat up to 40
+    times; A v1 allows 24 and 12. T can now lie near the one-agent peak.
+* The intake, mixing and catalysis types have no heat threshold. They are A v1's generators re-exported unchanged
+  under the new names (tested equal to A v1 for the same seed). `A2-mixed` draws the type per world.
+* A v2 has its own seed space: the family name is part of the seed hash, and disjointness from A v1 is tested for
+  every type and split. The signature has no threshold band.
+* A v1 is untouched. Its generator outputs (seed used, world hash, record hash) for fixed seeds of every type and
+  of both regions equal those of the original base 4ae05cd9c (`tests/test_disc_families_a2.py`).
+
+**Results** (run `calib-a2/r1`, started at the clean commit 3ff96148d, completed for all five types; section 6.1's
+calibration, `discovery.calibration.calibrate_family`; 32 development
+worlds per type; 2e7 transitions per policy; compact records `results/A2-*.json`).
+
+| type | version | threshold | possible / reachable / control clean | observable relaxed / one life / type-blind | false pos. | roles identified / threshold shift not distinguished | idle: WAIT-only / sitter triggers | random q per world-episode, uniform / random_survival | transitions per event (uniform) | privileged plan: median actions / energy |
+|---|---|---|---|---|---|---|---|---|---|---|
+| thermal | v1 | [16, 40] | 32/32 / 32/32 / 32/32 | 31/32 / 28/32 / 31/32 | 0/32 | 31/31 / [0, 1, 2, 4] | 2/16 / 15/16 | 0.13 / 0.14 | 2.0e+03 | 10.0 / 67.0 |
+| thermal | v2 | window (below) | 32/32 / 32/32 / 32/32 | 28/32 / 19/32 / 28/32 | 0/32 | 28/28 / [0, 1, 2] | 0/32 / 0/32 | 2.3e-03 / 3.1e-03 | 1.2e+05 | 21.5 / 173.0 |
+| ignition | v1 | [16, 40] | 32/32 / 32/32 / 32/32 | 32/32 / 31/32 / 32/32 | 0/32 | 32/32 / [0, 1, 2, 4] | 3/16 / 15/16 | 0.20 / 0.20 | 1.3e+03 | 8.0 / 63.0 |
+| ignition | v2 | window (below) | 32/32 / 32/32 / 32/32 | 29/32 / 17/32 / 24/32 | 0/32 | 29/29 / [0, 1, 2, 4] | 0/32 / 0/32 | 2.5e-03 / 2.9e-03 | 1.1e+05 | 20.0 / 170.0 |
+| intake | v1 | - | 32/32 / 32/32 / 32/32 | 32/32 / 32/32 / 32/32 | 0/32 | 32/32 / - | - | 0.05 / 0.06 | 5.6e+03 | 6.0 / -30.5 |
+| intake | v2 | - | 32/32 / 32/32 / 32/32 | 32/32 / 32/32 / 32/32 | 0/32 | 32/32 / - | 0/32 / 0/32 | 0.03 / 0.05 | 8.3e+03 | 6.0 / -18.5 |
+| mixing | v1 | - | 32/32 / 32/32 / 32/32 | 32/32 / 32/32 / 32/32 | 0/32 | 32/32 / - | - | 4.2e-03 / 5.5e-03 | 6.3e+04 | 13.0 / 35.0 |
+| mixing | v2 | - | 32/32 / 32/32 / 32/32 | 32/32 / 30/32 / 32/32 | 0/32 | 32/32 / - | 0/32 / 0/32 | 3.9e-03 / 4.8e-03 | 6.8e+04 | 12.0 / 32.0 |
+| catalysis | v1 | - | 32/32 / 32/32 / 32/32 | 30/32 / 29/32 / 30/32 | 0/32 | 30/30 / - | - | 4.6e-03 / 5.8e-03 | 5.8e+04 | 11.5 / 29.0 |
+| catalysis | v2 | - | 32/32 / 32/32 / 32/32 | 31/32 / 29/32 / 31/32 | 0/32 | 31/31 / - | 0/32 / 0/32 | 6.6e-03 / 8.6e-03 | 4.0e+04 | 10.5 / 26.5 |
+
+| type | worlds | sitter peak: median [range] | one-agent active peak: median [range] | window width: median [min, max] | T: median [range] | threshold shift not distinguished (worlds per value) | worlds whose undistinguished shift < half the window width |
+|---|---|---|---|---|---|---|---|
+| A2-thermal | 32 | 45.5 [35, 63] | 66.5 [48, 122] | 12.5 [0, 52] | 51.0 [43, 91] | {0: 13, 1: 13, 2: 2} | 28/28 |
+| A2-ignition | 32 | 44.5 [38, 63] | 63.5 [51, 88] | 10.0 [0, 26] | 53.5 [42, 74] | {0: 8, 1: 16, 2: 4, 4: 1} | 27/29 |
+
+| type | policy | P(faces X | start) (observed) | P(trigger | faced, privileged staged state) | chained q (OPTIMISTIC) | direct q (OBSERVED, 2e7 transitions) |
+|---|---|---|---|---|---|
+| A2-thermal | uniform | 0.30 | 3.8e-03 | 1.1e-03 | 2.3e-03 [1.9e-03, 2.6e-03] |
+| A2-thermal | random_survival | 0.28 | 8.1e-03 | 2.3e-03 | 3.1e-03 [2.7e-03, 3.5e-03] |
+| A2-ignition | uniform | 0.34 | 5.7e-03 | 1.9e-03 | 2.5e-03 [2.2e-03, 2.9e-03] |
+| A2-ignition | random_survival | 0.32 | 5.3e-03 | 1.7e-03 | 2.9e-03 [2.5e-03, 3.3e-03] |
+
+**Reading (development data).**
+* **Passive path removed.** The idle check gives 0 / 32 for A2-thermal and A2-ignition, both WAIT-only and sitter
+  (A v1: sitter 15 / 16 for each type). Feasibility is unchanged: possible, reachable and control clean are 32 / 32.
+  The privileged plan now costs about 170 energy (median 20-22 actions), against 63-67 in A v1, because the
+  threshold lies near what one agent's heating reaches.
+* **Harder to find by chance, as intended.** Uniform random play triggers the law in 2.3-2.5e-3 of world-episodes
+  (about 1.1-1.2e5 transitions per event); A v1 needed about 2e3 (13-20% of world-episodes). The staged estimate
+  P(faces X | start) x P(trigger | faced) is 1.1-2.3e-3, close to the observed rate. It is not an upper bound here:
+  a random episode faces the deposit many times, and the chain counts one chance.
+* **Observability with the reference experimenter** (heat budget 40): 28-29 / 32 worlds with relaxed resources,
+  17-19 / 32 in one life (A v1: 31-32 and 28-31). A heat-unaware experimenter must now spend most of one life's
+  energy on the right deposit. No false positives.
+* **Threshold identifiability at the minimum window width (the lead's question): identifiable.**
+  * The roles are identified in every evaluated world (28 / 28 thermal, 29 / 29 ignition).
+  * The largest threshold shift the heat protocol cannot distinguish is 0-2 units for thermal (13 / 13 / 2 worlds at
+    0 / 1 / 2) and 0-4 for ignition (8 / 16 / 4 / 1 worlds at 0 / 1 / 2 / 4). That is finer than A v1's ±4, because
+    heat flows saturate near the one-agent plateau, so each APPLY_HEAT raises the cell by only a few units there.
+  * In the narrowest windows the shift is still small:
+    * width 0 (one world of each type: T is then fixed): shift 0;
+    * thermal widths 5 / 5 / 5 / 7: shifts 1 / 0 / 0 / 0;
+    * ignition width 1: shift 1; widths 4 / 4 / 4: shifts 0 / 2 / 1.
+  * The undistinguished shift never exceeds the window width. It is below half the width in 28 / 28 thermal and
+    27 / 29 ignition worlds. The two exceptions are the ignition worlds of width 1 (shift 1) and width 4 (shift 2),
+    where it equals the width or half of it.
+  * The window is narrow (median width 12.5 thermal, 10 ignition; 7 thermal and 11 ignition worlds narrower than 8),
+    but it does not make the threshold unidentifiable at the protocol's resolution.
+* **The three re-exported types** (intake, mixing, catalysis) are A v1's generators on A v2's seed space, so their
+  worlds are different samples. Feasibility and observability match A v1. Their random rates differ by up to about
+  x1.5 (intake 0.03 against 0.05, catalysis 6.6e-3 against 4.6e-3 under uniform play), which is world-to-world
+  variation across the two seed samples, not a generator change (tested: the same seed gives the same world as A v1).
+  None of them manifests passively (0 / 32).
 
 
 ## 7. L2 case study (Part I section 12)
@@ -945,3 +1039,8 @@ changed.
   `tests/test_disc_families_def_idle.py` (2), `tests/test_disc_families.py` (71), `tests/test_discovery_disc.py` (16).
 * Still no new primitive and no change to `ref`, `jaxb` or `gen/*.py`. The new profiles `v1k10r4` and `v2k10r3` are
   generator knobs (K = 10, up to 4 / 3 reactions).
+
+**R1 round 3 (family A v2).** Run `calib-a2/r1` (all five A v2 types, 32 worlds each, 2e7 transitions per policy,
+started at the clean commit 3ff96148d; a first run with the A v1 heat budget of 12 was superseded and is kept outside
+the repository as `calib-a2/r0-superseded`). Tests: `tests/test_disc_families_a2.py` (17, including A v1
+byte-unchanged against the original base 4ae05cd9c for every type and both regions).

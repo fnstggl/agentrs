@@ -156,11 +156,12 @@ def world_checks(world, identify: bool = True, n_alt_species: int = 3) -> dict:
     out["control_clean"] = not any(r["success"] or r["any_trigger"] for r in ctrl)
     proto = protocol_of(rec)
     relaxed = dict(energy=cfg.agent_energy_cap, horizon=4 * cfg.horizon)
-    obs_inf = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=proto, **relaxed).experiment() for j in range(A)]
-    obs_life = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=proto).experiment() for j in range(A)]
+    pp = dict(rec.get("protocol_params", {}))     # A v2: longer heating (its thresholds reach the one-agent peak)
+    obs_inf = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=proto, **relaxed, **pp).experiment() for j in range(A)]
+    obs_life = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=proto, **pp).experiment() for j in range(A)]
     blind = ("react", "heat", "mix") if rec["family_letter"] == "A" else ("react", "heat", "mix", "mixheat",
                                                                            "heatcells")
-    obs_blind = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=blind, stop_on_first=False,
+    obs_blind = [CT.ObsExperimenter(cfg, p, s0, rec, j, protocols=blind, stop_on_first=False, **pp,
                                     **relaxed).experiment() for j in range(A)]
     out["observable"] = any(o["confirmed"] for o in obs_inf)
     out["observable_one_life"] = any(o["confirmed"] for o in obs_life)
@@ -194,7 +195,8 @@ def _obs_stream(cfg, params, state0, rec, slot, protocols) -> tuple:
     """Run the experimenter (relaxed resources: energy at the cap, 4x horizon) and return the hash of its
     learner-visible observation stream (and its result)."""
     from ..gen.disc import controllers as CT
-    ex = CT.ObsExperimenter(cfg, params, state0, rec, slot, protocols=protocols, energy=cfg.agent_energy_cap,
+    ex = CT.ObsExperimenter(cfg, params, state0, rec, slot, protocols=protocols, **dict(rec.get("protocol_params", {})),
+                            energy=cfg.agent_energy_cap,
                             horizon=4 * cfg.horizon)
     h = hashlib.sha256()
     orig = ex.run.step
