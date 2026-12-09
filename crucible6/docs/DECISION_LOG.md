@@ -2792,3 +2792,460 @@ within 16 ticks; body heat never counts). It is paired by world with the R1 bloc
 
 **Hygiene:** RESUME.md section 8 named the host directory that holds credentials (no entry names; that path was already
 public from the E11 isolation evidence, C6-SEC-1). It now points to the lead's private notes instead.
+
+## D6-103 WS-STAT C6-SCI-3 size validation merged (scope: DISC_D3 v1, Family A v1); Phase 3 statistical minimums; WS-REV started (2026-12-09)
+
+**Merged:** c6/stat-1 3b7459679, as merge 5ca7b9db9. **All of it is development data.**
+* Documents: pre-specification and results in `docs/STAT_C6SCI3.md`; code in `crucible6.statval`; evidence in
+  `evidence/raw/STAT-C6SCI3-20261209` (3.2 MB, SHA256SUMS).
+
+**Order checked by the lead:**
+* The pre-specification is ea5d0552d (06:06Z). The harness, 737b31e07, is 06:22Z.
+* The first bank file was written at 06:29Z.
+* A11, b22a3b045, is 06:52Z; the short cut, 2b196d94a, is 07:19Z. Both came before the first evaluation output at
+  07:37Z.
+
+**Result in its validated scope (W = 32, S ∈ {3, 5}, E ∈ {1, 4}, candidate models M1/M2):**
+* 151/151 classified cells HOLD, none VIOLATED, none UNRESOLVED.
+* Under the full rule at the boundary, size is 0-1.40%. The worst single component is about 2.8%: the single-seed
+  WAIT-only control on thermal and ignition.
+
+**Version naming.** WS-STAT's report calls the validated declaration "DISC_D3 v2" (sha 4d9d1e05), after its own
+version string "disc-d3/v2 (R1)". In this log's numbering it is **DISC_D3 v1** (D6-94). The validated scope is
+therefore DISC_D3 v1 on Family A v1. It does NOT cover DISC_D3 v2 (heat attribution, D6-102), v3, or Family A v2. An
+erratum to STAT_C6SCI3.md follows the independent review. Every new declaration's version string must state the
+lead numbering.
+
+**Not validated:**
+* the vanish test's own size (its null cannot be reached on natural banks);
+* D1/D2;
+* multiplicity: the across-type error rate reaches 4.75% [3.86, 5.78] with 3 seeds and grows across checkpoints.
+
+**Incident (CPU constraint):**
+* What happened: at the first launch (about 06:23Z) the idle bash and `timeout` wrappers ran unpinned for about 1.5
+  minutes. Some of that time was on live-CAM CPUs 21 and 76. The Python workers were pinned throughout.
+* Response: everything was relaunched fully pinned at 06:24Z.
+* Standing rule from now on: `taskset` wraps every wrapper (`taskset -c <lane> timeout ...`, or the whole chain
+  script under taskset), never only the Python process.
+
+**Rulings:**
+1. **Independent re-review (WS-REV, `docs/reviews/REV_C6SCI3.md`, c6/rev-1 051ffa427 + a7f76a2a3): close with
+   conditions, for the D3 sub-item only.**
+
+   Confirmed:
+   * pre-registration;
+   * rule fidelity: an independent equivalence check, and 8 injected harness bugs, each caught;
+   * the boundary: recomputed over 196 cells to 8.8e-13;
+   * the numbers: 151/151 classes recomputed, SHA256SUMS 22/22, and 5 chunks re-run that reproduce exactly.
+
+   Problems:
+   * The scope is narrower than stated: version naming; family and levels shas missing.
+   * Frozen = random is not conservative for a learner's frozen control.
+   * The reviewer's FH4 structure (a binding frozen control with seed heterogeneity) at S = 3 reads 4.05-4.80% at
+     n = 6,000; three intervals straddle 5%, e.g. intake 4.80 [4.27, 5.37]. At S = 5 it reads 2.50-3.35%.
+   * The n = 8,000 extension was outside the rule. It flipped one secondary statement; on fresh subsamples alone
+     that statement still holds at 2.38% [2.01, 2.80].
+   * The rule is conservative because of its CI rule, not because of the seed and world rules (those blocked 7 of
+     2,655 passes).
+
+   **Ruling:**
+   * C6-SCI-3 is CLOSED for the D3 sub-item in this scope only:
+     * DISC_D3 v1 (sha 4d9d1e05) with its levels.VERIFIER sha;
+     * Family A v1;
+     * W = 32, S = 5, M1/M2, per-claim size;
+     * S = 3 only when the binding control's per-seed rates are reported and behave alike.
+   * It stays OPEN for:
+     * the tester natural mode (N19.6);
+     * D1/D2;
+     * DISC_D3 v2/v3;
+     * Family A v2;
+     * W = 64;
+     * multiplicity.
+   * WS-STAT writes an errata section for round 1, and adds the review's conditions to round 2 as pre-run amendments:
+     a frozen control from a learner's initial weights, least-favourable cells at every S, a pre-declared extension
+     rule, and pre-declared handling of infeasible cells.
+2. **Phase 3 statistical minimums**, adopted from WS-STAT proposal 4 (S >= 5 is also required by the review's FH4 result):
+   * at least 64 worlds per type;
+   * at least 5 seeds per arm;
+   * more than one object-path episode per world for CAM.
+3. **Multiplicity before any natural-condition claim.** The Phase 3 registration declares its claim family, and
+   any discovery claim is confirmed by a fresh independent block. The rule's exact form waits for WS-STAT round 2,
+   which reports the family-wise error and power cost of Holm across the family and of confirming the first
+   VERIFIED (type, checkpoint) on a fresh block.
+4. **Vanish test** (WS-STAT proposal 3) is assigned to WS-DX E2 as **DISC_D3 v3** = v2 + the following:
+   * FAIL iff CI95 lo(intervened − random) > margin;
+   * INCONCLUSIVE when the check is unresolved;
+   * PASS unchanged.
+
+   It is declared before E2's power runs, so Phase 3 calibrates and cites exactly one version.
+5. **WS-STAT round 2** (lane 34-35,90-91, about 10 CPU-h): size validation in the Phase 3 scope (Family A v2, DISC_D3
+   v3, W = 64 / S = 5 and W = 32 / S = 3, E ∈ {1, 4}). The pre-specification addendum is committed first; banks are in
+   blocks 60000-63999. Thermal candidate sources wait for WS-DX E2. The evaluation waits for the v3 declaration.
+
+**Suite:** see D6-104 (one suite for both merges).
+
+## D6-104 Phase 2 development pilot merged (arms 1-6; cam60 pending); CPU-pinning audit (2026-12-09)
+
+**Merged:** c6/exp-wm c6c0c9f29 (it contains c6/exp-1 067cc3630), as merge 4185a2818.
+* **DEVELOPMENT data.** Report: `docs/PHASE2_PILOT.md`. Protocol:
+  `experiments/discovery/phase2/PROTOCOL.md` (3f26aec7f, 2026-12-08 22:15Z) with amendments A (C6-CAM-1 labelling),
+  B (arms 5-6) and C (CAM adapter 6.0). No amendment changed a criterion.
+* **Order checked by the lead:**
+  * The first run started at 22:16:00Z (cam-s0, from 8d6afccf9), after the protocol.
+  * Arms 5-6 and cam60 started from 2c08cfec3 (01:56Z, amendment B/C) or later: wm_dreamer-s0 at 01:57Z, ppo_icm at
+    03:29Z, cam60 at 06:28Z and 08:20Z.
+  * Every run record carries its source commit with `worktree_dirty` false.
+
+**Result (held-out layouts; 3 seeds; 95% CI over seeds × worlds):**
+* Seven arms are complete: random, frozen, recurrent PPO to 1e7, CAM adapter 5.0 (C6-CAM-1), wm_dreamer,
+  wm_dreamer_frozen and ppo_icm.
+* **0 verified discoveries; 122/122 verdicts REJECTED.**
+* No arm passes "learns at all" at its final checkpoint. wm_dreamer passed at 3e5 (+0.059 [0.004, 0.133]) but not at
+  1e6 (+0.065 [-0.020, 0.201]).
+* PPO at 1e7: familiar-layout return 0.438, held-out 0.043. The gap's CI, [-1.141, 0.033], includes 0, so this is
+  "consistent with memorisation". The direct evidence is WS-DIAG's start-cell test (+0.249 → +0.005).
+* CAM 5.0 at 1e6: held-out 0.045 [0.011, 0.089]; change vs its own initial weights +0.008 [-0.029, 0.045].
+  * Its reward prediction stays worse than each action's mean reward (-2.64 vs -1.94).
+  * Fuel vs distractor is at chance (0.505).
+* ppo_icm: change vs its initial weights -0.034 [-0.076, -0.001]. Its held-out thermal "caused" rate (0.128) survives
+  do(trigger actions := WAIT) (→ 0.117), and the ablation check FAILED. It is passive body heat under DISC_D3 v1, not
+  curiosity-driven heating (WS-REV).
+* Compute: about 105 CPU-h. CAM costs 17 CPU-h and 1.1e15 training FLOPs per 1e6 transitions per seed, about 70×
+  PPO's CPU.
+
+**Interpretation limits** (carried into every report of these numbers, per D6-101 rulings 1 and 3):
+* thermal, ignition, mixing and catalysis are not reward-driven under the declared intake signal;
+* hyperparameter tuning was asymmetric: wm_dreamer on this family's A-intake worlds, PPO on L1, CAM untuned;
+* the D3 test worlds (val blocks 0-31) were also used in WS-DX development;
+* heat-type chance is inflated by body heat under DISC_D3 v1;
+* at the pilot's design the verifier detects only effects of about 0.15 or more above chance (D6-102). "0
+  discoveries" therefore excludes large effects only.
+
+**Independent review (WS-REV, `docs/reviews/REV_PHASE2_PILOT.md`, c6/rev-1 cb9716e43): supported in substance, not
+as written.**
+
+Confirmed:
+* pre-registration;
+* isolation: 175/175 frozen evaluations left the knowledge state unchanged;
+* accounting: active + inactive = 2 × ticks in 21/21 runs;
+* 11 headline numbers, recomputed to 1e-15;
+* pool disjointness (19 sets);
+* CAM 5.0 labelling;
+* no reported number depends on the deleted smoke runs.
+
+Required fixes, sent to WS-EXP and merged with cam60:
+* remove the wm_dreamer transfer claim (amendment B forbids a held-out-competence claim for this arm);
+* correct the ppo_icm heating claim (it is passive body heat);
+* soften the PPO memorisation wording;
+* remove CAM "sample efficiency" (undefined; no arm reached competence);
+* add power, and the frozen-evaluation upper bounds (≤ 0.08 for every arm × type except ppo_icm thermal at 0.24) as
+  the main negative evidence;
+* flag borderline single passes at S = 3;
+* fix CAM FLOPs per seed (1.1e15, not the 3-seed total 3.4e15);
+* add CAM 5.0 labels on the compute row and in an annotation for the 12 registry records (the hash chain is not
+  rewritten);
+* commit the deleted smoke runs' sha256 record (none was found committed).
+
+**Gate 2 status: NOT YET MET.**
+* The CAM-baseline comparison needs cam60 (adapter 6.0, without C6-CAM-1), expected done about 14-15Z (s2) and 17:30Z (s0/s1),
+  with scoring after. The CAM 5.0 arm cannot stand in for it.
+* The Observatory does not yet draw the pilot's nested evaluation metrics (G09 reads only top-level metrics) or
+  replay evidence for it.
+* The pilot driver produces the tables automatically.
+
+**Deleted smoke runs.** WS-EXP deleted four smoke-run directories that carried the pilot's experiment id: random-s0
+bd81332f…, ppo-s0 7a9a9221…, cam-tp 878aa885…, and the smoke registry 153e79ae…. Their sha256 were kept. No
+reported number depends on them (WS-REV CONFIRMED). The four kept hashes are now committed in
+`results/deleted_smoke_runs.json`. A killed smoke cam-s0 and all smoke checkpoints, state and logs were deleted with
+no hash recorded anywhere; PHASE2_PILOT.md says so. Rule from now on: smoke runs never carry a registered
+experiment id, and are moved below a smoke directory rather than deleted.
+
+**CPU-pinning audit (lead, about 11:00Z):**
+* WS-EXP and WS-CAMV (and the lead's own tool shells) had the same class of slip as WS-STAT (D6-103).
+  * EXP: idle bash wrappers (launch_lane.sh, score_queue.sh, waiters) had affinity 0-111.
+  * CAMV: `timeout` and queue.sh had affinity 0-111.
+  * Python workers were pinned in every case.
+* The lead re-pinned all 30+ running wrapper processes to their own lanes in place (`taskset -a -cp`), with no
+  restarts. WS-DX and WS-CAMV were told to put taskset outside every wrapper.
+* WS-REV disclosed that the wrapper shell of its first probe sat unpinned and idle on CPU 4 for about 20 s, and that
+  some early read-only git/grep ran in unpinned harness shells. The lead's own early short git/grep commands this
+  session also ran in unpinned harness shells, before every command was put under taskset.
+* Out of scope and untouched: the shells of a different Claude session started 2026-12-06 (parent 3436616), with
+  `sleep` loops, and an old detached `tail -F` in /workspace/crucible6-runs/l2-throughput.
+
+**Other notes:**
+* MKL_DYNAMIC was unset for cam-s0 and cam-s2; it was set for all later runs.
+* One scoring waiter ran from the wrong directory and lost about 50 minutes; it was relaunched.
+
+**Next:**
+* cam60 scoring, then a PHASE2_PILOT.md section 0/5 update (WS-EXP is resumed when the scores exist).
+* WS-REV: done, except the cam60 section. Its lane 28-29,84-85 is lent to WS-OBS round 4 (c6/obs-4: G09 nested
+  metrics, Phase 2 labels, evaluator-side Phase 2 replays from frozen checkpoints, skills root). The lead deploys
+  after merge.
+* Observatory round: G09 nested-metric mapping, the skills root, replay evidence for Phase 2, and a deploy update.
+
+**Suite.** One full suite for both merges (5ca7b9db9 + 4185a2818; 24-27,80-83, -n 7, 50 min): 1966 passed, 27 skipped, 8 xfailed, 1 failed. The failure: an xdist worker aborted inside XLA compilation (`backend_compile_and_load`, "Fatal Python error: Aborted") at 89% while running tests/test_phase2_pilot.py::test_wm_dreamer_score_runs_d3_and_in_context_d1_d2. That module passes alone 3/3 (20/20 each, about 8.6 min). Classified as **C6-TEST-2** (new, below) and accepted, as in D6-99.
+
+**C6-TEST-2 (new defect; root cause measured by the lead):**
+* Each distinct XLA CPU compilation maps about six memory regions: 600 distinct jitted functions took a process from 271
+  to 3,919 maps. The host's vm.max_map_count is 65,530 and cannot be changed in this container.
+* A long-lived process (an xdist worker, or a multi-unit experiment process) aborts in LLVM ("unable to allocate
+  section memory") after roughly 10^4 distinct compilations.
+* This most likely also explains WS-DX's R1 power-shard deaths (D6-102) and the D6-99 "Failed to materialize
+  symbols" crash. That is a hypothesis: the suite crash itself was not reproduced.
+* `jax.clear_caches()` frees the maps (3,919 → 337) even while the functions stay referenced, and they still run
+  (they recompile on the next call).
+* Fix in the next merge batch: tests/conftest.py clears the JAX caches after a test module when the worker's map count
+  exceeds 30,000. WS-DX and WS-STAT were told how to guard their multi-unit processes.
+
+## D6-105 Observatory round 4 (Phase 2 figures and replays) and the WS-REV reviews merged; C6-TEST-2 guard; WS-G7 launched (2026-12-09)
+
+**Merged:**
+* c6/obs-4 976ea7005 (merge 90e10b1de);
+* c6/rev-1 cb9716e43 (merge 54e5ee45c): `docs/reviews/REV_C6SCI3.md` and `REV_PHASE2_PILOT.md`, with evidence;
+* lead commit 42c910324: `tests/conftest.py`, the C6-TEST-2 guard.
+
+**WS-OBS round 4 (OBSERVATORY.md section 9).** The Observatory now draws the Phase 2 pilot from its real run records.
+
+New figures and outputs:
+* P2-01: learning curves per arm. Held-out return with CI, familiar beside it, held-out minus the same seeds'
+  initial weights, and the caused rate.
+* P2-02: familiar, held-out and novel at each arm's final checkpoint; start-cell-moved is NOT MEASURED.
+* P2-03: caused rate per type, and caused minus random.
+* G09: Phase 2 panels replaced. G13: a Phase 2 zero-shot panel added.
+* A Phase 2 dashboard section, `phase2_comparisons.csv`, and a metrics.json `phase2` block.
+
+Checks:
+* All 2,262 comparison rows of the seven completed arms equal the pilot's `results/summary.json` to the last bit.
+* On identical inputs, the headline, runs, coverage, historical, engineering, universes and benchmark_curves.csv
+  outputs are byte-identical to the deployed code's.
+
+Every Phase 2 figure is labelled:
+* DEVELOPMENT DATA;
+* `cam` = CAM-baseline adapter 5.0 with C6-CAM-1, never pooled with `cam60`;
+* thermal, ignition, mixing and catalysis "not reward-driven under the declared intake signal";
+* verified discoveries 0 (124 outcomes, all REJECTED);
+* cam60 IN PROGRESS;
+* the review's findings as notes.
+
+Replays:
+* 43 evaluator-side trajectory records, 2.4 MB, in /workspace/crucible6-runs/obs/replays/phase2: every arm on the
+  same 5 held-out worlds, at the initial and final checkpoints.
+* The 39 fused-arm records reproduce the recorded evaluations exactly (80/80 worlds).
+* The 4 CAM records are re-runs and are labelled as such.
+* Checkpoints were read-only and sha256-checked. Generation is idempotent and runs before each report.
+
+Skills root: `skills=/workspace/crucible6-runs/sk/records`. These are skill-instrument runs (development, 0 validated
+skills), drawn in G10/G11 and a Skill evidence section. They never enter the main runs, the Phase 2 comparisons, the
+headline counts or the CSVs (tested).
+
+Not done: the committed `reports/latest` is not regenerated (it would grow from 11 MB to about 23 MB in git; it is
+committed only at milestones, D6-96).
+
+**C6-TEST-2 guard (tests/conftest.py).** A module-scoped autouse fixture calls `jax.clear_caches()` after a test
+module when the worker's /proc/self/maps exceeds 30,000 lines. It never imports jax for modules that did not.
+
+**WS-G7 launched** (c6/g7-1, lane 28-29,84-85, about 25 CPU-h): the first development evaluation of learners in
+Families D-F (Gate 7).
+* Arms: random, frozen, recurrent PPO and wm_dreamer, against WAIT-only and sitter controls. CAM-baseline 6.0 is NOT
+  MEASURED in this round, for CPU reasons.
+* The protocol is committed before any run.
+* Results are DESCRIPTIVE: no D-F verifier exists yet, and WS-G7 specifies what one would need.
+* WS-G7 found that no D-F primary outcome is reward-driven under the declared intake signal. Every primary outcome
+  is a cell firing that credits nobody; the rewarded events are side routes.
+* **Ruling:**
+  * ppo_icm (Phase 2 configuration, untuned on D-F) is added to 1e6, as the only arm with a declared intrinsic
+    drive (D6-101 ruling 1). Its primary firings get the WAIT-ablation check, because of the Phase 2 body-heat
+    finding.
+  * wm_dreamer runs to 3e5 only. Its extension to 1e6 is pre-declared as a conditional resumed segment that needs a
+    lead ruling.
+  * The budget rises to about 30 CPU-h.
+  * The E component-vs-composite comparison is descriptive; no curriculum condition.
+
+**WS-STAT round 2 status (c6/stat-1 9f9a97036).** The Family A v2 banks are built in blocks 60000+ under the DISC_D3 v2
+attribution: 512 worlds per split; 256 for thermal and ignition (amendment B9, generation cost). Every lab world
+passed. Thermal has control tables only. Round-1 errata (section 14) and the review amendments R1-R8 were committed
+before any round-2 evaluation.
+
+The obs-only reference on A2 heat types is weak (ignition 0.363), though far above chance (0.0001). WS-DX E2 is
+diagnosing it.
+
+**Rulings:**
+* Tiers 1 and 2 are approved (round 2 about 12.8 CPU-h).
+* Heat-type size on A v1 under DISC_D3 v2/v3 is not validated (declined), so no claim may be made in that scope. The
+  v1 = v2 identity on non-heat types (R7(a)) carries round 1 over for intake, mixing and catalysis on A v1.
+* The evaluation waits for the DISC_D3 v3 sha. Thermal candidate sources wait for WS-DX E2.
+
+**WS-P3 launched** (c6/p3-1, on WS-STAT's idle lane 34-35,90-91, under 1 CPU-h): a DRAFT Phase 3 preregistration.
+Everything already ruled is fixed; each pending input is a marked slot (v3 sha and calibration, size and
+multiplicity from WS-STAT round 2, cam60's numbers, the CAM-ensdis-1 pilot). Nothing is registered or run.
+
+**Suite for D6-105 (24-27,80-83, -n 7, first run with the C6-TEST-2 guard): 1974 passed, 27 skipped, 8 xfailed, 1 failed (51 min). The failure was a real interface regression from WS-OBS round 4: tests/test_skills_instrument.py:202 (WS-SK) expected skill-instrument runs in `D.runs`, but round 4 moves them to their own group `D.skills`, which G10/G11 now read. WS-OBS ran only test_obs_*. The lead updated the assertion to the new data model, which is stricter: the run must be in `D.skills.runs` and NOT in `D.runs`. G10/G11 must still render it MEASURED with the verified skill ids (unchanged). test_skills_instrument.py plus every test_obs_* module: 72 passed, 0 skipped. The previously skipped whole-tree Phase 2 summary comparison now runs and passes. There were no XLA compile aborts in this first run with the C6-TEST-2 guard (aborts were intermittent, so this is not yet evidence the guard works).**
+
+
+## D6-106 WS-DX E2 merged: DISC_D3 v3 adopted, calibrated on Family A v2; Phase 3 preregistration DRAFT (WS-P3) and lead rulings (2026-12-09)
+
+**Merged:** c6/dx-2 1adb878b5 (merge 243a90545) and c6/p3-1 9ab2a664e (merge 67c966c18).
+
+**WS-DX E2 (protocol section 8.10; evidence/raw/DX-e2-20261209). All of it is development data.**
+
+Order checked by the lead:
+* The diagnosis is dcf79effe (09:17Z), using only the E1 blocks.
+* The fix and the DISC_D3 v3 declaration are 5ce3a6437 (09:25Z).
+* The first E2 study output is at 09:36Z. Validation used blocks 6500-6531 and power used 7000-7127, disjoint from
+  every earlier block and from WS-STAT's 60000-63999.
+* The lead recomputed the v3 declaration sha from code: 0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df.
+  It matches the report. v1 is unchanged (4d9d1e05).
+
+The A2-thermal failure was the reference controller's, not the worlds'.
+* In every A2-thermal and A2-ignition world, one slot triggers the law by heating directly within one life.
+* About 14% of thermal (world, slot) pairs cannot reach the threshold, and never both slots of a world. This is a
+  property of the worlds; it is reported and caps every observation-only per-episode rate.
+* The old reference wasted its single affordable heating attempt in three ways: it heated a distractor first under
+  fixed species order, its plateau rule stopped it early, and its reserve stopped it early.
+* Reference v2 (`obs_only_v2`, a calibration controller only) fixes this with a per-episode random species
+  preference, a plateau window of 6, a reserve of one heat, and E = 4. It VERIFIES on A2-thermal (0.434) and
+  A2-ignition (0.457).
+
+DISC_D3 v3 = v2 heat attribution + the vanish-test relabel:
+* FAIL iff CI95 lo(intervened − random) > margin;
+* an unresolved check is INCONCLUSIVE, which can never yield VERIFIED (tested through `_finish`).
+
+Power and FPR of v3 on Family A v2 (4 world sets × 32 per type, S = 5, E = 4):
+* reference FNR 0/20 [0, .17];
+* weak positives verified: p50 20/20, p30 20/20, p15 12/20 (thermal and ignition p15, excess 0.06-0.07, are missed);
+* FPR 0/220 [0, .017];
+* adversaries caught by their target check 136/136;
+* MDE 0.15 for every type; heat-type power at 2× margin is 0.67-0.71, up from 0.27-0.31 on A v1 under v1.
+
+The v3 vanish check still FAILs the passive sitter on mixing and catalysis (8/8). On heat types, heat attribution
+credits the sitter nothing (vanish INCONCLUSIVE, reproducibility rejects it). All five pre-declared predictions
+were met. Compute about 8 CPU-h.
+
+**Rulings:**
+* DISC_D3 v3 (sha 0c94adfd…934df) is THE D3 version for Phase 3, and for every new D3 scoring on Family A v2.
+* `obs_only_v2` is the calibration reference for Family A v2. Family A v2 world generation is unchanged.
+* WS-STAT round 2 is released. It evaluates v3 by import at 1adb878b5 (equivalence tests first). It builds thermal
+  sources and rebuilds ignition (and any type where DX E2 used v2) with reference v2, as amendment R10 (≤ +1.5
+  CPU-h). It returns to lane 34-35,90-91; WS-REV moves to the freed DX lane 30-31,86-87.
+
+**WS-P3** (c6/p3-1 9ab2a664e): `docs/PHASE3_PREREG_DRAFT.md` (DRAFT — NOT REGISTERED) and
+`experiments/discovery/phase3/estimate.py`.
+* EXPERIMENT_REGISTRY.json is untouched. Nothing was minted or run, and the sealed root was not opened.
+* The would-be registry entry passes `validate_entry` and `validate_registry` on a scratch copy outside the
+  repository.
+
+**The design in brief:**
+* **Discovery readout:** per type and arm, the time to first VERIFIED D3 (DISC_D3 v3) on a 1e5 / 3e5 / 1e6 / 3e6
+  grid, interval-censored. The first VERIFIED checkpoint per type is confirmed on an independent sealed block.
+* **Primary contrast** (faster / slower / no different): CAM minus each competitor on the gain over each arm's own
+  initial weights, averaged along the log-transition axis.
+  * Bootstrap: `hierarchical_replicates`.
+  * FASTER or SLOWER needs Holm p < 0.05, the CI on the correct side of 0, and 4 of 5 seeds agreeing.
+  * NO DIFFERENT is a TOST with a ±0.05 margin. Anything else is INCONCLUSIVE.
+* **Arms:** random, frozen, recurrent PPO, CAM-baseline 6.0, wm_dreamer and ppo_icm, all "untuned".
+* **Design:** 5 seeds, E = 4, a 3e6 common budget, 1,024 training worlds, and sealed sets of 64 + 64 per type plus
+  a confirmation pair.
+* **Compute:** about 428 CPU-h expected (939 upper bound); about 25 h wall on a 14-CPU lane, with CAM training on
+  the critical path. Disk: about 9.3 GB of checkpoints.
+
+**Rulings** (on the draft's section 9):
+1. **Discovery time is arm-level.** A D3 verdict needs at least 2 seeds and is a statement about an arm. The Phase 3
+   readout is the arm's time to first VERIFIED on the declared grid, interval-censored. DISCOVERY_PROTOCOL section
+   9's per-seed wording is superseded for confirmatory use.
+2. **D6-103 ruling 3 is clarified.** Confirmation of every discovery claim on an independent sealed block is
+   MANDATORY. Holm applies across the declared family of comparative contrasts; it is not an alternative to
+   confirmation. WS-STAT round 2 adds the per-type confirmation rule to its multiplicity estimates: family-wise
+   error per arm and across arms, against the draft's 5 × 4 × α² bound. This is an amendment made before any
+   evaluation.
+3. **The confirmatory scope for CAM-baseline is A2-intake** (D6-101 ruling 1: no intrinsic drive). Its contrasts on
+   thermal, ignition, mixing and catalysis are reported and labelled objective-limited. Gate 3 is answered
+   confirmatorily for intake only, and every report says so.
+4. **Untuned for all arms**, because CAM-baseline is immutable. This has a cost: untuned wm_dreamer did not learn
+   intake in development (one seed), so the model-based competitor is weaker than in Phase 2. That is stated as a
+   limitation. The Phase 2-tuned wm_dreamer may run only as an optional, descriptive arm.
+5. **E = 4 episodes per world for every arm**, a cell WS-STAT validates. It satisfies D6-103's "> 1 CAM episode
+   per world".
+6. **Still open, to be decided before registration:**
+   * the contrast estimator's size check (WS-STAT round 3, after round 2);
+   * the jailed-verifier question (DISCOVERY_PROTOCOL O2);
+   * the public test-novel region partition;
+   * replacing L4-T's training-time refusal;
+   * the disk plan: 9.3 GB of checkpoints against about 9 GB usable above the 15 GB reserve (24 GB free).
+     * The largest Crucible trees are /workspace/crucible6-runs/acceptance (16 GB), m3-pilots (8.4 GB),
+       exp (6.1 GB) and /workspace/crucible6-work (3.8 GB). Some hold raw evidence for earlier accepted claims.
+     * The lead's route is lossless compression (tar + zstd with sha256 manifests and a restore test), never
+       deletion of claim evidence. Compressibility is measured before registration; any deletion would need the
+       owner's approval.
+   WS-REV reviews the draft now (REV_PHASE3_DRAFT.md, lane 30-31,86-87).
+
+**WS-REV review of the draft** (`docs/reviews/REV_PHASE3_DRAFT.md`, c6/rev-1 a2d4c1512; probe 0.58 CPU-h): needs
+revision, not unsound. Sealing order, untuned-for-all, B_common 3e6, E = 4 and post-hoc evaluation are CONFIRMED,
+and the draft designs out nearly every Phase 2 finding.
+
+Two statistical defects:
+1. **Shared-seed confirmation is not independent.** At W = 64, S = 5, E = 4, with WS-STAT's models on real banks,
+   72-86% of false discoveries also re-confirm on fresh worlds when the checkpoints' seeds are shared. The false
+   confirmed rate per claim is 0.8-1.1% for heterogeneous seeds (κ = 4) and 2.8-3.1% for the FH structure. Under
+   independence it would be about 0.01-0.1%. The draft's 5 × 4 × α² bound is invalid.
+2. **NO DIFFERENT can call a late learner equivalent.** On the log-axis AUC with a ±0.05 TOST, one arm can gain
+   0.06-0.17 more at 3e6 alone and still be declared equivalent.
+
+Other findings:
+* the cut order contradicts ruling (e) and can make the primary question unanswerable;
+* the initial-weights baseline's table keying conflicts with the current driver's tags;
+* the registry entry lacks the floor rule, the test definitions and mandatory confirmation;
+* the ruling (c) wording;
+* O1 and O2.
+
+**Rulings (implemented by WS-P3 in the draft):**
+1. **Confirmation = independent replication.** A discovery claim stands only if the arm, RE-TRAINED from scratch
+   with 5 fresh seeds to the discovery checkpoint, is VERIFIED on an independent sealed confirmation block. This
+   costs up to about +255 CPU-h for CAM, and only if a discovery occurs. Shared-seed confirmation is not allowed.
+   WS-STAT round 2's R9 already draws fresh seeds, so it matches.
+2. **NO DIFFERENT** needs the AUC TOST AND TOST ±0.05 at every grid checkpoint. When neither arm's gain is above the
+   floor (m*), the result is "NOT ANSWERED (floor)".
+3. **Cuts never touch the primary question.** Allowed cuts: the optional tuned wm_dreamer arm, the PPO and ppo_icm
+   extensions beyond 3e6, descriptive D1/D2, and the packed CAM rate. Otherwise Phase 3 is delayed. The cut list is
+   not part of the registry entry.
+4. **O1:** evaluation worlds are minted only after training ends and every checkpoint hash is committed. The
+   launcher refuses to train once the mint receipt exists.
+5. **O2:** during verification, learner code (including CAM's vendored code) runs in a separate process that
+   receives only LEARNER_BATCH_KEYS observations. The mechanism records stay in the evaluator process. This is a
+   registration prerequisite with a test.
+6. **WS-STAT round 3** (after round 2) covers the κ = 4 contrast size, NO DIFFERENT under late-learning profiles,
+   and contrast power when learning occurs.
+
+**WS-P3 revision 2** (c6/p3-1 2bc80ab76; merged in the next batch): every REV item and lead ruling is resolved in
+the text, mapped in section 11.
+* Fresh-seed confirmation (seeds 60-64), with one re-training per arm serving every type.
+* NO DIFFERENT = AUC TOST ∩ TOST at every claim checkpoint. The largest late-only difference that passes falls from
+  0.06-0.17 to 0.010-0.028.
+* NOT ANSWERED (floor) overrides every other verdict.
+* The initial-weights baseline is the D3 frozen-control table with explicit keying; no common random numbers are
+  assumed.
+* O1/O2 are amended.
+* The cut list is out of the registry entry.
+* Compute: about 433 CPU-h if nothing is discovered. Confirmation costs up to +437 CPU-h (CAM +388), spent only on a
+  discovery.
+* The registry entry re-validates on a scratch copy, with 18 distinct slots.
+
+**Lead confirmations:**
+* The checkpoint-wise TOSTs are on the GAIN contrast (gain over each arm's own initial weights), consistent with the
+  primary estimand. Level contrasts are secondaries.
+* Floor: an arm has "learned" iff its gain's CI95 lower bound is above 0 and the gain is at least m* at some
+  checkpoint. If neither arm has learned, the verdict is NOT ANSWERED (floor), even when a resolved difference below
+  m* exists. If exactly one has, the contrast is evaluated normally.
+* Known risk: the separate-process verification path (O2) must be bit-equivalent to the in-process path. Its
+  bit-equivalence test is a registration prerequisite. If it fails, WS-DX's E2 calibration and WS-STAT's size runs
+  are repeated on the new path before registration.
+
+**Observatory round 4 deployed and verified.** The deploy checkout is detached at dec4bad94, the wrapper is installed,
+and only `crucible_observatory` was restarted. The first reports were generated at 12:07Z, 12:19Z and 12:21Z (ok,
+49-79 s, 24 runs, 0 verified discoveries). The live metrics.json has the `phase2` block (c6-phase2-dev-pilot-1) and
+the `skills` block (12 runs, 0 verified skills); replays/phase2 is served. Requests without the token get 401.
+
+**CPU-pinning disclosures:** WS-P3's first read-only git and grep commands ran in unpinned harness shells, then
+everything was pinned. The same class as D6-104.
+
+**Suite for D6-106 (merges 243a90545 + 67c966c18; 24-27,80-83, -n 7): 1979 passed, 27 skipped, 8 xfailed, 0 failed (50 min).**

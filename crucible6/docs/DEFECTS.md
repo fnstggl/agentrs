@@ -180,6 +180,22 @@ evidence, fix commit and regression test when fixed.
   - the global pid counter: about 200-250 bits/s. Needs a pid namespace, which is unavailable here.
   - CPU contention on a shared core: 55-207 bits/s. Disjoint physical cores: about 2 bits/s.
 
+### C6-TEST-2 (medium, open; fix in the next merge batch): XLA JIT aborts when a long-lived process exhausts vm.max_map_count
+* area: every long-lived JAX process (pytest-xdist workers; multi-unit experiment processes)
+* summary: each distinct XLA CPU compilation maps about 6 memory regions (measured: 600 distinct jits, 271 -> 3,919 maps).
+  vm.max_map_count is 65,530 on this host and cannot be changed in the container. After roughly 10^4 distinct
+  compilations the process aborts in `backend_compile_and_load` (LLVM "unable to allocate section memory" / "Failed to
+  materialize symbols").
+* observed:
+  * the D6-104 suite (worker gw5 at 89%; the module passes alone 3/3);
+  * WS-DX R1 power shards (D6-102);
+  * likely the D6-99 test_wm_v5_acceptance failure.
+* fix:
+  * `jax.clear_caches()` releases the maps (3,919 -> 337) while the functions stay callable;
+  * tests/conftest.py clears the caches after a module when /proc/self/maps exceeds 30,000 lines;
+  * experiment processes that loop over many units check the map count between units, or use one process per unit.
+  Owner: lead.
+
 ### C6-TEST-1 (low, open; test_learn_pop part: root cause found and fixed, see the last bullet; EL's fix ab48e321a holds alone and in small parallel groups, but the test still failed once under the full suite at -n 14 on 16 cores - interaction remains): two tests are load-sensitive under pytest-xdist (pass alone, fail intermittently with -n 7 on 8 cores)
 * tests/test_iso_e11.py::test_criterion[E11.C15] (CPU-time/thread timing; owner WS-O) and
   tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (learning threshold;
@@ -336,6 +352,13 @@ evidence, fix commit and regression test when fixed.
   design probability with the full pipeline on a fresh block (C), and drafts a cluster-aware natural headline (layout cap,
   layout-level test or effective-sample-size correction) for a lead ruling amending N19. Designer changes that follow are
   decided on a further fresh development block.
+* status 2026-12-09 (D6-103):
+  * The D3 sub-item is CLOSED in a narrow scope after WS-STAT's empirical size validation (docs/STAT_C6SCI3.md) and
+    WS-REV's independent re-review (docs/reviews/REV_C6SCI3.md). Scope: DISC_D3 v1 (sha 4d9d1e05) with its
+    levels.VERIFIER sha, Family A v1, W = 32, S = 5, per-claim size, models M1/M2. S = 3 holds only with the binding
+    control's per-seed rates reported and alike.
+  * It stays OPEN for the tester natural mode (N19.6), D1/D2, DISC_D3 v2/v3, Family A v2, W = 64 and multiplicity
+    (WS-STAT round 2).
 
 ### C6-ISO-13 (medium, FIXED in E11/v7 C22'' private directory; reviewed ACCEPT): C22' sees only leaks from cooperating creators (R-E11v6-1)
 * A root-owned entry made directly by a run process (not via per_run_dir), the same from a double-forked descendant, and an

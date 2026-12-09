@@ -1,0 +1,68 @@
+{
+ "workstream": "WS-EXP",
+ "round": "R1 (D6-92)",
+ "branch": "c6/exp-1",
+ "base": "origin/c6/integ-d692 4ae05cd9c",
+ "head": "c6/exp-1: this commit (arms 1-4 code at 3f26aec7f / 4e32c51ba); c6/exp-wm: a4a7440e6 (complete superset; PHASE2_PILOT.md, results)",
+ "worktree": "/workspace/agentrs-wt-c6-exp",
+ "lane": "40-47,106-111 (sub-lanes L1 = 40-43,106-108; L2 = 44-47,109-111)",
+ "experiment_id": "c6-phase2-dev-pilot-1",
+ "protocol": "crucible6/experiments/discovery/phase2/PROTOCOL.md (committed before any pilot training run)",
+ "done": [
+  "PROTOCOL.md committed before any run (3f26aec7f); amendments A (C6-CAM-1), B (arms 5-6), C (CAM adapter 6.0) each before its runs",
+  "pools (train 200, heldout 80, novel 40, familiar 40, D3 fresh/novel 32 x 5, intake-store 32, pstore 64 x 5), all seeds disjoint",
+  "arms complete (3 seeds each): random 1e6, frozen 1e6, ppo 1e7, cam (adapter 5.0) 1e6, wm_dreamer 1e6, wm_dreamer_frozen 1e6, ppo_icm 1e6",
+  "scoring: integrated verifier random/frozen@1e6, ppo@1e5/1e6/1e7, cam@1e5/1e6 (+ D1/D2); feat verifier (feat-d694) arms 5-6 @1e5/1e6 (+ in-context D1/D2 for wm_dreamer), random/frozen/ppo re-scored, cam@1e5 (intake so far); 122 verification outcomes, all REJECTED, 0 verified",
+  "docs/PHASE2_PILOT.md + results (summary.json, summary_full.json.gz, tables.md, scores/) on c6/exp-wm",
+  "tests: c6/exp-1 tests/test_phase2_pilot.py 15 passed; c6/exp-wm 20 tests (19 passed in one run + the one stale assertion fixed and re-run 2/2; summarize tests re-run 2/2 after the compact-summary change)"
+ ],
+ "in_progress": [
+  "cam60-s0 (36,92) and cam60-s1 (37,93): CAM adapter 6.0, torch threads 2, from c6/exp-wm; at 1e4 / 3e4 at 09:40Z; expected done ~15:30-16:00Z",
+  "cam60-s2 (44-45): at 3e5 at 09:40Z; expected ~13:30Z",
+  "queue A (L1 40-43,106-108): feat verifier cam@1e5 running (pid 3279824), then cam@1e6 (waiter)",
+  "queue B (46-47,109-111): feat verifier cam60@1e5 then cam60@1e6, each waiting for all 3 seeds' checkpoints"
+ ],
+ "next_exact_step": "when cam60 and queues A/B finish: cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && cp /workspace/crucible6-runs/exp/phase2/scores/d3-*.json experiments/discovery/phase2/results/scores/integrated/ && cp /workspace/crucible6-runs/exp/phase2/scores/feat-d694/d3-*.json experiments/discovery/phase2/results/scores/feat-d694/ && CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu PYTHONPATH=src MKL_DYNAMIC=FALSE taskset -c 36-37,92-93 /workspace/venvs/crucible/bin/python experiments/discovery/phase2/phase2_pilot.py summarize; fill docs/PHASE2_PILOT.md section 5 (cam60) and the CAM rows of section 0; commit, scan, push c6/exp-wm",
+ "runs": {
+  "cam60 seeds 0/1 (relaunch if dead)": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh WMa 36,92 cam60:0:1000000:43200 >> /workspace/crucible6-runs/exp/phase2/logs/lane-WM.log 2>&1 < /dev/null &  (and WMb 37,93 cam60:1:1000000:43200)",
+  "cam60 seed 2": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh L2c 44-45 cam60:2:1000000:43200 >> /workspace/crucible6-runs/exp/phase2/logs/lane-L2c.log 2>&1 < /dev/null &",
+  "queue A": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && nohup setsid experiments/discovery/phase2/score_queue.sh 40-43,106-108 cam:1000000 >> /workspace/crucible6-runs/exp/phase2/logs/score-queue-L1-featverifier.log 2>&1 < /dev/null &  (add cam:100000 first if its feat score file lacks a type)",
+  "queue B": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && nohup setsid experiments/discovery/phase2/score_queue.sh 46-47,109-111 cam60:100000 cam60:1000000 >> /workspace/crucible6-runs/exp/phase2/logs/score-queue-cam60-featverifier.log 2>&1 < /dev/null &",
+  "single run resume": "runs/<run>/state.json resume_command (launchers resume unfinished runs and skip completed ones)",
+  "logs": "/workspace/crucible6-runs/exp/phase2/logs/"
+ },
+ "paths": {
+  "root": "/workspace/crucible6-runs/exp/phase2",
+  "run_records": "/workspace/crucible6-runs/exp/phase2/runs/<arm>-s<seed>/run_record.jsonl",
+  "state_files": "/workspace/crucible6-runs/exp/phase2/runs/<arm>-s<seed>/state.json",
+  "registry": "/workspace/crucible6-runs/exp/phase2/registry/{candidates,verified}.jsonl",
+  "scores": "/workspace/crucible6-runs/exp/phase2/scores/",
+  "pools": "/workspace/crucible6-runs/exp/phase2/pools/ (evaluator records: /workspace/crucible6-runs/exp/phase2/evaluator/, 0700)"
+ },
+ "disk_used": "5.5 GB under /workspace/crucible6-runs/exp at 09:40Z (cap 8 GB; about 7.5 GB projected when cam60 ends; if needed prune runs/cam-s*/checkpoints/ckpt-*0301*.v5.msgpack (3e5, sha256 in the run records, not used by any score)); free disk 25 GB",
+ "cpu_h": "about 105: 66.9 in training + in-process evaluation (run records) + about 35 scoring (wall x CPUs) + about 3 pools/smoke/tests; cam60 and the CAM scoring add about 60-80 more",
+ "proposed_entries_for_lead": [
+  "DEFECTS C6-CAM-1: the pilot's `cam` arm is adapter 5.0 (stale chunks after deaths); labelled; never pooled with cam60 (adapter 6.0)",
+  "observation: WAIT-only 'causes' thermal/ignition cell firings in 9-13% of agent-episodes (own basal heat near deposits; attribution rule) - a chance floor of the caused metric for those types",
+  "observation: recurrent PPO learns intake-signal reward on TRAINING layouts by 1e7 (familiar return 0.44, +0.43 vs init, mostly ignition REACTs) but not on held-out layouts (0.043; gap -0.40): layout memorisation; next pilots should keep the familiar/held-out split",
+  "WS-DX: the pilot's D3 fresh sets are val blocks 0-31, which WS-DX also used in development; a confirmatory run should use another block or sealed worlds",
+  "WS-OBS: Phase 2 evaluation metrics are nested (metrics.sets.<set>.overall|by_mtype, per_world '<set>|<alias>'); G09 reads only top-level numeric metrics",
+  "Phase 3 preregistration inputs: per-world variance and seed spreads in results/summary_full.json.gz; no arm passed the screen, so power for a 0.05 margin needs >= 5 seeds and >= 64 worlds per type (DISCOVERY_PROTOCOL 8.4)"
+ ],
+ "cam_rerun_plan": {
+  "why": "lead 2026-12-08: CAM v5.0 has defect C6-CAM-1 (stale chunks after deaths); a rerun of the CAM arm on the fixed adapter (c6/cam-4) is expected; v5.0 and fixed-adapter results are never pooled",
+  "group": "camv51 (train --tag v51; run ids camv51-s<seed>; same PROTOCOL: pools, intake signal, targets 1e3..1e6, evaluation, D3/D1/D2 scoring)",
+  "throughput_basis": "WS-PERF: about 150 transitions/s per 8-thread run; 4 single-core runs per 8-CPU lane give 182/s in aggregate (1.27x). Measured here for v5.0: 104/s alone, about 86/s with in-process evaluation and the other sub-lane busy; frozen evaluation about 5.5 min per checkpoint at 8 threads",
+  "plan_packed": "5 seeds (0-4) as single-core runs (torch threads 1, 2 logical CPUs = 1 physical core each) on 10 of the lane's 14 logical CPUs: about 45 transitions/s each -> 1e6 in about 6.2 h + about 2 h single-thread evaluation (8 checkpoints) = about 8-8.5 h wall, about 85 logical-CPU-h; 5 seeds is the directive's confirmatory minimum, so the rerun also gives the variance needed for preregistration",
+  "plan_8thread": "3 seeds at 8 threads on the two 7-CPU sub-lanes: about 2.6 h per seed (1.85 h training + 0.7 h evaluation) -> about 5.2 h wall, about 36 CPU-h",
+  "recommendation": "packed, 5 seeds, as soon as c6/cam-4 is on feat and merged here; if it lands before cam-s2 v5.0 starts on L2 (~01:30Z), dropping cam-s2 v5.0 (2 v5.0 seeds remain, the D3 minimum) frees L2 about 4 h earlier",
+  "needed_code": "a --cam-threads (or the fixed adapter's own packing config) option in phase2_pilot.py train/score/eval, recorded in run_start and refused when mixed within a group; KEEP_TARGETS for camv51 = 1e5, 1e6 + latest",
+  "disk": "v5.0 keeps about 1.4 GB per seed (0, 1e5, 3e5, 1e6 + latest); 5 rerun seeds at about 1 GB each need v5.0 pruned to its 1e5 / 1e6 checkpoints (hashes recorded) after its scoring, to stay under 8 GB",
+  "commands": "cd /workspace/agentrs-wt-c6-exp/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh ... (per seed: train --arm cam --tag v51 --seed <s>), then score_queue.sh ... camv51:100000 camv51:1000000",
+  "status": "superseded by amendment C: cam60 = CAM adapter 6.0 (c6/cam-4), 3 seeds to 1e6, packed (1 physical core + HT, torch threads 2)"
+ },
+ "branches": {
+  "c6/exp-1": "arms 1-4 (random, frozen, ppo, cam = CAM adapter 5.0); runs from /workspace/agentrs-wt-c6-exp",
+  "c6/exp-wm": "2c08cfec3 = c6/exp-1 + origin/feat 8e8905095 + origin/c6/wm-1 72bead1bc + origin/c6/cam-4 18c430878; arms 5-6 (wm_dreamer, wm_dreamer_frozen, ppo_icm) and cam60 (CAM adapter 6.0); feat-verifier scoring; worktree /workspace/agentrs-wt-c6-exp-wm; PROTOCOL amendments B and C"
+ }
+}
