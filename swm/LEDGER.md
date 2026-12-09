@@ -19,3 +19,10 @@
   Consequences for our design: builder×executor matrix (R1), strongest-notes baseline incl. consolidation and
   notes+scripts (R4), full cost ledger with amortised learning (R7), sealed split with seen / recombined / unseen
   mechanisms (R9), retention tests (R10), ≥3 learning runs where affordable (R11), no SFT/RL claim (R16).
+- Team L (lineage) landed: none of the 72 OSU-NLP-Group repos (Aug–Dec 2026 pushes included) implements an SWM-like
+  learner; no public NeoCognition code. Two close public analogues outside the org:
+  **Infini-AI-Lab/hermit** ("MetaWorld Model", Apache-2.0, same lab as ServeLearnBench; claims retail_l3 45.3 vs
+  28.7 best paper method — unverified) and **microsoft/CUAWright Skill Factory** (MIT; co-authors incl. Yu Su,
+  Huan Sun). Launched dedicated audits Team I (hermit) and Team J (CUAWright). Note: EarlyExperience
+  `refs/pull/1/head` contains `envs/appworld/.env` — not opened, must not be opened (possible credentials).
+  GitHub REST API returns 403 for non-configured repos in this session; public `git clone` works.
