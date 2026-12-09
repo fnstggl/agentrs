@@ -1,4 +1,4 @@
-"""Run the banking_l1 world-model exam (swm/src/swm/eval/slb_exam.py) on memories saved by ServeLearnBench runs.
+"""Run the banking_l1 / banking_l2 world-model exam (swm/src/swm/eval/slb_exam.py) on memories saved by ServeLearnBench runs.
 
   PYTHONPATH=swm/src /home/user/swm_ext/venvs/servelearn/bin/python swm/experiments/run_slb_exam.py \
       --runs slb_b1_swm_s0 slb_b1_notesc_s0 --baselines none oracle --model ds-flash --cap 0.3
@@ -46,15 +46,16 @@ def main() -> None:
     p.add_argument("--batch", type=int, default=20)
     p.add_argument("--cap", type=float, default=0.3)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--scenario", default="banking_l1", choices=["banking_l1", "banking_l2"])
     a = p.parse_args()
 
-    bundle = get_bundle("banking_l1", fresh=True)
+    bundle = get_bundle(a.scenario, fresh=True)
     docs = X.docs_text(bundle)
-    qs = X.build_exam(seed=a.seed)
+    qs = X.build_exam(seed=a.seed, scenario=a.scenario)
     by_w: dict[int, list] = defaultdict(list)
     for q in qs:
         by_w[q.window].append(q)
-    llm = LLMClient(a.model, run_id=f"exam_banking_l1_{a.model}", run_cap_usd=None,
+    llm = LLMClient(a.model, run_id=f"exam_{a.scenario}_{a.model}", run_cap_usd=None,
                     thinking=(a.thinking == "enabled"), effort="high")
     out_dir = ROOT / "results" / "exam"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -64,13 +65,15 @@ def main() -> None:
         if b == "none":
             subjects.append(("none", {w: "" for w in by_w}))
         elif b == "oracle":
-            subjects.append(("oracle", {w: X.oracle_memory(w) for w in by_w}))
+            subjects.append(("oracle", {w: X.oracle_memory(w, a.scenario) for w in by_w}))
     for r in a.runs:
         subjects.append((r, window_memories(r, bundle)))
 
     spent0 = 0.0
     for label, mems in subjects:
-        path = out_dir / f"{label}__{a.model}.json"
+        # banking_l1 keeps its original file names; other scenarios are prefixed
+        path = out_dir / (f"{label}__{a.model}.json" if a.scenario == "banking_l1" else
+                          f"{a.scenario}__{label}__{a.model}.json")
         if path.exists():
             print(f"skip {label} (exists)")
             continue
@@ -81,7 +84,7 @@ def main() -> None:
                 continue
             for i in range(0, len(wq), a.batch):
                 chunk = wq[i:i + a.batch]
-                prompt = X.exam_prompt(chunk, docs, mems[w])
+                prompt = X.exam_prompt(chunk, docs, mems[w], scenario=a.scenario)
                 res = llm.chat([{"role": "user", "content": prompt}], purpose="exam", max_tokens=8000,
                                json_mode=True, meta={"subject": label, "window": w})
                 cost += res.usage.cost_usd
@@ -94,11 +97,11 @@ def main() -> None:
                 if spent0 > a.cap:
                     raise SystemExit(f"exam cap reached (${spent0:.3f})")
         graded = X.grade([q for q in qs if q.window in mems], answers)
-        graded.update({"subject": label, "model": a.model, "cost_usd": cost,
+        graded.update({"subject": label, "scenario": a.scenario, "model": a.model, "cost_usd": cost,
                        "memory_chars": {w: len(m) for w, m in mems.items()}})
         path.write_text(X.json_dump(graded))
         s = graded["summary"]
-        print(f"{label:<28} all {s['all']} adapt {s['adapt']} general {s['general']} | txn {s['txn']} "
+        print(f"{label:<28} all {s['all']} adapt {s['adapt']} general {s['general']} | txn {s['txn']} limit {s['limit']} "
               f"transfer {s['transfer']} | " + " ".join(f"w{w}:{s[f'w{w}']['adapt']}" for w in sorted(mems))
               + f"  ${cost:.4f}", flush=True)
 
