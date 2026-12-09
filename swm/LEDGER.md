@@ -271,3 +271,8 @@
 - `ab_pilot_swm_s0`: 12 learning tasks, then the same 12 test tasks frozen at checkpoint 0 and checkpoint 12. Success 3/12 → 5/12; mean partial score 0.38 → 0.72. Paired: 2 fail → pass, 0 pass → fail (exact p = 0.5). There is no repeat of checkpoint 0 to measure variance, so this is not evidence of learning.
 - Skills: 6 proposed, 0 admitted by the replay gate; 1 skill call in 12 test tasks. The skill learner hit its 8,000-token budget on 4 of 7 calls (3 returned nothing). Memory reached 26.8k tokens, 17.8k of it map.
 - Cost $1.22 (act $1.02, learn $0.20), under its $1.50 cap. F8 stays untested (REPORT §4.7).
+
+## 09:36 — DeepSeek limit raised to $26 (user approval)
+- The user approved raising the DeepSeek limit ($20 → $26) for an equal-budget SWM-vs-notes comparison on an untouched scenario. `PROVIDER_CAPS["deepseek"] = 26.00`.
+- Correction to my estimate: retail_l2 has 810 served + 765 test episodes, 1.8× banking_l2. That puts it at ≈ $2–2.6 per learning run, ≈ $10 for 2 × 2 runs plus Blind, which does not fit. Counted with `wc -l` only; no content read.
+- Candidates that fit: pitch_l2 (324 / 144) or pitch_l1 (216 / 96). Both are untouched, from a domain our learner prompts were never tuned on. I'll choose after the 10:01 pilot gives learner cost per block at a 32,000-token budget, and pre-register here before any run on it.

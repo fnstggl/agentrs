@@ -6,7 +6,7 @@ and refuses calls once the provider cap is reached.
 
 | resource | available at start | cap for this track | notes |
 |---|---|---|---|
-| DeepSeek API (V4.1 Flash, V4 Pro) | $28.95 | $20.00 | main executor/teacher models |
+| DeepSeek API (V4.1 Flash, V4 Pro) | $28.95 | $26.00 (raised from $20.00 with the user's approval, 2026-12-09 ~09:30 UTC, for the equal-budget retail_l2 comparison) | main executor/teacher models |
 | OpenRouter | ~$8.29 (220 credits, 211.71 used) | $6.00 | small open-weight models (Qwen etc.) for the teacher/executor matrix |
 | Vast.ai GPU | $11.63 credit | $8.00 | only for SFT baseline if pursued; not yet used |
 | local CPU | 4 cores, 15 GB RAM, no GPU | — | |
