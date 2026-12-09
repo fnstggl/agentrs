@@ -203,3 +203,45 @@ def test_verifier_end_to_end_positive_and_negative(sets, tmp_path):
     g10, g11 = FG.g10(D), FG.g11(D)
     assert g10.status == FG.STATUS_MEASURED and g11.status == FG.STATUS_MEASURED
     assert {r["skill_id"] for r in g11.rows} == {c for c, x in v.items() if x == "VERIFIED"}
+
+
+def test_in_sample_motif_mining_from_the_evaluator_stream(tmp_path):
+    """skills.stream reads WS-LI's evaluator event stream of a training run: the executed actions it reconstructs per
+    world episode are exactly the ones the learner emitted (valid slots), and mining yields in-sample candidates."""
+    import jax
+    from crucible6.benchmarks.evaluator_stream import EvaluatorStream, provenance_observer
+    from crucible6.benchmarks.runner import ObjectRunner, RunConfig
+    from crucible6.config import WorldConfig
+    from crucible6.env import VecEnv
+    from crucible6.env.pool import WorldPool
+    from crucible6.learners.baselines import RandomLearner
+    from crucible6.skills import stream as ST
+    cfg = WorldConfig(height=12, width=12, n_agents=3, n_sources=3, horizon=10)
+    pool = WorldPool.build(cfg, [11, 12, 13], workers=1)
+    env = VecEnv(cfg, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10, step_observer=provenance_observer(cfg))
+    L = RandomLearner(cfg, 0)
+    log = []
+    act = L.act
+
+    def spy(o):
+        a = act(o)
+        log.append(np.asarray(a.physical_action_id).reshape(2, 3).copy())
+        return a
+    L.act = spy
+    stream = EvaluatorStream(tmp_path / "stream", "sk-stream", cfg, pool)
+    ObjectRunner(L, env, RunConfig(run_id="sk-stream", out_dir=tmp_path / "run", max_transitions=120, rollout_steps=4,
+                                   budgets=(), keep_checkpoints=False, experiment_id="test/sk", world_id="t"),
+                 evaluator_stream=stream).run()
+    ep = ST.stream_episodes(tmp_path / "stream")
+    assert ep["episodes"] and ep["actions"].shape[1] == len(ep["episodes"])
+    logged = np.stack(log)                                            # [steps, B, A]
+    for j, e in enumerate(ep["episodes"]):
+        n, b = e["ticks"], e["slot"]
+        v = ep["valid"][:n, j]
+        np.testing.assert_array_equal(ep["actions"][:n, j][v], logged[e["step_start"]:e["step_end"], b][v])
+    assert int(ep["valid"].sum()) == sum(e["active_transitions"] for e in ep["episodes"])
+    res = ST.mine_stream_candidates(tmp_path / "stream", lengths=(2,), min_count=2, top=5)
+    assert res["candidates"] and res["note"].startswith("in-sample")
+    top = res["candidates"][0]
+    occ = SG.motif_occurrences(ep["actions"], ep["valid"], tuple(top["motif"]))
+    assert top["occurrences"] == occ["b"].size > 0

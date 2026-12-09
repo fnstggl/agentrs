@@ -206,9 +206,13 @@ update, observe-for-learning or checkpoint-writing path; its outputs go to evalu
   miner, matched placebo windows), `verifier` (criteria and statistics), `composition` (edges, depth), `registry`
   (append-only candidate and verified stores), `records` (G10 `skill_stats` / G11 rows in crucible6.run_record v2),
   `calibration` (scripted cases and the calibration runner).
-* Trajectories from training runs can be mined in-sample from WS-LI's evaluator event stream
-  (`benchmarks/evaluator_stream.py`, exact replay) where a run recorded one; the gating tests never use training
-  worlds.
+* Trajectories from training runs are mined in-sample from WS-LI's evaluator event stream
+  (`benchmarks/evaluator_stream.py`) where a run recorded one (`skills/stream.py`: executed actions per world episode,
+  own-action events, frequent motifs with in-sample and placebo event rates). These are in-sample CANDIDATES only; the
+  gating tests never use training worlds. State predicates need the stream's exact replay and are not computed there.
+* Learner-level causal tests reuse the discovery engine's world tick (`discovery.rollout._world_fns`) and its actuator
+  semantics (the body executes WAIT instead of the chosen action, as `aux["action_map"]` does), with the map made
+  conditional on the skill the agent is executing (a static action map cannot express "only while in skill k").
 
 ## 7. Accounting
 
