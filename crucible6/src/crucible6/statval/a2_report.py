@@ -156,6 +156,7 @@ def report(out_dir, evidence=None) -> dict:
     tmp = d / "a2_results.json.tmp"
     tmp.write_text(json.dumps(res, indent=1, sort_keys=True, default=str))
     os.replace(tmp, d / "a2_results.json")
+    (d / "a2_results.md").write_text(markdown(res))
     if evidence:
         export_evidence(out, Path(evidence))
     return res
@@ -202,10 +203,52 @@ def export_evidence(out: Path, dest: Path) -> dict:
         if sols:
             (dest / f"solutions_{t}.json").write_text(json.dumps(sols, indent=1, sort_keys=True, default=str))
             files.append(f"solutions_{t}.json")
-    p = out / "report" / "a2_results.json"
-    if p.exists():
-        shutil.copy2(p, dest / p.name)
-        files.append(p.name)
+    for name in ("a2_results.json", "a2_results.md"):
+        p = out / "report" / name
+        if p.exists():
+            shutil.copy2(p, dest / p.name)
+            files.append(p.name)
     sums = {f: hashlib.sha256((dest / f).read_bytes()).hexdigest() for f in sorted(files)}
     (dest / "SHA256SUMS").write_text("".join(f"{h}  {f}\n" for f, h in sums.items()))
     return sums
+
+
+def _f(r) -> str:
+    if not r or not r.get("n"):
+        return "-"
+    lo, hi = r["ci95"]
+    return f"{100 * r['rate']:.2f} [{100 * lo:.2f}, {100 * hi:.2f}] ({r['k']}/{r['n']})"
+
+
+def markdown(res: dict) -> str:
+    """A compact results table per type (R5: the scope line first)."""
+    L = ["# C6-SCI-3 round 2: DISC_D3 v3 on Family A v2 (DEVELOPMENT)", "",
+         "Scope: " + json.dumps(res.get("scope", {}), sort_keys=True), "",
+         f"Overall: **{res['overall']['all']}**", ""]
+    for t, v in res["types"].items():
+        L += [f"## {t}: {v['verdict']}", "", "| cell | tier | role | W | S | x | binding | P | class | sec 3.75% |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+        for name, c in v["cells"].items():
+            sol = c.get("solution") or {}
+            x = sol.get("x")
+            cs = c["cell"]
+            L.append("| " + " | ".join(str(z) for z in [
+                name + (" (R3 ext)" if "extension" in c else ""), c.get("tier"), cs["role"], cs["W"], cs["S"],
+                "-" if x is None else f"{x:.4f}", c.get("binding_control", cs.get("target")),
+                _f(c.get("primary")) if "primary" in c else c.get("status", "-"), c.get("classification", "-"),
+                c.get("secondary_3.75pct", "-")]) + " |")
+        L.append("")
+    for model, m in res.get("multiplicity", {}).items():
+        if "global_null_K4" not in m:
+            continue
+        L += [f"## Multiplicity, model {model} (alpha_family {m['alpha_family']})", "",
+              "| rule | global null K 4 | K 1 | shared worlds K 4 | 6 arms (upper) | draft structure (upper) |",
+              "|---|---|---|---|---|---|"]
+        for r in ("base", "holm", "confirm", "pertype"):
+            a = m.get("arms", {}).get(r, {})
+            L.append(f"| {r} | {_f(m['global_null_K4'].get(r))} | {_f(m['global_null_K1'].get(r))} | "
+                     f"{_f(m.get('global_null_shared_K4', {}).get(r))} | "
+                     f"{100 * a.get('six_arms_K_upper', float('nan')):.2f} | "
+                     f"{100 * a.get('draft_structure_upper', float('nan')):.2f} |")
+        L.append(f"\nAnalytic bound (draft): {json.dumps(m.get('arms', {}).get('analytic_bound_draft'))}\n")
+    return "\n".join(L) + "\n"
