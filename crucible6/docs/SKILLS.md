@@ -476,6 +476,23 @@ arms) and `nodc` (Option-PPO without the deliberation cost, a diagnostic of the 
   is a sensitivity analysis after seeing results; a v1.2 rule ((vi) within tier and level) is PROPOSED to the lead and
   is not applied here. The A-mixed option disappeared by 3e5 as the options collapsed; the nodc one by 1e6.
 
+### 13.2a Prospective v1.2 re-test of the two options on fresh worlds (declared in section 12 before it ran)
+
+Protocol v1.2 (sha256 8e75b3b7...), explicit tier, fresh D2 (val, dev-seed index 5000, 24 worlds) and V2 (test-same,
+index 5000, 32 worlds) per family; requested and used seeds of the fresh sets checked disjoint from 2,392 seeds of 48
+earlier sets (WS-SK pools, calibration sets and macro worlds of all replicates, WS-EXP Phase 2 pools); matched controls
+(0-transition checkpoints) on the same fresh sets. `experiments/skills/results/retest_v12.json`.
+
+| candidate | fresh-draw verdict (v1.2) | why |
+|---|---|---|
+| `option_ppo-A-mixed-s0` @ 102,546, option 2 | **MOTOR_ROUTINE (not verified)** | no external / relational consequence identified on fresh D: heat_front excess 0.16, CI95 lower bound -0.06 (needs > 0), so (i) FAILS; its reproducible consequence is locomotion (`moved`). Descriptively, on fresh V its heat_front excess is 0.30 [0.14, 0.48] (not a test: the predicate is chosen on D). Use: 147 segments in 32 worlds, median extent 57, 52% learner-terminated |
+| `option_ppo_nodc-C-fuel-s0` @ 302,905, option 2 | **REJECTED** | (i) FAILS: no consequence identified on fresh D (heat_front excess 0.04 [-0.09, ...]); on fresh V heat_front 0.08 [-0.03, 0.17] |
+
+Neither option is confirmed as a verified skill on fresh worlds. The v1.1 discovery-set result (13.2) for the A-mixed
+option did not replicate the identification step on an independent D of the same size; the C-fuel option's heat
+consequence shrank from 0.17 to 0.04-0.08. Secondary (other options of the same checkpoints): A-mixed 3 REJECTED;
+C-fuel 2 REJECTED, 1 INCONCLUSIVE. With 0 verified skills either way, v1.2 changes no count reported in R1.
+
 ### 13.3 CAM's skills measured
 
 WS-EXP's Phase 2 run cam-s0 (CAM-baseline, adapter v5.0, whose training had defect C6-CAM-1), checkpoints at 0 and
