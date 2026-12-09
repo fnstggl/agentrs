@@ -216,3 +216,52 @@ def markdown(res: dict) -> str:
     for k, v in res["fwer_across_types_at_joint_boundary"].items():
         L.append(f"* {k}: {_fmt(v)} over {v['types']}")
     return "\n".join(L) + "\n"
+
+
+COMPACT = ("i", "verdict", "verdict_exact", "short_circuit", "rep", "intervention", "abl", "ko", "gen", "gen_novel",
+           "gen_nuis", "lab_exact", "random:lfc", "frozen:lfc", "wait_only:lfc", "contingency_shuffled_replay:lfc",
+           "random:boot", "wait_only:boot", "contingency_shuffled_replay:boot", "random:seeds", "wait_only:seeds",
+           "contingency_shuffled_replay:seeds")
+
+
+def export_evidence(out_dir, dest) -> dict:
+    """Copy the banks, manifests, per-cell solutions, the report and a compact per-subsample record (int8 columns,
+    one npz per type) into ``dest`` and write SHA256SUMS. Full per-subsample chunks are regenerable from the banks
+    (every draw and bootstrap stream is keyed by (type, cell, index))."""
+    import hashlib
+    import shutil
+    out, dest = Path(out_dir), Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    files = []
+    for t in TYPES:
+        for suf in (".npz", ".manifest.json"):
+            p = out / "bank" / f"bank_{t}{suf}"
+            if p.exists():
+                shutil.copy2(p, dest / p.name)
+                files.append(p.name)
+        arrays, sols = {}, {}
+        for c in cells_for(t):
+            sol, cols = load_cell(out, t, c.name)
+            if sol:
+                sols[c.name] = sol
+            if cols is None:
+                continue
+            for k in COMPACT:
+                if k in cols:
+                    v = np.nan_to_num(cols[k], nan=-9)
+                    arrays[f"{c.name}|{k}"] = v.astype(np.int32 if k == "i" else np.int8)
+        if arrays:
+            with open(dest / f"records_{t}.npz", "wb") as f:
+                np.savez_compressed(f, **arrays)
+            files.append(f"records_{t}.npz")
+        if sols:
+            (dest / f"solutions_{t}.json").write_text(json.dumps(sols, indent=1, sort_keys=True, default=str))
+            files.append(f"solutions_{t}.json")
+    for name in ("results.json", "results.md"):
+        p = out / "report" / name
+        if p.exists():
+            shutil.copy2(p, dest / name)
+            files.append(name)
+    sums = {f: hashlib.sha256((dest / f).read_bytes()).hexdigest() for f in sorted(files)}
+    (dest / "SHA256SUMS").write_text("".join(f"{h}  {f}\n" for f, h in sums.items()))
+    return sums

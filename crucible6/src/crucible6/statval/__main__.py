@@ -26,6 +26,7 @@ def main():
     e.add_argument("--extend", nargs="*", default=[], help="type/cell=n (an UNRESOLVED cell extended to n)")
     r = sub.add_parser("report")
     r.add_argument("--out", required=True)
+    r.add_argument("--evidence", default=None, help="also export the compact evidence to this directory")
     a = ap.parse_args()
     if a.cmd == "bank":
         from .bank import TYPES, build
@@ -43,6 +44,9 @@ def main():
     else:
         from .report import report
         res = report(a.out)
+        if a.evidence:
+            from .report import export_evidence
+            export_evidence(a.out, a.evidence)
         print(json.dumps({"overall": res["overall"], "types": {t: v["verdict"] for t, v in res["types"].items()}}))
 
 

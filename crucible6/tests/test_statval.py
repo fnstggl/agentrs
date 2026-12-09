@@ -248,6 +248,10 @@ def test_evaluate_is_resumable_and_deterministic(tmp_path, monkeypatch):
     g = res["types"]["thermal"]["cells"]["G-P4_random"]
     assert g["n"] == 8 and "test-novel" in g["quantity"] and g["primary"]["n"] == 8
     assert (tmp_path / "report" / "results.md").exists()
+    sums = RP.export_evidence(tmp_path, tmp_path / "ev")
+    assert "records_thermal.npz" in sums and "SHA256SUMS" in {p.name for p in (tmp_path / "ev").iterdir()}
+    z = np.load(tmp_path / "ev" / "records_thermal.npz")
+    assert np.array_equal(z["P1_k1|verdict"], res_cols_verdict(tmp_path))
 
 
 def test_short_cut_preserves_the_verdict(tmp_path, monkeypatch):
@@ -264,3 +268,8 @@ def test_short_cut_preserves_the_verdict(tmp_path, monkeypatch):
     assert np.array_equal(z["verdict"], g["verdict"]) and np.array_equal(z["verdict_exact"], g["verdict_exact"])
     assert np.array_equal(z["rep"], g["rep"])
     assert z["short_circuit"][:20].sum() == 0 and z["short_circuit"][20:].sum() > 0
+
+
+def res_cols_verdict(out):
+    from crucible6.statval import report as RP
+    return RP.load_cell(out, "thermal", "P1_k1")[1]["verdict"].astype(np.int8)
