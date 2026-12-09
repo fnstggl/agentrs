@@ -361,3 +361,27 @@ def test_replay_generator_reproduces_the_recorded_evaluation_read_only(tmp_path)
     spec.loader.exec_module(mod)
     with pytest.raises(SystemExit):                                           # never writes into the run tree
         mod.main(["--runs-root", str(REAL), "--out", str(REAL / "replays"), "--dry-run"])
+
+
+def test_service_passes_and_confines_the_phase2_replay_directory(tmp_path):
+    import argparse
+    import importlib.util
+    import sys
+    sys.path.insert(0, str(C6 / "scripts"))
+    spec = importlib.util.spec_from_file_location("observatory_service_p2", C6 / "scripts" / "observatory_service.py")
+    svc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(svc)
+    a = argparse.Namespace(root=str(tmp_path / "obs" / "reports"), telemetry_root=[f"phase2={tmp_path / 'exp'}"],
+                           registry_root=[], replays=[str(tmp_path / "obs" / "replays")], snapshot_path=None,
+                           version_interval=3600, versions_max_bytes=600e6,
+                           phase2_replays_out=str(tmp_path / "obs" / "replays" / "phase2"),
+                           phase2_runs_root=str(tmp_path / "exp" / "phase2"))
+    cmd = svc.report_command(a)
+    i = cmd.index("--phase2-replays-out")
+    assert cmd[i + 1] == a.phase2_replays_out and cmd[cmd.index("--phase2-runs-root") + 1] == a.phase2_runs_root
+    rc = svc.main(["--root", str(tmp_path / "obs" / "reports"), "--state-dir", str(tmp_path / "obs" / "state"),
+                   "--no-auth", "--no-watch", "--port", "0", "--telemetry-root", f"phase2={tmp_path / 'exp'}",
+                   "--phase2-replays-out", str(tmp_path / "exp" / "phase2" / "replays")])
+    assert rc == 2                                   # a replay directory inside a read root is refused
+    env = svc.child_env(argparse.Namespace(state_dir=str(tmp_path / "state")))
+    assert env["MKL_DYNAMIC"] == "FALSE" and "intra_op_parallelism_threads=2" in env["XLA_FLAGS"]
