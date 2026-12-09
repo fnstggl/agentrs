@@ -166,8 +166,9 @@ Design decisions, each graded:
       - the same learner budget for every method compared;
       - the no-update rate reported for every run (`scripts/slb_learner_truncation.py`) and kept near 0 before a
         comparison counts;
-      - a failed update is retried or carried to the next block, not silently dropped. The retry is not yet
-        implemented.
+      - a failed update is retried or carried to the next block, not silently dropped. The retry is implemented as
+        an opt-in (`run_slb.py --learn-retries N`, every learning method alike, recorded in the manifest and per
+        block as `retries`). Its default of 0 keeps every registered run reproducible; no reported run uses it yet.
     - The agenda leak (§4.9) and over-general rules (§4.10) were observed in memories built under this failure.
 13. **Held-out verdict with working learners (V; pre-registered equal-budget replication, REPORT §4.2b).**
     - Setup: banking_l2, DeepSeek-Flash builds and executes, 32,000 tokens per learner call for both methods,

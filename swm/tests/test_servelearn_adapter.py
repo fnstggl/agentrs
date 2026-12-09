@@ -191,3 +191,55 @@ def test_restore_refuses_a_replay_that_does_not_match_the_log(tmp_path):
     b.setup(bundle())
     with pytest.raises(RuntimeError):
         b.update(_block(4))
+
+
+class EmptyFirstLLM(FakeLLM):
+    """The first call for each purpose returns no answer, as when reasoning uses the whole token budget."""
+
+    def __init__(self):
+        super().__init__()
+        self.calls: dict[str, int] = {}
+
+    def chat(self, messages, purpose, **kw):
+        self.calls[purpose] = self.calls.get(purpose, 0) + 1
+        if self.calls[purpose] == 1:
+            self.prompts.append(messages[0]["content"])
+            return ChatResult("", "", Usage(cost_usd=0.001, calls=1), {})
+        return super().chat(messages, purpose, **kw)
+
+
+def _log(tmp_path):
+    return [json.loads(x) for x in (tmp_path / "learning_log.jsonl").read_text().splitlines()]
+
+
+@pytest.mark.parametrize("retries", [0, 1])
+def test_swm_learner_retry_is_opt_in(tmp_path, retries):
+    llm = EmptyFirstLLM()
+    m = SWMMethod(llm, tmp_path, learn_retries=retries)
+    m.setup(bundle())
+    m.update([result()])
+    rec = [r for r in _log(tmp_path) if isinstance(r.get("block"), int)][-1]
+    assert llm.calls["learn_rules"] == 1 + retries
+    if retries == 0:  # default: the empty answer loses the block's update, exactly as in the registered runs
+        assert rec.get("error") == "unparseable learner output"
+        assert "retries" not in rec
+        assert "Electronics limit" not in m.context(None, "test", 0)
+    else:
+        assert "error" not in rec and rec["retries"] == 1
+        assert "Electronics limit is above 546.93" in m.context(None, "test", 0)
+    assert m.config()["learn_retries"] == retries
+
+
+@pytest.mark.parametrize("retries", [0, 1])
+def test_notes_learner_retry_is_opt_in(tmp_path, retries):
+    llm = EmptyFirstLLM()
+    m = NotesMethod(llm, tmp_path, learn_retries=retries)
+    m.setup(bundle())
+    m.update([result()])
+    rec = _log(tmp_path)[-1]
+    assert llm.calls["learn_notes"] == 1 + retries
+    if retries == 0:
+        assert rec["added"] == "" and m.context(None, "test", 0) == "" and "retries" not in rec
+    else:
+        assert rec["added"] == "- a note" and "- a note" in m.context(None, "test", 0) and rec["retries"] == 1
+    assert m.config()["learn_retries"] == retries

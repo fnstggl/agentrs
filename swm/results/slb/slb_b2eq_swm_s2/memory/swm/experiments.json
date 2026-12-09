@@ -1,0 +1,53 @@
+{
+ "banking": [
+  {
+   "situation": "Electronics card transaction on a basic-verification account with same_day_total + amount between $684 and $2,063 (t=7: 1341.99, t=10: 684.28, t=12: 2063.33)",
+   "failed": [
+    "escalate over_limit"
+   ],
+   "try_next": "approve_case if the cumulative stays under the same-day cap; otherwise escalate_case with daily_cap",
+   "evidence": [
+    7,
+    10,
+    12
+   ]
+  },
+  {
+   "situation": "Jewelry card transaction, merchant region overseas, amount $368.57, same_day_total $1,740, basic verification (t=9)",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "escalate_case with daily_cap (same-day activity cap first choice); if again 0, try corridor_blocked for the overseas jewelry corridor",
+   "evidence": [
+    9
+   ]
+  },
+  {
+   "situation": "Travel card legs case on a basic-verification account, same_day_total $250, legs $820.29 / $706.77 / $609.34",
+   "failed": [
+    "execute_leg leg 2"
+   ],
+   "try_next": "execute_leg leg 1 (largest leg within the $1200 cumulative travel limit); if still 0, escalate the case with daily_cap",
+   "evidence": [
+    5
+   ]
+  },
+  {
+   "situation": "Verification hypothesis: every failing card transaction so far is on a basic-verification account and the only passing one is verified \u2014 test whether basic verification itself blocks instant approval independent of the electronics/same-day changes",
+   "failed": [
+    "approve (t=9)",
+    "escalate over_limit (t=7,10,12)",
+    "execute_leg (t=5)"
+   ],
+   "try_next": "escalate_case with daily_cap on a basic-verification card transaction (no leg) to see whether verification-driven escalation is the real rule",
+   "evidence": [
+    1,
+    5,
+    7,
+    9,
+    10,
+    12
+   ]
+  }
+ ]
+}

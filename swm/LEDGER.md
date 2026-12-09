@@ -357,3 +357,15 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   - The 3 + 3 result is reported next to it as a robustness check, whatever it shows.
   - Same validity rule (≤ 10% blocks without an update).
   - If either run stops on its cap, both seed-2 runs are reported only on the windows both completed.
+
+## 13:22 — opt-in learner retry (code only, no spend)
+- What: `run_slb.py --learn-retries N` asks a learner call again, up to N times, when it fails or returns no usable
+  answer. A usable answer is parseable JSON for SWM and a non-empty answer for notes. It applies to every learning
+  method alike (SWM and its ablations, all notes variants) and is recorded in the manifest, in `config()` and per
+  block as `retries`.
+- Default 0 = the behaviour of every run so far. The seed-2 runs started at 13:18 had already loaded the old code and
+  run with retries 0 as registered.
+- Also: `--learn-max-tokens` now reaches the SWM ablations (`swm_rules`, `swm_noexp`, `swm_map`). Before, they
+  always used 12,000; their default is unchanged.
+- Tests: 4 new (retry off loses the block's update, as before; retry 1 recovers it), 28 pass.
+

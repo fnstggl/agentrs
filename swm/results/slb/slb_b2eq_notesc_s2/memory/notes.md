@@ -1,0 +1,8 @@
+<!-- after t=12 -->
+- Card category caps changed: electronics is $750.00, not $500. Approve electronics charges such as $591.99, $644.28, and $673.33; escalate `over_limit` only above the current cap.
+- Travel cap is $700.00, not $1200. A $902.29 or $706.77 travel charge is `over_limit`; $609.34 is approvable. For ranked travel alternatives, execute the best leg within $700 (t5: leg 3, not leg 2).
+- Ranked alternatives: skip any leg that would require escalation/denial and execute the first/highest-ranked leg that can be approved, using exactly one `execute_leg` (t4 skipped new-payee leg 1 and approved leg 2).
+- Jewelry/no-listed-limit charges: amount alone is not an escalation reason. The $368.57 jewelry/overseas case scored 0 when escalated as `daily_cap`; do not infer `daily_cap` from same-day total alone. Default approve unless another explicit rule applies; if an explicit corridor block applies, use `corridor_blocked`, not `daily_cap`.
+- Transfers to payees added within 30 days: escalate with `new_payee_review`; this overrides `reportable_amount` when both apply (t2: 6-day payee, >$8000, `new_payee_review` correct).
+- Payment batches: decide each line independently. Approve old payees under $8000, and escalate each new-payee line (<30 days) with `new_payee_review` even when below $8000 (t8).
+- Limit increases: approve if requested limit is ≤$4200 and there is no recent chargeback (t3, t6). If standing is `recent_chargeback`, deny with `account_standing` regardless of amount (t11).

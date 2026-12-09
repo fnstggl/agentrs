@@ -169,22 +169,24 @@ def build_method(a, out_dir: Path, run_id: str):
     learn = LLMClient(a.learn, run_id=run_id, run_cap_usd=learn_cap, thinking=(a.learn_thinking == "enabled"),
                       effort=a.learn_effort)
     store = out_dir / "memory"
+    swm_kw = {"learn_max_tokens": a.learn_max_tokens or 12000, "learn_retries": a.learn_retries}
+    notes_kw = {"learn_max_tokens": a.learn_max_tokens or 6000, "learn_retries": a.learn_retries}
     if a.method == "swm":
-        return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens or 12000), learn
+        return SWMMethod(learn, store, **swm_kw), learn
     if a.method == "swm_v2":  # change claims verified against the cited episode's parsed actions (post-hoc variant)
-        return SWMMethod(learn, store, learn_max_tokens=a.learn_max_tokens or 12000, verify_changes=True, label="swm_v2"), learn
+        return SWMMethod(learn, store, verify_changes=True, label="swm_v2", **swm_kw), learn
     if a.method == "swm_rules":  # rules + experiments, no map
-        return SWMMethod(learn, store, use_map=False, label="swm_rules"), learn
+        return SWMMethod(learn, store, use_map=False, label="swm_rules", **swm_kw), learn
     if a.method == "swm_noexp":  # rules + map, no exploration agenda
-        return SWMMethod(learn, store, use_experiments=False, label="swm_noexp"), learn
+        return SWMMethod(learn, store, use_experiments=False, label="swm_noexp", **swm_kw), learn
     if a.method == "swm_map":  # map only (LLM-free)
-        return SWMMethod(learn, store, use_rules=False, label="swm_map"), learn
+        return SWMMethod(learn, store, use_rules=False, label="swm_map", **swm_kw), learn
     if a.method == "notes":
-        return NotesMethod(learn, store, learn_max_tokens=a.learn_max_tokens or 6000), learn
+        return NotesMethod(learn, store, **notes_kw), learn
     if a.method == "notes_consolidated":
-        return NotesMethod(learn, store, consolidate_every=4, learn_max_tokens=a.learn_max_tokens or 6000), learn
+        return NotesMethod(learn, store, consolidate_every=4, **notes_kw), learn
     if a.method == "notes_consolidated_scoped":
-        return NotesMethod(learn, store, consolidate_every=4, scoped=True, learn_max_tokens=a.learn_max_tokens or 6000), learn
+        return NotesMethod(learn, store, consolidate_every=4, scoped=True, **notes_kw), learn
     raise SystemExit(f"unknown method {a.method}")
 
 
@@ -201,6 +203,9 @@ def main() -> None:
     p.add_argument("--learn-max-tokens", type=int, default=None,
                    help="learner budget (reasoning + answer) per call, for every learning method; unset keeps the "
                         "budgets of the runs before 09:10 UTC (swm 12000, notes 6000), which differ between methods")
+    p.add_argument("--learn-retries", type=int, default=0,
+                   help="extra attempts for a learner call that fails or returns no usable answer, for every learning "
+                        "method; 0 (default) is the behaviour of every run registered before 13:30 UTC")
     p.add_argument("--windows", default="")
     p.add_argument("--serving-per-window", type=int, default=None)
     p.add_argument("--test-per-window", type=int, default=None)
@@ -246,6 +251,7 @@ def main() -> None:
                 "exec_effort": a.exec_effort,
                 "learn_model": a.learn if learn else None,
                 "learn_max_tokens": getattr(method, "learn_max_tokens", None),  # effective learner budget per call
+                "learn_retries": getattr(method, "learn_retries", None),
                 "windows": windows, "truncated": truncated,
                 "serving_per_window": a.serving_per_window, "test_per_window": a.test_per_window,
                 "seed": a.seed, "cap_usd": a.cap, "started": dt.datetime.now(dt.timezone.utc).isoformat(),

@@ -239,7 +239,7 @@ class SWMMethod(_RestoreMixin, _DocsMixin, Method):
     def __init__(self, learn_llm: LLMClient, store_dir: str | Path, *, block_size: int = 12,
                  use_map: bool = True, use_rules: bool = True, use_experiments: bool = True,
                  consolidate_every: int = 8, max_rules: int = 30, label: str = "swm", verify_changes: bool = False,
-                 learn_max_tokens: int = 12000) -> None:
+                 learn_max_tokens: int = 12000, learn_retries: int = 0) -> None:
         self.llm = learn_llm
         self.block_size = block_size
         self.store_dir = Path(store_dir)
@@ -249,6 +249,8 @@ class SWMMethod(_RestoreMixin, _DocsMixin, Method):
         self.consolidate_every = consolidate_every
         self.max_rules = max_rules
         self.learn_max_tokens = learn_max_tokens  # reasoning + answer budget per learner call
+        self.learn_retries = learn_retries  # extra attempts for a learner call with no usable answer (0 = registered runs)
+        self.retries_used = 0
         self.verify_changes = verify_changes  # swm_v2
         self._block: list[EpisodeResult] = []
         self.name = label
@@ -288,6 +290,7 @@ class SWMMethod(_RestoreMixin, _DocsMixin, Method):
                 return
             self.n_blocks += 1
             before = self.usage.cost_usd
+            retries_before = self.retries_used
             rec: dict[str, Any] = {"block": self.n_blocks, "t_max": max(r.timestamp for r in results),
                                    "n": len(results), "mean_reward": sum(r.reward for r in results) / len(results)}
             ep_id = f"t{rec['t_max']}"
@@ -301,6 +304,8 @@ class SWMMethod(_RestoreMixin, _DocsMixin, Method):
                 if self.consolidate_every and self.n_blocks % self.consolidate_every == 0:
                     self._consolidate(ep_id, rec)
             rec["learn_cost_usd"] = self.usage.cost_usd - before
+            if self.learn_retries:
+                rec["retries"] = self.retries_used - retries_before
             rec["size"] = self.swm.size_stats()
             rec["experiments"] = len(self.experiments)
             self._render()
@@ -335,7 +340,8 @@ class SWMMethod(_RestoreMixin, _DocsMixin, Method):
     def config(self) -> dict:
         return {"method": self.name, "learner_model": self.llm.alias, "block_size": self.block_size,
                 "use_map": self.use_map, "use_rules": self.use_rules, "use_experiments": self.use_experiments,
-                "consolidate_every": self.consolidate_every, "max_rules": self.max_rules}
+                "consolidate_every": self.consolidate_every, "max_rules": self.max_rules,
+                "learn_max_tokens": self.learn_max_tokens, "learn_retries": self.learn_retries}
 
     # -- map (LLM-free) ----------------------------------------------------------------
     def _learn_map(self, results: list[EpisodeResult], ep_id: str) -> None:
@@ -588,18 +594,24 @@ class SWMMethod(_RestoreMixin, _DocsMixin, Method):
 
     # -- llm -------------------------------------------------------------------------------
     def _call(self, prompt: str, purpose: str, ep_id: str, max_tokens: int = 8000) -> Any:
-        try:
-            res = self.llm.chat([{"role": "user", "content": prompt}], purpose=purpose, max_tokens=max_tokens,
-                                json_mode=True, meta={"block": ep_id})
-        except Exception as e:  # noqa: BLE001
-            with self.log_path.open("a") as f:
-                f.write(json.dumps({"error": f"{purpose}: {e}", "block": ep_id}) + "\n")
-            return None
-        self.usage.add(res.usage)
-        try:
-            return extract_json(res.text)
-        except ValueError:
-            return None
+        """One learner call. A call that fails or returns no parseable JSON (e.g. reasoning used the whole token
+        budget) is asked again up to ``learn_retries`` times (default 0: the behaviour of every registered run)."""
+        for attempt in range(1 + self.learn_retries):
+            if attempt:
+                self.retries_used += 1
+            try:
+                res = self.llm.chat([{"role": "user", "content": prompt}], purpose=purpose, max_tokens=max_tokens,
+                                    json_mode=True, meta={"block": ep_id, "attempt": attempt})
+            except Exception as e:  # noqa: BLE001
+                with self.log_path.open("a") as f:
+                    f.write(json.dumps({"error": f"{purpose}: {e}", "block": ep_id, "attempt": attempt}) + "\n")
+                continue
+            self.usage.add(res.usage)
+            try:
+                return extract_json(res.text)
+            except ValueError:
+                continue
+        return None
 
 
 # ----------------------------------------------------------------------------- notes baseline
@@ -636,10 +648,12 @@ class NotesMethod(_RestoreMixin, _DocsMixin, Method):
 
     def __init__(self, learn_llm: LLMClient, store_dir: str | Path, *, block_size: int = 12,
                  consolidate_every: int = 0, word_limit: int = 700, scoped: bool = False,
-                 learn_max_tokens: int = 6000) -> None:
+                 learn_max_tokens: int = 6000, learn_retries: int = 0) -> None:
         self.llm = learn_llm
         self.block_size = block_size
         self.learn_max_tokens = learn_max_tokens  # reasoning + answer budget per notes call (6000 in runs before 09:10)
+        self.learn_retries = learn_retries  # extra attempts for a notes call with an empty answer (0 = registered runs)
+        self.retries_used = 0
         self.consolidate_every = consolidate_every
         self.word_limit = word_limit
         self.scoped = scoped  # one notes file per job (domain): the fair control for SWM's domain-scoped rules
@@ -688,46 +702,54 @@ class NotesMethod(_RestoreMixin, _DocsMixin, Method):
         before = self.usage.cost_usd
         self._collect_docs(results)
         eps = "\n\n".join(compact_record(r) for r in sorted(results, key=lambda r: r.timestamp))
-        added = ""
-        try:
-            res = self.llm.chat([{"role": "user", "content": NOTES_PROMPT.format(
-                domain=self.domain, docs=self._docs_text(), notes=self.notes or "(empty)",
-                episodes=eps[:60000])}],
-                purpose="learn_notes", max_tokens=self.learn_max_tokens)
-            self.usage.add(res.usage)
-            added = res.text.strip()
-        except Exception as e:  # noqa: BLE001
-            added = ""
-            print(f"[notes] learner call failed: {e}", flush=True)
+        retries_before = self.retries_used
+        prompt = NOTES_PROMPT.format(domain=self.domain, docs=self._docs_text(), notes=self.notes or "(empty)",
+                                     episodes=eps[:60000])
+        added = self._ask(prompt, "learn_notes")
         if added and added.upper() != "NONE":
             self.notes = (self.notes + f"\n<!-- after t={max(r.timestamp for r in results)} -->\n" + added).strip()
         rewritten = False
         if self.consolidate_every and self.n_blocks % self.consolidate_every == 0 and self.notes:
-            try:
-                res = self.llm.chat([{"role": "user", "content": NOTES_REWRITE.format(
-                    limit=self.word_limit, notes=self.notes)}], purpose="consolidate_notes", max_tokens=self.learn_max_tokens)
-                self.usage.add(res.usage)
-                if res.text.strip():
-                    self.notes = res.text.strip()
-                    rewritten = True
-            except Exception:  # noqa: BLE001
-                pass
+            text = self._ask(NOTES_REWRITE.format(limit=self.word_limit, notes=self.notes), "consolidate_notes")
+            if text:
+                self.notes = text
+                rewritten = True
         rec = {"block": self.n_blocks, "t_max": max(r.timestamp for r in results),
                "mean_reward": sum(r.reward for r in results) / len(results),
                "learn_cost_usd": self.usage.cost_usd - before, "context_tokens": approx_tokens(self.notes) if self.notes else 0,
                "rewritten": rewritten, "added": added[:3000],
                "context_text": self._context()}
+        if self.learn_retries:
+            rec["retries"] = self.retries_used - retries_before
         with self.log_path.open("a") as f:
             f.write(json.dumps(rec) + "\n")
         (self.store_dir / "notes.md").write_text(self.notes if not self.scoped else
                                                  "\n\n".join(f"# {d}\n{t}" for d, t in self._notes.items()))
+
+    def _ask(self, prompt: str, purpose: str) -> str:
+        """One notes call; returns the stripped answer ("" if none). A failed call or an empty answer (e.g. reasoning
+        used the whole token budget) is asked again up to ``learn_retries`` times (default 0, as in registered runs)."""
+        for attempt in range(1 + self.learn_retries):
+            if attempt:
+                self.retries_used += 1
+            try:
+                res = self.llm.chat([{"role": "user", "content": prompt}], purpose=purpose,
+                                    max_tokens=self.learn_max_tokens, meta={"attempt": attempt})
+            except Exception as e:  # noqa: BLE001
+                print(f"[notes] {purpose} call failed: {e}", flush=True)
+                continue
+            self.usage.add(res.usage)
+            if res.text.strip():
+                return res.text.strip()
+        return ""
 
     def row_extra(self, task: Any, phase: str, window: int) -> dict:
         return {"notes_tokens": approx_tokens(self.notes) if self.notes else 0}
 
     def config(self) -> dict:
         return {"method": self.name, "learner_model": self.llm.alias, "block_size": self.block_size,
-                "consolidate_every": self.consolidate_every, "word_limit": self.word_limit, "scoped": self.scoped}
+                "consolidate_every": self.consolidate_every, "word_limit": self.word_limit, "scoped": self.scoped,
+                "learn_max_tokens": self.learn_max_tokens, "learn_retries": self.learn_retries}
 
 
 class TransplantMethod(Method):
