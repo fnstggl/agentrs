@@ -424,7 +424,7 @@ section numbers refer to this file.
 | # | hypothesis (RD section 23) | predicts | evidence | verdict |
 |---|---|---|---|---|
 | H1 | **Uninformative objective** | the declared signal does not reward the D3 events | `intake` credits only the agent's own REACT. Thermal REACT is PUNISHED, the ignition / mixing / catalysis primaries are never credited, and ignition's credited REACT consumes the fuel that could ignite (4.2). Training streams: positive events only in intake and ignition worlds (4.2). tiny8: learning the rewarded ignition REACT cut attributed ignition firings from 957 to 6 per 1e5 (4.3). [[H1BCRL]] | **SUPPORTED: primary cause for thermal, ignition, mixing and catalysis.** By design (PROTOCOL 3 says so), not a learner limitation. A reward-maximiser is not expected to pass these 4 D3 claims at any budget |
-| H2 | **Poor causal representation / missing abstraction**: PPO fits layout-specific associations instead of the world-invariant rule ("the species in front may be fuel; try it; repeat what paid") | training-world gains without held-out gains; gains concentrated on easy layouts; [[H2PRED]] | Pilot: training-pool return +0.249 [+0.065, +0.473] against held-out +0.019 [-0.015, +0.057] (3.2). Gains concentrated in 3-9 short-chain worlds (4.3). tiny8: 30x on its own worlds, flat held-out (4.3). intL: with 3,000 intake-only worlds (no memorisation, no dilution) PPO learns NOTHING in 3e6 (4.5). The same network can represent the rule: BC clone 0.48 / 0.61 / 0.58 intake / thermal / ignition caused on fresh worlds (4.4); a memoryless reflex earns 26x PPO's held-out return (4.1). [[H2MORE]] | **SUPPORTED: primary cause for intake** (the one type the signal rewards). It is a learning (sample-efficiency / inductive-bias) failure, not a capacity or information failure |
+| H2 | **Poor causal representation / missing abstraction**: PPO fits layout-specific associations instead of the world-invariant rule ("the species in front may be fuel; try it; repeat what paid") | training-world gains without held-out gains; gains concentrated on easy layouts; gains that vanish when the start state is perturbed; no gain when the pool is too large to memorise | Pilot: training-pool return +0.249 [+0.065, +0.473] against held-out +0.019 [-0.015, +0.057] (3.2). Gains concentrated in 3-9 short-chain worlds (4.3). tiny8: 30x on its own worlds, flat held-out (4.3). intL: with 3,000 intake-only worlds (no memorisation, no dilution) PPO learns NOTHING in 3e6 (4.5). The same network can represent the rule: BC clone 0.48 / 0.61 / 0.58 intake / thermal / ignition caused on fresh worlds (4.4); a memoryless reflex earns 26x PPO's held-out return (4.1). Moving the agents to another start cell of the same training worlds erases the pilot's gain (+0.005 [-0.033, +0.035] against +0.245 [+0.067, +0.477]); relabelling species keeps about 70% of it (4.3) | **SUPPORTED: primary cause for intake** (the one type the signal rewards). It is a learning (sample-efficiency / inductive-bias) failure, not a capacity or information failure |
 | H3 | Model capacity | the network cannot express a competent policy | The BC clone with the SAME network expresses one for intake, thermal and ignition (4.4). It does not reproduce mixing / catalysis (0.02-0.07 against the teacher's 0.30-0.47) | **NOT SUPPORTED for intake / thermal / ignition. OPEN for mixing / catalysis** (also consistent with too little cloning data / epochs) |
 | H4 | Observation limitations | no observation-only policy succeeds | Type-blind, observation-only experimenter in one life: 0.27-0.91 caused (4.1). A reflex on the current observation alone reaches 0.47 on intake. LEARNABILITY: 152 / 160 worlds observable in one life | **NOT SUPPORTED** |
 | H5 | Insufficient exploration | rewarded events too rare to learn from | 63 (initial policy) to 403 rewarded events per 1e6 transitions in training (4.2); tiny8 memorised after about 1e2 events. Random manifests intake every 5.6e3 transitions (LEARNABILITY 6.1). Mixing / catalysis manifest every 5-9e4 under random play, but they are unrewarded (H1). WS-EXP's PPO+ICM arm (3 seeds @1e6; its run records read-only, held-out set, minus random): return -0.021 [-0.056, +0.001], intake caused -0.005 [-0.026, +0.008], thermal caused +0.096 [-0.042, +0.229], ignition -0.031 [-0.112, +0.042]. The curiosity bonus moves behaviour away from intake and (not significantly) toward thermal firings; it does not fix intake | **NOT SUPPORTED for the rewarded type.** Exploration matters for mixing / catalysis only after H1 is addressed |
@@ -436,7 +436,24 @@ section numbers refer to this file.
 | H11 | Environment defects | something in the world blocks competent behaviour | Nothing blocks it: the worlds are feasible and observable (LEARNABILITY), and the reflex, experimenter and clone all succeed on the same worlds. One METRIC defect: metabolic heat triggers thermal / ignition primaries without any APPLY_HEAT. WAIT-only causes 0.094 / 0.125 on the D3 sets, as high as random (0.108 / 0.129), so the heat-type chance baseline is about 0.1-0.13, not about 0. That lowers D3 power for heat types; it does not explain PPO's failure. Interface note: EMIT (4 of 22 ids) and per-species GRASP / RELEASE (12 of 22, 99% failing) dilute undirected exploration. That is a design property, not a defect | **No blocking defect. One metric / attribution defect** (proposal E1) |
 
 **Ranked diagnosis (evidence-supported).**
-[[RANKED]]
+1. **H1, uninformative / misaligned objective.** Primary for thermal, ignition, mixing and catalysis (4 of the 5 D3
+   claims). It is certain by construction of `intake`, and measured:
+   * no positive training signal in those worlds;
+   * the rewarded ignition behaviour suppresses the ignition D3 event.
+2. **H2, failure to learn a world-invariant representation from RL (memorisation instead of abstraction).**
+   Primary for intake:
+   * established by tiny8, the pilot's training / held-out gap, the start-pose perturbation and the null result on
+     3,000-world pools;
+   * information and capacity are ruled out by the reflex and the BC clone.
+3. **H7, optimisation configuration.** [[H7RANK]]
+4. **H8, planning / multi-stage behaviour.** Secondary, for mixing and catalysis only. It becomes binding once H1
+   is addressed for those types.
+5. **H11, environment.** No blocking defect. The metabolic-heat attribution defect costs D3 power on heat types;
+   it does not cause failure.
+
+Not supported by the evidence: H5 (exploration, for the rewarded type), H6 (credit assignment), H4 (observation),
+H3 (capacity, except mixing / catalysis, where it is open). Not a cause / not applicable: H9 (forgetting), H10
+(consolidation).
 
 ## 6. Proposals (testable), with what each predicts
 
