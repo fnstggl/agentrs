@@ -243,6 +243,18 @@ Experiment id `c6-camv-dev-pilot-1`, DEVELOPMENT. Driver `experiments/camv/camv_
 
 Development data. Negative results are reported as such. Nothing here is registered or confirmatory.
 
+**Summary.** CAM-ensdis-1 is implemented as a separate, versioned learner; with the drive off it is bit-identical to
+CAM-baseline, and with it on sl's replay stays exact. In the development pilot (2 seeds, 1e6 transitions, A2-mixed
+primary and A v1 A-mixed) **H-ENSDIS-1 is not supported, and its mechanism premise P1 is falsified**: the drive put
+less than its share of positive reward on mechanism-relevant interactions (lift 0.26 and 0.64 on A2, 0.92 and 0.78
+on A v1), CAM-ensdis-1 made fewer such interactions than CAM-baseline, no arm produced any non-intake mechanism
+above chance, and D3 rejected all 30 claims (3 arms x 5 types x 2 families) at reproducibility. What the drive did
+was push the policy into transient collapses onto one action id fixed by the seed (EMIT for seed 0, RELEASE 5 for
+seed 1, on both families), at the cost of the reward-oriented biases CAM-baseline learned. A model probe shows why:
+CAM's own ensemble disagreement depends on the action only through a per-action offset of 0.15-1.7 % of its size,
+and that offset is the same whether or not the agent faces or carries the law's reactant, in CAM-baseline too.
+Section 5 lists what a next variant would need; section 6 what is verified and what is assumed.
+
 ### 4.1 Software verification (implementation; not evidence about learning)
 
 * **CAM-baseline untouched.** No vendored file, VENDOR.json or `cam_adapter.py` is edited; `sl_import.load()`
@@ -403,10 +415,46 @@ CAM on the object path with its own adapter version; `full=False` (stops at the 
 | cam60 | REJECTED (0.031 vs 0.031) | REJECTED (0.000 vs 0.002) | REJECTED (0.000 vs 0.000) | REJECTED (0.008 vs 0.000) | REJECTED (0.000 vs 0.004) |
 | ppo_icm | REJECTED (0.004 vs 0.031) | REJECTED (0.000 vs 0.002) | REJECTED (0.004 vs 0.000) | REJECTED (0.000 vs 0.000) | REJECTED (0.004 vs 0.004) |
 
-15 / 15 REJECTED at the reproducibility check. Evidence under `/workspace/crucible6-runs/camv/pilot/scores/A2/`.
+15 / 15 REJECTED at the reproducibility check (A v1: also 15 / 15, section 4.7). Evidence under
+`/workspace/crucible6-runs/camv/pilot/scores/{A2,A1}/`.
 After scoring and probing, the four A2 CAM final checkpoints were deleted for the 3 GB disk cap (sha256 and paths in
 `/workspace/crucible6-runs/camv/pilot/deleted_checkpoints_A2.json` and in each run's state file; regenerable from the
 fixed seeds, code and thread count).
+
+### 4.7 A v1 A-mixed (continuity with the Phase 2 pilot)
+
+* `camed` seeds 0, 1 trained here on WS-EXP's 200-world A v1 training pool (read-only, sha256-checked), 1,000,013 /
+  1,000,028 transitions, 13:57-20:12Z; no failure; `mismatch` 0.0 throughout. Comparators are WS-EXP's own runs,
+  read only and evaluated here with the same evaluator and sets: `cam60` seeds 0, 1, 2 (CAM-baseline adapter 6.0,
+  threads 2) and `ppo_icm` seeds 0, 1, 2, at their kept checkpoints 0, 1e5, 3e5, 1e6. Cross-check: this pilot's
+  step-0 evaluations of camed s0 / s1 and of WS-EXP's cam60 s0 / s1 checkpoints are identical world for world.
+* A v1 has the passive heat path (WS-DIAG H11): thermal / ignition "caused" rates sit near 0.1 for every policy,
+  including random, so they are not deliberate-reproduction rates.
+
+| held-out, 1e6 | camed (2 seeds) | cam60 (3 seeds) | ppo_icm (3 seeds) | camed - cam60 |
+|---|---|---|---|---|
+| intake caused | 0.000 [0.000, 0.000] | 0.036 [0.000, 0.083] | 0.000 | -0.036 [-0.083, +0.000] |
+| thermal caused | 0.086 [0.016, 0.172] | 0.109 [0.016, 0.219] | 0.203 [0.073, 0.344] | -0.023 [-0.115, +0.062] |
+| ignition caused | 0.117 [0.031, 0.219] | 0.068 [0.010, 0.151] | 0.052 [0.010, 0.115] | +0.049 [-0.039, +0.146] |
+| mixing / catalysis caused | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 | 0 / 0 |
+| declared return | 0.006 [0.000, 0.024] | 0.036 [-0.007, 0.094] | 0.000 | -0.029 [-0.088, +0.014] |
+| episode length | 127.9 [110.4, 145.5] | 150.6 [148.8, 152.4] | 146.3 | -22.6 [-41.3, -4.0] |
+| REACT / RELEASE / GRASP share | 0.009 / 0.464 / 0.061 | 0.111 / 0.248 / 0.324 | 0.024 / 0.084 / 0.068 | -0.102 / +0.217 / -0.263 |
+
+* The same pattern as on A2: no deliberate mechanism production; CAM-baseline learns a REACT bias (share 0.111) and
+  a longer life; CAM-ensdis-1 does not, and at 1e6 its drive is still active (training entropy 1.99 and 0.84 nats;
+  seed 1 puts 82-94 % of its decisions on one RELEASE id between 9e5 and 1e6).
+* **The collapse target is set by the seed, not by the worlds.** On both families seed 0 collapsed onto an EMIT id
+  and seed 1 onto RELEASE id 5, although A v1 and A v2 worlds differ: the target follows the seed's initial network
+  (its per-action disagreement offsets, 4.4), not the mechanisms it meets.
+* P1 lift on A v1, window 1e5-1e6: seed 0 0.92 [0.45, 1.36], seed 1 0.78 [0.61, 1.00]: not above 1.
+* Model probe at 1e6 (held-out A v1): u / d 0.0015 (cam60 s0), 0.0045 and 0.017 (camed s0, s1); with / without the
+  relevant context: APPLY_HEAT with a reactant in front -1.88 / -1.89 (cam60), +0.74 / +0.68 and +1.28 / +1.30
+  (camed); REACT with a reactant carried +0.28 / +0.29, -0.59 / -0.56, -0.12 / -0.12. Again a per-action offset,
+  independent of context.
+* D3 on A v1 (held-out A-<type> val / test-novel blocks from start 0, the same world blocks as WS-EXP's D3 sets):
+  camed (2 seeds), cam60 (3) and ppo_icm (3) are REJECTED at reproducibility for all five types (15 / 15); e.g.
+  ignition candidate 0.117 / 0.141 / 0.087 against random 0.133 / 0.129 / 0.129.
 
 ## 5. What the pilot says about the next variant (proposals only; nothing implemented or run)
 
