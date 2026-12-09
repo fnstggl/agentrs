@@ -1,14 +1,14 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (15:11 UTC): nothing. DeepSeek $24.76 of $26 (global stop $25.60), OpenRouter $5.90 of $6.
+Running now (20:08 UTC): equal-budget banking_l1 rerun, 2 + 2 (`slb_b1eq_*`, pre-registered 20:06). DeepSeek $24.76 by the ledger; the account balance ($4.07) is the real limit, global stop at $28.55. OpenRouter $5.90 of $6.
 
 Done since 10:00: F11 exam on the six equal-budget banking_l2 memories (pre-registered; +0.2 [−12.2, 12.0], F11
 fails; REPORT §4.5); examinee budget exhaustion in the earlier exams found and documented; third seed of the
 equal-budget banking_l2 replication (3 + 3: −3.4 [−9.1, 2.3]); opt-in learner retry (`--learn-retries`);
 equal-budget pilot; pre-registered replication; bootstrap determinism fix; AB feasibility pilot.
 
-Next (each needs budget beyond what is left: DeepSeek ≈ $0.84 to the global stop, OpenRouter ≈ $0.10):
-1. Rerun banking_l1 with equal learner budgets (DS), so the development-scenario numbers are also valid (≈ $5).
+Next (items 2–3 need budget beyond what is left; a third banking_l1 seed needs a DeepSeek top-up):
+1. Equal-budget banking_l1 rerun (running): validity check, stats, docs when it finishes.
 2. Executable skills (F8): the skill learner needs a larger budget and a variance-controlled AB design (repeated
    checkpoint-0 runs, more tasks) before any claim.
 3. Exam: re-ask a batch that returns no answers (one malformed reply cost SWM s0 20 questions), registered before

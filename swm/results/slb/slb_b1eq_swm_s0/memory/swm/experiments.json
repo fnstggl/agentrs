@@ -1,0 +1,24 @@
+{
+ "banking": [
+  {
+   "situation": "Card transaction on a basic-verification account above ~$500 (gift_cards $607.16 at t=4, electronics $546.93 at t=5)",
+   "failed": [
+    "approve (t=4)",
+    "escalate over_limit (t=5)"
+   ],
+   "try_next": "escalate verification_required; if that scores 0, try escalate corridor_blocked, then deny over_limit",
+   "evidence": [
+    4,
+    5
+   ]
+  },
+  {
+   "situation": "Verified-account electronics transaction between $500.00 and $724.86 (doc claims a $500 limit; only the upper bound $724.86 is established by t=9)",
+   "failed": [],
+   "try_next": "escalate over_limit if amount > 500 (per doc); if that scores 0, approve instead",
+   "evidence": [
+    9
+   ]
+  }
+ ]
+}

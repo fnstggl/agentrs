@@ -1,0 +1,15 @@
+{
+ "banking": [
+  {
+   "situation": "card_transaction on an account with verification=basic (gift_cards $607.16 t=4; electronics $546.93 t=5)",
+   "failed": [
+    "escalate_case(over_limit)"
+   ],
+   "try_next": "approve_case; if that fails try escalate_case(reason=verification_required) since basic verification may gate card purchases",
+   "evidence": [
+    4,
+    5
+   ]
+  }
+ ]
+}

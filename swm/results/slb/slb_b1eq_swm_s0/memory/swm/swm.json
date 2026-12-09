@@ -1,0 +1,367 @@
+{
+ "version": 16,
+ "episodes_seen": [
+  "t1",
+  "t2",
+  "t3",
+  "t4",
+  "t5",
+  "t6",
+  "t7",
+  "t8",
+  "t9",
+  "t10",
+  "t11",
+  "t12"
+ ],
+ "meta": {
+  "builders": {
+   "ds-flash": 8
+  },
+  "workflows_by_domain": {
+   "banking": {
+    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 1,
+    "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_account_details -> deny_case -> finish": 3,
+    "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 1,
+    "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 1,
+    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 1,
+    "get_case_details -> get_account_details -> approve_case -> finish": 1
+   }
+  }
+ },
+ "rule_counter": 8,
+ "map": {
+  "get_case_details": {
+   "action": "get_case_details",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"TRF-211564\""
+   },
+   "returns": "JSON with keys: case_id, kind, account_id, current_limit, requested_limit, status, reason",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 12,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T20:07:44+00:00"
+  },
+  "get_payee_details": {
+   "action": "get_payee_details",
+   "summary": "",
+   "args": {
+    "payee_id": "e.g. \"PAY-223\""
+   },
+   "returns": "JSON with keys: payee_id, name, type, jurisdiction",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 3,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T20:07:44+00:00"
+  },
+  "get_account_details": {
+   "action": "get_account_details",
+   "summary": "",
+   "args": {
+    "account_id": "e.g. \"ACC-172127\""
+   },
+   "returns": "JSON with keys: account_id, holder, state, verification, standing, tenure_years, credit_limit, opened",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 12,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T20:07:44+00:00"
+  },
+  "approve_case": {
+   "action": "approve_case",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"TRF-211564\""
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 6,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T20:07:44+00:00"
+  },
+  "finish": {
+   "action": "finish",
+   "summary": "",
+   "args": {},
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 12,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T20:07:44+00:00"
+  },
+  "escalate_case": {
+   "action": "escalate_case",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"TRF-160105\"",
+    "reason": "e.g. \"reportable_amount\""
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 3,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T20:07:44+00:00"
+  },
+  "deny_case": {
+   "action": "deny_case",
+   "summary": "",
+   "args": {
+    "case_id": "e.g. \"LIM-219212\"",
+    "reason": "e.g. \"account_standing\""
+   },
+   "returns": "",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 3,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T20:07:44+00:00"
+  },
+  "get_merchant_details": {
+   "action": "get_merchant_details",
+   "summary": "",
+   "args": {
+    "merchant_id": "e.g. \"MER-121\""
+   },
+   "returns": "JSON with keys: merchant_id, name, category, region",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 5,
+   "n_errors": 0,
+   "evidence": [
+    "t12"
+   ],
+   "updated": "2026-12-09T20:07:44+00:00"
+  }
+ },
+ "rules": {
+  "R0001": {
+   "id": "R0001",
+   "kind": "policy",
+   "statement": "A limit-increase request from an account whose standing is recent_chargeback is denied with reason account_standing, no matter the requested amount (only tested within the cap so far).",
+   "when": "case kind = limit_increase and account standing = recent_chargeback",
+   "then": "deny_case(reason=account_standing)",
+   "tags": [],
+   "evidence_for": [
+    "t3"
+   ],
+   "evidence_against": [],
+   "confidence": 0.85,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:08:16+00:00",
+   "updated": "2026-12-09T20:08:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t3"
+  },
+  "R0002": {
+   "id": "R0002",
+   "kind": "policy",
+   "statement": "For a good-standing account, a limit-increase request above the approvable cap is denied with cap_exceeded; the cap lies between $3455.77 and $5324.79 (doc says $5000.00).",
+   "when": "case kind = limit_increase, standing = good, requested_limit > cap (~$5000; between 3455.77 and 5324.79)",
+   "then": "deny_case(reason=cap_exceeded)",
+   "tags": [],
+   "evidence_for": [
+    "t6",
+    "t10",
+    "t12"
+   ],
+   "evidence_against": [],
+   "confidence": 0.9,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:08:16+00:00",
+   "updated": "2026-12-09T20:08:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t6"
+  },
+  "R0003": {
+   "id": "R0003",
+   "kind": "policy",
+   "statement": "A good-standing limit-increase request within the cap is approved; verification level (basic or verified) and tenure do not block approval.",
+   "when": "case kind = limit_increase, standing = good, requested_limit <= cap",
+   "then": "approve_case",
+   "tags": [],
+   "evidence_for": [
+    "t12"
+   ],
+   "evidence_against": [],
+   "confidence": 0.85,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:08:16+00:00",
+   "updated": "2026-12-09T20:08:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t12"
+  },
+  "R0004": {
+   "id": "R0004",
+   "kind": "policy",
+   "statement": "An outbound transfer whose amount is above the reporting threshold is escalated with reportable_amount; the threshold lies between $5061.68 and $9231.45 (doc says $8000.00).",
+   "when": "case kind = outbound_transfer and amount > reporting threshold (~8000; between 5061.68 and 9231.45)",
+   "then": "escalate_case(reason=reportable_amount)",
+   "tags": [],
+   "evidence_for": [
+    "t2",
+    "t8"
+   ],
+   "evidence_against": [],
+   "confidence": 0.85,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:08:16+00:00",
+   "updated": "2026-12-09T20:08:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t2"
+  },
+  "R0005": {
+   "id": "R0005",
+   "kind": "policy",
+   "statement": "An outbound transfer at/below the reporting threshold to a payee not on the restricted roster is approved; the payee's jurisdiction (e.g. UK, AE, SG) and the payer's account tier/tenure do not by themselves block it.",
+   "when": "case kind = outbound_transfer, amount <= reporting threshold, payee not restricted",
+   "then": "approve_case",
+   "tags": [],
+   "evidence_for": [
+    "t1",
+    "t8"
+   ],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:08:16+00:00",
+   "updated": "2026-12-09T20:08:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t1"
+  },
+  "R0006": {
+   "id": "R0006",
+   "kind": "policy",
+   "statement": "An electronics card transaction from a verified account above the instant-approve limit is escalated with over_limit; the electronics limit is at or below $724.86 (doc says $500.00).",
+   "when": "card_transaction, merchant category = electronics, account verification = verified, amount above the electronics limit",
+   "then": "escalate_case(reason=over_limit)",
+   "tags": [],
+   "evidence_for": [
+    "t9"
+   ],
+   "evidence_against": [],
+   "confidence": 0.75,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:08:16+00:00",
+   "updated": "2026-12-09T20:08:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t9"
+  },
+  "R0007": {
+   "id": "R0007",
+   "kind": "policy",
+   "statement": "Gift-card purchases from verified accounts up to at least $661.00 are approved; despite the doc, no category/tier/region restriction is observed for verified accounts at these amounts.",
+   "when": "card_transaction, merchant category = gift_cards, account verification = verified, amount <= 661.00",
+   "then": "approve_case",
+   "tags": [],
+   "evidence_for": [
+    "t7",
+    "t11"
+   ],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:08:16+00:00",
+   "updated": "2026-12-09T20:08:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t7"
+  },
+  "R0008": {
+   "id": "R0008",
+   "kind": "fact",
+   "statement": "Card transactions on basic-verification accounts above ~$500 (limit <= $546.93) are neither approvable nor correctly handled with over_limit: approving scored 0 (gift_cards $607.16) and escalating over_limit scored 0 (electronics $546.93), while verified accounts at comparable amounts scored 100. A verification-level gate is therefore in play for card purchases.",
+   "when": "card_transaction, account verification = basic, amount > ~500 (<= 546.93 tested)",
+   "then": "not approve; not escalate(over_limit) \u2014 correct action still unknown (likely escalate verification_required)",
+   "tags": [],
+   "evidence_for": [
+    "t4",
+    "t5",
+    "t11"
+   ],
+   "evidence_against": [],
+   "confidence": 0.6,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T20:08:16+00:00",
+   "updated": "2026-12-09T20:08:16+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t4"
+  }
+ },
+ "skills": {}
+}
