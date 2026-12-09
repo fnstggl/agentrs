@@ -1,0 +1,53 @@
+{
+ "workstream": "WS-DX",
+ "round": "R1 (D6-92)",
+ "branch": "c6/dx-2",
+ "head": "2bc6e0ed3 (+ later status commits)",
+ "lane": "taskset -c 30-31,86-87",
+ "updated": "2026-12-08T23:24Z",
+ "done": [
+  "merged origin/c6/integ-d692 into c6/dx-2 (8f936bb71); WIP 2c83b3dd8 kept (ObjectArm episodes, knowledge_state report)",
+  "Family A D3 for all five types: learner-level interventions (trigger-action ablation, cause knockout; rule relative to the random arm), nuisance generalization (species relabel + reachable agent redraw), placebo/knockout structural zeros (tests), role-twin rate reported, DISC_D3 declaration hashed into outputs",
+  "adversarial worlds (passive, dense) and policies (trigger spam, cycler, sitter), weak positives (masked controllers)",
+  "in-context D1/D2 on all five types through the learner's own predict_future (predictive.py); readout/applicability classification (UNAVAILABLE never failed); CAM decision documented",
+  "species-index marginal control added to the first-observation reward scorer",
+  "scoring API/CLI for saved checkpoints (scoring.py): candidate + outcome + verified records, checkpoint interval only",
+  "labels of the R1 study (disc_study.py) and the predictive calibration (predictive_study.py) committed in caa0026bd at 22:24:39Z before their runs",
+  "finding: metabolic-heat passive path in Family A thermal/ignition (WAIT-only agents next to a deposit trigger the law)",
+  "D3 calibration phase DONE 22:25-22:57Z (5 types, blocks 2000-2031): every positive (obs_only, weak p50, p30) VERIFIED, weak p15 VERIFIED only on catalysis; 0/55 false positives; 34/34 adversaries caught by their target check (protocol 8.6)",
+  "on-policy D1/D2 for CAM-type learners (onpolicy.py) wired into the scoring API (opt-in)",
+  "pred/v2 scorer declared after the v1 calibration exposed a ceiling-tie artefact of the per-world rule (protocol 4.6/8.8)"
+ ],
+ "in_progress": [
+  "D3 power phase (disc_study --phase power, 20 units, 2 shards, started 23:14Z)",
+  "predictive calibration v1 (pcal, started 23:14Z); chain2.sh starts pcal v2 when it ends"
+ ],
+ "next_exact_step": "when /workspace/crucible6-runs/dx/r1/study/rows holds 5 calibration_*.json and 20 power_*.json and /workspace/crucible6-runs/dx/r1/pcal/predictive_calibration.json exists: python -m crucible6.discovery.disc_study summary --out /workspace/crucible6-runs/dx/r1/study; python -m crucible6.discovery.disc_report --out /workspace/crucible6-runs/dx/r1/study --phase power (and calibration); fill DISCOVERY_PROTOCOL 8.6-8.8; copy summaries to crucible6/evidence/raw/DX-r1-20261208 with SHA256SUMS; push. If a run died, rerun its resume command: finished units are skipped",
+ "runs": [
+  {
+   "path": "/workspace/crucible6-runs/dx/r1/study",
+   "what": "disc_study calibration phase",
+   "state": "done (5/5 units)"
+  },
+  {
+   "path": "/workspace/crucible6-runs/dx/r1/study",
+   "what": "disc_study power phase (blocks 3000-3127, 4 replicates)",
+   "state": "running",
+   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30,86 pow-s0 -m crucible6.discovery.disc_study run --phase power --out /workspace/crucible6-runs/dx/r1/study --shard 0/2 && ./launch.sh 31,87 pow-s1 -m crucible6.discovery.disc_study run --phase power --out /workspace/crucible6-runs/dx/r1/study --shard 1/2"
+  },
+  {
+   "path": "/workspace/crucible6-runs/dx/r1/pcal",
+   "what": "predictive_study v1 (in-context D1/D2 calibration, pred/v1 scorer at commit 54dcae982)",
+   "state": "running",
+   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30-31,86-87 pcal -m crucible6.discovery.predictive_study --out /workspace/crucible6-runs/dx/r1/pcal"
+  },
+  {
+   "path": "/workspace/crucible6-runs/dx/r1/pcal2",
+   "what": "predictive_study_v2 (pred/v2 scorer, blocks 4100-4131 / 5200-5327)",
+   "state": "queued (chain2.sh)",
+   "resume": "cd /workspace/crucible6-runs/dx/r1 && ./launch.sh 30-31,86-87 pcal2 -m crucible6.discovery.predictive_study_v2 --out /workspace/crucible6-runs/dx/r1/pcal2"
+  }
+ ],
+ "disk_used": "about 4 MB under /workspace/crucible6-runs/dx (cap 2 GB)",
+ "cpu_h": "about 1.2 CPU-h so far (development smokes and tests)"
+}

@@ -8,7 +8,7 @@ committed historical evidence. Read-only with respect to every input; writes onl
     ... --watch 60         # poll every 60 s; regenerate when a run writes run_start / evaluation / discovery_ref /
                            # skill_stats / failure / run_end, or a registry store changes (visualization.watch)
 
-Run under the lane's taskset with bounded threads (WORKSTREAMS_D section 0); WS-OBS lane: taskset -c 108-111.
+Run under the lane's taskset with bounded threads (WORKSTREAMS_D section 0); WS-OBS lane (R1): taskset -c 104-105.
 """
 from __future__ import annotations
 
@@ -37,12 +37,14 @@ def once(a) -> dict:
     gen = a.generated_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     D = collect(telemetry_roots=a.telemetry_root, registry_roots=a.registry_root, candidate_paths=a.candidates,
                 verified_paths=a.verified, include_historical=not a.no_historical, generated_at=gen)
-    res = R.generate(a.out, D, snapshot=a.snapshot, plotly=not a.no_plotly, replay_dirs=a.replays)
+    res = R.generate(a.out, D, snapshot=a.snapshot, plotly=not a.no_plotly, replay_dirs=a.replays,
+                     snapshot_min_interval_s=a.snapshot_min_interval, versions_max_bytes=a.versions_max_bytes)
     if not a.no_plotly:
         R.write_plotly_asset(a.out)
     if a.standalone:
-        R.export_standalone(Path(a.out) / "latest", a.standalone)
+        p = R.export_standalone(Path(a.out) / "latest", a.standalone, max_bytes=a.standalone_max_bytes)
         res["standalone"] = a.standalone
+        res["standalone_bytes"] = p.stat().st_size
     res["generated_at"] = gen
     res["runs"] = len(D.runs)
     res["verified_discoveries"] = len(D.verified_discoveries)
@@ -59,9 +61,15 @@ def main(argv=None) -> int:
     ap.add_argument("--replays", action="append", default=[], help="directories with replay *.html (+ index.json)")
     ap.add_argument("--generated-at", default=None, help="fixed timestamp (deterministic output)")
     ap.add_argument("--snapshot", action="store_true", help="also write immutable per-experiment versions")
+    ap.add_argument("--snapshot-min-interval", type=float, default=0.0,
+                    help="seconds between versions of an experiment unless one of its runs ended (0 = every change)")
+    ap.add_argument("--versions-max-bytes", type=int, default=None,
+                    help="write no new version once the reports root holds this many bytes (disk cap)")
     ap.add_argument("--no-historical", action="store_true")
     ap.add_argument("--no-plotly", action="store_true")
     ap.add_argument("--standalone", default=None, help="also export one offline HTML file here")
+    ap.add_argument("--standalone-max-bytes", type=int, default=None,
+                    help="write the standalone file in static mode (no plotly.js) when it would exceed this size")
     ap.add_argument("--watch", type=float, default=0.0,
                     help="poll interval in seconds; regenerate on new milestones (visualization.watch); 0 = run once")
     a = ap.parse_args(argv)

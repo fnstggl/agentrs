@@ -2259,3 +2259,154 @@ hyperparameter changes.
 A jaxpr data-flow audit shows learner inputs depend on world params only through species_mass (solidity).
 
 Full suite on the merged tree (taskset 24-27,80-83): 1366 passed, 27 skipped, 8 xfailed. Scans 0 / 0.
+
+## D6-92 Master recovery directive; Gate 0 recovery; R1 integration and workstreams launched (2026-12-08)
+
+**Directive.** After the previous lead session was terminated by usage limits, the operator issued the master
+recovery, completion and open-ended superlearning directive, recorded verbatim in docs/RECOVERY_DIRECTIVE.md. It sets
+the recovery sequence and the priorities: Gates 0-9, Modes A and B, Families D-F, CAM variant research, learned
+skills, continual learning, the Observatory. All earlier directives stay in force.
+
+**Gate 0: recovery (21:29-21:36Z).**
+* Inventory covered remote and local branches, 70 worktrees, uncommitted changes, run directories and processes.
+  Nothing from Crucible was running. The previous session's last file write was at 14:04Z (Family B calibration,
+  which finished after the interruption and left its results untracked).
+* Local progress beyond the remote heads was found, and all of it was pushed before anything else changed:
+  * c6/cam-2 59d0b6fa0 was local-only. It carries the numerics-preserving adapter throughput change (about 2x) and
+    CAM in the ObjectRunner with the FrozenEvaluator.
+  * c6/dx-2 152546811 was local-only. It carries the Family A D3 verifier, the power study and the capability scorer.
+  * c6/wm-1 c0138fd20 was local-only: WS-WM's learners. The directive had not found this branch because it was
+    never pushed.
+  * c6/obs-1 had 7 unpushed commits (5b9b5de80): automatic regeneration and deploy files.
+  * c6/li-1 had 2 unpushed commits (71b48c8d8).
+  * The lead had two unpushed merges (D6-91: li-1 564596744, fam-1 0e6f507f1). They are preserved as found at
+    recovery/c6-lead-20261208.
+* Uncommitted work was preserved as WIP commits, explicitly NOT validated:
+  * c6/li-1 dc1352f55: evaluator-only event stream, 12 files;
+  * c6/dx-2 2c83b3dd8: disc verifier, calibration and rollout;
+  * c6/fam-1 a5398de89: Family B results and the L2 case study (data).
+* Older c6/* tips not in the integration are all accounted for:
+  * c6/n10 was withheld by D6-61;
+  * c6/r10 and c6/el were cherry-picked (f517d80e8);
+  * c6/o-legacy and c6/a-baseline are Crucible 5 work. They are preserved on origin and are not a prerequisite
+    (directive section 1).
+* No expensive experiment needed restarting: every completed calibration has its results on disk and in git.
+
+**Gate 1: integration (lead, `c6/integ-d692`).** The following were merged onto the D6-91 local merges. Every merge
+was clean (no conflicts):
+* cam-2 59d0b6fa0;
+* li-1 71b48c8d8;
+* obs-1 5b9b5de80;
+* fam-1 a5398de89;
+* dx-2 152546811;
+* wm-1 c0138fd20.
+The WIP commits are excluded; their owners finish them.
+
+**R1 workstreams (docs/WORKSTREAMS_R.md).** Seven subagent workstreams were launched on fresh lanes. The lanes were
+re-derived from the live topology. 48-55/96-103 now belong to the unrelated continual-learning research session and
+are excluded. The workstreams are:
+* WS-EXP: the Phase 2 development pilot (random, frozen, recurrent PPO and CAM-baseline on mixed Family A; protocol
+  committed before any run);
+* WS-PERF: CAM profiling and numerics-preserving speedups, with equivalence evidence;
+* WS-LI: finish the event stream and the frozen / memory-only / continual distinction;
+* WS-DX: D3 for all five Family A types, verifier power, D1/D2 wiring, C6-SCI-3 handling;
+* WS-WM: audit and finish the model-based and curiosity learners;
+* WS-FAM: Families D-F;
+* WS-OBS: deploy the read-only Observatory as a new supervisor program on 127.0.0.1. Every external port is in
+  use, so access is by SSH forwarding.
+
+**Rulings:**
+1. **Test policy.** Workstreams run their own and dependent test modules. The lead runs the full suite at every
+   merge. This avoids redundant full-suite runs (directive section 3).
+2. **Status files.** Each workstream keeps docs/status/R1_<WS>.json with its exact next step. docs/RESUME.md is the
+   central resume document (directive section 24).
+3. **Phase 2 is a development pilot.** The confirmatory comparison is preregistered only after its numbers exist,
+   with sealed worlds and at least 5 seeds. CAM-improved-* variants are registered only after CAM-baseline has
+   Phase 2 numbers (D6-90 ruling 3).
+4. **No GPU.** None is requested: CAM-baseline is CPU-feasible (D6-90).
+
+**Suite on the integrated tree (taskset 24-27,80-83, -n 7, 33 min): 1607 passed, 2 failed, 27 skipped, 8 xfailed.**
+* Both failures were in tests/test_discovery_disc.py. The test fake FakeObjectLearner lacked set_evaluation_mode
+  and knowledge_state, which the FrozenView of li-1 160cc1940 (D6-90 ruling 1) now calls.
+* The fix is the test-only hunk of the preserved DX WIP 2c83b3dd8, applied alone. Re-run: 16/16 passed.
+* No code under src/ changed. feat advances to the integrated tree. Scans: secret names 0.
+
+
+## D6-93 Observatory deployed and merged; WS-PERSIST (Mode B) launched (2026-12-08)
+
+**WS-OBS (c6/obs-2 7b8861573, merged 91dc5b179).** The lead checked the deployment directly; these are not the
+report's claims:
+* `supervisorctl status crucible_observatory` shows RUNNING;
+* it listens only on 127.0.0.1:17311;
+* its affinity is 104-105;
+* a request without the token returns 401 and /healthz returns 200;
+* /status reports 1 successful generation over 6 real Phase 2 runs, with 0 verified discoveries.
+
+The diff is mostly regenerated reports/latest data. The only host paths in it are project run paths, and the secrets
+scan found 0. It was installed with `supervisorctl reread` + `add`. No other program, Caddy or portal.yaml was
+touched; every external port is in use, so access is by SSH local forwarding (docs/OBSERVATORY.md).
+
+The watcher regenerates from /workspace/crucible6-runs/exp and the DX registries. Directories named smoke or fixture
+are excluded.
+
+Still assumed, because no real records exist yet:
+* the discovery-evidence, failure and side-by-side pages have been exercised on fixtures only;
+* S02 (loss components) and S03 (update magnitudes) stay NOT MEASURED until learners record them. Follow-up: WS-LI
+  or the adapters should log update and gradient norms.
+
+**Suite on the merged tree (24-27,80-83, -n 7, 33 min): 1625 passed, 27 skipped, 8 xfailed, 0 failed.** Affinity
+check at load average about 68: every crucible-venv Python is pinned to its R1 lane. The only busy processes on
+0-23/56-79 are live CAM and the system TensorBoard server.
+
+**WS-PERSIST launched** (branch c6/persist-1, lane 104-105, shared with the light Observatory service, disk cap 2 GB).
+It builds the Mode B persistent Universe runner (directive sections 7 and 16) over the existing kernel store,
+backends, respawn and artifact machinery. The design doc comes before the code. Its bounded demo is engineering
+evidence only.
+
+## D6-94 WS-DX merged: D3 for all Family A types, calibration phase; tie convention and DISC_D3 declaration (2026-12-08)
+
+**WS-DX (c6/dx-2 4807578cc, merged).** All of the following is DEVELOPMENT data.
+
+D3 now covers intake, thermal, ignition, mixing and catalysis:
+* The metric is the "caused" rate, not reward. It matches gen.disc.detect with 0 mismatches.
+* Two intervention levels gate the verdict:
+  * the world-level privileged-plan lab;
+  * learner-level interventions on the candidate itself: trigger actions mapped to WAIT, and the cause species
+    knocked out.
+* Generalisation is two-part: the test-novel split and the nuisance variant.
+* Null controls: random, frozen, WAIT-only and contingency replay.
+
+**Calibration phase.** Labels were committed in caa0026bd at 22:24:39Z. The lead checked that the first study rows
+are from 22:57, after that commit.
+* Every positive was VERIFIED in all five types: obs_only, weak p50 and weak p30.
+* Weak p15 was VERIFIED in catalysis only.
+* False positives: 0/55, Clopper-Pearson [0, 0.065]; per world set 0/5, [0, 0.52].
+* All 34 adversaries were caught by their target check.
+
+**Pending:** the power phase (sensitivity, FPR, FNR and MDE on independent blocks 3000-3127) and the predictive
+calibrations pcal v1 and pcal2 v2. v2 was declared in 2bc6e0ed3 before it ran. v1 is reported with its failures.
+
+**Finding.** Family A thermal and ignition worlds have a passive heat path: action costs heat the agent's own cell.
+* WAIT-only agents triggered the law in 1/16 thermal and 2/16 ignition worlds.
+* It is caught by the learner-level WAIT ablation.
+* It is forwarded to WS-FAM as a known chance pathway. Family A generators and pools are NOT changed while Phase 2
+  runs on them.
+
+**Rulings:**
+1. **DISC_D3 declaration.** `discovery/disc_verifier.DISC_D3` is the registered D3 rule set for Family A. Its sha256
+   `4d9d1e05...21a92c8` (`disc_protocol_sha256()`) is written into every verifier output. A change to DISC_D3 needs
+   a new DECISION_LOG entry before use. LV.VERIFIER and the earlier protocol_sha256 are unchanged.
+2. **Tie convention.** `verifier.compare(ties=...)` has two settings:
+   * "not_ahead" is the D3 default: a tied world counts against the candidate.
+   * "exclude" is the sign-test convention: the fraction is taken over worlds that are not tied. It is allowed ONLY
+     for bounded per-world predictive metrics (D1/D2) whose controls can sit at the ceiling. It was declared
+     (pred/v2, 2bc6e0ed3) before its first use.
+   D3 behavioural verdicts never use "exclude".
+3. **CAM D1/D2 scope.** In-context D1/D2 is UNAVAILABLE for CAM, because its belief records its own sampled actions.
+   The on-policy mode on its own episodes (reward and p_episode_end readouts, A-intake) is the only legitimate CAM
+   predictive readout. It has no calibrated positive yet, so no CAM D1 claim is possible until one exists.
+4. **C6-SCI-3.** Every D3 and D1 statistic now uses the world as the unit (a world-cluster x seed bootstrap). The
+   empirical size validation on real banks (protocol section 12) is REQUIRED, together with an independent review,
+   before any natural-condition claim. It is not yet run.
+
+**Suite on the merged tree (24-27,80-83, -n 7, 34 min): 1654 passed, 27 skipped, 8 xfailed, 0 failed.**

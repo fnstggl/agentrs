@@ -16,7 +16,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..telemetry.loader import RunRecords, load_tree
+from ..telemetry.loader import RunRecords, excluded_telemetry, load_tree
 from .historical import C6_DIR, load_historical
 
 CANDIDATE_GLOB = "*candidate*.jsonl"
@@ -60,10 +60,16 @@ class RegistryStore:
     paths: list = field(default_factory=list)
     records: list = field(default_factory=list)
     invalid: list = field(default_factory=list)  # [(path, line, error)]
+    excluded_paths: list = field(default_factory=list)   # calibration / smoke stores (read, never counted)
+
+    @property
+    def production_paths(self) -> list:
+        return [p for p in self.paths if p not in self.excluded_paths]
 
     @property
     def present(self) -> bool:
-        return bool(self.paths)
+        """A production (non-calibration, non-smoke) store exists."""
+        return bool(self.production_paths)
 
 
 @dataclass
@@ -76,6 +82,7 @@ class ObservatoryData:
     telemetry_roots: list
     generated_at: str
     source_commit: str | None
+    excluded_telemetry: list = field(default_factory=list)   # run records under smoke / fixture directories
 
     @property
     def verified_discoveries(self) -> list:
@@ -131,6 +138,8 @@ def load_registry(kind: str, paths) -> RegistryStore:
     pairs = [(Path(x[0]), x[1]) if isinstance(x, tuple) else (Path(x), None) for x in paths]
     st = RegistryStore(kind, [str(p) for p, _ in pairs])
     for p, root in pairs:
+        if calibration_store(p, root):
+            st.excluded_paths.append(str(p))
         with open(p, "rb") as f:
             data = f.read()
         for i, raw in enumerate(data.split(b"\n"), start=1):
@@ -197,5 +206,6 @@ def collect(telemetry_roots=(), registry_roots=(), candidate_paths=(), verified_
         verified=load_registry("verified", ver),
         replays=load_replay_index(replay_dirs),
         telemetry_roots=[str(r) for r in telemetry_roots],
+        excluded_telemetry=[str(p) for p in excluded_telemetry(telemetry_roots)] if telemetry_roots else [],
         generated_at=generated_at,
         source_commit=source_commit if source_commit is not None else git_head(c6_dir))

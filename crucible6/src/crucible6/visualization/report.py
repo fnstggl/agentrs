@@ -27,13 +27,17 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from . import discovery_replay
 from . import figures as G
 from .dataset import ObservatoryData
 from .discovery_dashboard import finite, render_index
 from .figspec import FigureSpec, render_plotly, render_static
 
 REPORT_FILES = ("index.html", "summary.md", "metrics.json", "benchmark_curves.csv", "discovery_registry.jsonl",
-                "retention_matrix.csv", "architecture_comparison.csv")
+                "retention_matrix.csv", "architecture_comparison.csv", "architecture_coverage.csv")
+COVERAGE_COLS = ["experiment", "architecture", "family", "conditions", "runs", "seeds", "planned_budget",
+                 "completed_min", "completed_max", "status", "in_progress", "evaluations", "verified_discoveries",
+                 "measured"]
 METRICS_SCHEMA = "crucible6.observatory.metrics/1"
 PLOTLY_ASSET = "assets/plotly.min.js"
 MAX_REPLAY_BYTES = 3_000_000
@@ -135,8 +139,8 @@ def benchmark_rows(D: ObservatoryData) -> list:
                                      c.get("agent_environment_transitions"), "metric": m, "value": v})
             elif rt == "evaluation":
                 c = ck.get(rec.get("checkpoint_id")) or {}
-                for m, v in rec["metrics"].items():
-                    if isinstance(v, (int, float)) and not isinstance(v, bool):
+                for m, v in rec["metrics"].items():           # per-type detail and book-keeping stay in the record
+                    if isinstance(v, (int, float)) and not isinstance(v, bool) and G.display_metric(m):
                         rows.append({**base, "record": rt, "kind": rec["kind"], "checkpoint_id": rec.get("checkpoint_id"),
                                      "agent_environment_transitions": rec.get("at_agent_environment_transitions"),
                                      "wall_clock_seconds": c.get("wall_clock_seconds"),
@@ -202,17 +206,19 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
            "headline": {"verified_discoveries": len(D.verified_discoveries),
                         "unverified_candidates": len(D.open_candidates),
                         "excluded_registry_records": len(D.excluded_records),
-                        "verified_registry": D.verified.paths or "absent",
-                        "candidate_registry": D.candidates.paths or "absent",
+                        "verified_registry": D.verified.production_paths or "absent",
+                        "candidate_registry": D.candidates.production_paths or "absent",
+                        "excluded_registry_stores": D.verified.excluded_paths + D.candidates.excluded_paths,
                         "runs_with_run_records": len(D.runs),
                         "discovery_protocol_runs": sum(1 for r in D.runs if G.in_discovery_protocol(D, r)),
                         "in_progress": sum(1 for r in D.runs if r.end is None),
                         "ended": sum(1 for r in D.runs if r.end is not None),
-                        "historical_entries": sum(1 for h in D.historical if "error" not in h)},
+                        "historical_entries": sum(1 for h in D.historical if "error" not in h),
+                        "excluded_smoke_or_fixture_run_records": len(getattr(D, "excluded_telemetry", []) or [])},
            "figures": [{"gid": f.gid, "file": f.filename, "title": f.title, "status": f.status,
                         "panels": [{"title": p.title, "status": p.status, "message": p.message} for p in f.panels],
                         "caption": f.caption, "notes": f.notes, "rows": f.rows} for f in figs],
-           "runs": runs, "historical": hist,
+           "runs": runs, "historical": hist, "architecture_coverage": G.coverage(D),
            "honesty": {"not_measured": "null / NOT MEASURED", "in_progress": "IN PROGRESS until run_end",
                        "zero": "0 verified discoveries is displayed as 0",
                        "historical": "HISTORICAL entries are not discoveries under D0-D5"}}
@@ -341,8 +347,9 @@ def write_report(d: Path, D: ObservatoryData, figs: list, plotly_rel: str | None
         if plotly_rel is not None and any(not p.empty for p in f.panels):
             fragments[f.gid] = render_plotly(f, f"plot-{f.gid}")
     links = _copy_replays(replay_dirs, d / "replays")
+    rx = discovery_replay.build(D, d / "replays")
     tag = f'<script src="{plotly_rel}"></script>' if plotly_rel else ""
-    (d / "index.html").write_text(render_index(D, figs, fragments, fig_files, tag, links))
+    (d / "index.html").write_text(render_index(D, figs, fragments, fig_files, tag, links, replay_index=rx))
     doc = metrics_doc(D, figs)
     (d / "metrics.json").write_text(json.dumps(doc, indent=1, sort_keys=True, default=str) + "\n")
     (d / "summary.md").write_text(summary_md(D, figs, doc))
@@ -353,8 +360,9 @@ def write_report(d: Path, D: ObservatoryData, figs: list, plotly_rel: str | None
     (d / "retention_matrix.csv").write_bytes(_csv(_fig_rows(figs, "G07"), ["run_id", "capability", "transitions",
                                                                            "competence", "label"]))
     (d / "architecture_comparison.csv").write_bytes(_csv(
-        _fig_rows(figs, "G09"), ["experiment", "historical", "metric", "group", "arm", "mean", "lo", "hi", "n_seeds",
-                                 "n_worlds", "method"]))
+        _fig_rows(figs, "G09"), ["experiment", "historical", "metric", "group", "arm", "matched_budget", "mean", "lo",
+                                 "hi", "n_seeds", "n_worlds", "method", "completed"]))
+    (d / "architecture_coverage.csv").write_bytes(_csv(G.coverage(D), COVERAGE_COLS))
     write_manifest(d)
     return doc
 
@@ -384,11 +392,27 @@ def subset(D: ObservatoryData, experiment_id: str) -> ObservatoryData:
     return dataclasses.replace(D, runs=runs, historical=[], candidates=keep(D.candidates), verified=keep(D.verified))
 
 
+def _tree_bytes(d: Path) -> int:
+    return sum(p.stat().st_size for p in Path(d).rglob("*") if p.is_file()) if Path(d).is_dir() else 0
+
+
+def _parse_time(s: str):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def generate(reports_root, D: ObservatoryData, snapshot: bool = False, write_latest: bool = True,
-             plotly: bool = True, replay_dirs=()) -> dict:
+             plotly: bool = True, replay_dirs=(), snapshot_min_interval_s: float = 0.0,
+             versions_max_bytes: int | None = None) -> dict:
+    """`snapshot_min_interval_s`: a new immutable version of an experiment is written when its content changed AND
+    (a run of it ended since its newest version, or that version is at least this old); 0 = on every change.
+    `versions_max_bytes`: no new version once the reports root holds this many bytes (reported, never pruned)."""
     root = Path(reports_root)
     root.mkdir(parents=True, exist_ok=True)
-    result = {"latest": None, "versions": []}
+    result = {"latest": None, "versions": [], "versions_skipped": []}
     if write_latest:
         figs = G.build_all(D)
         tmp = Path(tempfile.mkdtemp(prefix=".latest-", dir=root))
@@ -406,8 +430,19 @@ def generate(reports_root, D: ObservatoryData, snapshot: bool = False, write_lat
             prev = _latest_version(exp_dir)
             doc = metrics_doc(sub, figs)
             if prev is not None and (prev / "metrics.json").is_file():
-                if json.loads((prev / "metrics.json").read_text()).get("content_digest") == doc["content_digest"]:
+                pdoc = json.loads((prev / "metrics.json").read_text())
+                if pdoc.get("content_digest") == doc["content_digest"]:
                     continue
+                t0, t1 = _parse_time(pdoc.get("generated_at")), _parse_time(D.generated_at)
+                ended_changed = (pdoc.get("headline") or {}).get("ended") != doc["headline"]["ended"]
+                if snapshot_min_interval_s and not ended_changed and t0 and t1 and \
+                        (t1 - t0).total_seconds() < snapshot_min_interval_s:
+                    result["versions_skipped"].append({"experiment": exp, "reason": "min interval"})
+                    continue
+            if versions_max_bytes is not None and _tree_bytes(root) >= versions_max_bytes:
+                result["versions_skipped"].append({"experiment": exp, "reason": f"reports root at or above "
+                                                                                  f"{versions_max_bytes:,} bytes"})
+                continue
             final = exp_dir / _stamp(D.generated_at)
             if final.exists():
                 continue                                  # immutable: never rewritten
@@ -431,14 +466,21 @@ def write_plotly_asset(reports_root) -> Path | None:
     return p
 
 
-def export_standalone(report_dir, out_path) -> Path:
-    """One offline HTML file: plotly.js inlined, every figure image embedded as a data URI, replay links dropped
-    (replays are separate self-contained files)."""
-    d = Path(report_dir)
+SNAPSHOT_NOTE = ("<div class='banner' id='snapshot-note'><b>Single-file snapshot</b> of reports/latest generated "
+                 "{gen}. Every number comes from the run records, registries and committed evidence it names; this "
+                 "file is a copy for convenient viewing, never the data store. {mode} Links to per-figure files, "
+                 "data files and replay pages work only on the Observatory server.</div>")
+
+
+def _standalone_page(d: Path, interactive: bool) -> str:
     page = (d / "index.html").read_text()
-    js = plotly_js()
-    inline = f"<script>{js}</script>" if js else ""
-    page = re.sub(r'<script src="[^"]*plotly[^"]*"></script>', lambda m: inline, page)
+    js = plotly_js() if interactive else None
+    if js:
+        page = re.sub(r'<script src="[^"]*plotly[^"]*"></script>', lambda m: f"<script>{js}</script>", page)
+    else:                                         # static mode: no plotly.js; figures fall back to their SVG images
+        page = re.sub(r'<script src="[^"]*plotly[^"]*"></script>', "", page)
+        page = re.sub(r'<div class="interactive" style="display:none">.*?</div><img class="static"',
+                      '<img class="static"', page, flags=re.S)
 
     def embed(m):
         rel = m.group(1)
@@ -448,7 +490,36 @@ def export_standalone(report_dir, out_path) -> Path:
         mime = "image/svg+xml" if rel.endswith(".svg") else "image/png"
         return f'src="data:{mime};base64,{base64.b64encode(p.read_bytes()).decode()}"'
     page = re.sub(r'src="(figures/[^"]+)"', embed, page)
+    gen = ""
+    try:
+        gen = json.loads((d / "metrics.json").read_text()).get("generated_at") or ""
+    except (OSError, ValueError):
+        pass
+    mode = ("Interactive charts use the inlined plotly.js." if js else
+            "Static figures only (plotly.js omitted to keep the file small; the interactive comparison views need "
+            "the Observatory server).")
+    note = SNAPSHOT_NOTE.format(gen=html_escape(gen), mode=mode)
+    return page.replace("<main>", "<main>" + note, 1)
+
+
+def html_escape(s: str) -> str:
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def export_standalone(report_dir, out_path, max_bytes: int | None = None) -> Path:
+    """One offline HTML file: plotly.js inlined, every figure image embedded as a data URI (replay pages are separate
+    self-contained files and are not embedded). With `max_bytes`, a page that would exceed it is written in static
+    mode (no plotly.js; SVG figures). Written atomically (temporary file + rename)."""
+    d = Path(report_dir)
+    page = _standalone_page(d, interactive=True)
+    if max_bytes is not None and len(page.encode()) > max_bytes:
+        page = _standalone_page(d, interactive=False)
+    if max_bytes is not None and len(page.encode()) > max_bytes:
+        raise ValueError(f"standalone export is {len(page.encode()):,} bytes even without plotly.js "
+                         f"(limit {max_bytes:,})")
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page)
+    tmp = out.with_name(f".{out.name}.tmp")
+    tmp.write_text(page)
+    os.replace(tmp, out)
     return out
