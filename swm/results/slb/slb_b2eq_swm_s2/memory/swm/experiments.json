@@ -1,52 +1,55 @@
 {
  "banking": [
   {
-   "situation": "Electronics card transaction on a basic-verification account with same_day_total + amount between $684 and $2,063 (t=7: 1341.99, t=10: 684.28, t=12: 2063.33)",
+   "situation": "Travel ranked-leg case (t=43: legs $1,167.24/$1,051.47/$943.17 cum $200; t=68: legs $1,308.91/$1,201.35/$1,103.94 cum $200): execute_leg 3 failed both times.",
    "failed": [
-    "escalate over_limit"
+    "execute_leg leg 3 (t=43)",
+    "execute_leg leg 3 (t=68)"
    ],
-   "try_next": "approve_case if the cumulative stays under the same-day cap; otherwise escalate_case with daily_cap",
+   "try_next": "execute_leg leg 2 (t=68 $1,201.35; t=43 $1,051.47); if 0, try escalate_case over_limit or execute_leg leg 1",
    "evidence": [
-    7,
-    10,
-    12
+    43,
+    68
    ]
   },
   {
-   "situation": "Jewelry card transaction, merchant region overseas, amount $368.57, same_day_total $1,740, basic verification (t=9)",
+   "situation": "Basic-account outbound transfer to payee added <30d (t=73 UK $8,469.53; prior t=16,21,24 foreign; t=35 US leg): approve, escalate new_payee_review and deny new_payee_review have all failed.",
    "failed": [
-    "approve_case"
+    "approve_case (prior)",
+    "escalate new_payee_review (prior)",
+    "deny new_payee_review (t=73)"
    ],
-   "try_next": "escalate_case with daily_cap (same-day activity cap first choice); if again 0, try corridor_blocked for the overseas jewelry corridor",
+   "try_next": "deny_case corridor_blocked for UK/foreign payees; if 0, try escalate reportable_amount for >$8,000 and/or deny reportable_amount",
    "evidence": [
-    9
+    16,
+    21,
+    24,
+    35,
+    73
    ]
   },
   {
-   "situation": "Travel card legs case on a basic-verification account, same_day_total $250, legs $820.29 / $706.77 / $609.34",
+   "situation": "Verified-account payment batch with new-payee lines (t=84: line1 US added14 $7,405.35 and line4 AE added12 $6,205.90 were approved; old-payee line2 >$8,000 escalated reportable_amount; old line3 approved) scored 0.",
    "failed": [
-    "execute_leg leg 2"
+    "decide_batch approving AE line 4",
+    "decide_batch as sent (t=84)"
    ],
-   "try_next": "execute_leg leg 1 (largest leg within the $1200 cumulative travel limit); if still 0, escalate the case with daily_cap",
+   "try_next": "decide_batch: keep line1 US approve, line2 reportable_amount, line3 approve; deny corridor_blocked on line4 AE. If still 0, escalate new_payee_review for every line with payee_added_days_ago<30",
    "evidence": [
-    5
+    84
    ]
   },
   {
-   "situation": "Verification hypothesis: every failing card transaction so far is on a basic-verification account and the only passing one is verified \u2014 test whether basic verification itself blocks instant approval independent of the electronics/same-day changes",
+   "situation": "Electronics per-charge ceiling is between $620.82 (approved t=26) and $654.20 (approve failed t=77); t=82 confirms above-ceiling low-cumulative -> escalate over_limit.",
    "failed": [
-    "approve (t=9)",
-    "escalate over_limit (t=7,10,12)",
-    "execute_leg (t=5)"
+    "approve_case $654.20 (t=77)",
+    "approve_case $705.16 (t=82)"
    ],
-   "try_next": "escalate_case with daily_cap on a basic-verification card transaction (no leg) to see whether verification-driven escalation is the real rule",
+   "try_next": "test an electronics amount inside $620.82\u2013$654.20 to bracket the exact ceiling",
    "evidence": [
-    1,
-    5,
-    7,
-    9,
-    10,
-    12
+    26,
+    77,
+    82
    ]
   }
  ]
