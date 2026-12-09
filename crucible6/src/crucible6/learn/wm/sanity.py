@@ -202,6 +202,8 @@ def main(argv=None):
         if "resumed_from_update" in row:
             log(f"resumed from update {row['resumed_from_update']}")
             return
+        tm = os.times()
+        row["process_cpu_s"] = tm.user + tm.system          # chunk-end rows: steady-state CPU cost per transition
         f = {k: (row.get(k) if row.get(k) is not None else float("nan"))
              for k in ("ep_return", "ep_chem_net", "ep_len")}
         extra = "".join(f" {k} {row[k]:.3f}" for k in ("wm_loss", "rew_loss", "actor_entropy", "imag_return",
