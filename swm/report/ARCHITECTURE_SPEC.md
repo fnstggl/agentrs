@@ -1,8 +1,8 @@
 # SWM architecture specification (evidence-graded)
 
-Status: draft v0.5 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
+Status: draft v0.6 (2026-12-09). Written after archaeology teams A–J and L reported (Team I, hermit, included), and
 after the full ServeLearnBench streams on banking_l1 (development) and banking_l2 (held out, pre-registered).
-v0.5 changes: §4.8 updated, and §4.9–4.11 added from the held-out result. v0.4: §4.5–4.6 resolved, §4.7–4.8 added.
+v0.6: §4.12 added (learner budget exhaustion confounds the DeepSeek comparisons). v0.5 changes: §4.8 updated, and §4.9–4.11 added from the held-out result. v0.4: §4.5–4.6 resolved, §4.7–4.8 added.
 
 Grades used for every claim:
 - **V (Verified):** shown in public source code, or stated directly by the authors (blog text or figure data).
@@ -153,3 +153,20 @@ Design decisions, each graded:
     gain only 8–11 points over Blind, far below the published CH and Prime. The +42.3 on banking_l1, the
     development scenario, did not generalise. §4.9–4.10 are the design changes this points to. They are post hoc and
     need a scenario that none of our analyses has touched.
+12. **Learner budget is part of the method (V, found 09:10; `results/analysis/slb_learner_truncation.md`).**
+    - With thinking enabled, the DeepSeek learner often spends its whole token budget on reasoning and returns
+      nothing, so that block's update is lost.
+    - Blocks without an update:
+      - SWM learner (12,000 tokens): 7% on banking_l1, 67–82% on banking_l2;
+      - notes learner (6,000 tokens): 54–84%.
+    - Every DeepSeek comparison in §4.11 and §4.8 is therefore confounded. The §4.11 verdict compares two mostly
+      stale memories, and the banking_l1 +42.3 compares a learner that updated in 93% of blocks with one that
+      updated in 43–46%.
+    - **Required:**
+      - the same learner budget for every method compared;
+      - the no-update rate reported for every run (`scripts/slb_learner_truncation.py`) and kept near 0 before a
+        comparison counts;
+      - a failed update is retried or carried to the next block, not silently dropped. The retry is not yet
+        implemented.
+    - The agenda leak (§4.9) and over-general rules (§4.10) were observed in memories built under this failure.
+      They are hazards of the design, but how often they occur when the learner works is not known.
