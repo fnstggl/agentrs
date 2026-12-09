@@ -1,0 +1,114 @@
+dev tasks: 100; assertions per task: min 3 median 12 max 45
+distinct positive assertion types (unit effects) across dev tasks: 86
+
+unit write effects recurring in >= 3 dev tasks (type: n tasks; first stream positions):
+  gmail_message_sent_to_with_body_contains                 44  [3, 5, 10, 13, 14, 15, 16, 18]
+  gmail_message_sent_to                                    36  [0, 3, 9, 10, 14, 16, 19, 20]
+  gmail_message_sent                                       21  [1, 21, 23, 24, 42, 50, 58, 59]
+  google_sheets_row_exists                                 18  [12, 14, 17, 32, 41, 44, 47, 49]
+  slack_message_exists                                     15  [2, 5, 7, 37, 47, 62, 64, 67]
+  slack_message_in_channel                                 12  [17, 25, 32, 39, 44, 50, 52, 59]
+  google_sheets_row_updated                                10  [18, 19, 22, 40, 45, 62, 69, 77]
+  gmail_message_body_contains                               8  [23, 44, 49, 59, 68, 73, 74, 75]
+  slack_message_sent_to_channel                             6  [6, 12, 41, 49, 68, 71]
+  google_sheets_row_count                                   4  [3, 14, 41, 78]
+  gmail_email_body_contains                                 3  [0, 35, 47]
+  jira_action_exists                                        3  [1, 26, 90]
+  asana_action_exists                                       3  [2, 66, 70]
+  hubspot_contact_exists                                    3  [3, 15, 38]
+  gmail_draft_exists_with_body_contains                     3  [11, 63, 86]
+  salesforce_collection_count_equals                        3  [28, 29, 93]
+  freshdesk_ticket_has_note                                 3  [32, 35, 68]
+  google_calendar_event_exists                              3  [32, 64, 82]
+  salesforce_field_contains                                 3  [50, 72, 81]
+
+exact effect-signature families with >= 2 dev tasks: 10 covering 32 tasks
+  9 tasks  ['gmail_message_sent_to', 'gmail_message_sent_to_with_body_contains']  [16, 20, 30, 31, 33, 36, 65, 79, 84]
+  6 tasks  ['gmail_message_sent_to_with_body_contains']  [27, 34, 57, 61, 88, 94]
+  3 tasks  ['gmail_message_sent_to_with_body_contains', 'google_sheets_row_updated']  [18, 69, 77]
+  2 tasks  ['google_sheets_row_exists', 'slack_message_in_channel']  [17, 52]
+  2 tasks  ['gmail_message_sent_to', 'google_sheets_row_updated']  [19, 45]
+  2 tasks  ['gmail_message_sent_to', 'gmail_message_sent_to_with_body_contains', 'google_sheets_row_updated']  [22, 96]
+  2 tasks  ['google_sheets_row_exists']  [54, 76]
+  2 tasks  ['gmail_draft_exists_with_body_contains']  [63, 86]
+  2 tasks  ['gmail_message_sent', 'gmail_message_sent_to']  [80, 89]
+  2 tasks  ['gmail_message_sent', 'slack_message_exists']  [91, 97]
+
+near-family pairs (positive-type Jaccard >= 0.6, same domain-app set): 109
+   ('marketing.analyst_briefing', 'finance.year_end_audit_prep', 0.67)
+   ('marketing.analyst_briefing', 'finance.sales_tax_remittance', 0.67)
+   ('marketing.analyst_briefing', 'finance.deferred_revenue_tracking', 0.67)
+   ('marketing.analyst_briefing', 'finance.grant_expense_tracking', 0.67)
+   ('marketing.analyst_briefing', 'finance.fiscal_year_rollover', 0.67)
+   ('marketing.analyst_briefing', 'hr.job_posting_refresh', 0.67)
+   ('marketing.analyst_briefing', 'hr.recruitment_channel_roi', 0.67)
+   ('marketing.analyst_briefing', 'marketing.campaign_attribution', 0.67)
+   ('marketing.analyst_briefing', 'marketing.partner_content_approval', 0.67)
+   ('finance.year_end_audit_prep', 'finance.sales_tax_remittance', 1.0)
+   ('finance.year_end_audit_prep', 'hr.expense_report_audit', 0.67)
+   ('finance.year_end_audit_prep', 'finance.deferred_revenue_tracking', 1.0)
+   ('finance.year_end_audit_prep', 'finance.grant_expense_tracking', 1.0)
+   ('finance.year_end_audit_prep', 'finance.fiscal_year_rollover', 1.0)
+   ('finance.year_end_audit_prep', 'hr.job_posting_refresh', 1.0)
+   ('finance.year_end_audit_prep', 'hr.headcount_planning', 0.67)
+   ('finance.year_end_audit_prep', 'marketing.voice_of_customer', 0.67)
+   ('finance.year_end_audit_prep', 'hr.recruitment_channel_roi', 1.0)
+   ('finance.year_end_audit_prep', 'marketing.campaign_attribution', 1.0)
+   ('finance.year_end_audit_prep', 'marketing.partner_content_approval', 1.0)
+   ('finance.year_end_audit_prep', 'finance.vendor_credit_application', 0.67)
+   ('marketing.brand_mention_analysis', 'marketing.ugc_moderation', 1.0)
+   ('hr.salary_band_audit', 'hr.expense_report_audit', 0.67)
+   ('hr.salary_band_audit', 'finance.duplicate_payment_detection', 0.67)
+   ('hr.salary_band_audit', 'hr.safety_incident_reporting', 1.0)
+   ('hr.salary_band_audit', 'hr.recruitment_dedup_alert', 1.0)
+   ('hr.salary_band_audit', 'finance.vendor_credit_application', 0.67)
+   ('finance.wire_transfer_approval', 'hr.expense_report_audit', 0.67)
+   ('finance.wire_transfer_approval', 'finance.capex_approval', 1.0)
+   ('finance.wire_transfer_approval', 'finance.vendor_credit_application', 0.67)
+   ('finance.sales_tax_remittance', 'hr.expense_report_audit', 0.67)
+   ('finance.sales_tax_remittance', 'finance.deferred_revenue_tracking', 1.0)
+   ('finance.sales_tax_remittance', 'finance.grant_expense_tracking', 1.0)
+   ('finance.sales_tax_remittance', 'finance.fiscal_year_rollover', 1.0)
+   ('finance.sales_tax_remittance', 'hr.job_posting_refresh', 1.0)
+   ('finance.sales_tax_remittance', 'hr.headcount_planning', 0.67)
+   ('finance.sales_tax_remittance', 'marketing.voice_of_customer', 0.67)
+   ('finance.sales_tax_remittance', 'hr.recruitment_channel_roi', 1.0)
+   ('finance.sales_tax_remittance', 'marketing.campaign_attribution', 1.0)
+   ('finance.sales_tax_remittance', 'marketing.partner_content_approval', 1.0)
+dev tasks with an earlier near-family partner in stream order: 25/100 (within the first 12: 0)
+
+non-generic apps in dev tasks: {'salesforce': 16, 'hubspot': 7, 'jira': 5, 'freshdesk': 4, 'reamaze': 4, 'calendly': 4, 'google_calendar': 4, 'asana': 3, 'xero': 3, 'intercom': 3, 'docusign': 3, 'zoom': 3, 'zendesk': 2, 'wave': 2, 'mailchimp': 2, 'notion': 2, 'twilio': 2, 'zoho_desk': 2, 'helpscout': 2, 'monday': 2, 'quickbooks': 2, 'linkedin': 2, 'chatgpt': 2, 'google_ads': 1, 'hiver': 1, 'gorgias': 1, 'facebook_pages': 1, 'airtable': 1}
+
+per-service route counts (GET / write) for services written in dev tasks; (assertion-type prefix: n positive-type uses)
+  airtable         GET   3  write   3
+  asana            GET   1  write   3
+  calendly         GET   6  write   4
+  chatgpt          GET   0  write   4
+  docusign         GET   7  write   5
+  facebook_pages   GET   2  write   2
+  freshdesk        GET   9  write   7
+  gmail            GET   8  write  17
+  google_ads       GET   1  write   8
+  google_calendar  GET   4  write   6
+  google_drive     GET   2  write   4
+  google_sheets    GET   4  write   7
+  gorgias          GET   1  write   3
+  helpscout        GET   6  write   7
+  hiver            GET   5  write   1
+  hubspot          GET   5  write  11
+  intercom         GET   3  write  16
+  jira             GET   1  write   2
+  linkedin         GET   9  write   4
+  mailchimp        GET   4  write  10
+  monday           GET   0  write   3
+  notion           GET   0  write   2
+  quickbooks       GET  11  write  11
+  reamaze          GET   2  write   5
+  salesforce       GET  17  write  53
+  slack            GET  13  write  10
+  twilio           GET   0  write   2
+  wave             routes not introspectable (non-table router)
+  xero             GET  15  write  10
+  zendesk          GET  12  write  14
+  zoho_desk        GET   4  write   6
+  zoom             GET   6  write   4
