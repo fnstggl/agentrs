@@ -387,3 +387,31 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   `results/analysis/slb_b2eq_learning_cost3.json`, `figures/slb_banking_l2_eqbudget3/`. The learner-budget figure
   was refreshed. REPORT §0, §4.2b, §4.8, §5 (F1, F3, F12) and spec §4.13 updated.
 
+## 14:35 — exam budget exhaustion found; PRE-REGISTRATION of the F11 exam on the equal-budget banking_l2 memories
+- **Finding (mine, evaluation side).** The world-model exam gives the examinee 8,000 tokens per batch of 20
+  questions. Some calls spent all of it on reasoning and returned no answers, which the grader scores as wrong.
+  Unanswered questions per exam file:
+  - banking_l2: SWM s0 60/300, SWM s1 20/300, no memory 20/300; notes s0 / s1 and oracle 0.
+  - banking_l1: DS notes s1 40/240, DS notes s0 2/240.
+  - The GLM-built banking_l1 memories and every other file: 0.
+- Consequences:
+  - The GLM exam comparison (F11 "fails under GLM", +2.5 to +4.2) is unaffected.
+  - The DS exam comparisons were already marked confounded (learner budgets, §4.0). On answered questions only, the
+    old banking_l2 SWM memories still score below notes: adapt 37.4 / 54.5 vs 64.7 / 64.0; general 80.0 / 76.6 vs
+    96.7 / 88.0. The gap was inflated, not created.
+- Fix: `run_slb_exam.py --max-tokens` (default 8000 keeps old results reproducible; a non-default value is added to
+  the file name); every result now records `max_tokens` and `unanswered`. New `scripts/slb_exam_stats.py`.
+- **Pre-registration (before any of these exam calls):**
+  - Subjects: the six equal-budget banking_l2 memories, in this order: `slb_b2eq_swm_s0`, `slb_b2eq_notesc_s0`,
+    `_swm_s1`, `_notesc_s1`, `_swm_s2`, `_notesc_s2`. After them, the no-memory baseline, if budget remains.
+  - Exam unchanged: the same 300 questions (seed 0, 150 adapt), examinee glm-flash (thinking, effort high),
+    batches of 20, same grader. The only change is an examinee budget of 32,000 tokens per call for every subject.
+  - Primary: adapt accuracy, SWM (3 memories) − notes (3 memories). The CI is a two-level paired bootstrap
+    (`scripts/slb_exam_stats.py`: memories within group, questions paired; 10,000 draws, seed 0).
+  - F11 passes against notes only if SWM ≥ notes + 10 and the CI excludes 0. The retrieval and live-access arms F11
+    also names are not run, so a pass would be partial.
+  - Secondary: general accuracy (does the memory hurt questions the documents answer?).
+  - Validity: unanswered ≤ 2% per subject. Above that, the subject is reported with an answered-only sensitivity.
+  - Budget: `--cap 0.22` (OpenRouter is at \$5.73 of its \$6 limit; expected ≈ \$0.15). If the cap stops the run, I
+    report only the seeds where both memories were examined.
+

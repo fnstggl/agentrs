@@ -45,6 +45,10 @@ def main() -> None:
     p.add_argument("--thinking", default="enabled")
     p.add_argument("--batch", type=int, default=20)
     p.add_argument("--cap", type=float, default=0.3)
+    p.add_argument("--max-tokens", type=int, default=8000,
+                   help="examinee budget (reasoning + answer) per batch call. 8000 (default) is what every exam before "
+                        "14:35 UTC used; some of those calls spent it all and left a batch unanswered (LEDGER 14:35). "
+                        "A non-default value is added to the result file name")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--scenario", default="banking_l1", choices=["banking_l1", "banking_l2"])
     a = p.parse_args()
@@ -72,8 +76,9 @@ def main() -> None:
     spent0 = 0.0
     for label, mems in subjects:
         # banking_l1 keeps its original file names; other scenarios are prefixed
-        path = out_dir / (f"{label}__{a.model}.json" if a.scenario == "banking_l1" else
-                          f"{a.scenario}__{label}__{a.model}.json")
+        mt = "" if a.max_tokens == 8000 else f"__mt{a.max_tokens}"
+        path = out_dir / (f"{label}__{a.model}{mt}.json" if a.scenario == "banking_l1" else
+                          f"{a.scenario}__{label}__{a.model}{mt}.json")
         if path.exists():
             print(f"skip {label} (exists)")
             continue
@@ -85,7 +90,7 @@ def main() -> None:
             for i in range(0, len(wq), a.batch):
                 chunk = wq[i:i + a.batch]
                 prompt = X.exam_prompt(chunk, docs, mems[w], scenario=a.scenario)
-                res = llm.chat([{"role": "user", "content": prompt}], purpose="exam", max_tokens=8000,
+                res = llm.chat([{"role": "user", "content": prompt}], purpose="exam", max_tokens=a.max_tokens,
                                json_mode=True, meta={"subject": label, "window": w})
                 cost += res.usage.cost_usd
                 try:
@@ -97,13 +102,16 @@ def main() -> None:
                 if spent0 > a.cap:
                     raise SystemExit(f"exam cap reached (${spent0:.3f})")
         graded = X.grade([q for q in qs if q.window in mems], answers)
+        asked = [q for q in qs if q.window in mems]
+        unanswered = sum(1 for q in asked if not answers.get(q.qid))  # graded as wrong; reported so it is visible
         graded.update({"subject": label, "scenario": a.scenario, "model": a.model, "cost_usd": cost,
+                       "max_tokens": a.max_tokens, "unanswered": unanswered,
                        "memory_chars": {w: len(m) for w, m in mems.items()}})
         path.write_text(X.json_dump(graded))
         s = graded["summary"]
         print(f"{label:<28} all {s['all']} adapt {s['adapt']} general {s['general']} | txn {s['txn']} limit {s['limit']} "
               f"transfer {s['transfer']} | " + " ".join(f"w{w}:{s[f'w{w}']['adapt']}" for w in sorted(mems))
-              + f"  ${cost:.4f}", flush=True)
+              + f"  unanswered {unanswered}/{len(asked)}  ${cost:.4f}", flush=True)
 
 
 if __name__ == "__main__":
