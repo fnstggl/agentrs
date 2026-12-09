@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 import re
 from collections import OrderedDict, defaultdict
+from pathlib import Path
 
 import numpy as np
 
@@ -408,7 +409,8 @@ def _transfer_summaries(D: ObservatoryData):
     out = []
     for r in D.runs:
         for e in r.by_type("evaluation"):
-            if e["kind"] == "transfer" and "forward_transfer.group_by" in e["metrics"]:
+            if e["kind"] == "transfer" and ("forward_transfer.group_by" in e["metrics"]
+                                            or "forward_transfer.estimable" in e["metrics"]):
                 out.append((r, e))
     return out
 
@@ -419,7 +421,7 @@ def _g04_summary_panels(ts: list) -> tuple[list, list]:
     groups (everything censored) are listed in the rows and hover text, never plotted as a ratio."""
     panels, rows = [], []
     for group, xlabel in (("capability", "capability"), ("position", "position in the stream (prior capabilities + 1)")):
-        sel = [(r, e) for r, e in ts if e["metrics"].get("forward_transfer.group_by") == group]
+        sel = [(r, e) for r, e in ts if (e["metrics"].get("forward_transfer.group_by") or "capability") == group]
         if not sel:
             continue
         for qty, ci_key, ylabel in (("estimate", "ci95", "fresh / condition (restricted-mean cost)"),
@@ -427,7 +429,7 @@ def _g04_summary_panels(ts: list) -> tuple[list, list]:
             by = defaultdict(list)
             for r, e in sel:
                 by[e.get("condition") or r.header["condition"]].append(e)
-            series = []
+            series, reasons = [], set()
             for i, (cond, es) in enumerate(sorted(by.items())):
                 xs, ys, lo, hi, hov = [], [], [], [], []
                 for e in es:
@@ -441,6 +443,8 @@ def _g04_summary_panels(ts: list) -> tuple[list, list]:
                                  "censored_share": m.get("forward_transfer.censored_share"),
                                  "note": m.get("forward_transfer.reason") or m.get("forward_transfer.interval_note")})
                     if not m.get("forward_transfer.estimable") or est is None:
+                        if m.get("forward_transfer.reason"):
+                            reasons.add(str(m.get("forward_transfer.reason")))
                         continue
                     xs.append(x)
                     ys.append(float(est))
@@ -458,9 +462,9 @@ def _g04_summary_panels(ts: list) -> tuple[list, list]:
                                     categorical_x=True, hline=1.0, hline_label="1x"))
             else:
                 panels.append(Panel(f"Forward transfer ({qty}) by {group}", status=STATUS_NOT_MEASURED,
-                                    message="Not estimable: every unit of both conditions is right-censored (no "
-                                            "acquisition within the phase budget); a ratio of 1 would carry no "
-                                            "information."))
+                                    message="Not estimable (a ratio of 1 would carry no information). Recorded "
+                                            "reason(s): " + ("; ".join(sorted(reasons)) or
+                                                              "every unit of both conditions is censored")))
     return panels, rows
 
 
@@ -479,22 +483,40 @@ def g04(D: ObservatoryData) -> FigureSpec:
                           "zero-shot charged the checkpoint resolution r0 (bounded in [r0/tau, tau/r0]); not "
                           "estimable when every unit is censored")
     elif te:
-        fresh, cont = defaultdict(list), defaultdict(list)
+        by_cond = defaultdict(lambda: defaultdict(list))
         for r, e in te:
             cond = (e.get("condition") or r.header["condition"]).lower()
-            (fresh if "fresh" in cond else cont)[e.get("capability_id") or "?"].append(
-                e["metrics"]["acquisition_transitions"])
-        xs, ys = [], []
-        for c in cont:
-            if fresh.get(c) and cont[c] and np.mean(cont[c]) > 0:
-                xs.append(c)
-                ys.append(float(np.mean(fresh[c]) / np.mean(cont[c])))
-                rows.append({"figure": gid, "capability": c, "ratio": ys[-1]})
-        panels.append(Panel("Fresh / continual acquisition cost", "mechanism family / phase", "ratio",
-                            [Series("line", "ratio of means", xs, ys)], categorical_x=True, hline=1.0,
-                            hline_label="1x"))
-        status = STATUS_MEASURED
-        cap = caption_for(list({r.run_id: r for r, _ in te}.values()), "ratio of seed means (no interval yet)")
+            by_cond[cond][e.get("capability_id") or "?"].append(
+                (e["metrics"]["acquisition_transitions"], bool(e["metrics"].get("censored"))))
+        fresh = by_cond.pop("fresh", {})
+        series, skipped = [], []
+        for i, (cond, d) in enumerate(sorted(by_cond.items())):
+            xs, ys = [], []
+            for c, vals in d.items():
+                fv = fresh.get(c) or []
+                if not fv or not vals:
+                    continue
+                if all(z for _, z in vals) and all(z for _, z in fv):
+                    skipped.append(f"{cond} / {c}")             # both censored: the ratio carries no information
+                    continue
+                if np.mean([v for v, _ in vals]) > 0:
+                    xs.append(c)
+                    ys.append(float(np.mean([v for v, _ in fv]) / np.mean([v for v, _ in vals])))
+                    rows.append({"figure": gid, "condition": cond, "capability": c, "ratio": ys[-1]})
+            if xs:
+                series.append(Series("line", f"fresh / {cond}", xs, ys, color=SLOTS[i % len(SLOTS)]))
+        if series:
+            panels.append(Panel("Fresh / continual acquisition cost (ratio of means)", "mechanism family / phase",
+                                "ratio", series, categorical_x=True, hline=1.0, hline_label="1x"))
+            status = STATUS_MEASURED
+        if skipped or not series:
+            panels.append(Panel("Forward transfer: not estimable", status=STATUS_NOT_MEASURED,
+                                message=("Acquisition censored in both the fresh and the compared condition, so the "
+                                         "ratio is 1 by construction and carries no information: "
+                                         + ", ".join(skipped)) if skipped else
+                                "No fresh-learner reference for the recorded acquisition costs."))
+        cap = caption_for(list({r.run_id: r for r, _ in te}.values()), "ratio of seed means (no interval yet)",
+                          "cells censored in both conditions are not estimated")
     else:
         panels.append(Panel("Discovery-protocol continual learners", status=STATUS_NOT_MEASURED,
                             message="No continual-learning stream has reported acquisition costs yet."))
@@ -631,7 +653,10 @@ def g06(D: ObservatoryData) -> FigureSpec:
                          "final": pts[-1][1], "backward_transfer": bwt, "worst_relative": worst[name]})
     panels = [Panel("Absolute competence", "agent-environment transitions", "competence", abs_s),
               Panel("Relative retention (competence / at acquisition)", "agent-environment transitions", "ratio",
-                    rel_s, hline=1.0)]
+                    rel_s, hline=1.0) if rel_s else
+              Panel("Relative retention (competence / at acquisition)", status=STATUS_NOT_MEASURED,
+                    message="No capability was recorded as acquired (or its competence at acquisition is 0), so "
+                            "relative retention is undefined; absolute competence is shown.")]
     cap = caption_for(list(runs.values()), "per-capability trajectories (no pooling); intervals NOT MEASURED until "
                       "several seeds per condition exist")
     return FigureSpec(gid, fn, title, STATUS_MEASURED, panels, cap, rows=rows)
@@ -1271,14 +1296,91 @@ def trend(ys: list) -> str:
     return "continues"
 
 
+# Universe (Mode B) epoch statistics for G15: (panel title, [(series key, recorded field)], per-epoch flow?). Series are
+# labelled with the epoch record's own field names (crucible6.universe.epoch/1); nothing is reinterpreted.
+UNIVERSE_PANELS = (
+    ("Live artifacts", [("live_artifacts", "artifacts.live")], False),
+    ("Record and marked cells", [("record_cells", "inscriptions.record_cells"),
+                                 ("marked_cells", "inscriptions.marked_cells")], False),
+    ("Mechanism events per epoch", [("agent_catalysed_reactions", "reactions.agent_catalysed"),
+                                    ("bond_units_made", "reactions.bond_units_made"),
+                                    ("excitation_firings", "reactions.excitation_firings")], True),
+    ("Spontaneous reactions per epoch", [("spontaneous_reactions", "reactions.spontaneous")], True),
+    ("Population turnover per epoch", [("births", "population.births"), ("deaths", "population.deaths"),
+                                       ("alive_mean", "population.alive_mean")], True),
+    ("Energy stocks", [("agent_energy_total", "resources.agent_energy_total"),
+                       ("heat_total", "resources.heat_total")], False),
+    ("Matter", [("matter_cells_total", "sum of resources.matter_cells")], False),
+)
+TREND_TOL = 0.02
+
+
+def quarter_trend(ys: list) -> tuple[str, float | None]:
+    """Growth, saturation or regression of a series: mean of the last quarter of its epochs vs the quarter before
+    (relative change; |change| < 2% = saturates). Needs at least 8 values; never smoothed into the plot."""
+    v = [y for y in ys if y is not None]
+    if len(v) < 8:
+        return "insufficient data", None
+    q = len(v) // 4
+    a, b = float(np.mean(v[-2 * q:-q])), float(np.mean(v[-q:]))
+    rel = (b - a) / max(abs(a), 1e-12) if a != 0 else (0.0 if b == 0 else math.copysign(1.0, b))
+    if abs(rel) < TREND_TOL:
+        return "saturates", rel
+    return ("grows" if rel > 0 else "regresses"), rel
+
+
+def universe_panels(universes: list, gid: str, status: str = STATUS_MEASURED) -> tuple[list, list, list]:
+    """G15 panels of Universe epoch statistics (growth over ticks, with each series' last-quarter trend in its
+    legend), the machine-readable rows and the trend notes."""
+    panels, rows, notes = [], [], []
+    dashes = ("solid", "dash", "dot")
+    for ptitle, keys, flow in UNIVERSE_PANELS:
+        series, trends = [], []
+        for i, u in enumerate(universes):
+            label = u.get("run_id") or Path(u["path"]).parent.parent.name
+            for j, (k, lab) in enumerate(keys):
+                ys = u.get(k) or []
+                if not any(y is not None for y in ys):
+                    continue
+                tr, rel = quarter_trend(ys)
+                tt = tr if rel is None else f"{tr} {rel:+.1%}"
+                trends.append(f"{lab}: {tt}")
+                name = f"{lab} [{tt}]" + (f" ({label})" if len(universes) > 1 else "")
+                series.append(Series("step", name, u["end_tick"], ys, color=SLOTS[(3 * i + j) % len(SLOTS)],
+                                     dash=dashes[i % 3], width=1.2,
+                                     hover=[f"{label} epoch ending tick {t:,}" for t in u["end_tick"]]))
+                rows.append({"figure": gid, "universe": label, "series": k, "epochs": u["epochs"],
+                             "first": next((y for y in ys if y is not None), None),
+                             "last": next((y for y in reversed(ys) if y is not None), None), "trend": tr,
+                             "last_quarter_change": rel})
+                notes.append(f"{label} {lab}: {tt}")
+        if series:
+            t = ptitle + (" (flow per epoch)" if flow else " (stock at epoch end)")
+            if len(series) == 1:
+                t += f": {trends[0]}"
+            panels.append(Panel(t, "universe tick (epoch end)", "count", series, status=status))
+    return panels, rows, notes
+
+
 def g15(D: ObservatoryData) -> FigureSpec:
     gid, (fn, title) = "G15", FIGURES["G15"]
     runs = [r for r in D.runs if not is_reference(r) and in_discovery_protocol(D, r)]
+    upan, urows, unotes = universe_panels(getattr(D, "universes", []) or [], gid)
+    unote = ([f"Universe epoch trends (last quarter of epochs vs the quarter before; |change| < 2% = saturates): "
+              + "; ".join(unotes)] if unotes else [])
     if not runs:
-        return FigureSpec(gid, fn, title, STATUS_ZERO, [Panel("Open-ended progress", status=STATUS_ZERO, message=(
-            "0 verified discoveries, 0 functional artifacts (D5), 0 validated reusable capabilities. Endogenous "
-            "discovery opportunities: NOT MEASURED. " + NO_DX_RUNS))], empty_caption("no D0-D5 experiment yet"),
-            rows=[{"figure": gid, "verified": 0, "artifacts_D5": 0, "skills": 0, "opportunities": "NOT MEASURED"}])
+        nver = len(D.verified_discoveries)
+        st = STATUS_ZERO if nver == 0 else STATUS_MEASURED
+        uids = {u.get("run_id") for u in getattr(D, "universes", []) or []}
+        uruns = [r for r in D.runs if r.run_id in uids and r.header is not None]
+        cap = caption_for(uruns, "none (per-epoch values as recorded; trend = mean of the last quarter of epochs vs "
+                                 "the quarter before)") if uruns else empty_caption(
+            "no D0-D5 experiment yet" if not upan else "Universe epochs only; no D0-D5 experiment")
+        return FigureSpec(gid, fn, title, st, [Panel("Open-ended progress", status=STATUS_ZERO, message=(
+            f"{nver} verified discoveries, 0 functional artifacts (D5), 0 validated reusable capabilities. Endogenous "
+            "discovery opportunities: NOT MEASURED. " + NO_DX_RUNS))] + upan, cap,
+            rows=[{"figure": gid, "verified": nver, "artifacts_D5": 0, "skills": 0,
+                   "opportunities": "NOT MEASURED"}] + urows, notes=unote)
     series, rows, any_disc = [], [], False
     for r in runs:
         ev = dedup_events(verified_for(D, r))
@@ -1292,9 +1394,10 @@ def g15(D: ObservatoryData) -> FigureSpec:
     panels = [Panel("Verified discoveries over the horizon", "agent-environment transitions (log)", "cumulative",
                     series, xlog=True),
               Panel("Endogenous discovery opportunities", status=STATUS_NOT_MEASURED,
-                    message="No emitter measures endogenous discovery opportunities yet.")]
+                    message="No emitter measures endogenous discovery opportunities yet.")] + upan
     return FigureSpec(gid, fn, title, STATUS_MEASURED if any_disc else STATUS_ZERO, panels,
-                      caption_for(runs, "per-run trajectories; trend = last 4 checkpoint increments"), rows=rows)
+                      caption_for(runs, "per-run trajectories; trend = last 4 checkpoint increments"),
+                      rows=rows + urows, notes=unote)
 
 
 BUILDERS = OrderedDict([("G01", g01), ("G02", g02), ("G03", g03), ("G04", g04), ("G05", g05), ("G06", g06),

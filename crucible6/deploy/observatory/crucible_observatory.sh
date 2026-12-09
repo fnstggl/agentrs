@@ -24,8 +24,10 @@ REPORTS="${OBS_REPORTS_ROOT:-${OBS_HOME}/reports-live}"
 STATE="${OBS_STATE_DIR:-${OBS_HOME}/state}"
 SNAPSHOT="${OBS_SNAPSHOT:-${OBS_HOME}/snapshot/latest.html}"
 PORT="${OBS_PORT:-17311}"
-TELEMETRY_ROOTS="${OBS_TELEMETRY_ROOTS:-/workspace/crucible6-runs/exp}"        # colon-separated
-REGISTRY_ROOTS="${OBS_REGISTRY_ROOTS:-/workspace/crucible6-runs/exp:/workspace/crucible6-runs/dx/registry}"
+# colon-separated [kind=]path roots; the kind labels the root, the evidence class comes from the records
+R=/workspace/crucible6-runs
+TELEMETRY_ROOTS="${OBS_TELEMETRY_ROOTS:-phase2=${R}/exp:persist=${R}/persist:continual=${R}/cl}"
+REGISTRY_ROOTS="${OBS_REGISTRY_ROOTS:-phase2=${R}/exp:persist=${R}/persist:continual=${R}/cl:dx=${R}/dx/registry}"
 REPLAYS="${OBS_REPLAYS_DIR:-${OBS_HOME}/replays}"
 
 args=()

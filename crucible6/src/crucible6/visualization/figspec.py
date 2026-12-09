@@ -18,7 +18,9 @@ STATUS_NOT_MEASURED = "NOT MEASURED"
 STATUS_IN_PROGRESS = "IN PROGRESS"
 STATUS_ZERO = "ZERO VERIFIED DISCOVERIES"
 STATUS_HISTORICAL = "HISTORICAL"
-STATUSES = (STATUS_MEASURED, STATUS_NOT_MEASURED, STATUS_IN_PROGRESS, STATUS_ZERO, STATUS_HISTORICAL)
+STATUS_ENGINEERING = "ENGINEERING EVIDENCE"      # mechanics only; never learning evidence, never a headline count
+STATUSES = (STATUS_MEASURED, STATUS_NOT_MEASURED, STATUS_IN_PROGRESS, STATUS_ZERO, STATUS_HISTORICAL,
+            STATUS_ENGINEERING)
 
 # Categorical slots (dataviz reference palette, fixed order; colour follows the entity, never its rank).
 SLOTS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
@@ -29,7 +31,7 @@ CONTROL_STYLE = {"random": ("#7a7a7a", "dash"), "frozen": ("#9c9c9c", "dot"), "w
                  "scripted_reference": ("#b0b0b0", "longdash")}
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 STATUS_COLOR = {STATUS_MEASURED: "#0aac23", STATUS_NOT_MEASURED: "#666666", STATUS_IN_PROGRESS: "#fbb315",
-                STATUS_ZERO: "#666666", STATUS_HISTORICAL: "#6a4ce2"}
+                STATUS_ZERO: "#666666", STATUS_HISTORICAL: "#6a4ce2", STATUS_ENGINEERING: "#b36b00"}
 
 
 def family_style(family: str) -> tuple[str, str]:

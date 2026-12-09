@@ -25,11 +25,13 @@ sys.path.insert(0, str(C6 / "src"))
 
 from crucible6.visualization import report as R  # noqa: E402
 from crucible6.visualization.dataset import CANDIDATE_GLOB, VERIFIED_GLOB, _find, collect  # noqa: E402
+from crucible6.visualization.evidence import root_paths  # noqa: E402
 from crucible6.visualization.watch import MilestoneWatcher  # noqa: E402
 
 
 def registry_files(a) -> list:
-    return sorted(set(_find(a.registry_root, CANDIDATE_GLOB) + _find(a.registry_root, VERIFIED_GLOB)
+    roots = root_paths(a.registry_root)
+    return sorted(set(_find(roots, CANDIDATE_GLOB) + _find(roots, VERIFIED_GLOB)
                       + [Path(p) for p in a.candidates + a.verified]))
 
 
@@ -54,8 +56,9 @@ def once(a) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=str(C6 / "reports"))
-    ap.add_argument("--telemetry-root", action="append", default=[])
-    ap.add_argument("--registry-root", action="append", default=[])
+    ap.add_argument("--telemetry-root", action="append", default=[],
+                    help="[kind=]path, repeatable (e.g. persist=/workspace/crucible6-runs/persist)")
+    ap.add_argument("--registry-root", action="append", default=[], help="[kind=]path, repeatable")
     ap.add_argument("--candidates", action="append", default=[])
     ap.add_argument("--verified", action="append", default=[])
     ap.add_argument("--replays", action="append", default=[], help="directories with replay *.html (+ index.json)")
@@ -76,7 +79,7 @@ def main(argv=None) -> int:
     if not a.watch:
         print(json.dumps(once(a), indent=1))
         return 0
-    w = MilestoneWatcher(a.telemetry_root, registry_files=lambda: registry_files(a))
+    w = MilestoneWatcher(root_paths(a.telemetry_root), registry_files=lambda: registry_files(a))
     pending = True                                       # generate once at start
     while True:
         events = w.poll()

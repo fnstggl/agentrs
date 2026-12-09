@@ -28,6 +28,7 @@ import tempfile
 from pathlib import Path
 
 from . import discovery_replay
+from . import engineering as ENG
 from . import figures as G
 from .dataset import ObservatoryData
 from .discovery_dashboard import finite, render_index
@@ -219,6 +220,9 @@ def metrics_doc(D: ObservatoryData, figs: list) -> dict:
                         "panels": [{"title": p.title, "status": p.status, "message": p.message} for p in f.panels],
                         "caption": f.caption, "notes": f.notes, "rows": f.rows} for f in figs],
            "runs": runs, "historical": hist, "architecture_coverage": G.coverage(D),
+           "engineering": ENG.summary(getattr(D, "engineering", None)),
+           "universes": [{k: u.get(k) for k in ("path", "run_id", "experiment_id", "universe", "epochs",
+                                                "evidence_class", "root_kind")} for u in getattr(D, "universes", [])],
            "honesty": {"not_measured": "null / NOT MEASURED", "in_progress": "IN PROGRESS until run_end",
                        "zero": "0 verified discoveries is displayed as 0",
                        "historical": "HISTORICAL entries are not discoveries under D0-D5"}}
@@ -359,6 +363,9 @@ def write_report(d: Path, D: ObservatoryData, figs: list, plotly_rel: str | None
                                                         for x in regs))
     (d / "retention_matrix.csv").write_bytes(_csv(_fig_rows(figs, "G07"), ["run_id", "capability", "transitions",
                                                                            "competence", "label"]))
+    if any(f.gid == "ENG-G07" for f in figs):
+        (d / "engineering_retention_matrix.csv").write_bytes(_csv(
+            _fig_rows(figs, "ENG-G07"), ["run_id", "capability", "transitions", "competence", "label"]))
     (d / "architecture_comparison.csv").write_bytes(_csv(
         _fig_rows(figs, "G09"), ["experiment", "historical", "metric", "group", "arm", "matched_budget", "mean", "lo",
                                  "hi", "n_seeds", "n_worlds", "method", "completed"]))
@@ -389,7 +396,9 @@ def subset(D: ObservatoryData, experiment_id: str) -> ObservatoryData:
     ids = {r.run_id for r in runs}
     import dataclasses
     keep = lambda st: dataclasses.replace(st, records=[x for x in st.records if x.get("learner_id") in ids])  # noqa
-    return dataclasses.replace(D, runs=runs, historical=[], candidates=keep(D.candidates), verified=keep(D.verified))
+    return dataclasses.replace(D, runs=runs, historical=[], candidates=keep(D.candidates), verified=keep(D.verified),
+                               universes=[u for u in D.universes if u.get("experiment_id") == experiment_id],
+                               engineering=None)
 
 
 def _tree_bytes(d: Path) -> int:
@@ -414,7 +423,7 @@ def generate(reports_root, D: ObservatoryData, snapshot: bool = False, write_lat
     root.mkdir(parents=True, exist_ok=True)
     result = {"latest": None, "versions": [], "versions_skipped": []}
     if write_latest:
-        figs = G.build_all(D)
+        figs = G.build_all(D) + ENG.build_engineering(getattr(D, "engineering", None))
         tmp = Path(tempfile.mkdtemp(prefix=".latest-", dir=root))
         os.rmdir(tmp)
         write_report(tmp, D, figs, "../assets/plotly.min.js" if plotly else None, replay_dirs)

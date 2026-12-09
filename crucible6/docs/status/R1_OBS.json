@@ -1,20 +1,26 @@
 {
  "schema": "crucible6.status/1",
  "workstream": "WS-OBS",
- "round": "R1 (D6-92)",
- "branch": "c6/obs-2",
+ "round": "R1 (D6-92), round 2 (D6-96)",
+ "branch": "c6/obs-3",
  "worktree": "/workspace/agentrs-wt-c6-obs2",
- "base": "origin/c6/integ-d692 (merged up to 71701e7fa)",
+ "base": "origin/feat/crucible-6-universe 61dfac4cb (c6/obs-2 merged)",
  "head": "the commit that carries this file (git log -1 origin/c6/obs-2)",
- "updated": "2026-12-08T22:30Z",
+ "updated": "2026-12-09T03:10Z",
  "lane": "taskset -c 104-105 (no GPU)",
  "service": {
   "name": "crucible_observatory",
   "state": "RUNNING (installed 2026-12-08T21:50Z via supervisorctl reread + supervisorctl add crucible_observatory)",
   "bind": "127.0.0.1:17311 (loopback only; no portal.yaml / Caddy entry)",
   "code_dir": "/workspace/agentrs-wt-c6-obs-deploy/crucible6 (detached checkout of a pushed c6/obs-2 commit; move with: git -C /workspace/agentrs-wt-c6-obs-deploy checkout --detach <sha>)",
-  "installed_files": ["/opt/supervisor-scripts/crucible_observatory.sh", "/etc/supervisor/conf.d/crucible_observatory.conf"],
-  "repo_files": ["crucible6/deploy/observatory/crucible_observatory.sh", "crucible6/deploy/observatory/crucible_observatory.conf"],
+  "installed_files": [
+   "/opt/supervisor-scripts/crucible_observatory.sh",
+   "/etc/supervisor/conf.d/crucible_observatory.conf"
+  ],
+  "repo_files": [
+   "crucible6/deploy/observatory/crucible_observatory.sh",
+   "crucible6/deploy/observatory/crucible_observatory.conf"
+  ],
   "restart": "supervisorctl restart crucible_observatory",
   "status": "supervisorctl status crucible_observatory; state JSON /workspace/crucible6-runs/obs/state/service.json (GET /status with the token)",
   "auth": "token file /workspace/crucible6-runs/obs/state/token (0600, created on first start, never served or committed)",
@@ -24,8 +30,17 @@
  },
  "watcher": {
   "state": "running in the service process; regenerated automatically on real Phase 2 milestones (first: 22:17Z, 3 runs; checkpoint/evaluation/run_end/run_start)",
-  "telemetry_roots": ["/workspace/crucible6-runs/exp"],
-  "registry_roots": ["/workspace/crucible6-runs/exp", "/workspace/crucible6-runs/dx/registry"],
+  "telemetry_roots": [
+   "phase2=/workspace/crucible6-runs/exp",
+   "persist=/workspace/crucible6-runs/persist",
+   "continual=/workspace/crucible6-runs/cl"
+  ],
+  "registry_roots": [
+   "phase2=/workspace/crucible6-runs/exp",
+   "persist=/workspace/crucible6-runs/persist",
+   "continual=/workspace/crucible6-runs/cl",
+   "dx=/workspace/crucible6-runs/dx/registry"
+  ],
   "excluded": "directories named *smoke* / fixture* below a root (WS-EXP exp/smoke/phase2, WS-OBS smoke runs)",
   "triggers": "run_start, checkpoint, evaluation, discovery_ref, skill_stats, failure, run_end; production registry store change",
   "poll_s": 60,
@@ -47,13 +62,26 @@
   "S01-S05 supplementary figures (throughput, loss components, update magnitudes + model size, compute vs sample Pareto, discoveries per parameter)",
   "global dashboard filters (experiment, architecture, version, world family, seed, budget, discovery level, condition); architecture coverage table",
   "discovery evidence pages (#observed/#reproduction/#verification), representative failures, CAM vs baseline side by side on the same world set",
-  "smoke / fixture exclusion; WS-OBS smoke test on real v5-harness records (obs/smoke/20261208-r1) and on WS-EXP smoke Phase 2 records (obs/smoke/exp-smoke-check)"
+  "smoke / fixture exclusion; WS-OBS smoke test on real v5-harness records (obs/smoke/20261208-r1) and on WS-EXP smoke Phase 2 records (obs/smoke/exp-smoke-check)",
+  "round 2: labelled roots (kind=path), evidence classes from records, ENGINEERING EVIDENCE grouping (ENG-G03/G04/G06/G07 from WS-CL, ENG-G15 Universe view from WS-PERSIST epochs with grows/saturates/regresses), G04 per-condition with censoring, G06 relative-retention NOT MEASURED when nothing acquired"
  ],
  "in_progress": [],
- "next_exact_step": "as Phase 2 runs complete: check /status and reports-live/latest; regenerate and commit crucible6/reports/latest before each push; when the lead merges, point OBS_C6_DIR at a feat checkout (edit /etc/supervisor/conf.d/crucible_observatory.conf environment or the deploy worktree) and restart",
+ "next_exact_step": "watch /status as Phase 2, WS-CL and WS-PERSIST records grow; regenerate and commit crucible6/reports/latest before each push; after the lead merges c6/obs-3, move the deploy checkout to the merged feat head and restart",
  "runs": [
-  {"path": "/workspace/crucible6-runs/obs/smoke/20261208-r1", "state": "done (WS-OBS smoke: random, ppo x2, frozen; 20k transitions each; experiment OBS-SMOKE-20261208T215149Z; never in reports/latest)", "resume_command": "not needed"}
+  {
+   "path": "/workspace/crucible6-runs/obs/smoke/20261208-r1",
+   "state": "done (WS-OBS smoke: random, ppo x2, frozen; 20k transitions each; experiment OBS-SMOKE-20261208T215149Z; never in reports/latest)",
+   "resume_command": "not needed"
+  }
  ],
  "disk_used": "about 70 MB under /workspace/crucible6-runs/obs (cap 1 GB)",
- "cpu_h": 0.6
+ "cpu_h": 0.6,
+ "evidence_classes": {
+  "rule": "from the records (evidence.classify): declared evidence_class / ENGINEERING label / engineering flag; else an experiment id with a 'demo' token -> engineering; else discovery_protocol -> discovery; else development",
+  "engineering_now": [
+   "PERSIST-DEMO-20261208 (persist root, 1 run + 512 Universe epochs)",
+   "c6-cl-demo-1 (continual root, 49 stream/phase runs + 1 analysis record, 6 candidate stores)"
+  ],
+  "where": "dashboard section 'Engineering evidence'; figures ENG-G03, ENG-G04, ENG-G06, ENG-G07, ENG-G15; metrics.json engineering block; never in the main figures, Phase 2 comparisons or headline counts"
+ }
 }

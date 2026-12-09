@@ -1,23 +1,30 @@
 # Crucible Superlearning Observatory: summary
 
-Generated 2026-12-08T22:25:20+00:00 from records only (source commit `342fdcc5c8f7`).
+Generated 2026-12-09T02:47:02+00:00 from records only (source commit `61dfac4cb694`).
 
 * **Verified discoveries (D1-D5): 0**
-* Unverified candidates: 0
-* Verified registry: absent; candidate registry: absent
-* Runs with run records: 6 (2 IN PROGRESS, 4 ended); under the D0-D5 discovery protocol: 6
+* Unverified candidates: 25
+* Verified registry: absent; candidate registry: present
+* Runs with run records: 13 (2 IN PROGRESS, 11 ended); under the D0-D5 discovery protocol: 13
 * Historical entries: 7 (labelled HISTORICAL; none is a verified discovery)
 
 ## Runs
 
 | run | experiment | architecture | seed | status | transitions | verified |
 |---|---|---|---|---|---|---|
-| cam-s0 | c6-phase2-dev-pilot-1 | CAM-baseline (cam) | 0 | IN PROGRESS | 1,024 | 0 |
+| cam-s0 | c6-phase2-dev-pilot-1 | CAM-baseline (cam) | 0 | IN PROGRESS | 1,001,842 | 0 |
+| cam-s2 | c6-phase2-dev-pilot-1 | CAM-baseline (cam) | 2 | IN PROGRESS | 167,199 | 0 |
 | frozen-s0 | c6-phase2-dev-pilot-1 | frozen (frozen) | 0 | COMPLETED | 1,001,245 | 0 |
-| frozen-s1 | c6-phase2-dev-pilot-1 | frozen (frozen) | 1 | IN PROGRESS | 303,823 | 0 |
+| frozen-s1 | c6-phase2-dev-pilot-1 | frozen (frozen) | 1 | COMPLETED | 1,001,117 | 0 |
+| frozen-s2 | c6-phase2-dev-pilot-1 | frozen (frozen) | 2 | COMPLETED | 1,002,002 | 0 |
+| ppo-s0 | c6-phase2-dev-pilot-1 | recurrent_ppo (ppo_rnn) | 0 | COMPLETED | 10,003,279 | 0 |
+| ppo-s1 | c6-phase2-dev-pilot-1 | recurrent_ppo (ppo_rnn) | 1 | COMPLETED | 10,002,636 | 0 |
+| ppo-s2 | c6-phase2-dev-pilot-1 | recurrent_ppo (ppo_rnn) | 2 | COMPLETED | 10,003,656 | 0 |
 | random-s0 | c6-phase2-dev-pilot-1 | random (random) | 0 | COMPLETED | 1,001,781 | 0 |
 | random-s1 | c6-phase2-dev-pilot-1 | random (random) | 1 | COMPLETED | 1,001,154 | 0 |
 | random-s2 | c6-phase2-dev-pilot-1 | random (random) | 2 | COMPLETED | 1,001,937 | 0 |
+| wm_dreamer-s0 | c6-phase2-dev-pilot-1 | wm_dreamer (dreamer) | 0 | COMPLETED | 1,002,399 | 0 |
+| wm_dreamer-s1 | c6-phase2-dev-pilot-1 | wm_dreamer (dreamer) | 1 | COMPLETED | 1,003,055 | 0 |
 
 ## Figures
 
@@ -39,10 +46,15 @@ Generated 2026-12-08T22:25:20+00:00 from records only (source commit `342fdcc5c8
 | G14 Exploration and failure diagnostics | IN PROGRESS | figures/failure_diagnostics.png |
 | G15 Open-ended learning progress | IN PROGRESS | figures/open_ended_progress.png |
 | S01 Simulator and learner throughput | IN PROGRESS | figures/throughput.png |
-| S02 Training loss components | NOT MEASURED | figures/training_losses.png |
+| S02 Training loss components | IN PROGRESS | figures/training_losses.png |
 | S03 Parameter-update magnitudes and model size | IN PROGRESS | figures/update_magnitudes.png |
 | S04 Compute vs sample-efficiency Pareto frontier | IN PROGRESS | figures/compute_sample_pareto.png |
 | S05 Discovery efficiency per parameter | IN PROGRESS | figures/discovery_per_parameter.png |
+| ENG-G03 Discovery acquisition cost across successive mechanism families [ENGINEERING EVIDENCE (mechanics only; not learning evidence)] | ENGINEERING EVIDENCE | figures/engineering_acquisition_cost.png |
+| ENG-G04 Forward-transfer efficiency (fresh / continual acquisition cost) [ENGINEERING EVIDENCE (mechanics only; not learning evidence)] | NOT MEASURED | figures/engineering_forward_transfer.png |
+| ENG-G06 Retention and catastrophic forgetting [ENGINEERING EVIDENCE (mechanics only; not learning evidence)] | ENGINEERING EVIDENCE | figures/engineering_retention_curves.png |
+| ENG-G07 Capability retention heatmap [ENGINEERING EVIDENCE (mechanics only; not learning evidence)] | ENGINEERING EVIDENCE | figures/engineering_retention_heatmap.png |
+| ENG-G15 Open-ended learning progress [ENGINEERING EVIDENCE (mechanics only; not learning evidence)] | ENGINEERING EVIDENCE | figures/engineering_open_ended_progress.png |
 
 ## Historical evidence (HISTORICAL)
 
