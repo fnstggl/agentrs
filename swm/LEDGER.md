@@ -163,3 +163,17 @@
   any banking_l2 or DeepSeek banking_l1 result exists:** secondary metric = served-episode mean reward (hidden,
   fully specified), paired per served episode, seeds pooled. "SWM adapts faster online" is claimed only where its CI
   excludes 0. The primary metric is unchanged (test Hidden).
+- 2026-12-09 04:02 UTC — **Container restart at 04:00:02; everything relaunched 04:01.** The restart killed all launchers.
+  The two DeepSeek retention chains had started 2 s earlier and had written only their config lines; their empty
+  directories were deleted and the chains restarted (unmetered spend from those 2 s: < $0.01). Its log is kept as
+  `results/slb_chain/wave_chain_ds.aborted_by_container_restart.log`. No other run had started. Running from 04:01,
+  off-peak, all with the learner code frozen at `bcfaed8` (diff to the code they loaded: 0 lines):
+  - banking_l1 on DeepSeek, 7 runs: blind, oracle, swm ×2, notes_c ×2, swm built by DS-Pro.
+  - banking_l2 held-out on DeepSeek, 6 runs: blind, oracle, swm ×2, notes_c ×2.
+  - 3 transplants: GLM-built memories → DS executor.
+  - 2 retention chains: banking_l1 → retail_l1 W0–1 → re-test, swm vs unscoped notes_c.
+
+  Then, after they had loaded: **`swm_v2`** (opt-in, separately named) was added, with change claims verified
+  against the cited episode's parsed actions; the unit test also asserts that default `swm` behaviour is
+  unchanged. `--provider-margin` was also added, and the GLM banking_l2 runs (swm, notes_c; GLM builds and
+  executes) were launched with the OpenRouter guard at $5.50 ($3.93 spent).
