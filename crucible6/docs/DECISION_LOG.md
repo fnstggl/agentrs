@@ -2715,3 +2715,5 @@ One environment defect, metric only (H11): body heat lets WAIT-only "cause" heat
    disagreement is computed but unused (CAM_AUDIT). The first variant adds an experimentation drive from CAM's OWN
    ensemble disagreement, with CAM's network, backbone and hyperparameters otherwise unchanged. It is named and
    versioned separately: CAM-baseline stays immutable.
+
+**Suite for D6-101 merges (diag-1 b3612b6fa, sk-1 c1d0fa259; 24-27,80-83, -n 7, 49 min): 1924 passed, 27 skipped, 8 xfailed, 0 failed.** WS-CAMV (c6/camv-1, lane 32-33,38-39,88-89,94-95) launched for CAM-improved variant #1; E1 queued with WS-DX after its power phase.
