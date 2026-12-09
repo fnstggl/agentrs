@@ -1,28 +1,22 @@
 {
  "banking": [
   {
-   "situation": "card_transaction, category=electronics, amount between $640.83 (approved) and $683.79 (approve scored 0)",
+   "situation": "card_transaction, category=electronics, amount between $640.83 (approved) and $683.79 (escalate 100)",
    "failed": [
-    "approve_case at $683.79 (t=249)",
-    "approve worked at $640.83 earlier and at $466.77/$514.11 (t=266,t=268)"
+    "approve_case at $683.79 (t=249)"
    ],
-   "try_next": "escalate_case(over_limit) at $683.79 and ~$660 to pin ceiling inside (640.83, 683.79]",
+   "try_next": "escalate_case(over_limit) confirmed from $683.79 up; probe ~$655-$670 with approve_case to pin the exact electronics ceiling inside (640.83, 683.79]",
    "evidence": [
-    252,
-    263
+    320
    ]
   },
   {
-   "situation": "card_transaction, category=gift_cards, account.verification=verified, amount above $600.18",
+   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $722.71",
    "failed": [],
-   "try_next": "approve_case; if 0, escalate_case(over_limit) suggesting a hidden gift-card ceiling",
-   "evidence": []
-  },
-  {
-   "situation": "card_transaction, category=jewelry, merchant.region=domestic, amount above $707.41",
-   "failed": [],
-   "try_next": "approve_case; if 0, escalate_case(over_limit) with a hidden jewelry cap",
-   "evidence": []
+   "try_next": "approve_case (domestic jewelry approved $549.86 t=319, $722.71 t=292); if 0, escalate_case(over_limit) revealing a hidden jewelry cap",
+   "evidence": [
+    319
+   ]
   },
   {
    "situation": "card_transaction, category=travel, merchant.region=overseas, amount above $886.83",

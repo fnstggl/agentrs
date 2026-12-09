@@ -33,3 +33,10 @@
 - t=149/t=155: Gilt & Stone/MER-197 domestic jewelry does **not** use the general jewelry >$500 `over_limit` rule: verified/good $662.53 and $864.66 both scored 0 when escalated `over_limit`; approve MER-197 domestic jewelry at least to $864.66 unless another block applies.
 - t=154: GiftBridge/MER-231 basic gift card $125.74 approval scored 0; with prior $317.79 approval also 0, do **not** approve basic GiftBridge gift cards even at low amounts—escalate `over_limit` unless a newer merchant-specific rule appears.
 - t=156: Clasp House/MER-141 overseas jewelry verified/good $420.34 approval scored 0; do not approve. Treat MER-141 overseas jewelry as merchant/region-blocked (likely `corridor_blocked`) rather than relying on the no-cap overseas-jewelry assumption.
+<!-- after t=168 -->
+- t=159: TokenTree/MER-225 basic gift card $655.02 escalated `over_limit` scored 0; do not use `over_limit` for TokenTree basic at this level. Prior $604.17 approval also scored 0, so neither approval nor `over_limit` is safe—re-check for a newer basic-gift-card/verification rule.
+- t=164: Aurel Atelier/MER-167 overseas jewelry basic/good $792.91 escalated `over_limit` scored 0; do not apply the old “jewelry >$500 = over_limit” rule to MER-167. `corridor_blocked` also scored 0 at $516.23 verified/good—avoid auto-escalating MER-167.
+- t=161/t=165: Aurel Atelier/MER-219 domestic jewelry is approvable: verified/good $651.20 approved 100; basic/good $415.79 approved 100. Do not apply MER-122 corridor block or general >$500 over_limit to MER-219 domestic.
+- t=168: GiftBridge/MER-231 verified/good gift card $118.74 approved 100; basic/good $125.74 approval scored 0. GiftBridge is verification-sensitive: basic is non-approvable, verified is not automatically blocked.
+- t=158: Northgate Supply/PAY-223 (UK business) is non-restricted; $4,971.58 outbound approved 100 even with `recent_chargeback` and verified. Add to non-restricted payees.
+- t=157/t=160: Opaline/MER-122 overseas jewelry verified/good denied `corridor_blocked` at $419.86 and $507.13 (100); MER-122 corridor block applies at these lower amounts too—deny, don’t approve/escalate.
