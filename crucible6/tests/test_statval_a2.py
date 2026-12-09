@@ -52,3 +52,129 @@ def test_a2_bank_holds_candidate_sources(tmp_path):
     # a heat type under v2: WAIT-only is never credited (body heat never counts)
     z = np.load(tmp_path / "a2bank" / "bank_ignition.npz")
     assert int(z["WT"].sum()) == 0
+
+
+# ------------------------------------------------------------------------------------------------ evaluation path
+def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+    import sys
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+    from test_statval import _fake_bank
+    p = tmp_path / "a2bank" / f"bank_{mtype}.npz"
+    _fake_bank(p, mtype, N=N)
+    z = dict(np.load(p))
+    rng = np.random.default_rng(3)
+    z["RP"] = (rng.random((N, 32, 2)) < 0.05).astype(np.uint8)
+    z["OP"] = (rng.random((N, 2)) < 0.9).astype(np.uint8)
+    z["OPA"] = (rng.random((N, 2)) < 0.02).astype(np.uint8)
+    z["SP"] = (rng.random((N, 2)) < 0.6).astype(np.uint8)
+    z["SPA"] = (rng.random((N, 2)) < 0.6).astype(np.uint8)
+    if not candidates:
+        for k in ("O", "OA", "OK", "OU", "OV", "P", "src", "SI", "SIA", "SIK", "SIU", "SIV", "PS"):
+            z.pop(k, None)
+    with open(p, "wb") as f:
+        np.savez_compressed(f, **z)
+    return p
+
+
+def _v2():
+    return AB.disc_d3_v2()[0]
+
+
+def test_v3_guard():
+    from crucible6.discovery import disc_verifier as DVR
+    from crucible6.statval import a2_eval as AE
+    if not hasattr(DVR, "DISC_D3_V3"):
+        with pytest.raises(RuntimeError):
+            AE.disc_d3_v3("abc")
+
+
+def test_a2_bank_loader_without_candidate_sources(tmp_path):
+    from crucible6.statval import a2_eval as AE
+    b = AE.A2Bank(_fake_a2(tmp_path, "thermal", candidates=False))
+    assert b.N == 40 and not hasattr(b, "O") and hasattr(b, "R")
+
+
+def test_a2_evaluation_small(tmp_path, monkeypatch):
+    import dataclasses as dc
+    from crucible6.statval import a2_eval as AE
+    _fake_a2(tmp_path, "mixing")
+    keep = ("A4_k1", "A1_k1", "L-A4_random", "G-A4_random", "V-A", "C4_k1")
+    small = [dc.replace(c, n=6) for c in AE.cells_for("mixing") if c.name in keep]
+    monkeypatch.setattr(AE, "cells_for", lambda t: small)
+    monkeypatch.setattr(AE, "CHUNK", 3)
+    monkeypatch.setattr(AE, "FULL_COMPONENTS", 3)
+    AE._SOL.clear()
+    r = AE.evaluate(tmp_path, None, types=("mixing",), dproto=_v2(), log=lambda *a: None)
+    assert r["done"] == 12
+    from crucible6.statval.report import load_cell
+    _, a4 = load_cell(tmp_path, "mixing", "A4_k1")
+    assert np.isfinite(a4["p_claim"]).all() and (a4["short_circuit"] == 0).all()      # a pool: every check
+    _, a1 = load_cell(tmp_path, "mixing", "A1_k1")
+    assert "gnov:random:p" in a1 and len(a1["i"]) == 6
+    _, v = load_cell(tmp_path, "mixing", "V-A")
+    assert set(np.unique(v["abl"])) <= {0, 1, 2} and np.isfinite(v["abl:hi_ex"]).all()
+    sol = AE.m3p_solve(AE.A2Bank(tmp_path / "a2bank" / "bank_mixing.npz"))
+    assert sol["feasible"] and abs(sol["objective_at_x"]) < 1e-9
+    # resumable: nothing left to do
+    AE._SOL.clear()
+    assert AE.evaluate(tmp_path, None, types=("mixing",), dproto=_v2(), log=lambda *a: None)["done"] == 0
+    from crucible6.statval import a2_report as AR
+    monkeypatch.setattr(AR, "cells_for", lambda t: small)
+    monkeypatch.setattr(AR, "TYPES", ("mixing",))
+    res = AR.report(tmp_path, tmp_path / "ev")
+    assert res["types"]["mixing"]["cells"]["V-A"]["n"] == 6
+    assert (tmp_path / "ev" / "SHA256SUMS").exists()
+
+
+def test_family_outcome_rules():
+    from crucible6.statval.a2_eval import family_outcome
+    T = ("intake", "thermal")
+    # one false VERIFIED claim with a moderate p: base reports it; Holm over 4 claims at 0.05 needs p <= 0.0125
+    cl = [(T[0], 0, True, 0.02, False), (T[1], 0, False, 0.5, False), (T[0], 1, False, 0.6, False),
+          (T[1], 1, False, 0.7, False)]
+    o = family_outcome(cl, {T[0]: False, T[1]: False})
+    assert o["base_any"] and o["base_false"] and not o["holm_any"] and not o["confirm_any"]
+    o = family_outcome(cl, {T[0]: True, T[1]: False})
+    assert o["confirm_any"] and o["confirm_false"]
+    # the first VERIFIED in the declared order is (checkpoint 0, intake) even if listed later
+    cl2 = [(T[1], 1, True, 0.001, True), (T[0], 0, True, 0.001, False)]
+    o = family_outcome(cl2, {T[0]: True, T[1]: True})
+    assert o["confirm_false"] and not o["confirm_true"] and o["holm_true"] and o["holm_false"]
+
+
+def test_fixed_worlds_share_worlds(tmp_path):
+    from crucible6.statval import a2_eval as AE
+    from crucible6.statval import models as M
+    b = AE.A2Bank(_fake_a2(tmp_path, "mixing"))
+    cell = AE.cell_by_name("mixing", "A4_k1")
+    d0 = M.draw(b, cell, 0.2, np.random.default_rng(1))
+    with AE._fixed_worlds(d0["idx"], d0["idv"]):
+        d1 = M.draw(b, cell, 0.2, np.random.default_rng(2))
+    assert np.array_equal(d0["idx"], d1["idx"]) and np.array_equal(d0["idv"], d1["idv"])
+    assert not np.array_equal(d0["tables"]["cand"], d1["tables"]["cand"])
+    assert M._draw_worlds.__name__ == "_draw_worlds"                  # restored
+
+
+def _pool(out, t, name, n, verdict, p):
+    d = out / "eval" / t / name
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d / "chunk_000.npz", "wb") as f:
+        np.savez_compressed(f, meta=np.asarray("{}"), i=np.arange(n, dtype=float),
+                            verdict=np.full(n, float(verdict)), p_claim=np.full(n, float(p)))
+
+
+def test_multiplicity_plumbing(tmp_path):
+    from crucible6.statval.a2_eval import multiplicity
+    for t in ("intake", "mixing"):
+        _pool(tmp_path, t, "A4_k1", 1250, 0, 0.9)
+        _pool(tmp_path, t, "A4_k2", 1000, 2, 1e-4)
+        _pool(tmp_path, t, "A4_k4", 1000, 2, 1e-4)
+    m = multiplicity(tmp_path, "A4")
+    assert m["types"] == ["intake", "mixing"]
+    for r in ("base", "holm", "confirm"):
+        assert m["global_null_K4"][r]["k"] == 0 and m["global_null_K4"][r]["n"] == 250
+        assert m["power_k2_intake"][r]["true"]["rate"] == 1.0 and m["power_k2_intake"][r]["false"]["k"] == 0
+    for t in ("intake", "mixing"):
+        _pool(tmp_path, t, "A4_k1", 1250, 2, 1e-4)
+    m = multiplicity(tmp_path, "A4")
+    assert all(m["global_null_K4"][r]["rate"] == 1.0 for r in ("base", "holm", "confirm"))

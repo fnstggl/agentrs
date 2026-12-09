@@ -1,0 +1,504 @@
+"""Round 2 evaluation (docs/STAT_C6SCI3_A2.md sections 5-8): DISC_D3 v3 on the Family A v2 banks. A NEW code path:
+round 1's evaluate / report / rule are imported, never changed.
+
+    python -m crucible6.statval.a2_eval evaluate --out DIR --v3-sha SHA [--types ...] [--cells ...] [--extend t/c=n]
+    python -m crucible6.statval.a2_eval dependence --out DIR --v3-sha SHA
+    python -m crucible6.statval.a2_eval report --out DIR [--evidence DIR]
+
+* Cells (section 6): design A (W 64, S 5; M1 / M2, E 4 or 1) and C (W 32, S 3), the LFC cells, the stress and
+  half-bank cells, and the vanish cells V on the passive_set worlds (mixing, catalysis).
+* Every full-rule record carries P_claim, the largest p_one_sided over the gating compare() tests (section 8), and
+  every compare p-value. The multiplicity pools (A4 and C4 at k 1, 2, 4) compute every check for every subsample.
+* `multiplicity`: family-wise error and power of the base, Holm and confirmation rules from the independent-claim
+  pools; `dependence`: the shared-worlds-and-controls sensitivity (worlds and control tables shared by a type's K
+  checkpoints, candidate draws independent).
+* The rule is DISC_D3 v3, imported (`disc_verifier.DISC_D3_V3`), its sha256 asserted against the one the lead sends.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import dataclasses
+import json
+import math
+import os
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import models as M
+from .bank import TYPES
+
+CHUNK = 250
+FULL_COMPONENTS = 250
+VERSION = "statval-a2-v1"
+PREFIX = "crucible6/discovery/verify"
+POOLS = ("A4_k1", "A4_k2", "A4_k4", "C4_k1", "C4_k2", "C4_k4")      # multiplicity pools: every check computed
+K_CHECKPOINTS = 4
+ALPHA_FAMILY = 0.05
+REP = ("random", "frozen", "wait_only", "contingency_shuffled_replay")
+GEN = ("random", "frozen", "wait_only")
+
+
+# ------------------------------------------------------------------------------------------------ the rule
+def disc_d3_v3(expected_sha: str | None):
+    from ..discovery import disc_verifier as DVR
+    d = getattr(DVR, "DISC_D3_V3", None)
+    if d is None:
+        raise RuntimeError("DISC_D3_V3 is not declared in this code base: no evaluation before v3 is merged")
+    sha = DVR.disc_protocol_sha256(d)
+    if expected_sha and not sha.startswith(expected_sha):
+        raise RuntimeError(f"DISC_D3_V3 sha {sha[:12]} != the lead's {expected_sha[:12]}")
+    return d, sha
+
+
+# ------------------------------------------------------------------------------------------------ cells
+def cells_for(mtype: str) -> list:
+    inf = math.inf
+    base = {"A1": dict(model="M1", kappa=inf, S=5, W=64), "A2": dict(model="M1", kappa=4.0, S=5, W=64),
+            "A3": dict(model="M2", kappa=inf, S=5, Ec=4, W=64), "A4": dict(model="M2", kappa=4.0, S=5, Ec=4, W=64),
+            "A5": dict(model="M2", kappa=4.0, S=5, Ec=1, W=64), "C4": dict(model="M2", kappa=4.0, S=3, Ec=4, W=32)}
+    ks = {"A1": {0: 500, 1: 1000, 2: 300, 4: 300}, "A2": {0: 500, 1: 1000},
+          "A3": {0: 500, 1: 1000, 2: 300, 4: 300}, "A4": {0: 500, 1: 1250, 2: 1000, 4: 1000},
+          "A5": {0: 500, 1: 1000, 2: 300}, "C4": {0: 500, 1: 1250, 2: 1000, 4: 1000}}
+    out = []
+    for p, kw in base.items():
+        for k, n in ks[p].items():
+            out.append(M.Cell(f"{p}_k{k}", k=float(k), n=n, role="primary" if k <= 1 else "power", **kw))
+    for p in ("A1", "A4"):
+        for c in ("random", "wait_only", "contingency_shuffled_replay"):
+            out.append(M.Cell(f"L-{p}_{c}", target=c, rule="repro", role="lfc", n=1000, **base[p]))
+        for c in ("random", "wait_only"):
+            out.append(M.Cell(f"G-{p}_{c}", target=f"novel:{c}", rule="gen_novel", role="lfc", n=1000, **base[p]))
+    for w, tag in (("tilt_up", "T-up"), ("tilt_down", "T-down"), ("half_even", "H1"), ("half_odd", "H2")):
+        out.append(M.Cell(f"{tag}_A4", weights=w, role="stress" if tag.startswith("T") else "bank", n=1000,
+                          **base["A4"]))
+    if mtype in ("mixing", "catalysis"):
+        out.append(M.Cell("V-A", model="M3P", S=5, W=64, target="survival", rule="vanish", role="primary", n=2000))
+        out.append(M.Cell("V-C", model="M3P", S=3, W=32, target="survival", rule="vanish", role="primary", n=2000))
+    return out
+
+
+def cell_by_name(mtype: str, name: str) -> M.Cell:
+    for c in cells_for(mtype):
+        if c.name == name:
+            return c
+    raise KeyError(name)
+
+
+# ------------------------------------------------------------------------------------------------ M3P (passive)
+P_OBS = 0.5
+
+
+def m3p_truths(b, q_sit: float) -> dict:
+    f = lambda a: float(np.asarray(a, np.float64).mean())          # noqa: E731
+    return {"cand": P_OBS * f(b.OP) + q_sit * f(b.SP), "abl": P_OBS * f(b.OPA) + q_sit * f(b.SPA),
+            "random": f(b.RP)}
+
+
+def m3p_solve(b) -> dict:
+    from ..discovery import levels as LV
+    m = LV.margin("D3")
+    g = lambda q: m3p_truths(b, q)["abl"] - m3p_truths(b, q)["random"] - m          # noqa: E731
+    lo, hi = 0.0, 1.0 - P_OBS
+    out = {"x_max": hi, "g0": g(lo), "g_max": g(hi), "monotone": True}
+    if g(hi) < 0:
+        return dict(out, feasible=False, x=None, reason="survival boundary not reachable at sitter share 0.5")
+    if g(lo) > 0:
+        return dict(out, feasible=False, x=None, reason="ablated excess above the margin already at sitter share 0")
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if g(mid) < 0 else (lo, mid)
+    return dict(out, feasible=True, x=hi, truths=m3p_truths(b, hi), objective_at_x=g(hi))
+
+
+def m3p_draw(b, cell, q_sit: float, rng) -> dict:
+    S, W = cell.S, cell.W
+    idx = np.asarray(rng.choice(b.N, W, replace=True), np.int64)
+    u = rng.random((S, W, 2))
+    f = lambda a: np.asarray(a, np.float64)                          # noqa: E731
+
+    def pick(o, s):
+        return np.where(u < P_OBS, f(o[idx])[None], np.where(u < P_OBS + q_sit, f(s[idx])[None], 0.0)).mean(-1)
+    k = rng.integers(0, b.RP.shape[1], (S, W, M.EPISODES))
+    rnd = f(b.RP[idx[None, :, None], k]).mean(axis=(2, 3))
+    return {"cand": pick(b.OP, b.SP), "abl": pick(b.OPA, b.SPA), "chance": rnd, "idx": idx}
+
+
+class A2Bank(M.Bank):
+    """The round-1 loader (every array becomes an attribute, including the passive-world RP, OP, OPA, SP, SPA). A
+    bank whose candidate-model sources are pending (thermal, B6) loads its control arrays only."""
+
+    def __init__(self, path):
+        z = np.load(path)
+        if "O" in z.files:
+            super().__init__(path)
+            return
+        self.meta = json.loads(str(z["meta"]))
+        self.type = self.meta["type"]
+        for k in z.files:
+            if k != "meta":
+                setattr(self, k, np.asarray(z[k]))
+        self.N, self.NV = self.R.shape[0], self.RV.shape[0]
+
+
+# ------------------------------------------------------------------------------------------------ records
+def claim_p(res: dict) -> float:
+    """P_claim: the largest p_one_sided over every test of the gating compare() calls."""
+    ch = res["checks"]
+    ps = [t["p_one_sided"] for t in ch["reproducibility"].get("tests", {}).values()]
+    for part in ch.get("generalization", {}).get("parts", {}).values():
+        ps += [t["p_one_sided"] for t in part.get("tests", {}).values()]
+    return float(max(ps)) if ps else float("nan")
+
+
+def full_record(res: dict, proto) -> dict:
+    from .evaluate import _record
+    r = _record(res, proto)
+    ch = res["checks"]
+    if "generalization" in ch:
+        for part, tag in (("test_novel", "gnov"), ("nuisance", "gnui")):
+            for c, t in ch["generalization"]["parts"][part].get("tests", {}).items():
+                r[f"{tag}:{c}:p"] = t["p_one_sided"]
+                r[f"{tag}:{c}:pass"] = int(t["pass"])
+        r["p_claim"] = claim_p(res)
+    return r
+
+
+def _exact_verdict(res: dict, lab_rows, proto) -> tuple:
+    from ..discovery.verifier import _intervention_summary
+    from .evaluate import STATUS_CODE, VERDICT_CODE
+    ch = res["checks"]
+    lab_st = _intervention_summary(lab_rows, proto)["status"]
+    sts = [lab_st] + [v["status"] for v in ch["intervention"]["policy"].values()]
+    iv = "FAIL" if "FAIL" in sts else ("PASS" if all(s == "PASS" for s in sts) else "INCONCLUSIVE")
+    g = {c: ch[c]["status"] for c in res["gating"]}
+    g["intervention"] = iv
+    ex = ("REJECTED" if "FAIL" in g.values() else
+          "INCONCLUSIVE" if any(v in ("INCONCLUSIVE", "NOT_RUN", "NOT_TESTED") for v in g.values()) else "VERIFIED")
+    return VERDICT_CODE[ex], STATUS_CODE[lab_st]
+
+
+def evaluate_one(bank, cell, x, rng, stream, proto, dproto, full: bool, q=None, qv=None, draw=None) -> dict:
+    """One subsample of a cell through the rule (DISC_D3 v3 by import); returns its record."""
+    from ..discovery.disc_verifier import vanish_test
+    from .evaluate import STATUS_CODE, VERDICT_CODE
+    from .rule import assemble
+    if cell.rule == "vanish":
+        d = m3p_draw(bank, cell, x, rng)
+        v = vanish_test(d["cand"], d["abl"], d["chance"], f"{stream}/policy/ablation", proto, dproto)
+        return {"abl": STATUS_CODE[v["status"]], "abl:hi_ex": v.get("intervened_excess_ci95_hi", np.nan),
+                "abl:lo_drop": v.get("drop_ci95_lo", np.nan), "cand_mean": float(d["cand"].mean()),
+                "abl_mean": float(d["abl"].mean()), "chance_mean": float(d["chance"].mean())}
+    d = draw if draw is not None else M.draw(bank, cell, x, rng, q, qv)
+    ctrl = cell.model in ("M1", "M3")
+    if cell.rule in ("repro", "gen_novel"):
+        res = assemble(d["tables"], stream, bank.type, controller=ctrl, proto=proto, dproto=dproto,
+                       repro_only=cell.rule == "repro", gen_novel_only=cell.rule == "gen_novel")
+        rec = full_record(res, proto)
+    else:
+        short = False
+        if not full:
+            res = assemble(d["tables"], stream, bank.type, controller=ctrl, proto=proto, dproto=dproto,
+                           repro_only=True)
+            short = res["checks"]["reproducibility"]["status"] == "FAIL"
+        if short:
+            rec = full_record(res, proto)
+            rec["verdict"] = rec["verdict_exact"] = VERDICT_CODE["REJECTED"]
+        else:
+            res = assemble(d["tables"], stream, bank.type, controller=ctrl, proto=proto, dproto=dproto)
+            rec = full_record(res, proto)
+            rec["verdict_exact"], rec["lab_exact"] = _exact_verdict(res, d["lab"], proto)
+        rec["short_circuit"] = int(short)
+    rec["cand_mean"] = float(d["tables"]["cand"].mean())
+    return rec
+
+
+def run_unit(out: Path, bank, cell, chunk: int, sol: dict, q, qv, dproto, dsha: str) -> Path:
+    from ..discovery import levels as LV
+    dest = out / "eval" / bank.type / cell.name / f"chunk_{chunk:03d}.npz"
+    if dest.exists():
+        return dest
+    proto = dict(LV.VERIFIER)
+    if proto["bootstrap_stream_prefix"] != PREFIX:
+        raise RuntimeError("bootstrap stream prefix changed")
+    t0, c0 = time.time(), time.process_time()
+    rows = []
+    for i in range(chunk * CHUNK, min((chunk + 1) * CHUNK, cell.n)):
+        rng = M.rng_for(f"crucible6/statval/a2/v1/{bank.type}/{cell.name}/{i}")
+        stream = f"{PREFIX}/disc/{VERSION}-{bank.type}-{cell.name}-{i}/cand"
+        full = cell.name in POOLS or i < FULL_COMPONENTS
+        rec = evaluate_one(bank, cell, sol["x"], rng, stream, proto, dproto, full, q, qv)
+        rec["i"] = i
+        rows.append(rec)
+    keys = sorted({k for r in rows for k in r})
+    arrays = {k: np.asarray([r.get(k, np.nan) for r in rows], np.float64) for k in keys}
+    meta = {"type": bank.type, "cell": cell.spec(), "chunk": chunk, "x": sol["x"], "solution": sol,
+            "disc_d3_sha256": dsha, "wall_s": time.time() - t0, "cpu_s": time.process_time() - c0,
+            "affinity": sorted(os.sched_getaffinity(0))}
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".tmp")
+    with open(tmp, "wb") as f:
+        np.savez_compressed(f, meta=np.asarray(json.dumps(meta, default=str)), **arrays)
+    os.replace(tmp, dest)
+    return dest
+
+
+_SOL: dict = {}
+
+
+def solution(out: Path, bank, cell) -> tuple:
+    k = (bank.type, cell.name)
+    if k not in _SOL:
+        q = qv = None
+        if cell.rule == "vanish":
+            sol = m3p_solve(bank)
+        else:
+            q, qv = M.weights(bank.score, cell.weights), M.weights(bank.score_v, cell.weights)
+            if cell.weights.startswith("tilt") and not M.tilt_applicable(bank.score):
+                sol = {"feasible": False, "x": None, "reason": "no chance mass in the top decile: not applicable"}
+            else:
+                sol = M.solve(bank, cell, q)
+        _SOL[k] = (sol, q, qv)
+        p = out / "eval" / bank.type / cell.name / "solution.json"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"cell": cell.spec(), "solution": sol}, indent=1, default=str))
+        os.replace(tmp, p)
+    return _SOL[k]
+
+
+def evaluate(out_dir, v3_sha: str, types=TYPES, cells=None, extend=None, dproto=None, log=print) -> dict:
+    """Every pending unit of the given types / cells (deterministic, resumable; partition by --cells for parallel
+    processes). ``dproto`` overrides v3 only in tests."""
+    out = Path(out_dir)
+    if dproto is None:
+        dproto, dsha = disc_d3_v3(v3_sha)
+    else:
+        from ..discovery.disc_verifier import disc_protocol_sha256
+        dsha = disc_protocol_sha256(dproto)
+    banks, done, skipped = {}, 0, 0
+    for t in types:
+        bp = out / "a2bank" / f"bank_{t}.npz"
+        if not bp.exists():
+            continue
+        for c in cells_for(t):
+            if cells and c.name not in cells:
+                continue
+            n = (extend or {}).get((t, c.name), c.n)
+            cell = dataclasses.replace(c, n=n)
+            if t not in banks:
+                banks[t] = A2Bank(bp)
+            b = banks[t]
+            if cell.rule != "vanish" and not hasattr(b, "O"):
+                skipped += 1                                # candidate sources pending (thermal, B6)
+                continue
+            if cell.rule == "vanish" and not hasattr(b, "RP"):
+                skipped += 1
+                continue
+            sol, q, qv = solution(out, b, cell)
+            if not sol.get("feasible"):
+                skipped += 1
+                continue
+            for ch in range(math.ceil(n / CHUNK)):
+                if (out / "eval" / t / cell.name / f"chunk_{ch:03d}.npz").exists():
+                    continue
+                t0 = time.time()
+                run_unit(out, b, cell, ch, sol, q, qv, dproto, dsha)
+                done += 1
+                log(f"[a2eval {t} {cell.name} chunk {ch}] x={sol['x']:.5f} ({time.time() - t0:.0f}s)")
+    return {"done": done, "skipped": skipped}
+
+
+# ------------------------------------------------------------------------------------------------ dependence
+@contextlib.contextmanager
+def _fixed_worlds(idx, idv):
+    orig = M._draw_worlds
+    seq = iter([idx, idv])
+    M._draw_worlds = lambda *a, **k: next(seq)
+    try:
+        yield
+    finally:
+        M._draw_worlds = orig
+
+
+def dependence(out_dir, v3_sha: str, families: int = 200, K: int = K_CHECKPOINTS, model: str = "A4", dproto=None,
+               types=TYPES, log=print) -> Path:
+    """Shared worlds and controls across a type's K checkpoints at the boundary (k 1); candidate draws independent.
+    One npz per (type, family block of 25), resumable."""
+    from ..discovery import levels as LV
+    out = Path(out_dir)
+    if dproto is None:
+        dproto, dsha = disc_d3_v3(v3_sha)
+    proto = dict(LV.VERIFIER)
+    for t in types:
+        bp = out / "a2bank" / f"bank_{t}.npz"
+        if not bp.exists():
+            continue
+        b = A2Bank(bp)
+        if not hasattr(b, "O"):
+            continue
+        cell = cell_by_name(t, f"{model}_k1")
+        sol, q, qv = solution(out, b, cell)
+        for blk in range(math.ceil(families / 25)):
+            dest = out / "dependence" / t / f"{model}_block_{blk:02d}.npz"
+            if dest.exists():
+                continue
+            t0 = time.time()
+            rows = []
+            for f in range(blk * 25, min((blk + 1) * 25, families)):
+                rng = M.rng_for(f"crucible6/statval/a2/v1/dependence/{t}/{model}/{f}")
+                d0 = M.draw(b, cell, sol["x"], rng, q, qv)
+                for c in range(K):
+                    if c == 0:
+                        d = d0
+                    else:
+                        with _fixed_worlds(d0["idx"], d0["idv"]):
+                            d = M.draw(b, cell, sol["x"], rng, q, qv)
+                        for k in ("random", "frozen", "wait_only", "random_novel", "frozen_novel", "wait_novel",
+                                  "random_nuis", "frozen_nuis", "wait_nuis"):
+                            d["tables"][k] = d0["tables"][k]
+                        d["lab"] = d0["lab"]
+                    stream = f"{PREFIX}/disc/{VERSION}-dep-{t}-{model}-{f}-{c}/cand"
+                    rec = evaluate_one(b, cell, sol["x"], None, stream, proto, dproto, True, draw=d)
+                    rec.update({"family": f, "checkpoint": c})
+                    rows.append(rec)
+            keys = sorted({k for r in rows for k in r})
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_name(dest.name + ".tmp")
+            with open(tmp, "wb") as fh:
+                np.savez_compressed(fh, **{k: np.asarray([r.get(k, np.nan) for r in rows], np.float64)
+                                           for k in keys})
+            os.replace(tmp, dest)
+            log(f"[a2dep {t} {model} block {blk}] ({time.time() - t0:.0f}s)")
+    return out / "dependence"
+
+
+# ------------------------------------------------------------------------------------------------ multiplicity
+def _holm_reported(pc: np.ndarray, verified: np.ndarray, alpha: float = ALPHA_FAMILY) -> np.ndarray:
+    from ..evalx.l1a2 import holm
+    names = [f"c{i:03d}" for i in range(len(pc))]
+    adj = holm({n: (1.0 if not np.isfinite(p) else float(p)) for n, p in zip(names, pc)}, alpha)
+    return np.asarray([adj[n][1] for n in names], bool) & np.asarray(verified, bool)
+
+
+def family_outcome(claims: list, confirm_verified: dict) -> dict:
+    """claims: [(type, checkpoint, verified, p_claim, true)] in the declared order (checkpoint, then TYPES order);
+    confirm_verified: type -> the confirmation subsample's VERIFIED flag (same cell as that type's claims)."""
+    order = sorted(range(len(claims)), key=lambda i: (claims[i][1], TYPES.index(claims[i][0])))
+    v = np.asarray([claims[i][2] for i in order], bool)
+    p = np.asarray([claims[i][3] for i in order], np.float64)
+    tr = np.asarray([claims[i][4] for i in order], bool)
+    hr = _holm_reported(p, v)
+    first = int(np.argmax(v)) if v.any() else None
+    conf = first is not None and bool(confirm_verified[claims[order[first]][0]])
+    return {"base_any": bool(v.any()), "base_false": bool((v & ~tr).any()), "base_true": bool((v & tr).any()),
+            "holm_any": bool(hr.any()), "holm_false": bool((hr & ~tr).any()), "holm_true": bool((hr & tr).any()),
+            "confirm_any": conf, "confirm_false": conf and not bool(tr[first]),
+            "confirm_true": conf and bool(tr[first])}
+
+
+def _load(out: Path, t: str, name: str):
+    from .report import load_cell
+    return load_cell(out, t, name)[1]
+
+
+def multiplicity(out_dir, model: str = "A4", K: int = K_CHECKPOINTS, f_null: int = 250, f_power: int = 200) -> dict:
+    """FWER and power of the three rules from the independent-claim pools (section 8, families 1)."""
+    from .report import _rate
+    out = Path(out_dir)
+    types = [t for t in TYPES if (out / "eval" / t / f"{model}_k1").exists()]
+    pools = {(t, k): _load(out, t, f"{model}_k{k}") for t in types for k in (1, 2, 4)}
+    res = {"model": model, "K": K, "types": types, "alpha_family": ALPHA_FAMILY}
+
+    def claims_of(t, k, f, n_fam, true):
+        c = pools[(t, k)]
+        sl = slice(f * K, f * K + K)
+        return [(t, j, c["verdict"][sl][j] == 2, c["p_claim"][sl][j], true) for j in range(K)], \
+            c["verdict"][n_fam * K + f] == 2
+
+    for kk in (K, 1):
+        fam = []
+        for f in range(f_null):
+            cl, conf = [], {}
+            for t in types:
+                c, cv = claims_of(t, 1, f, f_null, False)
+                cl += c[:kk]
+                conf[t] = cv
+            fam.append(family_outcome(cl, conf))
+        res[f"global_null_K{kk}"] = {r: _rate([x[f"{r}_any"] for x in fam]) for r in ("base", "holm", "confirm")}
+    for k in (2, 4):
+        for tau in types:
+            fam = []
+            for f in range(f_power):
+                cl, conf = [], {}
+                for t in types:
+                    if t == tau:
+                        c, cv = claims_of(t, k, f, f_power, True)
+                    else:
+                        c, cv = claims_of(t, 1, f, f_null, False)
+                    cl += c
+                    conf[t] = cv
+                fam.append(family_outcome(cl, conf))
+            res[f"power_k{k}_{tau}"] = {r: {"true": _rate([x[f"{r}_true"] for x in fam]),
+                                            "false": _rate([x[f"{r}_false"] for x in fam])}
+                                        for r in ("base", "holm", "confirm")}
+    dep = out / "dependence"
+    if dep.exists():
+        rows = {}
+        for t in types:
+            fs = sorted((dep / t).glob(f"{model}_block_*.npz"))
+            if fs:
+                z = [np.load(x) for x in fs]
+                rows[t] = {k: np.concatenate([zz[k] for zz in z]) for k in ("family", "checkpoint", "verdict",
+                                                                           "p_claim")}
+        if rows and len(rows) == len(types):
+            nf = int(min(r["family"].max() + 1 for r in rows.values()))
+            fam = []
+            for f in range(nf):
+                cl, conf = [], {}
+                for t in types:
+                    r = rows[t]
+                    m = r["family"] == f
+                    cl += [(t, int(c), v == 2, p, False) for c, v, p in zip(r["checkpoint"][m], r["verdict"][m],
+                                                                            r["p_claim"][m])]
+                    npool = len(pools[(t, 1)]["verdict"]) - f_null * K        # the confirmation pool
+                    conf[t] = pools[(t, 1)]["verdict"][f_null * K + f % npool] == 2
+                fam.append(family_outcome(cl, conf))
+            res[f"global_null_shared_K{K}"] = {r: _rate([x[f"{r}_any"] for x in fam])
+                                               for r in ("base", "holm", "confirm")}
+    return res
+
+
+# ------------------------------------------------------------------------------------------------ cli
+def main():
+    ap = argparse.ArgumentParser(prog="crucible6.statval.a2_eval")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("evaluate")
+    e.add_argument("--out", required=True)
+    e.add_argument("--v3-sha", required=True)
+    e.add_argument("--types", nargs="+", default=list(TYPES))
+    e.add_argument("--cells", nargs="+", default=None)
+    e.add_argument("--extend", nargs="*", default=[])
+    d = sub.add_parser("dependence")
+    d.add_argument("--out", required=True)
+    d.add_argument("--v3-sha", required=True)
+    d.add_argument("--types", nargs="+", default=list(TYPES))
+    r = sub.add_parser("report")
+    r.add_argument("--out", required=True)
+    r.add_argument("--evidence", default=None)
+    a = ap.parse_args()
+    log = lambda m: print(time.strftime("%H:%M:%S"), m, flush=True)        # noqa: E731
+    if a.cmd == "evaluate":
+        ext = {tuple(x.split("=")[0].split("/")): int(x.split("=")[1]) for x in a.extend}
+        print(json.dumps(evaluate(a.out, a.v3_sha, tuple(a.types), a.cells, ext, log=log)))
+    elif a.cmd == "dependence":
+        print(dependence(a.out, a.v3_sha, types=tuple(a.types), log=log))
+    else:
+        from .a2_report import report
+        print(json.dumps(report(a.out, a.evidence)["overall"]))
+
+
+if __name__ == "__main__":
+    main()
