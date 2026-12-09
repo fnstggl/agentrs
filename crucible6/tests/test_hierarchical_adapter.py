@@ -81,16 +81,26 @@ def _spied(L, log):
 
 
 def test_object_path_learns_isolated_valid_actions_and_exact_accounting(pool, tmp_path):
+    from crucible6.benchmarks.evaluator_stream import EvaluatorStream, provenance_observer
     L0 = _make()
     k0 = L0.knowledge_state()
-    log = []
-    L = _spied(_make(), log)
-    env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10)
     fe_eval = VecEnv(CFG, "jax", n_worlds=3, mode="viability", pool=pool, horizon=10, order="sequential").functional()
-    ev = FrozenEvaluator(fe_eval, lambda: _make("train", 1), n_steps=10, path="object")
-    res = ObjectRunner(L, env, _rc(tmp_path, "obj", max_transitions=192, rollout_steps=8, budgets=(96,)),
-                       evaluator=ev).run()
-    acts = np.stack(log)
+    logs, out = {}, {}
+    for ev_on in (True, False):                    # isolation: the evaluator stream changes nothing the learner sees
+        log = []
+        L = _spied(_make(), log)
+        env = VecEnv(CFG, "jax", n_worlds=2, mode="viability", pool=pool, horizon=10,
+                     step_observer=provenance_observer(CFG) if ev_on else None)
+        ev = FrozenEvaluator(fe_eval, lambda: _make("train", 1), n_steps=10, path="object")
+        stream = EvaluatorStream(tmp_path / f"stream-{ev_on}", "obj", CFG, pool) if ev_on else None
+        res = ObjectRunner(L, env, _rc(tmp_path / str(ev_on), "obj", max_transitions=192, rollout_steps=8,
+                                       budgets=(96,)), evaluator=ev, evaluator_stream=stream).run()
+        logs[ev_on], out[ev_on] = log, (res, L)
+    assert len(logs[True]) == len(logs[False]) > 0
+    assert all(np.array_equal(x, y) for x, y in zip(logs[True], logs[False]))
+    (res, L), (_, L_off) = out[True], out[False]
+    assert L.knowledge_state() == L_off.knowledge_state()
+    acts = np.stack(logs[True])
     assert np.all(action_space(CFG).is_valid_physical(acts))
     run = res["experience"]["run"]
     # exact accounting: every primitive action of every alive actor is one transition, options or not
