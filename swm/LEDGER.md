@@ -526,3 +526,26 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   experiment agenda tries other (action, reason) pairs after a failure, where notes keep repeating a failed choice.
   I did not test this; a check would compare, per failed gift-card episode, the next choice each learner prescribes.
 
+
+## 22:26 — Phase II started; the independent audit corrects Phase I claims (P2_audit.md)
+- Phase II, directed by the user ("SWM Phase II"): v1 (`src/swm/`, commit 06f7c4e) is frozen as the baseline. New code
+  goes in `src/swm2/`. The draft architecture is in `report/ARCHITECTURE_V2.md`. Six wave-1 teams were launched:
+  audit, hermit, skills diagnosis, predictive WM, environments, knowledge repository.
+- **Corrections from the audit. The texts are amended in place, each marked "Correction (P2 audit …)".**
+  1. The 09:24 entry above says "0 admitted by the replay gate". **The gate was off** in `ab_pilot_swm_s0`
+     (`replay_gate=False`; there is no `skill_gate` record). The 6 skills were stored ungated and exposed as tools.
+     Correct reading: 6 stored without a gate, 0 validated by use, 1 executed (in a failed task).
+  2. `skills.py` is **not a sandbox**. Local probes showed validated skills can write files, run subprocesses,
+     open sockets, read the environment, evade the line budget and rewrite the in-memory SWM. In Phase I, LLM-written
+     skill code therefore ran in-process without OS isolation. That happened in the AutomationBench pilot, with one
+     skill call. No harm is known, but it did not meet the requirement that generated skills must not get
+     unrestricted system access. Phase II runs all learned code under namespaces + rlimits (`swm2.sandbox`).
+  3. Spec §3.2, "LLM output alone never validates a rule", describes the design only. In code, a rule's status flips
+     when the learner cites passing episodes, and adherence is not checked.
+  4. On ServeLearnBench, `SWMMethod` never calls `learner.py`, `agent.py` or `skills.py`. Every held-out SLB result
+     comes from the prompt-only rule learner.
+- **Audit incident.** A probe testing whether a user namespace protects the filesystem created an empty
+  `/usr/evil` on the real filesystem: inside `unshare --map-root-user`, uid 0 is the real root. The auditor
+  deleted it at once, and I verified it is gone. Consequence for the sandbox design: the host filesystem must be
+  remounted read-only inside the sandbox, with only a private tmpfs writable.
+- Spend: $0 (the audit made no LLM calls).

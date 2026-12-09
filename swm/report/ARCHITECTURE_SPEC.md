@@ -61,7 +61,7 @@ from public components.
                      │ episode trace, surprises (map-predicted vs observed), outcome
   ┌──────────────────┴──────────────────────────────────────────────────────────────────────────────┐
   │ Agent (agent.py): frozen LLM; prompt = task + rendered SWM digest (retrieved rules, map, skill  │
-  │ signatures); tools = primitive actions + skill__<name> (executed by SkillRuntime sandbox)      │
+  │ signatures); tools = primitive actions + skill__<name> (executed by SkillRuntime; NOT a sandbox*)│
   └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -72,7 +72,11 @@ Design decisions, each graded:
    consolidated notes (G R4).
 2. **Evidence-based status (O, motivated by E and G).** A rule is "supported" only after later passing episodes in
    which it was followed. It is contradicted or refuted after failing episodes in which it was followed. LLM
-   output alone never validates a rule.
+   output alone never validates a rule. *Correction (P2 audit §6.3): this is the design, not the implementation.
+   In code, the status flips once the learner LLM cites passing episodes (servelearn.py:526-530,
+   learner.py:344-348). Whether the rule was followed in those episodes is never checked. The citations
+   themselves are accurate (2 of 207 cited episodes had failed). \*`SkillRuntime` is an AST whitelist plus a
+   line budget, not an isolation boundary (P2 audit §4).*
 3. **Surprise-driven map learning (O).** The map predicts error modes per action. Unknown actions and unmatched
    errors are surprises, and only surprises cost an LLM call. The per-step cost is therefore ~0 once the map
    covers the environment. This is our concrete reading of "learning gets cheaper" (A q14, I).

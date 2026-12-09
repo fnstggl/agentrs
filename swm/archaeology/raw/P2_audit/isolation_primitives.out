@@ -1,0 +1,12 @@
+docker daemon: not reachable
+bwrap: absent
+in-ns pid of shell: 1  uid: 0
+sh: 3: cannot create /tmp/tmp.z0yUc4sGFe/should_fail: Read-only file system
+ro bind: write refused
+tmpfs over /home /root /tmp: ok (home entries: 0)
+env vars in child: 4
+network: blocked ( Network is unreachable )
+NOTE: uid 0 inside a --map-root-user namespace is real root here, so files owned by root are WRITABLE unless bind-remounted read-only (verified by accident: see P2_audit.md §4).
+prlimit --as: MemoryError (enforced)
+isolation_primitives.sh: line 27:  7965 Killed                  timeout 20 prlimit --cpu=1 /usr/bin/python3 -I -c "while True: pass"
+prlimit --cpu=1 busy loop exit code: 137 (137/152 = killed by SIGKILL/SIGXCPU)

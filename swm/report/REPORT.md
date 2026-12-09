@@ -55,8 +55,10 @@ tested it on public benchmarks with their official evaluators, under criteria fi
   The fully-specified harm and the agenda leak behind it disappear once the SWM learner updates (FS 99.0 / 100).
 - **Retention (F5): neither method forgot.** After learning retail_l1, the banking_l1 W3 re-test was unchanged:
   SWM 100 → 100, notes 89.6 → 89.6 (DeepSeek chains, one seed each).
-- **Executable skills (F8): not shown.** In a 12 + 12-task AutomationBench feasibility pilot, no synthesised skill
-  passed the admission gate (§4.7).
+- **Executable skills (F8): not shown.** In a 12 + 12-task AutomationBench feasibility pilot, the 6 synthesised
+  skills were never validated, and the one skill executed in testing was in a failed task (§4.7). *Correction
+  (P2 audit, 2026-12-09): an earlier version said no skill "passed the admission gate". The gate was switched off
+  in that run, so the 6 skills went into the store ungated and were offered to the agent as tools.*
 - **Not tested here** (see §5): small-model learning from a frontier teacher (F2), generalisation to unseen
   mechanisms (F4), reliability (F9) and thinking effort (F10).
 
@@ -88,7 +90,10 @@ commit (`third_party.lock`). The short version:
   - `store.py`: the SWM (map, rules, skills, changelog, snapshots).
   - `learner.py`: per-episode learner (AutomationBench / generic).
   - `adapters/servelearn.py`: ServeLearnBench `Method`s.
-  - `skills.py`: sandboxed skill runtime.
+  - `skills.py`: restricted-Python skill runtime (an AST whitelist plus a line and action budget). *Correction
+    (P2 audit §4): this is **not** a sandbox. Probes showed validated skills can write files, start processes,
+    open sockets, read the environment, evade the line budget and rewrite the in-memory world model. Phase II
+    runs learned code under OS-level isolation (`swm2.sandbox`).*
   - `agent.py`: tool-calling agent.
   - `harness.py`: conditions and runs.
   - `llm.py`: client with the cost ledger.
@@ -484,7 +489,11 @@ held-out test tasks frozen at checkpoint 0 (before learning) and checkpoint 12 (
   - There is no no-learning repeat of checkpoint 0, so these flips cannot be separated from run-to-run variance.
   - **Not evidence of learning.**
 - **Skills: System-1 compression did not happen.**
-  - The learner proposed 6 skills, all still "candidate"; none passed the replay admission gate.
+  - The learner proposed 6 skills, all still "candidate". *Correction (P2 audit §6): the replay admission gate was
+    **off** in this run (condition `swm`, `replay_gate=False`; there is no `skill_gate` record). The 6 skills
+    entered the store ungated and were exposed to the agent as tools, which the prompt described as "tested
+    procedures". Correct reading: 6 skills stored without a gate, 0 validated by use, 1 executed (in a failed
+    task). The gate itself has never run on a benchmark.*
   - The agent called a skill once in 12 test tasks.
 - **The budget problem (§4.0) recurs here.**
   - The skill learner ran on the 7 successful learning episodes. 4 of its 7 calls hit the 8,000-token budget, and 3
