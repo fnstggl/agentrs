@@ -59,6 +59,24 @@ def calibration():
               f" vs {json.dumps(pc['A-open-loop-macro'].get('macro_V'))}")
 
 
+def competence():
+    c = json.loads((RESULTS / "learners.json").read_text())
+    print("| run | held-out return (mean per agent-episode) at 0 / ~1e5 / ~3e5 / ~1e6 / ~2e6 transitions | own REACT successes "
+          "per agent-episode at the same checkpoints | dominant option's share of agent time on V at the last checkpoint |"
+          "\n|---|---|---|---|")
+    for run, s in sorted(c["sanity_training"].items()):
+        ev = s.get("evaluations") or []
+        pick = [e for e in ev if e["at"] == 0 or e["at"] > 90_000]
+        ret = " / ".join(f(e["metrics"].get("ep_return"), 3) for e in pick)
+        rok = " / ".join(f(e["metrics"].get("ep_react_ok"), 3) for e in pick)
+        dom = "-"
+        rows = c["runs"].get(run) or []
+        if rows and rows[-1].get("option_usage_V"):
+            u = rows[-1]["option_usage_V"]
+            dom = f"{max(x['time_share'] for x in u.values()):.2f}"
+        print(f"| {run} | {ret} | {rok} | {dom} |")
+
+
 def learners():
     c = json.loads((RESULTS / "learners.json").read_text())
     print("| run | transitions | candidates | verified (explicit / implicit) | motor | inconclusive | rejected |"
@@ -72,4 +90,4 @@ def learners():
 
 
 if __name__ == "__main__":
-    {"calibration": calibration, "learners": learners}[sys.argv[1]]()
+    {"calibration": calibration, "learners": learners, "competence": competence}[sys.argv[1]]()
