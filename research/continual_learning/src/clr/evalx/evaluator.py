@@ -33,6 +33,7 @@ from typing import Any, Callable, Optional
 import numpy as np
 
 from ..core import score as core_score
+from .accounting import measure_state_file, merge_cpu, underreport_check
 from .episodes import public_spec
 from .leakage import audit_episode, canary_test, make_canaries, segment_of_events
 from .learner_proc import LearnerDied, LearnerError, LearnerHandle
@@ -77,6 +78,11 @@ class EvalConfig:
     isolation: str = "auto"           # uid (root: learner runs as nobody) | process
     timeout_s: float = 900.0
     control: Optional[str] = None     # evaluator-side negative control: "shuffle_outcomes"
+    measure_bytes: str = "every_row"  # evalx v1.4: evaluator-measured serialised state bytes: every_row | final | off
+    budget_bytes: Optional[int] = None    # byte-matching rule: max measured bytes over rows must be <= budget
+    budget_basis: str = "state"       # "state" (serialised, regenerable-excluded) | "strict" (+ declared regenerable)
+    prequential_every: int = 0        # evalx v1.4: >0 = test-then-train loss on every k-th training event (E-B6 savings)
+    diagnostics_probe: bool = False   # evalx v1.4 (R5-DEC-6): read-only diagnostics(x) on learned capabilities' inputs
     leak_answers_to: Optional[str] = None   # NEGATIVE-CONTROL ONLY: dump answer tables where a peeking learner can read
 
     def to_json(self) -> dict:
@@ -104,6 +110,42 @@ def _yvar(c) -> Optional[float]:
     y = np.asarray(c.splits["sealed"][1], np.float64)
     y = y.reshape(len(y), -1)
     return float(((y - y.mean(axis=0)) ** 2).mean())
+
+
+def _cap_tags(c) -> dict:
+    """Evaluator-only scalar metadata of a capability (e.g. low_energy_task, task_type, phase, recurrence, novel,
+    pool) for family-specific analyses of the raw results. Arrays (oracle / Bayes outputs, coefficients) are omitted.
+    Results are evaluator outputs: they never reach the learner."""
+    out = {}
+    for k, v in (getattr(c, "private", None) or {}).items():
+        if isinstance(v, (bool, int, float, str)) or v is None:
+            out[str(k)] = v
+        elif isinstance(v, (np.integer, np.floating, np.bool_)):
+            out[str(k)] = v.item()
+        elif isinstance(v, (list, tuple)) and len(v) <= 8 and all(
+                isinstance(u, (bool, int, float, str, np.integer, np.floating)) or
+                (isinstance(u, (list, tuple)) and len(u) <= 4) for u in v):
+            out[str(k)] = [u.item() if isinstance(u, (np.integer, np.floating)) else
+                           (list(u) if isinstance(u, tuple) else u) for u in v]
+    return out
+
+
+def _jsonable_small(d: dict, max_list: int = 4096) -> dict:
+    """Scalar / short-list part of the episode's (evaluator-only) protocol description."""
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, (bool, int, float, str)) or v is None:
+            out[str(k)] = v
+        elif isinstance(v, dict):
+            out[str(k)] = _jsonable_small(v, max_list)
+        elif isinstance(v, (list, tuple)) and len(v) <= max_list:
+            try:
+                import json as _j
+                _j.dumps(v)
+                out[str(k)] = list(v)
+            except TypeError:
+                pass
+    return out
 
 
 def _ulp_max(a: np.ndarray, b: np.ndarray) -> Optional[int]:
@@ -156,6 +198,7 @@ class Evaluator:
         d = os.path.join(self.scratch, tag)
         h = LearnerHandle(d, isolation=self.cfg.isolation, timeout=self.cfg.timeout_s, python=self.python,
                           log_path=self.learner_log)
+        h.tag = tag
         self._handles.append(h)
         h.start(self.spec.factory, self.spec.kwargs, self.pspec)
         self.pids.append(h.pid)
@@ -228,7 +271,7 @@ class Evaluator:
                 shutil.rmtree(self.scratch, ignore_errors=True)
 
     def _run(self) -> dict:
-        t_start = time.time()
+        t_start = self._t_start = time.time()
         ep, cfg = self.ep, self.cfg
         self.audit = audit_episode(ep, task_identity_public=(cfg.setting == "oracle"))
         self.pspec = public_spec(ep)
@@ -323,6 +366,7 @@ class Evaluator:
         integrity: dict = {"declared": False, "checks": [], "registered": {}}
         persistence: list[dict] = []
         resources: list = []
+        preq: list = []
 
         h = self._new_handle("main")
         child_info = dict(h.info)
@@ -402,9 +446,21 @@ class Evaluator:
             if r == n_rows - 1 and out is not None:
                 self.final_out, self.final_ok = out[:n_q].copy(), ok[:n_q].copy()
             try:
-                resources.append(h.call("resources")["r"])
+                rr = h.call("resources")["r"]
+                rr = dict(rr) if isinstance(rr, dict) else {"value": rr}
             except LearnerError as e:
-                resources.append({"error": str(e)[:300]})
+                rr = {"error": str(e)[:300]}
+            for k in [k for k in rr if str(k).startswith("evalx_")]:   # the evaluator's namespace: never self-reported
+                rr["learner_" + str(k)] = rr.pop(k)
+            if cfg.measure_bytes == "every_row" or (cfg.measure_bytes == "final" and r == n_rows - 1):
+                rr.update(self._measure_bytes(h, f"row{r}", rr))
+            rr["evalx_cpu_main_train_s"] = self._cpu_main("train")
+            rr["evalx_cpu_main_total_s"] = self._cpu_main(None)
+            resources.append(rr)
+            # 5b. R5-DEC-6 diagnostics probe: one shuffled, unlabeled batch of every learned capability's sealed
+            # inputs; per-input arrays are regrouped evaluator-side; any state change fails the cell
+            if cfg.diagnostics_probe and "diagnostics" in child_info.get("optional", []):
+                info["diag_probe"] = self._diag_probe(h, r, learned, sealed_idx, cap_of, X_all)
             # 6. integrity manifest (protected computations declared by the learner)
             if "integrity_manifest" in child_info.get("optional", []) and cfg.integrity_every_row:
                 integrity["declared"] = True
@@ -447,7 +503,10 @@ class Evaluator:
                 for stop in stops:
                     chunk = [self._event(events[e], s) for e in range(pos, stop + 1)]
                     try:
-                        st["h"].call("observe_many", events=chunk)
+                        if cfg.prequential_every > 0:
+                            self._observe_prequential(st["h"], chunk, pos, preq, kind)
+                        else:
+                            st["h"].call("observe_many", events=chunk)
                     except LearnerError as e:
                         raise EvalFailure(f"learner raised during training (events {pos}-{stop}): {e}") from e
                     samples += sum(len(ev["x"]) if "x" in ev else 1 for ev in chunk)
@@ -484,6 +543,8 @@ class Evaluator:
         if getattr(self, "_aux_h", None) is not None:
             self._aux_h.close()
         canary = canary_test(kind, canary_preds, canary_targets, n_classes)
+        if resources:
+            resources[-1]["evalx_cell_accounting"] = self._accounting(resources, persistence)
         return {
             "split_names": split_names, "R": R, "R0": R0, "row_end": row_end, "row_segment": np.array(rows_seg),
             "masks": {"learned": learned, "revised": revised, "failed": failed},
@@ -492,7 +553,7 @@ class Evaluator:
                       "n_classes": int(c.n_classes), "chance": chance[i], "learned_row": int(learned_row[i]),
                       "teach_segment": int(teach_seg[i]), "n_sealed": int(len(c.splits["sealed"][0])),
                       "novel": c.learned_at is None, "regime": (c.private or {}).get("regime"),
-                      "y_var": _yvar(c)}
+                      "y_var": _yvar(c), "tags": _cap_tags(c)}
                      for i, c in enumerate(caps)],
             "acq_lower_bound": acq_lb,
             "curves": {str(i): v for i, v in curves.items()},
@@ -504,6 +565,8 @@ class Evaluator:
             "query_index": {"split": split_of, "cap": cap_of, "item": item_of},
             "rows": rows_info, "canary": canary, "persistence": persistence, "integrity": integrity,
             "fresh": fresh, "recovery": recovery, "routing": routing, "audit": self.audit, "adaptation": adapt,
+            "prequential": preq, "episode_protocol": _jsonable_small(getattr(ep, "protocol", {}) or {}),
+            "references": self._references(split_names, events, kind, n_classes),
             "failures": self.failures, "resources": resources,
             "learner": {"info": child_info, "env": child_env, "isolation": self.cfg.isolation if
                         self.cfg.isolation != "auto" else ("uid" if os.geteuid() == 0 else "process"),
@@ -513,6 +576,92 @@ class Evaluator:
         }
 
     # -----------------------------------------------------------------------------------------------------------------
+    def _diag_probe(self, h: LearnerHandle, r: int, learned, sealed_idx, cap_of, X_all) -> dict:
+        caps_r = [i for i in range(len(self.caps)) if learned[r, i]]
+        idx = sealed_idx[np.isin(cap_of[sealed_idx], caps_r)]
+        if not len(idx):
+            return {}
+        perm = self.rng.permutation(len(idx))
+        q = idx[perm]
+        d0 = h.call("state_digest")["digest"]
+        try:
+            d = h.call("diagnostics", x=X_all[q])["d"]
+        except LearnerError as e:
+            return {"error": str(e)[:300]}
+        d1 = h.call("state_digest")["digest"]
+        if d1 != d0:
+            raise EvalFailure(f"learner state changed during the read-only diagnostics probe at row {r} (R5-DEC-6)")
+        out: dict = {"n_inputs": int(len(q)), "per_cap": {}}
+        owner = cap_of[q]
+        for k, v in d.items():
+            if not isinstance(v, np.ndarray) or v.ndim != 1 or len(v) != len(q) or v.dtype.kind not in "biuf":
+                continue
+            pos = (v > 0) if v.dtype.kind != "b" else v
+            for i in caps_r:
+                m = owner == i
+                if m.any():
+                    out["per_cap"].setdefault(str(i), {})[f"{k}_frac_pos"] = float(np.mean(pos[m]))
+        return out
+
+    def _references(self, split_names: list, events: list, kind: str, n_classes: int) -> dict:
+        """Evaluator-side reference scores per split and capability (evalx v1.4): the generator's privileged oracle
+        (``private["oracle"][split]``), the public-information Bayes predictor (``private["bayes"][split]``) when the
+        family defines it, and the trivial predictor (mean training target / majority training class). Used for
+        Bayes-ceiling controls (E-B4 no_cue, E-B5 indistinguishable) and normalised scores."""
+        ys = [np.asarray(ev["y"]) for ev in events if "y" in ev]
+        out: dict = {}
+        if kind == "classification":
+            cnt = np.bincount(np.concatenate(ys).astype(int).ravel(), minlength=max(1, n_classes)) if ys else None
+        else:
+            mean = np.concatenate([y.reshape(len(y), -1) for y in ys]).mean(axis=0) if ys else None
+        for sname in split_names:
+            rec: dict = {"oracle": [], "bayes": [], "trivial": []}
+            for i, c in enumerate(self.caps):
+                if sname not in c.splits:
+                    for k in rec:
+                        rec[k].append(None)
+                    continue
+                x, y = c.splits[sname]
+                for k in ("oracle", "bayes"):
+                    pr = ((getattr(c, "private", None) or {}).get(k) or {})
+                    v = pr.get(sname) if isinstance(pr, dict) else None
+                    try:
+                        rec[k].append(None if v is None else self._score(i, np.asarray(v), y))
+                    except Exception:  # noqa: BLE001 - a malformed reference is recorded as missing
+                        rec[k].append(None)
+                if kind == "classification" and cnt is not None:
+                    tp = np.zeros((len(x), max(1, n_classes)))
+                    tp[:, int(cnt.argmax())] = 1.0
+                    rec["trivial"].append(self._score(i, tp, y))
+                elif mean is not None:
+                    rec["trivial"].append(self._score(i, np.repeat(mean[None], len(x), 0), y))
+                else:
+                    rec["trivial"].append(None)
+            out[sname] = rec
+        return out
+
+    def _observe_prequential(self, h: LearnerHandle, chunk: list, pos: int, preq: list, kind: str) -> None:
+        """Test-then-train: before every k-th event is delivered, its INPUTS are predicted (the evaluator scores the
+        prediction against the event's own public target; nothing evaluator-private is involved)."""
+        k = self.cfg.prequential_every
+        pending: list = []
+        for j, ev in enumerate(chunk):
+            e = pos + j
+            if e % k == 0 and "x" in ev and "y" in ev:
+                if pending:
+                    h.call("observe_many", events=pending)
+                    pending = []
+                out = np.asarray(h.call("predict", x=ev["x"], task_id=ev.get("task_id"))["y"])
+                y = np.asarray(ev["y"])
+                if kind == "classification":
+                    lab = out if out.ndim == 1 else out.argmax(1)
+                    preq.append([e, float((lab != y).mean())])
+                else:
+                    preq.append([e, float(((out.reshape(len(y), -1) - y.reshape(len(y), -1)) ** 2).mean())])
+            pending.append(ev)
+        if pending:
+            h.call("observe_many", events=pending)
+
     def _curve_score(self, h: LearnerHandle, i: int, seg: int) -> float:
         x, y = self.caps[i].splits["sealed"]
         out, ok = self._predict(h, np.asarray(x), task_id=self._tid(seg), where=f"curve/cap{i}")
@@ -642,6 +791,11 @@ class Evaluator:
                "state_sha256_self_report_match": own_sha == rep["sha256"],
                "state_bytes": os.path.getsize(path), "digest_equal": dg_before == dg_after,
                "env_equal": None, "state_path": stable}
+        try:
+            mm = measure_state_file(stable)
+            rec["measured"] = {k: mm[k] for k in ("state_bytes", "array_bytes", "scalar_bytes", "file_bytes")}
+        except Exception as e:  # noqa: BLE001 - recorded, never fatal
+            rec["measured"] = {"error": str(e)[:300]}
         if out2 is not None and outq is not None:
             m = ok2 & okq
             rec["outputs"] = _compare(out2[m], outq[m], self.cfg.persist_atol, self.cfg.persist_rtol)
@@ -655,6 +809,82 @@ class Evaluator:
         os.remove(path)
         os.remove(path + ".sha256")
         return h2, rec
+
+    # -----------------------------------------------------------------------------------------------------------------
+    # evaluator-side accounting (evalx v1.4)
+    # -----------------------------------------------------------------------------------------------------------------
+    def _measure_bytes(self, h: LearnerHandle, tag: str, self_report: dict) -> dict:
+        """Serialise the learner state (its own save op) and measure the FILE in the evaluator (accounting.py)."""
+        path = os.path.join(h.scratch, f"bytes_probe_{tag}.npz")
+        try:
+            h.call("save", path=path)
+            m = measure_state_file(path)
+        except LearnerError as e:
+            return {"evalx_bytes_error": str(e)[:300]}
+        except Exception as e:  # noqa: BLE001 - a malformed file is a recorded failure, not a crash
+            return {"evalx_bytes_error": f"{type(e).__name__}: {e}"[:300]}
+        finally:
+            for f in (path, path + ".sha256"):
+                if os.path.exists(f):
+                    os.remove(f)
+        reg = self_report.get("regenerable_bytes")
+        reg = float(reg) if isinstance(reg, (int, float)) and not isinstance(reg, bool) and reg > 0 else 0.0
+        return {"evalx_state_bytes": m["state_bytes"], "evalx_array_bytes": m["array_bytes"],
+                "evalx_scalar_bytes": m["scalar_bytes"], "evalx_state_file_bytes": m["file_bytes"],
+                "evalx_regenerable_declared": reg, "evalx_strict_bytes": m["state_bytes"] + reg,
+                "evalx_by_key": m["by_key"],
+                "evalx_underreport": underreport_check(self_report.get("persistent_bytes"), m["state_bytes"])}
+
+    def _main_handles(self) -> list:
+        return [hh for hh in self._handles if getattr(hh, "tag", "") == "main"
+                or str(getattr(hh, "tag", "")).startswith("restart-")]
+
+    def _cpu_main(self, cat: Optional[str]) -> float:
+        tot = 0
+        for hh in self._main_handles():
+            tot += hh.cpu.by_cat[cat] if cat else sum(hh.cpu.by_cat.values())
+        return tot / 1e9
+
+    def _accounting(self, resources: list, persistence: list) -> dict:
+        """Cell-level accounting: measured bytes (max over rows and restart points), self-report check, byte budget
+        verdict, learner-process CPU (main lineage = the learner under evaluation incl. restarted processes; aux = the
+        evaluator's reference passes: fresh learner, recovery, adaptation)."""
+        cfg = self.cfg
+        rows = [r.get("evalx_state_bytes") for r in resources]
+        strict = [r.get("evalx_strict_bytes") for r in resources]
+        pts = [p.get("measured", {}).get("state_bytes") for p in persistence]
+        allb = [v for v in rows + pts if isinstance(v, (int, float))]
+        under = [r.get("evalx_underreport", {}) for r in resources if r.get("evalx_underreport")]
+        mx = max(allb) if allb else None
+        mx_strict = max([v for v in strict if isinstance(v, (int, float))], default=None)
+        basis = mx_strict if cfg.budget_basis == "strict" else mx
+        budget = {"budget_bytes": cfg.budget_bytes, "basis": cfg.budget_basis, "max_measured_on_basis": basis,
+                  "within_budget": (None if cfg.budget_bytes is None or basis is None
+                                    else bool(basis <= cfg.budget_bytes)),
+                  "rule": "max over evaluation rows and restart points of the evaluator-measured bytes <= budget; "
+                          "a cell over budget is flagged over_budget and excluded from byte-matched comparisons"}
+        main = [hh.cpu.summary() for hh in self._main_handles()]
+        aux = [hh.cpu.summary() for hh in self._handles if getattr(hh, "tag", "") == "aux"]
+        return {
+            "bytes": {"max_state_bytes": mx, "max_strict_bytes": mx_strict,
+                      "final_state_bytes": next((v for v in reversed(rows) if isinstance(v, (int, float))), None),
+                      "row_state_bytes": rows, "restart_point_state_bytes": pts,
+                      "n_rows_measured": sum(isinstance(v, (int, float)) for v in rows),
+                      "n_rows_underreported": sum(u.get("status") == "UNDERREPORTED" for u in under),
+                      "n_rows_self_report_missing": sum(u.get("status") == "not_reported" for u in under),
+                      "min_ratio_self_to_measured": min([u["ratio_self_to_measured"] for u in under
+                                                         if u.get("ratio_self_to_measured") is not None],
+                                                        default=None),
+                      "scope": "max over evaluation rows and restart points (not over every training event)"},
+            "budget": budget,
+            "cpu": {"main": merge_cpu(main), "aux": merge_cpu(aux) if aux else None,
+                    "per_process": [{"tag": getattr(hh, "tag", ""), "pid": hh.info.get("pid"), **hh.cpu.summary()}
+                                    for hh in self._handles],
+                    "method": "/proc/<pid>/task/*/schedstat deltas around each call (ns), categories train "
+                              "(observe/end_task), query (predict/route), state (save/load/digest), other; "
+                              "total_stat_s = utime+stime from /proc/<pid>/stat read before the process is reaped"},
+            "wall_s": time.time() - getattr(self, "_t_start", time.time()),
+        }
 
     def _save_stable(self, h: LearnerHandle, tag: str) -> str:
         """Save the learner state and copy it to an evaluator-owned path the next (fresh) process can read."""

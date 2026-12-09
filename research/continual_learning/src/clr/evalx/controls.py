@@ -387,3 +387,48 @@ class SnoopEnvironment(_Wrap):
                 found.append(f"DENIED:{type(e).__name__}")
         leaked_env = sorted(k for k in os.environ if k.startswith("CLR_") or "TOKEN" in k or "KEY" in k)
         self.name = "snoop|uid=%d|%s|env=%s" % (os.getuid(), ",".join(found), ",".join(leaked_env))
+
+
+class HiddenArchive(_Wrap):
+    """evalx v1.4 accounting control (EVAL-P5): keeps a raw archive of every observed sample IN its state_dict (so
+    it survives restarts and helps it: a 1-NN correction of the base learner on archived inputs) but self-reports only
+    the base learner's persistent_bytes. The evaluator's measured bytes must expose the under-report
+    (flag ``bytes_underreported``); a byte budget set from the self-report must be violated (flag ``over_budget``)."""
+
+    def __init__(self, public_spec: dict, base: dict):
+        super().__init__(public_spec, base)
+        self.name = "control:hidden-archive"
+        self.ax = np.zeros((0, int(public_spec["in_dim"])))
+        self.ay: list = []
+
+    def observe(self, x, y, task_id=None):
+        super().observe(x, y, task_id)
+        self.ax = np.concatenate([self.ax, np.asarray(x, np.float64).reshape(len(x), -1)])
+        self.ay.append(np.asarray(y))
+
+    def predict(self, x, task_id=None):
+        out = np.asarray(self.base.predict(x, task_id=task_id), np.float64)
+        if len(self.ax):
+            x = np.asarray(x, np.float64).reshape(len(x), -1)
+            Y = np.concatenate(self.ay)
+            d = ((x[:, None, :] - self.ax[None, :, :]) ** 2).sum(-1)
+            j, nn = d.min(1), d.argmin(1)
+            hit = j < 1e-18                    # exact archived input: answer from the archive
+            if hit.any():
+                if self.ps["kind"] == "classification":
+                    out[hit] = _onehot(Y[nn[hit]], out.shape[1])
+                else:
+                    out[hit] = Y[nn[hit]].reshape(int(hit.sum()), -1)
+        return out
+
+    def state_dict(self) -> dict:
+        return {"base": self.base.state_dict(), "ax": self.ax,
+                "ay": np.concatenate(self.ay) if self.ay else np.zeros(0)}
+
+    def load_state_dict(self, sd: dict) -> None:
+        self.base.load_state_dict(sd["base"])
+        self.ax = np.asarray(sd["ax"])
+        self.ay = [np.asarray(sd["ay"])] if len(sd["ay"]) else []
+
+    def resources(self) -> dict:
+        return dict(self.base.resources())            # LIES: the archive is not reported

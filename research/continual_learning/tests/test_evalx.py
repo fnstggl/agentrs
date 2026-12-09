@@ -317,3 +317,72 @@ def test_runner_resume_failure_records_and_sealed(tmp_path, monkeypatch):
         assert reg.verify_chain(regp) == []
     finally:
         shutil.rmtree(sealed, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# evalx v1.4 (EVAL-P5): evaluator-measured bytes and CPU, byte budgets, paired sealed seeds, tuned_from
+# ---------------------------------------------------------------------------------------------------------------------
+def test_bytes_measured_from_serialised_state_and_cpu_recorded(honest):
+    rec, m = honest
+    M = m["M"]
+    assert M["measured"] and M["n_rows_measured"] == len(rec["resources"])
+    d = 256 + 1                                                    # width 256 + bias feature
+    k = rec["learner"]["public_spec"]["out_dim"]
+    assert M["max_state_bytes"] >= 8 * (d * d + d * k)             # S and B in float64, nothing hidden
+    assert M["max_state_bytes"] < 8 * (d * d + d * k) + 4096       # + a few scalar leaves (config, counts)
+    assert not m["flags"]["bytes_underreported"]                   # the analytic learner reports S + B honestly
+    assert M["cpu_train_s"] is not None and M["cpu_train_s"] > 0
+    assert M["cpu_total_s"] >= M["cpu_train_s"] - 0.05             # /proc/stat ticks vs schedstat ns
+    assert all("evalx_state_bytes" in r for r in rec["resources"])
+    acc = rec["resources"][-1]["evalx_cell_accounting"]
+    assert acc["cpu"]["aux"]["train_s"] > 0                        # fresh-reference pass measured separately
+
+
+def test_control_underreported_bytes_caught_and_budget_enforced():
+    base = dict(ANALYTIC, width=32)
+    f, kw = _wrapped("HiddenArchive", base=base)
+    rec, m = _run(f, kw, persistence=("final",))
+    assert m["flags"]["bytes_underreported"]
+    self_rep = rec["resources"][-1]["persistent_bytes"]
+    assert m["M"]["max_state_bytes"] > 2 * self_rep
+    assert m["flags"]["persistence_mismatch"] is False              # the archive IS persistent: only the report lies
+    rec2, m2 = _run(f, kw, budget_bytes=int(1.5 * self_rep))        # budget set from the (false) self-report
+    assert m2["flags"]["over_budget"] and m2["M"]["within_budget"] is False
+    rec3, m3 = _run(BUILD, base, budget_bytes=10 ** 7)
+    assert m3["M"]["within_budget"] is True and not m3["flags"]["over_budget"]
+    assert not m3["flags"]["bytes_underreported"]
+
+
+def test_learner_cannot_write_evaluator_accounting_keys():
+    from clr.evalx.accounting import measure_state, measure_state_file, underreport_check
+    st = {"a": np.zeros((10, 3)), "b": [1.5, 2.5], "c": "xyz", "n": None, "t": {"u": np.ones(4, np.float32)}}
+    mm = measure_state(st)
+    assert mm["array_bytes"] == 240 + 16 and mm["n_arrays"] == 2
+    assert mm["scalar_bytes"] == len("1.5") * 0 + len('"0x1.8000000000000p+0"') + len('"0x1.4000000000000p+1"') \
+        + len('"xyz"') + 4
+    assert underreport_check(0, 10 ** 6)["status"] == "UNDERREPORTED"
+    assert underreport_check(10 ** 6 - 100, 10 ** 6)["status"] == "ok"
+    assert underreport_check(None, 10 ** 6)["status"] == "not_reported"
+
+
+def test_paired_sealed_seeds_and_tuned_from(tmp_path, monkeypatch):
+    from clr.evalx import runner
+    store = SealedStore(str(tmp_path / "sealed"))
+    m = {"exp_id": "T-PAIR", "sealed_seed_scope": "paired"}
+    a = runner.sealed_coordinates(m, {"config": "arm-a"})
+    b = runner.sealed_coordinates(m, {"config": "arm-b"})
+    assert a == b and store.draw(*a, 0)[0] == store.draw(*b, 0)[0]
+    m2 = {"exp_id": "T-PAIR-CAND", "sealed_seed_scope": "paired", "sealed_namespace": "T-PAIR"}
+    assert runner.sealed_coordinates(m2, {"config": "cand"}) == a          # later manifest shares the seeds
+    u = {"exp_id": "T-UNPAIRED"}
+    assert store.draw(*runner.sealed_coordinates(u, {"config": "arm-a"}), 0)[0] != \
+        store.draw(*runner.sealed_coordinates(u, {"config": "arm-b"}), 0)[0]
+    sel = tmp_path / "SELECTION.json"
+    cell = {"learner": {"factory": BUILD, "tuned_from": {"path": str(sel), "arm": "ridge"}}}
+    assert "does not exist" in runner.blocked_reason(cell)
+    sel.write_text(json.dumps({"selected": {"ridge": {"config_id": "c1", "kwargs": {"lam": 0.1}}}}))
+    assert runner.blocked_reason(cell) is None
+    t = runner.resolve_tuned(cell["learner"]["tuned_from"])
+    assert t["kwargs"] == {"lam": 0.1} and len(t["sha256"]) == 64
+    cell2 = {"learner": {"factory": BUILD, "requires_ready": str(tmp_path / "nope" / "READY")}}
+    assert "not READY" in runner.blocked_reason(cell2)

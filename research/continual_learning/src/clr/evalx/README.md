@@ -1,6 +1,10 @@
 # clr.evalx — independent evaluator, registry, resumable runner, §11 metrics, negative controls
 
-Owner: EVAL-HARDEN (session 2). Contract: `PROTOCOL.md` (v1 by the coordinator) + `CHANGELOG.md` (v1.1, v1.2).
+Owner: EVAL-HARDEN (session 2); since Round 5 EVAL-P5. Contract: `PROTOCOL.md` (v1 by the coordinator) +
+`CHANGELOG.md` (v1.1-v1.4). v1.4 adds evaluator-measured resources (`accounting.py`: persistent bytes measured from
+the serialised state at every row, self-report check, byte budgets, learner-process CPU from /proc), prequential
+scoring, capability tags, reference (oracle / Bayes / trivial) scores, paired sealed seeds, `tuned_from` /
+`requires_ready` cells and a read-only learner bytecode cache.
 Implements DIRECTIVE Part 5 §11 (A-H), §28 (hardened evaluation), §32 (artefacts). Tests: `tests/test_evalx.py`.
 
 ## One command

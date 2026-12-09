@@ -320,6 +320,7 @@ def compute(rec: dict, thresholds: Optional[dict] = None) -> dict:
     H["twelve_nines_note"] = (f"p_fail < 1e-12 at 95% needs ~{TWELVE_NINES_TRIALS:.2g} independent representative "
                               "failure-free trials; nothing here approaches that scale")
     out["H"] = H
+    out["M"] = accounting_section(rec)
 
     out["flags"] = flags(rec, out, th)
     return out
@@ -333,6 +334,29 @@ def _batch_ok(sm: dict, rtol: float) -> bool:
         return bool(sm.get("within_tol_all", True))
     scale = sm.get("atol", 0.0) / r
     return sm.get("max_abs", 0.0) <= rtol * scale * (1 + 1e-12)
+
+
+def accounting_section(rec: dict) -> dict:
+    """§27 resources measured by the evaluator (evalx v1.4): persistent bytes from the serialised state at every row
+    and restart point, the learner's self-report against it, the byte budget verdict and learner-process CPU."""
+    res = rec.get("resources") or []
+    acc = rec.get("accounting") or (res[-1].get("evalx_cell_accounting") if res and isinstance(res[-1], dict)
+                                    else None)
+    if not acc:
+        return {"measured": False, "note": "no evaluator accounting in this record (evalx < v1.4)"}
+    b, cpu = acc.get("bytes", {}), acc.get("cpu", {})
+    main = cpu.get("main") or {}
+    aux = cpu.get("aux") or {}
+    return {"measured": True, "max_state_bytes": b.get("max_state_bytes"), "max_strict_bytes": b.get("max_strict_bytes"),
+            "final_state_bytes": b.get("final_state_bytes"), "n_rows_measured": b.get("n_rows_measured"),
+            "n_rows_underreported": b.get("n_rows_underreported"),
+            "min_ratio_self_to_measured": b.get("min_ratio_self_to_measured"),
+            "budget_bytes": acc.get("budget", {}).get("budget_bytes"), "budget_basis": acc.get("budget", {}).get("basis"),
+            "within_budget": acc.get("budget", {}).get("within_budget"),
+            "cpu_train_s": main.get("train_s"), "cpu_query_s": main.get("query_s"), "cpu_state_s": main.get("state_s"),
+            "cpu_other_s": main.get("other_s"), "cpu_total_s": main.get("total_stat_s"),
+            "cpu_aux_total_s": aux.get("total_stat_s"), "wall_s": acc.get("wall_s"),
+            "scope": b.get("scope")}
 
 
 def flags(rec: dict, m: dict, th: dict) -> dict:
@@ -367,6 +391,9 @@ def flags(rec: dict, m: dict, th: dict) -> dict:
     }
     f["learning_outside_persistent_state"] = (f["no_persistent_state_change"] and not f["no_acquisition"]) or \
         f["persistence_mismatch"]
+    M = m.get("M") or {}
+    f["bytes_underreported"] = (M.get("n_rows_underreported") or 0) > 0
+    f["over_budget"] = M.get("within_budget") is False
     rt = rec.get("routing")
     if rt and "expert_purity" in rt:
         f["routing_impure"] = rt["expert_purity"] < th["routing_purity"]

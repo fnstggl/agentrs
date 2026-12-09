@@ -81,3 +81,55 @@ of EVALX-VALIDATION in experiments/REGISTRY.jsonl.
 7. `metrics.A.verdict` is now present in both branches (declared / not declared). The Observatory reads `/A/verdict`
    and failed (KeyError) on RES-G-EB7 cells, whose learners declare integrity manifests; those cells' run-time
    metrics.json lack the key — `python -m clr.evalx.runner remetric` regenerates them as metrics.recomputed.json.
+
+## v1.4 (2026-12-09 ~00:50 UTC, EVAL-P5 — new owner of clr.evalx) — evaluator-measured accounting, compatible
+
+Mandate: reviews/R5/PLAN.md "Matching" and ADV-FAIR on REX O1/O2, on VCEN O3 (Q-ADVFAIR-1: one byte convention,
+measured by the evaluator from the serialised state; CPU measured, not self-reported FLOPs). Existing manifests and
+learners run unchanged; old cells keep their metrics (remetric reports `M.measured = false` for them).
+1. **Persistent bytes measured by the evaluator** (`accounting.py`, `EvalConfig.measure_bytes = "every_row"`): at
+   every evaluation row the learner writes its `state_dict()` with `clr.verify.save_state` (exactly what the
+   kill-and-restart check loads) and the EVALUATOR opens the file and counts array leaves at their stored dtype (npy
+   headers) plus scalar leaves at their JSON length = `evalx_state_bytes`; format overhead is reported separately
+   (`evalx_state_file_bytes`); restart files are measured too. Learner-declared `regenerable_bytes` (arrays rebuilt
+   from a seed and hash-checked, e.g. FeatureMap) give `evalx_strict_bytes` (E-B12 strict frontier). Per-row values
+   are added to each `resources.json` row under `evalx_*` keys (a learner's own `evalx_*` keys are renamed
+   `learner_evalx_*`); the cell-level summary is `resources.json[-1]["evalx_cell_accounting"]`.
+2. **Self-report check**: `evalx_underreport` per row; flag `bytes_underreported` when the self-reported
+   `persistent_bytes` is below the measurement by > 10% and > 16 KiB (honest learners omit only rng / counter / config
+   leaves). Negative control `controls:HiddenArchive` (keeps a raw archive in its state, reports only its base) is
+   caught (tests/test_evalx.py::test_control_underreported_bytes_caught_and_budget_enforced).
+3. **Byte-matching rule**: `EvalConfig.budget_bytes` (+ `budget_basis` "state" | "strict"): max over evaluation rows
+   and restart points of the measured bytes must be <= budget, else flag `over_budget` (the cell is excluded from
+   byte-matched comparisons and reported on the Pareto frontier). Scope: rows and restart points, not every event.
+4. **CPU per cell, learner process**: `/proc/<pid>/task/*/schedstat` deltas around every call, attributed to train
+   (observe, end_task) / query (predict, route) / state (save, load, digest) / other; totals from `/proc/<pid>/stat`
+   read before the process is reaped. Main lineage (learner + restarted processes) and aux (fresh reference,
+   recovery, adaptation) are separate. `metrics.M` summarises bytes, budget verdict and CPU; SUMMARY adds
+   `M.max_state_bytes`, `M.cpu_train_s`, `M.cpu_total_s`.
+5. **Runner**: `"sealed_seed_scope": "paired"` (manifest) draws ONE sealed episode seed per index for all cells of
+   the manifest (paired arms and paired controls; before, each config got its own seeds); `"sealed_namespace"` lets
+   a later manifest (candidate arms registered after the baselines) share them. `learner.tuned_from: {path, arm}`
+   resolves the selected hyper-parameters from a tuning SELECTION file in the evaluator (path, sha256 and kwargs
+   recorded in cell.json); `learner.requires_ready: <path>` and a missing selection make a cell **blocked** (skipped,
+   no attempt consumed, no registry completion event). `run --actor` records the actor.
+6. **Prequential (test-then-train) scoring** (`EvalConfig.prequential_every = k`): before every k-th training event is
+   delivered the evaluator queries the learner on that event's inputs and records the loss against the event's own
+   public target (MSE / error rate) in `curves.json["prequential"]` (E-B6 recurrence savings, BENCH definition).
+7. **Capability tags**: `checks.json["caps"][i]["tags"]` holds the scalar evaluator-only metadata of each capability
+   (e.g. `low_energy_task`, `task_type`, `phase_range`, `recurrence`, `regime`) and `checks.json["episode_protocol"]`
+   the scalar / list part of `Episode.protocol`, so family-specific metrics can be recomputed from raw files
+   (experiments/R5-PLAN/famx.py). Results never reach the learner.
+8. **Read-only bytecode cache for the learner child** (`$CLR_LEARNER_PYCACHE_PREFIX`, used only if owned by the
+   evaluator's uid and not group/other-writable): the shared venv has no .pyc for torch._dynamo / sympy /
+   torch.distributed, which `torch.optim` imports on first use, so every learner process spent ~7 s of CPU in
+   `compile()` (measured: learner construction 9.1 s -> 3.6 s CPU). The child keeps PYTHONDONTWRITEBYTECODE=1; the
+   cache is populated by `experiments/R5-PLAN/warm_pycache.py` outside the repository and the venv.
+9. **Reference scores**: `checks.json["references"][split] = {oracle, bayes, trivial}` per capability (privileged
+   oracle, public-information Bayes predictor when the family defines one, trivial mean / majority predictor), for
+   Bayes-ceiling controls (E-B4 no_cue, E-B5 indistinguishable) and normalised scores.
+10. **Read-only diagnostics probe** (`EvalConfig.diagnostics_probe`, R5-DEC-6): at every row, when the learner
+    declares `diagnostics`, the evaluator sends ONE shuffled, unlabeled batch of every learned capability's sealed
+    inputs to `diagnostics(x)`, regroups per-input arrays per capability evaluator-side (fraction > 0 / True stored in
+    `checks.json["rows"][r]["diag_probe"]`) and fails the cell if the learner's state digest changes during the probe.
+    Used for CRISP-lite / certgate certificate coverage (BC.2) on R5-SCREEN-EB{3,7}-IMPLB.

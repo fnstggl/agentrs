@@ -85,6 +85,49 @@ def _resolve(ref: str):
     return obj
 
 
+def sealed_coordinates(m: dict, cell: dict) -> tuple[str, str]:
+    """(namespace, key) of a sealed draw. Default (evalx <= v1.3): per (exp_id, config) — every arm gets its own
+    episodes. ``"sealed_seed_scope": "paired"`` (evalx v1.4): every cell of the manifest with sealed index k gets the
+    SAME episode seed, so arms (and descriptor-removed / indistinguishable controls generated from the same seed) are
+    paired; ``"sealed_namespace"`` lets a later manifest (e.g. a candidate arm registered after the baselines) share
+    the seeds of an earlier one."""
+    if m.get("sealed_seed_scope", "cell") == "paired":
+        return str(m.get("sealed_namespace", m["exp_id"])), "paired"
+    return m["exp_id"], cell["config"]
+
+
+def resolve_tuned(ref: dict) -> dict:
+    """Selected hyper-parameters of an arm from a tuning SELECTION file (written by the registered tuning procedure
+    from dev-seed results only). Resolved in the evaluator process; path, sha256 and kwargs go into cell.json."""
+    path = ref["path"] if os.path.isabs(ref["path"]) else os.path.join(reg.RESEARCH_ROOT, ref["path"])
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"tuning selection {ref['path']} does not exist yet (tuning not finished)")
+    raw = open(path, "rb").read()
+    sel = json.loads(raw)
+    arm = ref["arm"]
+    if arm not in sel.get("selected", {}):
+        raise KeyError(f"arm {arm!r} not in {ref['path']}")
+    return {"path": ref["path"], "sha256": hashlib.sha256(raw).hexdigest(), "arm": arm,
+            "selection": sel["selected"][arm].get("config_id"), "kwargs": dict(sel["selected"][arm]["kwargs"])}
+
+
+def blocked_reason(cell: dict) -> Optional[str]:
+    """A cell that cannot start yet (missing tuning selection / candidate not READY) is skipped WITHOUT consuming an
+    attempt and listed as blocked."""
+    tf = cell["learner"].get("tuned_from")
+    if tf:
+        try:
+            resolve_tuned(tf)
+        except (FileNotFoundError, KeyError) as e:
+            return str(e)
+    ready = cell["learner"].get("requires_ready")
+    if ready:
+        p = ready if os.path.isabs(ready) else os.path.join(reg.RESEARCH_ROOT, ready)
+        if not os.path.exists(p):
+            return f"{ready} not present (candidate not READY)"
+    return None
+
+
 def cells_of(m: dict) -> list[dict]:
     """Expand manifest cells x seeds. Sealed seeds are indices here; drawn at run time."""
     out = []
@@ -113,8 +156,10 @@ def run_cell(m: dict, cell: dict, out_dir: str, manifest_sha: str) -> dict:
         from .sealed import SealedStore
         store = SealedStore()
     if cell["seed_kind"] == "sealed":
-        ep_seed, commit = store.draw(exp_id, cell["config"], cell["seed"])
-        seed_info.update({"index": cell["seed"], "commitment": commit, "salt_id": store.salt_id})
+        ns, key = sealed_coordinates(m, cell)
+        ep_seed, commit = store.draw(ns, key, cell["seed"])
+        seed_info.update({"index": cell["seed"], "commitment": commit, "salt_id": store.salt_id,
+                          "scope": m.get("sealed_seed_scope", "cell"), "namespace": ns})
         learner_seed = cell["seed"]
     else:
         ep_seed = cell["seed"]
@@ -130,6 +175,10 @@ def run_cell(m: dict, cell: dict, out_dir: str, manifest_sha: str) -> dict:
     epi = cell["episode"]
     episode = _resolve(epi["factory"])(seed=ep_seed, **(epi.get("kwargs") or {}))
     lk = dict(cell["learner"].get("kwargs") or {})
+    tuned = None
+    if cell["learner"].get("tuned_from"):
+        tuned = resolve_tuned(cell["learner"]["tuned_from"])
+        lk = {**tuned["kwargs"], **lk}                  # fixed cell kwargs (budgets, layout flags) win
     if cell["learner"].get("seed_from_cell", True):
         lk["seed"] = learner_seed
     spec = LearnerSpec(cell["learner"]["factory"], lk, cell["learner"].get("label", cell["config"]))
@@ -139,6 +188,7 @@ def run_cell(m: dict, cell: dict, out_dir: str, manifest_sha: str) -> dict:
         "exp_id": exp_id, "manifest_sha256": manifest_sha, "label": cell["label"], "config": cell["config"],
         "seed": seed_info, "episode": epi, "learner": {"factory": spec.factory, "kwargs": spec.kwargs},
         "eval": cfg.to_json(), "negative_control": bool(cell.get("negative_control")),
+        "tuned_from": None if tuned is None else {k: tuned[k] for k in ("path", "sha256", "arm", "selection")},
         "code_digest": reg.code_digest(), "evalx_digest": reg.evalx_digest(), "git": reg.git_state()})
     t0 = time.time()
     rec = Evaluator(episode, spec, cfg, eval_seed, log=log,
@@ -170,10 +220,12 @@ def run_cell(m: dict, cell: dict, out_dir: str, manifest_sha: str) -> dict:
     files["items.npz"] = write_npz(os.path.join(out_dir, "items.npz"), items)
     files["metrics.json"] = write_json(os.path.join(out_dir, "metrics.json"), met)
     files["curves.json"] = write_json(os.path.join(out_dir, "curves.json"), {
-        "curves": rec["curves"], "fresh_curves": (rec["fresh"] or {}).get("curves")})
+        "curves": rec["curves"], "fresh_curves": (rec["fresh"] or {}).get("curves"),
+        "prequential": rec.get("prequential") or []})
     files["checks.json"] = write_json(os.path.join(out_dir, "checks.json"), {
-        k: rec[k] for k in ("rows", "canary", "persistence", "integrity", "audit", "failures", "routing",
-                            "recovery", "setting", "control", "leak_channel_open", "caps", "adaptation")})
+        k: rec.get(k) for k in ("rows", "canary", "persistence", "integrity", "audit", "failures", "routing",
+                                "recovery", "setting", "control", "leak_channel_open", "caps", "adaptation",
+                                "episode_protocol", "references")})
     files["resources.json"] = write_json(os.path.join(out_dir, "resources.json"), rec["resources"])
     from ..verify import numerical_env
     files["env.json"] = write_json(os.path.join(out_dir, "env.json"), {
@@ -183,6 +235,37 @@ def run_cell(m: dict, cell: dict, out_dir: str, manifest_sha: str) -> dict:
     log({"event": "cell_done", "wall_s": time.time() - t0})
     ev_log.close()
     return met
+
+
+def run_one(m: dict, c: dict, root: str, sha: str) -> str:
+    """One cell with the resume / retry policy: "skipped" (DONE.json exists), "blocked" (cannot start yet; no attempt
+    consumed), "done", or "failed" (after MAX_ATTEMPTS attempts; FAILED.json kept)."""
+    d = os.path.join(root, c["label"])
+    if os.path.exists(os.path.join(d, "DONE.json")):
+        return "skipped"
+    why = blocked_reason(c)
+    if why:
+        print(f"[blocked] {c['label']}: {why}", flush=True)
+        return "blocked"
+    os.makedirs(d, exist_ok=True)
+    ap = os.path.join(d, "ATTEMPTS.json")
+    attempts = json.load(open(ap))["attempts"] if os.path.exists(ap) else 0
+    while attempts < MAX_ATTEMPTS:
+        attempts += 1
+        write_json(ap, {"attempts": attempts, "time": time.time()})
+        try:
+            if os.path.exists(os.path.join(d, "FAILED.json")):
+                os.replace(os.path.join(d, "FAILED.json"), os.path.join(d, f"FAILED.attempt{attempts - 1}.json"))
+            run_cell(m, c, d, sha)
+            print(f"[done] {c['label']}", flush=True)
+            return "done"
+        except (Exception, EvalFailure) as e:  # noqa: B014
+            write_json(os.path.join(d, "FAILED.json"), {
+                "time": time.time(), "attempt": attempts, "error": f"{type(e).__name__}: {e}"[:2000],
+                "traceback": traceback.format_exc()[-8000:],
+                "partial_progress": "events.jsonl in this directory; no DONE.json => never reported as complete"})
+            print(f"[fail attempt {attempts}] {c['label']}: {type(e).__name__}: {str(e)[:300]}", flush=True)
+    return "done" if os.path.exists(os.path.join(d, "DONE.json")) else "failed"
 
 
 def run_manifest(path: str, only: Optional[str] = None, registry: str = reg.DEFAULT_REGISTRY,
@@ -205,38 +288,15 @@ def run_manifest(path: str, only: Optional[str] = None, registry: str = reg.DEFA
     cells = [c for c in cells_of(m) if not only or re.search(only, c["label"])]
     reg.append_event({"exp_id": m["exp_id"], "version": m["version"], "event": "started", "manifest_sha256": sha,
                       "actor": actor, "cells": [c["label"] for c in cells], "pid": os.getpid()}, registry)
-    summary = {"done": [], "failed": [], "skipped": []}
+    summary = {"done": [], "failed": [], "skipped": [], "blocked": []}
     for c in cells:
-        d = os.path.join(root, c["label"])
-        os.makedirs(d, exist_ok=True)
-        if os.path.exists(os.path.join(d, "DONE.json")):
-            summary["skipped"].append(c["label"])
-            continue
-        ap = os.path.join(d, "ATTEMPTS.json")
-        attempts = json.load(open(ap))["attempts"] if os.path.exists(ap) else 0
-        while attempts < MAX_ATTEMPTS:
-            attempts += 1
-            write_json(ap, {"attempts": attempts, "time": time.time()})
-            try:
-                if os.path.exists(os.path.join(d, "FAILED.json")):
-                    os.replace(os.path.join(d, "FAILED.json"), os.path.join(d, f"FAILED.attempt{attempts - 1}.json"))
-                run_cell(m, c, d, sha)
-                summary["done"].append(c["label"])
-                print(f"[done] {c['label']}", flush=True)
-                break
-            except (Exception, EvalFailure) as e:  # noqa: B014
-                write_json(os.path.join(d, "FAILED.json"), {
-                    "time": time.time(), "attempt": attempts, "error": f"{type(e).__name__}: {e}"[:2000],
-                    "traceback": traceback.format_exc()[-8000:],
-                    "partial_progress": "events.jsonl in this directory; no DONE.json => never reported as complete"})
-                print(f"[fail attempt {attempts}] {c['label']}: {type(e).__name__}: {str(e)[:300]}", flush=True)
-        else:
-            if not os.path.exists(os.path.join(d, "DONE.json")):
-                summary["failed"].append(c["label"])
-    if summary["failed"] or any(not os.path.exists(os.path.join(root, c["label"], "DONE.json")) for c in cells):
+        st = run_one(m, c, root, sha)
+        summary[st].append(c["label"])
+    if summary["failed"]:
         reg.append_event({"exp_id": m["exp_id"], "version": m["version"], "event": "failed", "manifest_sha256": sha,
                           "actor": actor, "failed_cells": summary["failed"]}, registry)
-    elif only is None:
+    elif only is None and not summary["blocked"] and all(
+            os.path.exists(os.path.join(root, c["label"], "DONE.json")) for c in cells):
         reg.append_event({"exp_id": m["exp_id"], "version": m["version"], "event": "completed",
                           "manifest_sha256": sha, "actor": actor, "n_cells": len(cells)}, registry)
     summarize(path, results_root=root)
@@ -247,7 +307,8 @@ SUMMARY_KEYS = [("C", "forgetting_mean"), ("C", "forgetting_worst"), ("C", "forg
                 ("C", "bwt"), ("C", "final_mean"), ("D", "acquisition_mean"), ("D", "acquired_frac"),
                 ("D", "ratio_to_fresh_acquisition"), ("D", "late_ratio_to_fresh"), ("D", "curve_auc_mean"),
                 ("G", "forward_transfer_vs_fresh"), ("G", "novel_final_mean"), ("G", "novel_gain"),
-                ("B", "final_drift_abs_max"), ("H", "per_query.rate")]
+                ("B", "final_drift_abs_max"), ("H", "per_query.rate"),
+                ("M", "max_state_bytes"), ("M", "cpu_train_s"), ("M", "cpu_total_s")]
 
 
 def _get(d: dict, sec: str, key: str):
@@ -367,6 +428,7 @@ def main(argv=None) -> int:
     r.add_argument("--registry", default=reg.DEFAULT_REGISTRY)
     r.add_argument("--results", default=None)
     r.add_argument("--register", action="store_true", help="register the manifest first if it is not registered")
+    r.add_argument("--actor", default="EVAL-HARDEN", help="actor recorded in registry events")
     s = sub.add_parser("summarize")
     s.add_argument("manifest")
     s.add_argument("--results", default=None)
@@ -379,7 +441,7 @@ def main(argv=None) -> int:
         summarize(a.manifest, a.results)
         return 0
     if a.cmd == "run":
-        out = run_manifest(a.manifest, a.only, a.registry, a.results, a.register)
+        out = run_manifest(a.manifest, a.only, a.registry, a.results, a.register, actor=a.actor)
         print(json.dumps(out, indent=1))
         return 1 if out["failed"] else 0
     summarize(a.manifest, a.results)

@@ -9,7 +9,8 @@ Rules
   The coordinator integrates and commits. Never edit another team's proposal or results.
 - **Isolation.** Never modify `/workspace/agentrs` (main checkout, live CAM), live CAM runs, venvs, checkpoints, any
   `/workspace/agentrs-wt-*` other than this one, Crucible 6 worktrees or data. Reading is allowed (copy, never move).
-  Never kill, pause or renice a process you did not start.
+  Never kill, pause or renice a process you did not start yourself — not even another CLR team's (verify the pid is
+  listed in your own logs, its parent is yours and its affinity is in your lane; see reviews/R5/INCIDENTS.md).
 - **Compute.** No GPU. Never run on CPUs 0-23 or 56-79. Run every Python/heavy command under
   `taskset -c <your CPUs>` (given in your brief) with
   `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1` and `torch.set_num_threads(1)`

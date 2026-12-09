@@ -24,11 +24,30 @@ from typing import Any, Optional
 
 import numpy as np
 
+from .accounting import CpuMeter
 from .codec import read_msg, write_msg
 
 SRC_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 NOBODY = 65534
 THREAD_VARS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS")
+
+
+def read_only_pycache_prefix() -> Optional[str]:
+    """evalx v1.4: optional pre-compiled bytecode cache for the learner child (``$CLR_LEARNER_PYCACHE_PREFIX``).
+    The shared venv ships no .pyc for torch._dynamo / sympy / torch.distributed, which torch.optim imports on first
+    use: ~7 s of CPU per learner process spent in compile(). The prefix tree is used READ-ONLY by the child
+    (PYTHONDONTWRITEBYTECODE=1 stays set) and only if it is owned by the evaluator's uid and not writable by group /
+    others, so a learner cannot plant bytecode or use it as a side channel. Results are unaffected (same sources)."""
+    p = os.environ.get("CLR_LEARNER_PYCACHE_PREFIX")
+    if not p:
+        return None
+    try:
+        st = os.stat(p)
+    except OSError:
+        return None
+    if not os.path.isdir(p) or st.st_uid != os.geteuid() or st.st_mode & 0o022:
+        return None
+    return os.path.realpath(p)
 
 
 class LearnerError(RuntimeError):
@@ -198,6 +217,7 @@ class LearnerHandle:
         self.proc: Optional[subprocess.Popen] = None
         self.n_calls = 0
         self.info: dict = {}
+        self.cpu = CpuMeter()                 # evaluator-measured CPU of this learner process (evalx v1.4)
         os.makedirs(scratch, exist_ok=True)
         if isolation == "uid":
             os.chown(scratch, NOBODY, NOBODY)
@@ -209,6 +229,9 @@ class LearnerHandle:
                "PYTHONHASHSEED": "0", "PYTHONDONTWRITEBYTECODE": "1"}
         for k in THREAD_VARS:
             env[k] = "1"
+        pfx = read_only_pycache_prefix()
+        if pfx:
+            env["PYTHONPYCACHEPREFIX"] = pfx
         return env
 
     def start(self, factory: str, kwargs: dict, public_spec: dict) -> dict:
@@ -237,6 +260,7 @@ class LearnerHandle:
         """SIGKILL (no chance to flush anything) and reap."""
         if self.proc is None:
             return
+        self.cpu.finish(self.proc.pid)        # totals must be read before the process is reaped
         try:
             self.proc.send_signal(signal.SIGKILL)
         except ProcessLookupError:
@@ -255,6 +279,7 @@ class LearnerHandle:
     def close(self) -> None:
         if self.proc is None:
             return
+        self.cpu.finish(self.proc.pid)
         try:
             self.call("shutdown", _timeout=30)
             self.proc.wait(timeout=30)
@@ -267,6 +292,8 @@ class LearnerHandle:
         if self.proc is None:
             raise LearnerDied("learner process not running")
         kw["op"] = op
+        pid = self.proc.pid
+        self.cpu.before(pid)
         try:
             write_msg(self.proc.stdin, kw)
         except (BrokenPipeError, OSError) as e:
@@ -294,6 +321,7 @@ class LearnerHandle:
             self.kill()
             raise LearnerDied(f"learner process closed the channel during {op!r} (exit {rc})") from e
         self.n_calls += 1
+        self.cpu.mark(pid, op)
         if not rep.get("ok"):
             raise LearnerError(f"{op}: {rep.get('error')}\n{rep.get('traceback', '')}")
         return rep
