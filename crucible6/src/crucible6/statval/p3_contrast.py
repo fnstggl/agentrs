@@ -37,9 +37,25 @@ from pathlib import Path
 
 import numpy as np
 
-API_VERSION = "statval-p3-contrast/v1"
+API_VERSION = "statval-p3-contrast/v2"                         # v2: exact lambda (the lead's lambda ruling)
 DRAFT = "PHASE3_PREREG_DRAFT revision 2 (2bc80ab76), sections 1.4.2-1.4.4"
-LAMBDA = np.asarray([0.1615, 0.3385, 0.3385, 0.1615])          # trapezoid on log10 n over 1e5..3e6 (draft 1.4)
+CHECKPOINTS = (1e5, 3e5, 1e6, 3e6)
+
+
+def trapezoid_lambda(checkpoints=CHECKPOINTS) -> np.ndarray:
+    """The draft's DEFINITION (the lead's ruling: the definition governs, not the printed 4-decimal values): the
+    trapezoid rule on log10(n) over the claim checkpoints, normalised to sum 1, in double precision:
+    w_i = log10 n_{i+1} - log10 n_i; raw = (w_1 / 2, (w_1 + w_2) / 2, ..., w_last / 2); lambda = raw / fsum(raw).
+    = (0.16150375373557727, 0.3384962462644227, 0.3384962462644227, 0.16150375373557727)."""
+    g = [math.log10(x) for x in checkpoints]
+    w = [g[i + 1] - g[i] for i in range(len(g) - 1)]
+    raw = [w[0] / 2] + [(w[i] + w[i + 1]) / 2 for i in range(len(w) - 1)] + [w[-1] / 2]
+    s = math.fsum(raw)
+    return np.asarray([v / s for v in raw])
+
+
+LAMBDA = trapezoid_lambda()
+LAMBDA_PRINTED_R3 = (0.1615, 0.3385, 0.3385, 0.1615)           # used by the round-3 runs (code e43ed56cc, 59b39cce5)
 DELTA = 0.05                                                   # equivalence margin = one D3 margin (caused rate)
 ALPHA = 0.05
 B = 10_000
@@ -261,6 +277,9 @@ def make_fixtures(resamples: int = B) -> dict:
            "percentile": "numpy.percentile default (linear interpolation)",
            "tie_rule": "the lead's ruling: AUC by math.fsum over k ascending; p_le counts q* <= c + 1e-12, p_ge counts "
                        "q* >= c - 1e-12",
+           "lambda": [repr(float(v)) for v in LAMBDA],
+           "lambda_rule": "the lead's ruling: the exact trapezoid on log10(n) over (1e5, 3e5, 1e6, 3e6), normalised "
+                          "to 1 in double precision (trapezoid_lambda); not the printed 4-decimal values",
            "compare": "verdict, floor, learns_*, *_pass and seed counts exactly; p-values within 5 / (B + 1) "
                       "(exact agreement expected under the tie rule); estimates and CI bounds within 1e-9.",
            "cases": []}

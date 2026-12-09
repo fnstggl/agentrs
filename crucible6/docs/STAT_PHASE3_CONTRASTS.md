@@ -208,6 +208,23 @@ rule.
 
 **Budget after the additions:** 5.9 + 0.3 = about 6.2 CPU-h; the hard stop stays 7.0.
 
+## 3c'. CORRECTION (not a re-specification): lambda is the exact trapezoid weights
+
+* **Finding.** WS-P3B's independent transcription agreed with `p3_contrast` bit for bit on every fixture field except
+  the AUC estimate and its CI.
+* **Cause.** I used the draft's printed 4-decimal lambda = (0.1615, 0.3385, 0.3385, 0.1615). P3B used the draft's
+  definition.
+* **The lead's ruling: the definition governs.** lambda is the trapezoid rule on log10(n) over (1e5, 3e5, 1e6, 3e6),
+  normalised to sum 1, computed in double precision (`p3_contrast.trapezoid_lambda`):
+  (0.16150375373557727, 0.3384962462644227, 0.3384962462644227, 0.16150375373557727).
+* **What changed.** `p3_contrast` uses these values (API `statval-p3-contrast/v2`). The fixtures are regenerated and
+  record lambda.
+  * Against the old fixtures, every verdict, flag, seed count and p-value is identical.
+  * The AUC estimate moves by at most 6.5e-7 and a CI bound by at most 8.1e-7.
+* **Round-3 cells stand as computed.** The round-3 runs used the printed lambda (code e43ed56cc, and 59b39cce5 for the
+  diagnostic). The weights differ by at most 3.8e-6, which moves an AUC by less than 1e-6 caused-rate units. That
+  cannot change a size or power classification. Every interval bar is at least a whole Clopper-Pearson step away.
+
 ## 3d. The lead's ruling during the run, and a POST-HOC DIAGNOSTIC (recorded before its results exist)
 
 **What triggered it.** The first completed pre-specified cells classified the directional size VIOLATED under kappa 4:

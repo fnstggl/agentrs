@@ -32,14 +32,18 @@ def _compare(got: dict, exp: dict, tol=1e-9, p_tol=0.0):
 
 
 # ------------------------------------------------------------------------------------------------ definitions
-def test_lambda_is_the_normalised_log10_trapezoid():
+def test_lambda_is_the_exact_normalised_log10_trapezoid():
+    """The lead's lambda ruling: the definition governs (exact double-precision weights, not 4 decimals)."""
     g = np.log10([1e5, 3e5, 1e6, 3e6])
     w = np.diff(g)
     lam = np.zeros(4)
     lam[:-1] += w / 2
     lam[1:] += w / 2
-    np.testing.assert_allclose(P.LAMBDA, lam / lam.sum(), atol=5e-5)
-    assert P.LAMBDA.sum() == pytest.approx(1.0, abs=1e-12)
+    np.testing.assert_allclose(P.LAMBDA, lam / lam.sum(), rtol=0, atol=1e-15)
+    assert [float(v) for v in P.LAMBDA] == [0.16150375373557727, 0.3384962462644227, 0.3384962462644227,
+                                            0.16150375373557727]
+    assert max(abs(a - b) for a, b in zip(P.LAMBDA, P.LAMBDA_PRINTED_R3)) < 4e-6
+    assert P.load_fixtures(FIX)["lambda"] == [repr(float(v)) for v in P.LAMBDA]
 
 
 def test_p_values_as_drafted_with_the_tie_tolerance():
