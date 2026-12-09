@@ -440,3 +440,27 @@ Recommendation to the lead (WS-CAMV): do not register CAM-ensdis-1 as the confir
 of this pilot; the proposed entry in `docs/status/R1_CAMV.json` is given only in case the lead wants the hypothesis
 closed under sealed worlds. A next variant should first pass the model probe of 4.4 (a state-dependent, mechanism-
 context effect in the disagreement) in a short development run before any behavioural pilot.
+
+## 6. Verified versus assumed
+
+**Verified (code run on this branch; development data):**
+* Bit-identity of the drive OFF with CAM-baseline (actions, update statistics, parameters, Adam state, experience
+  records) under deaths, also through the combined-reward plumbing; exact replay with the drive ON (unit tests and
+  `mismatch` 0.0 in every logged update of the pilot's CAM runs); CAM-baseline and the vendored code untouched.
+* The pilot numbers in section 4 come from the files named there; every CI is the hierarchical bootstrap of
+  `evalx.l1a2.hierarchical_replicates` (2,000 replicates) or, for the P1 lift, a 1e4-transition block bootstrap.
+* Step-0 frozen evaluations of `camed` and `cam60` are identical world for world (same seeds, same initial network).
+* WS-EXP's A v1 pools and checkpoints were read only, after checking content / file sha256 against WS-EXP's manifest
+  and state files; nothing was written under `/workspace/crucible6-runs/exp`.
+
+**Assumed, approximate or limited:**
+* 2 learner seeds per arm: only large effects are readable; every reading is development.
+* "Mechanism-relevant" (P1) is an evaluator-side proxy fixed before the runs (APPLY_HEAT or GRASP with a reactant of
+  the live law in front; REACT or RELEASE with a reactant carried). It does not test whether a heating reaches the
+  threshold or a release lands on the partner species.
+* The model probe measures the disagreement on the frozen policy's own state distribution at the final checkpoint;
+  states the policy never visits are not probed.
+* The A2 chance rates for the heat types (about 2e-3 per world-episode) make the per-type caused screen
+  low-powered at 2 seeds; D3 is the authoritative per-type test and rejected every claim at reproducibility.
+* The cumulative normaliser's behaviour after a disagreement burst (seed 1) is read from the logged sigma, not from
+  a controlled experiment.
