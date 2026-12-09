@@ -1,0 +1,326 @@
+.....FF.F.......F..FFFFFFF                                               [100%]
+=================================== FAILURES ===================================
+________________ test_a2_bank_loader_without_candidate_sources _________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_a2_bank_loader_without_ca0')
+
+    def test_a2_bank_loader_without_candidate_sources(tmp_path):
+        from crucible6.statval import a2_eval as AE
+>       b = AE.A2Bank(_fake_a2(tmp_path, "thermal", candidates=False))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:104: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_a2_bank_loader_without_ca0')
+mtype = 'thermal', N = 40, candidates = False
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+___________________________ test_a2_evaluation_small ___________________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_a2_evaluation_small0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77c773989520>
+
+    def test_a2_evaluation_small(tmp_path, monkeypatch):
+        import dataclasses as dc
+        from crucible6.statval import a2_eval as AE
+>       _fake_a2(tmp_path, "mixing")
+
+tests/test_statval_a2.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_a2_evaluation_small0')
+mtype = 'mixing', N = 40, candidates = True
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+________________________ test_fixed_worlds_share_worlds ________________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_fixed_worlds_share_worlds0')
+
+    def test_fixed_worlds_share_worlds(tmp_path):
+        from crucible6.statval import a2_eval as AE
+        from crucible6.statval import models as M
+>       b = AE.A2Bank(_fake_a2(tmp_path, "mixing"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:179: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_fixed_worlds_share_worlds0')
+mtype = 'mixing', N = 40, candidates = True
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+_____________________ test_frozen_model_truths_and_binding _____________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_frozen_model_truths_and_b0')
+
+    def test_frozen_model_truths_and_binding(tmp_path):
+        """R1: the learner-like frozen arm's exact truth matches simulation (fresh and test-novel), and an FH cell places
+        the boundary on the frozen control, which then binds."""
+        import math
+        from crucible6.discovery import levels as LV
+        from crucible6.statval import a2_eval as AE
+        from crucible6.statval import models as M
+>       b = AE.A2Bank(_fake_a2(tmp_path, "mixing"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:314: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_frozen_model_truths_and_b0')
+mtype = 'mixing', N = 40, candidates = True
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+___________________ test_ref2_truths_match_simulation[A1_k1] ___________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat0')
+name = 'A1_k1'
+
+    @pytest.mark.parametrize("name", ["A1_k1", "A2_k1", "A4_k1", "A5_k1", "FH-A_k4_E1", "G-A4_random"])
+    def test_ref2_truths_match_simulation(tmp_path, name):
+        """R10: with reference-v2 sources (E_ref 4, no reference-v1 arrays) the exact truths that place the boundary
+        equal the simulated means of the R10 draws, candidate, replay, ablation and the frozen arm included."""
+        import math
+        from crucible6.statval import a2_eval as AE
+>       b = AE.A2Bank(_fake_ref2(tmp_path))
+                      ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_statval_a2.py:366: in _fake_ref2
+    p = _fake_a2(tmp_path, mtype, N=N, candidates=not drop_v1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat0')
+mtype = 'ignition', N = 40, candidates = False
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+___________________ test_ref2_truths_match_simulation[A2_k1] ___________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat1')
+name = 'A2_k1'
+
+    @pytest.mark.parametrize("name", ["A1_k1", "A2_k1", "A4_k1", "A5_k1", "FH-A_k4_E1", "G-A4_random"])
+    def test_ref2_truths_match_simulation(tmp_path, name):
+        """R10: with reference-v2 sources (E_ref 4, no reference-v1 arrays) the exact truths that place the boundary
+        equal the simulated means of the R10 draws, candidate, replay, ablation and the frozen arm included."""
+        import math
+        from crucible6.statval import a2_eval as AE
+>       b = AE.A2Bank(_fake_ref2(tmp_path))
+                      ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_statval_a2.py:366: in _fake_ref2
+    p = _fake_a2(tmp_path, mtype, N=N, candidates=not drop_v1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat1')
+mtype = 'ignition', N = 40, candidates = False
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+___________________ test_ref2_truths_match_simulation[A4_k1] ___________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat2')
+name = 'A4_k1'
+
+    @pytest.mark.parametrize("name", ["A1_k1", "A2_k1", "A4_k1", "A5_k1", "FH-A_k4_E1", "G-A4_random"])
+    def test_ref2_truths_match_simulation(tmp_path, name):
+        """R10: with reference-v2 sources (E_ref 4, no reference-v1 arrays) the exact truths that place the boundary
+        equal the simulated means of the R10 draws, candidate, replay, ablation and the frozen arm included."""
+        import math
+        from crucible6.statval import a2_eval as AE
+>       b = AE.A2Bank(_fake_ref2(tmp_path))
+                      ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_statval_a2.py:366: in _fake_ref2
+    p = _fake_a2(tmp_path, mtype, N=N, candidates=not drop_v1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat2')
+mtype = 'ignition', N = 40, candidates = False
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+___________________ test_ref2_truths_match_simulation[A5_k1] ___________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat3')
+name = 'A5_k1'
+
+    @pytest.mark.parametrize("name", ["A1_k1", "A2_k1", "A4_k1", "A5_k1", "FH-A_k4_E1", "G-A4_random"])
+    def test_ref2_truths_match_simulation(tmp_path, name):
+        """R10: with reference-v2 sources (E_ref 4, no reference-v1 arrays) the exact truths that place the boundary
+        equal the simulated means of the R10 draws, candidate, replay, ablation and the frozen arm included."""
+        import math
+        from crucible6.statval import a2_eval as AE
+>       b = AE.A2Bank(_fake_ref2(tmp_path))
+                      ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_statval_a2.py:366: in _fake_ref2
+    p = _fake_a2(tmp_path, mtype, N=N, candidates=not drop_v1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat3')
+mtype = 'ignition', N = 40, candidates = False
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+________________ test_ref2_truths_match_simulation[FH-A_k4_E1] _________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat4')
+name = 'FH-A_k4_E1'
+
+    @pytest.mark.parametrize("name", ["A1_k1", "A2_k1", "A4_k1", "A5_k1", "FH-A_k4_E1", "G-A4_random"])
+    def test_ref2_truths_match_simulation(tmp_path, name):
+        """R10: with reference-v2 sources (E_ref 4, no reference-v1 arrays) the exact truths that place the boundary
+        equal the simulated means of the R10 draws, candidate, replay, ablation and the frozen arm included."""
+        import math
+        from crucible6.statval import a2_eval as AE
+>       b = AE.A2Bank(_fake_ref2(tmp_path))
+                      ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_statval_a2.py:366: in _fake_ref2
+    p = _fake_a2(tmp_path, mtype, N=N, candidates=not drop_v1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat4')
+mtype = 'ignition', N = 40, candidates = False
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+________________ test_ref2_truths_match_simulation[G-A4_random] ________________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat5')
+name = 'G-A4_random'
+
+    @pytest.mark.parametrize("name", ["A1_k1", "A2_k1", "A4_k1", "A5_k1", "FH-A_k4_E1", "G-A4_random"])
+    def test_ref2_truths_match_simulation(tmp_path, name):
+        """R10: with reference-v2 sources (E_ref 4, no reference-v1 arrays) the exact truths that place the boundary
+        equal the simulated means of the R10 draws, candidate, replay, ablation and the frozen arm included."""
+        import math
+        from crucible6.statval import a2_eval as AE
+>       b = AE.A2Bank(_fake_ref2(tmp_path))
+                      ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:389: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_statval_a2.py:366: in _fake_ref2
+    p = _fake_a2(tmp_path, mtype, N=N, candidates=not drop_v1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_ref2_truths_match_simulat5')
+mtype = 'ignition', N = 40, candidates = False
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+_________ test_dependence_uses_the_same_reference_at_every_checkpoint __________
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_dependence_uses_the_same_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x77c7608e8350>
+
+    def test_dependence_uses_the_same_reference_at_every_checkpoint(tmp_path, monkeypatch):
+        """Regression: the shared-worlds sensitivity must redraw later checkpoints with the same (reference-v2) sources as
+        checkpoint 0, keeping worlds and every control (frozen included) fixed within a family."""
+        from crucible6.statval import a2_eval as AE
+>       p = _fake_ref2(tmp_path, "ignition", drop_v1=False)              # both reference v1 and v2 arrays present
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_statval_a2.py:413: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_statval_a2.py:366: in _fake_ref2
+    p = _fake_a2(tmp_path, mtype, N=N, candidates=not drop_v1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/workspace/crucible6-runs/rev/a2test_tmp/bt/test_dependence_uses_the_same_0')
+mtype = 'ignition', N = 40, candidates = True
+
+    def _fake_a2(tmp_path, mtype="mixing", N=40, candidates=True):
+        import sys
+        sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
+>       from test_statval import _fake_bank
+E       ModuleNotFoundError: No module named 'test_statval'
+
+tests/test_statval_a2.py:72: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_statval_a2.py::test_a2_bank_loader_without_candidate_sources
+FAILED tests/test_statval_a2.py::test_a2_evaluation_small - ModuleNotFoundErr...
+FAILED tests/test_statval_a2.py::test_fixed_worlds_share_worlds - ModuleNotFo...
+FAILED tests/test_statval_a2.py::test_frozen_model_truths_and_binding - Modul...
+FAILED tests/test_statval_a2.py::test_ref2_truths_match_simulation[A1_k1] - M...
+FAILED tests/test_statval_a2.py::test_ref2_truths_match_simulation[A2_k1] - M...
+FAILED tests/test_statval_a2.py::test_ref2_truths_match_simulation[A4_k1] - M...
+FAILED tests/test_statval_a2.py::test_ref2_truths_match_simulation[A5_k1] - M...
+FAILED tests/test_statval_a2.py::test_ref2_truths_match_simulation[FH-A_k4_E1]
+FAILED tests/test_statval_a2.py::test_ref2_truths_match_simulation[G-A4_random]
+FAILED tests/test_statval_a2.py::test_dependence_uses_the_same_reference_at_every_checkpoint
+11 failed, 15 passed in 565.07s (0:09:25)
+exit 1
