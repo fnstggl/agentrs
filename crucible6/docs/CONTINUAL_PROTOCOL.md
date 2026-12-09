@@ -195,9 +195,16 @@ Per (condition, capability) and per (condition, position), over units:
 
 **Forward transfer (primary): the ratio of floored restricted means**
 
-    FT = RMST'_fresh(tau) / RMST'_cond(tau),     RMST' computed on  max(T, r0),  r0 = 1e3 (first positive target)
+    FT = RMST'_fresh(tau) / RMST'_cond(tau),     RMST' computed on  max(T, r0)
 
-* It is always finite and bounded: FT lies in [r0 / tau, tau / r0]. With tau = 1e5 that is [0.01, 100].
+* tau = B. The checkpoint serving the budget target lies at the first chunk boundary at or above B, so times
+  beyond B are the observation AT B (clamped). r0 = the smallest positive checkpoint count realised in the
+  experiment (the first chunk boundary at or above the first target; at least 1e3).
+* It is always finite and bounded: FT lies in [r0 / tau, tau / r0]. With tau = 1e5 and r0 = 1e3 that is
+  [0.01, 100].
+* Events are placed at the upper end of their interval (conservative). An acquisition in the last interval
+  (t_{K-1}, B] therefore contributes to RMST like a censored unit. The bracket with lower-end placement and the
+  acquired / censored shares show the difference.
 * **Zero-shot is charged the grid resolution r0.** No checkpoint between 0 and r0 exists, so costs below r0 cannot be
   resolved. The floor applies only to zero-shot units, and makes FT a CONSERVATIVE (lower) estimate of transfer for
   them. A saturated FT (= tau / r0) is reported as "at the design's ceiling", never as a measured ratio. The share of
@@ -240,7 +247,9 @@ the E_ret measurement at the acquisition checkpoint.
 | `forgotten` | acquired at an earlier checkpoint, measured now, and CRIT-B on E_ret is NOT met now |
 
 `acquired` at a later checkpoint is recorded with `retained: true`. A `forgotten` cell is a criterion statement.
-Whether the change is forgetting or measurement variance is decided by 6.3, not by the state.
+Whether the change is forgetting or measurement variance is decided by 6.3, not by the state. For `fresh` and
+`permuted`, which replace the learned structure at every boundary, the acquisition lineage restarts at each phase:
+an earlier capability is `unacquired` for the new learner until it meets CRIT-B itself.
 
 ### 6.3 Change classification (G06): backward transfer vs forgetting vs variance
 
@@ -269,7 +278,7 @@ condition. So every condition's phase 1 is bit-identical to the continual phase 
 |---|---|---|---|
 | `continual` (full continual) | identity: the SAME learner object continues (weights, optimiser, replay, RNG; episode state reset by the harness at the new environment) | yes | every learner |
 | `fresh` | a fresh learner with the seed's RECORDED initial state (L4-T's SCRATCH: same initial weights as the continual learner's phase 1) | no (0) | every learner |
-| `weight_only` | fresh learner, then the weights copied; optimiser state, recurrent state, replay buffers, update count and update RNG are fresh | yes (the weights embody it) | CoreAdapter cores (PPO, WS-WM, curiosity), CAM |
+| `weight_only` | fresh learner, then the weights and weight-like statistics copied (target networks and input normalisers: WS-WM `extra` except its replay buffer `rb`); optimiser state, recurrent state, replay buffers, update count and update RNG are fresh | yes (the weights embody it) | CoreAdapter cores (PPO, WS-WM, curiosity), CAM |
 | `frozen_weights` (derived) | none: the continual learner's phase-start checkpoint evaluated on the new capability without any weight update. Cost 0 if CRIT-B holds there, else censored at B. Derived from the continual records, no extra run | yes | every learner |
 | `memory_only_adaptation` | as frozen_weights, evaluated in k-episode same-world trials with the learner's declared cross-episode memory kept within a trial (benchmarks.runner semantics). For fused cores, whose only episode state is recurrent state reset at every episode, it equals frozen_weights and is recorded as such | yes | object-path learners with declared cross-episode memory (CAM with trial_episodes > 1) |
 | `continual_no_external_memory` | `continual` with the architecture variant without external memory: `CAM-no-episodic-memory` (mode gru), run from scratch through the whole stream | yes | CAM (PPO, WS-WM: UNAVAILABLE, no external memory) |
@@ -345,16 +354,19 @@ Events within one learner are never treated as independent trials.
 
 Field names are those the Observatory reads (`visualization/figures.py`).
 
-* **Phase run records** (harness, unchanged): `<root>/streams/<stream>/<condition>-s<seed>/phase-<k>/run_record.jsonl`.
+* **Phase run records** (harness, unchanged): `<root>/<stream>/<condition>-s<seed>/p<k>/run_record.jsonl`.
   run_start condition = the condition; one evaluation record (kind `competence`) per checkpoint carrying every
   capability's metrics (`metrics.capabilities.<id>.{acq, ret}`: per-world rates, CRIT-B outcome) and `per_world`.
 * **Stream run record** (written by the analysis from the phase records; regenerable):
-  `<root>/streams/<stream>/<condition>-s<seed>/run_record.jsonl`, run_id `<stream>-<condition>-s<seed>`. It has one
-  run_start, one checkpoint record per phase checkpoint (lifetime count), and:
+  `<root>/<stream>/<condition>-s<seed>/run_record.jsonl`, run_id `<stream>-<condition>-s<seed>`. It has one
+  run_start, one checkpoint record per phase checkpoint (cumulative stream count; lifetime in `lifetime_transitions`), and:
   * per checkpoint and capability, an evaluation of **kind `retention`** with `capability_id`,
-    `at_agent_environment_transitions` = LIFETIME transitions, `metrics.competence` (E_ret caused / chain-success
+    `at_agent_environment_transitions` = the unit's cumulative real transitions over the stream (monotone in every
+    condition; equal to lifetime for `continual` with no prior), `metrics.lifetime_transitions` = the learner's
+    lifetime, `metrics.competence` (E_ret caused / chain-success
     rate), `metrics.acquired` (False while unacquired), `metrics.retention_state` (section 6.2),
-    `metrics.change_class` (6.3), `metrics.criterion` (CRIT-B outcome on E_ret). An unmeasured cell has
+    `metrics.change_class` with `change_delta` and `change_ci95` (6.3), `metrics.criterion_met_ret` and
+    `criterion_met_acq` (CRIT-B outcomes), `metrics.relative_retention`. An unmeasured cell has
     `competence` null;
   * per capability, one evaluation of **kind `transfer`** with `capability_id`, `condition`,
     `metrics.acquisition_transitions` (the event time t_k; 0 for zero-shot; the censoring budget when censored),

@@ -7,13 +7,17 @@
   "worktree": "/workspace/agentrs-wt-c6-cl",
   "lane": "taskset -c 28-29,84-85 (4 logical CPUs)",
   "disk_root": "/workspace/crucible6-runs/cl (cap 2 GB)",
-  "state": "protocol committed (docs/CONTINUAL_PROTOCOL.md) before any code; code next",
+  "state": "code and tests in place; engineering demo next (c6-cl-demo-1)",
   "done": [
     "branch c6/cl-1 from origin/feat/crucible-6-universe 05f96d33a; merged origin/c6/li-1 60268de42 (FrozenEvaluator modes) and origin/c6/dx-2 4807578cc (discovery/scoring.py, the same commit the lead merged locally as cc28c686a)",
-    "docs/CONTINUAL_PROTOCOL.md: stream construction, CRIT-B / CRIT-D3, acquisition intervals, censoring-aware estimators, retention states, conditions, superlearning rule, isolation, records, demo declaration"
+    "docs/CONTINUAL_PROTOCOL.md: stream construction, CRIT-B / CRIT-D3, acquisition intervals, censoring-aware estimators, retention states, conditions, superlearning rule, isolation, records, demo declaration",
+    "src/crucible6/continual/: spec (capabilities A/C, Williams design, StreamSpec, world blocks under tag cl/v1), estimators (CRIT-B, acquisition intervals, KM, restricted means, floored FT ratio + lifetime / compute variants, crossed two-way cluster bootstrap, retention states, change classes), capability (eval sets, chance controls, per-checkpoint CapabilityEvaluator, chain_success metric), transfer (continual / fresh / weight_only / permuted / replay_flush operators), runner (resumable StreamRunner over FusedRunner / ObjectRunner, opaque world ids, pruning), analysis (stream + summary run records, acquisition.csv, retention_matrix.csv, determinism check, lifetime accounting check), confirm (CRIT-D3 via discovery.scoring)",
+    "visualization/figures.py g04: additive branch that plots WS-CL censoring-aware summaries (metrics.forward_transfer) when present; old behaviour unchanged otherwise",
+    "experiments/continual/cl_demo.py: plan / run / confirm / analyse / report",
+    "tests: test_continual_estimators.py, test_continual_spec.py, test_continual_stream.py; test_obs_report.py, test_obs_supplementary.py, test_obs_replay.py re-run after the g04 change (29 passed)"
   ],
-  "in_progress": ["src/crucible6/continual/ (spec, worlds, capability evaluator, estimators, transfer operators, stream runner, analysis)"],
-  "next_exact_step": "implement src/crucible6/continual/ and tests/test_continual_*.py",
+  "in_progress": [],
+  "next_exact_step": "launch the demo: see runs[0].resume_command",
   "runs": [],
   "disk_used": "0",
   "cpu_h": "about 0.05 (throughput probe: PPO 2,830 active transitions/s fused on the lane, eval rollout 128 worlds x 256 ticks 3.5 s)",
