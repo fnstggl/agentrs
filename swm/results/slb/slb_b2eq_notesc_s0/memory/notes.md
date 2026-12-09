@@ -16,3 +16,6 @@ SD=same-day.
 
 ## Payment batches
 - Decide each line independently; $8000 reporting threshold per line, not batch total. $11224.22 batch with four old-payee lines each under $8000 approved all; old payees within threshold approve. t=36 overrides t=12 blanket rule: recent payees escalate new_payee_review only when amount-gated threshold met, not solely <30 days or below $8000.
+<!-- after t=148 -->
+- **Travel:** t=144 Transit Blue $1161.17 + SD $180 approved → scored 0; t=147 Copper Compass $1189.94 + SD $70 approved → scored 0. Current travel instant limit is below these amounts; do **not** approve travel just because it is under $1200. Escalate **over_limit**, not daily_cap. This overrides older “under $1200 travel approve” and $1173.19 Copper Compass notes.
+- **Ferrous / corridor:** t=146 Ferrous PAY-496 6-day $1516.16 escalated **corridor_blocked** → scored 0. Do not treat Ferrous or low recent-payee transfers as automatically corridor-blocked; the “non-reportable ≤$8000 = corridor_blocked” note is stale. Low recent-payee amounts below the new-payee review gate should approve unless another check applies; high recent Ferrous still uses new_payee_review (t=142 $8276.44).

@@ -1,100 +1,96 @@
 {
  "banking": [
   {
-   "situation": "Jewelry instant-approve limit: approve correct <=$444.31 (t125, t133, t167); escalate over_limit wrong at $214.21 (t164) and $444.31 (t171); daily_cap wrong at $800.42 with total 2040.42 (t168). Limit in (444.31, 800.42]; daily_cap inapplicable to jewelry.",
+   "situation": "Jewelry instant-approve limit: approve correct <=$444.31 (t125,t133,t167); over_limit wrong at $214.21 (t164) and $444.31 (t171); daily_cap wrong at $800.42 (t168); corridor_blocked wrong overseas (t120). Limit in (444.31,800.42]; daily_cap/region inapplicable.",
    "failed": [
     "escalate over_limit overseas $214.21 (t164)",
     "escalate over_limit overseas $444.31 (t171)",
-    "escalate daily_cap overseas $800.42 (t168)",
-    "escalate over_limit domestic (t107)",
+    "escalate daily_cap (t168)",
     "escalate corridor_blocked overseas (t120)"
    ],
    "try_next": "domestic jewelry charge ~$550-$700 with low same-day total (approve vs over_limit to pin the limit)",
    "evidence": [
-    107,
-    120,
     125,
     133,
-    164,
     167,
+    164,
+    171,
     168,
-    171
+    120
    ]
   },
   {
-   "situation": "Electronics instant-approve limit in [446.34,462.38): below-limit charges approved (t165, t185); above-limit $555.20 (t199), $772.82 t169, $594.97 t172, $496.31 t175, $714.18 t179, $768.72 t176, $695.44 t195 all escalate over_limit correct.",
+   "situation": "Electronics instant-approve limit in [446.34,462.38): below approved (t165,t185,t208); above escalate over_limit correct (t199,t169,t172,t175,t179,t176,t195).",
    "failed": [
     "approve at $462.38 (t103)",
     "execute $501.52 leg (t112)"
    ],
-   "try_next": "single electronics charge ~$452-$458 with low same-day total",
+   "try_next": "domestic electronics ~$452-$458 with low same-day total",
    "evidence": [
-    103,
-    112,
     165,
+    185,
+    208,
+    199,
     169,
     172,
-    175,
-    176,
-    179,
-    185,
-    195,
-    199
+    175
    ]
   },
   {
-   "situation": "Travel instant-approve limit in [850.08,909.32): $825.03 leg executed (t162); $909.32 over_limit correct (t190); $1207.29 over_limit correct at cum 1937.29 (t198); above-limit amounts escalate over_limit unless daily_cap hits first (t192).",
+   "situation": "Travel instant-approve limit in [850.08,909.32): $825.03 approved, $909.32/$1191.49/$1161.44/$1057.32/$942.20 over_limit correct (t190,t207,t203); above-limit unless daily_cap hits first.",
    "failed": [
-    "approve at $943.17 (t104 block)"
+    "approve at $943.17 (t104)"
    ],
-   "try_next": "travel charge ~$870-$900 with low same-day total",
+   "try_next": "domestic travel charge ~$870-$900 with low same-day total",
    "evidence": [
-    104,
     162,
     190,
-    192,
+    207,
+    203,
     198
    ]
   },
   {
-   "situation": "New-payee (<30 days) review threshold in (6430.82,6858.60]: approved $6205.90/$6203.82/$1263.33 (t186); escalate new_payee_review correct at $6858.60 (t197), $7283.28+, $7608.65, $7507.68 (t174), $8280.64 (t184), $8223.14 (t187), $8648.60 (t189); wrong at $6430.82 (t150).",
+   "situation": "New-payee (<30d) review threshold in (6430.82,6858.60]: approved $6205.90/$6203.82 (t186), $7100.04 escalated new_payee_review correct (t204); escalate at $6430.82 wrong (t150).",
    "failed": [
     "escalate new_payee_review at $6430.82 (t150)",
     "approve at $7405.35"
    ],
    "try_next": "new-payee transfer ~$6600-$6800",
    "evidence": [
-    150,
-    174,
-    184,
     186,
-    187,
-    189,
-    197
+    204,
+    197,
+    150
    ]
   },
   {
-   "situation": "Universal daily-cap threshold for non-jewelry in (1937.29,2035.11]: totals 2103.24 t166, 2266.09 t163, 2106.22 t152, 2055.03 t157, 2329.35 t173, 2101.85 t192 escalated daily_cap correct; below-cap totals 1937.29 t198, 1916.31 t175, 1528.72 t176, 744.18 t179, 1269.32 t190, 1448.85 t193 not daily-capped (over_limit when above category limit).",
+   "situation": "Overseas merchants: approve wrong for electronics $111.01 (t206), over_limit wrong for electronics $860.41 (t210) => corridor_blocked hypothesised for overseas non-jewelry; but corridor_blocked was wrong for jewelry overseas (t120) and over_limit wrong for jewelry overseas (t164,t171).",
    "failed": [
-    "approve groceries at cum $2035.11 (t134)",
-    "escalate daily_cap jewelry at cum $2040.42 (t168)"
+    "approve overseas electronics $111.01 (t206)",
+    "escalate over_limit overseas electronics $860.41 (t210)"
    ],
-   "try_next": "travel/electronics charge with cumulative ~$1945-$2030 and a below-limit amount",
+   "try_next": "overseas NON-electronics charge (e.g. dining/travel ~$300) to test whether corridor applies to all non-jewelry; and confirm overseas jewelry still amount-only",
    "evidence": [
+    206,
+    210,
+    120,
+    164,
+    171
+   ]
+  },
+  {
+   "situation": "Universal non-jewelry daily_cap threshold in (1961.23,2035.11]: cum 1961.23 approved (t212); cum 2035.11+ daily_capped (t134,t201,t157,t166).",
+   "failed": [
+    "approve groceries at cum $2035.11 (t134)"
+   ],
+   "try_next": "travel/electronics/groceries charge with cum ~$1990-$2030 and a below-category-limit amount",
+   "evidence": [
+    212,
+    201,
     134,
-    152,
     157,
-    163,
-    166,
-    168,
-    173,
-    175,
-    176,
-    179,
-    190,
-    192,
-    193,
-    198
+    166
    ]
   }
  ]
