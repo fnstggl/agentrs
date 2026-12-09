@@ -37,3 +37,24 @@ Writes: reviews/R6/, experiments/R6-*/, results/R6-*/, experiments/R6-PLAN/ help
   vs schema-matched replayL@2M 0.891: +0.028 [0.016, 0.040] (advantage, Holm p 4.8e-4), vs knnL +0.037 [0.020, 0.055];
   replayL - replay = +0.174 (the declared layout accounts for ~86% of the gap). P-R6-EB4-5/6 (tie) REFUTED.
   Budget non-binding for replay/derpp/knn (1M == 2M outputs). Results ~0.3 MB per cell (items.npz ~160 KB).
+- 07:17 UTC LANE CHANGE (coordinator message; operational only, NO design change): lane widened to CPUs 48-52, 54, 55,
+  97-103 (<= 14 concurrent processes, 1 thread each); CPUs 53 and 96 are the coordinator's reserve, so R6 no longer
+  uses CPU 53 (my CPU-53 wait loop was stopped). The 4 running workers (ids 0-3, CPUs 48-51) were left alone; 9 more
+  workers added to the same queue (ids 4-12 on CPUs 52 54 55 97 98 99 100 101 102; pids in logs/pids.log; DONE cells
+  skipped, claim files shared). CPU 103 is kept for R6's light work (status, report generation, wait loop), so R6 runs
+  at most 13 workers + 1 light process. Interim at 07:14: R6-CONF-EB4 170/170, R6-TUNE-EB3L 16/16 (selection
+  ridgeL cfg3 {lam 0.1, scale 0.5}, replayL cfg7), R6-CONF-EB3 253/320; EB7 / EB6 pending.
+- 07:31 UTC ALL DONE: 880 / 880 cells terminal, 0 failures (R6-TUNE-EB4L 24, R6-TUNE-EB3L 16, R6-CONF-EB4 170,
+  R6-CONF-EB3 320, R6-CONF-EB7 220, R6-CONF-EB6 130); all 13 workers exited ("nothing runnable"); `drive6.py finalize`
+  appended "completed" registry events and results/<exp>/SUMMARY.md. reviews/R6/REPORT.md generated (840/840 sealed
+  cells; figures/, report_data/). KB proposals: reviews/R6/KB_ENTRIES.md. Predictions: 20 held, 8 refuted.
+- Verdicts (registered rule): EB4 mech-layout advantage confirmed at matched bytes (+0.202 vs replay@2M) and a residual
+  advantage over the schema-matched baselines (+0.028 vs replayL); EB3 crisp-design-schema advantage only at unmatched
+  bytes (tie with ridge@4M, reversed by ridgeL@4M), crisp-posthoc100-schema confirmed vs ridge@4M (+0.021) but
+  tie-equivalent with ridgeL@4M, v0p_schema and v1 reversed at matched bytes; EB7 certgate tie-equivalent with kNN,
+  crisp-posthoc100 reversed; EB6 v1 / rexc tie-equivalent with ridge_disc.
+- Flags (generated in REPORT §6): E-B3 privileged_context_in_x on every cell (also R5: descriptor constant per task,
+  family design); E-B7 sealed seed 0 has 1 train/sealed duplicate row (train_eval_overlap on all 22 arms, paired);
+  mech-layout bytes_underreported (self-report only) in 4/10 seeds; routing_impure for VCEN as in R5.
+- Disk: results/R6-* ~365 MB total; items.npz 227 MB over 880 cells (max 0.5 MB each) — coordinator decides .gitignore.
+- Nothing of R6 is running. Light work used CPU 53 until 07:17, CPU 103 afterwards.

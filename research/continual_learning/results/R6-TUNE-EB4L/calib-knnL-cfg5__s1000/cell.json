@@ -1,0 +1,65 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "calib-knnL-cfg5",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {},
+   "family": "E-B4"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 1048576,
+  "canaries_per_row": 4,
+  "control": null,
+  "curve_points": 4,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": false,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "final",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [],
+  "prequential_every": 0,
+  "purity_probe": 8,
+  "recovery_budget_events": 0,
+  "schedule": "segments",
+  "setting": "task_free",
+  "single_per_cap": 0,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R6-TUNE-EB4L",
+ "git": [
+  "f96dab50b608282d20610b4bfeb94b4fa5956aaa",
+  true
+ ],
+ "label": "calib-knnL-cfg5__s1000",
+ "learner": {
+  "factory": "r6lb:build",
+  "kwargs": {
+   "arm": "knnL",
+   "capacity": 32548,
+   "k": 10,
+   "seed": 1000,
+   "x_layout": "[x_1..x_3 (3 each), cue_1..cue_3 (4 each)]"
+  }
+ },
+ "manifest_sha256": "b60168b73295e7b34daf9ca6d0073dbc276cdd6ff5ca9538169028aa72cfed04",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "kind": "dev",
+  "seed": 1000
+ },
+ "tuned_from": null
+}

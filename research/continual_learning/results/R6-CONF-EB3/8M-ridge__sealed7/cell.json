@@ -1,0 +1,77 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "8M-ridge",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {},
+   "family": "E-B3"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 8388608,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "every_row",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "prequential_every": 0,
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "segments",
+  "setting": "task_free",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R6-CONF-EB3",
+ "git": [
+  "c89a160b2a6d47cda2427f37125902b094b1a635",
+  true
+ ],
+ "label": "8M-ridge__sealed7",
+ "learner": {
+  "factory": "clr.baselines:build",
+  "kwargs": {
+   "arm": "ridge",
+   "lam": 0.1,
+   "scale": 0.5,
+   "seed": 7,
+   "width": 1020
+  }
+ },
+ "manifest_sha256": "686074870e0c72a29c579394a1a3d29a0d5a76ca724568dd4b8afc19d82902d7",
+ "negative_control": false,
+ "seed": {
+  "commitment": "c31bb72e58fd75a69be0e49dda59d458f7145099a106c49d18bd0fd43e1d9f3f",
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "index": 7,
+  "kind": "sealed",
+  "namespace": "R6-CONFIRM-EB3",
+  "salt_id": "de3003f347cf53bd",
+  "scope": "paired"
+ },
+ "tuned_from": {
+  "arm": "calib/ridge",
+  "path": "results/R5/tuning/EB3/SELECTION.json",
+  "selection": "cfg3",
+  "sha256": "d73ee34e2b693a8a3ee22b4ec1b1a34aa50619cb9eaa121ba76e0470d951de2a"
+ }
+}

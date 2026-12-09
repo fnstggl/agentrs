@@ -581,9 +581,27 @@ def main() -> None:
                         continue
                     fl.setdefault(f, []).append(f"{fam}/{cfg}__sealed{k}")
     w("")
-    w("Evaluator integrity flags other than the expected performance flags (forgetting_above_L3, over_budget, "
-      "plasticity_below_fresh, no_acquisition): " + ("none" if not fl else "; ".join(
-          f"{f}: {len(v)} ({', '.join(v[:6])}{' …' if len(v) > 6 else ''})" for f, v in sorted(fl.items()))))
+    w("Evaluator flags other than the expected performance flags (forgetting_above_L3, over_budget, "
+      "plasticity_below_fresh, no_acquisition), per family, with the count of R5 screening cells of the same family "
+      "carrying the same flag (R5 comparison computed from results/R5-SCREEN-*/*/metrics.json):")
+    w("")
+    if not fl:
+        w("none")
+    for f, v in sorted(fl.items()):
+        by: dict = {}
+        for x in v:
+            by.setdefault(x.split("/")[0], []).append(x)
+        for fam, xs in sorted(by.items()):
+            arms = sorted({x.split("/")[1].split("__")[0] for x in xs})
+            r5n = r5t = 0
+            for mp in glob.glob(os.path.join(ROOT, "results", f"R5-SCREEN-{fam}*", "*", "metrics.json")):
+                r5t += 1
+                try:
+                    r5n += bool((json.load(open(mp)).get("flags") or {}).get(f))
+                except (OSError, ValueError):
+                    pass
+            w(f"- `{f}` on {fam}: {len(xs)} R6 cells, arms {', '.join(arms[:8])}{' …' if len(arms) > 8 else ''}; "
+              f"R5 {fam}: {r5n} / {r5t} cells")
     # ---------------------------------------------------------------- provenance
     w("")
     w("## 7. Provenance")

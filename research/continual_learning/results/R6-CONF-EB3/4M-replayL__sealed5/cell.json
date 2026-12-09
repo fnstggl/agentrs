@@ -1,0 +1,83 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "4M-replayL",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {},
+   "family": "E-B3"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 4194304,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "every_row",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "prequential_every": 0,
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "segments",
+  "setting": "task_free",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R6-CONF-EB3",
+ "git": [
+  "c89a160b2a6d47cda2427f37125902b094b1a635",
+  true
+ ],
+ "label": "4M-replayL__sealed5",
+ "learner": {
+  "factory": "r6lb:build",
+  "kwargs": {
+   "arm": "replayL",
+   "budget": 70560,
+   "hidden": [
+    128,
+    128
+   ],
+   "lr": 0.003,
+   "replay_batch": 64,
+   "seed": 5,
+   "steps_per_batch": 4,
+   "x_layout": "[x(4), e(6)]"
+  }
+ },
+ "manifest_sha256": "686074870e0c72a29c579394a1a3d29a0d5a76ca724568dd4b8afc19d82902d7",
+ "negative_control": false,
+ "seed": {
+  "commitment": "0968d028ef1e4d3fe21052c7be2d88d91fb078d991e0e15bcdeaf71747eb164a",
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "index": 5,
+  "kind": "sealed",
+  "namespace": "R6-CONFIRM-EB3",
+  "salt_id": "de3003f347cf53bd",
+  "scope": "paired"
+ },
+ "tuned_from": {
+  "arm": "calib/replayL",
+  "path": "results/R6-CONFIRM/tuning/EB3L/SELECTION.json",
+  "selection": "cfg7",
+  "sha256": "64a88516ab5e7f46df3d8fc7f3ff36ebac0ace94d3e356e0f72d0134c1646421"
+ }
+}

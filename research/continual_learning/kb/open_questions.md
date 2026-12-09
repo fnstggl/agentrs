@@ -350,3 +350,7 @@
   heuristic, or model error on the informative task's mechanisms?
 - [Q-RCV-4] What property of task families 0-2 makes MechLearner report false recurrences (11-41 switches) that
   families 40-44 do not (0-4)?
+- [Q-R6-1] Where does mech-layout's residual +0.028 over the schema-matched replay on E-B4 come from — the mechanism operator (spawning, routing, per-mechanism refits) or its stored raw archive used for refits? A layout-given mixture-of-experts / more-steps replay and an archive-ablated mech would discriminate. Repeat on a stream where buffers bind (E-B4 `full`, or n_tasks 480 as in E-B12)
+- [Q-R6-2] Re-test the R5 / R6 byte comparisons on streams longer than the replay / kNN capacity (e.g. E-B12's 30,720 rows): on the calib streams the 1 MiB budget never binds the retrieval / replay baselines (C-R6-7)
+- [Q-R6-3] Should the R5 byte rule let larger budgets buy MLP width (ladder capped at 128) so that replay / DER++ can use 4-16 MiB, as ridge does?
+- [Q-R6-4] crisp-posthoc100-schema keeps +0.021 over plain ridge but is equivalent to the schema-matched ridge at 4 MiB: is any CRISP gain left beyond its tensor encoder once the 100-nat threshold is pre-registered on fresh seeds?
