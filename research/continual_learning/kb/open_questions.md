@@ -326,3 +326,9 @@
 - [Q-IMPLB-3] Does a richer shared family (concat RF, in the R5 grid) rescue CRISP on E-B7 overlap, where the affine
   family cannot fit the phase-1 sub-box trends (DESIGN §8.2 item 5)? Smoke, dev seed 0, affine family: crisp-design
   phase-1 −0.48 / phase-2 0.32 with evalx flags no_acquisition and plasticity_below_fresh; crisp-posthoc100 0.06 / 0.57.
+- [Q-EVALP5-1] Byte budgets are enforced at evaluation rows and restart points only; a learner whose state grows
+  between rows and shrinks before the next row is not caught. Measuring after every event costs one serialisation
+  per event — worth it for the finalists?
+- [Q-EVALP5-2] A "fresh learner per task" arm evaluated by rows is meaningless when the evaluator calls end_task
+  (and the arm resets) before the row; its acquisition must be read from the within-segment curve (EVAL-P5 selection
+  deviation, registry 2026-12-09). Should the evaluator take boundary-setting rows BEFORE end_task?

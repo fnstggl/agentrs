@@ -18,3 +18,10 @@ results/cam_rehab/B/CAM-REHAB-B5/*/state.npz
 # per-query raw predictions of dev-seed evaluator runs stay local (re-derivable by rerunning the registered cell);
 # R.npz, metrics, curves, resources, env and events are committed. Sealed/final runs: coordinator force-adds items.npz.
 results/**/items.npz
+# Round-5 tuning (dev seed) cells: commit metrics/resources/cell/env/attempt records and SELECTION.json only;
+# bulky re-derivable detail stays local (rerun the registered tuning cell to regenerate).
+results/R5-TUNE-*/**/checks.json
+results/R5-TUNE-*/**/R.npz
+results/R5-TUNE-*/**/curves.json
+results/R5-TUNE-*/**/events.jsonl
+results/R5-TUNE-*/**/learner.log

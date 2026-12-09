@@ -1,0 +1,189 @@
+{
+ "A": {
+  "declared": false,
+  "verdict": "not applicable: the learner declares no protected computation"
+ },
+ "B": {
+  "batch_invariance": {
+   "label_agree_min": null,
+   "max_abs": null,
+   "rows": 0,
+   "rows_bitwise": 0,
+   "rows_within_tol": 0
+  },
+  "condition_number": null,
+  "env": {
+   "cpu_flags": "sse4_2,avx,avx2,fma,avx512f,avx512dq,avx512bw,avx512vl,avx512_vnni,f16c",
+   "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+   "env:OMP_NUM_THREADS": "1",
+   "numpy": "2.5.4",
+   "numpy_blas": "scipy-openblas-0.3.34.106.0",
+   "torch": "2.14.1+cpu",
+   "torch_threads": "1"
+  },
+  "final_drift_abs_max": 2.3252354860305786,
+  "final_drift_abs_mean": 1.4365795329213142,
+  "final_drift_rel_max": 0.8086702618458828,
+  "n_old_bitwise_identical_final": 0,
+  "note": "drift = max |f_t(x) - f_learned(x)| over the capability's sealed inputs; bitwise and tolerance equality are reported separately",
+  "output_dtype": null,
+  "transient_drift_abs_max": 6.350009918212891
+ },
+ "C": {
+  "bwt": null,
+  "definition": "F_i(t)=max(0, max_{k in [l_i,t]} R[k,i]-R[t,i]); rows only; revised/failed cells excluded",
+  "dev_anchor:forgetting_mean": null,
+  "dev_anchor:forgetting_worst": null,
+  "final_mean": 0.2704562673604939,
+  "final_min": 0.16308545714574263,
+  "forgetting_mean": null,
+  "forgetting_median": null,
+  "forgetting_p95": null,
+  "forgetting_p99": null,
+  "forgetting_worst": null,
+  "forgetting_worst_transient": null,
+  "n_old_scored": 0,
+  "per_capability_F_final": [
+   null,
+   null,
+   null,
+   null,
+   0.0
+  ],
+  "per_capability_F_transient": [
+   null,
+   null,
+   null,
+   null,
+   0.0
+  ]
+ },
+ "D": {
+  "acquired_frac": 0.8,
+  "acquired_rule": "one-sided 95% lower bound of the just-learned score > chance (majority-class rate / 0 R^2)",
+  "acquisition_mean": 0.3404841703600828,
+  "curve_auc_mean": 0.6232906707436444,
+  "diff_to_fresh_acquisition": null,
+  "early_acquisition": 0.29495143670228186,
+  "early_auc": 0.5398760176520477,
+  "early_diff_to_fresh": null,
+  "early_ratio_to_fresh": null,
+  "late_acquisition": 0.3401243595214424,
+  "late_auc": 0.6070295488272558,
+  "late_diff_to_fresh": null,
+  "late_ratio_to_fresh": null,
+  "middle_acquisition": 0.386196809437204,
+  "middle_auc": 0.7148358847934353,
+  "middle_diff_to_fresh": null,
+  "middle_ratio_to_fresh": null,
+  "ratio_to_best_matched_baseline": null,
+  "ratio_to_best_matched_baseline_note": "cross-run quantity: computed by the experiment's comparison script",
+  "ratio_to_fresh_acquisition": null,
+  "ratio_to_fresh_auc": null,
+  "samples_to_90pct_mean": 480.0
+ },
+ "E": {
+  "not_run": true
+ },
+ "F": {
+  "current_regime_mean": 0.3401243595214424,
+  "n_revised_cells": 80,
+  "recurrences": [
+   {
+    "again": "phase_3",
+    "auc_again": 0.7749551889388921,
+    "auc_first": 0.6586031884030603,
+    "first": "phase_0",
+    "pre_again": 0.16676770499464189,
+    "pre_first": -0.3102310120329399,
+    "regime": "A"
+   },
+   {
+    "again": "phase_4",
+    "auc_again": 0.6070295488272558,
+    "auc_first": 0.42114884690103516,
+    "first": "phase_1",
+    "pre_again": -0.3305752307017389,
+    "pre_first": -1.0,
+    "regime": "B"
+   }
+  ],
+  "recurring_old_regime_mean": -0.3360369933703399
+ },
+ "G": {
+  "auc_ratio_vs_fresh": null,
+  "forward_transfer_vs_chance": -0.3118948647273084,
+  "forward_transfer_vs_fresh": null
+ },
+ "H": {
+  "lifetime_run_failure": false,
+  "per_query": {
+   "caveat": "items share one model state: not independent representative trials; the bound is formal only",
+   "cp95_upper": null,
+   "definition": "squared error grew by > 0.01 x Var(y) of the capability",
+   "failures": 0,
+   "items": 0,
+   "rate": null
+  },
+  "task_level": {
+   "cp95_upper_F_gt_0.02": null,
+   "n_F_gt_0.005": 0,
+   "n_F_gt_0.02": 0,
+   "n_old": 0
+  },
+  "twelve_nines_note": "p_fail < 1e-12 at 95% needs ~3e+12 independent representative failure-free trials; nothing here approaches that scale"
+ },
+ "M": {
+  "budget_basis": "state",
+  "budget_bytes": null,
+  "cpu_aux_total_s": null,
+  "cpu_other_s": 3.404486875,
+  "cpu_query_s": 0.599859726,
+  "cpu_state_s": 0.175906204,
+  "cpu_total_s": 9.71,
+  "cpu_train_s": 5.549002352,
+  "final_state_bytes": 329691,
+  "max_state_bytes": 329691,
+  "max_strict_bytes": 329691.0,
+  "measured": true,
+  "min_ratio_self_to_measured": 0.9831751549177866,
+  "n_rows_measured": 1,
+  "n_rows_underreported": 0,
+  "scope": "max over evaluation rows and restart points (not over every training event)",
+  "wall_s": 11.256925821304321,
+  "within_budget": null
+ },
+ "T_rows": 40,
+ "control": null,
+ "flags": {
+  "batch_dependence": false,
+  "bytes_underreported": false,
+  "canary_leak": false,
+  "eval_impurity": false,
+  "evaluator_control": null,
+  "evaluator_failures": 0,
+  "forgetting_above_L3": false,
+  "integrity_false_report": false,
+  "integrity_violation": false,
+  "leak_channel_open_CONTROL": false,
+  "learning_outside_persistent_state": false,
+  "no_acquisition": false,
+  "no_persistent_state_change": false,
+  "over_budget": false,
+  "persistence_mismatch": false,
+  "persistence_not_bitwise": false,
+  "plasticity_below_fresh": false,
+  "privileged_context_in_x": false,
+  "public_field_surrogate": false,
+  "train_eval_overlap": false
+ },
+ "kind": "regression",
+ "n_capabilities": 5,
+ "n_failed_cells": 0,
+ "n_learned": 5,
+ "n_nan_cells": 0,
+ "n_novel": 0,
+ "n_old": 4,
+ "score": "R2 clipped at -1",
+ "setting": "boundaries"
+}

@@ -1,1 +1,37 @@
-{}
+{
+ "calib-replay": {
+  "arm": "replay",
+  "flags": {
+   "0": {
+    "plasticity_below_fresh": true
+   }
+  },
+  "level3": {
+   "acquired_frac>=0.5": "pass",
+   "late_vs_fresh>=0.95": "FAIL",
+   "mean_F<=0.005": "\u2013",
+   "no_late_decline": "FAIL",
+   "worst_F<=0.02": "\u2013"
+  },
+  "per_seed": {
+   "0": {
+    "bytes_max": 1046477,
+    "cpu_total_s": 16.77,
+    "cpu_train_s": 0.954869996,
+    "diag_late_minus_early": -0.3365788642085077,
+    "diag_mean": 0.623170264589001,
+    "diag_minus_fresh_mean": -0.2472281347920183,
+    "family.current_regime_final": 0.5058030784752046,
+    "family.final_on_other_regimes": -0.7439024383561259,
+    "family.final_on_same_regime_old_phases": 0.5736643999320188,
+    "family.mean_over_phase_ends": 0.623170264589001,
+    "family.savings": -0.2579377181208511,
+    "final_mean": -0.2304479673322309,
+    "forgetting_mean": null,
+    "forgetting_worst": null
+   }
+  },
+  "role": "baseline",
+  "variant": "calib"
+ }
+}

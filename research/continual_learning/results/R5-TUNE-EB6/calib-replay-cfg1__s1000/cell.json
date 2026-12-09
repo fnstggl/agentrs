@@ -1,0 +1,69 @@
+{
+ "code_digest": "0c920173fdca5e2f3bf5cf0ace11d5fb4c3d13f19ed24df7f9286b6cc47f2fc7",
+ "config": "calib-replay-cfg1",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {},
+   "family": "E-B6"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 1048576,
+  "canaries_per_row": 4,
+  "control": null,
+  "curve_points": 4,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": false,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "final",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [],
+  "prequential_every": 1,
+  "purity_probe": 8,
+  "recovery_budget_events": 0,
+  "schedule": "eval_points",
+  "setting": "task_free",
+  "single_per_cap": 0,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "8ce3374b90b23623d69e927a88265a459b4cc06249d3703a31abe2abf3fb48ee",
+ "exp_id": "R5-TUNE-EB6",
+ "git": [
+  "cf92a98398c9ce3c22829e6c405ebff2a9a6557a",
+  true
+ ],
+ "label": "calib-replay-cfg1__s1000",
+ "learner": {
+  "factory": "clr.baselines:build",
+  "kwargs": {
+   "arm": "replay",
+   "budget": 25999,
+   "hidden": [
+    128,
+    128
+   ],
+   "lr": 0.001,
+   "replay_batch": 64,
+   "seed": 1000,
+   "steps_per_batch": 1
+  }
+ },
+ "manifest_sha256": "cc87599945ade2e383ec3f56c56ae8e4bd846c9ff6e17203533177a7f5bb6ab0",
+ "negative_control": false,
+ "seed": {
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "kind": "dev",
+  "seed": 1000
+ },
+ "tuned_from": null
+}

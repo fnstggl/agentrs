@@ -1,6 +1,6 @@
 # Round 5 screening report (EVAL-P5) — generated from raw files
 
-Generated 2026-12-09 01:42 UTC by `PYTHONPATH=src python reviews/R5/make_report.py` from `results/R5-SCREEN-*/` (**0 / 1005 screening cells done**; cells without DONE.json are never used). All numbers are [EMP-ours] on SEALED seeds (paired across arms within a family; seeds appear only as commitments), produced by the process-separated evaluator `clr.evalx` v1.4; mean [95% t-interval] over seeds, n = seeds available. Scores: R² clipped at -1 on the sealed split of each capability (higher is better). Bytes = evaluator-measured serialised state, max over evaluation rows and restart points (CHANGELOG v1.4). Hyper-parameters: 8 configurations per arm on dev seed 1000 (R5-DEC-1/2), selection per family below. Byte budget 1 MiB for every sized arm (E-B12: 64 KiB / 256 KiB / 1 MiB); unsized arms (joint, RES-E mech, VCEN) are measured and flagged.
+Generated 2026-12-09 02:24 UTC by `PYTHONPATH=src python reviews/R5/make_report.py` from `results/R5-SCREEN-*/` (**1 / 1005 screening cells done**; cells without DONE.json are never used). All numbers are [EMP-ours] on SEALED seeds (paired across arms within a family; seeds appear only as commitments), produced by the process-separated evaluator `clr.evalx` v1.4; mean [95% t-interval] over seeds, n = seeds available. Scores: R² clipped at -1 on the sealed split of each capability (higher is better). Bytes = evaluator-measured serialised state, max over evaluation rows and restart points (CHANGELOG v1.4). Hyper-parameters: 8 configurations per arm on dev seed 1000 (R5-DEC-1/2), selection per family below. Byte budget 1 MiB for every sized arm (E-B12: 64 KiB / 256 KiB / 1 MiB); unsized arms (joint, RES-E mech, VCEN) are measured and flagged.
 
 Arms: baselines `replay` (MLP+reservoir replay), `derpp` (DER++), `ridge` (exact RF ridge, no protection), `ridge_disc` (discounted RF ridge), `knn` (reservoir kNN, retrieval); references `fresh` (MLP re-initialised at each hidden boundary: plasticity reference) and `joint` (retraining on all data, unbounded memory) — both use hidden boundaries; candidates `rex0`, `rexc` (REX-0 / REX-C, IMPL-A), `v0p`, `v1` (VCEN V0+ / V1 schema-free, IMPL-A), `v0p_schema`, `v1_schema` (**schema-conditional**: given the generator's declared x_layout), ablations `v1-routoff`, `rex0-gateoff`, `rexc-design`; RES-E's label-free mechanism learner `mech-layout` (public typed layout) / `mech-nolayout` (stand-in for VMWM's change core, R5-DEC-4); IMPL-B's `certgate` (RES-G certified gated features), `crisp-design` and `crisp-posthoc100` (CRISP-lite; the 100-nat rule is POST HOC) and their schema-conditional E-B3 arms, registered after the baselines in R5-SCREEN-EB{3,7}-IMPLB on the same paired sealed episodes.
 
@@ -10,6 +10,7 @@ Primary score: final mean over learned capabilities (E-B6: current-regime final;
 
 | family / variant | arm | n | primary | vs best baseline (which) | mean F | vs best baseline F | bytes | Level-3 |
 |---|---|---|---|---|---|---|---|---|
+| EB6 / calib | replay | 1 | 0.506 | – (best baseline) | – | – | matched | fail: late_vs_fresh,no_late_decline |
 
 ## 1. Run status
 
@@ -21,7 +22,7 @@ Primary score: final mean over learned capabilities (E-B6: current-regime final;
 | R5-SCREEN-EB3 | 0 | 0 | 125 |
 | R5-SCREEN-EB4 | 0 | 0 | 145 |
 | R5-SCREEN-EB5 | 0 | 0 | 115 |
-| R5-SCREEN-EB6 | 0 | 0 | 70 |
+| R5-SCREEN-EB6 | 1 | 0 | 69 |
 | R5-SCREEN-EB7-IMPLB | 0 | 0 | 30 |
 | R5-SCREEN-EB7 | 0 | 0 | 105 |
 | R5-SCREEN-EB8 | 0 | 0 | 75 |
@@ -173,11 +174,13 @@ Columns: n seeds; final = §11 C final mean over learned capabilities; F = mean 
 
 ### E-B6 mechanism revision and recurrence
 
+![EB6](figures/EB6.png)
+
 **EB6 / calib**
 
 | arm | n | final | F | Fw | acq | acq-fresh | late-early | current_regime_final | mean_over_phase_ends | savings | final_on_same_regime_old_phases | final_on_other_regimes | KiB | ok | CPU | bit | L3 (mean/worst/acq/plast/trend) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| replay | 0 | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – |
+| replay | 1 | -0.230 | – | – | 0.623 | -0.247 | -0.337 | 0.506 | 0.623 | -0.258 | 0.574 | -0.744 | 1022 | yes | 1.0 | yes | –/–/pass/FAIL/FAIL |
 | derpp | 0 | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | ridge | 0 | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | ridge_disc | 0 | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – | – |
@@ -337,6 +340,7 @@ Columns: n seeds; final = §11 C final mean over learned capabilities; F = mean 
 
 ## 3. Selected hyper-parameters (dev seed 1000; 8 configurations per arm; R5-DEC-1/2)
 
+- **EB4** (`C.final_mean`): calib/derpp = {"alpha": 0.3, "beta": 1.0, "lr": 0.003, "steps_per_batch": 4} (0.751); calib/fresh = {"lr": 0.003, "steps_per_batch": 4} (0.626); calib/joint = {"joint_batch": 0, "joint_epochs": 5, "lr": 0.003} (0.799); calib/knn = {"k": 5} (0.639); calib/mech-layout = {} (0.918); calib/mech-nolayout = {} (-0.539); calib/replay = {"lr": 0.003, "replay_batch": 64, "steps_per_batch": 4} (0.801); calib/rex0 = {"lam_phi": 10.0, "lr": 0.003, "steps": 4} (0.736); calib/rexc = {"lam_phi": 10.0, "lr": 0.003, "steps": 4} (0.736); calib/ridge = {"lam": 1.0, "scale": 0.5} (0.678); calib/ridge_disc = {"gamma": 0.999, "lam": 0.1} (0.632); calib/v0p = {"D_rf": 256, "b0": 1e-06, "query_mode": "independent"} (0.598); calib/v0p_schema = {"D_rf": 256, "b0": 1e-06, "query_mode": "independent"} (0.065); calib/v1 = {"D_rf": 128, "b0": 1e-06, "query_mode": "independent"} (0.728); calib/v1_schema = {"D_rf": 256, "b0": 1e-06, "query_mode": "stream"} (0.830)
 - **EB6** (`F.current_regime_mean`): calib/derpp = {"alpha": 0.1, "beta": 0.5, "lr": 0.003, "steps_per_batch": 4} (0.800); calib/fresh = {"lr": 0.003, "steps_per_batch": 4} (0.871); calib/joint = {"joint_batch": 0, "joint_epochs": 2, "lr": 0.001} (0.341); calib/knn = {"k": 15} (0.193); calib/mech-nolayout = {} (0.979); calib/replay = {"lr": 0.003, "replay_batch": 0, "steps_per_batch": 1} (0.683); calib/rex0 = {"lam_phi": 10.0, "lr": 0.003, "steps": 1} (0.210); calib/rexc = {"lam_phi": 10.0, "lr": 0.003, "steps": 4} (0.971); calib/ridge = {"lam": 10.0, "scale": 0.5} (0.223); calib/ridge_disc = {"gamma": 0.995, "lam": 0.1} (0.980); calib/v0p = {"D_rf": 256, "b0": 1e-06, "query_mode": "independent"} (0.216); calib/v1 = {"D_rf": 256, "b0": 1e-06, "query_mode": "stream"} (0.981)
 
 ## 4. Frozen Round-3 predictions: held / refuted / not testable
@@ -451,7 +455,7 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | REX | P5d | own-failure | **not testable (no data yet)** | EB5/history rexc - rex0 on family.regime_final_mean <= 0.02 → no data | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Only the 'history' level is screened (not 'missing'). |
 | REX | P5e | control-or-bound | **not testable (no data yet)** | EB5/indist rex0 family.regime_final_mean - Bayes <= 0.02 → no data<br>EB5/indist rexc family.regime_final_mean - Bayes <= 0.02 → no data<br>EB5/indist rex0 family.regime_final_mean - Bayes >= -0.05 → no data | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Control. |
 | REX | P5f | own-failure | **not testable** |  | outside the screening set or needs an unbuilt arm; Requires E-B5 noisy/missing levels and an uncertainty-scoring hook. |
-| REX | P6a | own-failure | **not testable (no data yet)** | EB6/calib rex0 family.mean_over_phase_ends < 0.6 → no data<br>EB6/calib replay family.mean_over_phase_ends >= 0.7 → no data | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Own-failure. |
+| REX | P6a | own-failure | **refuted** | EB6/calib rex0 family.mean_over_phase_ends < 0.6 → no data<br>EB6/calib replay family.mean_over_phase_ends >= 0.7: 0.623 n=1 → refuted (n<2) | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Own-failure. |
 | REX | P6b | claim-for-design | **not testable (no data yet)** | EB6/calib rexc family.mean_over_phase_ends >= 0.8 → no data<br>EB6/calib rexc - replay on family.mean_over_phase_ends >= 0.05 → no data | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. |
 | REX | P6c | claim-for-design | **not testable (no data yet)** | EB6/calib rexc family.savings >= 0.4 → no data | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. Re-activation-within-3-events clause not measured by the evaluator (partial). |
 | REX | P6d | claim-for-design | **not testable (no data yet)** | EB6/calib max:v1,mech-nolayout - rexc on family.savings <= 0.15 → no data | REX pre-registered >= 10 sealed seeds; 5 screening seeds: provisional. 'versioned-mechanism learners' = VCEN V1 and RES-E mech (per-seed best); 'long' preset not run. |
@@ -619,12 +623,13 @@ Every entry of `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273, verbatim, b
 | RES-E-MECH | H-EB10-4 | conditional | **not testable** |  | outside the screening set or needs an unbuilt arm; Manifest labels it '(interactive, if run)'. Requires E-B10 interactive. Dev verdict row: results/RES-E/REPORT.md:70. |
 | RES-E-MECH | RES-E-EVALX-1 | control-or-bound | **not testable** |  | outside the screening set or needs an unbuilt arm; Id invented (<DESIGN>-<section>-<k>): the RES-E-EVALX manifest hypothesis has no id. Evaluator cross-check on dev seed 0 (reported at result |
 
-Verdict counts per design: VCEN: not testable 86; REX: not testable 53; CRISP: not testable 41; VMWM: not testable 73; RES-E-MECH: not testable 20
+Verdict counts per design: VCEN: not testable 86; REX: not testable 52, refuted 1; CRISP: not testable 41; VMWM: not testable 73; RES-E-MECH: not testable 20
 
 ## 5. Accounting checks (evaluator-measured bytes vs self-report; CPU)
 
 | family | arm config | max KiB (mean) | self-report under-reported (cells) | CPU train s | CPU total s |
 |---|---|---|---|---|---|
+| EB6 | calib-replay | 1022 | 0/1 | 1.0 | 16.8 |
 
 ## 6. E-B11 persistence, every arm (save -> SIGKILL -> fresh process -> load -> identical queries)
 
@@ -632,6 +637,7 @@ Every screening cell restarts its learner at the middle and final evaluation row
 
 | arm | cells | restart checks bitwise | within tolerance | E-B4 persistent improvement |
 |---|---|---|---|---|
+| replay | 1 | 1/1 | 1/1 | – |
 
 ## 7. Provenance
 

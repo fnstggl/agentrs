@@ -1520,3 +1520,25 @@
 - [C-REHABVERIFY-15] The decision trunk's contribution is real but smaller and noisier than reported: removing it costs -0.26 [-1.10, 0.58] on fresh seeds (one fresh family did not learn behaviourally at all), -0.36 [-0.61, -0.11] pooled over 6 seeds (5/6 negative, exact p 0.06), vs -0.46 [-0.54, -0.37] on the builder's 3 seeds; its effect on within-decision ranking (-0.32 [-0.40, -0.24]) and verified AUROC (-0.18 [-0.27, -0.09]) is robust — [EMP-ours] reviews/repro/REHAB-VERIFY_A4.md
 - [C-REHABVERIFY-16] REHAB-B5 reproduces on fresh seeds 3-5: after SIGKILL a fresh interpreter with different initial values and an empty experience store reproduces every prediction bitwise; an independent loader (clr.verify.load_state + own by-name parameter / buffer writes, not REHAB-B's restore path) gives byte-equal predictions on 6/6 seeds; the restored parameters carry the held-out world-head improvement (+0.045 [0.021, 0.069] nats fresh, +0.039 [0.027, 0.051] pooled n = 6); a one-ulp flip is refused even without the file-level sidecar (per-array sha256, 6/6); restart == never-restarted twin on all registry entries except the process-global torch generator, as disclosed — [EMP-ours] reviews/repro/REHAB-VERIFY_B5.md
 - [C-REHABVERIFY-17] Empirical leakage test of REHAB-A's harness: held-out evaluation and prediction queries change 0 learned or memory leaves of the agent in 5/5 conditions (retrieval, context, parametric, cam_live, combined; up to 8,932 digested leaves), and an agent evaluated mid-training ends training with learned state identical to a never-evaluated twin (5/5) — [EMP-ours] reviews/repro/REHAB-VERIFY_AUDIT.md §3.1
+- [C-EVALP5-1] clr.evalx v1.4 measures persistent bytes itself: at every evaluation row and restart point the
+  learner's `state_dict()` is serialised by `clr.verify.save_state` and the evaluator counts array leaves at their
+  stored dtype (npy headers) plus scalar leaves at their JSON length; a learner that keeps a raw archive in its state
+  but self-reports only its base learner's bytes (`controls:HiddenArchive`) is flagged `bytes_underreported` and,
+  with a budget set from its self-report, `over_budget`; the analytic learner's measurement equals 8(d^2 + dk) plus
+  < 4 KiB of scalar leaves — [CODE src/clr/evalx/accounting.py, evaluator.py:_measure_bytes] [EMP-ours
+  tests/test_evalx.py::test_bytes_measured_from_serialised_state_and_cpu_recorded,
+  ::test_control_underreported_bytes_caught_and_budget_enforced]. Scope: max over rows and restart points, not over
+  every training event.
+- [C-EVALP5-2] Learner-process CPU is measured by the evaluator from /proc (schedstat per call, ns; utime+stime
+  totals) and attributed to train / query / state / other, separately for the learner lineage (incl. restarted
+  processes) and the evaluator's reference passes — [CODE src/clr/evalx/accounting.py:CpuMeter]. Self-reported
+  `train_flops` is not used for matching (ADV-FAIR on REX O2).
+- [C-EVALP5-3] In the shared venv every learner process that builds a torch optimiser spends ~9 s of CPU compiling
+  torch._dynamo / sympy / torch.distributed sources (no .pyc shipped): measured 9.1 s CPU for one `Replay` build as
+  root or nobody, 3.6 s with a read-only pre-compiled pycache prefix (results unaffected). Per-cell CPU comparisons
+  must separate process start-up from training — [EMP-ours experiments/R5-PLAN (cProfile of torch.optim.Adam:
+  builtins.compile 5.0 s over 1,077 modules), CHANGELOG v1.4 item 8].
+- [C-EVALP5-4] Round-5 baselines `src/clr/baselines` (MLP+reservoir replay, DER++, exact / discounted RF ridge, kNN,
+  LSH hash map, fresh-per-task, joint retraining, RES-E mech wrapper) are sized by one byte rule evaluated with the
+  evaluator's own measurement (largest knob with measured state <= B - max(1 KiB, 0.2%)); 26 tests incl. bitwise
+  restore + continued training for every arm — [CODE src/clr/baselines/sizing.py] [EMP-ours tests/test_baselines.py].

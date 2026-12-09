@@ -1,12 +1,13 @@
 # EVAL-P5 progress (Round 5 independent evaluation) — resume file
 
-Agent EVAL-P5, session 2. CPUs 48, 51, 52, 54 (<= 4 processes, 1 thread each). Mandate: `reviews/R5/PLAN.md`,
+Agent EVAL-P5, session 2. CPUs 48, 51, 52, 54 (<= 4 processes) until ~01:45 UTC; since then lane 48, 49, 50, 51,
+52, 54, 55, 97, 98, 99 (<= 10 processes, 1 thread each; coordinator). 10 workers run (ids 0-9). Mandate: `reviews/R5/PLAN.md`,
 `reviews/R5/DECISIONS.md` (R5-DEC-1..4) + brief. Sealed runs need `CLR_SEALED_DIR=<dir outside the repository>`
 (never written into a repository file). Learner bytecode cache: `CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-evalp5`
 (rebuild: `env -u PYTHONDONTWRITEBYTECODE PYTHONPYCACHEPREFIX=<dir> PYTHONPATH=src python
 experiments/R5-PLAN/warm_pycache.py && chmod -R go-w <dir>`; optional, speed only).
 
-## State (2026-12-09 ~01:45 UTC)
+## State (2026-12-09 ~02:25 UTC) — handed back while the 10 workers keep running
 - [x] 1 accounting = evalx v1.4 (`src/clr/evalx/accounting.py`, evaluator/runner/metrics/learner_proc edits,
       CHANGELOG v1.4 items 1-8; tests: tests/test_evalx.py 23 passed incl. 4 new; HiddenArchive control caught).
 - [x] 2 baselines `src/clr/baselines/` (replay, derpp, ridge, ridge_disc, knn, hashmap, fresh, joint, mech wrapper;
@@ -54,10 +55,22 @@ Cell wall 25-115 s at 1 thread (E-B8 h1000 joint 115 s); learner construction co
   (no x_layout -> layout-free only), E-B9 (+noctx), both variants where a layout exists. VMWM not built (R5-DEC-4).
 - Frozen predictions index: `reviews/R5/predictions/PREDICTIONS_INDEX.json` (273 entries, helper agent, verbatim).
 
-## Incident (2026-12-09 ~01:00 UTC, container clock) — must be reported to the coordinator
+## Incident (2026-12-09 ~01:00 UTC) — reported; logged as R5-INC-1 in reviews/R5/INCIDENTS.md
 While restarting my 4 workers (to pick up the evaluator `references` addition) I SIGKILLed pid 2293966, a
 `clr.evalx.learner_proc` child that I wrongly took for an orphan of my workers. Its CPU affinity was 98,99 (IMPL-B's
 lane): it belonged to another team's evalx run (most likely an IMPL-B dev smoke check), not to me. That run will show a
 LearnerDied failure / retry caused by me, not by the learner. Interrupted cells of MY tuning runs (4, no DONE.json)
 were deleted and re-run (operator interruption, not a learner failure). From now on I only kill pids listed in my
 worker logs / whose parent is one of my workers and whose affinity is in 48,51,52,54.
+
+## Hand-back state (~02:25 UTC) and how to finish
+- Workers 0-9 (`drive.py work`, CPUs 48 49 50 51 52 54 55 97 98 99) KEEP RUNNING after the hand-back (nohup).
+  Done: tuning EB6, EB4, EB1 (selections written), EB8 96/104 (8 VCEN V1-schema cells running, ~30+ min each);
+  screening EB6 9/70 done. Remaining: ~1,750 cells incl. tuning EB3/EB9/EB7/EB5 (+IMPLB) — est. 4-6 h on 10 CPUs.
+- Status: `PYTHONPATH=src python experiments/R5-PLAN/drive.py status $(cat experiments/R5-PLAN/ORDER.txt)`.
+- If the workers die: `CLR_SEALED_DIR=<dir> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-evalp5 bash
+  experiments/R5-PLAN/launch_workers.sh` (resumes; DONE cells skipped; stale claims reclaimed).
+- After code changes in evalx/driver: `taskset -c 54 bash experiments/R5-PLAN/restart_workers.sh` (same env vars).
+- When all cells are terminal: `drive.py finalize $(cat experiments/R5-PLAN/ORDER.txt)` (registry completed/failed
+  events), then `PYTHONPATH=src python reviews/R5/make_report.py` and `PYTHONPATH=src python -m observatory.build`.
+- REPORT.md / Observatory at hand-back were built from 1 screening cell: they are placeholders until rerun.

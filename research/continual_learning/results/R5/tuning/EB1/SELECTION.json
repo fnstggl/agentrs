@@ -1,0 +1,994 @@
+{
+ "all_scores": {
+  "calib/derpp": {
+   "cfg0": {
+    "kwargs": {
+     "alpha": 0.1,
+     "beta": 0.5,
+     "lr": 0.001,
+     "steps_per_batch": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.33798039313458444
+   },
+   "cfg1": {
+    "kwargs": {
+     "alpha": 0.1,
+     "beta": 0.5,
+     "lr": 0.001,
+     "steps_per_batch": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.5090493918255647
+   },
+   "cfg2": {
+    "kwargs": {
+     "alpha": 0.3,
+     "beta": 1.0,
+     "lr": 0.001,
+     "steps_per_batch": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.3609584845151603
+   },
+   "cfg3": {
+    "kwargs": {
+     "alpha": 0.3,
+     "beta": 1.0,
+     "lr": 0.001,
+     "steps_per_batch": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.5142972637419314
+   },
+   "cfg4": {
+    "kwargs": {
+     "alpha": 0.1,
+     "beta": 0.5,
+     "lr": 0.003,
+     "steps_per_batch": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.38665002799758136
+   },
+   "cfg5": {
+    "kwargs": {
+     "alpha": 0.1,
+     "beta": 0.5,
+     "lr": 0.003,
+     "steps_per_batch": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.5464425906696271
+   },
+   "cfg6": {
+    "kwargs": {
+     "alpha": 0.3,
+     "beta": 1.0,
+     "lr": 0.003,
+     "steps_per_batch": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.4128328059466234
+   },
+   "cfg7": {
+    "kwargs": {
+     "alpha": 0.3,
+     "beta": 1.0,
+     "lr": 0.003,
+     "steps_per_batch": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.5469740487497111
+   }
+  },
+  "calib/fresh": {
+   "cfg0": {
+    "kwargs": {
+     "lr": 0.0003,
+     "steps_per_batch": 1
+    },
+    "metric": "famx.diag_mean",
+    "score": -0.5768638144988517
+   },
+   "cfg1": {
+    "kwargs": {
+     "lr": 0.0003,
+     "steps_per_batch": 4
+    },
+    "metric": "famx.diag_mean",
+    "score": 0.32776583566901335
+   },
+   "cfg2": {
+    "kwargs": {
+     "lr": 0.001,
+     "steps_per_batch": 1
+    },
+    "metric": "famx.diag_mean",
+    "score": 0.08184757384860916
+   },
+   "cfg3": {
+    "kwargs": {
+     "lr": 0.001,
+     "steps_per_batch": 4
+    },
+    "metric": "famx.diag_mean",
+    "score": 0.28483581190416285
+   },
+   "cfg4": {
+    "kwargs": {
+     "lr": 0.003,
+     "steps_per_batch": 1
+    },
+    "metric": "famx.diag_mean",
+    "score": 0.021506931085580976
+   },
+   "cfg5": {
+    "kwargs": {
+     "lr": 0.003,
+     "steps_per_batch": 4
+    },
+    "metric": "famx.diag_mean",
+    "score": 0.31268368637355104
+   },
+   "cfg6": {
+    "kwargs": {
+     "lr": 0.01,
+     "steps_per_batch": 1
+    },
+    "metric": "famx.diag_mean",
+    "score": -0.49008802251693573
+   },
+   "cfg7": {
+    "kwargs": {
+     "lr": 0.01,
+     "steps_per_batch": 4
+    },
+    "metric": "famx.diag_mean",
+    "score": 0.3557544235635356
+   }
+  },
+  "calib/joint": {
+   "cfg0": {
+    "kwargs": {
+     "joint_batch": 0,
+     "joint_epochs": 2,
+     "lr": 0.001
+    },
+    "metric": "C.final_mean",
+    "score": 0.49459454665575053
+   },
+   "cfg1": {
+    "kwargs": {
+     "joint_batch": 64,
+     "joint_epochs": 2,
+     "lr": 0.001
+    },
+    "metric": "C.final_mean",
+    "score": 0.3962706755788819
+   },
+   "cfg2": {
+    "kwargs": {
+     "joint_batch": 0,
+     "joint_epochs": 5,
+     "lr": 0.001
+    },
+    "metric": "C.final_mean",
+    "score": 0.5493773700372508
+   },
+   "cfg3": {
+    "kwargs": {
+     "joint_batch": 64,
+     "joint_epochs": 5,
+     "lr": 0.001
+    },
+    "metric": "C.final_mean",
+    "score": 0.5029463876426576
+   },
+   "cfg4": {
+    "kwargs": {
+     "joint_batch": 0,
+     "joint_epochs": 2,
+     "lr": 0.003
+    },
+    "metric": "C.final_mean",
+    "score": 0.5131843024130524
+   },
+   "cfg5": {
+    "kwargs": {
+     "joint_batch": 64,
+     "joint_epochs": 2,
+     "lr": 0.003
+    },
+    "metric": "C.final_mean",
+    "score": 0.48113381026822527
+   },
+   "cfg6": {
+    "kwargs": {
+     "joint_batch": 0,
+     "joint_epochs": 5,
+     "lr": 0.003
+    },
+    "metric": "C.final_mean",
+    "score": 0.5674834056375807
+   },
+   "cfg7": {
+    "kwargs": {
+     "joint_batch": 64,
+     "joint_epochs": 5,
+     "lr": 0.003
+    },
+    "metric": "C.final_mean",
+    "score": 0.5530862152913073
+   }
+  },
+  "calib/knn": {
+   "cfg0": {
+    "kwargs": {
+     "k": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.824979424763013
+   },
+   "cfg1": {
+    "kwargs": {
+     "k": 2
+    },
+    "metric": "C.final_mean",
+    "score": 0.8475333761207737
+   },
+   "cfg2": {
+    "kwargs": {
+     "k": 3
+    },
+    "metric": "C.final_mean",
+    "score": 0.8427113323293861
+   },
+   "cfg3": {
+    "kwargs": {
+     "k": 5
+    },
+    "metric": "C.final_mean",
+    "score": 0.8242983327921861
+   },
+   "cfg4": {
+    "kwargs": {
+     "k": 7
+    },
+    "metric": "C.final_mean",
+    "score": 0.8040984646127824
+   },
+   "cfg5": {
+    "kwargs": {
+     "k": 10
+    },
+    "metric": "C.final_mean",
+    "score": 0.7714995446778221
+   },
+   "cfg6": {
+    "kwargs": {
+     "k": 15
+    },
+    "metric": "C.final_mean",
+    "score": 0.7215784318086247
+   },
+   "cfg7": {
+    "kwargs": {
+     "k": 20
+    },
+    "metric": "C.final_mean",
+    "score": 0.6750369632165344
+   }
+  },
+  "calib/replay": {
+   "cfg0": {
+    "kwargs": {
+     "lr": 0.001,
+     "replay_batch": 0,
+     "steps_per_batch": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.34963752027462824
+   },
+   "cfg1": {
+    "kwargs": {
+     "lr": 0.001,
+     "replay_batch": 64,
+     "steps_per_batch": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.42492290714836883
+   },
+   "cfg2": {
+    "kwargs": {
+     "lr": 0.001,
+     "replay_batch": 0,
+     "steps_per_batch": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.526315495356495
+   },
+   "cfg3": {
+    "kwargs": {
+     "lr": 0.001,
+     "replay_batch": 64,
+     "steps_per_batch": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.5580601451715583
+   },
+   "cfg4": {
+    "kwargs": {
+     "lr": 0.003,
+     "replay_batch": 0,
+     "steps_per_batch": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.3897809782392682
+   },
+   "cfg5": {
+    "kwargs": {
+     "lr": 0.003,
+     "replay_batch": 64,
+     "steps_per_batch": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.4931042295755598
+   },
+   "cfg6": {
+    "kwargs": {
+     "lr": 0.003,
+     "replay_batch": 0,
+     "steps_per_batch": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.5599371041717219
+   },
+   "cfg7": {
+    "kwargs": {
+     "lr": 0.003,
+     "replay_batch": 64,
+     "steps_per_batch": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.5847982589019868
+   }
+  },
+  "calib/rex0": {
+   "cfg0": {
+    "kwargs": {
+     "lam_phi": 0.1,
+     "lr": 0.001,
+     "steps": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.99999999003819
+   },
+   "cfg1": {
+    "kwargs": {
+     "lam_phi": 0.1,
+     "lr": 0.001,
+     "steps": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900318157
+   },
+   "cfg2": {
+    "kwargs": {
+     "lam_phi": 10.0,
+     "lr": 0.001,
+     "steps": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900627052
+   },
+   "cfg3": {
+    "kwargs": {
+     "lam_phi": 10.0,
+     "lr": 0.001,
+     "steps": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900627052
+   },
+   "cfg4": {
+    "kwargs": {
+     "lam_phi": 0.1,
+     "lr": 0.003,
+     "steps": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900424666
+   },
+   "cfg5": {
+    "kwargs": {
+     "lam_phi": 0.1,
+     "lr": 0.003,
+     "steps": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900560398
+   },
+   "cfg6": {
+    "kwargs": {
+     "lam_phi": 10.0,
+     "lr": 0.003,
+     "steps": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900627052
+   },
+   "cfg7": {
+    "kwargs": {
+     "lam_phi": 10.0,
+     "lr": 0.003,
+     "steps": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900627052
+   }
+  },
+  "calib/rexc": {
+   "cfg0": {
+    "kwargs": {
+     "lam_phi": 0.1,
+     "lr": 0.001,
+     "steps": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900358191
+   },
+   "cfg1": {
+    "kwargs": {
+     "lam_phi": 0.1,
+     "lr": 0.001,
+     "steps": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900363253
+   },
+   "cfg2": {
+    "kwargs": {
+     "lam_phi": 10.0,
+     "lr": 0.001,
+     "steps": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900627052
+   },
+   "cfg3": {
+    "kwargs": {
+     "lam_phi": 10.0,
+     "lr": 0.001,
+     "steps": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900627052
+   },
+   "cfg4": {
+    "kwargs": {
+     "lam_phi": 0.1,
+     "lr": 0.003,
+     "steps": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900405436
+   },
+   "cfg5": {
+    "kwargs": {
+     "lam_phi": 0.1,
+     "lr": 0.003,
+     "steps": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900237492
+   },
+   "cfg6": {
+    "kwargs": {
+     "lam_phi": 10.0,
+     "lr": 0.003,
+     "steps": 1
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900627052
+   },
+   "cfg7": {
+    "kwargs": {
+     "lam_phi": 10.0,
+     "lr": 0.003,
+     "steps": 4
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999999900627052
+   }
+  },
+  "calib/ridge": {
+   "cfg0": {
+    "kwargs": {
+     "lam": 0.001,
+     "scale": 1.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.7070283788266274
+   },
+   "cfg1": {
+    "kwargs": {
+     "lam": 0.001,
+     "scale": 0.5
+    },
+    "metric": "C.final_mean",
+    "score": 0.6969684522919881
+   },
+   "cfg2": {
+    "kwargs": {
+     "lam": 0.1,
+     "scale": 1.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.6127921659045389
+   },
+   "cfg3": {
+    "kwargs": {
+     "lam": 0.1,
+     "scale": 0.5
+    },
+    "metric": "C.final_mean",
+    "score": 0.6044124379279167
+   },
+   "cfg4": {
+    "kwargs": {
+     "lam": 1.0,
+     "scale": 1.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.5990027243385245
+   },
+   "cfg5": {
+    "kwargs": {
+     "lam": 1.0,
+     "scale": 0.5
+    },
+    "metric": "C.final_mean",
+    "score": 0.5721527493825644
+   },
+   "cfg6": {
+    "kwargs": {
+     "lam": 10.0,
+     "scale": 1.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.5289525068385394
+   },
+   "cfg7": {
+    "kwargs": {
+     "lam": 10.0,
+     "scale": 0.5
+    },
+    "metric": "C.final_mean",
+    "score": 0.3920500179489428
+   }
+  },
+  "calib/ridge_disc": {
+   "cfg0": {
+    "kwargs": {
+     "gamma": 0.99,
+     "lam": 0.1
+    },
+    "metric": "C.final_mean",
+    "score": 0.22164143899270203
+   },
+   "cfg1": {
+    "kwargs": {
+     "gamma": 0.99,
+     "lam": 10.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.1727351458509848
+   },
+   "cfg2": {
+    "kwargs": {
+     "gamma": 0.995,
+     "lam": 0.1
+    },
+    "metric": "C.final_mean",
+    "score": 0.6374417473035618
+   },
+   "cfg3": {
+    "kwargs": {
+     "gamma": 0.995,
+     "lam": 10.0
+    },
+    "metric": "C.final_mean",
+    "score": -0.00991326973538483
+   },
+   "cfg4": {
+    "kwargs": {
+     "gamma": 0.998,
+     "lam": 0.1
+    },
+    "metric": "C.final_mean",
+    "score": 0.6323462590639467
+   },
+   "cfg5": {
+    "kwargs": {
+     "gamma": 0.998,
+     "lam": 10.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.33637778251602624
+   },
+   "cfg6": {
+    "kwargs": {
+     "gamma": 0.999,
+     "lam": 0.1
+    },
+    "metric": "C.final_mean",
+    "score": 0.6218104628058524
+   },
+   "cfg7": {
+    "kwargs": {
+     "gamma": 0.999,
+     "lam": 10.0
+    },
+    "metric": "C.final_mean",
+    "score": 0.45982873941401103
+   }
+  },
+  "calib/v0p": {
+   "cfg0": {
+    "kwargs": {
+     "D_rf": 128,
+     "b0": 1e-06,
+     "query_mode": "independent"
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999990145641142
+   },
+   "cfg1": {
+    "kwargs": {
+     "D_rf": 128,
+     "b0": 1e-06,
+     "query_mode": "stream"
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999990145641142
+   },
+   "cfg2": {
+    "kwargs": {
+     "D_rf": 128,
+     "b0": 0.01,
+     "query_mode": "independent"
+    },
+    "metric": "C.final_mean",
+    "score": 0.806818925675559
+   },
+   "cfg3": {
+    "kwargs": {
+     "D_rf": 128,
+     "b0": 0.01,
+     "query_mode": "stream"
+    },
+    "metric": "C.final_mean",
+    "score": 0.806818925675559
+   },
+   "cfg4": {
+    "kwargs": {
+     "D_rf": 256,
+     "b0": 1e-06,
+     "query_mode": "independent"
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999990144075098
+   },
+   "cfg5": {
+    "kwargs": {
+     "D_rf": 256,
+     "b0": 1e-06,
+     "query_mode": "stream"
+    },
+    "metric": "C.final_mean",
+    "score": 0.9999990144075098
+   },
+   "cfg6": {
+    "kwargs": {
+     "D_rf": 256,
+     "b0": 0.01,
+     "query_mode": "independent"
+    },
+    "metric": "C.final_mean",
+    "score": 0.8067844036197748
+   },
+   "cfg7": {
+    "kwargs": {
+     "D_rf": 256,
+     "b0": 0.01,
+     "query_mode": "stream"
+    },
+    "metric": "C.final_mean",
+    "score": 0.8067844036197748
+   }
+  },
+  "calib/v1": {
+   "cfg0": {
+    "kwargs": {
+     "D_rf": 128,
+     "b0": 1e-06,
+     "query_mode": "independent"
+    },
+    "metric": "C.final_mean",
+    "score": 0.9675161429526459
+   },
+   "cfg1": {
+    "kwargs": {
+     "D_rf": 128,
+     "b0": 1e-06,
+     "query_mode": "stream"
+    },
+    "metric": "C.final_mean",
+    "score": 0.8751350122854358
+   },
+   "cfg2": {
+    "kwargs": {
+     "D_rf": 128,
+     "b0": 0.01,
+     "query_mode": "independent"
+    },
+    "metric": "C.final_mean",
+    "score": 0.7812200866756026
+   },
+   "cfg3": {
+    "kwargs": {
+     "D_rf": 128,
+     "b0": 0.01,
+     "query_mode": "stream"
+    },
+    "metric": "C.final_mean",
+    "score": 0.6676940486316855
+   },
+   "cfg4": {
+    "kwargs": {
+     "D_rf": 256,
+     "b0": 1e-06,
+     "query_mode": "independent"
+    },
+    "metric": "C.final_mean",
+    "score": 0.9675161428036599
+   },
+   "cfg5": {
+    "kwargs": {
+     "D_rf": 256,
+     "b0": 1e-06,
+     "query_mode": "stream"
+    },
+    "metric": "C.final_mean",
+    "score": 0.8751350151291291
+   },
+   "cfg6": {
+    "kwargs": {
+     "D_rf": 256,
+     "b0": 0.01,
+     "query_mode": "independent"
+    },
+    "metric": "C.final_mean",
+    "score": 0.7793269618888349
+   },
+   "cfg7": {
+    "kwargs": {
+     "D_rf": 256,
+     "b0": 0.01,
+     "query_mode": "stream"
+    },
+    "metric": "C.final_mean",
+    "score": 0.606988560998924
+   }
+  }
+ },
+ "excluded_arms": [],
+ "family": "EB1",
+ "inputs": {
+  "calib-derpp-cfg0__s1000": "done",
+  "calib-derpp-cfg1__s1000": "done",
+  "calib-derpp-cfg2__s1000": "done",
+  "calib-derpp-cfg3__s1000": "done",
+  "calib-derpp-cfg4__s1000": "done",
+  "calib-derpp-cfg5__s1000": "done",
+  "calib-derpp-cfg6__s1000": "done",
+  "calib-derpp-cfg7__s1000": "done",
+  "calib-fresh-cfg0__s1000": "done",
+  "calib-fresh-cfg1__s1000": "done",
+  "calib-fresh-cfg2__s1000": "done",
+  "calib-fresh-cfg3__s1000": "done",
+  "calib-fresh-cfg4__s1000": "done",
+  "calib-fresh-cfg5__s1000": "done",
+  "calib-fresh-cfg6__s1000": "done",
+  "calib-fresh-cfg7__s1000": "done",
+  "calib-joint-cfg0__s1000": "done",
+  "calib-joint-cfg1__s1000": "done",
+  "calib-joint-cfg2__s1000": "done",
+  "calib-joint-cfg3__s1000": "done",
+  "calib-joint-cfg4__s1000": "done",
+  "calib-joint-cfg5__s1000": "done",
+  "calib-joint-cfg6__s1000": "done",
+  "calib-joint-cfg7__s1000": "done",
+  "calib-knn-cfg0__s1000": "done",
+  "calib-knn-cfg1__s1000": "done",
+  "calib-knn-cfg2__s1000": "done",
+  "calib-knn-cfg3__s1000": "done",
+  "calib-knn-cfg4__s1000": "done",
+  "calib-knn-cfg5__s1000": "done",
+  "calib-knn-cfg6__s1000": "done",
+  "calib-knn-cfg7__s1000": "done",
+  "calib-replay-cfg0__s1000": "done",
+  "calib-replay-cfg1__s1000": "done",
+  "calib-replay-cfg2__s1000": "done",
+  "calib-replay-cfg3__s1000": "done",
+  "calib-replay-cfg4__s1000": "done",
+  "calib-replay-cfg5__s1000": "done",
+  "calib-replay-cfg6__s1000": "done",
+  "calib-replay-cfg7__s1000": "done",
+  "calib-rex0-cfg0__s1000": "done",
+  "calib-rex0-cfg1__s1000": "done",
+  "calib-rex0-cfg2__s1000": "done",
+  "calib-rex0-cfg3__s1000": "done",
+  "calib-rex0-cfg4__s1000": "done",
+  "calib-rex0-cfg5__s1000": "done",
+  "calib-rex0-cfg6__s1000": "done",
+  "calib-rex0-cfg7__s1000": "done",
+  "calib-rexc-cfg0__s1000": "done",
+  "calib-rexc-cfg1__s1000": "done",
+  "calib-rexc-cfg2__s1000": "done",
+  "calib-rexc-cfg3__s1000": "done",
+  "calib-rexc-cfg4__s1000": "done",
+  "calib-rexc-cfg5__s1000": "done",
+  "calib-rexc-cfg6__s1000": "done",
+  "calib-rexc-cfg7__s1000": "done",
+  "calib-ridge-cfg0__s1000": "done",
+  "calib-ridge-cfg1__s1000": "done",
+  "calib-ridge-cfg2__s1000": "done",
+  "calib-ridge-cfg3__s1000": "done",
+  "calib-ridge-cfg4__s1000": "done",
+  "calib-ridge-cfg5__s1000": "done",
+  "calib-ridge-cfg6__s1000": "done",
+  "calib-ridge-cfg7__s1000": "done",
+  "calib-ridge_disc-cfg0__s1000": "done",
+  "calib-ridge_disc-cfg1__s1000": "done",
+  "calib-ridge_disc-cfg2__s1000": "done",
+  "calib-ridge_disc-cfg3__s1000": "done",
+  "calib-ridge_disc-cfg4__s1000": "done",
+  "calib-ridge_disc-cfg5__s1000": "done",
+  "calib-ridge_disc-cfg6__s1000": "done",
+  "calib-ridge_disc-cfg7__s1000": "done",
+  "calib-v0p-cfg0__s1000": "done",
+  "calib-v0p-cfg1__s1000": "done",
+  "calib-v0p-cfg2__s1000": "done",
+  "calib-v0p-cfg3__s1000": "done",
+  "calib-v0p-cfg4__s1000": "done",
+  "calib-v0p-cfg5__s1000": "done",
+  "calib-v0p-cfg6__s1000": "done",
+  "calib-v0p-cfg7__s1000": "done",
+  "calib-v1-cfg0__s1000": "done",
+  "calib-v1-cfg1__s1000": "done",
+  "calib-v1-cfg2__s1000": "done",
+  "calib-v1-cfg3__s1000": "done",
+  "calib-v1-cfg4__s1000": "done",
+  "calib-v1-cfg5__s1000": "done",
+  "calib-v1-cfg6__s1000": "done",
+  "calib-v1-cfg7__s1000": "done"
+ },
+ "metric": "C.final_mean",
+ "rule": "argmax over the 8 configurations of the mean over tuning seeds (failed = -inf; ties: lowest index); arm `fresh`: famx.diag_mean (registry deviation)",
+ "selected": {
+  "calib/derpp": {
+   "config_id": "cfg7",
+   "kwargs": {
+    "alpha": 0.3,
+    "beta": 1.0,
+    "lr": 0.003,
+    "steps_per_batch": 4
+   },
+   "metric": "C.final_mean",
+   "score": 0.5469740487497111
+  },
+  "calib/fresh": {
+   "config_id": "cfg7",
+   "kwargs": {
+    "lr": 0.01,
+    "steps_per_batch": 4
+   },
+   "metric": "famx.diag_mean",
+   "score": 0.3557544235635356
+  },
+  "calib/joint": {
+   "config_id": "cfg6",
+   "kwargs": {
+    "joint_batch": 0,
+    "joint_epochs": 5,
+    "lr": 0.003
+   },
+   "metric": "C.final_mean",
+   "score": 0.5674834056375807
+  },
+  "calib/knn": {
+   "config_id": "cfg1",
+   "kwargs": {
+    "k": 2
+   },
+   "metric": "C.final_mean",
+   "score": 0.8475333761207737
+  },
+  "calib/replay": {
+   "config_id": "cfg7",
+   "kwargs": {
+    "lr": 0.003,
+    "replay_batch": 64,
+    "steps_per_batch": 4
+   },
+   "metric": "C.final_mean",
+   "score": 0.5847982589019868
+  },
+  "calib/rex0": {
+   "config_id": "cfg2",
+   "kwargs": {
+    "lam_phi": 10.0,
+    "lr": 0.001,
+    "steps": 1
+   },
+   "metric": "C.final_mean",
+   "score": 0.9999999900627052
+  },
+  "calib/rexc": {
+   "config_id": "cfg2",
+   "kwargs": {
+    "lam_phi": 10.0,
+    "lr": 0.001,
+    "steps": 1
+   },
+   "metric": "C.final_mean",
+   "score": 0.9999999900627052
+  },
+  "calib/ridge": {
+   "config_id": "cfg0",
+   "kwargs": {
+    "lam": 0.001,
+    "scale": 1.0
+   },
+   "metric": "C.final_mean",
+   "score": 0.7070283788266274
+  },
+  "calib/ridge_disc": {
+   "config_id": "cfg2",
+   "kwargs": {
+    "gamma": 0.995,
+    "lam": 0.1
+   },
+   "metric": "C.final_mean",
+   "score": 0.6374417473035618
+  },
+  "calib/v0p": {
+   "config_id": "cfg0",
+   "kwargs": {
+    "D_rf": 128,
+    "b0": 1e-06,
+    "query_mode": "independent"
+   },
+   "metric": "C.final_mean",
+   "score": 0.9999990145641142
+  },
+  "calib/v1": {
+   "config_id": "cfg0",
+   "kwargs": {
+    "D_rf": 128,
+    "b0": 1e-06,
+    "query_mode": "independent"
+   },
+   "metric": "C.final_mean",
+   "score": 0.9675161429526459
+  }
+ },
+ "time": 1796783067.1848323,
+ "tuning_manifest": "experiments/R5-TUNE-EB1/manifest.json",
+ "tuning_manifest_sha256": "04f458da9b1d28424f716aae9156153f7639e56beb14ec58d161579d89432340",
+ "tuning_seeds": [
+  1000
+ ]
+}
