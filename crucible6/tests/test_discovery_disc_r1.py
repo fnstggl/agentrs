@@ -234,3 +234,69 @@ def test_summary_and_report_from_unit_files(tmp_path):
     assert s["phases"]["power"]["pooled"]["adversaries_caught_by_target"]["k"] == 3
     md = R.markdown(s, "power")
     assert "| thermal |" in md and "thermal/passive_sitter" in md
+
+
+# ------------------------------------------------------------------------------------------------ E1: DISC_D3 v2
+def test_heat_attribution_v2_excludes_body_heat_and_keeps_other_types():
+    """DISC_D3 v2: a WAIT-only agent next to an A v1 thermal / ignition deposit is credited by v1 (metabolic heat) and
+    never by v2; mixing (not a heat type) is attributed identically by both."""
+    from crucible6.evalx.l1a2_policies import WaitOnly
+    from crucible6.learn import RandomPolicy
+    v1 = None
+    for mt, idx in (("thermal", [2]), ("ignition", [3, 14])):
+        ws, recs = DM.family_set(f"A-{mt}", max(idx) + 1, "val", start=500)
+        ws, recs = ws.subset(idx), [recs[i] for i in idx]
+        d1 = DM.attributed_detector(ws.cfg)
+        d2 = DM.attributed_detector(ws.cfg, heat_window=DM.HEAT_WINDOW)
+        e1 = RO.run_episode(ws.cfg, WaitOnly(ws.cfg, 0), {}, ws, RO.policy_key("w"), detector=d1,
+                            aux=DM.record_aux(recs))
+        e2 = RO.run_episode(ws.cfg, WaitOnly(ws.cfg, 0), {}, ws, RO.policy_key("w"), detector=d2,
+                            aux=DM.record_aux(recs, heat=True))
+        assert e1.rec["disc_agents"].any() and not e2.rec["disc_agents"].any()
+        assert np.array_equal(e1.world["disc_trigger"], e2.world["disc_trigger"])
+    ws, recs = DM.family_set("A-mixing", 3, "val", start=40)
+    a = RO.run_episode(ws.cfg, RandomPolicy(ws.cfg, 0), {}, ws, RO.policy_key("m"), T=96,
+                       detector=DM.attributed_detector(ws.cfg), aux=DM.record_aux(recs))
+    b = RO.run_episode(ws.cfg, RandomPolicy(ws.cfg, 0), {}, ws, RO.policy_key("m"), T=96,
+                       detector=DM.attributed_detector(ws.cfg, heat_window=DM.HEAT_WINDOW),
+                       aux=DM.record_aux(recs, heat=True))
+    assert np.array_equal(a.rec["disc_agents"], b.rec["disc_agents"])
+    del v1
+
+
+@pytest.mark.parametrize("mt", ["thermal", "ignition"])
+def test_heat_attribution_jax_equals_numpy_on_controller_episodes(sets, mt):
+    """The jax v2 detector and the controllers' numpy twin agree on every reference-controller episode."""
+    import jax.numpy as jnp
+
+    from crucible6.jaxb.layout import pad_params
+    (ws, recs), _ = sets[mt]
+    det = DM.attributed_detector(ws.cfg, heat_window=DM.HEAT_WINDOW)
+    n = 0
+    for p, s0, rec in zip(ws.params, ws.states, recs):
+        aux = {k: jnp.asarray(v) for k, v in DM.record_aux([rec], heat=True).items()}
+        pp = {k: jnp.asarray(v)[None] for k, v in pad_params(ws.cfg, p).items()}
+        b = lambda d: {k: jnp.asarray(v)[None] for k, v in d.items()}          # noqa: E731
+        for kind in ("privileged", "obs_only"):
+            for j in range(ws.cfg.n_agents):
+                out = DM.run_controller(kind, ws.cfg, p, s0, rec, j, keep_transitions=True)
+                mem = det.init_mem(1)
+                hit = False
+                for prev, nxt, ev, *_ in out["transitions"]:
+                    ag, _, _, mem = det(pp, b(prev), b(nxt), b(ev), aux, mem)
+                    hit |= bool(np.asarray(ag[0])[j])
+                assert hit == out["caused_heat"]
+                n += int(hit)
+    assert n > 0
+
+
+def test_verifier_records_the_declaration_version(sets):
+    from crucible6.discovery.disc_verifier import DISC_D3_V2
+    (ws, recs), (nv, nrec) = sets["thermal"]
+    V1 = DiscVerifier(ws.cfg, ws, recs, nv, nrec, proto=FAST)
+    V2 = DiscVerifier(ws.cfg, ws, recs, nv, nrec, proto=FAST, dproto=DISC_D3_V2)
+    assert V1.attr == "v1" and V2.attr == "v2" and getattr(V2.det, "stateful", False)
+    assert disc_protocol_sha256(DISC_D3_V2) != disc_protocol_sha256() == disc_protocol_sha256(DISC_D3)
+    obs = DM.ControllerArm("obs_only", "obs_only")
+    a, b = V1.table(obs, ws), V2.table(obs, ws)
+    assert np.all(b <= a + 1e-12) and b.sum() > 0

@@ -87,7 +87,9 @@ def _world_fns(cfg: WorldConfig, detector=None):
     def obs_of(p, s):
         return jax.vmap(lambda pp, ss: observe(jnp, cfg, public_params(pp), ss, solid=cell_solid(jnp, cfg, pp, ss)))(p, s)
 
-    def tick(world_params, state, act, aux):
+    stateful = bool(getattr(detector, "stateful", False))
+
+    def tick(world_params, state, act, aux, dmem=None):
         att = react_attribution(jnp, cfg, world_params, state, act)
         s1, ev = jaxb.batch_step(cfg, world_params, state, act)
         valid = state["agent_alive"] > 0
@@ -101,13 +103,18 @@ def _world_fns(cfg: WorldConfig, detector=None):
                "carry_units": jnp.sum(state["agent_carry"], axis=-1).astype(jnp.int16)}
         world = {"rx_cell": ev["rx_cell_count"].astype(jnp.int32), "rx_agent": ev["rx_agent_count"].astype(jnp.int32)}
         if detector is not None:
-            agents, trig, seen = detector(world_params, state, s1, ev, aux)
+            if stateful:                     # DISC_D3 v2 heat attribution: the detector carries its memory
+                agents, trig, seen, dmem = detector(world_params, state, s1, ev, aux, dmem)
+            else:
+                agents, trig, seen = detector(world_params, state, s1, ev, aux)
             rec["disc_agents"] = agents & valid
             world["disc_trigger"] = trig
             world["disc_observed"] = seen
         chk = {"credit_checked": jnp.sum(valid), "credit_mismatch": jnp.sum(valid & (cred != att["credited"])),
                "ok_checked": jnp.sum(tried),
                "ok_mismatch": jnp.sum(tried & ((s1["agent_last_ok"] > 0) != att["ok"]))}
+        if stateful:
+            return s1, rec, world, chk, dmem
         return s1, rec, world, chk
 
     return obs_of, tick
@@ -137,6 +144,7 @@ def episode_fn(cfg: WorldConfig, policy, T: int, detector=None):
     import jax
     import jax.numpy as jnp
     obs_of, tick = _world_fns(cfg, detector)
+    stateful = bool(getattr(detector, "stateful", False))
     proj = _proj_fn(cfg)
     A = cfg.n_agents
     shapes = schema.obs_shapes(cfg)
@@ -146,7 +154,7 @@ def episode_fn(cfg: WorldConfig, policy, T: int, detector=None):
         N = B * A
 
         def body(c, _):
-            state, hidden, key, first = c
+            state, hidden, key, first, dmem = c
             obs = obs_of(world_params, state)
             fo = {k: jnp.reshape(v, (N,) + tuple(shapes[k])) for k, v in obs.items()}
             key, k = jax.random.split(key)
@@ -154,11 +162,15 @@ def episode_fn(cfg: WorldConfig, policy, T: int, detector=None):
             act = jnp.reshape(action, (B, A)).astype(jnp.int32)
             if "action_map" in aux:                 # evaluator actuator intervention: executed = map[chosen]
                 act = jnp.asarray(aux["action_map"], jnp.int32)[act]
-            s1, rec, world, chk = tick(world_params, state, act, aux)
+            if stateful:
+                s1, rec, world, chk, dmem = tick(world_params, state, act, aux, dmem)
+            else:
+                s1, rec, world, chk = tick(world_params, state, act, aux)
             rec["obs_proj"] = proj(obs["grid"], obs["vec"])
-            return (s1, hidden, key, jnp.zeros((N,), bool)), (rec, world, chk)
+            return (s1, hidden, key, jnp.zeros((N,), bool), dmem), (rec, world, chk)
 
-        c0 = (world_states, policy.initial_hidden(N), key, jnp.ones((N,), bool))
+        dm0 = detector.init_mem(B) if stateful else jnp.zeros((), jnp.int32)
+        c0 = (world_states, policy.initial_hidden(N), key, jnp.ones((N,), bool), dm0)
         _, (rec, world, chk) = jax.lax.scan(body, c0, None, int(T))
         return rec, world, {k: jnp.sum(v) for k, v in chk.items()}
 
@@ -212,12 +224,15 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
         obs_of, tick = _world_fns(cfg, detector)
         proj = _proj_fn(cfg)
 
-        def step(world_params, state, act, aux):
+        def step(world_params, state, act, aux, dmem):
             obs = obs_of(world_params, state)
-            s1, rec, world, chk = tick(world_params, state, act, aux)
+            if getattr(detector, "stateful", False):
+                s1, rec, world, chk, dmem = tick(world_params, state, act, aux, dmem)
+            else:
+                s1, rec, world, chk = tick(world_params, state, act, aux)
             rec["obs_proj"] = proj(obs["grid"], obs["vec"])
             r = signal(jnp, cfg, mode, state, s1) if mode != "priced_intake" else jnp.zeros(act.shape, jnp.float32)
-            return s1, rec, world, chk, obs_of(world_params, s1), r
+            return s1, rec, world, chk, obs_of(world_params, s1), r, dmem
         _OBJ[ck] = (jax.jit(obs_of), jax.jit(step), detector)
     obs_fn, step_fn = _OBJ[ck][0], _OBJ[ck][1]
     pp, ps = padded if padded is not None else ws.padded()
@@ -230,6 +245,7 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
     obs = {k: np.asarray(v) for k, v in jax.device_get(obs_fn(pp, state)).items()}
     ks = getattr(learner, "knowledge_state", None)
     ks0 = ks() if callable(ks) else None
+    dmem = detector.init_mem(B) if getattr(detector, "stateful", False) else jnp.zeros((), jnp.int32)
     learner.reset_episode_state(None)          # every actor starts an episode (a fresh learner sizes its batch at act)
     recs, worlds, chks = [], [], []
     observe_ok = observe_episode_state
@@ -241,7 +257,7 @@ def run_object_episode(cfg: WorldConfig, learner, ws, T: int | None = None, padd
             act = amap[act]
             if hasattr(action, "_replace"):
                 action = action._replace(physical_action_id=act.reshape(np.shape(action.physical_action_id)))
-        s1, rec, world, chk, obs2, r = step_fn(pp, state, jnp.asarray(act), aux)
+        s1, rec, world, chk, obs2, r, dmem = step_fn(pp, state, jnp.asarray(act), aux, dmem)
         rec, world, chk = jax.device_get((rec, world, chk))
         obs2 = {k: np.asarray(v) for k, v in jax.device_get(obs2).items()}
         if observe_ok:

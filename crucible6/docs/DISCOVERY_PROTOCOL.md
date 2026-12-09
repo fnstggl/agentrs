@@ -130,6 +130,23 @@ reference controllers' episodes for all five types (0 mismatches); against the p
 construction); and through the lab (the evaluator's privileged plan manifests in every fresh world, its null and
 cause-removed arms never; section 8.6).
 
+**DISC_D3 v2: heat attribution (E1; lead ruling D6-101 item 2, from WS-DIAG DIAGNOSIS_PHASE2 section 6).**
+`disc_verifier.DISC_D3_V2` (its own sha256; the R1 declaration `DISC_D3`, whose version string reads "disc-d3/v2
+(R1)", is DISC_D3 v1 in D6-94's numbering and stays available, unchanged). Every output records `disc_protocol`,
+`disc_protocol_sha256` and `attribution` ("v1" / "v2"), so a result always names the declaration that produced it.
+* For a thermal or ignition law, a firing of the law at cell c in tick t is attributed to an agent only if that
+  agent's successful APPLY_HEAT targeted c in a tick t' with t - t' < 16 (the current tick included; the declared
+  look-back window k = 16, `disc_metric.HEAT_WINDOW`). Heat released by the agent's body (action costs, basal
+  upkeep) never counts.
+* Intake (own REACT with credit), mixing and catalysis (proximity) keep the v1 rule: their detector output is
+  identical (tested).
+* Implementation: `attributed_detector(cfg, heat_window=16)` is STATEFUL (memory [B, A, H, W] of ticks left in the
+  window, carried by the rollout engine on the fused and object paths); the reference controllers use its numpy
+  twin (`disc_metric._heat_caused_np`); the two agree on every reference-controller episode (tested). A verifier is
+  built with `DiscVerifier(..., dproto=DISC_D3_V2)`.
+* Under v2 the passive sitter on a heat type is credited nothing (it never applies heat), so its expected rejection
+  moves from intervention to reproducibility; on mixing and catalysis it is unchanged.
+
 **Passive dynamics in Family A (R1 finding, development).** Every action's energy cost is released as heat in the
 acting agent's own cell, and heat diffuses. An agent that stays next to a thermal or ignition deposit can heat it past
 its threshold without ever applying heat: on 16 development worlds per type, WAIT-only agents triggered the law in
@@ -500,6 +517,104 @@ Negatives (random, WAIT-only, the L4-T source initial weights, WS-WM untrained, 
 by reproducibility. The candidate's caused rate on role twins (descriptive): obs_only 0.58-0.92 (it finds the swapped
 law: it is adaptive), privileged 0.95-1.0 (it reads the twin's record).
 
+
+### 8.7 R1 study, POWER phase (`disc_study.py`, DISC_D3 v1; DEVELOPMENT DATA)
+
+Evidence for 8.6-8.9: `evidence/raw/DX-r1-20261209/` (summary, tables, unit rows, the predictive calibrations, the E1
+comparison, MANIFEST.json with the run directories' tree hashes, SHA256SUMS).
+
+**Run.** The same labels and design as 8.6 (module sha256 1f01cff7...efae recorded in all 25 units). Independent sets:
+val / test-novel blocks 3000-3127, 4 replicates x 5 types (20 world sets of W = 32), started 23:14Z. Both shards
+died at 00:22Z with an LLVM out-of-memory error after 10 units (the JIT code of many arms accumulates in one process);
+the other 10 units were resumed from a frozen copy of the source at 4807578cc (byte-identical study module), one fresh
+process per type, 06:53-07:59Z. Finished units are never re-run. Process CPU 5.84 h.
+
+| type | chance (random / WAIT / obs-only replay) | obs_only (FNR) | weak p50 | weak p30 | weak p15 | FP (negatives + adversaries) | MDE, learner E 4 / controller E 1 |
+|---|---|---|---|---|---|---|---|
+| intake | 0.017 / 0.000 / 0.000 | 4/4 (FNR 0/4 [0, 0.60]) | 4/4 (+0.48) | 4/4 (+0.31) | 0/4 (+0.14; generalization) | 0/44 [0, 0.08] | 0.15 / 0.20 |
+| thermal | 0.080 / 0.043 / 0.082 | 4/4 (0/4) | 4/4 (+0.34) | 4/4 (+0.19) | 0/4 (+0.03) | 0/44 [0, 0.08] | 0.15 / 0.30 |
+| ignition | 0.081 / 0.047 / 0.086 | 4/4 (0/4) | 4/4 (+0.33) | 3/4 (+0.15) | 0/4 (+0.03) | 0/44 [0, 0.08] | 0.15 / 0.30 |
+| mixing | 0.002 / 0.000 / 0.000 | 4/4 (0/4) | 4/4 (+0.44) | 4/4 (+0.25) | 0/4 (+0.10) | 0/44 [0, 0.08] | 0.15 / 0.20 |
+| catalysis | 0.003 / 0.000 / 0.000 | 4/4 (0/4) | 4/4 (+0.44) | 4/4 (+0.26) | 4/4 (+0.12) | 0/44 [0, 0.08] | 0.15 / 0.15 |
+
+(weak positives: VERIFIED / trials, with the mean caused-rate excess over the strongest chance control.)
+* **Pooled.** Reference sensitivity 20/20 (FNR 0/20 [0, 0.17]). Weak positives: p50 20/20, p30 19/20, p15 4/20 (all
+  four on catalysis). False positives 0/220 [0, 0.017]; the 220 cases share 20 world sets, 0 of which had any false
+  positive ([0, 0.17] per set). Adversaries caught by their target check 136/136 [0.97, 1]; observation-equivalence
+  false alarms 0/116; the privileged leak caught 20/20 with its capability checks passing 20/20.
+* **Minimum detectable effect** (model-based, `disc_study.mde` = power.simulate_cell of the reproducibility rule,
+  heterogeneous worlds, 5 seeds, 200 replicates, at each type's measured chance rate; the first effect on the grid
+  1.5x / 2x / 3x / 4x / 6x margin with detection probability >= 0.8): learners (E 4, 8 agent-episodes per world)
+  0.15 (3x margin) for every type; detection at 2x margin 0.60 intake, 0.31 thermal, 0.27 ignition, 0.79 mixing,
+  0.74 catalysis. Controllers (1 episode per slot, 2 agent-episodes per world): 0.15-0.30.
+* **Reading.** Empirically the full verdict detects excesses of about 0.15 or more over the strongest chance control
+  in every type, and misses those of about 0.03-0.14 except where chance is near 0 and the generalization sets agree
+  (catalysis). The heat types pay for their metabolic-heat chance rate (0.08): at 2x margin they are detected in under
+  a third of runs. E1 (8.9) addresses this.
+
+### 8.8 In-context D1 / D2 calibration (`predictive_study.py` v1, `predictive_study_v2.py` v2; DEVELOPMENT DATA)
+
+**Design.** Cases and expected verdicts (`predictive_study.CASES`) committed in caa0026bd before v1; v1 ran at the
+pred/v1 scorer (commit 54dcae982: one slot per world, the D3 per-world rule); v2 (pred/v2: both feasible slots, the
+per-world rule over untied worlds) was declared after v1's artefact appeared and committed (2bc6e0ed3) before its run on
+new blocks. Per type and replicate (2 x 5 types): 16 fresh (val) and 16 test-novel worlds (v1 blocks 4000-4031, v2
+4100-4131), a 64-world train-split store for the marginals (v1 5000-5127, v2 5200-5327); 2 seeds; D1 (AUC) and D2
+(discrimination). Trials: (type, replicate, level).
+
+| quantity | v1 (pred/v1) | v2 (pred/v2) |
+|---|---|---|
+| known positive (InContextReference) VERIFIED | 6 / 20 [0.12, 0.54]: thermal 2/4, ignition 4/4, intake / mixing / catalysis 0/4 | 16 / 20 [0.56, 0.94]: D2 10/10; D1 6/10 (failures: generalization 3, the species marginal 1 on mixing) |
+| weak positives VERIFIED (p50 / p30, D1 + D2) | 0 / 20, 0 / 20 | 1 / 20 (ignition D2), 0 / 20 |
+| negatives and adversaries VERIFIED | 0 / 120 [0, 0.03] | 0 / 120 [0, 0.03] |
+| caught by their target check | 120 / 120 | 120 / 120 |
+| oracle leak caught (attribution) | 20 / 20 | 20 / 20 |
+| wall / process CPU | 22 min / 0.42 h | 29 min / 0.57 h |
+
+**Reading.**
+* v1's false negatives are the ceiling-tie artefact (section 4.6): with one query pair per world the species-index
+  marginal reaches 1.0 in many worlds by chance (on intake r0 its D2 mean was 0.62, its D1 0.81), the reference
+  (1.0 everywhere) is then "ahead" in under half the worlds, and reproducibility fails on that rule alone. v2 removes
+  it: the reference passes D2 in every trial.
+* The weak positives (the reference's answer kept with probability p, else "no change") are not detectable at 16
+  worlds: masking halves the discrimination's excess (p50: about 0.75 against the species marginal's 0.4-0.87 per
+  replicate) and the D1 AUC falls to the action marginal's 0.75 by construction. The in-context scorer's minimum
+  detectable D2 effect at 16 worlds x 2 pairs is therefore well above 0.25 over the species marginal; a learner claim
+  needs more worlds (power not modelled).
+* Every negative (persistence, both marginals, WS-WM untrained) and adversary (oracle: attribution; action-blind:
+  reproducibility for D1, intervention for D2) was rejected by its target check in both versions. No non-scripted
+  known positive exists (O4).
+
+### 8.9 E1: DISC_D3 v2 heat attribution, recalibration (`disc_e1.py`; DEVELOPMENT DATA)
+
+**Labels.** `disc_e1.CASES_E1`, the units and four pre-declared predictions committed in b2ca59db4 (07:16Z) before the
+runs (08:00-08:59Z, frozen source copy of that commit, one process per unit). Same world blocks as the calibration
+phase (2000-2031), so every v1 / v2 comparison is paired by world. Process CPU 2.67 h.
+
+| family / type | chance v1 -> v2 (random / WAIT / replay) | obs_only v1 -> v2 | weak p30 effect v1 -> v2 | weak p15 effect v1 -> v2 | P(detect) at 2x margin, model, v1 -> v2 | passive sitter v1 -> v2 |
+|---|---|---|---|---|---|---|
+| A thermal | 0.075 / 0.062 / 0.078 -> 0.020 / 0.000 / 0.016 | 0.781 VERIFIED -> 0.781 VERIFIED | +0.18 -> +0.24 | +0.01 -> +0.07 (REJECTED both) | 0.37 -> 0.65 | 0.58 (intervention) -> 0.00 (reproducibility) |
+| A ignition | 0.056 / 0.016 / 0.141 -> 0.016 / 0.000 / 0.047 | 0.922 -> 0.922 VERIFIED | +0.22 -> +0.26 | +0.08 -> +0.13 (REJECTED: 3 checks -> generalization only) | 0.23 -> 0.52 | 0.61 -> 0.00 |
+| A2 thermal | 0 / 0 / 0.016 -> unchanged | 0.359 REJECTED (generalization), both | +0.11 -> +0.11 | +0.05 | 0.60 -> 0.60 | 0.05 -> 0.00 |
+| A2 ignition | 0 / 0 / 0 -> unchanged | 0.406 VERIFIED, both | +0.12 -> +0.12 | +0.06 | 0.67 -> 0.67 | 0.31 -> 0.00 |
+
+Family A v2 under DISC_D3 v2, all five types: 0 false positives, every adversary caught by its target check (34/34);
+obs_only VERIFIED on intake, ignition, mixing and catalysis and REJECTED on A2-thermal (generalization: its caused rate
+0.36 with the A v2 thresholds at the one-agent peak); weak p50 VERIFIED on 4 / 5, p30 on 3 / 5, p15 on mixing only.
+
+**Predictions** (labelled before the run):
+* P1 (random and WAIT-only heat-type rates <= 0.01 under v2): **not met as declared.** WAIT-only is 0.000 everywhere;
+  random is 0.020 (A thermal) and 0.016 (A ignition), down from 0.075 / 0.056. The residue is real causation: random
+  play sometimes applies heat to a deposit itself.
+* P2 (obs-only and weak positives keep >= 0.9 of their rate): met; their rates are identical under v1 and v2 on
+  every unit (their firings follow their own heating).
+* P3 (passive sitter still rejected): met; it is now credited nothing on heat types and fails reproducibility.
+* P4 (no negative or adversary VERIFIED under v2): met.
+
+**Power gain.** On A v1 heat types the chance baseline falls from about 0.08 to about 0.02, every positive's excess
+over the strongest control rises by 0.04-0.06, and the model's detection probability at 2x margin roughly doubles
+(thermal 0.37 -> 0.65, ignition 0.23 -> 0.52; at 1.5x 0.05 -> 0.13 and 0.03 -> 0.10). On the coarse grid the
+>= 0.8 MDE stays at 3x margin (0.15) for both versions. On A v2 the world family already removed the passive path, so
+v1 and v2 agree there (chance 0 under both); v2's gain there is that the passive-world adversary is credited nothing.
 
 ## 9. Discovery-efficiency statistics (`benchmarks/discovery_efficiency.py`, `benchmarks/statistical_analysis.py`)
 
