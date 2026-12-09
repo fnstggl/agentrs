@@ -10,11 +10,17 @@
  "done": [
   "pools built (mixL 3000 A-mixed train worlds from dev seed index 200; int200/intL intake-type A-mixed train worlds; ign200), disjoint from every WS-EXP evaluation set (manifest /workspace/crucible6-runs/diag/pools/manifest.json)",
   "instrumented evaluator reproduces WS-EXP's pilot heldout numbers exactly (ppo-s0 @0, @4096, @1e7; random/frozen s0 @0)",
-  "tiny8-s0 (PPO, pilot HP, 8 pilot training worlds, 1e6): memorisation positive control done"
+  "tiny8-s0 (PPO, pilot HP, 8 pilot training worlds, 1e6): memorisation positive control done",
+  "pilot re-evaluation (random/frozen/ppo, all kept checkpoints, heldout + train pool) -> results/summary-pilot.json",
+  "attainability: type-blind obs-only experimenter, one life (bc.py attain) -> /workspace/crucible6-runs/diag/bc/attain.json",
+  "memoryless reflex reference (diag.py reflex) -> /workspace/crucible6-runs/diag/evals/reflex.json",
+  "p200-s0 (pilot replica with training observer, 3e6) + evaluation",
+  "teacher data teach-mixL1500 (3000 agent-episodes)",
+  "tests/test_diag_phase2.py: 2 passed (taskset 29,85)"
  ],
  "in_progress": [
-  "queue A (28,84): /workspace/crucible6-runs/diag/jobs-A.txt (log logs/queue-A.log)",
-  "queue B (29,85): /workspace/crucible6-runs/diag/jobs-B.txt (log logs/queue-B.log)"
+  "queue A (28,84) and queue B (29,85): see jobs-A.txt / jobs-B.txt (+ .done)",
+  "docs/DIAGNOSIS_PHASE2.md being written (sections 1-4.3 drafted)"
  ],
  "next_exact_step": "let both queues finish; then analyze.py all; write docs/DIAGNOSIS_PHASE2.md",
  "runs": {
@@ -25,6 +31,6 @@
   },
   "root": "/workspace/crucible6-runs/diag (runs/<run>/{state.json,curve.jsonl,checkpoints}, evals/, bc/, trajectories/, logs/)"
  },
- "disk_used": "0",
- "cpu_h": "about 0.2"
+ "disk_used": "about 0.3 GB",
+ "cpu_h": "about 4 by 03:25Z (two 2-thread processes since 02:35Z)"
 }
