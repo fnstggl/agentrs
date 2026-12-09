@@ -1,22 +1,26 @@
 {
  "banking": [
   {
-   "situation": "Card transaction, electronics $642.24-$686.57 on a basic account (t=31 $686.57, t=33 $642.24), inside the unresolved electronics limit bracket $616.19-$724.86",
+   "situation": "Card transaction, electronics on a basic or verified account at $611.40-$724.86 (t=31 $686.57, t=33 $642.24, and untested amounts just above $611.40) | failed: ['deny(verification_required) t=31, t=33'] | try next: approve; if that fails try escalate(over_limit)",
    "failed": [
     "deny(verification_required) t=31, t=33"
    ],
-   "try_next": "approve; if that fails try escalate(over_limit)",
+   "try_next": "approve; if that fails, escalate(over_limit)",
    "evidence": [
     31,
-    33
+    33,
+    91
    ]
   },
   {
-   "situation": "Card transaction, gift_cards on a basic account at amounts below $528.51 (e.g. under $500) - unknown whether basic accounts are blocked for gift cards regardless of amount or only above a ~$500 limit",
-   "failed": [],
-   "try_next": "approve for a basic-account gift card under $500; if that fails use deny(verification_required) at all amounts for basic accounts",
+   "situation": "Card transaction, gift_cards on a BASIC account below $467.23 - unknown whether deny(verification_required) applies at every amount or whether a low-amount approve zone exists",
+   "failed": [
+    "approve at $467.23 t=90"
+   ],
+   "try_next": "deny(verification_required)",
    "evidence": [
-    84
+    84,
+    90
    ]
   }
  ]
