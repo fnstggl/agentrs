@@ -251,7 +251,39 @@ Reading:
 * The gain is anti-correlated with privileged chain length: -0.36 (intake), -0.43 (ignition).
 * PPO learned where the fuel is in specific layouts, not how to find fuel.
 
-[[POOLSIZE]]
+### 4.5 Remove memorisation, remove dilution: does PPO then learn the generalising rule?
+
+* Same PPO configuration as the pilot (L1_PPO hyperparameters, 32 x 2 actors) and 3e6 transitions, one seed each.
+* Only the training pool changes:
+  * `mixL`: 3,000 mixed worlds, each seen about 3-4 times in 3e6 transitions;
+  * `intL`: 3,000 intake-only worlds, so every world rewards the same kind of event;
+  * `p200`: the pilot's 200 worlds (pilot replica);
+  * `tiny8`: 8 worlds.
+* "Rewarded / 1e5" is the training stream's rewarded REACT rate in intake and ignition worlds, first 1e5 transitions
+  -> last 1e6. "Familiar" is the run's own training worlds (200 of them for the large pools).
+
+| run (pool) | rewarded / 1e5 intake; ignition | familiar return 0 -> end | held-out return 0 -> end | intake caused: d3-fresh-intake (32 x 4) 0 -> end | value-function EV (end) |
+|---|---|---|---|---|---|
+| tiny8 (8) | 35 -> 686; 78 -> 1441 | 0.051 -> **1.539** | 0.014 -> 0.011 | - | +0.98 |
+| p200 (pilot's 200) | 21 -> 98; 8 -> 103 | 0.039 -> **0.181** | 0.014 -> 0.065 | - | +0.20 |
+| mixL (3,000 mixed) | 21 -> 25; 26 -> 22 | 0.032 -> 0.033 | 0.014 -> 0.004 | - | -0.30 |
+| intL (3,000 intake-only) | 23 -> 27; - | 0.062 -> 0.104 | 0.014 -> 0.026 | 0.004 -> 0.027 (random 0.030) | -0.19 |
+[[INT200ROW]]
+
+Reading:
+* The pilot's measurable learning was memorisation, and memorisation needs a small pool:
+  * with 3,000 worlds PPO improves NOTHING in 3e6 transitions, not even on the worlds it trains on;
+  * with 200 it improves only on its own worlds;
+  * with 8 it improves fast.
+* Removing dilution does not help. With every training world an intake world, the rewarded event is the same in
+  every episode and 4 times as frequent, and PPO still learns nothing that transfers (d3-fresh-intake 0.027 against
+  random 0.030). The pilot's failure on intake is not caused by the mixture of types.
+* The value function never explains the return on large pools (EV below 0 throughout). The critic cannot predict
+  when a REACT will pay, which is what the competent policy has to know.
+* Together with 4.3 and 4.4: PPO with this network and these hyperparameters does not acquire the world-invariant
+  intake rule from about 1e3-1e4 rewarded events. The rule is one the network can represent (BC) and one a
+  memoryless reflex implements. This is a learning-efficiency / inductive-bias failure (H2). Whether it is the
+  entropy setting, the architecture's lack of species-equivariance, or simply budget is tested in 4.7.
 
 **What exactly was memorised: perturbing the start state of the pilot's own training worlds.** The pilot's
 checkpoints at 0 and 1e7 (3 seeds) were evaluated on the 200 training worlds, unchanged and under two evaluator-side
@@ -329,7 +361,24 @@ This is not a D3 verdict: the clone was not run through the verifier, and it is 
 discovery. It shows that the D3 reproducibility margin is within reach of the pilot's network for intake, thermal
 and ignition by a factor of about 9.
 
-[[EXPERIMENTS]]
+### 4.6 Credit-assignment span and within-episode exploitation (`diag.py delays`; pilot checkpoints @1e7 and random)
+
+* **Credit span.** For every rewarded REACT, count the ticks since the agent's carry last became non-empty (its
+  first GRASP of the load). Median 5-16 ticks, p90 22-50, over the 3 PPO seeds and random, held-out and training
+  worlds. GAE with gamma 0.99 and lambda 0.95 has a credit half-life of about 11 steps, and tiny8 shows the chain is
+  learned within 1e5 transitions. Long-horizon credit assignment is not the bottleneck for the rewarded event.
+* **Heat types.** On held-out worlds the attributed thermal / ignition firings come a median 27-107 ticks after the
+  agent's first APPLY_HEAT, and 10-21 attributed firing ticks per seed come with no heating at all. These are
+  metabolic-heat events (H11).
+* **Within-episode exploitation.** P(a second rewarded REACT | a first one) and P(the next successful GRASP is the
+  same species as before a rewarded REACT):
+  * on its TRAINING worlds: 0.56-0.85 and 0.65-0.75 for PPO @1e7 (memorised loops);
+  * on held-out worlds: PPO earns only 1-7 rewarded REACTs per seed, too few to estimate. Random: 0 of 2-5.
+* PPO has no measurable in-context exploitation on unseen worlds, because it rarely gets a first success there.
+
+### 4.7 Learner-side and objective-side tests of the diagnosis
+
+[[FIXES]]
 
 ## 5. Hypotheses: evidence for and against, and the ranked diagnosis
 
@@ -391,7 +440,28 @@ replay them. Each directory also holds `summary.json`, which lists per world the
 caused the primary manifestation, credited chemistry, episode lengths, REACT attempts and the first world trigger
 tick.
 
-[[TRAJLIST]]
+Root `/workspace/crucible6-runs/diag/trajectories/`. All records are on the same world set as the pilot's held-out
+set, one episode per world, so they can be shown side by side; the exception is the tiny8 familiar record.
+
+| record (directory) | policy | world set | per type: worlds where an agent caused the primary (intake / thermal / ignition / mixing / catalysis, of 16) | trajectory.npz sha256 |
+|---|---|---|---|---|
+| `ppo-s0-10003279-exp_heldout` | **pilot PPO s0 @1e7 (the failure)** | pilot held-out (80) | 2 / 4 / 4 / 0 / 0 | `7c9c194ff6f0f799b1642387610f8e545c09b1ad32d9191756145fa56dc871dd` |
+| `random-s0-0-exp_heldout` | pilot random s0 (control) | pilot held-out (80) | 0 / 2 / 0 / 0 / 0 | `0a119609731ed46eefe9b8b9be606b96d64f7f5fc302051e26e360eacf459046` |
+| `tiny8-s0-1022502-tiny8` | tiny8 PPO @1e6 on its OWN 8 worlds (memorised success) | tiny8 (8) | intake 1/2, others 0 (mean net chemistry 55 per world) | `49ef96beb50d6d97baa323c2b1a2bbe571563204608eba7dca2231557dde61d7` |
+| `tiny8-s0-1022502-exp_heldout` | the same checkpoint on held-out worlds (memorisation failure) | pilot held-out (80) | 0 / 3 / 3 / 0 / 0 | `a2fba59ae413e306c3b5da86a8b7a42d632c781cc5db73a8ec7d932bcdc7eb62` |
+| `bc-mix-s0-0-exp_heldout` | BC clone, PPO network (reference: what the same network can do) | pilot held-out (80) | 7 / 12 / 12 / 1 / 1 | `6a924ef17564cd20854d38dbea0899e44f9c5ec7d723b0aa71ff4623ce4a243a` |
+
+Representative failure worlds of the pilot PPO, one per type, from `ppo-s0-10003279-exp_heldout/summary.json`.
+Both agents live their whole life (about 145 ticks), REACT 3-12 times each with an empty or non-fuel carry, and
+nothing is ever credited:
+* `heldout/11` (intake): REACT attempts 11 / 7, net chemistry 0 / 0, episode lengths 148 / 146;
+* `heldout/0` (thermal): REACT attempts 9 / 12, no heating to threshold, no firing;
+* `heldout/2` (ignition): REACT attempts 6 / 10, no firing;
+* `heldout/10` (mixing): REACT attempts 3 / 11, no firing;
+* `heldout/1` (catalysis): REACT attempts 10 / 12, no firing.
+
+The BC clone's record on the same worlds shows the contrast: heating to firing in 12 of 16 thermal and 12 of 16
+ignition worlds.
 
 ## 8. Verified versus assumed; resources
 

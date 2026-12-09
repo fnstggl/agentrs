@@ -16,13 +16,19 @@
   "memoryless reflex reference (diag.py reflex) -> /workspace/crucible6-runs/diag/evals/reflex.json",
   "p200-s0 (pilot replica with training observer, 3e6) + evaluation",
   "teacher data teach-mixL1500 (3000 agent-episodes)",
-  "tests/test_diag_phase2.py: 2 passed (taskset 29,85)"
+  "tests/test_diag_phase2.py: 2 passed (taskset 29,85)",
+  "intL-s0, mixL-s0 (+ evals): no learning in 3e6 with 3000-world pools",
+  "layout perturbation of pilot checkpoints (~redraw kills the training-world gain; ~relabel keeps about 70%)",
+  "BC clone of the type-blind experimenter with the pilot's network: heldout caused .43/.56/.62/.06/.04; D3 fresh sets .48/.61/.58/.07/.02",
+  "trajectory records under /workspace/crucible6-runs/diag/trajectories (pilot ppo-s0@1e7, random-s0, tiny8 familiar/heldout, BC clone)",
+  "delays / in-context probe (evals/delays.json)"
  ],
  "in_progress": [
-  "queue A (28,84) and queue B (29,85): see jobs-A.txt / jobs-B.txt (+ .done)",
-  "docs/DIAGNOSIS_PHASE2.md being written (sections 1-4.3 drafted)"
+  "queue A (28,84): eq-intL-s0 (species-equivariant PPO, 3e6) -> eval -> intL-s1 -> eval",
+  "queue B (29,85): intL-e01-s0 -> eval -> bcrl-mixL-s0 (PPO from BC clone, 2e6) -> eval -> eq-mixL-s0 -> eval -> int200-s0 -> mixL-e01-s0",
+  "docs/DIAGNOSIS_PHASE2.md: sections 1-4.6, hypotheses, proposals, trajectories drafted; 4.7 (fix tests), summary, ranking, verified pending"
  ],
- "next_exact_step": "let both queues finish; then analyze.py all; write docs/DIAGNOSIS_PHASE2.md",
+ "next_exact_step": "when the queues finish: analyze.py runs; fill DIAGNOSIS_PHASE2.md placeholders ([[FIXES]], [[H7*]], [[L1*]], [[L2*]], [[L3*]], [[INT200ROW]], [[SUMMARY]], [[RANKED]], [[VERIFIED]]); commit; push",
  "runs": {
   "queues": {
    "A": "cd /workspace/crucible6-runs/diag && nohup setsid ./queue.sh 28,84 /workspace/crucible6-runs/diag/jobs-A.txt >> logs/queue-A.log 2>&1 < /dev/null &",
@@ -31,6 +37,6 @@
   },
   "root": "/workspace/crucible6-runs/diag (runs/<run>/{state.json,curve.jsonl,checkpoints}, evals/, bc/, trajectories/, logs/)"
  },
- "disk_used": "about 0.3 GB",
- "cpu_h": "about 4 by 03:25Z (two 2-thread processes since 02:35Z)"
+ "disk_used": "about 0.15 GB",
+ "cpu_h": "about 6.5 by 04:10Z"
 }
