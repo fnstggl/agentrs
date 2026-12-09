@@ -178,3 +178,84 @@ def test_multiplicity_plumbing(tmp_path):
         _pool(tmp_path, t, "A4_k1", 1250, 2, 1e-4)
     m = multiplicity(tmp_path, "A4")
     assert all(m["global_null_K4"][r]["rate"] == 1.0 for r in ("base", "holm", "confirm"))
+
+
+# ------------------------------------------------------------------------------------------------ v3 equivalence
+def _has_v3():
+    from crucible6.discovery import disc_verifier as DVR
+    return hasattr(DVR, "DISC_D3_V3")
+
+
+@pytest.mark.skipif(not _has_v3(), reason="DISC_D3_V3 not merged yet (round 2 waits for it)")
+@pytest.mark.parametrize("mtype,kind,p", [("ignition", "controller", 1.0), ("mixing", "controller", 0.5),
+                                          ("intake", "fused", None)])
+def test_assembly_equals_disc_verifier_v3(tmp_path, mtype, kind, p):
+    """The round-2 routing (rule.assemble with dproto = DISC_D3_V3) equals DiscVerifier(dproto=V3).verify on real A v2
+    worlds: verdict, statuses, every p-value and CI bound."""
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import levels as LV
+    from crucible6.discovery.disc_verifier import DISC_D3_V3, DiscClaim, DiscVerifier
+    from crucible6.discovery.registry import Registry
+    from crucible6.discovery.verifier import Arm
+    from crucible6.learn import RandomPolicy
+    from crucible6.statval import rule as RU
+    fresh, frec = DM.family_set(f"A2-{mtype}", 8, "val", start=PLUMB)
+    novel, nrec = DM.family_set(f"A2-{mtype}", 8, "test-novel", start=PLUMB)
+    cfg = fresh.cfg
+    V = DiscVerifier(cfg, fresh, frec, novel, nrec, registry=Registry(tmp_path / "reg"), dproto=DISC_D3_V3)
+    seeds = [0, 1]
+    if kind == "controller":
+        cand = DM.ControllerArm("weak", "obs_only", seeds=seeds, p=p, mask_label="statval/test/a2weak")
+        frozen = Arm("random", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="random")
+    else:
+        cand = Arm("cand", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="cand-random")
+        frozen = Arm("frozen", RandomPolicy(cfg, 0), {s: {} for s in seeds}, tag="frozen-random")
+    res = V.verify(DiscClaim("statval-eq3", "statval-eq3-learner", DM.fingerprint(frec[0]), cand, frozen), full=True)
+    rnd = Arm("random", V._rnd, {s: {} for s in seeds}, tag="random")
+    wait = Arm("wait_only", V._wait, {0: {}}, tag="wait_only")
+    t = {"cand": V.table(cand, V.fresh), "random": V.table(rnd, V.fresh), "frozen": V.table(frozen, V.fresh),
+         "wait_only": V.table(wait, V.fresh), "replay": V.table(V.replay_arm(cand, V.fresh), V.fresh),
+         "abl": V.table(cand, V.fresh, action_map=V.amap, pair_with=V.fresh),
+         "ko": V.table(cand, V.ko, pair_with=V.fresh)}
+    for suf, ws in (("novel", V.novel), ("nuis", V.nuis)):
+        t[f"cand_{suf}"], t[f"random_{suf}"] = V.table(cand, ws), V.table(rnd, ws)
+        t[f"frozen_{suf}"], t[f"wait_{suf}"] = V.table(frozen, ws), V.table(wait, ws)
+    ch = res["checks"]
+    stream = f"{LV.VERIFIER['bootstrap_stream_prefix']}/disc/{V.fresh.provenance['set_id']}/statval-eq3"
+    mine = RU.assemble(t, stream, mtype, controller=kind == "controller", dproto=DISC_D3_V3, lab=V.lab()["status"],
+                       oe_status=ch["attribution"]["observation_equivalence"]["status"],
+                       utility_status=ch["utility"]["status"], novelty_status=ch["novelty"]["status"])
+    mc = mine["checks"]
+    assert mine["verdict"] == res["verdict"]
+    for c in ("novelty", "reproducibility", "intervention", "generalization", "attribution", "utility"):
+        assert mc[c]["status"] == ch[c]["status"], c
+    for c, x in mc["reproducibility"].get("tests", {}).items():
+        y = ch["reproducibility"]["tests"][c]
+        assert (x["p_one_sided"], x["ci95"], x["pass"], x["per_seed"]) == (y["p_one_sided"], y["ci95"], y["pass"],
+                                                                           y["per_seed"])
+    for k in ("trigger_actions_to_wait", "cause_species_knockout"):
+        a, b = mc["intervention"]["policy"][k], ch["intervention"]["policy"][k]
+        for f in ("status", "intervened_excess_ci95_hi", "drop_ci95_lo"):
+            assert a.get(f) == b.get(f), (k, f)
+    for part in ("test_novel", "nuisance"):
+        assert mc["generalization"]["parts"][part]["status"] == ch["generalization"]["parts"][part]["status"]
+    if p == 1.0:
+        assert res["verdict"] == "VERIFIED"
+
+
+@pytest.mark.skipif(not _has_v3(), reason="DISC_D3_V3 not merged yet")
+def test_v3_vanish_rule_is_the_one_validated():
+    """v3: FAIL only when CI95 lo(intervened - random) > margin; a wide CI above the margin is INCONCLUSIVE."""
+    from crucible6.discovery.disc_verifier import DISC_D3, DISC_D3_V3, vanish_test
+    rng = np.random.default_rng(0)
+    cand = rng.binomial(8, 0.6, (3, 16)) / 8
+    inter = rng.binomial(8, 0.06, (3, 16)) / 8
+    inter[:, :2] = 1.0                                  # two worlds where the effect survives: wide CI over the margin
+    chance = rng.binomial(8, 0.02, (3, 16)) / 8
+    v1 = vanish_test(cand, inter, chance, "statval/test/v3", dproto=DISC_D3)
+    v3 = vanish_test(cand, inter, chance, "statval/test/v3", dproto=DISC_D3_V3)
+    assert v1["intervened_excess_ci95_hi"] == v3["intervened_excess_ci95_hi"]
+    if v3["intervened_excess_ci95_hi"] > 0.05:
+        assert v1["status"] == "FAIL"
+        lo = v3.get("intervened_excess_ci95_lo")
+        assert v3["status"] == ("FAIL" if lo is not None and lo > 0.05 else "INCONCLUSIVE")
