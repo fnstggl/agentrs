@@ -71,6 +71,9 @@ class DreamerHParams:
     vec_coef: float = 1.0
     rew_coef: float = 1.0
     rew_event_weight: float = 0.0   # reward-loss weight 1 + w on transitions whose environment signal is non-zero
+    head_input: str = "current"     # reward / continuation heads of transition t on (s_t, a_t) ("current"), on the
+    #                                 model's predicted next state (h_{t+1}, z_{t+1} ~ prior) and a_t ("next"), or on
+    #                                 both ("both")
     norm_targets: bool = True       # reconstruction targets standardised by running stats of the learner's own obs
     norm_floor: float = 0.01        # std floor of the standardisation
     cont_coef: float = 1.0
@@ -88,6 +91,8 @@ class DreamerHParams:
     retnorm_decay: float = 0.99
     slow_tau: float = 0.02
     slow_reg: float = 1.0
+    repval_coef: float = 0.0        # critic also regressed on lambda-returns of the REPLAYED REAL sequences (posterior
+    #                                 states, real rewards, slow-critic bootstrap; DreamerV3's replay value loss)
     head_gain: float = 0.01
     # optimisation
     wm_lr: float = 1e-3
@@ -105,6 +110,24 @@ class DreamerHParams:
 
     def to_dict(self) -> dict:
         return dataclasses.asdict(self)
+
+
+_HEAD_INPUT = {"current": "(s_t, a_t)",
+               "next": "(the model's own predicted next state h_{t+1}, z_{t+1} ~ prior, and a_t)",
+               "both": "(s_t, a_t and the model's own predicted next state h_{t+1}, z_{t+1} ~ prior)"}
+LEGACY_HPARAMS = {"head_input": "current", "repval_coef": 0.0}     # hyperparameters added later: their value in older checkpoints
+
+
+def legacy_hparams(hp: dict) -> dict:
+    """Hyperparameters of a checkpoint header, completed with the behaviour older checkpoints had."""
+    return dict(LEGACY_HPARAMS, **hp)
+
+
+# The configuration WS-WM proposes for Phase 2 arms (learners.world_model_adapter.make_wm_learner): the c0138fd20
+# pilot-selected defaults plus the R1 changes ("R2": reward / continuation heads on (s_t, a_t) and the model's own
+# predicted next state, internal-vector reconstruction weighted to the grid's size, DreamerV3's replay value loss,
+# sparse-event reward weighting); evidence and its limits in docs/WM_LEARNERS.md (development data only).
+PHASE2_HP = DreamerHParams(head_input="both", vec_coef=25.0, repval_coef=0.3, rew_event_weight=30.0)
 
 
 @dataclass(frozen=True)
@@ -134,10 +157,12 @@ class _Core:
 
 
 def _make_core(n_actions, grid_shape, vec_dim, hp: DreamerHParams) -> _Core:
+    if hp.head_input not in _HEAD_INPUT:
+        raise ValueError(f"head_input must be one of {sorted(_HEAD_INPUT)}, not {hp.head_input!r}")
     wm = WorldModel(n_actions=n_actions, grid_shape=tuple(grid_shape), vec_dim=int(vec_dim), deter=hp.deter,
                     groups=hp.groups, classes=hp.classes, hidden=hp.hidden, embed=hp.embed,
                     conv_channels=hp.conv_channels, vec_hidden=hp.vec_hidden, dec_hidden=hp.dec_hidden,
-                    n_bins=hp.n_bins)
+                    n_bins=hp.n_bins, head_in=2 if hp.head_input == "both" else 1)
     return _Core(wm, Actor(n_actions, hp.hidden, hp.head_gain), Critic(hp.hidden, hp.n_bins), hp, int(n_actions),
                  tuple(int(x) for x in grid_shape), int(vec_dim))
 
@@ -190,13 +215,16 @@ def _policy_value(core: _Core, params, carry, obs, first):
 
 # ---------------------------------------------------------------------------------------------- model rollouts
 def _model_step(core: _Core, params, h, z, a1, key):
-    """Prior step with action a1 from s = [h, z]: -> reward, continuation probability, h', z' (sampled)."""
-    feat = jnp.concatenate([h, z], -1)
-    rl, cl = core.wm.apply(params["wm"], feat, a1, method=WorldModel.heads)
+    """Prior step with action a1 from s = [h, z]: -> reward, continuation probability, h', z' (sampled). The reward
+    and continuation of the transition are read from (s, a1) (head_input "current") or from the predicted next
+    state (h', z') and a1 ("next")."""
     h2, prior = core.wm.apply(params["wm"], h, z, a1, method=WorldModel.img_step)
     p = C.latent_probs(prior, core.hp.unimix)
     z2 = jax.nn.one_hot(jax.random.categorical(key, jnp.log(p), axis=-1), core.hp.classes, dtype=F32)
-    return C.twohot_mean(rl, core.bins()), jax.nn.sigmoid(cl), h2, z2.reshape(h.shape[0], -1), p
+    z2 = z2.reshape(h.shape[0], -1)
+    feat = jnp.concatenate({"current": [h, z], "next": [h2, z2], "both": [h, z, h2, z2]}[core.hp.head_input], -1)
+    rl, cl = core.wm.apply(params["wm"], feat, a1, method=WorldModel.heads)
+    return C.twohot_mean(rl, core.bins()), jax.nn.sigmoid(cl), h2, z2, p
 
 
 def _imag_step(core: _Core, params, h, z, key):
@@ -304,11 +332,41 @@ def _wm_loss(core: _Core, pwm, seq, carry0, key, rms):
         z = C.latent_sample(k, C.latent_probs(post, hp.unimix)).reshape(B, -1)
         return (h, z, a_t), (h, z, prior, post)
 
-    _, (hs, zs, priors, posts) = jax.lax.scan(step, (h, z, ap), (e, seq["first"], a1, jax.random.split(key, T)))
+    def step_next(carry, x):
+        """As `step`, and also the model's own prediction of the next state from (s_t, a_t) without o_{t+1}:
+        h_{t+1} = GRU(h_t, z_t, a_t) and z_{t+1} ~ prior(h_{t+1}) (straight-through), the input of the reward and
+        continuation heads of transition t (head_input "next"). Valid at episode ends too (no o_{t+1} is used)."""
+        hn, prn = carry
+        e_t, f_t, a_t, k = x
+        k1, k2 = jax.random.split(k)
+        m = f_t[:, None]
+        h_t = jnp.where(m, h_start, hn)
+        prior = jnp.where(m[..., None], prior_start, prn)
+        post = core.wm.apply(pwm, h_t, e_t, method=WorldModel.post_logits)
+        z_t = C.latent_sample(k1, C.latent_probs(post, hp.unimix)).reshape(B, -1)
+        hn2, prn2 = core.wm.apply(pwm, h_t, z_t, a_t, method=WorldModel.img_step)
+        zn = C.latent_sample(k2, C.latent_probs(prn2, hp.unimix)).reshape(B, -1)
+        return (hn2, prn2), (h_t, z_t, prior, post, jnp.concatenate([hn2, zn], -1))
+
+    if hp.head_input in ("next", "both"):
+        zeros = (jnp.zeros_like(h), jnp.zeros_like(z), jnp.zeros_like(ap))
+        h_start, prior_start = core.wm.apply(pwm, *zeros, method=WorldModel.img_step)     # the episode-start state
+        c0 = core.wm.apply(pwm, h, z, ap, method=WorldModel.img_step)
+        _, (hs, zs, priors, posts, feat_next) = jax.lax.scan(step_next, c0, (e, seq["first"], a1,
+                                                                            jax.random.split(key, T)))
+    else:
+        _, (hs, zs, priors, posts) = jax.lax.scan(step, (h, z, ap), (e, seq["first"], a1, jax.random.split(key, T)))
     feat = jnp.concatenate([hs, zs], -1)
     F = feat.shape[-1]
     gp, vp = core.wm.apply(pwm, feat.reshape(T * B, F), method=WorldModel.decode)
-    rl, cl = core.wm.apply(pwm, feat.reshape(T * B, F), a1.reshape(T * B, -1), method=WorldModel.heads)
+    if hp.head_input == "current":
+        hfeat = feat
+    elif hp.head_input == "next":
+        hfeat = feat_next
+    else:
+        hfeat = jnp.concatenate([feat, feat_next], -1)
+    rl, cl = core.wm.apply(pwm, hfeat.reshape(T * B, hfeat.shape[-1]), a1.reshape(T * B, -1),
+                           method=WorldModel.heads)
     gp, vp = gp.reshape(seq["grid"].shape), vp.reshape(seq["vec"].shape)
     rl, cl = rl.reshape(T, B, -1), cl.reshape(T, B)
     m = seq["valid"]
@@ -338,7 +396,7 @@ def _wm_loss(core: _Core, pwm, seq, carry0, key, rms):
     return total, (aux, jax.lax.stop_gradient(hs), jax.lax.stop_gradient(zs))
 
 
-def _ac_loss(core: _Core, pa, pc, feats, acts, R, v, w, scale):
+def _ac_loss(core: _Core, pa, pc, feats, acts, R, v, w, scale, rep=None):
     hp = core.hp
     f = feats[:-1]
     logits = core.actor.apply(pa, f)
@@ -350,9 +408,36 @@ def _ac_loss(core: _Core, pa, pc, feats, acts, R, v, w, scale):
     cl = core.critic.apply(pc, f)
     critic_l = jnp.sum(w * (C.twohot_loss(cl, R, core.bins())
                             + hp.slow_reg * C.twohot_loss(cl, v[:-1], core.bins()))) / wsum
-    return actor_l + critic_l, {"actor_loss": actor_l, "critic_loss": critic_l,
-                                "actor_entropy": jnp.sum(w * ent) / wsum,
-                                "imag_return": jnp.sum(w * R) / wsum}
+    aux = {"actor_loss": actor_l, "critic_loss": critic_l, "actor_entropy": jnp.sum(w * ent) / wsum,
+           "imag_return": jnp.sum(w * R) / wsum}
+    if rep is not None:                       # replay value loss on real sequences (repval_coef > 0)
+        rf, rR, rw = rep
+        rl = core.critic.apply(pc, rf)
+        rsum = jnp.maximum(jnp.sum(rw), 1e-8)
+        rep_l = jnp.sum(rw * C.twohot_loss(rl, rR, core.bins())) / rsum
+        critic_l = critic_l + hp.repval_coef * rep_l
+        aux.update(repval_loss=rep_l, repval_return=jnp.sum(rw * rR) / rsum)
+    return actor_l + critic_l, aux
+
+
+def _replay_returns(core: _Core, slow, hs, zs, seq):
+    """lambda-returns of the replayed REAL sequences [T, B] (real rewards and episode ends; slow-critic values of the
+    model's posterior states as bootstrap) -> (features [T-1, B, F], returns [T-1, B], weights [T-1, B]). The last row
+    has no successor state in the sequence and gets no weight; rows that are not real transitions get none either."""
+    hp = core.hp
+    feat = jax.lax.stop_gradient(jnp.concatenate([hs, zs], -1))
+    v = C.twohot_mean(core.critic.apply(slow, feat), core.bins())                    # [T, B]
+    r = seq["reward"].astype(F32)
+    cont = 1.0 - seq["done"].astype(F32)
+
+    def step(nxt, x):
+        rk, ck, vk1 = x
+        Rk = rk + hp.gamma * ck * ((1.0 - hp.lam) * vk1 + hp.lam * nxt)
+        return Rk, Rk
+
+    _, R = jax.lax.scan(step, v[-1], (r[:-1], cont[:-1], v[1:]), reverse=True)
+    w = seq["valid"][:-1].astype(F32)
+    return feat[:-1], jax.lax.stop_gradient(R), w
 
 
 # ---------------------------------------------------------------------------------------------- replay
@@ -438,8 +523,9 @@ def _update_ex(core: _Core, params, opt_state, extra, batch, rng, axis_name=None
         span = pm(span)
         retnorm = hp.retnorm_decay * retnorm + (1.0 - hp.retnorm_decay) * span
         scale = jnp.maximum(1.0, retnorm)
+        rep = _replay_returns(core, slow, hs, zs, seq) if hp.repval_coef > 0 else None
         (_, aaux), (ga, gc) = jax.value_and_grad(_ac_loss, argnums=(1, 2), has_aux=True)(
-            core, params["actor"], params["critic"], feats, acts, R, v, w, scale)
+            core, params["actor"], params["critic"], feats, acts, R, v, w, scale, rep)
         ua, oa = txa.update(pm(ga), opt_state["actor"], params["actor"])
         uc, oc = txc.update(pm(gc), opt_state["critic"], params["critic"])
         params = {"wm": pwm, "actor": optax.apply_updates(params["actor"], ua),
@@ -677,6 +763,7 @@ def flop_units(core: _Core, seed: int = 0) -> dict:
     }
     u["wm_train_row"] = 3 * u["wm_row_forward"]
     u["ac_train_row"] = 3 * u["ac_row_forward"]
+    u["repval_row"] = u["value"] + 3 * u["value"]     # slow-critic bootstrap + critic regression (fwd + bwd)
     return u
 
 
@@ -685,7 +772,8 @@ def compute_from_counters(core: _Core, counts: dict, units: dict) -> dict:
     starts = counts["imagined_model_transitions"] // max(hp.horizon, 1)
     training = (counts["train_rows"] * units["wm_train_row"]
                 + counts["imagined_model_transitions"] * (units["imag_step"] + units["ac_train_row"])
-                + starts * (hp.horizon + 1) * units["value"])
+                + starts * (hp.horizon + 1) * units["value"]
+                + (counts["train_rows"] * units["repval_row"] if hp.repval_coef > 0 else 0))
     return {"training_flops": int(training),
             "planning_flops": int(counts["planning_model_steps"] * units["plan_model_step"]
                                   + counts["planning_value_evals"] * units["value"]),
@@ -846,6 +934,7 @@ class DreamerLite(LearnerBase):
     def load(self, data: bytes):
         payload = serialization.msgpack_restore(data)
         header = json.loads(payload["header"])
+        header["hparams"] = legacy_hparams(header.get("hparams", {}))
         mine = self.header()
         for k in ("learner", "version", "obs_shapes", "n_actions", "hparams", "carry_dim"):
             if header.get(k) != mine[k]:
@@ -889,8 +978,8 @@ class DreamerLite(LearnerBase):
                 "dynamics": f"RSSM-lite: GRUCell({hp.deter}) over Dense({hp.hidden})([z, a]); {hp.groups} categorical "
                             f"latents x {hp.classes} classes (unimix {hp.unimix}); prior MLP(h), posterior MLP(h, e)",
                 "heads": f"grid decoder MLP({hp.dec_hidden}) (MSE), vector decoder MLP({hp.hidden}) (symlog MSE), "
-                         f"reward MLP({hp.hidden}) on (s, a) two-hot {hp.n_bins} bins, continuation MLP({hp.hidden}) "
-                         "on (s, a) Bernoulli",
+                         f"reward MLP({hp.hidden}) two-hot {hp.n_bins} bins and continuation MLP({hp.hidden}) "
+                         f"Bernoulli of transition t on {_HEAD_INPUT[hp.head_input]}",
                 "actor": f"MLP 2 x {hp.hidden} -> {self.n_actions} logits (head gain {hp.head_gain})",
                 "critic": f"MLP 2 x {hp.hidden} -> two-hot {hp.n_bins} bins; slow copy (EMA {hp.slow_tau})",
                 "policy_carry": f"[h ({hp.deter}), z ({self.core.zdim}), onehot(a_prev) ({self.n_actions})], "
@@ -906,7 +995,10 @@ class DreamerLite(LearnerBase):
                     rewards="only the environment signal declared by the experiment; no intrinsic reward",
                     algorithm=("Dreamer-style: RSSM-lite world model on replayed real sequences; actor-critic on "
                                f"imagined rollouts (horizon {hp.horizon}, lambda-returns, REINFORCE + entropy "
-                               f"{hp.ent_coef}, return normalisation, slow critic); Adam per component"),
+                               f"{hp.ent_coef}, return normalisation, slow critic"
+                               + (f"; critic also regressed on lambda-returns of the replayed real sequences, "
+                                  f"weight {hp.repval_coef}" if hp.repval_coef > 0 else "")
+                               + "); the actor learns only in imagination; Adam per component"),
                     architectural_priors=["symlog transform of the internal vector (inputs)",
                                           ("reconstruction targets standardised per grid channel / vector dimension by "
                                            "running statistics of the learner's own observations (std floor "
@@ -916,9 +1008,9 @@ class DreamerLite(LearnerBase):
                                           f"reward-loss weight 1 + {hp.rew_event_weight} on transitions with a "
                                           "non-zero "
                                           "environment signal (sparse-event emphasis; 0 = DreamerV3)",
-                                          "categorical latent state with 1% uniform mix", "reward and continuation "
-                                          "conditioned on the action (s_t, a_t)", "episode-start reset of the "
-                                          "recurrent carry (as PPO-RNN)"],
+                                          "categorical latent state with 1% uniform mix", "reward and continuation of a "
+                                          f"transition read from {_HEAD_INPUT[hp.head_input]}", "episode-start reset "
+                                          "of the recurrent carry (as PPO-RNN)"],
                     hyperparameters=self.hparams(), capabilities=self.capabilities(),
                     accounting=("real, replayed and imagined transitions are separate exact counters "
                                 "(learn.wm.common); imagination and replay are included in training compute"),
