@@ -127,18 +127,25 @@ def load_pool(family: str, name: str):
 
 # ------------------------------------------------------------------------------------------------ learners
 # declared development variants, applied identically to both arms (name -> PPO hyperparameter overrides)
-VARIANTS = {"": {}, "ent01": {"ent_coef": 0.01}}
+# (option-only keys are ignored by the PPO arm). "nodc": Option-PPO without the deliberation cost, a diagnostic of the
+# option collapse seen with the default cost (declared before its run)
+VARIANTS = {"": {}, "ent01": {"ent_coef": 0.01}, "nodc": {"deliberation_cost": 0.0}}
 
 
 def ppo_hp(variant: str = ""):
+    import dataclasses
+
     from crucible6.benchmarks.runner import L1_PPO
     from crucible6.learn.ppo_rnn import PPOHParams
-    return PPOHParams(**{**L1_PPO, **VARIANTS[variant]})
+    keys = {f.name for f in dataclasses.fields(PPOHParams)}
+    return PPOHParams(**{**L1_PPO, **{k: v for k, v in VARIANTS[variant].items() if k in keys}})
 
 
 def option_hp(variant: str = ""):
     from crucible6.learners.hierarchical_adapter import OptionHParams
-    return OptionHParams.from_ppo(ppo_hp(variant))
+    return OptionHParams.from_ppo(ppo_hp(variant), **{k: v for k, v in VARIANTS[variant].items()
+                                                      if k in ("deliberation_cost", "opt_ent_scale", "term_bias_init",
+                                                               "n_options")})
 
 
 def split_arm(arm: str) -> tuple:
