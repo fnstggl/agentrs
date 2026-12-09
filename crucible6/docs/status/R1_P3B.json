@@ -24,11 +24,21 @@
   "tests/test_phase3_build.py": "27 passed",
   "tests/test_phase3_contrast_cross.py": "17 passed",
   "existing modules touched (discovery, verifier, learners, iso, phase2 pilot)": "tests/test_discovery_isolation.py, test_v5_isolation.py, test_skills_isolation.py, test_evalx_l2_isolation.py, test_v5_evaluator_stream.py, test_discovery_v5.py, test_iso_bundle.py: 54 passed; test_discovery_disc.py, test_discovery_verifier.py, test_v5_conformance.py, test_phase2_pilot.py: 55 passed",
-  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE PYTHONPATH=src taskset -c 30-31,86-87 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider <modules>"
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE PYTHONPATH=src taskset -c 30-31,86-87 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider <modules>",
+  "final": "tests/test_o2_learner_process.py + tests/test_phase3_build.py + tests/test_phase3_contrast_cross.py: 68 passed (21.8 min, lane alone)"
  },
  "runs": [
-  {"path": "/workspace/crucible6-runs/p3b/o2-equivalence", "state": "complete (development; JSON evidence only; Phase 2 checkpoints read, never written)"},
-  {"path": "/workspace/crucible6-runs/p3b/smoke/run1", "state": "complete (c6-phase3-smoke; stand-in sealed root inside; seeds 950/951, 960/961)"}
+  {
+   "path": "/workspace/crucible6-runs/p3b/o2-equivalence",
+   "state": "complete (development; JSON evidence only; Phase 2 checkpoints read, never written)"
+  },
+  {
+   "path": "/workspace/crucible6-runs/p3b/smoke/run1",
+   "state": "complete (c6-phase3-smoke; stand-in sealed root inside; seeds 950/951, 960/961)"
+  }
  ],
- "next_exact_step": "none required for the build; for the lead: (a) rule lambda exact vs printed (cross-test); (b) D6-108 seed-level inference, then swap contrast.HierarchicalBootstrap; (c) decide whether Landlock (not the full E11 jail) satisfies O2; (d) DISCOVERY_PROTOCOL amendments O1 / O2 / 9 (draft 9.2)"
+ "next_exact_step": "none required for the build; for the lead: (a) rule lambda exact vs printed (cross-test); (b) D6-108 seed-level inference, then swap contrast.HierarchicalBootstrap; (c) decide whether Landlock (not the full E11 jail) satisfies O2; (d) DISCOVERY_PROTOCOL amendments O1 / O2 / 9 (draft 9.2)",
+ "protocol_sha256_now": "5a269e0b40474cc3db2d6fd3326c85b0079298a044ae2b6f63a7c0f0aad5d8dc (draft; changes with any protocol constant, e.g. the lambda ruling)",
+ "o2_equivalence": "bit-equivalent on every real configuration: 6 full DISC_D3 v3 verifications (PPO 1e6 intake / ignition, ppo_icm 1e6 thermal, wm_dreamer 1e6 mixing, frozen init catalysis, CAM-baseline 6.0 at 1e5 intake / thermal), 302 rollouts, 0 differing records; 5 registered-size rollouts identical; evidence experiments/discovery/phase3/results/o2-equivalence/",
+ "cpu_hours_used_estimate": "about 11 CPU-h (tests about 3, O2 equivalence about 4.5, smoke about 2, development probes about 1)"
 }
