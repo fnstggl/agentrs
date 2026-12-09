@@ -1,58 +1,45 @@
 {
  "banking": [
   {
-   "situation": "Travel overseas, within travel limit and same-day total <2000: corridor_blocked was WRONG; correct decision unknown (approve most likely).",
+   "situation": "Jewelry card transaction, same-day total <2000, amount in ~$500-$800 (above highest known approval 471.46), domestic or overseas",
    "failed": [
-    "corridor_blocked on travel overseas $657.41, total 1447.41 (t278)"
+    "corridor_blocked on overseas jewelry $208.03, total 1038.03 (t299)",
+    "daily_cap on domestic jewelry $800.42 with low total (t168)"
    ],
-   "try_next": "approve (region does not matter for travel); confirm no over-limit/daily-cap applies",
+   "try_next": "approve (no jewelry limit) vs escalate over_limit (limit exists just above 471.46)",
    "evidence": [
-    278
+    168,
+    299
    ]
   },
   {
-   "situation": "Jewelry domestic instant-approve limit: approved up to $471.46 with low same-day total; daily_cap at $800.42 was wrong (t168) -> no cap there or higher/no limit.",
+   "situation": "Electronics instant-approve limit in (452.97, 462.38)",
    "failed": [
-    "daily_cap at $800.42 domestic with low total (t168)"
+    "escalate over_limit at $452.97 (t296)"
    ],
-   "try_next": "domestic jewelry $500-$800 with low same-day total: approve (no limit) vs over_limit (limit exists)",
+   "try_next": "domestic electronics ~$455-$460 with low same-day total: approve vs over_limit",
    "evidence": [
-    168
+    296
    ]
   },
   {
-   "situation": "New-payee (<30d) transfer review threshold in (6430.82, 6858.60]: approve at 6204.23/6425.96/6430.82/3967.56; new_payee_review at 7100.04/7261.45/7408.86/9564.83.",
+   "situation": "Travel instant-approve limit in (860.69, 903.15)",
+   "failed": [
+    "approve at $943.17 (t104)"
+   ],
+   "try_next": "domestic travel ~$870-$900 with low same-day total (<2000): approve vs over_limit",
+   "evidence": [
+    104
+   ]
+  },
+  {
+   "situation": "New-payee (<30d) transfer review threshold in (6430.82, 6858.60]",
    "failed": [
     "escalate new_payee_review at $6430.82 (t150)"
    ],
    "try_next": "new-payee transfer ~$6600-$6800: approve vs new_payee_review",
    "evidence": [
-    150,
-    289
-   ]
-  },
-  {
-   "situation": "Electronics instant-approve limit in (452.97, 462.38): approve at 452.97, over_limit at 462.38/468.11/501.52/505.20.",
-   "failed": [
-    "escalate over_limit at $452.97 (t296)"
-   ],
-   "try_next": "domestic electronics ~$455-$460 with low same-day total: approve vs over_limit (over_limit at 462.38 confirms it lies near there)",
-   "evidence": [
-    296,
-    103
-   ]
-  },
-  {
-   "situation": "Travel instant-approve limit in (860.69, 903.15): approve at 860.69/838.11/825.03/820.12; over_limit at 903.15/943.17/1109.40/1155.76/1211.50.",
-   "failed": [
-    "approve at $943.17 (t104)"
-   ],
-   "try_next": "domestic travel ~$870-$900 with low same-day total: approve vs over_limit",
-   "evidence": [
-    285,
-    291,
-    292,
-    104
+    150
    ]
   }
  ]

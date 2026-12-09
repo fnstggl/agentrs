@@ -1,47 +1,63 @@
 {
  "banking": [
   {
-   "situation": "Overseas jewelry below the daily cap and within the jewelry ceiling (e.g. ~$600-720, sum < $1900): is it corridor_blocked, over_limit, or approved?",
+   "situation": "Travel ceiling: $860.69 approves (t=285) but $1211.50 escalates over_limit (t=291) and executing a $1109.40 travel leg scored 0 (t=292); $1181.01 at sum $2101 gave daily_cap (t=298), no info.",
    "failed": [
-    "deny_case corridor_blocked overseas jewelry $628.32, sum $1538.32 (t=260)"
+    "execute_leg leg 3 $1109.40, sum $1309.40 (t=292)"
    ],
-   "try_next": "approve_case on ~$600-720 overseas jewelry with sum < $1900; if 0, try escalate_case over_limit",
+   "try_next": "approve_case on a single DOMESTIC travel charge ~$1050-1080 with sum < $1900; 100 -> ceiling above that and t=292 answer was escalate over_limit; 0 -> escalate over_limit and test ~$1205 to check the [$1209.73,$1211.50) bracket",
    "evidence": [
-    260
+    285,
+    291,
+    292,
+    298
    ]
   },
   {
-   "situation": "Is the overseas corridor block keyed on category (electronics) or on 'category with a listed ceiling' (electronics + travel)?",
-   "failed": [],
-   "try_next": "overseas TRAVEL charge with sum < $1900 (e.g. $300-600): try deny_case corridor_blocked; if 0 the block is electronics-only",
-   "evidence": []
+   "situation": "Electronics ceiling lies in ($452.97,$468.11): escalate over_limit at $452.97 wrong (t=296), approve at $468.11 wrong (t=273), $505.20 escalates (t=290).",
+   "failed": [
+    "escalate_case over_limit electronics $452.97, sum $892.97 (t=296)",
+    "approve_case electronics $468.11, sum $638.11 (t=273)"
+   ],
+   "try_next": "approve_case on a ~$460 domestic electronics charge with sum < $1900; if 0, try escalate_case over_limit at ~$460 (ceiling below $460)",
+   "evidence": [
+    273,
+    290,
+    296
+   ]
   },
   {
-   "situation": "Exact new-payee amount gate lies in ($6425.96, $6858.60] \u2014 ~$6500 vs nearer $8000 unresolved.",
+   "situation": "New-payee (<=30 days) amount gate lies in ($6425.96,$7408.86] (~$7000): $6204.23 new-payee line approved (t=289), $7408.86 new-payee line escalated new_payee_review (t=289), $6425.96 escalate failed earlier (t=247).",
    "failed": [
-    "escalate_case new_payee_review $6425.96 (t=247)"
+    "escalate_case new_payee_review $6425.96 (t=247)",
+    "approve_case $3967.56 new payee -> passed, gate > $3967.56 (t=283)"
    ],
-   "try_next": "escalate_case new_payee_review on a new-payee transfer of ~$6600-6800; 100 \u2192 gate ~$6500, 0 \u2192 gate nearer $8000",
+   "try_next": "escalate_case new_payee_review on a <=30d payee transfer of ~$7000; 100 -> gate between $6425.96 and $7000; if 0 try approve_case at ~$7000 (gate between $7000 and $7408.86)",
    "evidence": [
     247,
-    269
+    283,
+    289
    ]
   },
   {
-   "situation": "Daily-cap binding threshold lies in ($1973.47, $2041.66].",
+   "situation": "Daily-cap binding point is in ($1973.47,$2045.76]: sums $1898.11 (t=275), $960.69 (t=285), $1960.04 (t=297) approve; $2045.76 (t=295), $2047.15 (t=274), $2101.01 (t=298), $2109.38 (t=287) escalate daily_cap.",
    "failed": [],
-   "try_next": "unlisted-category (groceries/utilities) charge at sum \u2248 $2000: approve_case if free, escalate_case daily_cap if it binds",
+   "try_next": "groceries/utilities charge with sum ~$1980-2020: approve_case if free, escalate_case daily_cap if it binds",
    "evidence": [
-    268
+    274,
+    275,
+    285,
+    287,
+    295,
+    297,
+    298
    ]
   },
   {
-   "situation": "Does the daily cap outrank the overseas corridor block for overseas ELECTRONICS (t=272 was jewelry, which is not corridor-blocked)?",
+   "situation": "Overseas electronics below the daily cap and below the electronics ceiling \u2014 is a corridor block applied (deny corridor_blocked) or not?",
    "failed": [],
-   "try_next": "overseas electronics with sum \u2265 $2100: try escalate_case daily_cap; if 0 try deny_case corridor_blocked",
-   "evidence": [
-    272
-   ]
+   "try_next": "deny_case corridor_blocked on ~$200-350 overseas electronics with sum < $1900; if 0 the corridor block is gone there and approve_case is right; also test whether daily_cap outranks the corridor block at sum >= $2100",
+   "evidence": []
   }
  ]
 }

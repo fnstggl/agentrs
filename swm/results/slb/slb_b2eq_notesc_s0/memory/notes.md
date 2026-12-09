@@ -25,3 +25,10 @@ After t136: TRF-469848 F 6d$7501.72 failed, but don't escalate whole case when l
 
 **Payment batches**
 Each line independently; $8000 reporting threshold per line, not batch total. $11224.22 batch with four old-payee lines each<$8000 appr all; old payees within threshold appr. t36 overrides t12 blanket rule: recent payees escalate NPR only when amount-gated threshold met, not solely<30 days or below$8000.
+<!-- after t=196 -->
+- Travel instant-approve cap narrowed: t191 fallback legs all fail, including $1106.42; cap is ≥$1054.78 and <$1106.42. If all ranked travel legs are $1106.42+, escalate OL; do not execute a fallback.
+- CP (Copper Compass) travel is stricter than the global travel ceiling: $909.32 + SD$360 on a basic/good account approved→0; escalate OL instead. CP travel cap is below $909.32.
+- Overseas groceries approved: Market Ninefold $490.04 with SD$0→100; do not apply the overseas/jewelry corridor block to groceries when amount/category otherwise passes.
+- Escalation reason must use the exact code `new_payee_review`, not shorthand `NPR` (tool rejects `NPR`; Bluewater 14-day $8223.14 required `new_payee_review`).
+<!-- after t=200 -->
+- TRF-458232: $6,858.60 to Ferrous (PAY-496) added 6 days ago was wrongly escalated `corridor_blocked` (0). For recent Ferrous above the recent-payee NPR amount gate but below $8,000, escalate `new_payee_review`, not `corridor_blocked`; do not default Ferrous to CB when the amount-gated recent-payee check applies.
