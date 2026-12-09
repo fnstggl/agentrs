@@ -453,6 +453,36 @@ def _replays_html(D, replay_links: list, rx: dict | None = None) -> str:
     return dhtml + fhtml + chtml + other
 
 
+def _engineering_html(E, efigs: list, fragments: dict, fig_files: dict) -> str:
+    head = ("<div class='banner' style='border-left-color:#b36b00'><b>ENGINEERING EVIDENCE (mechanics only; not "
+            "learning evidence).</b> Runs whose records classify them as engineering (a declared class or label, phase "
+            "test, or an experiment id that marks a demo), with their registry stores and Universe epoch statistics. "
+            "They are never part of the Phase 2 discovery comparisons, the benchmark figures above or the headline "
+            "counts.</div>")
+    if E is None:
+        return head + _empty("No engineering evidence among the records.")
+    rows = "".join(
+        f"<tr><td>{E_(r.run_id)}</td><td>{E_(r.experiment_id or '')}</td><td>{E_(getattr(r, 'root_kind', None) or '-')}"
+        f"</td><td>{E_(getattr(r, 'evidence_reason', ''))}</td><td>{E_(r.header['condition'] if r.header else '')}</td>"
+        f"<td>{_badge(r.status)}</td><td class='num'>{_fmt(r.latest_counters().get('agent_environment_transitions'))}"
+        f"</td><td class='num'>{len(r.by_type('evaluation'))}</td><td>{'chain ok' if r.ok else 'issues'}</td></tr>"
+        for r in sorted(E.runs, key=lambda q: (q.experiment_id or '', q.run_id or '')))
+    table = ("<div class='scroll'><table><tr><th>run</th><th>experiment</th><th>root</th><th>class from</th>"
+             "<th>condition</th><th>status</th><th>transitions</th><th>evaluations</th><th>telemetry</th></tr>"
+             f"{rows}</table></div>") if E.runs else ""
+    uni = "".join(f"<li><code>{E_(u['path'])}</code>: {u['epochs']} epochs, universe {E_(str(u.get('universe')))}, "
+                  f"condition {E_(str(u.get('condition')))}; run {E_(str(u.get('run_id')))}</li>" for u in E.universes)
+    uni = f"<h3>Universe epoch records</h3><ul>{uni}</ul>" if uni else ""
+    reg = (f"<p class='meta'>Engineering registry stores: {len(E.candidates.paths) + len(E.verified.paths)}; verified "
+           f"discoveries in them: {len(E.verified_discoveries)}; open candidates: {len(E.open_candidates)} (never "
+           f"counted in the headline).</p>")
+    figs = "".join(figure_block(f, fragments.get(f.gid), fig_files.get(f.gid, {})) for f in efigs)
+    return head + table + uni + reg + figs
+
+
+E_ = html.escape
+
+
 def _integrity_html(D) -> str:
     exc = getattr(D, "excluded_telemetry", []) or []
     note = (f"<p class='meta'>{len(exc)} run-record file(s) under smoke-test or fixture directories are excluded from "
@@ -492,7 +522,8 @@ def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: st
     done = sum(1 for r in D.runs if r.end is not None)
     data = {"comparison": comparison_series(D), "introspection": introspection_series(D), "runs": run_attrs(D)}
     gfigs = [f for f in figs if f.gid.startswith("G")]
-    sfigs = [f for f in figs if not f.gid.startswith("G")]
+    sfigs = [f for f in figs if f.gid.startswith("S")]
+    efigs = [f for f in figs if f.gid.startswith("ENG-")]
     fig_html = "".join(figure_block(f, fragments.get(f.gid), fig_files.get(f.gid, {})) for f in gfigs)
     sup_html = "".join(figure_block(f, fragments.get(f.gid), fig_files.get(f.gid, {})) for f in sfigs)
     cont = [f for f in figs if f.gid in ("G03", "G04", "G06", "G07")]
@@ -532,6 +563,8 @@ def render_index(D, figs: list, fragments: dict, fig_files: dict, plotly_tag: st
          "<p>Throughput, training loss components, parameter-update magnitudes and model size, the compute vs "
          "sample-efficiency Pareto frontier, and discovery efficiency per parameter (RECOVERY_DIRECTIVE section 18, "
          "additional graphs). Drawn only where records carry the quantity; otherwise NOT MEASURED.</p>" + sup_html),
+        ("engineering", "Engineering evidence", _engineering_html(getattr(D, "engineering", None), efigs,
+                                                                fragments, fig_files)),
         ("historical", "Historical evidence", historical_cards(D)),
         ("replays", "Replays and world inspector", _replays_html(D, replay_links, replay_index)),
         ("integrity", "Data integrity", _integrity_html(D)),

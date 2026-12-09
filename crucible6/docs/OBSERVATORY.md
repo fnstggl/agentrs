@@ -168,7 +168,7 @@ through an SSH local forward. No existing supervisor program, Caddy or portal en
 | bind | `127.0.0.1:17311` (`OBS_PORT`) |
 | CPUs | `taskset -c 104-105` inside the wrapper (`OBS_CPUS`); report generation at nice 10; no GPU |
 | code | `OBS_C6_DIR` (default `/workspace/agentrs-wt-c6-obs-deploy/crucible6`, a detached checkout of a pushed c6/obs-2 commit; after the lead merges, point it at a feat checkout) |
-| reads (read-only) | run records under `OBS_TELEMETRY_ROOTS` (default `/workspace/crucible6-runs/exp`); WS-DX stores under `OBS_REGISTRY_ROOTS` (default `/workspace/crucible6-runs/exp:/workspace/crucible6-runs/dx/registry`); the committed historical evidence |
+| reads (read-only) | run records and Universe epoch files under `OBS_TELEMETRY_ROOTS` (default `phase2=/workspace/crucible6-runs/exp:persist=/workspace/crucible6-runs/persist:continual=/workspace/crucible6-runs/cl`, `kind=path` entries); WS-DX stores under `OBS_REGISTRY_ROOTS` (the same plus `dx=/workspace/crucible6-runs/dx/registry`); the committed historical evidence |
 | writes (only) | `OBS_HOME/reports-live/` (latest + immutable per-experiment versions), `OBS_HOME/snapshot/latest.html`, `OBS_HOME/state/` (token, service.json, matplotlib cache); `OBS_HOME` = `/workspace/crucible6-runs/obs` |
 | auth | token in `OBS_HOME/state/token` (0600, random, created on first start; never served, never committed) |
 | logs | supervisor stdout -> `/var/log/portal/crucible_observatory.log` |
@@ -329,3 +329,44 @@ records (`scripts/observatory_smoke.py`, experiment `OBS-SMOKE-<stamp>`, phase t
 generation (plotly.js and figures inlined; static mode if it would exceed 9.5 MB). It is a copy for viewing (for
 example as a Claude Artifact), never the data store; it says so in a banner. Links to data files and replay pages
 work only on the server.
+
+## 8. R1 round 2: labelled roots, evidence classes, ENGINEERING EVIDENCE, G15 Universe view
+
+**Labelled roots.** `--telemetry-root` / `--registry-root` accept `kind=path` (`visualization/evidence.parse_root`).
+The deployed service reads `phase2=/workspace/crucible6-runs/exp`, `persist=/workspace/crucible6-runs/persist`
+(WS-PERSIST Mode B: `<run>/telemetry/run_record.jsonl` + `<run>/telemetry/universe_epochs.jsonl`) and
+`continual=/workspace/crucible6-runs/cl` (WS-CL continual streams and their analysis records). The kind is shown
+with every run; it is a label, not the evidence class.
+
+**Evidence class from the records** (`evidence.classify`, never from run names): a declared `evidence_class`, a
+`label` containing ENGINEERING or `engineering: true` in run_start / run_config / run_config.extra; else an
+experiment id carrying a `demo` token (PERSIST-DEMO-20261208, c6-cl-demo-1) -> engineering; else
+discovery_protocol -> discovery; else development. Each run carries the field its class came from.
+
+**ENGINEERING EVIDENCE is a separate grouping.** Engineering runs, the registry stores that belong to them (the
+learner they name is an engineering run, or else the nearest directory above the store that holds run records holds
+only engineering runs) and their Universe epoch files form `ObservatoryData.engineering`. They are never in the
+main runs, the G01-G15 / S01-S05 figures, the Phase 2 comparisons, the headline counts, the per-experiment versions
+or benchmark_curves.csv. The dashboard's "Engineering evidence" section lists them (run, experiment, root kind,
+the record field the class came from, status, transitions) and draws:
+* ENG-G03 acquisition cost, ENG-G06 retention curves, ENG-G07 retention heatmap from the WS-CL stream records
+  (transfer evaluations with acquisition_transitions / censored; retention evaluations with competence / acquired);
+* ENG-G04 forward transfer from the WS-CL analysis record (`forward_transfer.estimate`, `ci95` when estimable; the
+  recorded reason when not, e.g. every unit censored);
+* ENG-G15 the Universe view (below).
+Files: `figures/engineering_*.png|svg`, `engineering_retention_matrix.csv`, metrics.json `engineering` block. Every
+figure is titled, badged and captioned ENGINEERING EVIDENCE (mechanics only; not learning evidence).
+
+**G15 Universe view** (`figures.universe_panels`, from `crucible6.universe.epoch/1` records, labelled with the
+records' own field names): live artifacts (`artifacts.live`), record and marked cells (`inscriptions.*`), mechanism
+events per epoch (`reactions.agent_catalysed`, `bond_units_made`, `excitation_firings`), spontaneous reactions per
+epoch, population turnover per epoch (`population.births`, `deaths`, `alive_mean`), energy stocks
+(`resources.agent_energy_total`, `heat_total`) and matter (sum of `resources.matter_cells`), over universe ticks.
+Each series is classified grows / saturates / regresses from the mean of its last quarter of epochs against the
+quarter before (|change| < 2% = saturates), shown in its legend or panel title and in metrics.json; the curves are
+not smoothed. Verified discoveries stay 0 unless a registry the run's grouping owns holds a verified D1-D5 record.
+A Universe whose run is not engineering would be drawn in the main G15 instead.
+
+G04 (any grouping) now compares fresh learners with each other condition separately (continual, weight_only,
+frozen_weights) and does not estimate a cell censored in both conditions (the ratio would be 1 by construction).
+G06 shows relative retention as NOT MEASURED when no capability was acquired.

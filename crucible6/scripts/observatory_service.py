@@ -42,6 +42,7 @@ sys.path.insert(0, str(C6 / "scripts"))
 
 import observatory_server as S  # noqa: E402
 from crucible6.visualization.dataset import CANDIDATE_GLOB, VERIFIED_GLOB, _find, calibration_store  # noqa: E402
+from crucible6.visualization.evidence import root_paths  # noqa: E402
 from crucible6.visualization.watch import MilestoneWatcher  # noqa: E402
 
 SERVICE = "crucible_observatory"
@@ -142,14 +143,14 @@ def generate(a, state: State) -> bool:
 
 
 def registry_files(a) -> list:
-    """Registry stores the report counts (calibration / smoke stores below a root are excluded, as in dataset)."""
-    pairs = _find(a.registry_root, CANDIDATE_GLOB, with_root=True) + _find(a.registry_root, VERIFIED_GLOB,
-                                                                           with_root=True)
+    """Registry stores the report reads (calibration / smoke stores below a root are excluded, as in dataset)."""
+    roots = root_paths(a.registry_root)
+    pairs = _find(roots, CANDIDATE_GLOB, with_root=True) + _find(roots, VERIFIED_GLOB, with_root=True)
     return sorted({str(p) for p, root in pairs if not calibration_store(p, root)})
 
 
 def watch_loop(a, state: State, stop: threading.Event) -> None:
-    w = MilestoneWatcher(a.telemetry_root, registry_files=lambda: registry_files(a))
+    w = MilestoneWatcher(root_paths(a.telemetry_root), registry_files=lambda: registry_files(a))
     pending, reason, last_gen, polls, total = True, ["service start"], 0.0, 0, 0
     while not stop.is_set():
         try:
@@ -181,8 +182,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     S.add_server_args(ap)
     ap.add_argument("--state-dir", required=True)
-    ap.add_argument("--telemetry-root", action="append", default=[])
-    ap.add_argument("--registry-root", action="append", default=[])
+    ap.add_argument("--telemetry-root", action="append", default=[], help="[kind=]path, repeatable")
+    ap.add_argument("--registry-root", action="append", default=[], help="[kind=]path, repeatable")
     ap.add_argument("--replays", action="append", default=[])
     ap.add_argument("--snapshot-path", default=None, help="single-file HTML snapshot, replaced on every generation")
     ap.add_argument("--snapshot-max-bytes", type=float, default=9.5e6)
@@ -205,7 +206,7 @@ def main(argv=None) -> int:
             a.snapshot_root = str(Path(a.snapshot_path).parent)
     writes = [Path(a.root), state_dir] + ([Path(a.snapshot_path).parent] if a.snapshot_path else [])
     try:
-        check_confinement(writes, [Path(r) for r in a.telemetry_root + a.registry_root])
+        check_confinement(writes, root_paths(a.telemetry_root + a.registry_root))
         if a.token_file and not _inside(Path(a.token_file), state_dir):
             raise SystemExit("the token file must live in --state-dir (never served)")
         if any(_inside(state_dir, Path(x)) for x in [a.root] + ([a.snapshot_root] if a.snapshot_root else [])):

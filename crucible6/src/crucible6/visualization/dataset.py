@@ -83,6 +83,9 @@ class ObservatoryData:
     generated_at: str
     source_commit: str | None
     excluded_telemetry: list = field(default_factory=list)   # run records under smoke / fixture directories
+    universes: list = field(default_factory=list)            # Universe epoch series (evidence.load_universe)
+    engineering: "ObservatoryData | None" = None              # ENGINEERING evidence: runs, stores, universes
+    evidence_class: str = "main"                              # "main" or "engineering" (this dataset)
 
     @property
     def verified_discoveries(self) -> list:
@@ -185,27 +188,62 @@ def load_replay_index(replay_dirs) -> list:
     return out
 
 
+def _split_store(st: RegistryStore, eng_paths: set) -> tuple[RegistryStore, RegistryStore]:
+    a = RegistryStore(st.kind, [p for p in st.paths if p not in eng_paths],
+                      [x for x in st.records if x["_path"] not in eng_paths],
+                      [x for x in st.invalid if x[0] not in eng_paths],
+                      [p for p in st.excluded_paths if p not in eng_paths])
+    b = RegistryStore(st.kind, [p for p in st.paths if p in eng_paths],
+                      [x for x in st.records if x["_path"] in eng_paths],
+                      [x for x in st.invalid if x[0] in eng_paths],
+                      [p for p in st.excluded_paths if p in eng_paths])
+    return a, b
+
+
 def collect(telemetry_roots=(), registry_roots=(), candidate_paths=(), verified_paths=(), include_historical=True,
             replay_dirs=(), generated_at: str = "", source_commit: str | None = None, c6_dir=C6_DIR,
             runs: list | None = None) -> ObservatoryData:
+    """Roots may be 'kind=path' (evidence.parse_root). Engineering runs (evidence.classify), their registry stores
+    and Universe epoch files go to `.engineering` and never into the main dataset."""
+    from . import evidence as EV
+    tpaths, rpaths = EV.root_paths(telemetry_roots), EV.root_paths(registry_roots)
     if runs is None:
-        runs = load_tree(telemetry_roots) if telemetry_roots else []
+        runs = load_tree(tpaths) if tpaths else []
+    runs = [r for r in runs if isinstance(r, RunRecords)]
+    EV.annotate(runs, telemetry_roots)
+
     def pairs(explicit, pattern):
         seen, out = set(), []
-        for x in [(Path(p), None) for p in explicit] + _find(registry_roots, pattern, with_root=True):
+        for x in [(Path(p), None) for p in explicit] + _find(rpaths, pattern, with_root=True):
             if str(x[0]) not in seen:
                 seen.add(str(x[0]))
                 out.append(x)
         return sorted(out, key=lambda x: str(x[0]))
-    cand = pairs(candidate_paths, CANDIDATE_GLOB)
-    ver = pairs(verified_paths, VERIFIED_GLOB)
+    cand = load_registry("candidate", pairs(candidate_paths, CANDIDATE_GLOB))
+    ver = load_registry("verified", pairs(verified_paths, VERIFIED_GLOB))
+    eng_paths = {p for st in (cand, ver) for p in st.paths
+                 if EV.store_is_engineering(p, [x for x in st.records if x["_path"] == p], runs)}
+    cand_m, cand_e = _split_store(cand, eng_paths)
+    ver_m, ver_e = _split_store(ver, eng_paths)
+    universes = EV.find_universes(telemetry_roots, runs) if tpaths else []
+    commit = source_commit if source_commit is not None else git_head(c6_dir)
+    roots = [str(r) for r in telemetry_roots]
+    eng_runs = [r for r in runs if r.evidence_class == EV.ENGINEERING]
+    eng_univ = [u for u in universes if u["evidence_class"] == EV.ENGINEERING]
+    engineering = None
+    if eng_runs or eng_univ or eng_paths:
+        engineering = ObservatoryData(runs=eng_runs, historical=[], candidates=cand_e, verified=ver_e, replays=[],
+                                      telemetry_roots=roots, generated_at=generated_at, source_commit=commit,
+                                      universes=eng_univ, evidence_class="engineering")
     return ObservatoryData(
-        runs=[r for r in runs if isinstance(r, RunRecords)],
+        runs=[r for r in runs if r.evidence_class != EV.ENGINEERING],
         historical=load_historical(c6_dir) if include_historical else [],
-        candidates=load_registry("candidate", cand),
-        verified=load_registry("verified", ver),
+        candidates=cand_m,
+        verified=ver_m,
         replays=load_replay_index(replay_dirs),
-        telemetry_roots=[str(r) for r in telemetry_roots],
-        excluded_telemetry=[str(p) for p in excluded_telemetry(telemetry_roots)] if telemetry_roots else [],
+        telemetry_roots=roots,
+        excluded_telemetry=[str(p) for p in excluded_telemetry(tpaths)] if tpaths else [],
         generated_at=generated_at,
-        source_commit=source_commit if source_commit is not None else git_head(c6_dir))
+        source_commit=commit,
+        universes=[u for u in universes if u["evidence_class"] != EV.ENGINEERING],
+        engineering=engineering)
