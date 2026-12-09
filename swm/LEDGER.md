@@ -276,3 +276,36 @@
 - The user approved raising the DeepSeek limit ($20 → $26) for an equal-budget SWM-vs-notes comparison on an untouched scenario. `PROVIDER_CAPS["deepseek"] = 26.00`.
 - Correction to my estimate: retail_l2 has 810 served + 765 test episodes, 1.8× banking_l2. That puts it at ≈ $2–2.6 per learning run, ≈ $10 for 2 × 2 runs plus Blind, which does not fit. Counted with `wc -l` only; no content read.
 - Candidates that fit: pitch_l2 (324 / 144) or pitch_l1 (216 / 96). Both are untouched, from a domain our learner prompts were never tuned on. I'll choose after the 10:01 pilot gives learner cost per block at a 32,000-token budget, and pre-register here before any run on it.
+
+## 10:21 — equal-budget pilot passed; PRE-REGISTRATION of the equal-budget banking_l2 replication
+**Pilot** (`slb_pilot_b2w0_eq32k_{swm,notes_consolidated}`, banking_l2 W0 only, 20 test tasks):
+- No-update blocks: 0/9 for both, with a 32,000-token budget each. Largest call: notes 26,038 tokens, SWM 18,164.
+- Learner cost per block: SWM $0.0072, notes $0.0104. Executor $0.0012 per episode (off-peak).
+- Test (n = 20, not a result): H 44.4 / 44.4, F 90.9 / 63.6.
+
+**Scenario choice.**
+- retail_l2 (≈ $10) and banking_l3 (≈ $7.4, leaving no margin under the $26 limit) do not fit.
+- pitch is graded by an LLM judge on OpenRouter ($0.27 left there), and it involves no tool use.
+- So: a **corrected replication of the 03:38 pre-registered banking_l2 comparison**. It is not untouched data: I
+  analysed banking_l2's failures at 06:00. But the learner prompts and code have not changed since the freeze at
+  `bcfaed8`. `git diff bcfaed8 HEAD` on the adapter shows only:
+  - the opt-in swm_v2 path (not used here);
+  - restore;
+  - error-line filtering;
+  - the learner budget parameter.
+  Only the budget differs from the 03:38 runs.
+
+**Pre-registered design (fixed before any run):**
+- Runs: `slb_b2eq_swm_s0/_s1`, `slb_b2eq_notesc_s0/_s1`.
+- Setup: banking_l2 full official stream (500 served / 387 test). DeepSeek-Flash builds and executes (executor
+  effort high; learner thinking on, effort high). `--learn-max-tokens 32000` for both methods. Seeds 0 and 1.
+- Code: the commit that carries this entry.
+- **Primary:** test Hidden, SWM − consolidated notes, paired bootstrap over tasks × runs (`scripts/slb_stats.py`,
+  unchanged). A claim needs a 95% CI that excludes 0.
+- **Secondary:** served Hidden (same rule). Test FS difference reported; harm is claimed if its CI lies below 0.
+- **Validity:** every run must have ≤ 10% blocks without an update (`scripts/slb_learner_truncation.py`).
+  Otherwise the comparison is reported as invalid, not dropped.
+- **Budget:** cap $1.75 per run; provider margin 0.5, so the global stop is at $25.50. If any run stops on a cap,
+  only windows completed by all four runs are compared, and that is stated. Expected total ≈ $5.8, which takes
+  DeepSeek from $18.09 to ≈ $23.9.
+- Reference arms: the existing banking_l2 Blind (23.1 / 90.5) and Oracle are reused. Same executor and stream.

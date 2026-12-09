@@ -34,13 +34,14 @@ def main() -> None:
         blocks = [r for r in recs if isinstance(r.get("block"), int)]
         if not blocks:
             continue
+        argv = args.get("argv") or []
+        given = args.get("learn_max_tokens") or (   # manifest field since 09:10; older runs: from argv
+            int(argv[argv.index("--learn-max-tokens") + 1]) if "--learn-max-tokens" in argv else None)
         if method.startswith("swm"):
-            argv = args.get("argv") or []
-            cap = int(argv[argv.index("--learn-max-tokens") + 1]) if "--learn-max-tokens" in argv else 12000
-            purpose = "learn_rules"
+            purpose, cap = "learn_rules", int(given or 12000)
             failed = sum(1 for r in blocks if r.get("error") == "unparseable learner output")
         elif method.startswith("notes"):
-            purpose, cap = "learn_notes", 6000
+            purpose, cap = "learn_notes", int(given or 6000)
             failed = sum(1 for r in blocks if not r.get("added"))
         else:
             continue
