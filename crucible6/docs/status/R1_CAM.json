@@ -1,0 +1,20 @@
+{
+ "workstream": "WS-CAM (CAM-baseline adapter fidelity, defect C6-CAM-1)",
+ "branch": "c6/cam-4",
+ "base": "origin/c6/cam-3 f0e20e8ae + merge of origin/feat/crucible-6-universe 05f96d33a",
+ "worktree": "/workspace/agentrs-wt-c6-cam4",
+ "lane": "32-35,88-91",
+ "head": "see `git log -1 origin/c6/cam-4` (this file is committed with the head it describes)",
+ "done": [
+  "ground truth read (vendored learners/cam/vendor/agentrs/sl/{runner,learner}.py, git show 190daabe6:src/agentrs/sl/train.py): sl collects collect(seg_len) lock-step from every stream under the current weights and updates on exactly that segment; no segment straddles an update",
+  "adapter 6.0 (epoch-aligned segments) implemented as the default; 5.0 selectable via CamAdapter(..., adapter_version='5.0') for reproducing the pilot only (checkpoint bytes unchanged)",
+  "tests/test_cam_adapter_chunks.py (14) written and passing"
+ ],
+ "in_progress": ["docs/CAM_ADAPTER.md section on sl's semantics and 6.0", "paired impact study old vs fixed on Family A (pilot's train pool)"],
+ "next_exact_step": "write bench/cam_chunks_impact.py and launch 2 seeds x {5.0, 6.0} x 2e5 transitions on sub-lanes 32-33,88-89 / 34-35,90-91",
+ "tests_run": {},
+ "runs": [],
+ "disk_used": "2 MB under /workspace/crucible6-runs/cam/cam4 (copy of the pilot's train pool, sha256 0cbf26b3...)",
+ "cpu_h": 0.6,
+ "proposed_defect_entry": null
+}
