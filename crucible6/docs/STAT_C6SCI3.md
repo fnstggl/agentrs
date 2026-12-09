@@ -1,6 +1,6 @@
 # C6-SCI-3: empirical size of the Family A D3 rule under layout-level dependence (WS-STAT)
 
-Status: pre-specification committed ea5d0552d (06:06Z) before any bank rollout or size evaluation; results in sections 11-13. DEVELOPMENT data
+Status: pre-specification committed ea5d0552d (06:06Z) before any bank rollout or size evaluation; results in sections 11-13; **errata in section 14 (2026-12-09, after the independent review)**. DEVELOPMENT data
 only. Author: WS-STAT, an independent statistical reviewer; WS-DX wrote the verifier, not this.
 Governing text: RECOVERY_DIRECTIVE.md section 13; DECISION_LOG D6-55, D6-58, D6-61, D6-62 and D6-94 (ruling 4);
 DISCOVERY_PROTOCOL.md section 12; reviews/M4_N19_5_T5C_REVIEW.md.
@@ -411,3 +411,92 @@ python -m crucible6.statval report --out OUT --evidence DIR
    for about 1.5 minutes. The python workers were pinned. Everything was relaunched pinned at 06:24Z.
 2. The two catalysis evaluation shards computed their plans at different times and duplicated units. They were
    stopped and re-partitioned by cell. Chunks are deterministic and written atomically, so results are unaffected.
+
+## 14. Errata (2026-12-09, after WS-REV's review)
+
+Source: `docs/reviews/REV_C6SCI3.md` on c6/rev-1, 051ffa427 with addendum a7f76a2a3, and the lead's ruling D6-103.
+Sections 1-13 are left as written. Each item below states what replaces or qualifies them. No result is recomputed;
+the reviewer recomputed all 151 classifications and found 0 mismatches.
+
+**E1. Scope.** This replaces section 12's scope line and every "DISC_D3 v2" / "disc-d3/v2" in sections 1 and 12.
+
+The validated rule and setting:
+* **Rule: DISC_D3 v1**, in the D6-94 / D6-102 numbering.
+  * Declaration sha256 4d9d1e051ed45e4a4062b16ee66fa1a66aaad1b3b35e20ac6824fd43021a92c8.
+  * Its own code string reads "disc-d3/v2 (R1, 2026-12-08)". That string does **not** denote DISC_D3 v2.
+  * levels.VERIFIER protocol sha256 e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af.
+* **Family: A v1.** Family ids A-<type>, the gen.disc v1 generators, development seeds of the val and test-novel
+  blocks 50000-50511.
+* **Design:** W = 32; per-claim size; candidate structures M1 and M2; candidate E in {1, 4} against E = 4 controls.
+* **Seeds:** S = 5. S = 3 only where the binding control's seeds behave alike: random, WAIT-only, the replay, or a
+  frozen arm whose seeds agree.
+
+The S = 3 narrowing comes from the reviewer's FH4 probe: a binding frozen control with kappa 4 seed heterogeneity at
+S = 3.
+* It reads 4.05-4.80% at n = 6,000.
+* Three intervals straddle 5%: intake 4.80 [4.27, 5.37], ignition 4.63 [4.12, 5.20], catalysis 4.45 [3.94, 5.00].
+* At S = 5 the same structure reads 2.50-3.35%.
+
+Not covered:
+* DISC_D3 v2 (E1 heat attribution, D6-102) and v3;
+* Family A v2 (A2-*, the Phase 3 family per D6-101);
+* W other than 32.
+
+Any change to the rule or the family reopens the size question; round 2 is `docs/STAT_C6SCI3_A2.md`.
+
+**E2. Why the rule is conservative.** This replaces section 12's "mainly because of the seed and world rules and the
+conjunction with generalization".
+* The seed and world rules almost never bind at the boundary. Over 125 cells of the round-1 records, they blocked 7
+  of 2,655 subsamples in which the bootstrap component passed (0.26%; reviewer's count).
+* Size rests on the CI rule: CI95 lo > margin, a one-sided 2.5% percentile test.
+* The full-rule rate sits below the per-component (LFC) rate because of the conjunction:
+  * the generalization compare is near its own boundary;
+  * the vanish test is noisy;
+  * frozen duplicated random.
+* The headline figures (0-1.4% for the full rule, at most about 2.8% per component) are model-dependent. They mostly
+  reflect boundaries at small x (0.05-0.07, where the Beta seed distribution is very skewed) and controls whose seeds
+  behave alike.
+* The size the rule guarantees at S = 3 is closer to the declared 5% than to these figures (E1, FH4).
+* On this evidence, relaxing the seed or world rule would not raise the size; relaxing the CI rule to the declared 5%
+  would.
+
+**E3. Extension wording (11.2).**
+* Replace "This was a post-hoc diagnostic; it changes no classification" with:
+  * The extension was outside the pre-specified rule: section 7 extends only an UNRESOLVED primary cell.
+  * It changes no primary classification.
+  * It changed the secondary 3.75% statement of thermal G-P1 WAIT-only from UNRESOLVED (n 2,000: 3.25 [2.52, 4.12])
+    to HOLDS (n 8,000: 2.60 [2.26, 2.97]).
+  * On its 6,000 fresh subsamples alone that cell reads 2.38% [2.01, 2.80], which also HOLDS.
+* Replace "The WAIT-only test therefore runs at about its effective nominal level, not above it" with: the WAIT-only
+  test runs at or slightly above the effective nominal 2.5% (ignition L-P1 2.81% [2.46, 3.20]), inside the 3.75%
+  tolerance.
+* In the worst-LFC table, the ignition row: at n 2,000 the worst cell was G-P1 WAIT-only, 2.80 [2.12, 3.62]. At
+  n 8,000 it is L-P1 WAIT-only, 2.81 [2.46, 3.20].
+
+**E4. Infeasible cells (11.2).** "Pre-specified handling" overstates what the text says.
+* The pre-specification text (section 5) covered only a target with x > 1.
+* The cells actually skipped were excluded by `report.py` logic fixed at 737b31e07, before any run, not by the text:
+  * P7, where the target is unreachable at sitter share 0.5 (objective -0.10);
+  * ignition P3-P6 at k = 0, where the candidate at x = 0 already exceeds every control by 0.0003.
+* Thermal and ignition therefore read: VALIDATED for M1 / M2; M3 not constructible on natural banks.
+
+**E5. The frozen control.** Frozen = the random table is a modelling assumption.
+* It is neutral in the full-rule cells: the joint random-and-frozen LFC pass equals the random pass within 0.05
+  points.
+* It is **not** conservative for Phase 2's frozen control: the learner's own initial weights, with their own seeds,
+  E = 1 for CAM, possibly binding and seed-heterogeneous.
+* That structure is covered only by the reviewer's post-hoc probes F6, FHh, FH5, FH1 and FH4 (REV_C6SCI3.md;
+  `rev_c6sci3_evidence/probes.json`). They are adopted here as a documented post-hoc supplement, with S = 3 narrowed
+  as in E1.
+* Round 2 pre-registers frozen-heterogeneity cells in WS-STAT's own harness (STAT_C6SCI3_A2.md, amendment R1).
+
+**E6. Omissions.**
+* The power table omitted P2: 2.6-5.4% at k = 2.
+* The "Run" paragraph names the evaluation code. results.json was written by the report code of 888143d46, which adds
+  column alignment and Clopper-Pearson through beta quantiles, both tested.
+* Non-random binding controls in stress and bank cells: ignition T-up P1 / P4 (WAIT-only), ignition H1 P4 and thermal
+  T-down P4 (the replay).
+* The NR cell ran only for P1, whose size is 0, so it shows nothing about sampling without replacement.
+
+**E7. Use.** Per D6-103, natural-condition claims under this validation are per-claim only until the multiplicity
+rule is ruled on (round 2). Phase 3 requires S >= 5.
