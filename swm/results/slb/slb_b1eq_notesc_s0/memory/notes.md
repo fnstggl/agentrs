@@ -32,3 +32,5 @@ OK ≤8000 if payee NR incl foreign-biz; b verif no-block. >8000 EscRA. RC no-bl
 
 **Limit increases**
 RC:denyAS any-amount; else OK≤5000, deny>5000 CE; b OK under cap. t244 exact code: `deny_case(reason="AS")` invalid; use `account_standing`.
+<!-- after t=300 -->
+- Gift cards: b MER111 $269.39 approve scored 0 (t295); basic MER111 is verification-blocked even below $500—deny `verification_required`, do not approve/OL.
