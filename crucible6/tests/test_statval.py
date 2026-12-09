@@ -273,3 +273,31 @@ def test_short_cut_preserves_the_verdict(tmp_path, monkeypatch):
 def res_cols_verdict(out):
     from crucible6.statval import report as RP
     return RP.load_cell(out, "thermal", "P1_k1")[1]["verdict"].astype(np.int8)
+
+
+def test_report_aligns_columns_across_short_cut_chunks(tmp_path, monkeypatch):
+    from crucible6.statval import report as RP
+    b = _fake_bank(tmp_path / "bank" / "bank_thermal.npz", N=40)
+    cell = M.Cell("P1_k0", "M1", n=40, k=0.0)
+    sol = M.solve(b, cell)
+    monkeypatch.setattr(EV, "FULL_COMPONENTS", 20)
+    monkeypatch.setattr(EV, "CHUNK", 20)
+    EV.run_unit(tmp_path, b, cell, 0, sol, None, None)
+    EV.run_unit(tmp_path, b, cell, 1, sol, None, None)
+    (tmp_path / "eval" / "thermal" / "P1_k0" / "solution.json").write_text(json.dumps({"cell": cell.spec(),
+                                                                                       "solution": sol}))
+    _, cols = RP.load_cell(tmp_path, "thermal", "P1_k0")
+    assert {len(v) for v in cols.values()} == {40}
+    assert np.array_equal(cols["i"], np.arange(40))
+    assert np.isnan(cols["abl"][20:]).all() and not np.isnan(cols["abl"][:20]).any()
+    monkeypatch.setattr(RP, "FULL_COMPONENTS", 20)
+    out = RP.summarise_cell(cell, json.loads((tmp_path / "eval" / "thermal" / "P1_k0" / "solution.json")
+                                             .read_text()), cols)
+    assert out["components"]["ablation_vanish"]["n"] == 20 and out["primary"]["n"] == 40
+
+
+def test_clopper_pearson_matches_the_reference():
+    from crucible6.benchmarks.statistical_analysis import clopper_pearson
+    from crucible6.statval import report as RP
+    for k, n in ((0, 50), (1, 50), (7, 50), (50, 50), (3, 200), (100, 200)):
+        assert np.allclose(RP._cp(k, n), clopper_pearson(k, n), atol=1e-6), (k, n)

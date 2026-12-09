@@ -17,9 +17,14 @@ from .evaluate import FULL_COMPONENTS, cells_for
 BAR_NULL, BAR_BOUNDARY, BAR_SECONDARY = 0.01, 0.05, 0.0375
 
 
-def _cp(k: int, n: int) -> list:
-    from ..benchmarks.statistical_analysis import clopper_pearson
-    return list(clopper_pearson(int(k), int(n)))
+def _cp(k: int, n: int, alpha: float = 0.05) -> list:
+    """Clopper-Pearson exact interval through the beta quantiles (equal to statistical_analysis.clopper_pearson,
+    tested; that pure-Python bisection is too slow for thousands of intervals at n = 2,000)."""
+    from scipy.stats import beta
+    k, n = int(k), int(n)
+    lo = 0.0 if k == 0 else float(beta.ppf(alpha / 2, k, n - k + 1))
+    hi = 1.0 if k == n else float(beta.ppf(1 - alpha / 2, k + 1, n - k))
+    return [lo, hi]
 
 
 def classify(k: int, n: int, bar: float) -> str:
@@ -33,13 +38,13 @@ def load_cell(out: Path, mtype: str, name: str):
     files = sorted(d.glob("chunk_*.npz"))
     if not files:
         return sol, None
-    cols = {}
+    chunks = []
     for f in files:
         z = np.load(f)
-        for k in z.files:
-            if k != "meta":
-                cols.setdefault(k, []).append(np.asarray(z[k]))
-    cols = {k: np.concatenate(v) for k, v in cols.items()}
+        chunks.append({k: np.asarray(z[k]) for k in z.files if k != "meta"})
+    keys = sorted({k for c in chunks for k in c})
+    # a column absent from a chunk (e.g. a check never computed in a short-cut chunk) is NaN there
+    cols = {k: np.concatenate([c.get(k, np.full(len(c["i"]), np.nan)) for c in chunks]) for k in keys}
     order = np.argsort(cols["i"])
     return sol, {k: v[order] for k, v in cols.items()}
 
