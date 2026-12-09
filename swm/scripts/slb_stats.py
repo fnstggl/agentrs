@@ -50,8 +50,9 @@ def load_chain_firsts(scenario: str, exec_alias: str, groups: dict) -> None:
 
 
 def load_runs(scenario: str, exec_alias: str, include_chains: bool = False,
-              only: str = "") -> dict[str, list[dict[str, list[float]]]]:
-    """only: if set, keep only run directories whose name starts with this prefix (selection, not statistics)."""
+              only: str | list[str] = "") -> dict[str, list[dict[str, list[float]]]]:
+    """only: if set, keep only run directories whose name starts with one of these prefixes (selection, not statistics)."""
+    only = tuple([only] if isinstance(only, str) else only) if only else ()
     groups: dict[str, list] = defaultdict(list)
     if include_chains:
         load_chain_firsts(scenario, exec_alias, groups)
@@ -140,7 +141,7 @@ def main() -> None:
     p.add_argument("--merge", nargs="*", default=[],
                    help="FROM=INTO: count group FROM as runs of INTO (e.g. scoped and unscoped notes are the same "
                         "method on a single-scenario stream)")
-    p.add_argument("--only", default="", help="use only run directories whose name starts with this prefix, e.g. "
+    p.add_argument("--only", nargs="*", default=[], help="use only run directories whose name starts with this prefix, e.g. "
                    "slb_b2eq_ for the equal-budget replication")
     a = p.parse_args()
     global PHASE

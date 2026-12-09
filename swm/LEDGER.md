@@ -320,3 +320,30 @@
   - swm_v2 − SWM: +30.1 [22.3, 38.2].
   REPORT, spec, EXPERIMENTS and the analyses now carry these values. Earlier LEDGER entries keep the values as computed then.
 - The pre-registered analysis of the replication will use the fixed script with `--only slb_b2eq_`. Neither change touches how the comparison is computed.
+
+## 11:53 — RESULT of the pre-registered equal-budget banking_l2 replication
+All four runs finished and are valid. Blocks without an update: SWM 2/45 (both unparseable output, not budget) and
+0/45; notes 0/45 and 0/45. Analysis exactly as registered (`slb_stats.py --only slb_b2eq_ slb_b2_blind slb_b2_oracle`).
+
+| | SWM (s0, s1) | notes (s0, s1) | SWM − notes [95% CI] |
+|---|---|---|---|
+| **test Hidden (primary)** | 83.3, 77.4 (80.4) | 79.0, 90.3 (84.7) | **−4.3 [−10.2, 1.6]: no difference** |
+| test FS | 99.0, 100 (99.5) | 99.5, 96.0 (97.8) | +1.7 [0.0, 4.2]: no claim (the CI does not exclude 0) |
+| served Hidden (secondary) | 70.6 | 71.5 | −0.9 [−7.6, 6.1]: no difference |
+
+- Both methods are far above Blind (23.1 Hidden): SWM +57.3 [49.7, 64.8], notes +61.6 [54.0, 68.8].
+- Both are above the paper's DS-Flash CH (61.8) and Prime (70.4) on Hidden. That comparison is indicative only:
+  it is our run of the official harness, not the paper's.
+- The fully-specified harm seen in the starved runs (−13.4) is gone. SWM FS is 99.0 and 100, so the agenda leak
+  did not show up with a working learner.
+- **Cost (off-peak, metered).**
+  - SWM learning $0.225 / $0.236 vs notes $0.406 / $0.324: SWM 37% cheaper.
+  - SWM acting $0.68 / $0.77 vs notes $1.04 / $0.85.
+  - Whole run: SWM $0.90 / $1.00 vs notes $1.45 / $1.18.
+  - Test cost per task (re-priced off-peak): SWM 0.68 / 0.80 vs notes 1.16 / 0.90 ×10⁻³, ≈ 0.72×. Not ≤ 0.5×.
+- **Learning cost per block,** last third vs first third: SWM −32%, −17%; notes −8%, −17%.
+- **Memory at the end:** SWM 1,739 / 2,080 vs notes 2,064 / 1,726 tokens. Mixed.
+- **Verdict.** With equal, adequate learner budgets, SWM and consolidated notes reach the same accuracy on the
+  held-out scenario. SWM gets there for less money. F1 (SWM beats notes) is **not supported**. This agrees with the
+  one earlier clean comparison (GLM banking_l1, +1.6 [−4.4, 7.1]).
+- DeepSeek spend $22.61 of $26.
