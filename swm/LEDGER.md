@@ -131,7 +131,7 @@
   (stale) file, so their summaries are recomputed afterwards from the restored rows with the official scorer
   (`scripts/slb_resummarise.py`, which records the old values under `rescored`). Rule from now on: no `git stash` or
   checkout while runs are live. The banking_l1 exam check passed (question-set hash unchanged).
-- 2026-12-09 03:28 UTC — **Failure analysis, banking_l1 GLM** (`scripts/slb_failures.py`, adapt test tasks failed /
+- 2026-12-09 03:23 UTC — **Failure analysis, banking_l1 GLM** (`scripts/slb_failures.py`, adapt test tasks failed /
   total per family and window). Blind fails every adapt task. SWM s0 misses 4/6 restricted-payee tasks at W0 (roster
   not yet seen). Notes misses 4/4 gift-card tasks at W0. **SWM s1 misses 4/4 overseas-jewelry tasks at W2 after 0/12
   at W1: a false change claim.** At serving t=228 the acting agent approved an overseas jewelry charge without
