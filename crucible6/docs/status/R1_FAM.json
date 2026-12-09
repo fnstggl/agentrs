@@ -3,7 +3,7 @@
  "round": "R1 (D6-92)",
  "branch": "c6/fam-2",
  "base": "origin/c6/integ-d692 (merged 71701e7fa)",
- "head": "970e5ea590af63d8f97cc9a5df94019cc61b03c6",
+ "head": "d5b4b0f552e58ac81cfcea5a51e4a12511d2f8ec (results and docs commit; this status update follows it)",
  "lane": "38-39,94-95",
  "done": [
   "family D (functional artifacts): D-hearth (v1) and D-vessel (v2) generators; D6-21 functional verification (gen/disc/functional.py); calibrated (DEF-r2, 32 worlds per type)",
@@ -49,5 +49,19 @@
    "tests/test_discovery_disc.py"
   ]
  },
- "disk_used": "5.3M"
+ "disk_used": "5.3M",
+ "cpu_h": {
+  "calibration_runs": 5.54,
+  "aborted_or_crashed_runs": 0.8,
+  "idle_pathways": 0.8,
+  "development_and_tests": 1.0,
+  "total_approx": 8.1
+ },
+ "open_issues": [
+  "F-hearth / F-vessel: the opened law is also reachable by agent REACT (REACT ignores activation and L15 conditions), so the invention adds a cell route but is not necessary; under random play the deepest law is reached almost only via REACT. Proposed fix: pre-empt the embodied route with a second law of X listed first (needs a 4-law profile).",
+  "Family A thermal / ignition: passive chance pathway (sitter 15/16, WAIT-only 2-3/16); recorded, not patched; generator proposal above awaits the lead's ruling.",
+  "Random-play artifact events (D) are structural predicates; they were not individually verified by the D6-21 removal test.",
+  "Observation-only references are coarse identifiers (D-vessel roles 8/32; hearth T_X shifts up to 32 not distinguished); one-life observability is low for D-hearth (1/32) and F-hearth (1/24) because the fuel tests and beds are energetically expensive.",
+  "disc_metric._SPECIES_POS (WS-DX) does not map the new plan stage kinds (ignite, face_pose, attach, wait_until); only relevant if WS-DX extends its verifier to D-F plans."
+ ]
 }
