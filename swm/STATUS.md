@@ -10,7 +10,7 @@ Last updated 2026-12-09 09:16 UTC. Legend: **done** = implemented and verified b
 | 2 | verified inventory of reusable repos and components | done (commits, licences, what ran) | `third_party.lock`, `archaeology/*.md`, spec §2 |
 | 3 | evidence-backed SWM architecture reconstruction | done as spec v0.5, revised by the held-out result | `report/ARCHITECTURE_SPEC.md` |
 | 4 | verified vs hypothesised distinction | done (V/S/I/O on every row) | same |
-| 5 | working symbolic continual learner | done for ServeLearnBench (map + rules + agenda; full streams, two scenarios, two builders). AutomationBench (map + rules + skills): smoke only; feasibility pilot scheduled 10:00 UTC | `src/swm/` |
+| 5 | working symbolic continual learner | done for ServeLearnBench (map + rules + agenda; full streams, two scenarios, two builders). AutomationBench (map + rules + skills): 12 + 12-task feasibility pilot; no skill admitted, so the skills path is not yet working | `src/swm/` |
 | 6 | upstream integration + licence attribution | done: official SLB runner/agent/verifier used unchanged; AB tools + rubric imported; fetch script | `src/swm/adapters/`, `scripts/fetch_upstream.sh` |
 | 7 | adapters to public benchmarks | done: ServeLearnBench, AutomationBench, CAM2 environments. Infeasible here: OSWorld, WebArena (no KVM / disk); ApprenticeBench unreleased; SkillWeaver / AppWorld not run (budget, see TODO) | `src/swm/adapters/` |
 | 8 | reproducible baselines | done on SLB: Blind, Oracle, RAG (official methods); consolidated notes (scoped and unscoped); transplants | `experiments/suite_*.txt`, `EXPERIMENTS.md` |

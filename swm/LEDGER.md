@@ -266,3 +266,8 @@
 - Fix (code only; old runs reproduce): `NotesMethod(learn_max_tokens=...)`; `run_slb.py --learn-max-tokens` applies one budget to every method and the manifest records it.
 - Next: an equal-budget pilot (banking_l2 W0, swm and notes, 32,000 tokens each, off-peak after 10:00) to check the no-update rate. A full rerun needs budget beyond the $20 DeepSeek limit, so I will ask before starting it.
 - Ledger at 09:13: DeepSeek $17.00, OpenRouter $5.73.
+
+## 09:24 — AutomationBench feasibility pilot finished
+- `ab_pilot_swm_s0`: 12 learning tasks, then the same 12 test tasks frozen at checkpoint 0 and checkpoint 12. Success 3/12 → 5/12; mean partial score 0.38 → 0.72. Paired: 2 fail → pass, 0 pass → fail (exact p = 0.5). There is no repeat of checkpoint 0 to measure variance, so this is not evidence of learning.
+- Skills: 6 proposed, 0 admitted by the replay gate; 1 skill call in 12 test tasks. The skill learner hit its 8,000-token budget on 4 of 7 calls (3 returned nothing). Memory reached 26.8k tokens, 17.8k of it map.
+- Cost $1.22 (act $1.02, learn $0.20), under its $1.50 cap. F8 stays untested (REPORT §4.7).

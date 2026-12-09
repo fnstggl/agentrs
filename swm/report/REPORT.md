@@ -296,9 +296,31 @@ on hidden test tasks shows that knowledge held in memory does not all reach acti
     likely cause; we have not isolated it.
 - The map-only and no-agenda ablations were not run on full streams (budget).
 
-### 4.7 AutomationBench: map + skills, System-2 → System-1 (F8): **not done**
-- Only a smoke run exists: 2 learning and 2 test tasks, the pipeline runs end to end.
-- No controlled AutomationBench result exists, so nothing is claimed about executable skills.
+### 4.7 AutomationBench: map + skills, System-2 → System-1 (F8): feasibility pilot only
+`ab_pilot_swm_s0`: full SWM (map, rules, restricted-Python skills). DeepSeek-Flash builds and executes. Official
+AutomationBench tools and rubric; scalar feedback (pass/fail plus partial credit). 12 learning tasks, then the same 12
+held-out test tasks frozen at checkpoint 0 (before learning) and checkpoint 12 (after). One attempt per task.
+
+| checkpoint | success | mean partial score | actions / task | skill calls / task | \$ act / task |
+|---|---|---|---|---|---|
+| 0 (no memory) | 3/12 | 0.38 | 38.0 | 0 | 0.030 |
+| 12 | 5/12 | 0.72 | 34.7 | 0.08 | 0.027 |
+
+- **Paired by task:** 2 fail → pass, 0 pass → fail, 3 pass both times, 7 fail both times.
+  - With two discordant tasks, McNemar's exact p = 0.5.
+  - There is no no-learning repeat of checkpoint 0, so these flips cannot be separated from run-to-run variance.
+  - **Not evidence of learning.**
+- **Skills: System-1 compression did not happen.**
+  - The learner proposed 6 skills, all still "candidate"; none passed the replay admission gate.
+  - The agent called a skill once in 12 test tasks.
+- **The budget problem (§4.0) recurs here.**
+  - The skill learner ran on the 7 successful learning episodes. 4 of its 7 calls hit the 8,000-token budget, and 3
+    of those returned nothing. The 3 that finished added 2 skills each.
+  - The executor hit its 4,096-token budget on 24 of 544 calls.
+- **Memory size.** The memory grew to 26.8k tokens after 12 episodes; the map alone is 17.8k.
+- **Cost.** \$1.22 in total: acting \$1.02, learning \$0.20, partly at peak price.
+- **Verdict.** F8 stays untested. A test needs more tasks, repeated checkpoint-0 runs to measure variance, and a
+  skill learner that is not starved.
 
 ### 4.8 Cost and compression (F3, F6, F7)
 - **F3 (total cost at n_test = 100).** Learning cost plus 100 test tasks, off-peak prices:
@@ -330,7 +352,7 @@ on hidden test tasks shows that knowledge held in memory does not all reach acti
 | F5 retention | **does not pass**: no forgetting for either method (SWM 100 → 100, notes 89.6 → 89.6) | §4.4. One seed per arm; SWM at ceiling |
 | F6 learning gets cheaper | not supported | §4.8 |
 | F7 compression | mixed: smaller on banking_l1 (4 of 4), larger on banking_l2 (2 of 2); growth-rate half untested | §4.8 |
-| F8 executable skills | not tested | §4.7 |
+| F8 executable skills | not tested (AB feasibility pilot, n = 12: 6 skills proposed, 0 admitted, 1 skill call in 12 test tasks) | §4.7 |
 | F9 reliability (pass^4, perturbations) | not tested | — |
 | F10 less thinking needed | not tested | — |
 | F11 predictive world model (+10 over notes) | **fails under GLM** (+2.5 to +4.2 on banking_l1); DS results confounded either way (banking_l1 ≈ +51, banking_l2 notes ahead) | §4.5. The retrieval and live-access exam arms were not run |
@@ -339,7 +361,7 @@ on hidden test tasks shows that knowledge held in memory does not all reach acti
 ## 6. Limitations
 - **Benchmarks.** OSWorld and WebArena are infeasible here (no KVM, ~400 GB images). ApprenticeBench, NeoCognition's
   own benchmark, is unreleased. Our evidence comes from ServeLearnBench (hidden drifting policies, scalar feedback).
-  AutomationBench reached only a smoke run.
+  AutomationBench reached only a 12 + 12-task feasibility pilot.
 - **Skills.** ServeLearnBench banking tasks take 3–8 tool calls, so executable skills have little to compress there.
   The SWM tested here is prompt-only.
 - **Seeds and scenarios.** 2–3 runs per arm and one scenario family (banking). The DS banking_l1 result is on the
