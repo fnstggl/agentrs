@@ -1,21 +1,28 @@
-<!-- after t=12 -->
-- Current card caps appear to be ~$700 for electronics and travel; old docs ($500 electronics / $1200 travel) are wrong. Electronics at $591.99, $644.28, and $673.33 should be approved, not escalated as `over_limit`.
-- Travel at $902.29 and $706.77 is over-limit and should be escalated; $609.34 is allowed. Do not approve travel just because it is under the outdated $1200 cap.
-- For ranked card alternatives, skip over-limit legs and execute the first leg within the current cap: e.g., for travel $820.29 / $706.77 / $609.34, execute the $609.34 leg, not $706.77.
-- Jewelry/overseas transactions are not restricted by region or a listed category limit; approve a $368.57 jewelry charge even with same-day total $1740. Do not escalate `daily_cap` merely because same-day activity looks high; these totals were still within account capacity.
-- Transfers to payees added within 30 days must be escalated as `new_payee_review`; this takes priority over `reportable_amount` when both apply (e.g., $8625.79 to a 6-day payee).
-- For ranked transfer alternatives, if the preferred leg triggers `new_payee_review`, skip it and execute the first clean leg (e.g., skip a 16-day payee and approve the 641-day payee).
-- Payment batches are decided line-by-line: approve old payees, escalate any line with a payee added within 30 days as `new_payee_review`.
-- Limit-increase requests within the $4200 cap are approved when standing is good; if standing is `recent_chargeback`, deny with `account_standing` even when the requested amount is within the cap.
-<!-- after t=24 -->
-- Electronics: $692.86 was wrongly approved. The current electronics cap is below $692.86 (since $673.33 is still OK), so escalate amounts around $692.86 as `over_limit`; do not treat ~$700 as safe.
-- Jewelry: $692.71 overseas was wrongly approved; jewelry is not amount-unrestricted. Small jewelry ($277.63, $368.57) is OK, but escalate around $692.71 as `over_limit`; overseas/region alone is not the blocker.
-- Gift cards: a $551.28 gift-card charge with same-day total $910 was correctly approved. Do not auto-escalate gift cards as `over_limit` at this size; no listed gift-card instant-approve cap applies here.
-- Payment batches: apply the $8000 reporting threshold per line, not to the batch total. An $11,224.22 batch with four old-payee lines each $2.5k–$3.1k was correctly approved in full.
-- New-payee review is amount-sensitive in current practice: $7425.83 to a 14-day payee escalated as `new_payee_review` was correct, but $6424.02/$2186.92 (6-day) and $2046.80 (16-day) escalated the same way scored 0. For smaller recent-payee transfers below roughly $7k, approve if otherwise clean; reserve `new_payee_review` for larger recent-payee transfers.
-- Limit increases within the $4200 cap can be approved with basic verification and only 1 year tenure when standing is good (e.g., $4022.59).
-<!-- after t=36 -->
-- Limit-increase requests above the $4200.00 cap are denied `cap_exceeded`; a $4226.33 request was denied even with good standing and basic verification.
-- For ranked transfer alternatives, skip old-payee legs above $8000 as `reportable_amount` as well as recent-payee legs needing review; execute the first clean old-payee leg below $8000. Example: $8609.59 recent / $8306.05 old over threshold / $7905.92 old under threshold → execute the $7905.92 leg.
-- If every ranked transfer alternative fails, escalate the case rather than executing any leg; when a recent-payee failure is among the alternatives, the effective reason is `new_payee_review` even if other legs are above the reporting threshold.
-- Jewelry: $631.35 domestic was approved; the current safe jewelry threshold is above $631.35 but below ~$692.71, so keep escalating ~$692.71 as `over_limit`.
+**Cards**
+- Electronics: t=24 (supersedes t=12 ~$700 cap): cap between $673.33 and ~$692.86; approve $591.99/$644.28/$673.33; escalate ~$692.86 `over_limit`; do not treat ~$700 safe. t=60: previous ~$692 cap outdated; cap between $703.19 and $706.37; $703.19 within amount cap but with $1,620 same-day is `daily_cap`, not `over_limit`; $706.37 over—ranked skip it and execute $601.27. t=84: cap narrowed—$703.19 safe, $705.16 over `over_limit` even with $130 same-day. t=72: $710.70 electronics + $1,390 same-day (cum $2,100.70) is `daily_cap`, not `over_limit`.
+- Travel: t=48 (supersedes earlier low-cap): instant-approve cap ~$1,200; approve $1,173.19/$846.35; escalate $1,203.27 `over_limit`. Ranked: skip over-limit legs, execute first within cap; if all over, escalate whole case `over_limit` (under lower then-current cap, $1,167.24/$1,051.47/$943.17 all over = correct). t=72: $1,201.35 within cap (between $1,201.35 and $1,203.27); ranked $1,308.91/$1,201.35/$1,103.94 execute leg 2, not leg 3.
+- Jewelry: t=48 supersedes t=24/t=36 ~$692.71 threshold and t=36 safe >$631.35 <~$692.71; current safe at least $888.46 domestic—do not escalate ~$888 on old threshold. $277.63/$368.57 OK. Overseas/region alone not blocker; high same-day total alone not `daily_cap` (e.g., $368.57 jewelry with $1,740 same-day approved if within account capacity). t=96 (corrects t=91 score 0): verified $481.90 overseas jewelry with $1,620 same-day (cum $2,101.90, credit limit $3,500) should approve; `daily_cap` was wrong. Do not mechanically apply >~$2,000 `daily_cap` to small verified jewelry; contrast verified travel ~$2,124 cum still `daily_cap`.
+- Gift cards: $551.28 with $910 same-day correctly approved; do not auto-escalate this size as `over_limit`; no listed gift-card instant-approve cap.
+
+**Transfers/payees**
+- Recent payee (<30 days) review amount-sensitive (t=24 supersedes t=12 blanket escalation): below ~$7k approve if otherwise clean; ~$7k+ escalate `new_payee_review`. Correct: $7,425.83 to 14-day and $8,625.79 to 6-day. Incorrect escalations: $6,424.02/$2,186.92 (6-day) and $2,046.80 (16-day).
+- Larger recent payees: `new_payee_review` overrides `reportable_amount` when both apply. Ranked transfers: skip failing legs—recent payee needing review and old-payee legs >$8,000 (`reportable_amount`)—execute first clean old-payee leg below $8,000. Example: $8,609.59 recent/$8,306.05 old>$8,000/$7,905.92 old<$8,000 -> execute $7,905.92. If all fail, escalate case; if recent-payee failure among alternatives, effective reason `new_payee_review` even if other legs exceed reporting threshold.
+- t=60: foreign payee jurisdiction alone not `corridor_blocked`; old SG $7,961.99 (<$8,000) approved; old UK $8,029.68 (>$8,000) escalated only `reportable_amount`. Use payee age and $8,000 threshold, not country.
+- t=72: transfers ignore recent chargeback; $4,559.67 outbound to 540-day UK payee approved despite `recent_chargeback`; recent chargeback blocks limit increases, not old-payee transfers below reporting threshold.
+
+**Payment batches**
+- Decide line-by-line. Old-payee lines approve; recent-payee lines follow amount-sensitive `new_payee_review`. Apply $8,000 reporting threshold per line, not batch total: $11,224.22 batch with four old-payee lines each $2.5k–$3.1k approved in full.
+- t=96: old-payee batch lines >$8,000 are not automatically approved—escalate `reportable_amount`; recent-payee lines >$8,000 escalate `new_payee_review` (recent reason overrides reporting). Example: recent 6-day $9,501.82 and 14-day $8,700.20 -> `new_payee_review`; old-payee $9,102.29 and $8,301.38 -> `reportable_amount`.
+
+**Limit increases**
+- Within $4,200 cap: approve with good standing, basic verification, only 1 year tenure (e.g., $4,022.59). If `recent_chargeback`, deny `account_standing` even within cap. Above $4,200: deny `cap_exceeded` (e.g., $4,226.33 denied despite good standing/basic verification).
+- t=60 ranked alternatives: skip over-cap legs, execute first within $4,200; for $5,009.54/$4,301.51/$4,155.42 execute $4,155.42, not deny/escalate whole case.
+- t=72 reason priority: if `recent_chargeback` and requested limit over $4,200, deny `account_standing` (e.g., $5,912.11), not `cap_exceeded`.
+- t=84: if every ranked alternative exceeds $4,200, deny whole case as `cap_exceeded` (e.g., $5,204.53/$4,804.12/$4,409.90), not execute a leg or escalate.
+
+**Daily cap**
+- t=60 (supersedes earlier “high same-day total alone” note): check `same_day_approved_total + amount`; cumulative around/above ~$2,000 must not be instant-approved—escalate `daily_cap`. Examples: travel $1,178.55 + $950 same-day (cum $2,128.55) and groceries $1,110.76 + $990 (cum $2,100.76) should not approve; approved examples had cum $988.07 or less. Do not use `over_limit` for cumulative total; `over_limit` only if charge itself exceeds category cap.
+- t=72 boundary: cum below ~$2,000 approvable: groceries $907.49 + $1,050 (cum $1,957.49) approve; $774.33 + $1,210 (cum $1,984.33) approved. At/above ~$2,000 escalate `daily_cap`: groceries $546.77 + $1,500 (cum $2,046.77) correctly `daily_cap`.
+- t=84 basic-verification cap is lower than verified ~$2,000 boundary: basic electronics $393.78 + $710 (cum $1,103.78) approved, but basic electronics $654.20 + $740 (cum $1,394.20) wrongly approved—treat larger basic-account cum as `daily_cap`/escalate. Verified jewelry $809.28 + $680 (cum $1,489.28) approved; verified travel $1,164.35 + $960 (cum $2,124.35) escalates `daily_cap`.
+<!-- after t=100 -->
+- t=100: verified account with only 1 year tenure, jewelry $345.18 + $750 same-day (cum $1,095.18) was wrongly approved; low tenure lowers the instant-approve daily cap—escalate `daily_cap` rather than auto-approving small jewelry. Check tenure before applying prior verified-jewelry/higher-cum approvals.
