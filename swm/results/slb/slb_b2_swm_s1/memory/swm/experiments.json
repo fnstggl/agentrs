@@ -1,28 +1,35 @@
 {
  "banking": [
   {
-   "situation": "Overseas-region card transactions of any category: t206 overseas electronics $111.01 (combined $731.01) approved -> 0; t210 overseas electronics $860.41 (combined $940.41) escalated over_limit -> 0; t164/t168/t171 overseas jewelry approve, over_limit and daily_cap -> 0.",
+   "situation": "Card transaction, travel $902.29, verified, standing good, same-day total $450, escalate(daily_cap) failed",
    "failed": [
-    "approve_case",
-    "escalate_case(over_limit)",
-    "escalate_case(daily_cap)"
+    "escalate(daily_cap)"
    ],
-   "try_next": "escalate_case(reason=corridor_blocked) for any overseas merchant, any category/amount. If that also scores 0, re-examine whether the overseas block is a category-specific rule or an amount threshold (test a very small overseas amount, e.g. <$100, and an overseas amount above ~$2,000) before trying deny_case.",
+   "try_next": "approve",
    "evidence": [
-    164,
-    168,
-    171,
-    206,
-    210
+    1
    ]
   },
   {
-   "situation": "Whether the flat ~$2,000 same-day ceiling also applies to categories with no listed limit (dining, groceries): both observations so far are below the ceiling (t211 dining combined $1,586.43, t212 groceries combined $1,961.23, both approved 100), so the above-ceiling behaviour for those categories is untested.",
-   "failed": [],
-   "try_next": "on a domestic dining/groceries transaction with same_day_approved_total+amount above ~$2,050, escalate_case(daily_cap); if that scores 0, approve_case and record that no-limit categories are exempt from the ceiling.",
+   "situation": "Card transaction, electronics, basic verification, standing good, amounts $591.99 / $644.28 / $673.33 with modest same-day totals, escalate(over_limit) failed",
+   "failed": [
+    "escalate(over_limit)"
+   ],
+   "try_next": "approve",
    "evidence": [
-    211,
-    212
+    7,
+    10,
+    12
+   ]
+  },
+  {
+   "situation": "Card transaction, jewelry $368.57, region overseas, basic verification, same-day total $1740, approve failed",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(over_limit) or escalate(corridor_blocked) depending on whether an amount limit or region corridor applies to jewelry",
+   "evidence": [
+    9
    ]
   }
  ]

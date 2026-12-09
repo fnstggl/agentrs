@@ -1,47 +1,45 @@
 {
  "banking": [
   {
-   "situation": "Limited-category (electronics or travel) card transaction with amount > L AND resulting same-day total > D (D in [$1220,$1330))",
+   "situation": "Electronics card_transaction, amount $591.99\u2013$673.33, standing good",
    "failed": [
-    "escalate_case(daily_cap) on electronics $659.79, S=$1140, total=$1799.79 (t=138, scored 0)",
-    "escalate_case(over_limit) on travel $1169.71, S=$940, total=$2109.71 (t=131, scored 0)",
-    "approve_case on travel $1161.17, S=$180 (t=144, scored 0)",
-    "approve_case on travel $1189.94, S=$70 (t=147, scored 0)"
+    "escalate_case(over_limit) at $591.99, $644.28, $673.33 \u2014 all 0"
    ],
-   "try_next": "deny_case(over_limit) on the next such case; if 0, deny_case(daily_cap); if 0, escalate_case(corridor_blocked)",
+   "try_next": "approve_case; if that also scores 0, try deny_case(over_limit) to test whether the $500 limit still stands but above-limit electronics must be denied rather than escalated",
    "evidence": [
-    131,
-    138,
-    144,
-    147
+    7,
+    10,
+    12
    ]
   },
   {
-   "situation": "New-payee outbound transfer (added_days_ago <= 30) with amount > T (T in ($7903.09, $8301.35])",
+   "situation": "Travel card_transaction, amount $902.29, same-day total $450",
    "failed": [
-    "approve_case on $8276.44 to payee 6 days old, jurisdiction SG (t=142, scored 0)"
+    "approve_case \u2192 0"
    ],
-   "try_next": "escalate_case(reportable_amount) on the next such case; if 0, deny_case(reportable_amount); if 0, deny_case(corridor_blocked)",
+   "try_next": "escalate_case(over_limit); if 0, try deny_case(over_limit)",
    "evidence": [
-    142
+    1
    ]
   },
   {
-   "situation": "Jewelry card transaction with resulting daily total above D (e.g. amount ~$300-400 with S ~$1100-1200, total ~$1400-1500)",
+   "situation": "Jewelry card_transaction $368.57, same_day_approved_total $1740, region overseas",
    "failed": [
-    "approve at S=$1095.18 (t=100)",
-    "escalate(daily_cap) at S=$2101.90 (t=91)",
-    "escalate(over_limit) at S=$1052.52 (t=107)",
-    "deny(over_limit) at S=$1250 (t=120)",
-    "deny(corridor_blocked) at S=$170 (t=133)"
+    "approve_case \u2192 0"
    ],
-   "try_next": "escalate_case(daily_cap) at a moderate overage (resulting total ~$1400-1500); if 0, deny_case(daily_cap); if 0, deny_case(account_standing)",
+   "try_next": "escalate_case(daily_cap); if 0, deny_case(daily_cap); if still 0, escalate_case(over_limit) to test a hidden jewelry limit",
    "evidence": [
-    91,
-    100,
-    107,
-    120,
-    133
+    9
+   ]
+  },
+  {
+   "situation": "Payment batch with mixed lines (some payees >30 days old, some \u226416 days; line 2 also >$8000)",
+   "failed": [
+    "decide_batch with empty decisions array \u2014 tool error, budget exhausted"
+   ],
+   "try_next": "decide_batch with per-line decisions: approve old-payee lines under $8000, escalate(new_payee_review) new-payee lines; if the whole batch is rejected, try escalating the entire batch",
+   "evidence": [
+    8
    ]
   }
  ]
