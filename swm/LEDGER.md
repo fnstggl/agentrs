@@ -26,3 +26,8 @@
   Huan Sun). Launched dedicated audits Team I (hermit) and Team J (CUAWright). Note: EarlyExperience
   `refs/pull/1/head` contains `envs/appworld/.env` — not opened, must not be opened (possible credentials).
   GitHub REST API returns 403 for non-configured repos in this session; public `git clone` works.
+- Team D (world models) landed: no audited repo (WebDreamer, Mind2Web family) has a persistent/learning world model;
+  WebDreamer = stateless LLM simulation + judge (no licence file → re-implement pattern only). Reusable: Mind2Web-2
+  rubric tree (MIT). Recommendation adopted: make grounding mechanical — rules/predictions cite stored transition ids and
+  are checked by replay against stored transitions; exam asked with and without SWM. Team D DeepSeek spend $0.0047
+  (separate ledger raw/teamD).
