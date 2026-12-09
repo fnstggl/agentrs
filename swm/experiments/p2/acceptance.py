@@ -138,6 +138,7 @@ class Bundle:
 
     def export(self, swm: SWMv2, name: str = "system") -> None:
         root = swm.root
+        swm.export_repo_history(root)  # knowledge.git.bundle + knowledge_head.txt (knowledge/ is git-ignored)
         steps, calls = [], []
         for p in sorted((root / "episodes").glob("*.json")):
             tr = json.loads(p.read_text())
@@ -463,18 +464,18 @@ def crit_G(s: Setup) -> dict[str, Any]:
     th = THRESHOLDS["G"]
     dev, refs, probes = make_dev(s)
     swm, recs = stream(s, b.root(), refs, dev, "G", l3_every=0)
-    llms = make_llms(s, "G_probe")
 
     def probe_score(tag: str) -> float:
         d = b.root(f"probe_{tag}")
         shutil.copytree(swm.root, d)
-        p = SWMv2.load(d, **llms)
+        p = SWMv2.load(d, **make_llms(s, f"G_probe_{tag}"))  # fresh LLM clients per probe run
         rs = [p.step(dev, r, learn=False) for r in probes[: (8 if s.env == "toy" else 1)]]
         return sum(r["feedback"]["score"] for r in rs) / max(1, len(rs))
 
     before_score = probe_score("before")
     head0 = swm.repo.head
     rep = swm.consolidate()
+    swm.save(note="after L3 (criterion G)")
     after_score = probe_score("after")
     c = rep["compression"]
     removed = sorted(set(c["superseded"]) | set(c["retired"]))
@@ -567,8 +568,9 @@ def crit_I(s: Setup) -> dict[str, Any]:
         r2 = subprocess.run([py, str(w), str(b.root(point)), "--n", "12", "--digests", str(dg)], timeout=900)
         rows = [json.loads(x) for x in dg.read_text().splitlines()]
         saved = [x for x in rows if x["event"] == "saved"]
-        killed_last = [x for x in saved if x["pos"] <= 7][-1]
-        start = next(x for x in rows if x["event"] == "start" and x["resumed"])
+        i_res = next(i for i, x in enumerate(rows) if x["event"] == "start" and x["resumed"])
+        start = rows[i_res]
+        killed_last = [x for x in rows[:i_res] if x["event"] == "saved"][-1]  # last checkpoint of the killed run
         keys = THRESHOLDS["I"]["digests_equal"]
         eq = {k: start["digests"][k] == killed_last["digests"][k] for k in keys}
         eq["repo_head"] = start["digests"]["repo_head"] == killed_last["digests"]["repo_head"]
@@ -578,6 +580,9 @@ def crit_I(s: Setup) -> dict[str, Any]:
                       "final_equals_uninterrupted": {k: fin["digests"][k] == ref[12][k]
                                                      for k in ("briefing", "predictions", "wm_hypotheses",
                                                                "repo_content")}}
+    from swm2.core.system import export_repo_history
+    for name in ("reference", "mid_l2", "after_save"):
+        export_repo_history(b.root(name) / "knowledge", b.root(name))
     ok = all(all(v for k, v in r["equal_at_restart"].items() if k in THRESHOLDS["I"]["digests_equal"])
              and r["final_pos"] == 12 and all(r["final_equals_uninterrupted"].values()) for r in res.values())
     return b.write(res, ok, notes=["mid_l2: the killed task's learner commits are undone by a restore commit "

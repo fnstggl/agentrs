@@ -1,0 +1,2909 @@
+[
+ {
+  "id": "H-d16ccadfa9",
+  "target": "status",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 16,
+   "correct": 7,
+   "wrong": 9,
+   "acc": 0.4444,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0004:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0004:0",
+    "automationbench:ep0003:1",
+    "automationbench:ep0003:0",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ]
+  }
+ },
+ {
+  "id": "H-2f596ec517",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "search_api"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0004:0",
+    "automationbench:ep0003:0",
+    "automationbench:ep0002:0"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:0",
+    "automationbench:ep0003:0",
+    "automationbench:ep0002:0",
+    "automationbench:ep0001:0"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f35db63465",
+  "target": "shape",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default across all actions (transfer to unseen actions)",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [],
+  "pred": {
+   "const": "obj{count,results}"
+  },
+  "stats": {
+   "n": 16,
+   "correct": 4,
+   "wrong": 12,
+   "acc": 0.2778,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0004:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:0",
+    "automationbench:ep0003:0",
+    "automationbench:ep0002:0",
+    "automationbench:ep0001:0"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2"
+   ]
+  }
+ },
+ {
+  "id": "H-98fef03496",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 1,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "search_api"
+   ]
+  ],
+  "pred": {
+   "const": "obj{count,results}"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 4,
+   "wrong": 0,
+   "acc": 0.8333,
+   "coverage_ids": [
+    "automationbench:ep0004:0",
+    "automationbench:ep0003:0",
+    "automationbench:ep0002:0"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:0",
+    "automationbench:ep0003:0",
+    "automationbench:ep0002:0",
+    "automationbench:ep0001:0"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-09c9c2753c",
+  "target": "status",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 2,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 1,
+   "wrong": 3,
+   "acc": 0.3333,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ]
+  }
+ },
+ {
+  "id": "H-2c70a0308a",
+  "target": "status",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 2,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 1,
+   "wrong": 3,
+   "acc": 0.3333,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ]
+  }
+ },
+ {
+  "id": "H-600946a784",
+  "target": "shape",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 2,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 1,
+   "wrong": 3,
+   "acc": 0.3333,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ]
+  }
+ },
+ {
+  "id": "H-de793fc3c7",
+  "target": "shape",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 2,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 1,
+   "wrong": 3,
+   "acc": 0.3333,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ]
+  }
+ },
+ {
+  "id": "H-f1b9caf661",
+  "target": "status",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 8,
+   "correct": 2,
+   "wrong": 6,
+   "acc": 0.3,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ]
+  }
+ },
+ {
+  "id": "H-5c72016a7f",
+  "target": "status",
+  "kind": "rule",
+  "status": "refuted",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 8,
+   "correct": 2,
+   "wrong": 6,
+   "acc": 0.3,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ]
+  }
+ },
+ {
+  "id": "H-d437c28f9b",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 8,
+   "correct": 8,
+   "wrong": 0,
+   "acc": 0.9,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-682e602afe",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [],
+  "created_n": 3,
+  "created_t": 0.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 8,
+   "correct": 8,
+   "wrong": 0,
+   "acc": 0.9,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-ce11e0a075",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-09c9c2753c",
+   "H-2c70a0308a"
+  ],
+  "created_n": 6,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "gt",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e577403b63",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-09c9c2753c",
+   "H-2c70a0308a"
+  ],
+  "created_n": 6,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "gt",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-88666a5ef8",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-09c9c2753c",
+   "H-2c70a0308a"
+  ],
+  "created_n": 6,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "gt",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b34ccc8a42",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-09c9c2753c",
+   "H-2c70a0308a"
+  ],
+  "created_n": 6,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "gt",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-07ad4fb618",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-600946a784",
+   "H-de793fc3c7"
+  ],
+  "created_n": 6,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "gt",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{messages,resultSizeEstimate}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-9386e8ff7f",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-600946a784",
+   "H-de793fc3c7"
+  ],
+  "created_n": 6,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "gt",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "obj{messages,resultSizeEstimate}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-19681bb186",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-600946a784",
+   "H-de793fc3c7"
+  ],
+  "created_n": 6,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "gt",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "obj{messages,resultSizeEstimate}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-6c3f253226",
+  "target": "shape",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-600946a784",
+   "H-de793fc3c7"
+  ],
+  "created_n": 6,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "gt",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{messages,resultSizeEstimate}"
+  },
+  "stats": {
+   "n": 3,
+   "correct": 3,
+   "wrong": 0,
+   "acc": 0.8,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-0eaec1787b",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "has",
+    "#gmail/gmail/v1/users/{id}/messages",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-a1fec84ec0",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "has",
+    "gmail/gmail/v1/users/{id}/messages.messages#len",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-f66380c7d1",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "has",
+    "gmail/gmail/v1/users/{id}/messages.resultSizeEstimate",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-12425ce828",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "lep",
+    "#api",
+    "gmail/gmail/v1/users/{id}/messages.messages#len"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-776b78a46f",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "lep",
+    "#api",
+    "gmail/gmail/v1/users/{id}/messages.resultSizeEstimate"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-bc412aa38d",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "lep",
+    "#api",
+    "#gmail/gmail/v1/users/{id}/messages"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-08d36dc58c",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "has",
+    "#gmail/gmail/v1/users/{id}/messages",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-1bfa6d8a0a",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "has",
+    "gmail/gmail/v1/users/{id}/messages.messages#len",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7bfc1c924e",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "has",
+    "gmail/gmail/v1/users/{id}/messages.resultSizeEstimate",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-1d78c0f91d",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "lep",
+    "#api",
+    "#gmail/gmail/v1/users/{id}/messages"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-4b3452ffb6",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "lep",
+    "#api",
+    "gmail/gmail/v1/users/{id}/messages.messages#len"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-5e4b7c0e24",
+  "target": "status",
+  "kind": "rule",
+  "status": "supported",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-f1b9caf661",
+   "H-5c72016a7f"
+  ],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "lep",
+    "#api",
+    "gmail/gmail/v1/users/{id}/messages.resultSizeEstimate"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 6,
+   "correct": 6,
+   "wrong": 0,
+   "acc": 0.875,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-62f42ed1d0",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "hasnt",
+    "gmail/gmail/v1/users/{id}/messages.resultSizeEstimate",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7978bd6b35",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "hasnt",
+    "#gmail/gmail/v1/users/{id}/messages",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-84b4fad617",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "hasnt",
+    "gmail/gmail/v1/users/{id}/messages.messages#len",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-db615b9717",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "le",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-e8ef5eec52",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "le",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-4835bcdd2f",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "hasnt",
+    "gmail/gmail/v1/users/{id}/messages.resultSizeEstimate",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-8e1debf52b",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "hasnt",
+    "#gmail/gmail/v1/users/{id}/messages",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-a1d478bb0e",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "hasnt",
+    "gmail/gmail/v1/users/{id}/messages.messages#len",
+    null
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-97efa32871",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "le",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-bfbe55f971",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [],
+  "created_n": 7,
+  "created_t": 1.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "le",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-d0eb57b781",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-09c9c2753c"
+  ],
+  "created_n": 10,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "le",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-dddf966181",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-09c9c2753c"
+  ],
+  "created_n": 10,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "le",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-3da1f93f81",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-09c9c2753c"
+  ],
+  "created_n": 10,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "le",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-4927be2a39",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-09c9c2753c"
+  ],
+  "created_n": 10,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "le",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No gmail account is connected to t"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-398e35ee0f",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-600946a784"
+  ],
+  "created_n": 10,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "le",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-752b9a6a09",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-600946a784"
+  ],
+  "created_n": 10,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "le",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-b03c369414",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-600946a784"
+  ],
+  "created_n": 10,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "le",
+    "t",
+    0.5
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-c865ccdf97",
+  "target": "shape",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-600946a784"
+  ],
+  "created_n": 10,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "le",
+    "t",
+    0
+   ]
+  ],
+  "pred": {
+   "const": "obj{error}"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0001:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-7f212fc661",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-d16ccadfa9"
+  ],
+  "created_n": 11,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "gt",
+    "t",
+    1
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-59f9d61a9a",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-d16ccadfa9"
+  ],
+  "created_n": 11,
+  "created_t": 2.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "gt",
+    "t",
+    1
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 2,
+   "correct": 2,
+   "wrong": 0,
+   "acc": 0.75,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-28c28c71c1",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-d16ccadfa9"
+  ],
+  "created_n": 15,
+  "created_t": 3.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "gt",
+    "t",
+    2
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0004:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-4b651f62b3",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "single condition separating this case",
+  "parents": [
+   "H-d16ccadfa9"
+  ],
+  "created_n": 15,
+  "created_t": 3.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ],
+   [
+    "gt",
+    "t",
+    2
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 1,
+   "correct": 1,
+   "wrong": 0,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0004:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1"
+   ],
+   "counterexample_ids": []
+  }
+ },
+ {
+  "id": "H-9bea81433c",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [
+   "H-d16ccadfa9"
+  ],
+  "created_n": 15,
+  "created_t": 3.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 3,
+   "wrong": 1,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:1"
+   ]
+  }
+ },
+ {
+  "id": "H-1a4e60763c",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "enum",
+  "rationale": "default for this action signature",
+  "parents": [
+   "H-d16ccadfa9"
+  ],
+  "created_n": 15,
+  "created_t": 3.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/messages"
+   ],
+   [
+    "eq",
+    "args.method",
+    "get"
+   ],
+   [
+    "eq",
+    "args.path.p0",
+    "me"
+   ],
+   [
+    "eq",
+    "args.service",
+    "gmail"
+   ]
+  ],
+  "pred": {
+   "const": "ok"
+  },
+  "stats": {
+   "n": 4,
+   "correct": 3,
+   "wrong": 1,
+   "acc": 0.6667,
+   "coverage_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:1",
+    "automationbench:ep0003:1",
+    "automationbench:ep0002:1"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:1"
+   ]
+  }
+ },
+ {
+  "id": "H-0b3b4e9c3c",
+  "target": "status",
+  "kind": "rule",
+  "status": "live",
+  "proposer": "llm",
+  "rationale": "default for this action",
+  "parents": [],
+  "created_n": 16,
+  "created_t": 3.0,
+  "retired_reason": "",
+  "lits": [
+   [
+    "eq",
+    "action",
+    "get_gmail/gmail/v1/users/{id}/profile"
+   ]
+  ],
+  "pred": {
+   "const": "err:{'code': <N>, 'message': 'No handler for GET <ID>'}"
+  },
+  "stats": {
+   "n": 8,
+   "correct": 6,
+   "wrong": 2,
+   "acc": 0.7,
+   "coverage_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3"
+   ],
+   "support_ids": [
+    "automationbench:ep0004:3",
+    "automationbench:ep0004:2",
+    "automationbench:ep0003:3",
+    "automationbench:ep0003:2",
+    "automationbench:ep0002:3"
+   ],
+   "counterexample_ids": [
+    "automationbench:ep0001:3",
+    "automationbench:ep0001:2"
+   ]
+  }
+ }
+]

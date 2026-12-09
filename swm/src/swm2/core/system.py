@@ -364,6 +364,10 @@ class SWMv2:
         self._journal("save", note=note, n_episodes=self.state["n_episodes"], repo_head=st["repo_head"])
         return st
 
+    def export_repo_history(self, dest: str | Path | None = None) -> dict[str, Any]:
+        """Committable copy of the knowledge repository's history (see ``export_repo_history``)."""
+        return export_repo_history(self.root / "knowledge", dest if dest is not None else self.root)
+
     def default_probes(self) -> list[Task]:
         return [Task(id=f"probe-{i}", instruction=f"probe task in scope {s}", domain=s.split("/")[0],
                      meta={"scope": s}) for i, s in enumerate(sorted(self.state["scopes"]) or [""])]
@@ -387,3 +391,22 @@ class SWMv2:
                 "skills": call(self.skills, "digest", default=NullSkills().digest()),
                 "n_episodes": int(self.state["n_episodes"]), "n_transitions": len(self.wm.store),
                 "n_queries": len(qs)}
+
+
+def export_repo_history(kdir: str | Path, dest: str | Path) -> dict[str, Any]:
+    """Write ``knowledge.git.bundle`` (``git bundle create --all``) and ``knowledge_head.txt`` (head sha, tree,
+    ``git log --oneline``) for the knowledge repository at ``kdir`` into ``dest``. The live repository is left in
+    place: it is a nested git repo that the outer repository ignores and cannot commit."""
+    import subprocess
+    kdir, dest = Path(kdir), Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    bundle = (dest / "knowledge.git.bundle").resolve()
+    r = subprocess.run(["git", "-C", str(kdir), "bundle", "create", str(bundle), "--all"], capture_output=True,
+                       text=True)
+    head = subprocess.run(["git", "-C", str(kdir), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    tree = subprocess.run(["git", "-C", str(kdir), "rev-parse", "HEAD^{tree}"], capture_output=True,
+                          text=True).stdout.strip()
+    log = subprocess.run(["git", "-C", str(kdir), "log", "--oneline"], capture_output=True, text=True).stdout
+    (dest / "knowledge_head.txt").write_text(f"head {head}\ntree {tree}\n\n{log}")
+    return {"bundle": str(bundle), "ok": r.returncode == 0, "stderr": r.stderr[-500:], "head": head,
+            "commits": len(log.splitlines())}

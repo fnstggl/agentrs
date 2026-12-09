@@ -1,0 +1,116 @@
+{
+ "config": {
+  "briefing_tokens": 1500,
+  "engine": "E4",
+  "exec_max_tokens": 4096,
+  "in_task_learning": true,
+  "l1": null,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l1_threshold_bits": 3.0,
+  "l2": true,
+  "l2_max_tokens": 3000,
+  "l2_max_tool_calls": 16,
+  "l2_max_turns": 6,
+  "l2_max_writes": 8,
+  "l3_every": 5,
+  "l3_held_back": 200,
+  "l3_margin": 0.02,
+  "max_actions": 200,
+  "max_turns": 30,
+  "note_bits": 2.0,
+  "obs_limit": 3000,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true
+ },
+ "episode_ids": [
+  "toyshop:ep0001",
+  "toyshop:ep0002",
+  "toyshop:ep0003",
+  "toyshop:ep0004",
+  "toyshop:ep0005",
+  "toyshop:ep0006",
+  "toyshop:ep0007",
+  "toyshop:ep0008",
+  "toyshop:ep0009",
+  "toyshop:ep0010",
+  "toyshop:ep0011",
+  "toyshop:ep0012"
+ ],
+ "feedback_ids": [
+  "toyshop:ep0001:feedback",
+  "toyshop:ep0002:feedback",
+  "toyshop:ep0003:feedback",
+  "toyshop:ep0004:feedback",
+  "toyshop:ep0005:feedback",
+  "toyshop:ep0006:feedback",
+  "toyshop:ep0007:feedback",
+  "toyshop:ep0008:feedback",
+  "toyshop:ep0009:feedback",
+  "toyshop:ep0010:feedback",
+  "toyshop:ep0011:feedback",
+  "toyshop:ep0012:feedback"
+ ],
+ "format": "swm2.core/1",
+ "l3_runs": 2,
+ "n_episodes": 12,
+ "repo_head": "90092054fb8f8f950ca6c49939c20deae04b78fa",
+ "repo_tree": "9e3c63cf7fe0ddbbb5e521cbf5bc2f7501ab6ab1",
+ "saved": "2026-12-09T23:45:52+00:00",
+ "scopes": [
+  "shop/refunds"
+ ],
+ "since_l3": 2,
+ "stream": {
+  "toy": 12
+ },
+ "t": 12,
+ "usage": {
+  "executor": {
+   "cached_tokens": 0,
+   "calls": 63,
+   "completion_tokens": 805,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 8455,
+   "reasoning_tokens": 0
+  },
+  "learner_L1": {
+   "cached_tokens": 0,
+   "calls": 3,
+   "completion_tokens": 332,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 4461,
+   "reasoning_tokens": 0
+  },
+  "learner_L2": {
+   "cached_tokens": 0,
+   "calls": 24,
+   "completion_tokens": 3689,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 61069,
+   "reasoning_tokens": 0
+  },
+  "learner_L3": {
+   "cached_tokens": 0,
+   "calls": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 0,
+   "reasoning_tokens": 0
+  },
+  "learner_total": {
+   "cached_tokens": 0,
+   "calls": 27,
+   "completion_tokens": 4021,
+   "cost_usd": 0.0,
+   "latency_s": 0.0,
+   "prompt_tokens": 65530,
+   "reasoning_tokens": 0
+  }
+ }
+}

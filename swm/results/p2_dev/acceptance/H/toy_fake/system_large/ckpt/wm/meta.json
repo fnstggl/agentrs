@@ -1,0 +1,92 @@
+{
+ "format": "swm2.wm/1",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 66,
+  "hypotheses": 435,
+  "status": {
+   "live": 224,
+   "supported": 71,
+   "refuted": 140
+  },
+  "events": {
+   "novel": 7,
+   "mispredicted": 26,
+   "hypothesis_refuted": 265,
+   "drift_suspected": 4
+  },
+  "proposals": {
+   "calls": 0,
+   "proposed": 0,
+   "accepted": 0
+  }
+ },
+ "calibration": {
+  "reward|refund": {
+   "n": 3,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.023377847496882362,
+   "brier": 0.0005346410182078072,
+   "ece": 0.023106697826846673
+  },
+  "shape|get_order": {
+   "n": 3,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.018663204573426833,
+   "brier": 0.0003421194926344887,
+   "ece": 0.018489818381654644
+  },
+  "shape|refund": {
+   "n": 3,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.24719601574725628,
+   "brier": 0.04863803811827768,
+   "ece": 0.2184036143711291
+  },
+  "status|get_order": {
+   "n": 3,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.015758598035678965,
+   "brier": 0.0002446179438144644,
+   "ece": 0.015635172796972203
+  },
+  "status|refund": {
+   "n": 3,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.24719601574725628,
+   "brier": 0.04863803811827768,
+   "ece": 0.2184036143711291
+  }
+ }
+}

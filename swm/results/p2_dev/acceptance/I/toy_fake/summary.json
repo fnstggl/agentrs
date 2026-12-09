@@ -1,0 +1,68 @@
+{
+ "criterion": "I",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "digests_equal": [
+   "briefing",
+   "predictions",
+   "wm_hypotheses",
+   "repo_content",
+   "repo_tree",
+   "skills"
+  ],
+  "stream_completes": true
+ },
+ "measured": {
+  "mid_l2": {
+   "killed_rc": -9,
+   "resumed_rc": 0,
+   "restart_pos": 6,
+   "equal_at_restart": {
+    "briefing": true,
+    "predictions": true,
+    "wm_hypotheses": true,
+    "repo_content": true,
+    "repo_tree": true,
+    "skills": true,
+    "repo_head": false
+   },
+   "final_pos": 12,
+   "final_equals_uninterrupted": {
+    "briefing": true,
+    "predictions": true,
+    "wm_hypotheses": true,
+    "repo_content": true
+   }
+  },
+  "after_save": {
+   "killed_rc": -9,
+   "resumed_rc": 0,
+   "restart_pos": 7,
+   "equal_at_restart": {
+    "briefing": true,
+    "predictions": true,
+    "wm_hypotheses": true,
+    "repo_content": true,
+    "repo_tree": true,
+    "skills": true,
+    "repo_head": true
+   },
+   "final_pos": 12,
+   "final_equals_uninterrupted": {
+    "briefing": true,
+    "predictions": true,
+    "wm_hypotheses": true,
+    "repo_content": true
+   }
+  }
+ },
+ "pass": true,
+ "status": "pass",
+ "notes": [
+  "mid_l2: the killed task's learner commits are undone by a restore commit (history kept), so the content/tree digests match while the head sha differs; after_save: head identical"
+ ],
+ "needs_live_run": [],
+ "seconds": 8.0
+}

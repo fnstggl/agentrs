@@ -119,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
                                              "usage_delta", "trace_path")} for r in recs],
         "digests": swm.digests(),
     }
+    summary["repo_history"] = swm.export_repo_history(root)  # committable bundle; live repo stays in place
     (root / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
     print(json.dumps(summary["spend_usd"]), root)
     return 0

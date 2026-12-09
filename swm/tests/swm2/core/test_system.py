@@ -134,3 +134,17 @@ def test_no_llm_learning_loop_is_l0_only(tmp_path):
     recs = swm.run_stream(dev, dev.task_refs()[:4])
     assert all("l2" not in r for r in recs) and len(swm.wm.store) > 0
     assert swm.usage.as_dict()["learner_total"]["calls"] == 0
+
+
+def test_export_repo_history(run12, tmp_path):
+    _, _, swm, _ = run12
+    out = swm.export_repo_history(tmp_path / "bundle")
+    assert out["ok"] and (tmp_path / "bundle" / "knowledge.git.bundle").stat().st_size > 0
+    head = (tmp_path / "bundle" / "knowledge_head.txt").read_text()
+    assert head.startswith(f"head {swm.repo.head}")
+    clone = tmp_path / "clone"
+    r = subprocess.run(["git", "clone", "-q", str(tmp_path / "bundle" / "knowledge.git.bundle"), str(clone)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True,
+                          text=True).stdout.strip() == swm.repo.head
