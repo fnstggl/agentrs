@@ -285,6 +285,20 @@ Code (vendored sl core at 190daabe6, `learners/cam/vendor/agentrs/sl/`; read onl
   (iv) and (vi) are empirical; the measurement on WS-EXP's Phase 2 CAM checkpoints is reported in section 13. Until a
   CAM skill passes them, CAM's "8 skills" are 8 explicit skill CANDIDATES, not verified skills.
 
+## 13. R1 results (DEVELOPMENT; filled from experiments/skills/results/*.json)
+
+### 13.1 Calibration of the instrument
+
+(table: `python experiments/skills/sk_report.py calibration`)
+
+### 13.2 Option-PPO vs recurrent PPO (sanity runs) and their skills
+
+(table: `python experiments/skills/sk_report.py learners`)
+
+### 13.3 CAM's skills measured
+
+(experiments/skills/results/cam_audit.json)
+
 ## 11. What this does not claim
 
 * A passing test or a verified scripted skill is software / calibration evidence, never evidence of a learner's
