@@ -594,7 +594,7 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   (`swm2.core`, `swm2.envs`, the acceptance harness; smoke cap $0.20, off-peak only).
 - Spend: DeepSeek ledger +$0.0056. The account balance was $1.61 at 21:12, so ≈ $1.60 is left.
 
-## 23:45 — skills team (wave 2) finished: first learned skill admitted at L2 on development tasks
+## 23:38 — skills team (wave 2) finished: first learned skill admitted at L2 on development tasks
 - `swm2.skills` implements diagnosis §4 stages 1–13. Tests: 40 pass under the AB venv; 31 pass and 1 is skipped
   under the swm venv. Every free §4.6 acceptance test passes. All 6 sandbox escapes fail inside skills, and a
   skill without learner provenance is refused.
