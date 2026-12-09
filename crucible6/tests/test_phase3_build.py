@@ -1088,8 +1088,9 @@ def test_shape_label_never_changes_a_verdict():
     b = CT.evaluate_family(y, PR.M_STAR_BY_TYPE, label=True)
     for k in a:
         assert a[k]["verdict"] == b[k]["verdict"]
-        assert {f: v for f, v in b[k].items() if f not in ("spread_ratio", "shape_sensitive", "cam_seed_sd",
-                                                           "x_seed_sd")} == a[k]
+        assert {f: v for f, v in b[k].items() if f not in ("spread_ratio", "shape_sensitive", "degenerate_spread",
+                                                           "cam_seed_sd", "x_seed_sd")} == a[k]
+        assert b[k]["degenerate_spread"] is False
         r = b[k]
         sc, sx = r["per_seed"]["cam"]["auc"]["sd"], r["per_seed"]["x"]["auc"]["sd"]
         assert r["spread_ratio"] == max(sc, sx) / min(sc, sx) and r["shape_sensitive"] == (r["spread_ratio"] > 1.4)
@@ -1105,6 +1106,12 @@ def test_shape_label_never_changes_a_verdict():
         x2 = CT.analyse(d, PR.SMOKE_EXPERIMENT_ID, label=True, n_boot=200, **kw)["contrasts"]["intake|ppo"]
         assert x1["verdict"] == x2["verdict"] and "shape_sensitive" not in x1 and x2["shape_sensitive"]
     zero = {"per_seed": {"cam": {"auc": {"sd": 0.0}}, "x": {"auc": {"sd": 0.0}}}}
-    assert CT.shape_label(zero)["spread_ratio"] == 1.0 and not zero["shape_sensitive"]
+    assert CT.shape_label(zero)["spread_ratio"] == 1.0 and not zero["shape_sensitive"] and zero["degenerate_spread"]
     one = {"per_seed": {"cam": {"auc": {"sd": 0.02}}, "x": {"auc": {"sd": 0.0}}}}
-    assert CT.shape_label(one)["spread_ratio"] == float("inf") and one["shape_sensitive"]
+    assert CT.shape_label(one)["spread_ratio"] == float("inf") and one["shape_sensitive"] and one["degenerate_spread"]
+    # a non-learner with identical seeds: the label and degenerate_spread, the verdict unchanged
+    c0, p0 = _seed_case((0.3, 0.35, 0.4, 0.4), (0, 0, 0, 0), cam_noise=0.03, x_noise=0.0, seed=11)
+    y0 = {"intake": {"cam": c0, "ppo": p0}}
+    r0, r1 = (CT.evaluate_family(y0, PR.M_STAR_BY_TYPE, label=lb)["intake/cam-vs-ppo"] for lb in (False, True))
+    assert r0["verdict"] == r1["verdict"] == "FASTER"
+    assert r1["degenerate_spread"] and r1["shape_sensitive"] and r1["spread_ratio"] == float("inf")

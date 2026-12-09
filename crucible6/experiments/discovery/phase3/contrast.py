@@ -403,6 +403,7 @@ def shape_label(c: dict) -> dict:
     hi, lo = max(sc, sx), min(sc, sx)
     ratio = 1.0 if hi == 0 else (float("inf") if lo == 0 else hi / lo)
     lab = {"spread_ratio": ratio, "shape_sensitive": bool(ratio > PR.SHAPE_RATIO),
+           "degenerate_spread": bool(sc == 0 or sx == 0),    # why a label may carry ratio inf (lead, D6-110)
            "cam_seed_sd": sc, "x_seed_sd": sx}
     c.update(lab)
     return lab

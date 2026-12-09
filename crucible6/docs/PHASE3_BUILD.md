@@ -317,7 +317,8 @@ v1 fixtures, which still agree bit for bit (section 7).
   0.225, catalysis 0.216; no fallback: a type without m* is an error). Neither arm -> NOT ANSWERED (floor).
 * **Shape-sensitive label (D6-110).** Every record of the final rule carries both arms' per-seed AUC SD, their
   ratio (larger over smaller, as WS-STAT reports it in STAT_PHASE3_R5 9.4; both 0 -> 1, one 0 -> inf) and
-  `shape_sensitive` = ratio > 1.4 (`contrast.shape_label`). A label only, computed after the verdict
+  `shape_sensitive` = ratio > 1.4, plus `degenerate_spread` = either arm's per-seed SD is 0, so a report can say
+  why a record carries the label (`contrast.shape_label`; lead-confirmed: both 0 -> ratio 1, one 0 -> inf). A label only, computed after the verdict
   (`test_shape_label_never_changes_a_verdict`: every verdict and field identical with and without it). The v3
   cross-test still passes.
 * **Report.** Every contrast carries each arm's per-seed AUC and per-checkpoint gains with their spread (`per_seed`).
