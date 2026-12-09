@@ -6,7 +6,7 @@
  "worktree": "/workspace/agentrs-wt-c6-stat",
  "lane": "taskset -c 34-35,90-91 (one process per logical CPU, 1 thread each)",
  "disk_cap": "3 GB under /workspace/crucible6-runs/stat",
- "updated": "2026-12-09T09:20Z",
+ "updated": "2026-12-09T09:36Z",
  "done": [
   "pre-specification docs/STAT_C6SCI3.md committed ea5d0552d (06:06Z) before any bank rollout or size evaluation",
   "harness crucible6.statval + tests/test_statval.py (19 passed; the rule assembled from tables equals DiscVerifier.verify on real sets incl. a VERIFIED path)",
@@ -38,5 +38,25 @@
  "operational_notes": [
   "first launch (06:22Z): idle bash/timeout wrappers unpinned for about 1.5 min (python workers pinned); relaunched fully pinned 06:24Z",
   "catalysis evaluation shards duplicated units (plans computed at different times); stopped and re-partitioned by cell; deterministic atomic chunks, results unaffected"
- ]
+ ],
+ "round2": {
+  "brief": "lead round-2 brief: DISC_D3 v3 on Family A v2 (Phase 3 scope); round-1 doc and statval behaviour frozen during WS-REV review of 3b7459679",
+  "prespec": "docs/STAT_C6SCI3_A2.md committed 42c5a6818 (09:23Z) before any A v2 bank",
+  "merges": "origin/feat 7b0a496fb (c46165b40) and c6/dx-2 f867fe9a9 = DISC_D3 v2 heat attribution (621e55bd1); round-1 tests 19 passed after the merges",
+  "code": "statval.a2_bank (ee04d9bfd), statval.a2_eval + a2_report (b36b9f09d); tests/test_statval_a2.py 10 passed",
+  "runs": [
+   {
+    "path": "/workspace/crucible6-runs/stat/r2/a2bank",
+    "what": "A v2 banks (block 60000, 512 val + 512 test-novel per type), frozen code /workspace/crucible6-runs/stat/code-ee04d9bfd",
+    "state": "running since 09:27Z (thermal controls only: candidate sources held per B6)",
+    "resume": "R=/workspace/crucible6-runs/stat; O=\"--out $R/r2\"; M=crucible6.statval.a2_bank; nohup setsid taskset -c 34 $R/chain_r2.sh 34 r2bank34 \"$M $O --types thermal --hold thermal\" \"$M $O --types catalysis --shard 0/4\" & nohup setsid taskset -c 35 $R/chain_r2.sh 35 r2bank35 \"$M $O --types ignition\" \"$M $O --types catalysis --shard 1/4\" & nohup setsid taskset -c 90 $R/chain_r2.sh 90 r2bank90 \"$M $O --types intake\" \"$M $O --types catalysis --shard 2/4\" & nohup setsid taskset -c 91 $R/chain_r2.sh 91 r2bank91 \"$M $O --types mixing\" \"$M $O --types catalysis --shard 3/4\" &  (whole chain pinned; finished parts skipped)"
+   }
+  ],
+  "waiting_on": [
+   "lead: DISC_D3 v3 merged + its sha (then: equivalence test vs DiscVerifier(dproto=V3).verify, then evaluation)",
+   "lead: go for thermal candidate sources after WS-DX E2 (then: a2_bank --types thermal without --hold)"
+  ],
+  "next_exact_step": "when the 5 banks exist under /workspace/crucible6-runs/stat/r2/a2bank: send the banks-built report; on v3: add the v3 equivalence test, then python -m crucible6.statval.a2_eval evaluate --out /workspace/crucible6-runs/stat/r2 --v3-sha SHA (partition by --cells across the 4 CPUs), dependence, report --evidence crucible6/evidence/raw/STAT-C6SCI3-A2-<date>",
+  "cpu_h_round2": "about 0.3 so far (tests); bank running"
+ }
 }
