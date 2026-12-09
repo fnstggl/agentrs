@@ -206,13 +206,28 @@ def figures(A: dict) -> dict:
     return made
 
 
-def level3(e: dict) -> dict:
+TREND_TOL = 0.005   # R5-DEC-8 (coordinator, POST HOC): float-noise tolerance for the trend check, = the mean-F tolerance
+
+
+def l3_label(l3: dict) -> str:
+    """PASS iff every check passes; else the FAILed checks, then the inconclusive ('?' / mean-only) ones."""
+    if all(v == "pass" for v in l3.values()):
+        return "PASS"
+    nm = lambda k: k.split("<")[0].split(">")[0]
+    bad = [nm(k) for k, v in l3.items() if v == "FAIL"]
+    unk = [nm(k) for k, v in l3.items() if v not in ("pass", "FAIL")]
+    return ("fail: " + ",".join(bad) if bad else "not established") + (f" (inconclusive: {','.join(unk)})" if unk else "")
+
+
+def level3(e: dict, trend_tol: float = 0.0) -> dict:
+    """Registered Level-3 checks (trend_tol = 0). trend_tol > 0 gives the POST HOC variant of R5-DEC-8: exact learners
+    have late-minus-early acquisition of about -3e-8 (float rounding), which the zero-margin CI rule reads as decline."""
     a = PR.decide([PR.get(m, "forgetting_mean") for m in e["seeds"].values()], "<=", 0.005)
     b = PR.decide([PR.get(m, "forgetting_worst") for m in e["seeds"].values()], "<=", 0.02)
     c = PR.decide([PR.get(m, "acquired_frac") for m in e["seeds"].values()], ">=", 0.5)
     lr = [PR.get(m, "late_diag_ratio_to_fresh") for m in e["seeds"].values()]
     d = PR.decide(lr, ">=", 0.95)
-    s = PR.decide([PR.get(m, "diag_late_minus_early") for m in e["seeds"].values()], ">=", 0.0)
+    s = PR.decide([PR.get(m, "diag_late_minus_early") for m in e["seeds"].values()], ">=", -trend_tol)
     sym = {"held": "pass", "held (mean only)": "pass(mean)", "refuted": "FAIL", "inconclusive": "?",
            "no data": "–"}
 
@@ -261,12 +276,14 @@ def main() -> None:
     w("Primary score: final mean over learned capabilities (E-B6: current-regime final; E-B12: per budget). "
       "'best baseline' = the byte-matched baseline arm (replay, derpp, ridge, ridge_disc, knn; within its byte "
       "budget in every seed) with the highest mean primary score; differences are PAIRED per sealed seed (same "
-      "episode), mean [95% t-interval]. Level-3 = all five checks of section 2 pass. Bytes: 'matched' = within the "
+      "episode), mean [95% t-interval]. Level-3 = all five checks of section 2 pass (as registered). 'Level-3 post hoc' = "
+      "the same checks with the trend check read as late-minus-early >= -0.005 instead of >= 0 (R5-DEC-8, coordinator, "
+      "decided AFTER seeing sealed results: exact learners' trend is about -3e-8 of float rounding). Bytes: 'matched' = within the "
       "1 MiB budget in every seed, else the measured mean is shown (Pareto point, not byte-matched).")
     w("")
     w("| family / variant | arm | n | primary | vs best baseline (which) | mean F | vs best baseline F | "
-      "bytes | Level-3 |")
-    w("|---|---|---|---|---|---|---|---|---|")
+      "bytes | Level-3 | Level-3 post hoc |")
+    w("|---|---|---|---|---|---|---|---|---|---|")
     BASES = ("replay", "derpp", "ridge", "ridge_disc", "knn")
     for fam in ORDER:
         cfgs = A.get(fam) or {}
@@ -303,12 +320,13 @@ def main() -> None:
                 b = agg(e, "bytes_max")[0]
                 bt = "matched" if wb and all(v is True for v in wb) else ("–" if b is None else f"{b / 1024:.0f} KiB")
                 l3 = level3(e)
-                l3s = "PASS" if all(v == "pass" for v in l3.values()) else (
-                    "fail: " + ",".join(k.split("<")[0].split(">")[0] for k, v in l3.items() if v == "FAIL") or "?")
+                l3s = l3_label(l3)
+                l3p = level3(e, TREND_TOL)
+                l3ps = l3_label(l3p)
                 who = "(best baseline)" if c == bc else f"({be['arm']})"
                 w(f"| {fam} / {var} | {e['arm']} | {n} | {fmt(m, lo, hi)} | "
                   f"{'–' if c == bc else fmt(md, lod, hid)} {who} | {fmt(mf)} | "
-                  f"{'–' if c == bc else fmt(mdf, lof, hif)} | {bt} | {l3s} |")
+                  f"{'–' if c == bc else fmt(mdf, lof, hif)} | {bt} | {l3s} | {l3ps} |")
     w("")
     # ---------------------------------------------------------------- status
     w("## 1. Run status")
@@ -385,7 +403,7 @@ def main() -> None:
                                                      ["bytes_max", "cpu_train_s", "cpu_total_s"]}
                                             for k, m in sorted(e["seeds"].items())},
                                "flags": {str(k): m.get("flags") for k, m in sorted(e["seeds"].items())},
-                               "level3": level3(e)}
+                               "level3": level3(e), "level3_posthoc_R5_DEC_8": level3(e, TREND_TOL)}
             w("")
         data_out[fam] = fam_data
         with open(os.path.join(DATA, f"{fam}.json"), "w") as f:

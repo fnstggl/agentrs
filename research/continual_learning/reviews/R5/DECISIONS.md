@@ -23,3 +23,9 @@
 - [R5-DEC-7] CRISP state (0.7-32 MB, no budget knob) exceeds the 1 MiB screening budget: CRISP runs only on E-B7 and
   E-B3 (not E-B12) and is reported on the bytes-vs-retention Pareto frontier with its measured bytes, never as
   byte-matched.
+- [R5-DEC-8] (coordinator, 2026-12-09 ~05:50 UTC, POST HOC — taken after seeing 868 sealed screening cells) The
+  registered Level-3 trend check ("no late decline": 95% lower bound of late-minus-early acquisition >= 0) reads float
+  rounding as decline: REX-0 / REX-C / VCEN V0+ on E-B1 have per-seed trends of -2.5e-8 to -4.0e-8 (V0+: -2.5e-6 to
+  -4.0e-6) with final score 1.000, and FAIL. The registered verdict stays in every table; a second column "Level-3 post
+  hoc" applies a tolerance of 0.005 (the registered mean-forgetting tolerance) to the trend check only. Any conclusion
+  that depends on the post-hoc column is labelled post hoc in REPORT.md.
