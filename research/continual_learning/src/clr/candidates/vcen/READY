@@ -1,0 +1,20 @@
+READY — clr.candidates.vcen (VCEN V0+ and V1), implemented by IMPL-A, 2026-12-09. For EVAL-P5.
+
+Factories (clr.evalx learner "factory"; kwargs below; seed_from_cell = true):
+  clr.candidates.vcen:build_v0p          V0+ MAIN ARM (schema-free)
+  clr.candidates.vcen:build_v1           V1  MAIN ARM (schema-free)
+  clr.candidates.vcen:build_v0p_schema   V0+ SCHEMA-CONDITIONAL (kwarg layout = the family's public_info["x_layout"])
+  clr.candidates.vcen:build_v1_schema    V1  SCHEMA-CONDITIONAL (kwarg layout = the family's public_info["x_layout"])
+Declared per family by EVAL-P5 (not tuned): query_mode = "independent" (static capability queries) | "stream"
+(current-regime queries, E-B6); mode-swap diagnostic arms recommended (ADV-MATH O9, ADV-FAIR O1(d)).
+Diagnostic / ablation kwargs: routability="off" (rule disabled, ADV-MATH §5); accumulation="exact" (canonical mode,
+small D only: Python big integers).
+
+Dev-seed tuning grid (4 configurations per arm, same size as SYN-VCEN §1.4's "<= 4 per learner"; dev seeds only):
+  D_rf in {128, 256}  x  b0 in {1e-6, 1e-2}
+  fixed: a0 = 1, rf_scale = 1, hazard = 1/64, beta = 0.5, tau = 10, m_p = 2, L_f = 2, R_new = 8, top_k = 3,
+         eps_r = 0.2, theta_u = 1, prior_growth = 2 (schema-conditional: D_rf_tensor = 64)
+  If the baselines' grids are 8 configurations, extend with rf_scale in {1, 2} (question in the final message).
+
+Tests: PYTHONPATH=src pytest -q -p no:cacheprovider tests/test_candidates_a.py (22 passed, 80 s, 1 thread).
+Smoke (dev seed 0, unregistered): smoke_out/SUMMARY.md. Deviations: README.md.

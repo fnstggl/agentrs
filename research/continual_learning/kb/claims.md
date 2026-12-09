@@ -1436,3 +1436,36 @@
 - [C-ADVEMP-10] On E-B8 (stationary, a new descriptor per task) CRISP-0b with the descriptor-tensor family adds 0 local blocks up to shift 120 of h1000 but 1.2-1.4 regions per shift (124 at h100, 166 at shift 120), ≈ 1.1-1.4 KB of ledger per shift, certificate violations on every batch after shift ~40, and 1-5.5 s per event (D = 1,290-1,806, 1 thread); a full h1000 seed needs ≥ 3 CPU-h and B8.2's bytes(h10000)/bytes(h100) ≤ 1.1 is projected at ≈ 6.6 [HYP, arithmetic from the measured rates] — [EMP-ours] reviews/R4/checks/ADV-EMP_on_CRISP_growth.py, ADV-EMP_out/growth_E-B8_*.json
 - [C-ADVEMP-11] BC.3 (sampled-grade regions: sup |f_end − f_ref| ≤ 2ε on fresh in-box points in ≥ 99% of regions) held on 558/559 certified regions across E-B3 calib (CRISP-0 Bayesian bands, CRISP-0b) and E-B7 calib/gap (CRISP-0c/0b) with f_ref reconstructed exactly (≤ 9e-15); one E-B7 seed had 50/51 (98.0%, max ratio 5.7) — the sampled grade did not under-protect off its audit points in these runs — [EMP-ours] ADV-EMP_out/reg_*.json
 - [C-ADVEMP-12] On fresh dev seeds 6-8 no tested CRISP decision rule passes the design's own Step-0 criterion on both E-B7 calib and E-B3 calib: CRISP-0 fails E-B7 acquisition (phase-2 0.05-0.18), CRISP-0b/0c fail E-B3 (forgetting_max above pooled W0 on 2/3 seeds), a reviewer rule growing on exact Bayes factor > 1 collapses E-B3 (seals at batch 1/49/5, final −0.76/0.27/−0.36 vs W0 0.93-0.94); log Bayes factors for a new local block are +3,365…+5,122 nats at E-B7's first phase-2 batches but also up to 41-84 nats on the compatible E-B3 stream, so in-sample misfit triggers fire on both; a post-hoc 100-nat threshold reproduces W0 exactly on E-B3 and keeps E-B7 phase-1 bitwise with phase-2 0.63-0.79 (mean 0.69 vs 0.70 required) at 1.7 MB — [EMP-ours, the threshold post hoc from seed 6] reviews/R4/checks/ADV-EMP_on_CRISP_poolrule.py, ADV-EMP_out/pool_*.json, ADV-EMP_out/ADV-EMP_notes.log
+- [C-IMPLA-1] VCEN V0+/V1 (schema-free main arms + labelled schema-conditional arms) and REX-0/REX-C (repaired main
+  arms + faithful `*_design` arms) exist as clr.evalx learners in `src/clr/candidates/{vcen,rex}`; 22 tests pass incl.
+  fresh-process save -> load -> continue BITWISE for both, task ids / end_task provably unused (identical state
+  digests), inference never mutates state, integrity digests equal the evaluator's recomputation — [CODE
+  tests/test_candidates_a.py] [EMP-ours]
+- [C-IMPLA-2] VCEN V1 reuses RES-F's Bayesian router unchanged (sticky HMM, fixed-lag smoother, belief carry-over,
+  stream/independent query prior) with event-level steps and VCEN versions built on RES-G LinearEvidence + registry —
+  [CODE src/clr/candidates/vcen/assign.py]
+- [C-IMPLA-3] The Round-4-corrected routability heuristic (cross-fitted cue separation, one-sided 95% margin,
+  usage-prior correction) is load-bearing on E-B4 schema-free (independent mode, dev seed 0, in-process harness, final
+  code): with it 3-5 versions per slot and final 0.566 (b0 1e-6) / 0.591 (b0 1e-2), forgetting max 0.29 / 0.18; with
+  it disabled 15-31 versions per slot, final 0.271 / 0.105, forgetting max 0.87 / 0.91, 10-14 MB of state —
+  [EMP-ours, dev s0, clr.bench.calibrate, single seed; src/clr/candidates/vcen/smoke_out/devcheck.log]
+- [C-IMPLA-4] With a tiny NIG noise prior (b0 = 1e-6) type-II ML can drive small versions (n < D) to lambda ~ 3e-6
+  (observed with the pre-final code on E-B4, routability off: final -0.86); ADV-MATH O7's b0-dependence matters for V1,
+  not only for E-B1 low-energy recovery — [EMP-ours, dev s0; superseded numbers, mechanism only]
+- [C-IMPLA-5] VCEN V1 schema-free on E-B1 calib spawned 4 versions per slot (cue = all of x makes each new-dimension task
+  look new; step-2 rank growth absorbed 16 events per slot but not all) and lowered the unit-probe score from 1.000
+  (V0+) to 0.494 (final code re-check identical): a dev indication against P1.3 / for F3 — [EMP-ours, dev s0,
+  clr.bench.calibrate, single seed; vcen/smoke_out/devcheck.log]
+- [C-IMPLA-6] Two defects of the REX-C detector as read from the prototype, found while implementing: (a) a conflict test
+  that compares the window with archived rows must exclude the window's own (already archived) rows, else it never
+  fires (E-B6: 0 spawns); (b) sigma^2 = in-sample residual alone is ~0 for a young context and caused 13 spawns on E-B6
+  calib; prequential EMA frozen under suspicion + floored by the long-run residual gave 3 contexts (2 spawns, 3
+  re-activations), current-regime 0.969 in clr.evalx — [EMP-ours, dev s0]
+- [C-IMPLA-7] The repaired REX-C (same-input conflict test, >= 2 consecutive events) spawned 0 contexts on E-B3 n_train 128
+  (dev seed 6), where ADV-EMP found 2-4 spawns in 6/6 seeds with the prototype — [EMP-ours, dev s6, single seed]
+- [C-IMPLA-8] clr.verify.save_state adds ~24 KB of serialisation overhead to a REX state (~60 arrays: zip headers,
+  per-array digests, JSON tree); a byte rule judged on the saved file must reserve it (REX reserves 32 KB; saved file
+  1,030,960 B at B* = 1 MiB in clr.evalx) — [EMP-ours]
+- [C-IMPLA-9] clr.evalx's routing diagnostic (`Evaluator._routing`) raises IndexError when a learner's `route()` returns a
+  2-D array (one column per output channel); seen with VCEN's former per-slot route (now encoded to shape (n,)); RES-F's
+  `comp` router returns 2-D routes too — [CODE src/clr/evalx/evaluator.py:711]

@@ -226,3 +226,9 @@
   (scale-dependent), [EMP-ours] RES-E-CAL
 - [D-ADVEMP-1] SYN-SIMPLE: "the gate keeps the better of v and v+1; a replay-trained encoder can be worse than its random initialisation, so the gate is needed" vs ADV-EMP: the gate's decisions agree with the true improvement sign in 21-92% of attempts and rejected 40-100% improving candidates; on a stationary world the gate-off trajectory ends at or above the gated one at every archive size (0.767 vs 0.655 at n/M = 133; +0.005-0.013 at n/M ≤ 33), while on an early capability with its own function the gate partially protects it (−1.00 vs −2.70 mean R², both below v0) — status: open; decisive test = arms (a)-(c) of ADV-EMP_on_REX.md §5.
 - [D-ADVEMP-2] SYN-WILD: "region, not sample, is the unit of protection; a certified region covers fresh draws of the capability that built it" vs ADV-EMP: the protected unit is the box; on E-B7 with r2 = 1.1 the designers' own fresh phase-1 inputs outside the boxes are overwritten by dilated phase-2 gates (forgetting 0.69-1.16) while all certificates hold — status: open; decisive test = the r2 sweep in ADV-EMP_on_CRISP.md §5.
+- [D-IMPLA-1] ADV-MATH O1(ii): routability must use "the mode's actual prior" (independent mode: usage counts, so a
+  freshly spawned version needs D_B >= log(1/eps) + 1/2 log(n_old/n_new)) vs IMPL-A observation: the usage prior AT
+  SPAWN TIME is not the steady-state query prior of a recurring regime, and the corrected rule blocks most spawns on
+  E-B4 schema-free (23-42 blocked events per slot, dev s0, final code); IMPL-A implements ADV-MATH's form (plus a blocked-row
+  buffer that lets later evidence raise the candidate's usage) and offers `routability="off"` — open; EVAL-P5's arms
+  decide.

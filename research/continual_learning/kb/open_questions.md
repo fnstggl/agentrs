@@ -309,3 +309,10 @@
 - [Q-ADVEMP-2] Which σ² should a prequential local-vs-cumulative change detector use so that task switches between compatible tasks do not fire it (long-run residual floor, prequential residual of the cumulative model on the new event's support, overlap-conditioned test R1), and what does it cost in detection delay on E-B6?
 - [Q-ADVEMP-3] Can CRISP's new local gates exclude a coverage envelope of every old capability (not only its boxes) without an archive — e.g. a margin of k box scales, or per-region convex hulls of the creating batch — and what does that cost in phase-2 acquisition on E-B7 with r2 ∈ {1.1, 1.3, 1.6}?
 - [Q-ADVEMP-4] What bounds the region ledger on streams whose support keeps moving (E-B8's per-task descriptors): W4 merges, a covering criterion, or region coordinates that exclude descriptors? Without it, per-batch certificate work is O(R) = O(shifts).
+- [Q-IMPLA-1] Tuning-grid size for Phase 5: VCEN READY lists 4 configurations, REX READY lists 4 (+ the design's 8);
+  which size do the baselines get (R5 PLAN: "equal per arm")?
+- [Q-IMPLA-2] VCEN/REX query mode (independent vs stream; REX-0 vs REX-C) is chosen per family from the evaluator's query
+  protocol. Should the main comparison fix one mode for all families and report the per-family choice as
+  protocol-conditional, like the schema-conditional arms?
+- [Q-IMPLA-3] The REX-C "refuse" K_max policy keeps every readout intact but leaves an over-capacity regime unlearned by
+  any readout; is a counted scratch readout (never promoted) preferable for EVAL-P5's §11 E/H accounting?

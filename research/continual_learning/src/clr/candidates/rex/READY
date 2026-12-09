@@ -1,0 +1,22 @@
+READY — clr.candidates.rex (REX-0, REX-C), implemented by IMPL-A, 2026-12-09. For EVAL-P5.
+
+Factories (clr.evalx learner "factory"; seed_from_cell = true; kwarg budget_bytes sets the byte budget, default 1 MiB):
+  clr.candidates.rex:build_rex0          REX-0 MAIN ARM (repaired gate)
+  clr.candidates.rex:build_rexc          REX-C (readout library + change detector), separately named arm
+                                         (repaired gate, repaired detector, K_max policy "refuse")
+  clr.candidates.rex:build_rex0_design   REX-0 with the faithful DESIGN gate
+  clr.candidates.rex:build_rexc_design   REX-C with the faithful DESIGN gate, detector and K_max policy ("evict")
+Ablation kwargs: gate="off" (every commit accepted), commit_every=0 (REX frozen at v0), psi=False, skip=False.
+Mode rule (DESIGN §4): REX-0 on static-query families, REX-C on prequential ones (E-B6, E-B10 interactive);
+ADV-FAIR asks REX-C-everywhere to be reported too. Bytes: the saved state fits budget_bytes (rule reserves the
+measured serialisation overhead); REX is EXCLUDED (constructor raises ValueError) when the archive would hold < 32
+rows (e.g. d = 64, k = 3 below ~96 KiB).
+
+Dev-seed tuning grid (4 configurations per arm, harmonised with VCEN's <= 4 per ADV-FAIR on REX §3):
+  lr in {1e-3, 3e-3}  x  lam_phi in {0.1, 10};  steps = 4 fixed
+  Design §5 grid (8 configurations) if the baselines get 8: add steps in {1, 4}.
+  fixed: lam_x = 1e-8, commit_every = 50, val_mod = 5, gate_rel = 0.10, gate_bins = 8, w = 4, kappa = 0.5, h = 5,
+         consec = 2, min_ctx_events = 4, max_rejects = 10
+
+Tests: PYTHONPATH=src pytest -q -p no:cacheprovider tests/test_candidates_a.py (22 passed, 80 s, 1 thread).
+Smoke (dev seed 0, unregistered): smoke_out/SUMMARY.md. Deviations and Round-4 changes: README.md.

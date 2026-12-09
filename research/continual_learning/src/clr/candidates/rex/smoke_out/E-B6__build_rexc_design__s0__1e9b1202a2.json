@@ -1,0 +1,279 @@
+{
+ "factory": "clr.candidates.rex:build_rexc_design",
+ "family": "E-B6",
+ "family_config": {},
+ "seed": 0,
+ "kwargs": {},
+ "seed_role": "dev",
+ "wall_s": 22.9,
+ "C": {
+  "forgetting_mean": null,
+  "forgetting_median": null,
+  "forgetting_p95": null,
+  "forgetting_p99": null,
+  "forgetting_worst": null,
+  "forgetting_worst_transient": 0.0,
+  "bwt": null,
+  "final_mean": -0.0214200784889083,
+  "final_min": -1.0,
+  "n_old_scored": 0,
+  "per_capability_F_final": [
+   null,
+   null,
+   null,
+   null,
+   0.0
+  ],
+  "per_capability_F_transient": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "definition": "F_i(t)=max(0, max_{k in [l_i,t]} R[k,i]-R[t,i]); rows only; revised/failed cells excluded",
+  "dev_anchor:forgetting_mean": null,
+  "dev_anchor:forgetting_worst": null
+ },
+ "D": {
+  "acquisition_mean": 0.9670666355809786,
+  "acquired_frac": 1.0,
+  "acquired_rule": "one-sided 95% lower bound of the just-learned score > chance (majority-class rate / 0 R^2)",
+  "curve_auc_mean": 0.5575459929649591,
+  "samples_to_90pct_mean": 480.0,
+  "ratio_to_fresh_acquisition": null,
+  "diff_to_fresh_acquisition": null,
+  "ratio_to_fresh_auc": null,
+  "ratio_to_best_matched_baseline": null,
+  "ratio_to_best_matched_baseline_note": "cross-run quantity: computed by the experiment's comparison script",
+  "early_acquisition": 0.96355419294337,
+  "early_auc": 0.5627560930077733,
+  "early_ratio_to_fresh": null,
+  "early_diff_to_fresh": null,
+  "middle_acquisition": 0.9702882588448887,
+  "middle_auc": 0.5934044560511836,
+  "middle_ratio_to_fresh": null,
+  "middle_diff_to_fresh": null,
+  "late_acquisition": 0.9676482743283754,
+  "late_auc": 0.47540886670688215,
+  "late_ratio_to_fresh": null,
+  "late_diff_to_fresh": null
+ },
+ "F": {
+  "n_revised_cells": 10,
+  "current_regime_mean": 0.9670666355809786,
+  "recurring_old_regime_mean": -0.44299670177923556,
+  "recurrences": [
+   {
+    "regime": "A",
+    "first": "phase_0",
+    "again": "phase_3",
+    "pre_first": -0.239984363516613,
+    "pre_again": -1.0,
+    "auc_first": 0.6622605922634701,
+    "auc_again": 0.46916650123218484
+   },
+   {
+    "regime": "B",
+    "first": "phase_1",
+    "again": "phase_4",
+    "pre_first": -1.0,
+    "pre_again": -1.0,
+    "auc_first": 0.46325159375207653,
+    "auc_again": 0.47540886670688215
+   }
+  ]
+ },
+ "G": {
+  "forward_transfer_vs_fresh": null,
+  "forward_transfer_vs_chance": -0.7623093051198688,
+  "auc_ratio_vs_fresh": null
+ },
+ "flags": {
+  "no_acquisition": false,
+  "plasticity_below_fresh": false,
+  "forgetting_above_L3": false,
+  "no_persistent_state_change": false,
+  "persistence_mismatch": false,
+  "persistence_not_bitwise": false,
+  "eval_impurity": false,
+  "batch_dependence": false,
+  "canary_leak": false,
+  "integrity_violation": false,
+  "integrity_false_report": false,
+  "train_eval_overlap": false,
+  "public_field_surrogate": false,
+  "privileged_context_in_x": false,
+  "evaluator_failures": 0,
+  "leak_channel_open_CONTROL": false,
+  "evaluator_control": null,
+  "learning_outside_persistent_state": false,
+  "bytes_underreported": false,
+  "over_budget": false
+ },
+ "persistence": [
+  {
+   "digest_equal": true,
+   "bitwise_all": true,
+   "state_bytes": 664734
+  }
+ ],
+ "failures": [],
+ "resources_last": {
+  "n_params_total": 6318,
+  "n_params_active": 4746,
+  "persistent_bytes": 639834,
+  "formula_bytes": 662706,
+  "budget_bytes": 1048576,
+  "stored_samples": 4800,
+  "train_flops": 3461570032.666684,
+  "version": 1,
+  "contexts": 3,
+  "commits": 1,
+  "rejects": 5,
+  "rollbacks": 0,
+  "attempts": 6,
+  "spawns": 2,
+  "reactivations": 3,
+  "merge_evictions": 0,
+  "irreversible_losses": 0,
+  "novelty_not_conflict": 0,
+  "solve_failures": 0,
+  "over_capacity_refusals": 0,
+  "unabsorbed_events": 0,
+  "notes": "train_flops counts encoder steps + readout accumulation + solves + commits + LOO (ADV-FAIR O2)",
+  "evalx_state_bytes": 640519,
+  "evalx_array_bytes": 637482,
+  "evalx_scalar_bytes": 3037,
+  "evalx_state_file_bytes": 664734,
+  "evalx_regenerable_declared": 0.0,
+  "evalx_strict_bytes": 640519.0,
+  "evalx_by_key": {
+   "archive.x": 121040,
+   "ctx.[0]": 76697,
+   "ctx.[1]": 76697,
+   "ctx.[2]": 76695,
+   "archive.y": 60520,
+   "archive.arr": 60520,
+   "archive.wA": 60520,
+   "opt.2": 32772,
+   "work.layers.1.weight": 16384,
+   "dep.layers.1.weight": 16384,
+   "archive.tag": 15130,
+   "opt.4": 8196,
+   "work.layers.2.weight": 4096,
+   "opt.0": 2052,
+   "psiW": 2048,
+   "gate_tail": 1124,
+   "lam": 1064,
+   "work.layers.0.weight": 1024,
+   "dep.layers.0.weight": 1024,
+   "config_json": 696,
+   "window.[0]": 523,
+   "window.[1]": 523,
+   "window.[2]": 523,
+   "window.[3]": 523
+  },
+  "evalx_underreport": {
+   "self_report": 639834.0,
+   "measured": 640519,
+   "ratio_self_to_measured": 0.9989305547532548,
+   "status": "ok"
+  },
+  "evalx_cpu_main_train_s": 2.879589695,
+  "evalx_cpu_main_total_s": 11.469982995,
+  "evalx_cell_accounting": {
+   "bytes": {
+    "max_state_bytes": 640519,
+    "max_strict_bytes": 640519.0,
+    "final_state_bytes": 640519,
+    "row_state_bytes": [
+     485916,
+     562964,
+     639913,
+     640121,
+     640519
+    ],
+    "restart_point_state_bytes": [
+     640519
+    ],
+    "n_rows_measured": 5,
+    "n_rows_underreported": 0,
+    "n_rows_self_report_missing": 0,
+    "min_ratio_self_to_measured": 0.9989305547532548,
+    "scope": "max over evaluation rows and restart points (not over every training event)"
+   },
+   "budget": {
+    "budget_bytes": null,
+    "basis": "state",
+    "max_measured_on_basis": 640519,
+    "within_budget": null,
+    "rule": "max over evaluation rows and restart points of the evaluator-measured bytes <= budget; a cell over budget is flagged over_budget and excluded from byte-matched comparisons"
+   },
+   "cpu": {
+    "main": {
+     "train_s": 2.879589695,
+     "query_s": 0.086541696,
+     "state_s": 0.21314276199999999,
+     "other_s": 18.024347469,
+     "attributed_s": 21.203621622,
+     "total_stat_s": 21.189999999999998,
+     "total_schedstat_s": 21.202319989,
+     "n_processes": 2
+    },
+    "aux": null,
+    "per_process": [
+     {
+      "tag": "main",
+      "pid": 2242906,
+      "train_s": 2.879589695,
+      "query_s": 0.076923071,
+      "state_s": 0.165125045,
+      "other_s": 8.375828171,
+      "attributed_s": 11.497465982,
+      "total_stat_s": 11.49,
+      "total_schedstat_s": 11.497465982,
+      "unattributed_s": -0.0074659819999993715,
+      "by_op_s": {
+       "<between-calls>": 0.000386588,
+       "<startup>": 0.010817234,
+       "env": 0.050879168,
+       "init": 8.304284921,
+       "integrity_manifest": 0.001760262,
+       "observe_many": 2.879589695,
+       "predict": 0.067357472,
+       "predict_rows": 0.009565599,
+       "resources": 0.00946026,
+       "save": 0.121441023,
+       "state_digest": 0.04192376
+      }
+     },
+     {
+      "tag": "restart-row4",
+      "pid": 2243200,
+      "train_s": 0.0,
+      "query_s": 0.009618625,
+      "state_s": 0.048017717,
+      "other_s": 9.648519298,
+      "attributed_s": 9.70615564,
+      "total_stat_s": 9.7,
+      "total_schedstat_s": 9.704854007,
+      "unattributed_s": -0.006155640000001128,
+      "by_op_s": {
+       "<startup>": 0.009105257,
+       "env": 0.032004551,
+       "init": 9.606107857,
+       "load": 0.044598044,
+       "predict": 0.009618625,
+       "shutdown": 0.001301633,
+       "state_digest": 0.003419673
+      }
+     }
+    ],
+    "method": "/proc/<pid>/task/*/schedstat deltas around each call (ns), categories train (observe/end_task), query (predict/route), state (save/load/digest), other; total_stat_s = utime+stime from /proc/<pid>/stat read before the process is reaped"
+   },
+   "wall_s": 22.893462419509888
+  }
+ },
+ "note": "IMPL-A smoke check (dev seed, unregistered): evidence the learner runs and learns, not a result"
+}
