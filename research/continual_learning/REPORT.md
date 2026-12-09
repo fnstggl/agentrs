@@ -1,12 +1,12 @@
 # CLR — scientific report (session 2)
 
-**Status: v2, 2026-12-09 ~06:20 UTC.** The Round 5 sealed screening is complete and is the main evidence here
-(`reviews/R5/REPORT.md`, generated from raw files: 1,005 cells, 1,000 done, 5 failed). Three pieces are still
-running, and the sections that depend on them say so:
-- the Round 6 byte-matched 10-seed confirmation (`reviews/R6/`);
-- the final REHAB-C analysis (`results/cam_rehab/C/REPORT.md`, currently interim: rehab arms at n = 5 seeds while
-  groups 8/10/4/11 finish);
-- its independent check, REHAB-C-VERIFY (done; folded into §4).
+**Status: v3, 2026-12-09 ~07:45 UTC.** The Round 5 sealed screening is complete and is the main evidence here
+(`reviews/R5/REPORT.md`, generated from raw files: 1,005 cells, 1,000 done, 5 failed). The CAM workstream is final:
+- REHAB-C's results (`results/cam_rehab/C/REPORT.md`);
+- its independent review (REHAB-C-VERIFY);
+- the CAM integration report (`cam_rehab/INTEGRATION_REPORT.md`).
+
+Still running: the Round 6 byte-matched 10-seed confirmation (`reviews/R6/`); §3 is updated when it reports.
 
 Evidence tags follow README rule 5. "Sealed" means seeds drawn from a salt outside the repository, never seen by any
 learner or tuner and recorded only as commitments. "Byte-matched" means within the same evaluator-measured state
@@ -143,15 +143,20 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
   - a versioned analytic head;
   - a lineage gate (an oracle-capability gate, 2/5 false blocks);
   - fresh-process persistence (bitwise).
-- **REHAB-C (interim; final numbers pending)**, with held-out verified returns, paired, family label withheld:
-  - *Existing CAM's learned parameters vs its initial state, markov:* +0.42 [0.29, 0.55] (n = 20). On recurring and
-    delayed they make no significant difference.
-  - *kNN retrieval over the same verified experience vs existing CAM, markov:* kNN wins by +0.21 [0.10, 0.31]
-    (n = 20). No CAM-type neural learner beats both its initial parameters and kNN on any task (existing CAM,
-    rehabilitated CAM, REX-CAM).
-  - *Rehabilitated CAM vs existing CAM:* no significant difference yet; at n = 5 the intervals are wide.
+- **REHAB-C (final; 652 registered cells)**, with held-out verified returns, paired, family label withheld; n = 20
+  on markov / recurring / delayed and n = 10 on silent_rare and CAM's own LabWorld:
+  - *Existing CAM's learned parameters vs its initial state:* markov +0.42 [0.29, 0.55], LabWorld +0.30 (both > 0).
+    On recurring, delayed and silent_rare they make no significant difference.
+  - *kNN retrieval over the same verified experience vs existing CAM (executed):* markov +0.21 [0.10, 0.31],
+    recurring +0.12 (both > 0); elsewhere n.s.
+  - *Level 6 (beats both its initial parameters and kNN):* with a Holm correction, 0 of 30 CAM-type neural (task,
+    arm, policy) combinations pass. The one uncorrected pass (silent_rare, rehab, full-authority counterfactual,
+    n = 10) has Holm p 0.69 (`results/cam_rehab/C/CAM-REHAB-C1/LEVEL6_HOLM.md`, post hoc).
+  - *Rehabilitated CAM vs existing CAM:* −0.09 (< 0) on markov and n.s. elsewhere. No component changes returns:
+    - analytic head enabled vs disabled: n.s. on every task;
+    - operator + information gate + lineage gate: n.s.
   - *REX-CAM (item 10):* not refuted against existing CAM. Its decisions survive archive deletion and a hard-kill
-    fresh-process reload bitwise in 61/61 cells.
+    fresh-process reload bitwise in 86/86 cells.
   - *Mechanism-library arms (RES-E MechLearner + a planner):* beat both their reset state and kNN on recurring
     (+0.18 [0.04, 0.32]) and delayed (+0.31 [0.22, 0.41]). The planner is handed the goal's reward function by
     parsing the public goal vector, which CAM's learners must learn from outcomes.
@@ -167,7 +172,10 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
       counter. No arm reads them, but REHAB-C's leak test missed them.
     - *Operator gaps:* the operator does not seal the context or retrieval memories, the store records, the archive
       or the model_init flag.
-  - *Warm-start drift:* existing CAM's parameter drift across warm starts is directed, not a random walk.
+  - *Warm-start drift:* existing CAM's parameter drift across warm starts is directed, not a random walk, with a
+    capability slope of 0.000 per run in the sparse regime. The rehabilitated copy moves 0.47 [0.44, 0.50] as far,
+    which just misses the registered "stops it" criterion.
+  - *Synthesis by stage and item:* `cam_rehab/INTEGRATION_REPORT.md`.
 
 ## 5. Answers to the fourteen verdict questions (DIRECTIVE Part 5 §35)
 
@@ -222,9 +230,11 @@ Byte-matched, 10 new sealed seeds, plus a schema-matched baseline where a candid
      MiB.
    - Mixed.
 10. **Does knowledge survive complete restarts?** Yes, bitwise, for every arm (§2).
-11. **Does it improve CAM's actual decisions?** Not established for neural parametric learning: it beats the initial
-    parameters on one task, but never beats verified-experience retrieval. This was re-derived independently, and REX
-    fails on 20 fresh seeds.
+11. **Does it improve CAM's actual decisions?** Not established for neural parametric learning.
+    - It beats CAM's initial parameters where outcomes are informative (markov, CAM's own LabWorld), but never beats
+      verified-experience retrieval: 0/30 Holm-corrected Level-6 passes. This was re-derived independently, and REX
+      fails on 20 fresh seeds.
+    - The rehabilitated CAM is not better than existing CAM (markov −0.09).
     - A mechanism library plus planner beats retrieval on history-dependent tasks.
     - Independent controls show that on the delayed task this is the hand-coded goal parse, not learning.
     - Learned versioned mechanism statistics are needed only where old regimes recur (§4).
