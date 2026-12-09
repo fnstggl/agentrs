@@ -482,7 +482,7 @@ def run_unit(out: Path, bank, cell, chunk: int, sol: dict, q, qv, dproto, dsha: 
     arrays = {k: np.asarray([r.get(k, np.nan) for r in rows], np.float64) for k in keys}
     meta = {"type": bank.type, "cell": cell.spec(), "chunk": chunk, "x": sol["x"], "solution": sol,
             "scope": scope(dsha, cell), "extension": bool(ext), "disc_d3_sha256": dsha, "wall_s": time.time() - t0, "cpu_s": time.process_time() - c0,
-            "affinity": sorted(os.sched_getaffinity(0))}
+            "affinity": sorted(os.sched_getaffinity(0)), "code_commit": os.environ.get("STATVAL_CODE_COMMIT", "unrecorded")}
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".tmp")
     with open(tmp, "wb") as f:
