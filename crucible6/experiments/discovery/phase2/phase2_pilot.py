@@ -246,10 +246,15 @@ def cmd_pools(a) -> dict:
                                     "train_indices": idx, "content_sha256": sub.content_sha256(),
                                     "mtype_counts": {t: sum(recs[i]["mtype"] == t for i in idx) for t in MTYPES}}
     old = P["pools"] / "manifest.json"
-    if old.exists() and only:
+    if old.exists() and only:                 # keep the earlier sets AND the record of their disjointness check
         prev = json.loads(old.read_text())
         prev["pools"].update(man["pools"])
         man["pools"] = prev["pools"]
+        man["disjoint_checks"] = prev.get("disjoint_checks") or [
+            {"utc": prev.get("created_utc"), "names": prev.get("disjoint_checked", []), "result": "pass"}]
+        man["disjoint_checks"].append({"utc": man["created_utc"], "names": names, "result": "pass"})
+        man["disjoint_checked"] = sorted(set(prev.get("disjoint_checked", [])) | set(names))
+        man["created_utc"] = prev.get("created_utc", man["created_utc"])
     atomic_json(P["pools"] / "manifest.json", man)
     log(json.dumps({k: (v["n_worlds"], v["content_sha256"][:16], v["mtype_counts"]) for k, v in man["pools"].items()}))
     return man
@@ -1625,8 +1630,49 @@ def cmd_summarize(a) -> dict:
                                    for r in v.get("rows", [])] for k, v in out["scores"].items()}
     compact["full_summary"] = {"path": "summary_full.json.gz", "sha256": hashlib.sha256(full).hexdigest()}
     atomic_json(RESULTS / "summary.json", compact)
+    ann = registry_adapter_annotations(a.root)
+    if ann:
+        atomic_json(RESULTS / "registry_cam_adapter_annotations.json", ann)
     (RESULTS / "tables.md").write_text(render_tables(out))
     log(f"summary: {len(out['runs'])} runs, {len(out['comparisons'])} comparisons -> {RESULTS / 'summary.json'}")
+    return out
+
+
+def registry_adapter_annotations(root=None) -> dict:
+    """An annotation of the hash-chained registry (never rewritten): every record of a CAM group, identified by its
+    record_sha256 and line, mapped to the CAM adapter its learners ran on (cam = adapter 5.0, cam60 = adapter 6.0;
+    cross-checked against the runs' own labels). Review REV_PHASE2_PILOT item 7."""
+    from crucible6.discovery import registry as RG
+    P = paths(root)
+    if not (P["registry"] / "candidates.jsonl").exists():
+        return {}
+    reg = RG.Registry(P["registry"])
+    check = reg.check()
+    labels = {}
+    for g, seeds in load_runs(root).items():
+        if g in CAM_ARMS:
+            ls = {canonical_adapter(r["adapter"]) for r in seeds.values()}
+            if ls != {CAM_ARM_ADAPTER[g]}:
+                raise RuntimeError(f"{g}: run labels {ls} differ from the arm's adapter {CAM_ARM_ADAPTER[g]}")
+            labels[g] = CAM_LABELS[CAM_ARM_ADAPTER[g]]
+    out = {"schema": "crucible6/phase2-registry-annotation/v1", "experiment_id": EXPERIMENT_ID, "written_utc": utc(),
+           "note": "annotation only: the registry files are append-only and hash-chained and are not rewritten",
+           "registry": str(P["registry"]), "check": check, "files": {}, "records": []}
+    for name in ("candidates.jsonl", "verified.jsonl"):
+        f = P["registry"] / name
+        if not f.exists():
+            continue
+        out["files"][name] = {"sha256": sha256_file(f), "lines": len(f.read_text().splitlines())}
+        for i, ln in enumerate(f.read_text().splitlines(), start=1):
+            r = json.loads(ln)
+            lid = r["learner_id"].split("/")[-1]
+            group = lid.rsplit("-s", 1)[0] if lid.rsplit("-s", 1)[-1].isdigit() else lid
+            if group in CAM_ARMS:
+                out["records"].append({"file": name, "line": i, "record_sha256": r["extension"]["record_sha256"],
+                                       "discovery_id": r["discovery_id"], "record_type": r["extension"]["record_type"],
+                                       "learner_id": r["learner_id"], "discovery_level": r["discovery_level"],
+                                       "verification_status": r["verification_status"], "arm": group,
+                                       "adapter_label": labels.get(group, CAM_LABELS[CAM_ARM_ADAPTER[group]])})
     return out
 
 

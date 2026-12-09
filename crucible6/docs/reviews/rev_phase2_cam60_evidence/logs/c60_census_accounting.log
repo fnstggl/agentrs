@@ -1,0 +1,38 @@
+== cam60-s0: chain OK; file sha256 2577d578ac8efd11 (summary.json: 2577d578ac8efd11, equal True)
+   run_start 2026-12-09T08:20:13Z (after amendment C 2026-12-09T01:56:15Z: True); source 2c08cfec3 (== amendment C commit: True); worktree_dirty False; group cam60; condition cam60
+   adapter 6.0 'CAM-baseline, adapter 6.0 (C6-CAM-1 fixed: epoch-aligned segments; c6/cam-4)' impl fast threads 2; annotations.json agrees: True; env {'LD_PRELOAD': '/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4', 'MKL_DYNAMIC': 'FALSE', 'MKL_NUM_THREADS': '2', 'OMP_NUM_THREADS': '2'}
+   run_end 2026-12-09T15:18:57Z status completed reason budget_reached unreached [] censored []
+   active 1000009 + inactive 26423 = 1026432 vs 2 x ticks 1026432: True; evaluation transitions 1052499 == sum over 8 evaluation records 1052499: True
+   updates 256 gradient 1950 replayed 858432 imagined 0
+   frozen evaluations: 8/8 frozen with knowledge state unchanged; targets [[0], [1000], [3000], [10000], [30000], [100000], [300000], [1000000]]
+   compute: CPU 13.87 h, wall 6.98 h, training FLOPs 1.034e+15, inference 1.916e+14, peak RSS 6.06 GB, affinity [36, 92], steady 53.6 transitions/s; evaluation wall per checkpoint 13.0-14.1 min
+   ckpt@  100010: observed 100010 (== record active 100010: True); dropped 8661 (8.66%); open 1269; learned = observed - dropped - open - ready = 90080 = 32 x 2815 (integer rows: True); updates 30 (record 30); rows/update 93.8; Adam steps per learned transition 2.20e-03
+   ckpt@  300011: observed 300011 (== record active 300011: True); dropped 28476 (9.49%); open 623; learned = observed - dropped - open - ready = 270912 = 32 x 8466 (integer rows: True); updates 81 (record 81); rows/update 104.5; Adam steps per learned transition 2.22e-03
+   ckpt@ 1000009: observed 1000009 (== record active 1000009: True); dropped 94126 (9.41%); open 379; learned = observed - dropped - open - ready = 905504 = 32 x 28297 (integer rows: True); updates 256 (record 256); rows/update 110.5; Adam steps per learned transition 2.15e-03
+== cam60-s1: chain OK; file sha256 01ca884c21fa0325 (summary.json: 01ca884c21fa0325, equal True)
+   run_start 2026-12-09T08:20:13Z (after amendment C 2026-12-09T01:56:15Z: True); source 2c08cfec3 (== amendment C commit: True); worktree_dirty False; group cam60; condition cam60
+   adapter 6.0 'CAM-baseline, adapter 6.0 (C6-CAM-1 fixed: epoch-aligned segments; c6/cam-4)' impl fast threads 2; annotations.json agrees: True; env {'LD_PRELOAD': '/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4', 'MKL_DYNAMIC': 'FALSE', 'MKL_NUM_THREADS': '2', 'OMP_NUM_THREADS': '2'}
+   run_end 2026-12-09T15:22:22Z status completed reason budget_reached unreached [] censored []
+   active 1000047 + inactive 30225 = 1030272 vs 2 x ticks 1030272: True; evaluation transitions 1032697 == sum over 8 evaluation records 1032697: True
+   updates 256 gradient 1990 replayed 893440 imagined 0
+   frozen evaluations: 8/8 frozen with knowledge state unchanged; targets [[0], [1000], [3000], [10000], [30000], [100000], [300000], [1000000]]
+   compute: CPU 13.98 h, wall 7.04 h, training FLOPs 1.056e+15, inference 1.923e+14, peak RSS 6.17 GB, affinity [37, 93], steady 52.9 transitions/s; evaluation wall per checkpoint 13.0-13.9 min
+   ckpt@  100560: observed 100560 (== record active 100560: True); dropped 9072 (9.02%); open 0; learned = observed - dropped - open - ready = 91488 = 32 x 2859 (integer rows: True); updates 30 (record 30); rows/update 95.3; Adam steps per learned transition 2.03e-03
+   ckpt@  301873: observed 301873 (== record active 301873: True); dropped 28465 (9.43%); open 0; learned = observed - dropped - open - ready = 273408 = 32 x 8544 (integer rows: True); updates 81 (record 81); rows/update 105.5; Adam steps per learned transition 2.17e-03
+   ckpt@ 1000047: observed 1000047 (== record active 1000047: True); dropped 91983 (9.20%); open 128; learned = observed - dropped - open - ready = 907936 = 32 x 28373 (integer rows: True); updates 256 (record 256); rows/update 110.8; Adam steps per learned transition 2.19e-03
+== cam60-s2: chain OK; file sha256 c74de76b9ce202c7 (summary.json: c74de76b9ce202c7, equal True)
+   run_start 2026-12-09T06:28:17Z (after amendment C 2026-12-09T01:56:15Z: True); source 2c08cfec3 (== amendment C commit: True); worktree_dirty False; group cam60; condition cam60
+   adapter 6.0 'CAM-baseline, adapter 6.0 (C6-CAM-1 fixed: epoch-aligned segments; c6/cam-4)' impl fast threads 2; annotations.json agrees: True; env {'LD_PRELOAD': '/usr/lib/x86_64-linux-gnu/libtcmalloc_minimal.so.4', 'MKL_DYNAMIC': 'FALSE', 'MKL_NUM_THREADS': '2', 'OMP_NUM_THREADS': '2'}
+   run_end 2026-12-09T11:06:39Z status completed reason budget_reached unreached [] censored []
+   active 1000026 + inactive 26918 = 1026944 vs 2 x ticks 1026944: True; evaluation transitions 1038371 == sum over 8 evaluation records 1038371: True
+   updates 254 gradient 1976 replayed 882208 imagined 0
+   frozen evaluations: 8/8 frozen with knowledge state unchanged; targets [[0], [1000], [3000], [10000], [30000], [100000], [300000], [1000000]]
+   compute: CPU 8.98 h, wall 4.64 h, training FLOPs 1.049e+15, inference 1.916e+14, peak RSS 6.12 GB, affinity [44, 45], steady 85.4 transitions/s; evaluation wall per checkpoint 7.8-14.1 min
+   ckpt@  100711: observed 100711 (== record active 100711: True); dropped 9255 (9.19%); open 0; learned = observed - dropped - open - ready = 91456 = 32 x 2858 (integer rows: True); updates 29 (record 29); rows/update 98.6; Adam steps per learned transition 2.23e-03
+   ckpt@  301871: observed 301871 (== record active 301871: True); dropped 28143 (9.32%); open 0; learned = observed - dropped - open - ready = 273728 = 32 x 8554 (integer rows: True); updates 80 (record 80); rows/update 106.9; Adam steps per learned transition 2.24e-03
+   ckpt@ 1000026: observed 1000026 (== record active 1000026: True); dropped 91392 (9.14%); open 890; learned = observed - dropped - open - ready = 907744 = 32 x 28367 (integer rows: True); updates 254 (record 254); rows/update 111.7; Adam steps per learned transition 2.18e-03
+== cam60 totals: CPU 36.84 h, wall 18.65 h, training FLOPs 3.138e+15 (1.046e+15 per seed), inference 5.755e+14, transitions 3000082, gradient updates 5916; summary.json accounting: {'cpu_h': 36.83817676333334, 'evaluation_transitions': 3123567, 'gradient_updates': 5916, 'inference_flops': 575476084604928.0, 'peak_rss_bytes': 6174367744, 'runs': 3, 'training_flops': 3138197631794688.0, 'transitions': 3000082, 'wall_h': 18.653659447957246}
+== cam (adapter 5.0), for the '482 updates' comparison
+   cam-s0: chain True; active 1001842 updates 482 gradient 2289 replayed 919520 Adam steps per active transition 2.28e-03; training FLOPs 1.125e+15
+   cam-s1: chain True; active 1000546 updates 482 gradient 2342 replayed 970432 Adam steps per active transition 2.34e-03; training FLOPs 1.154e+15
+   cam-s2: chain True; active 1000109 updates 481 gradient 2384 replayed 984416 Adam steps per active transition 2.38e-03; training FLOPs 1.162e+15

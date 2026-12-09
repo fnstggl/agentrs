@@ -3,33 +3,23 @@
  "round": "R1 (D6-92)",
  "branch": "c6/exp-1",
  "base": "origin/c6/integ-d692 4ae05cd9c",
- "head": "c6/exp-1: this commit (arms 1-4 code at 3f26aec7f / 4e32c51ba); c6/exp-wm: a4a7440e6 (complete superset; PHASE2_PILOT.md, results)",
+ "head": "c6/exp-wm: see `git log -1 origin/c6/exp-wm` (pilot complete, review fixes 2d683c7dc + 29b92c72b + final cam60 commit); c6/exp-1: arms 1-4 only",
  "worktree": "/workspace/agentrs-wt-c6-exp",
  "lane": "40-47,106-111 (sub-lanes L1 = 40-43,106-108; L2 = 44-47,109-111)",
  "experiment_id": "c6-phase2-dev-pilot-1",
  "protocol": "crucible6/experiments/discovery/phase2/PROTOCOL.md (committed before any pilot training run)",
  "done": [
-  "PROTOCOL.md committed before any run (3f26aec7f); amendments A (C6-CAM-1), B (arms 5-6), C (CAM adapter 6.0) each before its runs",
-  "pools (train 200, heldout 80, novel 40, familiar 40, D3 fresh/novel 32 x 5, intake-store 32, pstore 64 x 5), all seeds disjoint",
-  "arms complete (3 seeds each): random 1e6, frozen 1e6, ppo 1e7, cam (adapter 5.0) 1e6, wm_dreamer 1e6, wm_dreamer_frozen 1e6, ppo_icm 1e6",
-  "scoring: integrated verifier random/frozen@1e6, ppo@1e5/1e6/1e7, cam@1e5/1e6 (+ D1/D2); feat verifier (feat-d694) arms 5-6 @1e5/1e6 (+ in-context D1/D2 for wm_dreamer), random/frozen/ppo re-scored, cam@1e5 (intake so far); 122 verification outcomes, all REJECTED, 0 verified",
-  "docs/PHASE2_PILOT.md + results (summary.json, summary_full.json.gz, tables.md, scores/) on c6/exp-wm",
-  "tests: c6/exp-1 tests/test_phase2_pilot.py 15 passed; c6/exp-wm 20 tests (19 passed in one run + the one stale assertion fixed and re-run 2/2; summarize tests re-run 2/2 after the compact-summary change)"
+  "PROTOCOL.md before any run (3f26aec7f); amendments A (C6-CAM-1), B (arms 5-6), C (CAM adapter 6.0) each before its runs",
+  "all 8 arms complete, 3 seeds: random 1e6, frozen 1e6, ppo 1e7, cam (adapter 5.0) 1e6, wm_dreamer 1e6, wm_dreamer_frozen 1e6, ppo_icm 1e6, cam60 (adapter 6.0) 1e6",
+  "scoring complete: 149 targeted claims, 149 verification outcomes (105 D3, 22 D1, 22 D2), all REJECTED, 0 verified; registry check passes",
+  "independent review REV_PHASE2_PILOT (c6/rev-1 cb9716e43): all 9 required fixes applied (2d683c7dc; annotation 29b92c72b); cam60 section filled",
+  "docs/PHASE2_PILOT.md, results/{summary.json, summary_full.json.gz, tables.md, pools.json, scores/, registry_cam_adapter_annotations.json, deleted_smoke_runs.json}"
  ],
- "in_progress": [
-  "cam60-s0 (36,92) and cam60-s1 (37,93): CAM adapter 6.0, torch threads 2, from c6/exp-wm; at 1e4 / 3e4 at 09:40Z; expected done ~15:30-16:00Z",
-  "cam60-s2 (44-45): at 3e5 at 09:40Z; expected ~13:30Z",
-  "queue A (L1 40-43,106-108): feat verifier cam@1e5 running (pid 3279824), then cam@1e6 (waiter)",
-  "queue B (46-47,109-111): feat verifier cam60@1e5 then cam60@1e6, each waiting for all 3 seeds' checkpoints"
- ],
- "next_exact_step": "when cam60 and queues A/B finish: cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && cp /workspace/crucible6-runs/exp/phase2/scores/d3-*.json experiments/discovery/phase2/results/scores/integrated/ && cp /workspace/crucible6-runs/exp/phase2/scores/feat-d694/d3-*.json experiments/discovery/phase2/results/scores/feat-d694/ && CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu PYTHONPATH=src MKL_DYNAMIC=FALSE taskset -c 36-37,92-93 /workspace/venvs/crucible/bin/python experiments/discovery/phase2/phase2_pilot.py summarize; fill docs/PHASE2_PILOT.md section 5 (cam60) and the CAM rows of section 0; commit, scan, push c6/exp-wm",
+ "in_progress": [],
+ "next_exact_step": "none for the pilot; lead: merge c6/exp-wm (superset of c6/exp-1); Phase 3 preregistration inputs in results/summary_full.json.gz",
  "runs": {
-  "cam60 seeds 0/1 (relaunch if dead)": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh WMa 36,92 cam60:0:1000000:43200 >> /workspace/crucible6-runs/exp/phase2/logs/lane-WM.log 2>&1 < /dev/null &  (and WMb 37,93 cam60:1:1000000:43200)",
-  "cam60 seed 2": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && nohup setsid experiments/discovery/phase2/launch_lane.sh L2c 44-45 cam60:2:1000000:43200 >> /workspace/crucible6-runs/exp/phase2/logs/lane-L2c.log 2>&1 < /dev/null &",
-  "queue A": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && nohup setsid experiments/discovery/phase2/score_queue.sh 40-43,106-108 cam:1000000 >> /workspace/crucible6-runs/exp/phase2/logs/score-queue-L1-featverifier.log 2>&1 < /dev/null &  (add cam:100000 first if its feat score file lacks a type)",
-  "queue B": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && nohup setsid experiments/discovery/phase2/score_queue.sh 46-47,109-111 cam60:100000 cam60:1000000 >> /workspace/crucible6-runs/exp/phase2/logs/score-queue-cam60-featverifier.log 2>&1 < /dev/null &",
-  "single run resume": "runs/<run>/state.json resume_command (launchers resume unfinished runs and skip completed ones)",
-  "logs": "/workspace/crucible6-runs/exp/phase2/logs/"
+  "state": "nothing running; every run completed; logs in /workspace/crucible6-runs/exp/phase2/logs/",
+  "reproduce summary": "cd /workspace/agentrs-wt-c6-exp-wm/crucible6 && CUDA_VISIBLE_DEVICES='' JAX_PLATFORMS=cpu PYTHONPATH=src MKL_DYNAMIC=FALSE taskset -c <lane> /workspace/venvs/crucible/bin/python experiments/discovery/phase2/phase2_pilot.py summarize"
  },
  "paths": {
   "root": "/workspace/crucible6-runs/exp/phase2",
@@ -39,8 +29,8 @@
   "scores": "/workspace/crucible6-runs/exp/phase2/scores/",
   "pools": "/workspace/crucible6-runs/exp/phase2/pools/ (evaluator records: /workspace/crucible6-runs/exp/phase2/evaluator/, 0700)"
  },
- "disk_used": "5.5 GB under /workspace/crucible6-runs/exp at 09:40Z (cap 8 GB; about 7.5 GB projected when cam60 ends; if needed prune runs/cam-s*/checkpoints/ckpt-*0301*.v5.msgpack (3e5, sha256 in the run records, not used by any score)); free disk 25 GB",
- "cpu_h": "about 105: 66.9 in training + in-process evaluation (run records) + about 35 scoring (wall x CPUs) + about 3 pools/smoke/tests; cam60 and the CAM scoring add about 60-80 more",
+ "disk_used": "6.7 GB under /workspace/crucible6-runs/exp (cap 8 GB); kept CAM checkpoints 0, 1e5, 3e5, 1e6 per seed for both adapters",
+ "cpu_h": "about 240: 101.0 training + in-process evaluation (run records) + at most about 136 scoring (wall x CPUs) + about 3 pools/smoke/tests",
  "proposed_entries_for_lead": [
   "DEFECTS C6-CAM-1: the pilot's `cam` arm is adapter 5.0 (stale chunks after deaths); labelled; never pooled with cam60 (adapter 6.0)",
   "observation: WAIT-only 'causes' thermal/ignition cell firings in 9-13% of agent-episodes (own basal heat near deposits; attribution rule) - a chance floor of the caused metric for those types",

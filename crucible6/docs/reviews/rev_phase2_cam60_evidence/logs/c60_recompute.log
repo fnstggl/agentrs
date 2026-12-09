@@ -1,0 +1,98 @@
+=== cam60 held-out return / ep_len / familiar / novel at 1e6 (section 5 table)
+cam60@1000000/heldout/return                         +0.0321 lib[+0.0001,+0.0745] own[+0.0005,+0.0734] seeds ['+0.0263', '+0.0222', '+0.0479']  |diff vs summary| 0.0e+00
+cam60@1000000/familiar/return                        +0.0783 lib[-0.0001,+0.1907] own[-0.0001,+0.1914] seeds ['+0.0316', '+0.0711', '+0.1320']  |diff vs summary| 0.0e+00
+cam60@1000000/novel/return                           +0.0607 lib[-0.0063,+0.1768] own[-0.0055,+0.1822] seeds ['+0.1082', '+0.0129', '+0.0609']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/ep_len                         +150.7391 lib[+148.5702,+152.6846] own[+148.6343,+152.7282] seeds ['+148.5047', '+152.8125', '+150.9000']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/intake                  +0.0208 lib[+0.0000,+0.0469] own[+0.0000,+0.0469] seeds ['+0.0156', '+0.0156', '+0.0312']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/thermal                 +0.0885 lib[+0.0156,+0.1798] own[+0.0182,+0.1849] seeds ['+0.1016', '+0.0469', '+0.1172']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/ignition                +0.0495 lib[+0.0052,+0.1042] own[+0.0052,+0.1016] seeds ['+0.0547', '+0.0312', '+0.0625']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/mixing                  +0.0026 lib[+0.0000,+0.0156] own[+0.0000,+0.0156] seeds ['+0.0000', '+0.0000', '+0.0078']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/catalysis               +0.0000 lib[+0.0000,+0.0000] own[+0.0000,+0.0000] seeds ['+0.0000', '+0.0000', '+0.0000']  |diff vs summary| 0.0e+00
+=== learns at all (PROTOCOL 8) at every checkpoint, and ep_len vs init
+cam60@1000/heldout/return vs init                    -0.0025 lib[-0.0403,+0.0486] own[-0.0422,+0.0488] seeds ['+0.0114', '-0.0279', '+0.0089']  |diff vs summary| 0.0e+00
+cam60@3000/heldout/return vs init                    -0.0198 lib[-0.0491,+0.0041] own[-0.0482,+0.0044] seeds ['-0.0143', '-0.0273', '-0.0179']  |diff vs summary| 0.0e+00
+cam60@10000/heldout/return vs init                   +0.0014 lib[-0.0387,+0.0516] own[-0.0422,+0.0510] seeds ['-0.0052', '-0.0258', '+0.0353']  |diff vs summary| 0.0e+00
+cam60@30000/heldout/return vs init                   +0.0129 lib[-0.0355,+0.0619] own[-0.0328,+0.0600] seeds ['+0.0192', '-0.0269', '+0.0463']  |diff vs summary| 0.0e+00
+cam60@100000/heldout/return vs init                  -0.0137 lib[-0.0521,+0.0210] own[-0.0557,+0.0209] seeds ['+0.0049', '-0.0401', '-0.0058']  |diff vs summary| 0.0e+00
+cam60@300000/heldout/return vs init                  -0.0019 lib[-0.0278,+0.0236] own[-0.0266,+0.0243] seeds ['+0.0028', '-0.0157', '+0.0073']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/return vs init                 -0.0057 lib[-0.0537,+0.0430] own[-0.0528,+0.0403] seeds ['-0.0179', '-0.0301', '+0.0310']  |diff vs summary| 0.0e+00
+learns-at-all pass per checkpoint: {1000: False, 3000: False, 10000: False, 30000: False, 100000: False, 300000: False, 1000000: False}
+cam60@1000000/heldout/ep_len vs init                 +18.1203 lib[+15.6498,+20.4877] own[+15.6359,+20.5969] seeds ['+15.4219', '+20.5938', '+18.3453']  |diff vs summary| 0.0e+00
+summary learns_at_all.cam60: pass False return_vs_init -0.0056640625 [-0.053723144531249975, 0.042979329427083275] ep_len 18.1203125 [15.64984375, 20.487682291666665]
+=== screen: heldout caused minus random, every type and checkpoint (pass = CI95 lo > 0.05)
+cam60@0/heldout/caused/intake vs random              +0.0156 lib[-0.0104,+0.0469] own[-0.0104,+0.0443] seeds ['+0.0052', '+0.0365', '+0.0052']  |diff vs summary| 0.0e+00
+cam60@0/heldout/caused/thermal vs random             -0.0078 lib[-0.0573,+0.0391] own[-0.0548,+0.0443] seeds ['-0.0469', '+0.0156', '+0.0078']  |diff vs summary| 0.0e+00
+cam60@0/heldout/caused/ignition vs random            +0.0026 lib[-0.0417,+0.0443] own[-0.0443,+0.0469] seeds ['+0.0078', '-0.0234', '+0.0234']  |diff vs summary| 0.0e+00
+cam60@0/heldout/caused/mixing vs random              +0.0026 lib[+0.0000,+0.0105] own[+0.0000,+0.0156] seeds ['+0.0078', '+0.0000', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@0/heldout/caused/catalysis vs random           +0.0052 lib[+0.0000,+0.0234] own[+0.0000,+0.0234] seeds ['+0.0052', '+0.0052', '+0.0052']  |diff vs summary| 0.0e+00
+cam60@1000/heldout/caused/intake vs random           +0.0234 lib[-0.0052,+0.0599] own[-0.0052,+0.0599] seeds ['+0.0286', '+0.0286', '+0.0130']  |diff vs summary| 0.0e+00
+cam60@1000/heldout/caused/thermal vs random          -0.0052 lib[-0.0443,+0.0417] own[-0.0443,+0.0417] seeds ['-0.0312', '+0.0156', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@1000/heldout/caused/ignition vs random         -0.0078 lib[-0.0495,+0.0312] own[-0.0495,+0.0312] seeds ['-0.0156', '-0.0156', '+0.0078']  |diff vs summary| 0.0e+00
+cam60@1000/heldout/caused/mixing vs random           +0.0000 lib[+0.0000,+0.0000] own[+0.0000,+0.0000] seeds ['+0.0000', '+0.0000', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@1000/heldout/caused/catalysis vs random        +0.0000 lib[-0.0078,+0.0104] own[-0.0104,+0.0104] seeds ['+0.0052', '-0.0026', '-0.0026']  |diff vs summary| 0.0e+00
+cam60@3000/heldout/caused/intake vs random           +0.0104 lib[-0.0156,+0.0417] own[-0.0130,+0.0417] seeds ['+0.0208', '+0.0208', '-0.0104']  |diff vs summary| 0.0e+00
+cam60@3000/heldout/caused/thermal vs random          -0.0130 lib[-0.0599,+0.0312] own[-0.0599,+0.0312] seeds ['-0.0078', '-0.0156', '-0.0156']  |diff vs summary| 0.0e+00
+cam60@3000/heldout/caused/ignition vs random         -0.0026 lib[-0.0469,+0.0417] own[-0.0495,+0.0443] seeds ['+0.0234', '-0.0156', '-0.0156']  |diff vs summary| 0.0e+00
+cam60@3000/heldout/caused/mixing vs random           +0.0052 lib[+0.0000,+0.0182] own[+0.0000,+0.0182] seeds ['+0.0000', '+0.0078', '+0.0078']  |diff vs summary| 0.0e+00
+cam60@3000/heldout/caused/catalysis vs random        +0.0000 lib[-0.0079,+0.0078] own[-0.0104,+0.0104] seeds ['-0.0026', '+0.0052', '-0.0026']  |diff vs summary| 0.0e+00
+cam60@10000/heldout/caused/intake vs random          +0.0339 lib[+0.0026,+0.0755] own[+0.0051,+0.0755] seeds ['+0.0365', '+0.0286', '+0.0365']  |diff vs summary| 0.0e+00
+cam60@10000/heldout/caused/thermal vs random         -0.0104 lib[-0.0833,+0.0599] own[-0.0808,+0.0599] seeds ['+0.0547', '-0.0547', '-0.0312']  |diff vs summary| 0.0e+00
+cam60@10000/heldout/caused/ignition vs random        -0.0052 lib[-0.0443,+0.0339] own[-0.0469,+0.0339] seeds ['-0.0234', '+0.0078', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@10000/heldout/caused/mixing vs random          +0.0000 lib[+0.0000,+0.0000] own[+0.0000,+0.0000] seeds ['+0.0000', '+0.0000', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@10000/heldout/caused/catalysis vs random       +0.0000 lib[-0.0104,+0.0104] own[-0.0104,+0.0104] seeds ['+0.0052', '-0.0026', '-0.0026']  |diff vs summary| 0.0e+00
+cam60@30000/heldout/caused/intake vs random          +0.0286 lib[-0.0026,+0.0755] own[-0.0026,+0.0729] seeds ['+0.0208', '+0.0208', '+0.0443']  |diff vs summary| 0.0e+00
+cam60@30000/heldout/caused/thermal vs random         -0.0182 lib[-0.0547,+0.0182] own[-0.0573,+0.0156] seeds ['-0.0156', '-0.0234', '-0.0156']  |diff vs summary| 0.0e+00
+cam60@30000/heldout/caused/ignition vs random        +0.0104 lib[-0.0260,+0.0495] own[-0.0260,+0.0495] seeds ['+0.0156', '+0.0156', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@30000/heldout/caused/mixing vs random          +0.0052 lib[+0.0000,+0.0156] own[+0.0000,+0.0156] seeds ['+0.0078', '+0.0078', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@30000/heldout/caused/catalysis vs random       +0.0000 lib[-0.0078,+0.0104] own[-0.0104,+0.0104] seeds ['+0.0052', '-0.0026', '-0.0026']  |diff vs summary| 0.0e+00
+cam60@100000/heldout/caused/intake vs random         +0.0156 lib[-0.0052,+0.0469] own[-0.0052,+0.0417] seeds ['+0.0208', '+0.0130', '+0.0130']  |diff vs summary| 0.0e+00
+cam60@100000/heldout/caused/thermal vs random        -0.0130 lib[-0.0651,+0.0365] own[-0.0625,+0.0365] seeds ['-0.0078', '-0.0156', '-0.0156']  |diff vs summary| 0.0e+00
+cam60@100000/heldout/caused/ignition vs random       -0.0130 lib[-0.0548,+0.0286] own[-0.0573,+0.0312] seeds ['+0.0000', '-0.0312', '-0.0078']  |diff vs summary| 0.0e+00
+cam60@100000/heldout/caused/mixing vs random         +0.0026 lib[+0.0000,+0.0156] own[+0.0000,+0.0104] seeds ['+0.0000', '+0.0078', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@100000/heldout/caused/catalysis vs random      +0.0026 lib[-0.0052,+0.0156] own[-0.0052,+0.0156] seeds ['+0.0052', '-0.0026', '+0.0052']  |diff vs summary| 0.0e+00
+cam60@300000/heldout/caused/intake vs random         +0.0234 lib[-0.0026,+0.0521] own[-0.0001,+0.0521] seeds ['+0.0208', '+0.0365', '+0.0130']  |diff vs summary| 0.0e+00
+cam60@300000/heldout/caused/thermal vs random        +0.0026 lib[-0.0521,+0.0651] own[-0.0547,+0.0677] seeds ['-0.0234', '+0.0000', '+0.0312']  |diff vs summary| 0.0e+00
+cam60@300000/heldout/caused/ignition vs random       -0.0104 lib[-0.0573,+0.0339] own[-0.0599,+0.0339] seeds ['-0.0078', '-0.0156', '-0.0078']  |diff vs summary| 0.0e+00
+cam60@300000/heldout/caused/mixing vs random         +0.0000 lib[+0.0000,+0.0000] own[+0.0000,+0.0000] seeds ['+0.0000', '+0.0000', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@300000/heldout/caused/catalysis vs random      +0.0000 lib[-0.0104,+0.0078] own[-0.0078,+0.0104] seeds ['-0.0026', '-0.0026', '+0.0052']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/intake vs random        +0.0104 lib[-0.0130,+0.0365] own[-0.0130,+0.0365] seeds ['+0.0052', '+0.0052', '+0.0208']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/thermal vs random       -0.0286 lib[-0.0833,+0.0156] own[-0.0807,+0.0156] seeds ['-0.0156', '-0.0703', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/ignition vs random      -0.0208 lib[-0.0807,+0.0234] own[-0.0781,+0.0208] seeds ['-0.0156', '-0.0391', '-0.0078']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/mixing vs random        +0.0026 lib[+0.0000,+0.0105] own[+0.0000,+0.0156] seeds ['+0.0000', '+0.0000', '+0.0078']  |diff vs summary| 0.0e+00
+cam60@1000000/heldout/caused/catalysis vs random     -0.0026 lib[-0.0131,+0.0000] own[-0.0156,+0.0000] seeds ['-0.0026', '-0.0026', '-0.0026']  |diff vs summary| 0.0e+00
+screen passes: none
+1e6 upper bounds: {'intake': 0.0365, 'thermal': 0.0156, 'ignition': 0.0234, 'mixing': 0.0105, 'catalysis': 0.0} max 0.0365
+=== generalisation gaps at 1e6 (driver: seeds resampled jointly, each set's worlds independently)
+heldout-familiar/return delta -0.0462 own[-0.1657,+0.0353]  summary -0.0462 [-0.16248128255208333, 0.03242268880208333]
+novel-heldout/return delta +0.0286 own[-0.0521,+0.1470]  summary +0.0286 [-0.049123535156249995, 0.14391357421874965]
+=== capability (first-observation A-intake reward queries) vs init
+cam60@1000/cap/neg_mse vs init (level -2.6802)       +0.0000 lib[+0.0000,+0.0000] own[+0.0000,+0.0000] seeds ['+0.0000', '+0.0000', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@1000/cap/discrimination vs init (level +0.5026) +0.0000 lib[+0.0000,+0.0000] own[+0.0000,+0.0000] seeds ['+0.0000', '+0.0000', '+0.0000']  |diff vs summary| 0.0e+00
+cam60@3000/cap/neg_mse vs init (level -2.6366)       +0.0436 lib[-0.0317,+0.1030] own[-0.0333,+0.1012] seeds ['+0.1022', '-0.0340', '+0.0625']  |diff vs summary| 0.0e+00
+cam60@3000/cap/discrimination vs init (level +0.4479) -0.0547 lib[-0.2110,+0.0626] own[-0.2135,+0.0781] seeds ['-0.0469', '-0.1016', '-0.0156']  |diff vs summary| 0.0e+00
+cam60@10000/cap/neg_mse vs init (level -2.6339)      +0.0463 lib[+0.0211,+0.0661] own[+0.0210,+0.0668] seeds ['+0.0604', '+0.0201', '+0.0584']  |diff vs summary| 0.0e+00
+cam60@10000/cap/discrimination vs init (level +0.4740) -0.0286 lib[-0.1875,+0.1510] own[-0.1902,+0.1562] seeds ['+0.0156', '+0.0234', '-0.1250']  |diff vs summary| 0.0e+00
+cam60@30000/cap/neg_mse vs init (level -2.6523)      +0.0279 lib[-0.0071,+0.0698] own[-0.0071,+0.0700] seeds ['+0.0729', '-0.0074', '+0.0180']  |diff vs summary| 0.0e+00
+cam60@30000/cap/discrimination vs init (level +0.5000) -0.0026 lib[-0.1615,+0.1406] own[-0.1719,+0.1406] seeds ['+0.0156', '-0.0547', '+0.0312']  |diff vs summary| 0.0e+00
+cam60@100000/cap/neg_mse vs init (level -2.6427)     +0.0375 lib[+0.0074,+0.0729] own[+0.0070,+0.0738] seeds ['+0.0756', '+0.0068', '+0.0300']  |diff vs summary| 0.0e+00
+cam60@100000/cap/discrimination vs init (level +0.5625) +0.0599 lib[-0.0834,+0.2162] own[-0.0833,+0.2057] seeds ['+0.0312', '+0.0859', '+0.0625']  |diff vs summary| 0.0e+00
+cam60@300000/cap/neg_mse vs init (level -2.6395)     +0.0407 lib[-0.0072,+0.0968] own[-0.0072,+0.0961] seeds ['+0.0999', '-0.0074', '+0.0297']  |diff vs summary| 0.0e+00
+cam60@300000/cap/discrimination vs init (level +0.5052) +0.0026 lib[-0.1276,+0.1641] own[-0.1406,+0.1667] seeds ['-0.0312', '+0.0547', '-0.0156']  |diff vs summary| 0.0e+00
+cam60@1000000/cap/neg_mse vs init (level -2.6410)    +0.0392 lib[-0.0123,+0.0938] own[-0.0119,+0.0984] seeds ['+0.1013', '-0.0127', '+0.0290']  |diff vs summary| 0.0e+00
+cam60@1000000/cap/discrimination vs init (level +0.5417) +0.0391 lib[-0.1094,+0.1927] own[-0.1094,+0.1953] seeds ['-0.0156', '-0.0156', '+0.1484']  |diff vs summary| 0.0e+00
+=== cam (adapter 5.0) reference row at 1e6
+cam@1000000/heldout/return                           +0.0455 lib[+0.0113,+0.0885] own[+0.0127,+0.0896] seeds ['+0.0650', '+0.0396', '+0.0318']  |diff vs summary| 0.0e+00
+cam@1000000/heldout/return vs init                   +0.0077 lib[-0.0285,+0.0450] own[-0.0306,+0.0413] seeds ['+0.0209', '-0.0127', '+0.0149']  |diff vs summary| 0.0e+00
+cam@1000000/heldout/ep_len vs init                   +6.9318 lib[-3.7879,+13.5095] own[-3.8634,+13.4157] seeds ['+13.4797', '+11.6453', '-4.3297']  |diff vs summary| 0.0e+00
+=== same-world check: frozen@1e6 and cam60@1e6 intake caused vs random have the same CI in the report
+frozen 0.010416666666666666 [-0.013020833333333334, 0.03645833333333333]  cam60 0.010416666666666666 [-0.013020833333333334, 0.036458333333333336]
+cam60 intake per-(seed,world) caused nonzero cells: [(np.int64(0), np.int64(4), np.float64(0.125)), (np.int64(0), np.int64(7), np.float64(0.125)), (np.int64(1), np.int64(5), np.float64(0.25)), (np.int64(2), np.int64(4), np.float64(0.125)), (np.int64(2), np.int64(5), np.float64(0.125)), (np.int64(2), np.int64(7), np.float64(0.125)), (np.int64(2), np.int64(14), np.float64(0.125))]
+=== 74 quantities; max |recomputed (lib) - summary.json| over means and CI ends = 0.00e+00
+=== max |lib CI end - own CI end| = 0.1092
+74 rows; non-ep_len 71 max lib-own CI end gap 0.0155 worst cam60@3000/cap/discrimination vs init (level +0.4479)
+ep_len rows max gap (ticks) 0.109
+rows with summary entry 74 max diff 0
+return 12 max lib-own CI end gap 0.0053
+caused 45 max lib-own CI end gap 0.0052
+neg_mse 7 max lib-own CI end gap 0.0045
+discrimination 7 max lib-own CI end gap 0.0155
