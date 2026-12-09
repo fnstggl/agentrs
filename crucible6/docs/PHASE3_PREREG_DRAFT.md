@@ -2,7 +2,7 @@
 
 # Phase 3 preregistration draft: the confirmatory elementary-discovery comparison (Gate 3)
 
-**Status: DRAFT, revision 5. Nothing here is registered and nothing has been run.** No world was minted, no salt was
+**Status: DRAFT, revision 6. Nothing here is registered and nothing has been run.** No world was minted, no salt was
 generated, no learner was trained and `docs/EXPERIMENT_REGISTRY.json` is unchanged. Inputs that are still being produced
 are marked slots, `[[SLOT: name — filled by <source>]]` (index in section 10). The draft becomes a registration only
 through the order in section 6.7: slots filled, independent review, lead's DECISION_LOG entry, registry commit.
@@ -12,12 +12,18 @@ through the order in section 6.7: slots filled, independent review, lead's DECIS
   * Revision 2: 2bc80ab76 (WS-REV's draft review and D6-106).
   * Revision 3: 2af709698 (D6-108, the D6-109 rulings).
   * Revision 4: d908af695 (WS-STAT round 5; D6-110).
-  * Revision 5: this file. It implements WS-REV2's final pre-registration review
+  * Revision 6: this file, after merging origin/feat 4bced69aa (D6-110 to D6-112). It fixes the four text items of
+    WS-REV2's closure check (`docs/reviews/REV_PHASE3_FINAL_CLOSURE.md`, origin/c6/rev-2 445a3d682: "CLOSED on the
+    code; NOT CLOSED on four text items") and reflects the final build, WS-P3B round 4 (origin/c6/p3b-1 ae82fbd7b,
+    PHASE3_BUILD sections 10-11). Text only.
+  * Revision 5: 58ecf826c. It implemented WS-REV2's final pre-registration review
     (`docs/reviews/REV_PHASE3_FINAL.md`, origin/c6/rev-2 e01c8f657, "READY WITH CONDITIONS") and the lead's rulings
     on it (D6-111, relayed; not yet in the log at writing). It cites WS-STAT round 6's bank-based bimodal-seed
     disclosure (`docs/STAT_PHASE3_R6.md`, origin/c6/stat-1 6a037bd72, merged into c6/p3-1). origin/feat was
     unchanged since revision 4 (90e3b3341).
-* Revision 5 (11.0) restates FASTER / SLOWER as a distributional claim (R1), drops the shape-sensitive label (R2),
+* Revision 6 (11.0) adds the D6-111 incomplete-run ruling as coded, corrects build statements that lag round 4,
+  updates the prerequisites and section 9.2, and adopts the confirmation-branch disk rule with measured figures.
+* Revision 5 (11.0b) restated FASTER / SLOWER as a distributional claim (R1), dropped the shape-sensitive label (R2),
   adds the O2-evidence slot and registration order (R5), completes the registry (R6), fixes stale text (R8) and updates
   the prerequisites (R9, R10).
 * Revision 4 filled WS-STAT round 5's slots (m*, D3 size, confirmation and the end-to-end operating characteristics at
@@ -32,7 +38,7 @@ through the order in section 6.7: slots filled, independent review, lead's DECIS
   Section 11 lists every change.
 * Governing text: RECOVERY_DIRECTIVE section 22, Gate 3 ("Complete preregistered comparative experiments using
   independently sealed worlds. Determine whether CAM learns faster, slower or no differently from competing
-  architectures."), sections 6, 13, 14 and 21; DECISION_LOG D6-88 to D6-109 (+ D6-110, D6-111).
+  architectures."), sections 6, 13, 14 and 21; DECISION_LOG D6-88 to D6-112.
 * Companion script: `experiments/discovery/phase3/estimate.py`. It computes the compute plan and the exact properties
   of the seed-level tests by enumeration, and quotes the validation numbers. It uses the standard library only and runs
   in under a second.
@@ -48,7 +54,7 @@ through the order in section 6.7: slots filled, independent review, lead's DECIS
 | verdicts | FASTER / SLOWER = the arms' per-seed outcome distributions differ (exact permutation test, valid at 5%; Holm), direction by the mean difference, with the permutation-inverted CI as an agreement condition only; NO DIFFERENT = seed-level permutation TOST at +-0.05 on the AUC and at every claim checkpoint; **NOT ANSWERED (floor)** unless some arm learns detectably (seed-level sign-flip p < 0.05 AND gain >= the per-type m*); else INCONCLUSIVE | 1.4 |
 | families | F1 (A2-intake, CAM vs 3 competitors; Holm over 3) is the ONLY confirmatory family. F2 (the other four types x 3; Holm over 12) is descriptive and objective-limited | 1.4.5 |
 | seeds and worlds | **S = 6 seeds per arm** (primary 50-55; confirmation 60-65); W = 64 worlds per type per block; E = 4 episodes per world for every arm | 3, 4.1 |
-| arms | random, frozen (PPO-RNN initialisation), recurrent PPO, CAM-baseline 6.0, wm_dreamer, ppo_icm; untuned for all; CAM-improved variants only in a separate registration | 2 |
+| arms | random, frozen (PPO-RNN initialisation), recurrent PPO, CAM-baseline 6.0, wm_dreamer, ppo_icm; untuned for all; no CAM-improved variant is registered (CAM-ensdis-1 negative, D6-112) | 2 |
 | sealing | salts committed before any run; blocks minted only after the training they verify has ended and every checkpoint hash is committed; training refused once a mint receipt exists; the scorer and the mint check every salt against the registered commitment; learner code isolated in a separate process during verification (Landlock + seccomp); the O2 equivalence evidence generated at the final code commit and recorded in the registry; **registration refused while any slot remains** | 3.2-3.4, 6.2, 6.7 |
 | budgets | B_common = 3e6 for every learning arm; PPO and ppo_icm extended to 1e7 (descriptive only) | 4.2 |
 | compute | about 504 CPU-h expected without a discovery (398 at CAM's packed rate); conditional confirmation up to +524 (CAM +466), spent only if a discovery occurs; about 26-34 h wall on a 14-CPU lane with about 40 GB RAM | 4.4-4.5 |
@@ -471,9 +477,13 @@ An equal tuning budget is impossible without a CAM variant (D6-90 ruling 3). Dis
 
 ### 2.3 CAM-improved variants (separate registration only)
 
-`[[SLOT: CAM-improved variant registration(s) — filled by the lead after WS-CAMV's CAM-ensdis-1 pilot and cam60's Phase 2 numbers; a separate registry entry (D6-90 ruling 3, D6-101 ruling 5)]]`
+**No variant is registered with Phase 3.** CAM-ensdis-1, the first CAM-improved variant, was negative in development:
+its hypothesis was not supported and its mechanism premise was falsified (CAM's world-model ensemble, as trained,
+carries almost no state-dependent uncertainty). It is NOT registered (D6-112 ruling 1). Phase 3 proceeds with
+CAM-baseline (adapter 6.0) only. Any future variant built on a model-derived intrinsic signal must first pass the
+probe-first gate (D6-112 ruling 2), and CAM-ensdis-2 is deferred until after the Phase 3 registration (D6-112 ruling 3).
 
-Proposed for that entry:
+If a later variant is registered, this draft proposed the following for its separate entry:
 * the same design (training-pool salt and content, S = 6, W, E, grid, statistics, floor, fresh-seed confirmation);
 * its OWN evaluation and confirmation salts;
 * the CAM-baseline comparator: either Phase 3's CAM-baseline checkpoints, identified by their committed hashes and
@@ -536,7 +546,7 @@ seed_i = int.from_bytes(sha256("crucible6/G3-P3-A2-elementary-discovery-v1/<role
   * Training refuses once the role's mint receipt exists, and while a salt-like variable is set.
   * The mint refuses while training lives or without a committed, matching checkpoint manifest.
   * Blocks are never re-minted; salts are never regenerated; the receipt is written last.
-* **Guard fixes required before registration** (WS-REV build review, D6-108; WS-P3B round 2):
+* **Guard fixes** (WS-REV build review, D6-108): **built** in WS-P3B rounds 2-3 and confirmed closed by WS-REV2:
   * a registered run refuses any `--sealed-root` other than the protocol's;
   * `is_real_root` compares `realpath`;
   * the mint's live-training scan parses `--role=` (or uses a per-run pid / lock file);
@@ -545,6 +555,11 @@ seed_i = int.from_bytes(sha256("crucible6/G3-P3-A2-elementary-discovery-v1/<role
     before any write.
 
   Each fix comes with a bypass test that now fails closed.
+* **The confirm mint** (WS-P3B round 4, REV2 D5): `mint --role confirm` refuses, before the MINTING marker and before
+  any confirm salt is read, unless the eval receipt exists and verifies (`load_verified`) and the confirmation arms are
+  exactly the confirm plan's (`plans/confirm-plan.json`: its training arms equal the manifest's, and its other arms are
+  the manifest's `controls_not_trained`).
+* **Registered-mode overrides** are refused (`--n` / `--types` on registered mints, `score --dev`, `contrast --m-star`).
 * **Checkpoint check.** The scorer checks kept checkpoints against the mint receipt's committed manifest, not only
   against the run state.
 * **Disclosed exposure.** During confirmation re-training, F_t / N_t exist on disk. The training entry point imports no
@@ -654,20 +669,28 @@ registration nothing is cut: a shortfall is a deviation.
 
 ### 4.7 Disk
 
-* Kept checkpoints: CAM 10.0 GB (334 MB each: 4 claim checkpoints plus the latest resume state, 6 seeds) and the fused
-  arms about 1.1 GB; total about 11.2 GB.
-* A CAM confirmation adds up to 10.0 GB.
-* CAM keeps its 4 claim checkpoints at the end (the resume state is pruned when 3e6 is written), so the primary needs
-  about 9.2 GB at the end and up to 11.2 GB during training, plus scoring outputs (WS-REV2 F).
-* **Disk is shared and moves.** Free disk was 28 GB after the E12 archive (D6-109) and 25 GB at 20:07Z, so about 10 GB
-  is usable above the 15 GB reserve. That does not hold the primary.
-* **Hard prerequisite (D6-111 R9):** acceptance/E8 (2.6 GB) and m3-pilots (8.4 GB) are archived by the same lossless
-  procedure. At E12's ratio this frees about 6 GB, so about 16-19 GB would be usable. Free disk is then re-measured,
-  and the re-measured figure is recorded in the registration `[[SLOT: free disk re-measured after the E8 / m3-pilots archives, with the confirmation-branch disk plan — filled by the lead]]`.
-* **Closing the confirmation branch in advance.** A CAM confirmation needs up to another 8-10 GB. Proposed: after
-  primary scoring and before any confirmation re-training, archive the primary CAM checkpoints by the same lossless
-  procedure (manifest, tar + zstd, full verify, then remove; the scorer's tables and receipts are kept). The re-measured
-  plan must show the confirmation branch fits before registration.
+* **What is kept.**
+  * Primary: about 11.2 GB at the peak during training and about 9.2 GB at the end. CAM accounts for 10.0 GB at the
+    peak (4 claim checkpoints of 334 MB plus one pruned resume state, 6 seeds); the fused arms add about 1.1 GB.
+  * Scoring outputs come on top.
+  * A CAM confirmation needs up to another 10 GB.
+* **Archives done (D6-109, D6-111).** acceptance/E12, acceptance/E8 and m3-pilots are archived losslessly by the D6-109
+  procedure (every run verified: missing 0, extra 0, mismatched 0).
+* **The confirmation-branch rule (ADOPTED, D6-111).** After primary scoring and before any confirmation re-training:
+  * the primary CAM checkpoints are archived losslessly by the D6-109 procedure (per-file sha256 manifest, tar + zstd,
+    full decompression and verification against the manifest, only then removal of the originals; the scorer's
+    tables, receipts and SHA256SUMS are kept);
+  * free disk is re-measured.
+
+  The confirmation re-training starts only if the re-measured disk holds it.
+* **Measured figures (the lead, 2026-12-09, about 22Z).**
+  * A CAM checkpoint compresses to 0.406 of its size with zstd: 334,517,066 bytes became about 136 MB (cam60-s0 at
+    1e5). The primary's about 10 GB of CAM checkpoints therefore become about 4 GB.
+  * Free disk today is 33 GB, 18 GB above the 15 GB reserve.
+  * After the primary's 11.2 GB, about 6.8 GB stays usable. Archiving the CAM checkpoints adds about 6 GB, giving
+    about 12.8 GB against the up-to-10 GB a CAM confirmation needs.
+  * The confirmation branch closes. Disk is shared, so the rule's re-measurement at that point decides.
+* The registry records these figures in `budget.disk`, replacing the revision-5 disk slot.
 
 ## 5. Verification and statistics
 
@@ -909,9 +932,13 @@ the v3 fixtures is a registration prerequisite (7). Required build fixes (WS-REV
 * **A seccomp filter is in place** (WS-P3B round 2, 27e0e9fe5). It denies sockets (AF_UNIX, AF_INET, AF_INET6,
   AF_NETLINK), kill of other pids, and ptrace. WS-REV2's probe confirmed UNIX, abstract and UDP sockets and kill
   blocked.
-* **SysV IPC is being added to the filter** (`msgget`, `msgsnd`, `msgrcv`, `shmget`, `shmat`, `semget`, `semop`),
-  before the final-code-commit equivalence run. WS-REV2 found these still open under Landlock + seccomp: a channel to
-  other local processes, not a data path (the evaluator uses no SysV IPC).
+* **SysV IPC is in the filter** (WS-P3B round 3, `SECCOMP_SYSV`): `msgget`, `msgsnd`, `msgrcv`, `msgctl`, `shmget`,
+  `shmat`, `shmdt`, `shmctl`, `semget`, `semop`, `semtimedop`, `semctl`. The operations are denied as well, because SysV
+  ids are global and usable without the `*get` call.
+  * Canaries: the restricted learner process cannot get the test's queue, segment or semaphore set by key, nor use
+    them by id (EPERM).
+  * WS-REV2's probe re-run: `msgget` / `shmget` / `semget` EPERM.
+  * O2 bit-equivalence was re-checked after the change: ppo 48 rollouts and cam60 31, 0 differing records.
 * `stat()` of a guessed path reveals existence, not content.
 
 **Evidence.**
@@ -936,23 +963,43 @@ the v3 fixtures is a registration prerequisite (7). Required build fixes (WS-REV
 
 ### 6.4 Deviations, crashes, resumes, partial runs
 
-As in revision 2, with the Holm rule for INCOMPLETE members (R6).
+As in revision 2, with the Holm rule for INCOMPLETE members (R6) and the D6-111 incomplete-run ruling, which is coded
+and hashed into protocol_sha256 (`protocol.INCOMPLETE_RUN`, `MAX_FAILED_RESUMES`, `phase3_driver.cmd_mark_incomplete`).
 * **Deviation:** any departure after registration from the entry's design, code, protocol sha, arms, configurations,
   numerics-affecting environment, budgets, seeds, salts, sets, statistics or order of operations. Each is recorded in a
   DECISION_LOG entry and in the result's `failures`. Criteria are never edited; a criterion change needs a superseding
   entry with its own salts.
 * **Crashes and resumes:** runs are resumed from their latest checkpoint (the lost segment's compute is kept, fresh
-  episodes are recorded). Seeds are never replaced. CAM keeps no resume state between 1e6 and 3e6, so a late crash can
-  repeat up to 2e6 transitions (about 34 CPU-h and 11 h); a pruned intermediate resume state is a recommended build
-  item.
+  episodes are recorded). Seeds are never replaced.
+  * CAM keeps a pruned resume-only checkpoint every 250,000 transitions that is not a log target
+    (`protocol.CAM_RESUME_EVERY`; 5e5, 7.5e5, 1.25e6, ..., 2.75e6). At most one exists per run, so a crash costs at
+    most 250k transitions. The kept claim checkpoints are bit-identical with and without it (tested).
+  * Every resume attempt is counted in the run state (`resume_attempts`, `failed_resumes_from_last_checkpoint`).
 * **Partial runs:**
   * a run that cannot reach a checkpoint is censored there;
   * a claim checkpoint with fewer than 6 seeds of an arm yields no confirmatory claim;
   * a contrast needs all 6 seeds of both arms at every claim checkpoint, otherwise it is INCOMPLETE (a deviation),
     with the numbers descriptive. An INCOMPLETE member keeps its place in its family and counts as p = 1 in both
     Holm runs (1.4.5);
-  * a run that can never complete blocks the mint, because the mint requires every expected run `completed`. How such
-    a run is closed (censored and recorded) needs a lead ruling before registration (9.1);
+  * **an incomplete run** (D6-111 ruling, as coded):
+    * **Grounds.** A run is declared INCOMPLETE after an unrecoverable error, or after THREE counted failed resumes
+      from its last kept checkpoint. Only a crash (`failed:crash`, an exception in the run) counts. A SIGTERM or
+      timeout, a kill, or a process that vanishes are infrastructure: they never count, and such runs can always be
+      resumed. A resume that writes a new checkpoint starts a new count.
+    * **The declaration.** It is made only by the lead, with `phase3_driver.py mark-incomplete --run ID --reason TEXT`.
+      * It refuses a run that is still training, has ended, belongs to a role whose mint has started, or is already
+        declared.
+      * It appends one line to the hash-chained, append-only ledger `<runs root>/plans/incomplete-runs.jsonl`. The line
+        holds the time, commit, reason, grounds, every resume attempt and the kept checkpoints. A broken chain or a
+        duplicate refuses every reader.
+      * The run state becomes `incomplete`.
+    * **Afterwards.**
+      * The run is never resumed or replaced: its seed stays in the fixed list.
+      * The mint accepts it as ended.
+      * Its kept checkpoints are scored descriptively only. It gets no registry record and never yields a first
+        VERIFIED claim, so it is never a confirmation trigger.
+      * Every contrast of its arm is INCOMPLETE and counts as p = 1 in its family's Holm runs.
+      * The lead records it as a deviation in the DECISION_LOG.
   * a confirmation run that cannot reach g_k* leaves the claim unconfirmed.
 * **Stopping:** no early stopping, no interim look.
 
@@ -972,16 +1019,23 @@ The reviews so far:
 * **WS-REV2's final pre-registration review** of revision 4, the build and the statistics (REV_PHASE3_FINAL,
   origin/c6/rev-2 e01c8f657): **READY WITH CONDITIONS**. Its required items R1-R10 are mapped in 11.0.
 
-Before registration, the closure of those conditions is checked
-`[[SLOT: WS-REV confirmation that REV_PHASE3_FINAL's required items R1-R10 are closed — filled by WS-REV]]`. A results
-review precedes any Gate 3 statement.
+**The closure check is done** (REV_PHASE3_FINAL_CLOSURE, origin/c6/rev-2 445a3d682).
+* Every code and test condition of R1-R10 is CLOSED. The cross-test gives 35 passed in the merged tree, and with the
+  build tests 85 passed.
+* Four text items were open; revision 6 fixes them (11.0).
+* WS-REV2: the package is "ready to register when the admin slots are filled". It does not need to see the draft again
+  unless the lead wants a check of the text.
+
+A results review precedes any Gate 3 statement.
 
 ### 6.7 Order of operations (tamper evidence is git order)
 
 1. Slots filled; WS-REV's closure check of REV_PHASE3_FINAL; the lead's DECISION_LOG entry approving registration.
 2. **Final code commit C.**
-   * The build (with the WS-REV2 fixes) is merged with a full suite; `protocol_sha256` and the `src` / `experiments`
-     tree hashes are taken at C.
+   * The build, including round 4 (origin/c6/p3b-1 ae82fbd7b), is merged into feat with a full suite;
+     `protocol_sha256` and the `src` / `experiments` tree hashes are taken at C. Round 4 added declared constants
+     (`max_failed_resumes`, `incomplete_run`, `confirm_mint`), so protocol_sha256 at ae82fbd7b is b0be7383..., not
+     D6-111's 4dd02b69... (round 3). C takes its own value.
    * The O2 equivalence evidence is generated AT C (every configuration, a VERIFIED path, `DreamerHParams()`
      wm_dreamer). It records C, an empty `git status --porcelain`, the tree hashes, `protocol_sha256`, the schema hash
      and its result files' SHA256SUMS.
@@ -1004,26 +1058,28 @@ review precedes any Gate 3 statement.
 10. Results appended (bound to the criteria fingerprint); discovery-registry records written; raw outputs archived.
 11. Results review; DECISION_LOG; ACCEPTANCE_MANIFEST.
 
-## 7. Prerequisites checklist (state at about 21Z, 2026-12-09)
+## 7. Prerequisites checklist (state at about 22:30Z, 2026-12-09)
 
 | # | input | owner | state | blocks registration? |
 |---|---|---|---|---|
-| 1 | cam60's section of PHASE2_PILOT (5) and its WS-REV review, merged to feat `[[SLOT: cam60 section and its review merged to feat — filled by the lead]]` | WS-EXP, WS-REV, lead | section complete on origin/c6/exp-wm (a6a85521c; with the REV_PHASE2_PILOT wording fixes 2d683c7dc); not in feat | yes |
-| 2 | WS-CAMV's CAM-ensdis-1 pilot | WS-CAMV | running | no: it feeds the SEPARATE variant registration (2.3) |
-| 3 | WS-STAT round 5 | WS-STAT | **done** (D6-110); filled in revision 4 | - |
-| 4 | WS-STAT bank-based bimodal-seed cells (limitation 1) | WS-STAT | **done**: round 6 (STAT_PHASE3_R6.md, c6/stat-1 6a037bd72; merged into c6/p3-1, not yet in feat) | - |
-| 5 | **WS-P3B round 2** (done, 3e0fa8df3) **plus the WS-REV2 fixes**: the cross-test passing in the merged tree (R3); `tau_contrast` without the bootstrap verdict and with per-seed tau (R4); the shape-sensitive field removed (R2); INCOMPLETE = p 1 in Holm (R6); `o2_equivalence.py` recording commit / clean tree / tree hashes / protocol_sha256 / schema hash, and the scorer and the mint checking salts against the registered commitments (R5); controls in the confirmation plan (R7); `protocol.declaration()` without `SEED_RULE`, `EQUIV_DECADES`, `BOOTSTRAP` before protocol_sha256 is taken, and PHASE3_BUILD / guards seed ranges 50-55 / 60-65 (R8); SysV IPC in the seccomp filter | WS-P3B | round 2 done; the WS-REV2 fixes open | yes |
-| 6 | **O2 equivalence evidence at the final code commit C** (6.7 step 2), recorded in the registry slot `provenance.o2_equivalence` | WS-P3B, then the lead | after item 5 | yes |
-| 7 | Disk: acceptance/E8 and m3-pilots archived losslessly (D6-107 procedure); free disk re-measured; the confirmation-branch plan stated (4.7) | lead | E12 done (D6-109); E8 and m3-pilots open | yes (hard) |
-| 8 | DISCOVERY_PROTOCOL amendments written (O1, O2, section 9) (9.2) | lead | ruled; text not yet amended | yes |
-| 9 | D6-110 and D6-111 recorded | lead | relayed; not yet in the log on feat | yes |
-| 10 | REV_PHASE3_BUILD (origin/c6/rev-1 cd7c88f5a) and REV_PHASE3_FINAL (origin/c6/rev-2 e01c8f657) merged to feat, so the registration's citations are in the tree | lead | not in feat | yes |
-| 11 | Lanes: at least 14 logical CPUs and about 40 GB RAM for about 1.5 days (+1.5 if a confirmation is needed) | lead | open | yes |
-| 12 | Lead ruling: how a run that can never complete is closed (6.4) | lead | open | yes |
-| 13 | WS-REV closure check of REV_PHASE3_FINAL R1-R10 (6.6) | WS-REV | after items 4-12 | yes |
-| 14 | Seeds 50-55 and 60-65 re-checked unused | lead, at registration | - | yes |
-| 15 | Every `[[SLOT` in the entry filled; the entry re-validated | lead | open (section 10) | yes (R10) |
-| 16 | WS-DX E2, WS-STAT rounds 2-5, the O2 bit-equivalence (D6-108), the WS-REV build review, WS-REV2's final review | - | **done** | - |
+| 1 | cam60's section of PHASE2_PILOT (5) and its WS-REV review merged to feat | WS-EXP, WS-REV, lead | **done** (D6-111: c6/rev-3 af7dc133c with c6/exp-wm a6a85521c; wording fixes c6/exp-wm-fix 06d607360) | - |
+| 2 | WS-CAMV's CAM-ensdis-1 pilot | WS-CAMV | **done: negative**; CAM-ensdis-1 is NOT registered (D6-112); there is no variant registration | - |
+| 3 | WS-STAT round 5 | WS-STAT | **done** (D6-110) | - |
+| 4 | WS-STAT bank-based bimodal-seed cells (limitation 1) | WS-STAT | **done**: round 6 (c6/stat-1 6a037bd72, in feat) | - |
+| 5 | WS-P3B round 2 and the WS-REV2 code fixes (R2-R8, SysV IPC, overrides, CAM resume state, incomplete runs, confirm mint) | WS-P3B | **done** in rounds 2-4; WS-REV2 closure: CLOSED on the code | - |
+| 6 | **Build round 4 (origin/c6/p3b-1 ae82fbd7b) merged into feat before C**, with a full suite. protocol_sha256 at ae82fbd7b is b0be7383..., not 4dd02b69... (round 3); C takes its own value | lead | open (round 4 is not in feat at 4bced69aa) | yes |
+| 7 | Disk: E8 and m3-pilots archived; free disk re-measured; the confirmation-branch rule adopted (4.7) | lead | **done** (D6-111; figures in 4.7 and the registry) | - |
+| 8 | DISCOVERY_PROTOCOL amendments written (section 14) | lead | **done** (lead 100b00f99, D6-111) | - |
+| 9 | D6-110, D6-111 (and D6-112) recorded | lead | **done** | - |
+| 10 | REV_PHASE3_BUILD and REV_PHASE3_FINAL merged to feat | lead | **done** (D6-111) | - |
+| 11 | **O2 equivalence evidence at the final code commit C** (6.7 step 2), recorded in `provenance.o2_equivalence` | WS-P3B run, then the lead | after item 6 | yes |
+| 12 | Lead ruling: a run that can never complete | lead | **done** (D6-111), coded in round 4 (6.4) | - |
+| 13 | WS-REV closure check of REV_PHASE3_FINAL R1-R10 | WS-REV2 | **done** (REV_PHASE3_FINAL_CLOSURE 445a3d682: CLOSED on the code; the four text items are fixed in revision 6) | - |
+| 14 | Lanes: at least 14 logical CPUs and about 40 GB RAM for about 1.5 days (+1.5 if a confirmation is needed) | lead | open (slot) | yes |
+| 15 | Seeds 50-55 and 60-65 re-checked unused | lead, at registration | - | yes |
+| 16 | Every `[[SLOT` in the entry filled; the entry re-validated | lead | open (section 10) | yes (R10) |
+| 17 | The `o2_equivalence.py` docstring corrected to the committed-evidence location `crucible6/evidence/raw/` (6.7; build file, applied by the lead at C) | lead | open (11.0) | no (wording) |
+| 18 | WS-DX E2, WS-STAT rounds 2-6, the O2 bit-equivalence (D6-108; re-checked after the seccomp change), the WS-REV build review, WS-REV2's final review and closure check | - | **done** | - |
 
 ## 8. The would-be registry entry
 
@@ -1037,8 +1093,8 @@ one.
  "acceptance": "G3",
  "kind": "learning",
  "track": "A",
- "status": "DRAFT - NOT REGISTERED (docs/PHASE3_PREREG_DRAFT.md revision 5, c6/p3-1); slots open; registration is refused while any slot placeholder remains",
- "protocol_sha256": "[[SLOT: protocol_sha256 — filled by the Phase 3 build at the final code commit C]]",
+ "status": "DRAFT - NOT REGISTERED (docs/PHASE3_PREREG_DRAFT.md revision 6, c6/p3-1); slots open; registration is refused while any slot placeholder remains",
+ "protocol_sha256": "[[SLOT: protocol_sha256 (b0be7383... at build round 4 ae82fbd7b; C's own value) — filled by the Phase 3 build at the final code commit C]]",
  "training_code_trees": {
   "src": "[[SLOT: crucible6/src tree — filled by the lead, taken at the final code commit C]]",
   "experiments": "[[SLOT: crucible6/experiments tree — filled by the lead, taken at the final code commit C]]"
@@ -1217,8 +1273,9 @@ one.
    "SLOWER": "not at floor AND Holm-adjusted p_dir < 0.05 AND d < 0 AND CI95 upper bound < 0; claim: the distributions differ, with CAM's mean lower",
    "NO_DIFFERENT": "not at floor AND Holm-adjusted p_ND < 0.05 AND neither FASTER nor SLOWER; a directional verdict with a passing NO DIFFERENT test is reported as a resolved difference within the margin",
    "INCONCLUSIVE": "otherwise",
-   "INCOMPLETE": "a member without all 6 seeds of both arms at every claim checkpoint gets no verdict (a deviation; its numbers are descriptive)",
-   "partial_runs": "a run that cannot reach a checkpoint is right-censored there; a claim checkpoint at which an arm has fewer than 6 seeds yields no confirmatory D3 claim; a contrast needs all 6 seeds of both arms at every claim checkpoint, else it is INCOMPLETE; a confirmation run that cannot reach g_k* leaves the claim unconfirmed; seeds are never replaced; runs are resumed from their latest checkpoint",
+   "INCOMPLETE": "a contrast member without all 6 seeds of both arms at every claim checkpoint (for example because a run of either arm was declared INCOMPLETE) gets no verdict (a deviation; its numbers are descriptive) and counts as p = 1 in its family's Holm runs",
+   "incomplete_run": "D6-111 ruling as coded (protocol.INCOMPLETE_RUN, MAX_FAILED_RESUMES = 3, phase3_driver mark-incomplete; part of protocol_sha256): a run is declared INCOMPLETE only by the lead (mark-incomplete --run ID --reason TEXT), on the grounds of an unrecoverable error or THREE counted failed resumes from its last kept checkpoint; only a crash (failed:crash, an exception in the run) counts; SIGTERM / timeout, kill and a vanished process are infrastructure, never count, and such runs are always resumable; a resume that writes a new checkpoint starts a new count. The declaration refuses a run still training, ended, of a role whose mint has started, or already declared, and appends a line (time, commit, reason, grounds, every resume attempt, kept checkpoints) to the append-only, hash-chained ledger <runs root>/plans/incomplete-runs.jsonl (a broken chain or duplicate refuses every reader). An INCOMPLETE run is never resumed or replaced (the seed lists are fixed); the mint accepts it as ended; its kept checkpoints are scored descriptively only, with no registry record and never a first VERIFIED claim (never a confirmation trigger); every contrast of its arm is INCOMPLETE and counts as p = 1 in Holm; the lead records it as a deviation in the DECISION_LOG",
+   "partial_runs": "a run that cannot reach a checkpoint is resumed (CAM keeps a pruned resume state every 250,000 transitions, so a crash costs at most 250k) or, if it can never complete, declared INCOMPLETE under incomplete_run; every resume attempt is counted in the run state; a claim checkpoint at which an arm has fewer than 6 seeds yields no confirmatory D3 claim; a contrast needs all 6 seeds of both arms at every claim checkpoint, else it is INCOMPLETE; a confirmation run that cannot reach g_k* leaves the claim unconfirmed; seeds are never replaced; runs are resumed from their latest checkpoint",
    "holm_missing_member": "the family size is fixed (F1: 3; F2: 12); an INCOMPLETE member keeps its place and counts as p = 1 in both Holm runs (p_dir and p_ND); Holm never runs over only the members present",
    "per_seed_reporting": "every verdict, and every directional verdict in particular, is reported with each arm's six per-seed gain values v[a,s] (and g[a,s,k] at each claim checkpoint), with their mean, sample SD and range; no label is attached (the revision-4 shape-sensitive label is dropped, D6-111 R2)",
    "families": {
@@ -1523,7 +1580,12 @@ one.
   "confirmation_conditional": "spent only if a discovery occurs: worst case +524 CPU-h (CAM +466: re-training 306 + scoring 160), about +35 h wall on a 14-CPU lane",
   "wall_clock": "about 26-34 h on a 14-CPU lane (CAM training on 12 CPUs is the critical path: 16.7 h at the packed rate, 14-21 h at cam60's measured 4.6-7.0 h per 1e6)",
   "ram": "about 37 GB for six concurrent CAM runs (peak RSS 6.2 GB each); lane request about 40 GB",
-  "disk": "about 9.2 GB of kept checkpoints at the end, up to 11.2 GB during training (CAM 10.0 GB), up to +8-10 GB for a CAM confirmation; acceptance/E8 and m3-pilots archived losslessly first; the primary CAM checkpoints archived losslessly after primary scoring and before any confirmation re-training; [[SLOT: free disk re-measured after the E8 / m3-pilots archives, with the confirmation-branch disk plan — filled by the lead]]",
+  "disk": {
+   "kept": "primary about 11.2 GB at the peak (CAM 10.0 GB: 4 claim checkpoints of 334 MB plus one pruned resume state, 6 seeds; fused arms about 1.1 GB), about 9.2 GB at the end; a CAM confirmation up to another 10 GB",
+   "archives_done": "acceptance/E12, acceptance/E8 and m3-pilots archived losslessly (D6-109 procedure; D6-109, D6-111)",
+   "confirmation_branch_rule": "ADOPTED (D6-111): after primary scoring and before any confirmation re-training, the primary CAM checkpoints are archived losslessly by the D6-109 procedure and free disk is re-measured; confirmation re-training starts only if the re-measured disk holds it",
+   "measured": "the lead, 2026-12-09 about 22Z: a CAM checkpoint compresses to 0.406 with zstd (334,517,066 bytes to about 136 MB, cam60-s0 at 1e5), so about 10 GB of primary CAM checkpoints becomes about 4 GB; free disk 33 GB, 18 GB above the 15 GB reserve; after the primary's 11.2 GB about 6.8 GB stays usable; archiving adds about 6 GB, about 12.8 GB against up to 10 GB for a CAM confirmation"
+  },
   "lanes": "[[SLOT: lane allocation (at least 14 logical CPUs, about 40 GB RAM) — filled by the lead]]; never CPUs 0-23, 56-79, 48-55, 96-103; taskset outside every wrapper"
  },
  "scope_if_answered": "Gate 3 for CAM-baseline (adapter 6.0, untuned) against recurrent PPO, wm_dreamer and ppo_icm (untuned) on Family A v2 under the intake signal, up to 3e6 active transitions, S = 6, W = 64, Track A; confirmatory on A2-intake (F1) only; F2 descriptive; a NOT ANSWERED (floor) verdict answers nothing",
@@ -1556,9 +1618,10 @@ one.
  "sealing": {
   "salts": "three secrets.token_hex(32) salts (train, eval, confirm) generated once by p3_seal.py init-salts before the registration commit, stored only in the sealed directory (0700 / 0600), never in an environment variable, never printed; commitments sha256('crucible6/G3-P3-A2-elementary-discovery-v1/salt-commitment/<role>/' + salt) in this entry",
   "salt_check": "the mint and every scorer load pass this entry's salt commitment to read_salt / load_verified and refuse a mismatch (D6-111 R5)",
+  "confirm_mint": "mint --role confirm refuses, before the MINTING marker and before any confirm salt is read, unless the eval receipt exists and verifies (load_verified) and the confirmation arms are exactly the confirm plan's (plans/confirm-plan.json: training arms equal the manifest's; other planned arms are the manifest's controls_not_trained) (WS-P3B round 4)",
   "mint": "eval blocks only after every primary training run has ended and its checkpoint SHA256SUMS commit is pushed (--require-pushed mandatory); confirmation blocks only after every confirmation run has ended likewise; refuses while training of that role lives (argv including --role=, or per-run lock files) or a salt-like variable is set; a minting marker is written before any salt read; refuses on any overlap; never re-minted",
   "learner_side": "the training launcher refuses once the role's mint receipt or minting marker exists, while a salt-like variable is set, and for any --sealed-root other than the protocol's; the real root is compared by realpath; the training entry point imports no discovery, evalx, gen, iso or sealing module",
-  "verification_isolation": "during verification and frozen evaluation, learner code (CAM's vendored code and every fused policy step) runs in a separate python -I process with a whitelisted environment, restricted by Landlock (ABI 4: filesystem read set, home-only writes, no TCP) and a seccomp filter denying sockets (AF_UNIX, AF_INET, AF_INET6, AF_NETLINK), kill of other pids, ptrace and SysV IPC (msgget, msgsnd, msgrcv, shmget, shmat, semget, semop; being added before the final-code-commit equivalence run); it receives only LEARNER_BATCH_KEYS fields, the per-tick sampling subkey, checkpoint bytes, and at init the training configuration (asserted equal to the training pool's cfg_json) and its arm spec; mechanism records, world parameters and states, detector outputs, set ids, key labels, sealed sets and verdicts stay in the evaluator process (D6-106 item 7, D6-108); residual: stat() of a guessed path reveals existence, not content",
+  "verification_isolation": "during verification and frozen evaluation, learner code (CAM's vendored code and every fused policy step) runs in a separate python -I process with a whitelisted environment, restricted by Landlock (ABI 4: filesystem read set, home-only writes, no TCP) and a seccomp filter denying sockets (AF_UNIX, AF_INET, AF_INET6, AF_NETLINK), kill of other pids, ptrace and SysV IPC (SECCOMP_SYSV: msgget, msgsnd, msgrcv, msgctl, shmget, shmat, shmdt, shmctl, semget, semop, semtimedop, semctl; use by id denied too; in the filter since WS-P3B round 3, with canaries; O2 bit-equivalence re-checked after the change); it receives only LEARNER_BATCH_KEYS fields, the per-tick sampling subkey, checkpoint bytes, and at init the training configuration (asserted equal to the training pool's cfg_json) and its arm spec; mechanism records, world parameters and states, detector outputs, set ids, key labels, sealed sets and verdicts stay in the evaluator process (D6-106 item 7, D6-108); residual: stat() of a guessed path reveals existence, not content",
   "region_partition": "public (PUBLIC_SALT_ID); novelty is to the learner",
   "isolation": "files: procedural (one root user), tamper evidence is git order; processes: separated and restricted during verification"
  },
@@ -1581,8 +1644,8 @@ repository, and checked with the repository's validator under `taskset -c 24-25`
 * (i) **The unequal-shape limitation** (1.10 item 1) is handled by registering FASTER / SLOWER as a distributional
   claim (D6-111 R1), with no rule change. The label is dropped (R2). The bank-based bimodal measurement (WS-STAT
   round 6) is cited.
-* (v) **A run that can never complete** blocks the mint (6.4). A lead ruling on how it is closed is needed before
-  registration.
+* (v) **A run that can never complete:** ruled (D6-111) and coded (6.4). It is declared INCOMPLETE by the lead only,
+  is never resumed or replaced, is scored descriptively, and counts as p = 1 in Holm.
 * (ii) **The F2 Holm** is over 12 (D6-109 ruling 5, superseding D6-108's per-type Holm-3). Round 5: F2 size 2.7%
   (equal shape) and 4.95% (unequal shape).
 * (iii) **Secondary intervals** (1.6) are seed-level t bounds, labelled descriptive and not validated. The
@@ -1590,7 +1653,12 @@ repository, and checked with the repository's validator under `taskset -c 24-25`
   unchanged.
 * (iv) **The tau secondary** (1.5) has no inferential verdict.
 
-### 9.2 Amendments to other documents (for the lead; not edited here)
+### 9.2 Amendments to other documents (WRITTEN: DISCOVERY_PROTOCOL section 14, lead commit 100b00f99, D6-111)
+
+The lead wrote these as DISCOVERY_PROTOCOL section 14: A1, arm-level interval-censored discovery time with fresh-seed
+confirmation (the per-seed Kaplan-Meier stays a development tool); A2, the sealing order and guards; A3, O2 resolved,
+with the residual `stat()`; A4, DISC_D3 v3 for confirmatory use; O10 closed for the Phase 3 scope and O11 handled. The
+items as this draft proposed them:
 
 * **DISCOVERY_PROTOCOL 13, O1:** salts are generated and committed at registration; sets are minted only after every
   training run whose verdict uses them has ended and its checkpoint hashes are committed.
@@ -1602,18 +1670,24 @@ repository, and checked with the repository's validator under `taskset -c 24-25`
 
 ## 10. Slot index (registration is refused while any `[[SLOT` remains in the entry; D6-111 R10)
 
+Every remaining slot is an administrative or evidence value that exists only at the final code commit C or at
+registration:
+
 | slot | filled by | section |
 |---|---|---|
-| O2 equivalence evidence at the final code commit (commit, tree hashes, protocol_sha256, schema hash, result SHA256SUMS sha256) | WS-P3B run, recorded by the lead | 6.7, 8 |
-| protocol_sha256 | the build at the final code commit | 4.1, 8 |
-| training_code_trees, proposal_commit, approval, registration | the lead | 8 |
+| O2 equivalence evidence at C (6 fields: commit, src / experiments tree hashes, protocol_sha256, schema hash, sha256 of its SHA256SUMS, path) | the evidence run at C (WS-P3B), recorded by the lead | 6.7, 8 |
+| protocol_sha256 | the build at C (b0be7383... at ae82fbd7b; C's own value) | 4.1, 8 |
+| src and experiments tree hashes | the lead, at C | 8 |
+| proposal_commit, approval, registration record | the lead | 8 |
 | salt commitments (train, eval, confirm) | the evaluator's init-salts receipt | 3.2, 8 |
 | train pool content sha256 and seed-list commitment | the pool build | 3.3, 8 |
 | lane allocation (at least 14 CPUs, about 40 GB RAM) | the lead | 4.5, 8 |
-| free disk re-measured, with the confirmation-branch plan | the lead | 4.7, 8 |
-| cam60 section and its review merged to feat | the lead | 7 |
-| WS-REV closure check of REV_PHASE3_FINAL R1-R10 | WS-REV | 6.6, 7 |
-| CAM-improved variant registration(s) | the lead, after WS-CAMV and cam60 | 2.3 (separate entry) |
+
+Filled or removed in revision 6:
+* the disk slot (figures in 4.7);
+* the cam60 slot (merged, D6-111);
+* the CAM-improved-variant slot (none registered, D6-112);
+* the WS-REV closure-check slot (done, 445a3d682).
 
 **The minted seed-list commitments are not slots.** The minted seed lists cannot exist until training has ended, so at
 registration the entry's `minted_seed_commitments` fields state the post-registration procedure: the lead records them
@@ -1622,7 +1696,18 @@ bind them in advance. The registration check refuses an entry that contains any 
 
 ## 11. Revision log
 
-### 11.0 Revision 5 (this revision): WS-REV2's final review (REV_PHASE3_FINAL) and the lead's D6-111 rulings
+### 11.0 Revision 6 (this revision): WS-REV2's closure check (REV_PHASE3_FINAL_CLOSURE) and the final build
+
+| item | change | where |
+|---|---|---|
+| 1 incomplete-run ruling (D6-111, as coded; in protocol_sha256) | declared INCOMPLETE after an unrecoverable error or three counted failed resumes (crashes only; SIGTERM, kill or vanish are infrastructure and never count); lead-only `mark-incomplete` with the hash-chained ledger `plans/incomplete-runs.jsonl`; never resumed or replaced; scored descriptively, no registry record, never a first VERIFIED; p = 1 in Holm; a deviation. In the registry's `partial_runs` / `INCOMPLETE`; "ruling needed" replaced in 6.4 and 9.1 (v) | 6.4, 9.1, 8 |
+| 2 stale build statements | SysV IPC IS in the seccomp filter (6.2 and `sealing.verification_isolation`); CAM keeps a pruned resume state every 250k transitions (6.4); confirm-mint needs a verified eval receipt and arms exactly the confirm plan's (3.4, `sealing.mint`); guard fixes marked built | 3.4, 6.2, 6.4, 8 |
+| 3 section 7 and 9.2 | items 1, 2 (CAM-ensdis-1 negative, D6-112; no variant registration), 3, 4, 5, 7, 8, 9, 10, 12, 13 done; new rows "build round 4 (ae82fbd7b) merged into feat before C" (protocol_sha256 at ae82fbd7b is b0be7383..., not 4dd02b69...; C takes its value) and the o2_equivalence docstring; 9.2: DISCOVERY_PROTOCOL section 14 is written | 7, 9.2, 6.7 |
+| 4 disk | the confirmation-branch rule ADOPTED (primary CAM checkpoints archived losslessly after primary scoring and before any confirmation re-training; free disk re-measured); measured: a CAM checkpoint compresses to 0.406 (334,517,066 bytes to about 136 MB), so about 10 GB becomes about 4 GB; free disk 33 GB (18 above the reserve), about 6.8 GB usable after the primary, about 12.8 GB after the archive against up to 10 GB for a confirmation; the disk slot replaced by these figures | 4.7, 8 |
+| build item for the lead at C | `experiments/discovery/phase3/o2_equivalence.py`'s docstring says the committed evidence goes "under docs/"; draft 6.7 and the registry say `crucible6/evidence/raw/` (both are outside the pinned trees). The lead corrects the docstring to `crucible6/evidence/raw/` when fixing C. The script's own default output stays `/workspace/crucible6-runs/p3/o2-evidence/<commit>/`, from which the evidence is copied | 7 item 17 |
+| slots | removed: disk (filled), cam60 (merged), CAM-improved variant (none registered), WS-REV closure check (done); 18 entry slots remain, all admin or evidence values at C or registration | 10 |
+
+### 11.0b Revision 5: WS-REV2's final review (REV_PHASE3_FINAL) and the lead's D6-111 rulings
 
 | REV2 item / ruling | change | where |
 |---|---|---|
@@ -1681,13 +1766,13 @@ Revision 2 (2bc80ab76) implemented WS-REV's draft review (a2d4c1512) and D6-106:
 
 Its section 11 table is in git history. Revision 1 is 9ab2a664e.
 
-### 11.3 Registry validation (revision 5)
+### 11.3 Registry validation (revision 6)
 
 * **Entry checks:** `entry_kind` = learning; `validate_entry` = [] (no problems).
 * **Temporary registry:** `validate_registry` on the 5-entry temporary registry is ok, with no duplicates, no missing
   superseded ids and no entry with problems.
 * **Criteria fingerprint** of the entry as printed in section 8:
-  89a7aa81ac01e36a5225642f5098820e21c9019877a26e28e2216eb4a69804a8. It changes when any slot is filled, as it should.
+  33290b2fd209a8e56d8f4bd3f7d25d9fbad3c936d899fbcd5575abba092d926c. It changes when any slot is filled, as it should.
 * **Test module:** a copy of `tests/test_evalx_registry.py` with `REG` pointed at the temporary registry gives 5
   passed, 1 skipped (the proposals test, pointed at no file). The unmodified module on the repository's registry gives
   6 passed.
@@ -1706,10 +1791,15 @@ Its section 11 table is in git history. Revision 1 is 9ab2a664e.
     path fields, plus the order;
   * the `registration_check` field is present;
   * the minted-commitment fields are procedure text, not slots;
-  * every literal `[[SLOT` in the entry belongs to a complete slot placeholder (19 of 19).
+  * revision 6:
+    * `statistics.decision.incomplete_run` carries the D6-111 ruling as coded;
+    * `sealing.verification_isolation` names `SECCOMP_SYSV` and says nothing is "being added";
+    * `sealing.confirm_mint` is present;
+    * `budget.disk` holds the measured figures and no slot;
+  * every literal `[[SLOT` in the entry belongs to a complete slot placeholder (18 of 18).
 * **Read programmatically from the source files**, and checked verbatim in this document:
   * `statistics.d3.size_in_scope.S5_text` from REV_C6SCI3_A2.md section 7;
   * `S6_text` from STAT_PHASE3_R5.md section 10;
   * `statistics.validation.operating_characteristics_S6.rows` (21 rows) from STAT_PHASE3_R5.md section 9.4.
-* **Slots:** the entry carries 19 distinct slot strings, all admin or evidence slots filled at the final code commit or
+* **Slots:** the entry carries 18 distinct slot strings, all admin or evidence slots filled at the final code commit or
   at registration (section 10). **Registration is refused while any `[[SLOT` remains in the entry** (D6-111 R10).
