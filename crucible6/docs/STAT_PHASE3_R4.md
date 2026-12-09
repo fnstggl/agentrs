@@ -216,6 +216,14 @@ equivalence rates.
 **Overall.** The D6-108 rule is VALIDATED in this scope iff every classified cell of (a), (b) and (c) HOLDS under
 the selected floor (and under "none" for (a)). Otherwise the report names the failing cells and their structure.
 
+### 4a. Amendment (the lead's approval of b94fab119, before any run)
+
+* "HOLDS iff CP hi <= 6.0%" is accepted as the Monte Carlo tolerance.
+* **In addition, every classified cell whose POINT estimate exceeds 5.5% is flagged and listed separately in the
+  report, whatever its class.** This covers the directional size of (a) and (e), the miscoverage of (b), and the false
+  NO DIFFERENT of (c), under every floor reading reported.
+* The hard cap is **3.5 CPU-h**. If the projection crosses it, I stop and ask.
+
 ## 5. Scope of a validation, if it holds
 
 * The D6-108 rule at W 64, E 4, S 5, on Family A v2 world distributions, for the learning-curve structures of section
