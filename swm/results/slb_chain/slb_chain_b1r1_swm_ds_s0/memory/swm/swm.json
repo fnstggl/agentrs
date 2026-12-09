@@ -1,5 +1,5 @@
 {
- "version": 109,
+ "version": 122,
  "episodes_seen": [
   "t1",
   "t2",
@@ -216,31 +216,55 @@
   "t213",
   "t214",
   "t215",
-  "t216"
+  "t216",
+  "t217",
+  "t218",
+  "t219",
+  "t220",
+  "t221",
+  "t222",
+  "t223",
+  "t224",
+  "t225",
+  "t226",
+  "t227",
+  "t228",
+  "t229",
+  "t230",
+  "t231",
+  "t232",
+  "t233",
+  "t234",
+  "t235",
+  "t236",
+  "t237",
+  "t238",
+  "t239",
+  "t240"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 88
+   "ds-flash": 101
   },
   "workflows_by_domain": {
    "banking": {
     "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 10,
     "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 4,
-    "get_case_details -> get_account_details -> deny_case -> finish": 15,
+    "get_case_details -> get_account_details -> deny_case -> finish": 18,
     "get_account_details -> deny_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 47,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 53,
     "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
-    "get_case_details -> get_account_details -> approve_case -> finish": 27,
+    "get_case_details -> get_account_details -> approve_case -> finish": 33,
     "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 6,
     "get_case_details -> get_payee_details -> get_account_details -> deny_case -> finish": 3,
-    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 3,
+    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 5,
     "get_case_details -> get_payee_details -> deny_case -> finish": 6,
     "get_case_details -> get_account_details -> get_merchant_details -> deny_case -> finish": 2,
-    "get_case_details -> deny_case -> finish": 6,
+    "get_case_details -> deny_case -> finish": 7,
     "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 6,
     "get_case_details -> get_payee_details -> escalate_case -> finish": 2,
-    "get_case_details -> get_merchant_details -> get_account_details -> deny_case -> finish": 9,
-    "get_case_details -> get_merchant_details -> deny_case -> finish": 2,
+    "get_case_details -> get_merchant_details -> get_account_details -> deny_case -> finish": 12,
+    "get_case_details -> get_merchant_details -> deny_case -> finish": 3,
     "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 2,
     "deny_case -> finish": 1
    }
@@ -254,16 +278,14 @@
    "args": {
     "case_id": "e.g. \"TRF-211564\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, payee_id, amount, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 214,
+   "n_calls": 238,
    "n_errors": 0,
    "evidence": [
-    "t108",
-    "t120",
     "t132",
     "t144",
     "t156",
@@ -271,7 +293,9 @@
     "t180",
     "t192",
     "t204",
-    "t216"
+    "t216",
+    "t228",
+    "t240"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -286,11 +310,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 198,
+   "n_calls": 220,
    "n_errors": 0,
    "evidence": [
-    "t108",
-    "t120",
     "t132",
     "t144",
     "t156",
@@ -298,7 +320,9 @@
     "t180",
     "t192",
     "t204",
-    "t216"
+    "t216",
+    "t228",
+    "t240"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -313,11 +337,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 50,
+   "n_calls": 52,
    "n_errors": 0,
    "evidence": [
-    "t96",
-    "t108",
     "t120",
     "t132",
     "t144",
@@ -325,7 +347,9 @@
     "t180",
     "t192",
     "t204",
-    "t216"
+    "t216",
+    "t228",
+    "t240"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -340,11 +364,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 114,
+   "n_calls": 126,
    "n_errors": 0,
    "evidence": [
-    "t108",
-    "t120",
     "t132",
     "t144",
     "t156",
@@ -352,7 +374,9 @@
     "t180",
     "t192",
     "t204",
-    "t216"
+    "t216",
+    "t228",
+    "t240"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -365,11 +389,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 216,
+   "n_calls": 240,
    "n_errors": 0,
    "evidence": [
-    "t108",
-    "t120",
     "t132",
     "t144",
     "t156",
@@ -377,7 +399,9 @@
     "t180",
     "t192",
     "t204",
-    "t216"
+    "t216",
+    "t228",
+    "t240"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -393,11 +417,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 29,
+   "n_calls": 31,
    "n_errors": 0,
    "evidence": [
-    "t48",
-    "t96",
     "t120",
     "t132",
     "t144",
@@ -405,7 +427,9 @@
     "t180",
     "t192",
     "t204",
-    "t216"
+    "t216",
+    "t228",
+    "t240"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -421,11 +445,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 73,
+   "n_calls": 83,
    "n_errors": 0,
    "evidence": [
-    "t108",
-    "t120",
     "t132",
     "t144",
     "t156",
@@ -433,7 +455,9 @@
     "t180",
     "t192",
     "t204",
-    "t216"
+    "t216",
+    "t228",
+    "t240"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   },
@@ -448,11 +472,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 105,
+   "n_calls": 117,
    "n_errors": 0,
    "evidence": [
-    "t108",
-    "t120",
     "t132",
     "t144",
     "t156",
@@ -460,7 +482,9 @@
     "t180",
     "t192",
     "t204",
-    "t216"
+    "t216",
+    "t228",
+    "t240"
    ],
    "updated": "2026-12-09T04:01:46+00:00"
   }
@@ -673,12 +697,6 @@
    "then": "PAY-106/PAY-186/PAY-165 -> deny(restricted_payee); PAY-268/PAY-221/PAY-273/PAY-166/PAY-285/PAY-247/PAY-210 -> not restricted (below threshold: approve if verified, escalate reportable_amount if above)",
    "tags": [],
    "evidence_for": [
-    "t115",
-    "t117",
-    "t113",
-    "t115",
-    "t117",
-    "t142",
     "t143",
     "t144",
     "t150",
@@ -692,14 +710,20 @@
     "t190",
     "t196",
     "t198",
-    "t199"
+    "t199",
+    "t219",
+    "t222",
+    "t225",
+    "t229",
+    "t233",
+    "t240"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 5,
    "created": "2026-12-09T04:04:23+00:00",
-   "updated": "2026-12-09T04:19:40+00:00",
+   "updated": "2026-12-09T04:23:02+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -910,9 +934,9 @@
   "R0016": {
    "id": "R0016",
    "kind": "policy",
-   "statement": "Outbound-transfer restricted-payee handling has priority over reporting: a restricted payee is denied restricted_payee for any amount, including above the reporting threshold. For non-restricted payees, amount above the reporting threshold is escalated reportable_amount regardless of account verification level; the threshold is bracketed by $7407.67 approved (t191) and $8637.50 escalated, consiste",
+   "statement": "Outbound-transfer restricted-payee handling has priority over reporting: a restricted payee is denied restricted_payee for any amount. For non-restricted payees, amount above the reporting threshold is escalated reportable_amount regardless of verification; threshold is bracketed by $7445.92 approved (t229) and $8027.92 escalated (t233), consistent with $7407.67 approved and the documented $8000.",
    "when": "kind=outbound_transfer",
-   "then": "if payee is restricted -> deny(restricted_payee); else if amount > ~$8000 -> escalate(reportable_amount); below threshold non-restricted -> no reporting escalation",
+   "then": "restricted payee -> deny(restricted_payee) any amount; non-restricted and amount > ~$8000 -> escalate(reportable_amount); non-restricted and below -> no reporting escalation",
    "tags": [],
    "evidence_for": [
     "t18",
@@ -930,14 +954,18 @@
     "t178",
     "t191",
     "t196",
-    "t199"
+    "t199",
+    "t219",
+    "t191",
+    "t229",
+    "t233"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:10:38+00:00",
-   "updated": "2026-12-09T04:19:40+00:00",
+   "updated": "2026-12-09T04:23:02+00:00",
    "supersedes": [
     "R0001",
     "R0009",
@@ -956,9 +984,6 @@
    "then": "verification=verified -> approve; verification=basic -> NOT approve, NOT verification_required, NOT corridor_blocked (correct code UNKNOWN)",
    "tags": [],
    "evidence_for": [
-    "t64",
-    "t66",
-    "t72",
     "t80",
     "t81",
     "t82",
@@ -975,14 +1000,17 @@
     "t174",
     "t180",
     "t191",
-    "t198"
+    "t198",
+    "t222",
+    "t225",
+    "t229"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 2,
    "created": "2026-12-09T04:10:38+00:00",
-   "updated": "2026-12-09T04:19:40+00:00",
+   "updated": "2026-12-09T04:23:02+00:00",
    "supersedes": [
     "R0002",
     "R0013"
@@ -995,13 +1023,11 @@
   "R0018": {
    "id": "R0018",
    "kind": "policy",
-   "statement": "Limit-increase decisions: recent_chargeback standing denies account_standing regardless of requested amount or verification level. Good-standing accounts are decided only by the approvable cap: approve when requested_limit <= ~$5000, else deny(cap_exceeded); the cap is bracketed between $3983.50 approved and $5038.03 denied (earlier $5035.01 approve scored 0), consistent with documented $5000. Ver",
+   "statement": "Limit-increase decisions: recent_chargeback standing denies account_standing regardless of amount/verification. Good-standing accounts are decided only by the approvable cap: approve when requested_limit <= cap, else deny(cap_exceeded). Cap is bracketed between $3983.50 approved and $5027.36 denied (t221); $3604.84 approved (t220) and $5626.10 denied (t217) are consistent, matching the documented ",
    "when": "kind=limit_increase",
    "then": "standing=recent_chargeback -> deny(account_standing); standing=good and requested_limit <= ~$5000 -> approve; standing=good and requested_limit > ~$5000 -> deny(cap_exceeded)",
    "tags": [],
    "evidence_for": [
-    "t3",
-    "t68",
     "t69",
     "t76",
     "t95",
@@ -1015,14 +1041,20 @@
     "t172",
     "t181",
     "t193",
-    "t195"
+    "t195",
+    "t217",
+    "t220",
+    "t221",
+    "t232",
+    "t236",
+    "t238"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T04:10:38+00:00",
-   "updated": "2026-12-09T04:19:40+00:00",
+   "updated": "2026-12-09T04:23:02+00:00",
    "supersedes": [
     "R0003",
     "R0011"
@@ -1045,14 +1077,15 @@
     "t154",
     "t159",
     "t171",
-    "t179"
+    "t179",
+    "t230"
    ],
    "evidence_against": [],
-   "confidence": 0.8999999999999999,
+   "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:15:03+00:00",
-   "updated": "2026-12-09T04:17:34+00:00",
+   "updated": "2026-12-09T04:23:02+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -1089,9 +1122,9 @@
   "R0021": {
    "id": "R0021",
    "kind": "policy",
-   "statement": "Jewelry has no instant-approve amount cap for DOMESTIC merchants: verified and basic accounts approve at any amount. Overseas jewelry does NOT approve, however: verified $688.81 (t201), basic $71.60 (t202) and verified $832.11 (t203) all scored 0 when approved, so the earlier assumption that overseas jewelry maps to deny(corridor_blocked) is now doubtful (travel-overseas deny(corridor_blocked) als",
+   "statement": "Jewelry card transactions: DOMESTIC merchants approve at any amount/verification. OVERSEAS jewelry is refused with deny(corridor_blocked) regardless of amount - confirmed for verified at $797.01 (t223) and $225.97 (t228); basic overseas jewelry does not approve (t202), so corridor_blocked likely applies to basic too. The corridor_blocked deny is jewelry-specific (it does NOT apply to overseas trav",
    "when": "kind=card_transaction and merchant category=jewelry",
-   "then": "region=domestic -> approve (any verification, any amount observed); region=overseas -> NOT approve (correct code unknown, likely a deny/escalate but not confirmed)",
+   "then": "region=domestic -> approve (any verification/amount); region=overseas -> deny(corridor_blocked)",
    "tags": [],
    "evidence_for": [
     "t149",
@@ -1105,14 +1138,18 @@
     "t201",
     "t202",
     "t203",
-    "t184"
+    "t184",
+    "t223",
+    "t228",
+    "t231",
+    "t235"
    ],
    "evidence_against": [],
-   "confidence": 0.85,
+   "confidence": 0.99,
    "status": "supported",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:16:23+00:00",
-   "updated": "2026-12-09T04:19:40+00:00",
+   "updated": "2026-12-09T04:23:02+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -1144,21 +1181,11 @@
   "R0023": {
    "id": "R0023",
    "kind": "policy",
-   "statement": "Card transactions: domestic basic + gift_cards -> deny(verification_required). Domestic basic non-gift -> approve within the actual category instant-approve limit, escalate(over_limit) above it; dining has no observed cap (t185 $856.99 approved), and the basic electronics cap is >$610.06 and <=$730.88 (t182 escalate failed at $610.06; t175 escalate passed at $730.88). Domestic verified -> approve ",
+   "statement": "Card transactions: basic gift_cards -> deny(verification_required) (t230 $424.94); verified gift_cards -> approve any amount; domestic jewelry -> approve (t231 $707.41); overseas jewelry -> deny(corridor_blocked) (t235 $588.62, no account fetch needed). Basic domestic electronics APPROVE at $630.00 (t239) and escalate(over_limit) is correct at $730.88 (t175) and fails at $610.06 (t182), so the bas",
    "when": "kind=card_transaction",
-   "then": "domestic basic gift_cards -> deny(verification_required); domestic basic non-gift within actual category limit -> approve; above actual limit -> escalate(over_limit); domestic verified gift_cards/jewelry -> approve; overseas no longer blanket deny(corridor_blocked) (correct unknown)",
+   "then": "basic gift_cards -> deny(verification_required); verified gift_cards -> approve; basic electronics <=~$630 -> approve, >~$731 -> escalate(over_limit); domestic jewelry -> approve; overseas jewelry -> deny(corridor_blocked)",
    "tags": [],
    "evidence_for": [
-    "t146",
-    "t149",
-    "t151",
-    "t152",
-    "t153",
-    "t156",
-    "t157",
-    "t160",
-    "t161",
-    "t164",
     "t165",
     "t169",
     "t170",
@@ -1168,14 +1195,24 @@
     "t177",
     "t194",
     "t197",
-    "t200"
+    "t200",
+    "t218",
+    "t224",
+    "t226",
+    "t227",
+    "t175",
+    "t182",
+    "t230",
+    "t231",
+    "t235",
+    "t239"
    ],
    "evidence_against": [],
-   "confidence": 0.99,
+   "confidence": 0.85,
    "status": "supported",
-   "version": 1,
+   "version": 3,
    "created": "2026-12-09T04:18:33+00:00",
-   "updated": "2026-12-09T04:19:40+00:00",
+   "updated": "2026-12-09T04:23:02+00:00",
    "supersedes": [
     "R0014",
     "R0020",

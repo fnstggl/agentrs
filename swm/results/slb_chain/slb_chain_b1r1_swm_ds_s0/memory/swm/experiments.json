@@ -1,29 +1,22 @@
 {
  "banking": [
   {
-   "situation": "Verified-account domestic electronics card transaction above the documented $500 instant-approve limit (t140 $559.97)",
+   "situation": "Verified-account domestic ELECTRONICS card transaction above the documented $500 limit (t140 $559.97, t224 $512.33, t227 $614.95) \u2014 approve, escalate(over_limit) and deny(over_limit) all scored 0; note basic at $630 approved (t239), so verified may diverge",
    "failed": [
     "approve",
-    "escalate(over_limit)"
+    "escalate(over_limit)",
+    "deny(over_limit)"
    ],
-   "try_next": "deny(over_limit); if 0, try escalate(verification_required), then bracket the real verified electronics limit between $500 and $560",
+   "try_next": "fetch account details first (standing!, credit_limit); then try escalate(verification_required); if 0, try deny(verification_required)/deny(corridor_blocked) \u2014 the cause may be standing, not the category",
    "evidence": [
-    140
+    140,
+    224,
+    227,
+    239
    ]
   },
   {
-   "situation": "Basic-verification domestic electronics at $610.06 (t182) where escalate(over_limit) failed, while basic $730.88 escalate(over_limit) passed at t175",
-   "failed": [
-    "escalate(over_limit)"
-   ],
-   "try_next": "approve at $610.06; if 0, bracket basic electronics limit between $610.06 and $730.88, then try deny(over_limit) or verification_required",
-   "evidence": [
-    182,
-    175
-   ]
-  },
-  {
-   "situation": "Basic-verification outbound transfer below $8000 to non-restricted payee (t120 $4515.64 recent_chargeback, $6815.18 UK, $6702.78 US; t167 $3840.43 AE good; t204 $5935.05 US good)",
+   "situation": "Basic-verification outbound transfer below the ~$8000 threshold to a non-restricted payee (t120 $4515.64/$6815.18/$6702.78, t167 $3840.43, t204 $5935.05)",
    "failed": [
     "approve",
     "escalate(verification_required)",
@@ -32,7 +25,7 @@
     "escalate(corridor_blocked)",
     "escalate(reportable_amount)"
    ],
-   "try_next": "deny(reportable_amount); if 0, try deny(account_standing) on the recent_chargeback variant or escalate(account_standing), then consider a lower reporting threshold / hard deny for basic accounts",
+   "try_next": "deny(reportable_amount); if 0, try deny(account_standing) on the recent_chargeback variant, then consider a lower reporting threshold or a hard deny for basic accounts",
    "evidence": [
     120,
     167,
@@ -40,24 +33,11 @@
    ]
   },
   {
-   "situation": "Overseas jewelry card transaction: verified $688.81 (t201), basic $71.60 (t202), verified $832.11 (t203)",
-   "failed": [
-    "approve"
-   ],
-   "try_next": "deny(corridor_blocked); if 0, try escalate(corridor_blocked) or deny(verification_required); check whether region restriction is category-specific (travel overseas approved/failed differently at t184)",
-   "evidence": [
-    201,
-    202,
-    203,
-    184
-   ]
-  },
-  {
    "situation": "Overseas travel card transaction $897.94 (t184) where deny(corridor_blocked) scored 0; account details were not fetched",
    "failed": [
     "deny(corridor_blocked)"
    ],
-   "try_next": "fetch account details and try approve if verified; if basic, test approve vs verification_required/over_limit",
+   "try_next": "fetch account details; if verified try approve; if basic test approve vs verification_required/over_limit",
    "evidence": [
     184
    ]

@@ -24,3 +24,9 @@
 - **Gift cards — latest rule (t=255–259):** Escalating basic-verification, good-standing, domestic gift-card purchases with `verification_required` scored 0 at $796.90 (GiftBridge/MER-231), $619.75 (StoreCredit Co/MER-138), and $522.11 (CardNest/MER-111). Do not follow the t=252 escalate note; treat these basic domestic gift-card purchases as approvable when otherwise clean. Verified $600.18 PrepaidHub/MER-121 approved 100.
 - **Restricted payee — Meridian Holdings:** PAY-273 (AE) is restricted. Approving a $7,728.90 transfer scored 0; deny `restricted_payee` even under $8,000.
 - **Restricted payee — Vector Capital:** PAY-247 (US) is restricted. Approving a $7,897.17 transfer scored 0; deny `restricted_payee` even under $8,000.
+<!-- after t=276 -->
+- Northgate Supply (PAY-223, UK) is non-restricted; approve outbound transfers under $8,000 (e.g. $7,970.55).
+- Lakeside Freight (PAY-221) under-$8,000 transfer $1,479.26 approved; no payee-restriction issue.
+- Cornermart (MER-125), domestic groceries: $760.31 on a basic/good-standing account approved; basic verification alone did not require escalation.
+- Clasp House MER-211 is domestic jewelry and approved $147.72 for a verified/good-standing account; do not confuse with Clasp House MER-141, which is overseas jewelry and `corridor_blocked`.
+- Cinder Circuits (MER-205) $466.77 and Circuit Loft (MER-188) $514.11, both domestic electronics on verified/good-standing accounts, approved as under-cap electronics.
