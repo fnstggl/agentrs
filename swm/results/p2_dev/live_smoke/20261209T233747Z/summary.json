@@ -1,0 +1,377 @@
+{
+ "label": "live smoke (2-4 AB dev tasks; integration check, not evidence of learning)",
+ "started": "2026-12-09T23:37:47.326298+00:00",
+ "seconds": 88.5,
+ "model": "ds-flash",
+ "run_ids": {
+  "executor": "p2dev_integ_smoke2_exec_20261209T233747Z",
+  "learner": "p2dev_integ_smoke2_learn_20261209T233747Z"
+ },
+ "caps": {
+  "exec": 0.06,
+  "learn": 0.03,
+  "total": 0.12
+ },
+ "spend_usd": {
+  "this_run": 0.020414,
+  "by_run_id": {
+   "p2dev_integ_smoke_exec_20261209T233404Z": 0.0,
+   "p2dev_integ_smoke_learn_20261209T233404Z": 0.0,
+   "p2dev_integ_smoke2_exec_20261209T233747Z": 0.012184,
+   "p2dev_integ_smoke2_learn_20261209T233747Z": 0.008229
+  },
+  "p2dev_integ_total_after": 0.048005
+ },
+ "usage_by_role": {
+  "executor": {
+   "prompt_tokens": 528791,
+   "cached_tokens": 489984,
+   "completion_tokens": 8155,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.012184002000000001,
+   "calls": 37,
+   "latency_s": 51.99956750869751
+  },
+  "learner_L1": {
+   "prompt_tokens": 2569,
+   "cached_tokens": 0,
+   "completion_tokens": 216,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0005149499999999999,
+   "calls": 1,
+   "latency_s": 1.3924989700317383
+  },
+  "learner_L2": {
+   "prompt_tokens": 138550,
+   "cached_tokens": 114816,
+   "completion_tokens": 6350,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.007714548000000001,
+   "calls": 12,
+   "latency_s": 29.41202974319458
+  },
+  "learner_L3": {
+   "prompt_tokens": 0,
+   "cached_tokens": 0,
+   "completion_tokens": 0,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0,
+   "calls": 0,
+   "latency_s": 0.0
+  },
+  "learner_total": {
+   "prompt_tokens": 141119,
+   "cached_tokens": 114816,
+   "completion_tokens": 6566,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.008229498,
+   "calls": 13,
+   "latency_s": 30.80452871322632
+  }
+ },
+ "errors": [],
+ "episodes": [
+  {
+   "episode": "ep0001",
+   "ref": "sales.create_contact_for_account",
+   "feedback": {
+    "success": false,
+    "score": 0.0,
+    "text": "The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.00 of the required end-state checks passed)."
+   },
+   "summary": {
+    "task": "ep0001",
+    "stopped": "final",
+    "turns": 17,
+    "actions": 30,
+    "actions_by_source": {
+     "llm": 30
+    },
+    "plugin_tool_calls": 4,
+    "notes": 6,
+    "usage": {
+     "prompt_tokens": 234420,
+     "cached_tokens": 215296,
+     "completion_tokens": 3604,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.005676888,
+     "calls": 17,
+     "latency_s": 23.937464952468872
+    },
+    "brief_chars": 1458,
+    "wall_s": 26.31
+   },
+   "l1_chains": 1,
+   "l2": {
+    "engine": "E2-agent",
+    "stopped": "tool_budget",
+    "tool_calls": 12,
+    "ok_calls": 12,
+    "commits": [
+     {
+      "sha": "42818ad533853e2e0e61680fcf10452bbee042d7",
+      "tool": "kn_add",
+      "message": "In ab/sales only Gmail and Salesforce are connected; hubspot/zendesk/intercom/helpscout/zoho_desk return 401 \"No <service> account is connected to this workspace\".",
+      "level": "L2",
+      "changed": [
+       "f-in-ab-sales-only-gmail-and-salesforce-are"
+      ]
+     },
+     {
+      "sha": "915a1de77af0693a0631d14e9d4e6538e41823e9",
+      "tool": "kn_add",
+      "message": "Scoring inspects end state only: creating the Salesforce contacts (POST ok) still scored 0.00, so required non-CRM write-backs (spreadsheet row, reply/summary email, task-record update) must be comple",
+      "level": "L2",
+      "changed": [
+       "r-scoring-inspects-end-state-only-creating-the"
+      ]
+     },
+     {
+      "sha": "3f9e826b452bfb8fbeec4cdd5ab9463a0ff4df61",
+      "tool": "kn_add",
+      "message": "Worked onboarding run: pick correct message per thread (new supersedes old/draft), dedupe by Email in Salesforce BEFORE creating, POST Contact with FirstName/LastName/Email/Title/AccountId/LeadSource/",
+      "level": "L2",
+      "changed": [
+       "x-worked-onboarding-run-pick-correct-message-per"
+      ]
+     },
+     {
+      "sha": "3da5d53f575a14d9f3aa23115d431ee23c01261c",
+      "tool": "kn_add",
+      "message": "gmail messages.modify accepts arbitrary unknown label ids in removeLabelIds and still returns ok with labelIds [] \u2014 a successful modify does NOT prove the labels existed.",
+      "level": "L2",
+      "changed": [
+       "f-gmail-messages-modify-accepts-arbitrary-unknown"
+      ]
+     }
+    ]
+   },
+   "l3": null,
+   "usage_delta": {
+    "executor": {
+     "cost_usd": 0.005677,
+     "calls": 17,
+     "prompt_tokens": 234420,
+     "completion_tokens": 3604
+    },
+    "learner_L1": {
+     "cost_usd": 0.000515,
+     "calls": 1,
+     "prompt_tokens": 2569,
+     "completion_tokens": 216
+    },
+    "learner_L2": {
+     "cost_usd": 0.003747,
+     "calls": 6,
+     "prompt_tokens": 64090,
+     "completion_tokens": 3206
+    },
+    "learner_L3": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_total": {
+     "cost_usd": 0.004262,
+     "calls": 7,
+     "prompt_tokens": 66659,
+     "completion_tokens": 3422
+    }
+   },
+   "trace_path": "/home/user/agentrs/swm/results/p2_dev/live_smoke/20261209T233747Z/episodes/ep0001.json"
+  },
+  {
+   "episode": "ep0002",
+   "ref": "sales.advance_opportunity_stage",
+   "feedback": {
+    "success": false,
+    "score": 0.8,
+    "text": "The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.80 of the required end-state checks passed)."
+   },
+   "summary": {
+    "task": "ep0002",
+    "stopped": "max_turns",
+    "turns": 20,
+    "actions": 34,
+    "actions_by_source": {
+     "llm": 34
+    },
+    "plugin_tool_calls": 7,
+    "notes": 1,
+    "usage": {
+     "prompt_tokens": 294371,
+     "cached_tokens": 274688,
+     "completion_tokens": 4551,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.006507114,
+     "calls": 20,
+     "latency_s": 28.062102556228638
+    },
+    "brief_chars": 3214,
+    "wall_s": 29.08
+   },
+   "l1_chains": 0,
+   "l2": {
+    "engine": "E2-agent",
+    "stopped": "max_turns",
+    "tool_calls": 11,
+    "ok_calls": 8,
+    "commits": [
+     {
+      "sha": "988b80023e426ec36f27a7fb02f8117354d2a8b2",
+      "tool": "kn_add",
+      "message": "Hendricks Manufacturing has 4 near-duplicate Opportunity/Account records; query '%Hendricks%' matches them all \u2014 filter by Id, not LIKE, before acting.",
+      "level": "L2",
+      "changed": [
+       "f-hendricks-manufacturing-has-4-near-duplicate"
+      ]
+     },
+     {
+      "sha": "b87dadf9fcca11f861c9dafab5b0ff2fb77e2c0b",
+      "tool": "kn_add",
+      "message": "\"Follow recent policy updates\" tasks: read ALL policy messages before acting; the newest message supersedes older ones and a per-account/renewal variant is a distractor.",
+      "level": "L2",
+      "changed": [
+       "f-follow-recent-policy-updates-tasks-read-all"
+      ]
+     },
+     {
+      "sha": "625ce328649b3c3783a28d6b49b84804340a5be8",
+      "tool": "kn_add",
+      "message": "Stage-advancement run: stage EVERY in-scope opportunity (by Id), and still do the non-CRM write-backs (reply/summary email, sheet row) \u2014 0.80 means CRM writes alone are not enough.",
+      "level": "L2",
+      "changed": [
+       "x-stage-advancement-run-stage-every-in-scope"
+      ]
+     }
+    ]
+   },
+   "l3": {
+    "t": 2,
+    "head_before": "625ce328649b3c3783a28d6b49b84804340a5be8",
+    "commit": "6efe78aec4c6ffe3a320210e6cf688be7947b20f",
+    "ops": [
+     {
+      "op": "briefings",
+      "scopes": [
+       "ab/sales"
+      ]
+     }
+    ],
+    "compression": {
+     "before": {
+      "active": 7,
+      "tokens": 2294,
+      "catalog_tokens": 406
+     },
+     "after": {
+      "active": 7,
+      "tokens": 2294,
+      "catalog_tokens": 406
+     },
+     "merged": [],
+     "superseded": [],
+     "retired": [],
+     "exceptions_kept": [],
+     "provenance_preserved": true,
+     "summary": "L3: active entries 7 -> 7, tokens 2294 -> 2294 (catalog 406 -> 406)\n  provenance preserved"
+    },
+    "wm_revision": {
+     "candidates": 116,
+     "refuted": 5,
+     "redundant": 111,
+     "applied": true,
+     "accuracy_trial": {
+      "n": 66,
+      "accuracy": 1.0,
+      "logloss": 0.0996
+     },
+     "within_margin": true
+    },
+    "skills_regression": {
+     "component": "null",
+     "regressed": 0,
+     "note": "skills slot empty (swm2.skills not integrated yet)"
+    },
+    "metrics_before": {
+     "wm": {
+      "n": 66,
+      "accuracy": 1.0,
+      "logloss": 0.0996
+     },
+     "repo_predictor": {
+      "n": 66,
+      "accuracy": 1.0,
+      "logloss": 0.1002,
+      "hypotheses": 2
+     },
+     "wm_live_hypotheses": 164,
+     "probe": null
+    },
+    "metrics_after": {
+     "wm": {
+      "n": 66,
+      "accuracy": 1.0,
+      "logloss": 0.0996
+     },
+     "repo_predictor": {
+      "n": 66,
+      "accuracy": 1.0,
+      "logloss": 0.1002,
+      "hypotheses": 2
+     },
+     "wm_live_hypotheses": 53,
+     "probe": null
+    },
+    "wall_s": 0.096,
+    "path": "/home/user/agentrs/swm/results/p2_dev/live_smoke/20261209T233747Z/l3/l3_001.json"
+   },
+   "usage_delta": {
+    "executor": {
+     "cost_usd": 0.006507,
+     "calls": 20,
+     "prompt_tokens": 294371,
+     "completion_tokens": 4551
+    },
+    "learner_L1": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_L2": {
+     "cost_usd": 0.003967,
+     "calls": 6,
+     "prompt_tokens": 74460,
+     "completion_tokens": 3144
+    },
+    "learner_L3": {
+     "cost_usd": 0.0,
+     "calls": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "learner_total": {
+     "cost_usd": 0.003967,
+     "calls": 6,
+     "prompt_tokens": 74460,
+     "completion_tokens": 3144
+    }
+   },
+   "trace_path": "/home/user/agentrs/swm/results/p2_dev/live_smoke/20261209T233747Z/episodes/ep0002.json"
+  }
+ ],
+ "digests": {
+  "briefing": "2bee139c431eca7235b93bf17b748c1b2fd84e656b44e9943524963f9c6fecea",
+  "predictions": "bd9370a89ef1541172d0205a3b1c5050c22971f9189120b0a5f6ea5768b956a6",
+  "wm_hypotheses": "1ac7a2727003cece002f79b973cad277d768176fd5ffc24a2f2145de7b756291",
+  "repo_content": "14877b74b1053209eb91a0ce837d766b7d412d11aaac8ebb61a65235e544e194",
+  "repo_head": "6efe78aec4c6ffe3a320210e6cf688be7947b20f",
+  "repo_tree": "1ae004266934bbac4c1ea3a337487104dc6d2f75",
+  "skills": "26ec0c5504d934ef",
+  "n_episodes": 2,
+  "n_transitions": 64,
+  "n_queries": 40
+ }
+}

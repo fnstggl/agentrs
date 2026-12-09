@@ -28,7 +28,7 @@ from collections import defaultdict
 from typing import Any, Callable
 
 from swm.llm import Usage, extract_json
-from swm2.knowledge import (Candidate, Entry, Repository, Scope, SettleCase, ValidationError, advance,
+from swm2.knowledge import (Candidate, Entry, close_question, Repository, Scope, SettleCase, ValidationError, advance,
                             compression_report, deduplicate, find_near_duplicates, find_value_conflicts,
                             learner_index, merge, merge_candidates, open_question, record_contradiction)
 from swm2.knowledge.schema import ACTIVE_STATUSES
@@ -73,9 +73,13 @@ def write_docket(tx: Any, wm: WorldModel, clusters: dict[str, list[dict[str, Any
     the most informative probe the world model knows (expected information gain)."""
     out = []
     existing = {}
+    open_q = []
     for e in tx.entries(kinds=("question",)):
-        if e.question is not None and e.question.state == "open" and e.meta.get("cluster_key"):
-            existing[e.meta["cluster_key"]] = e.id
+        if e.question is not None and e.question.state == "open":
+            open_q.append(e)
+            if e.meta.get("cluster_key"):
+                existing[e.meta["cluster_key"]] = e.id
+    cap = int(tx.repo.config.get("docket_max_open", 0) or 0)
     n_new = 0
     for key, evs in sorted(clusters.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         ev_ids = sorted({e["transition_id"] for e in evs})
@@ -99,11 +103,21 @@ def write_docket(tx: Any, wm: WorldModel, clusters: dict[str, list[dict[str, Any
                 probe = ""
         q = f"Why does {action} give {target} = {observed}? ({len(evs)} surprise(s))"
         bits = max([float(e.get("score") or 0.0) for e in evs] + [0.0])
+        prio = min(1.0, 0.3 + 0.1 * len(evs) + 0.05 * bits)
+        if cap and len(open_q) >= cap:  # docket full: drop the lowest-priority open question if this one outranks it
+            low = min(open_q, key=lambda x: (x.question.priority if x.question else 0.0, x.id))
+            if (low.question.priority if low.question else 0.0) >= prio:
+                continue
+            close_question(tx, low.id, state="dropped", resolution="dropped by L0: docket at capacity and a "
+                                                                    "higher-priority surprise cluster arrived")
+            open_q.remove(low)
+            existing = {k: v for k, v in existing.items() if v != low.id}
+            out.append({"op": "drop", "id": low.id})
         e = open_question(tx, _short(q, 290), scope=scope, candidates=cands,
                           settle=[SettleCase(description=f"an observation of {action} where the candidate "
                                                          f"explanations predict different {target}", probe=probe)],
-                          priority=min(1.0, 0.3 + 0.1 * len(evs) + 0.05 * bits),
-                          derived_from=ev_ids + [episode_ev])
+                          priority=prio, derived_from=ev_ids + [episode_ev])
+        open_q.append(e)
         tx.edit(e.id, lambda x: x.meta.update(cluster_key=key, surprise_ids=[ev["id"] for ev in evs][:20]))
         out.append({"op": "open", "id": e.id, "key": key, "evidence": ev_ids})
         n_new += 1
@@ -450,8 +464,9 @@ class Consolidator:
     """L3 (mechanical): run every K tasks."""
 
     def __init__(self, *, margin: float = 0.02, held_back: int = 200, dedup_threshold: float = 0.75,
-                 merge_threshold: float = 0.6) -> None:
+                 merge_threshold: float = 0.6, max_contradictions: int = 5) -> None:
         self.margin = margin
+        self.max_contradictions = max_contradictions
         self.held_back = held_back
         self.dedup_threshold = dedup_threshold
         self.merge_threshold = merge_threshold
@@ -468,6 +483,14 @@ class Consolidator:
         ops: list[dict[str, Any]] = []
         # ---------------------------------------------------------------- knowledge pass
         with repo.transaction(f"L3 consolidation at t={t}", t=t, author="learner/L3") as tx:
+            cap = int(repo.config.get("docket_max_open", 0) or 0)
+            open_q = sorted((e for e in tx.entries(kinds=("question",))
+                             if e.question is not None and e.question.state == "open"),
+                            key=lambda x: (x.question.priority, x.id))
+            for e in open_q[: max(0, len(open_q) - cap)] if cap else []:
+                close_question(tx, e.id, state="dropped", resolution="dropped by L3: docket over capacity "
+                                                                       "(lowest priority)")
+                ops.append({"op": "drop_question", "id": e.id})
             for g in find_near_duplicates(tx, threshold=self.dedup_threshold):
                 live = [i for i in g.ids if tx.exists(i) and tx.get(i).status != "retired"]
                 if len(live) >= 2:
@@ -492,9 +515,16 @@ class Consolidator:
             for e in tx.entries(kinds=("contradiction",)):
                 if e.contradiction is not None:
                     known_pairs.add(tuple(sorted(e.contradiction.entries[:2])))
+            n_rec = 0
             for a, b, sim in find_value_conflicts(tx):
                 if tuple(sorted((a, b))) in known_pairs:
                     continue
+                n_open = sum(1 for e in tx.entries(kinds=("question",))
+                             if e.question is not None and e.question.state == "open")
+                if n_rec >= self.max_contradictions or (cap and n_open >= cap):
+                    ops.append({"op": "skip_contradiction", "ids": [a, b], "why": "per-run limit or docket full"})
+                    continue
+                n_rec += 1
                 c = record_contradiction(tx, [a, b], evidence={a: tx.get(a).evidence_for[:5], b: tx.get(b).evidence_for[:5]},
                                          note=f"L3: same claim, different numbers (similarity {sim:.2f})",
                                          settle=[SettleCase(description="an observation where the two values predict "

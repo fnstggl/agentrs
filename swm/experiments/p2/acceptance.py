@@ -1,0 +1,669 @@
+"""Acceptance harness for SWM v2, criteria A-J (report/ARCHITECTURE_V2.md §9).
+
+    cd /home/user/agentrs/swm
+    # free mechanics run (toy step-level env + scripted fake LLMs): "mechanics only, not evidence"
+    /home/user/swm_ext/venvs/swm/bin/python experiments/p2/acceptance.py --env toy --llm fake all
+    # AutomationBench development tasks (AB venv); --llm live spends money (capped, off-peak only)
+    PYTHONPATH=src /home/user/swm_ext/venvs/automationbench/bin/python experiments/p2/acceptance.py \
+        --env ab --llm fake --n 3 A B E J
+
+Each criterion writes a bundle ``results/p2_dev/acceptance/<criterion>/<env>_<llm>/``:
+``system/`` (the SWMv2 root: git knowledge repo, checkpoints, run journal, per-episode traces), ``steps.jsonl``
+(per-step predictions, outcomes, surprises, notes), ``learner_calls.jsonl`` (L1 chains, L2 tool calls),
+``commits.txt`` (git log of the knowledge repo with author lines) and ``summary.json`` (thresholds, measured values,
+pass/fail). THRESHOLDS below were fixed before the first run and are not tuned afterwards.
+"""
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import math
+import random
+import shutil
+import subprocess
+import sys
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve()
+TRACK = HERE.parents[2]
+sys.path.insert(0, str(TRACK / "src"))
+sys.path.insert(0, str(HERE.parent))
+
+from swm2.core import SWMConfig, SWMv2  # noqa: E402
+from swm2.core.fakes import ScriptedABExecutor, ScriptedL1, ScriptedL2, ScriptedToyExecutor  # noqa: E402
+from swm2.knowledge import synth  # noqa: E402
+from swm2.learner.levels import ACTIVE_STATUSES  # noqa: E402
+from swm2.wm import EpisodeState, Hypothesis, WorldModel, classify_obs  # noqa: E402
+from swm2.wm.hypothesis import same  # noqa: E402
+
+OUT = TRACK / "results" / "p2_dev" / "acceptance"
+MECHANICS = "mechanics only, not evidence (scripted fake LLMs; toy environment)"
+
+# ---------------------------------------------------------------------------------------------- thresholds
+# Fixed 2026-12-09 before any acceptance run. Not changed after seeing results.
+THRESHOLDS: dict[str, dict[str, Any]] = {
+    "A": {"kinds_required": ["fact", "rule", "mechanism", "example", "question", "episode"],
+          "kinds_blocked": ["skill"], "learner_provenance_share": 1.0, "evidence_resolves_share": 1.0,
+          "ablation_ci95_lower_gt": 0.0},
+    "B": {"accuracy_gt_frequency": True, "logloss_lt_frequency": True, "counterfactual_checked_min": 1,
+          "counterfactual_correct_min": 1, "llm_baseline": "accuracy_gt_llm (live only)"},
+    "C": {"admitted_skills_min": 3, "unseen_instances_each_min": 3},
+    "D": {"composite_skills_min": 1},
+    "E": {"chain_instances_min": 1, "on_minus_off": "reported with paired bootstrap CI95"},
+    "F": {"supersede_with_link_min": 1, "recover_within_M_tasks": 10, "recovery_tolerance": 0.10,
+          "pre_window": 10, "post_window": 5},
+    "G": {"entries_drop_min": 0.30, "tokens_drop_min": 0.30, "accuracy_margin": 0.02, "probe_score_margin": 0.05,
+          "removed_recoverable_share": 1.0},
+    "H": {"repo_entries_min": 2000, "briefing_budget_tokens": 1500, "recall_min": 0.8, "score_margin": 0.05},
+    "I": {"digests_equal": ["briefing", "predictions", "wm_hypotheses", "repo_content", "repo_tree", "skills"],
+          "stream_completes": True},
+    "J": {"mechanisms": list("ABCDEFGHI")},
+}
+
+
+# ---------------------------------------------------------------------------------------------- set-up
+@dataclasses.dataclass
+class Setup:
+    env: str
+    llm: str
+    n: int
+    seed: int
+    domain: str
+    out: Path
+
+    @property
+    def mechanics(self) -> bool:
+        return self.llm == "fake"
+
+
+def make_dev(s: Setup, *, drift_at: int | None = None, n: int | None = None) -> tuple[Any, list[str], list[str]]:
+    """(dev env, stream refs, unseen probe refs)."""
+    n = n or s.n
+    if s.env == "toy":
+        from swm2.envs.toy import ToyShopDev
+        dev = ToyShopDev(n_tasks=n + 12, seed=s.seed, drift_at=drift_at)
+        refs = dev.task_refs()
+        return dev, refs[:n], refs[n:n + 12]
+    from swm2.envs.ab import ABDev, dev_task_names
+    names = [x for x in dev_task_names() if x.startswith(s.domain + ".")]
+    random.Random(s.seed).shuffle(names)
+    dev = ABDev(names[: n + 2])
+    return dev, names[:n], names[n:n + 2]
+
+
+def make_llms(s: Setup, tag: str) -> dict[str, Any]:
+    if s.llm == "fake":
+        ex = ScriptedToyExecutor() if s.env == "toy" else ScriptedABExecutor()
+        return {"executor_llm": ex, "learner_llm": ScriptedL2(), "l1_llm": ScriptedL1()}
+    from live_smoke import PEAK_HOURS, PREFIX, Guarded
+    import datetime as dt
+    from swm.llm import LLMClient
+    if dt.datetime.now(dt.timezone.utc).hour in PEAK_HOURS:
+        raise SystemExit("DeepSeek peak hour: live runs off-peak only")
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ex = Guarded(LLMClient("ds-flash", run_id=f"{PREFIX}acc_{tag}_exec_{stamp}", run_cap_usd=s_cap(s, 0.6),
+                           thinking=False), s_cap(s, 1.0))
+    le = Guarded(LLMClient("ds-flash", run_id=f"{PREFIX}acc_{tag}_learn_{stamp}", run_cap_usd=s_cap(s, 0.4),
+                           thinking=False), s_cap(s, 1.0))
+    return {"executor_llm": ex, "learner_llm": le, "l1_llm": le}
+
+
+def s_cap(s: Setup, share: float) -> float:
+    return round(ARGS.live_cap * share, 4)
+
+
+def config(s: Setup, **kw: Any) -> SWMConfig:
+    base = {"engine": "E4", "l3_every": 10}
+    if s.env == "ab":
+        base.update(max_turns=20, max_actions=40, l2_max_tool_calls=12, l2_max_writes=6)
+    base.update(kw)
+    return SWMConfig(**base)
+
+
+class Bundle:
+    def __init__(self, s: Setup, crit: str) -> None:
+        self.s = s
+        self.crit = crit
+        self.dir = s.out / crit / f"{s.env}_{s.llm}"
+        shutil.rmtree(self.dir, ignore_errors=True)
+        self.dir.mkdir(parents=True)
+        self.t0 = time.time()
+
+    def root(self, name: str = "system") -> Path:
+        return self.dir / name
+
+    def export(self, swm: SWMv2, name: str = "system") -> None:
+        root = swm.root
+        steps, calls = [], []
+        for p in sorted((root / "episodes").glob("*.json")):
+            tr = json.loads(p.read_text())
+            for st in tr.get("wm", {}).get("steps", []):
+                steps.append({"run": name, "episode": tr["episode"], **{k: st.get(k) for k in (
+                    "step", "id", "key", "args", "status", "prediction", "outcome", "events", "note", "l1_chain")}})
+            for ch in tr.get("wm", {}).get("l1", []):
+                calls.append({"run": name, "level": "L1", "episode": tr["episode"], **ch})
+            l2 = tr.get("l2") or {}
+            for x in l2.get("log", []):
+                calls.append({"run": name, "level": "L2", "episode": tr["episode"], **x})
+        with open(self.dir / "steps.jsonl", "a") as f:
+            for x in steps:
+                f.write(json.dumps(x, default=str) + "\n")
+        with open(self.dir / "learner_calls.jsonl", "a") as f:
+            for x in calls:
+                f.write(json.dumps(x, default=str) + "\n")
+        log = subprocess.run(["git", "-C", str(root / "knowledge"), "log", "--format=%H %ad%n  %s%n  %b",
+                              "--date=iso", "--name-status"], capture_output=True, text=True).stdout
+        with open(self.dir / "commits.txt", "a") as f:
+            f.write(f"### {name}\n{log}\n")
+
+    def write(self, measured: dict[str, Any], passed: bool | None, notes: list[str] | None = None,
+              live_needed: list[str] | None = None) -> dict[str, Any]:
+        out = {"criterion": self.crit, "env": self.s.env, "llm": self.s.llm,
+               "label": MECHANICS if self.s.mechanics else "live LLM run (dev environment)",
+               "thresholds": THRESHOLDS[self.crit], "measured": measured,
+               "pass": passed, "status": {True: "pass", False: "fail", None: "blocked"}[passed],
+               "notes": notes or [], "needs_live_run": live_needed or [], "seconds": round(time.time() - self.t0, 1)}
+        (self.dir / "summary.json").write_text(json.dumps(out, indent=1, default=str))
+        return out
+
+
+def stream(s: Setup, root: Path, refs: list[str], dev: Any, tag: str, **cfg: Any) -> tuple[SWMv2, list[dict]]:
+    swm = SWMv2(root, config(s, **cfg), **make_llms(s, tag))
+    return swm, swm.run_stream(dev, refs, stream=tag)
+
+
+def traces(swm: SWMv2) -> list[dict[str, Any]]:
+    return [json.loads(p.read_text()) for p in sorted((swm.root / "episodes").glob("*.json"))]
+
+
+def boot_ci(xs: list[float], n: int = 2000, seed: int = 0) -> tuple[float, float, float]:
+    if not xs:
+        return (float("nan"),) * 3
+    rng = random.Random(seed)
+    m = sum(xs) / len(xs)
+    bs = sorted(sum(rng.choice(xs) for _ in xs) / len(xs) for _ in range(n))
+    return round(m, 4), round(bs[int(0.025 * n)], 4), round(bs[int(0.975 * n) - 1], 4)
+
+
+def authors_by_entry(swm: SWMv2) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for j in swm.repo.journal():
+        for op in j.get("ops", []):
+            if op.get("op") in ("add", "put", "supersede") and op.get("id") and op["id"] not in out:
+                out[op["id"]] = j.get("author", "")
+            if op.get("op") == "supersede" and op.get("new"):
+                out.setdefault(op["new"], j.get("author", ""))
+    return out
+
+
+def predictor_gain(wm: WorldModel, view: Any, n_train: int, targets=("status",)) -> dict[str, Any]:
+    """Per-transition accuracy on probe transitions (index >= n_train): frequency baseline + repository hypotheses
+    (gate on training transitions only) minus frequency baseline alone; prequential over the probe."""
+    import copy
+    hyps = []
+    for eid in view.ids(statuses=ACTIVE_STATUSES):
+        e = view.peek(eid)
+        if e.payload_type == "wm.hypothesis/1" and isinstance(e.payload, dict) and e.payload.get("hypothesis"):
+            try:
+                h = Hypothesis.from_dict(e.payload["hypothesis"])
+            except (ValueError, KeyError, TypeError):
+                continue
+            if h.kind == "rule":
+                hyps.append(h)
+    models = {}
+    for name, hs in (("with", hyps), ("without", [])):
+        m = WorldModel(proposers=[], config=copy.deepcopy(wm.cfg))
+        for tr in wm.store.transitions[:n_train]:
+            m.observe(copy.deepcopy(tr), propose=False)
+        if hs:
+            m.add_hypotheses([copy.deepcopy(h) for h in hs], proposer="repository", max_new=10 ** 6)
+        models[name] = m
+    diffs, acc = [], {"with": 0, "without": 0}
+    for i in range(n_train, len(wm.store.transitions)):
+        tr, q = wm.store.transitions[i], wm.store.queries[i]
+        ts = [t for t in targets if tr.outcome.get(t) is not None]
+        if not ts:
+            continue
+        c = {}
+        for name, m in models.items():
+            p = m.predict(q, ts)
+            c[name] = sum(int(bool(p.targets.get(t) is not None and p.targets[t].has_value
+                                   and same(p.targets[t].value, tr.outcome[t]))) for t in ts) / len(ts)
+            acc[name] += c[name]
+            m.observe(copy.deepcopy(tr), propose=False)
+        diffs.append(c["with"] - c["without"])
+    n = len(diffs)
+    return {"n_probe_transitions": n, "repo_hypotheses": len(hyps),
+            "acc_with": round(acc["with"] / n, 4) if n else None,
+            "acc_without": round(acc["without"] / n, 4) if n else None, "diff_ci95": boot_ci(diffs)}
+
+
+# ---------------------------------------------------------------------------------------------- A
+def crit_A(s: Setup) -> dict[str, Any]:
+    b = Bundle(s, "A")
+    dev, refs, probes = make_dev(s)
+    swm, recs = stream(s, b.root(), refs, dev, "A")
+    n_train = len(swm.wm.store)
+    view = swm.repo.view_at(swm.repo.head)
+    for ref in probes[: (8 if s.env == "toy" else 1)]:  # unseen probe tasks; frozen learner (L0 only)
+        swm.step(dev, ref, learn=False)
+    kinds = Counter(view.peek(i).kind for i in view.ids())
+    by = authors_by_entry(swm)
+    ents = [view.peek(i) for i in view.ids()]
+    prov_ok = [e.id for e in ents if by.get(e.id, "").startswith("learner/")]
+    need_ev = [e for e in ents if e.kind in ("fact", "rule", "mechanism", "example", "episode")]
+    ev_ok = [e.id for e in need_ev if e.derived_from and all(swm.resolve(x) for x in e.derived_from)]
+    non_learner = sorted({j.get("author") for j in swm.repo.journal() if not str(j.get("author", "")).startswith("learner/")})
+    gain = predictor_gain(swm.wm, view, n_train)
+    b.export(swm)
+    th = THRESHOLDS["A"]
+    missing = [k for k in th["kinds_required"] if not kinds.get(k)]
+    m = {"tasks": len(recs), "kinds": dict(kinds), "missing_kinds": missing, "blocked_kinds": th["kinds_blocked"],
+         "learner_provenance_share": round(len(prov_ok) / max(1, len(ents)), 4),
+         "evidence_resolves_share": round(len(ev_ok) / max(1, len(need_ev)), 4), "non_learner_authors": non_learner,
+         "ablation_predictive": gain, "success_rate": sum(r["feedback"]["success"] for r in recs) / max(1, len(recs))}
+    ok = (not missing and m["learner_provenance_share"] >= th["learner_provenance_share"]
+          and m["evidence_resolves_share"] >= th["evidence_resolves_share"] and not non_learner
+          and gain["diff_ci95"][1] > th["ablation_ci95_lower_gt"])
+    return b.write(m, ok, notes=["kind 'skill' needs the skills component (slot empty) -- not counted",
+                                 "ablation = predictive information of repository entries on unseen probe "
+                                 "transitions (with - without, per transition, bootstrap CI); the task-score "
+                                 "ablation needs an executor that reads the briefing (live LLM)"],
+                   live_needed=["task-score ablation with vs without the repository on a dev probe set"])
+
+
+# ---------------------------------------------------------------------------------------------- B
+def crit_B(s: Setup) -> dict[str, Any]:
+    import copy
+    b = Bundle(s, "B")
+    dev, refs, probes = make_dev(s)
+    swm, recs = stream(s, b.root(), refs, dev, "B")
+    # (1) logged pre-action predictions of the running system, with calibration
+    logged = [(st["prediction"].get("status", {}), st.get("outcome", {}).get("status"))
+              for tr in traces(swm) for st in tr["wm"]["steps"] if st.get("outcome")]
+    acc_logged = [int(p.get("value") is not None and same(p.get("value"), o)) for p, o in logged]
+    bins: dict[int, list[int]] = defaultdict(list)
+    for (p, o), c in zip(logged, acc_logged):
+        if p.get("p") is not None:
+            bins[min(9, int(float(p["p"]) * 10))].append(c)
+    calib = {f"{k / 10:.1f}-{(k + 1) / 10:.1f}": {"n": len(v), "acc": round(sum(v) / len(v), 3)}
+             for k, v in sorted(bins.items())}
+    # (2) prequential replay: world model (own proposers) vs frequency baseline, same order, same data
+    m = WorldModel(config=copy.deepcopy(swm.wm.cfg))
+    freq: dict[str, Counter] = defaultdict(Counter)
+    wm_c = fr_c = 0
+    wm_ll = fr_ll = 0.0
+    n = 0
+    for tr, q in zip(swm.wm.store.transitions, swm.wm.store.queries):
+        o = tr.outcome.get("status")
+        if o is None:
+            continue
+        p = m.predict(q, ["status"]).targets.get("status")
+        cnt = freq[tr.action]
+        k = len(cnt) + 1
+        tot = sum(cnt.values())
+        fr_top = max(cnt, key=lambda x: (cnt[x], str(x))) if cnt else None
+        fr_p = (cnt.get(o, 0) + 1) / (tot + k)
+        wm_c += int(p is not None and p.has_value and same(p.value, o))
+        fr_c += int(fr_top is not None and same(fr_top, o))
+        wm_ll += -math.log2(max(p.p(o) if p is not None else 1e-3, 1e-6))
+        fr_ll += -math.log2(fr_p)
+        n += 1
+        m.observe(copy.deepcopy(tr))
+        cnt[o] += 1
+    # (3) counterfactual queries on unseen states, checked against the real environment
+    cf = counterfactuals(swm, dev, probes[:3])
+    b.export(swm)
+    meas = {"tasks": len(recs), "logged_pre_action": {"n": len(acc_logged),
+                                                     "accuracy": round(sum(acc_logged) / max(1, len(acc_logged)), 4),
+                                                     "calibration": calib},
+            "prequential": {"n": n, "wm_accuracy": round(wm_c / max(1, n), 4),
+                            "frequency_accuracy": round(fr_c / max(1, n), 4),
+                            "wm_logloss_bits": round(wm_ll / max(1, n), 4),
+                            "frequency_logloss_bits": round(fr_ll / max(1, n), 4)},
+            "counterfactual": cf, "llm_baseline": "not run (needs the live executor LLM)"}
+    pq = meas["prequential"]
+    ok = (pq["wm_accuracy"] > pq["frequency_accuracy"] and pq["wm_logloss_bits"] < pq["frequency_logloss_bits"]
+          and cf["checked"] >= 1 and cf["correct"] >= 1)
+    return b.write(meas, ok, notes=["baseline (ii) 'executor LLM prompted without the WM at equal context' "
+                                    "is not implemented in this wave"],
+                   live_needed=["executor-LLM-without-WM prediction baseline at equal context"])
+
+
+def counterfactuals(swm: SWMv2, dev: Any, refs: list[str]) -> dict[str, Any]:
+    """For an unseen task: read first (real env), then ask the world model about several candidate actions in that
+    state, execute each in a fresh copy of the environment, compare the predicted status with the observed one."""
+    rows = []
+    for ref in refs:
+        reads, cands = probe_calls(dev, ref, swm)
+        for name, args in cands:
+            env, task = dev.make(ref, int(swm.state["t"]))
+            st = EpisodeState(t=float(swm.state["t"]))
+            for rn, ra in reads:
+                ok, obs = env.execute(rn, ra)
+                k, wa = dev.action_key(rn, ra)
+                st.observe(k, wa, obs)
+            k, wa = dev.action_key(name, args)
+            p = swm.wm.predict(st.query(k, wa)).targets.get("status")
+            ok, obs = env.execute(name, args)
+            o = classify_obs(obs)[0]
+            rows.append({"ref": ref, "action": k, "predicted": None if p is None or not p.has_value else p.value,
+                         "p": None if p is None else round(p.confidence, 3), "observed": o,
+                         "correct": bool(p is not None and p.has_value and same(p.value, o))})
+    return {"checked": len(rows), "correct": sum(r["correct"] for r in rows), "rows": rows}
+
+
+def probe_calls(dev: Any, ref: str, swm: SWMv2) -> tuple[list, list]:
+    if hasattr(dev, "requests"):  # toy: look the order up, then ask about refund vs escalate
+        r = dev.requests(ref)[0]
+        return [("get_order", {"order_id": r.order_id})], [("refund", {"order_id": r.order_id, "amount": r.amount}),
+                                                           ("escalate", {"order_id": r.order_id, "amount": r.amount})]
+    # AB: the two most frequent raw read calls of the stream, replayed on the unseen task's world
+    calls = Counter()
+    for tr in traces(swm):
+        for x in tr.get("transitions", []):
+            if x["action"] == "api_fetch" and str(x["args"].get("method", "GET")).upper() == "GET":
+                calls[json.dumps(x["args"], sort_keys=True)] += 1
+    return [], [("api_fetch", json.loads(c)) for c, _ in calls.most_common(2)]
+
+
+# ---------------------------------------------------------------------------------------------- C, D
+def crit_C(s: Setup) -> dict[str, Any]:
+    b = Bundle(s, "C")
+    return b.write({"skills_component": "null"}, None,
+                   notes=["blocked: swm2.skills exposes no component for the slot yet (no make_component); "
+                          "see swm2/core/skills_slot.py for the contract"])
+
+
+def crit_D(s: Setup) -> dict[str, Any]:
+    b = Bundle(s, "D")
+    return b.write({"skills_component": "null"}, None, notes=["blocked: needs admitted skills (criterion C)"])
+
+
+# ---------------------------------------------------------------------------------------------- E
+def crit_E(s: Setup) -> dict[str, Any]:
+    b = Bundle(s, "E")
+    dev, refs, _ = make_dev(s)
+    on, r_on = stream(s, b.root("system_on"), refs, dev, "E_on")
+    off, r_off = stream(s, b.root("system_off"), refs, dev, "E_off", in_task_learning=False)
+    diffs = [float(a["feedback"]["score"]) - float(c["feedback"]["score"]) for a, c in zip(r_on, r_off)]
+    inst = []
+    for tr in traces(on):
+        steps = {st["step"]: st for st in tr["wm"]["steps"]}
+        for ch in tr["wm"]["l1"]:
+            st = steps.get(ch["step"], {})
+            hyps = sorted(set(ch.get("accepted", [])) | set(ch.get("known", [])) | set(st.get("new_hypotheses", [])))
+            if ch["note_injected"] and hyps and ch["later"]["changed"]:
+                inst.append({"episode": tr["episode"], "chain": ch["chain_id"], "surprise": ch["surprise"],
+                             "hypotheses": hyps[:6], "l1_accepted": ch.get("accepted", []), "note": ch["note"],
+                             "next_action": ch["later"]["next_action"],
+                             "cited_later": ch["later"]["hypothesis_cited_later"][:3]})
+    b.export(on, "system_on")
+    b.export(off, "system_off")
+    (b.dir / "chain_instances.json").write_text(json.dumps(inst, indent=1, default=str))
+    meas = {"tasks": len(refs), "score_on": round(sum(r["feedback"]["score"] for r in r_on) / len(refs), 4),
+            "score_off": round(sum(r["feedback"]["score"] for r in r_off) / len(refs), 4),
+            "on_minus_off_ci95": boot_ci(diffs), "chain_instances": len(inst),
+            "l1_calls": sum(r["l1_chains"] for r in r_on)}
+    return b.write(meas, len(inst) >= THRESHOLDS["E"]["chain_instances_min"],
+                   notes=["instance = surprise -> hypothesis (L1-accepted or the world model's own at that step) "
+                          "-> note injected -> next action differs from the failing call; see chain_instances.json"])
+
+
+# ---------------------------------------------------------------------------------------------- F
+def crit_F(s: Setup) -> dict[str, Any]:
+    b = Bundle(s, "F")
+    if s.env != "toy":
+        return b.write({}, None, notes=["the drift switch exists on the toy env only; SLB drift windows not wired"])
+    th = THRESHOLDS["F"]
+    n, d = max(s.n, 50), max(s.n, 50) // 2
+    dev, refs, _ = make_dev(s, drift_at=d, n=n)
+    swm, recs = stream(s, b.root(), refs, dev, "F")
+    per_task = []
+    for tr in traces(swm):
+        xs = [int(same(st["prediction"].get("status", {}).get("value"), st["outcome"].get("status")))
+              for st in tr["wm"]["steps"] if st["key"] in ("refund", "escalate") and st.get("outcome")]
+        per_task.append(sum(xs) / len(xs) if xs else None)
+    pre = [x for x in per_task[d - th["pre_window"]:d] if x is not None]
+    a0 = sum(pre) / len(pre) if pre else None
+    rec_at = None
+    for k in range(d, n - th["post_window"] + 1):
+        w = [x for x in per_task[k:k + th["post_window"]] if x is not None]
+        if w and a0 is not None and sum(w) / len(w) >= a0 - th["recovery_tolerance"]:
+            rec_at = k
+            break
+    view = swm.repo.view
+    sup = []
+    for j in swm.repo.journal():
+        for op in j.get("ops", []):
+            if op.get("op") == "supersede":
+                old, new = op.get("id"), op.get("new")
+                oe, ne = view.peek(old or ""), view.peek(new or "")
+                sup.append({"old": old, "new": new, "author": j.get("author"), "t": j.get("t"),
+                            "old_kept": oe is not None, "old_status": oe.status if oe else None,
+                            "link": bool(ne and old in (ne.links or {}).get("supersedes", []))})
+    contra = [i for i in view.ids() if view.peek(i).status == "contradicted"]
+    b.export(swm)
+    meas = {"tasks": n, "drift_at_task": d, "pre_drift_accuracy": a0, "recovered_at_task": rec_at,
+            "tasks_to_recover": None if rec_at is None else rec_at - d, "per_task_write_accuracy": per_task,
+            "supersessions": sup, "contradicted_entries": len(contra),
+            "skills_revalidated": "n/a (skills slot empty)"}
+    ok = (sum(1 for x in sup if x["old_kept"] and x["link"]) >= th["supersede_with_link_min"]
+          and rec_at is not None and rec_at - d <= th["recover_within_M_tasks"])
+    return b.write(meas, ok, notes=["skill re-validation after drift needs the skills component"])
+
+
+# ---------------------------------------------------------------------------------------------- G
+def crit_G(s: Setup) -> dict[str, Any]:
+    b = Bundle(s, "G")
+    th = THRESHOLDS["G"]
+    dev, refs, probes = make_dev(s)
+    swm, recs = stream(s, b.root(), refs, dev, "G", l3_every=0)
+    llms = make_llms(s, "G_probe")
+
+    def probe_score(tag: str) -> float:
+        d = b.root(f"probe_{tag}")
+        shutil.copytree(swm.root, d)
+        p = SWMv2.load(d, **llms)
+        rs = [p.step(dev, r, learn=False) for r in probes[: (8 if s.env == "toy" else 1)]]
+        return sum(r["feedback"]["score"] for r in rs) / max(1, len(rs))
+
+    before_score = probe_score("before")
+    head0 = swm.repo.head
+    rep = swm.consolidate()
+    after_score = probe_score("after")
+    c = rep["compression"]
+    removed = sorted(set(c["superseded"]) | set(c["retired"]))
+    old_view = swm.repo.view_at(head0)
+    recov = [i for i in removed if old_view.peek(i) is not None]
+    e_drop = 1 - c["after"]["active"] / max(1, c["before"]["active"])
+    t_drop = 1 - c["after"]["tokens"] / max(1, c["before"]["tokens"])
+    mb, ma = rep["metrics_before"], rep["metrics_after"]
+    b.export(swm)
+    meas = {"entries": [c["before"]["active"], c["after"]["active"]], "tokens": [c["before"]["tokens"],
+                                                                                 c["after"]["tokens"]],
+            "entries_drop": round(e_drop, 4), "tokens_drop": round(t_drop, 4), "metrics_before": mb,
+            "metrics_after": ma, "probe_score": [before_score, after_score], "removed": len(removed),
+            "removed_recoverable": len(recov), "head_before": head0, "commit": rep["commit"],
+            "wm_revision": rep["wm_revision"]}
+    acc_b = (mb.get("wm") or {}).get("accuracy")
+    acc_a = (ma.get("wm") or {}).get("accuracy")
+    ok = (e_drop >= th["entries_drop_min"] and t_drop >= th["tokens_drop_min"]
+          and (acc_b is None or acc_a is None or acc_a >= acc_b - th["accuracy_margin"])
+          and after_score >= before_score - th["probe_score_margin"]
+          and len(recov) == len(removed))
+    return b.write(meas, ok)
+
+
+# ---------------------------------------------------------------------------------------------- H
+def crit_H(s: Setup) -> dict[str, Any]:
+    from swm2.core.plugins import KnowledgePlugin
+    b = Bundle(s, "H")
+    th = THRESHOLDS["H"]
+    dev, refs, probes = make_dev(s)
+    swm, recs = stream(s, b.root("system_small"), refs, dev, "H")
+    probe_tasks = [dev.make(r, int(swm.state["t"]))[1] for r in probes[:5]]
+    budget = th["briefing_budget_tokens"]
+
+    def served(sw: SWMv2) -> list[Any]:
+        return [KnowledgePlugin(sw.repo, dev.scope(t), budget_tokens=budget, now_t=int(sw.state["t"])).package(t)
+                for t in probe_tasks]
+
+    small = served(swm)
+    # gold labelled BEFORE the distractors are added: non-episode entries the small repository serves per task
+    gold = [[i for i in p.catalog_ids if swm.repo.view.peek(i) and swm.repo.view.peek(i).kind != "episode"]
+            for p in small]
+    (b.dir / "gold.json").write_text(json.dumps(gold, indent=1))
+    big_root = b.root("system_large")
+    shutil.copytree(swm.root, big_root)
+    llms = make_llms(s, "H_large")
+    big = SWMv2.load(big_root, **llms)
+    syn = synth.generate(seed=7)
+    with big.repo.transaction("H: add synthetic distractor entries (other domains; not learned)", author="harness/H") as tx:
+        for e in syn.entries:  # open questions are left out: the docket is capped (24) and they are not retrieval targets
+            if big.repo.view.peek(e.id) is None and e.kind != "question":
+                tx.add(e)
+    big.save(note="H distractors")
+    n_big = len(big.repo.view.ids())
+    large = served(big)
+    rec = [len(set(g) & set(p.catalog_ids)) / len(g) for g, p in zip(gold, large) if g]
+    small_rs = [SWMv2.load(swm.root, **make_llms(s, "H_s")).step(dev, r, learn=False) for r in probes[5:8]]
+    big_rs = [big.step(dev, r, learn=False) for r in probes[5:8]]
+    sc_s = sum(r["feedback"]["score"] for r in small_rs) / max(1, len(small_rs))
+    sc_b = sum(r["feedback"]["score"] for r in big_rs) / max(1, len(big_rs))
+    b.export(big, "system_large")
+    meas = {"entries_small": len(swm.repo.view.ids()), "entries_large": n_big,
+            "max_briefing_tokens_large": max(p.tokens for p in large), "recall": rec,
+            "mean_recall": round(sum(rec) / len(rec), 4) if rec else None, "score_small": sc_s, "score_large": sc_b}
+    ok = (n_big >= th["repo_entries_min"] and meas["max_briefing_tokens_large"] <= budget and rec
+          and meas["mean_recall"] >= th["recall_min"] and sc_b >= sc_s - th["score_margin"])
+    return b.write(meas, bool(ok), notes=["distractors are swm2.knowledge.synth entries (synthetic domains), "
+                                          "authored 'harness/H' and excluded from learner-provenance counts",
+                                          "gold = non-episode entries the small repository served for each probe task, "
+                                          "fixed before the distractors were added"],
+                   live_needed=["task score small vs large with an executor that reads the briefing"])
+
+
+# ---------------------------------------------------------------------------------------------- I
+def crit_I(s: Setup) -> dict[str, Any]:
+    b = Bundle(s, "I")
+    if s.env != "toy" or s.llm != "fake":
+        return b.write({}, None, notes=["kill/restart runner is toy+fake only in this wave"])
+    w = HERE.parent / "toy_stream_worker.py"
+    py = sys.executable
+    res = {}
+    ref_d = b.dir / "reference.jsonl"
+    subprocess.run([py, str(w), str(b.root("reference")), "--n", "12", "--digests", str(ref_d)], check=True,
+                   timeout=900)
+    ref = {x["pos"]: x["digests"] for x in map(json.loads, ref_d.read_text().splitlines()) if x["event"] == "saved"}
+    for point in ("mid_l2", "after_save"):
+        dg = b.dir / f"{point}.jsonl"
+        r1 = subprocess.run([py, str(w), str(b.root(point)), "--n", "12", "--digests", str(dg), "--kill-episode",
+                             "7", "--kill-point", point], timeout=900)
+        r2 = subprocess.run([py, str(w), str(b.root(point)), "--n", "12", "--digests", str(dg)], timeout=900)
+        rows = [json.loads(x) for x in dg.read_text().splitlines()]
+        saved = [x for x in rows if x["event"] == "saved"]
+        killed_last = [x for x in saved if x["pos"] <= 7][-1]
+        start = next(x for x in rows if x["event"] == "start" and x["resumed"])
+        keys = THRESHOLDS["I"]["digests_equal"]
+        eq = {k: start["digests"][k] == killed_last["digests"][k] for k in keys}
+        eq["repo_head"] = start["digests"]["repo_head"] == killed_last["digests"]["repo_head"]
+        fin = saved[-1]
+        res[point] = {"killed_rc": r1.returncode, "resumed_rc": r2.returncode, "restart_pos": start["pos"],
+                      "equal_at_restart": eq, "final_pos": fin["pos"],
+                      "final_equals_uninterrupted": {k: fin["digests"][k] == ref[12][k]
+                                                     for k in ("briefing", "predictions", "wm_hypotheses",
+                                                               "repo_content")}}
+    ok = all(all(v for k, v in r["equal_at_restart"].items() if k in THRESHOLDS["I"]["digests_equal"])
+             and r["final_pos"] == 12 and all(r["final_equals_uninterrupted"].values()) for r in res.values())
+    return b.write(res, ok, notes=["mid_l2: the killed task's learner commits are undone by a restore commit "
+                                   "(history kept), so the content/tree digests match while the head sha differs; "
+                                   "after_save: head identical"])
+
+
+# ---------------------------------------------------------------------------------------------- J
+def crit_J(s: Setup) -> dict[str, Any]:
+    b = Bundle(s, "J")
+    n = max(s.n, 40) if s.env == "toy" else s.n
+    dev, refs, probes = make_dev(s, drift_at=(n // 2 if s.env == "toy" else None), n=n)
+    root = b.root()
+    swm = SWMv2(root, config(s, l3_every=10 if s.env == "toy" else max(2, n)), **make_llms(s, "J"))
+    half = len(refs) // 2
+    swm.run_stream(dev, refs[:half], stream="J")
+    d0 = swm.digests()
+    swm = SWMv2.load(root, **make_llms(s, "J2"))  # restart from disk in the middle of the run
+    d1 = swm.digests()
+    swm.run_stream(dev, refs, stream="J")
+    trs = traces(swm)
+    view = swm.repo.view
+    by = authors_by_entry(swm)
+    kinds = Counter(view.peek(i).kind for i in view.ids() if by.get(i, "").startswith("learner/"))
+    j = swm.journal()
+    ops = Counter(op.get("op") for x in swm.repo.journal() for op in x.get("ops", []))
+    chains = [c for t in trs for c in t["wm"]["l1"] if c["note_injected"] and c["later"]["changed"]]
+    fired = {
+        "A": {"fired": all(kinds.get(k) for k in ("fact", "rule", "mechanism", "example")), "kinds": dict(kinds),
+              "code": "swm2.learner.tools.knowledge_tools/_Writer.commit"},
+        "B": {"fired": sum(len(t["wm"]["steps"]) for t in trs) > 0
+              and sum(len(t["wm"]["predict_calls"]) for t in trs) > 0,
+              "predict_tool_calls": sum(len(t["wm"]["predict_calls"]) for t in trs),
+              "code": "swm2.core.plugins.WorldModelRuntime.before_action / wm_predict tool"},
+        "C": {"fired": False, "why": "skills slot empty"}, "D": {"fired": False, "why": "skills slot empty"},
+        "E": {"fired": bool(chains), "chains": len(chains), "code": "swm2.learner.levels.InTaskLearner.run"},
+        "F": {"fired": bool(ops.get("supersede") or ops.get("contradict")), "supersede": ops.get("supersede", 0),
+              "contradict": ops.get("contradict", 0), "code": "learner.tools kn_supersede/kn_contradict; Consolidator"},
+        "G": {"fired": any(x["kind"] == "L3" for x in j), "l3_runs": sum(1 for x in j if x["kind"] == "L3"),
+              "code": "swm2.learner.levels.Consolidator.run"},
+        "H": {"fired": all(t["knowledge"]["package"]["tokens"] <= t["knowledge"]["package"]["budget"] for t in trs),
+              "note": "bounded briefing served every task (scale is criterion H's own run)",
+              "code": "swm2.core.plugins.KnowledgePlugin.brief"},
+        "I": {"fired": all(d0[k] == d1[k] for k in ("briefing", "predictions", "wm_hypotheses", "repo_head")),
+              "code": "swm2.core.system.SWMv2.save/__init__ (resume)"},
+    }
+    commits = subprocess.run(["git", "-C", str(root / "knowledge"), "log", "--format=%h %s"], capture_output=True,
+                             text=True).stdout.splitlines()
+    b.export(swm)
+    meas = {"tasks": len(refs), "mechanisms": fired, "n_commits": len(commits),
+            "success_rate": None, "usage": swm.usage.as_dict()}
+    return b.write(meas, all(v["fired"] for v in fired.values()),
+                   notes=["C and D cannot fire until the skills component is integrated"])
+
+
+RUNNERS = {k: globals()[f"crit_{k}"] for k in "ABCDEFGHIJ"}
+ARGS: Any = None
+
+
+def main(argv: list[str] | None = None) -> int:
+    global ARGS
+    ap = argparse.ArgumentParser()
+    ap.add_argument("criteria", nargs="+", help="A..J or all")
+    ap.add_argument("--env", default="toy", choices=["toy", "ab"])
+    ap.add_argument("--llm", default="fake", choices=["fake", "live"])
+    ap.add_argument("--n", type=int, default=0, help="stream length (toy default 30, ab default 3)")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--domain", default="sales")
+    ap.add_argument("--live-cap", type=float, default=0.05, help="USD cap per criterion run (live only)")
+    ap.add_argument("--out", default=str(OUT))
+    ARGS = ap.parse_args(argv)
+    crits = list("ABCDEFGHIJ") if ARGS.criteria == ["all"] else [c.upper() for c in ARGS.criteria]
+    s = Setup(ARGS.env, ARGS.llm, ARGS.n or (30 if ARGS.env == "toy" else 3), ARGS.seed, ARGS.domain, Path(ARGS.out))
+    results = {}
+    for c in crits:
+        t0 = time.time()
+        r = RUNNERS[c](s)
+        results[c] = r["status"]
+        print(f"{c}: {r['status']:7s} ({time.time() - t0:.1f}s) {json.dumps(r['measured'], default=str)[:300]}",
+              flush=True)
+    idx = Path(ARGS.out) / f"index_{s.env}_{s.llm}.json"
+    prev = json.loads(idx.read_text()) if idx.exists() else {}
+    prev.update(results)
+    idx.write_text(json.dumps({"label": MECHANICS if s.mechanics else "live", **prev}, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
