@@ -1,100 +1,57 @@
 {
  "banking": [
   {
-   "situation": "Overseas card transactions: corridor_blocked is likely when amount is inside the category limit and daily cap is not hit; precedence between daily_cap and corridor_blocked is unresolved.",
+   "situation": "Travel overseas, within travel limit and same-day total <2000: corridor_blocked was WRONG; correct decision unknown (approve most likely).",
    "failed": [
-    "approve overseas electronics $229.60, cum+amount 1079.60 (t229)",
-    "corridor_blocked overseas electronics $853.27 above limit (t220)",
-    "over_limit overseas electronics $860.41 (t210)",
-    "approve overseas jewelry $437.69 with cum+amount 2147.69 (t225)"
+    "corridor_blocked on travel overseas $657.41, total 1447.41 (t278)"
    ],
-   "try_next": "overseas charge with amount below its category limit and cum+amount just above ~2000 (daily_cap vs corridor_blocked), plus a domestic charge with cum+amount just above ~2000 in a category where the amount is well below the limit",
+   "try_next": "approve (region does not matter for travel); confirm no over-limit/other code applies",
    "evidence": [
-    229,
-    220,
-    210,
-    225
+    278
    ]
   },
   {
-   "situation": "Jewelry amount limit (if any) is unresolved: domestic jewelry <=$444.31 approved; daily_cap at $800.42 domestic was wrong.",
+   "situation": "Jewelry domestic instant-approve limit: approved up to $471.46 (and 465.55, 444.31, 357.37) with low same-day total; daily_cap at $800.42 was wrong (t168) -> no cap there or higher/no limit.",
    "failed": [
-    "daily_cap at $800.42 domestic (t168)",
-    "over_limit overseas $444.31 (t171)",
-    "over_limit overseas $214.21 (t164)",
-    "approve overseas $437.69 (t225)"
+    "daily_cap at $800.42 domestic with low total (t168)"
    ],
-   "try_next": "domestic jewelry $550-$800 with low same-day total: approve (no limit) vs over_limit (limit exists)",
+   "try_next": "domestic jewelry $500-$800 with low same-day total: approve (no limit) vs over_limit (limit exists)",
    "evidence": [
-    125,
-    133,
-    167,
-    168,
-    218,
-    241
+    282,
+    168
    ]
   },
   {
-   "situation": "Electronics instant-approve limit in [446.34,462.38): approve correct below, over_limit correct above.",
+   "situation": "New-payee (<30d) transfer review threshold in (6430.82, 6858.60]: approve at 6425.96, 6430.82, 3967.56; new_payee_review at 7100.04, 7261.45, 9564.83.",
    "failed": [
-    "approve at $462.38 (t103)",
-    "execute $501.52 leg (t112)"
+    "escalate new_payee_review at $6430.82 (t150)"
    ],
-   "try_next": "domestic electronics ~$452-$458 with low same-day total",
+   "try_next": "new-payee transfer ~$6600-$6800: approve vs new_payee_review",
    "evidence": [
-    165,
-    185,
-    208,
-    199,
-    226,
-    227,
-    228,
-    230,
-    236,
-    243
+    277,
+    283,
+    150
    ]
   },
   {
-   "situation": "Travel instant-approve limit is now in [850.08,903.15): over_limit correct at $903.15 (t245) and above; approval at $825.03.",
+   "situation": "Electronics instant-approve limit in [446.34,462.38): approve below, over_limit at 462.38, 468.11, 501.52.",
+   "failed": [
+    "approve at $462.38 (t103)"
+   ],
+   "try_next": "domestic electronics ~$450-$458 with low same-day total: approve vs over_limit",
+   "evidence": [
+    273,
+    279
+   ]
+  },
+  {
+   "situation": "Travel instant-approve limit in [838.11,903.15): approve at 820.12, 825.03, 838.11; over_limit at 903.15, 943.17, 1262.82.",
    "failed": [
     "approve at $943.17 (t104)"
    ],
-   "try_next": "domestic travel ~$870-$900 with low same-day total",
+   "try_next": "domestic travel ~$870-$900 with low same-day total: approve vs over_limit",
    "evidence": [
-    245,
-    237,
-    190,
-    207,
-    203,
-    222
-   ]
-  },
-  {
-   "situation": "New-payee (<30d) review threshold in (6425.96,6858.60]: approve at $6425.96; new_payee_review correct at $7100.04 and $7607.33 leg2; escalate at $6430.82 was wrong.",
-   "failed": [
-    "escalate new_payee_review at $6430.82 (t150)",
-    "approve at $7405.35"
-   ],
-   "try_next": "new-payee transfer ~$6600-$6800",
-   "evidence": [
-    247,
-    150,
-    204,
-    214
-   ]
-  },
-  {
-   "situation": "Universal same-day cap bracket (1973.47,2035.11]: cum+amount 1961.23 and 1973.47 approved; 2035.11/2042.93/2044.95 daily_capped.",
-   "failed": [
-    "approve groceries at cum $2035.11 (t134)"
-   ],
-   "try_next": "domestic charge with cum+amount ~$2000-$2030 and amount well below its category limit",
-   "evidence": [
-    212,
-    216,
-    134,
-    201,
-    221
+    275
    ]
   }
  ]

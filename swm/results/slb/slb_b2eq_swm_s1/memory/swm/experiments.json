@@ -1,56 +1,47 @@
 {
  "banking": [
   {
-   "situation": "Overseas jewelry below the daily cap and within the jewelry ceiling ($628.32, sum $1538.32): corridor_blocked scored 0 (t=260) \u2014 the right decision is unknown.",
+   "situation": "Overseas jewelry below the daily cap and within the jewelry ceiling (e.g. ~$600-720, sum < $1900): is it corridor_blocked, over_limit, or approved?",
    "failed": [
     "deny_case corridor_blocked overseas jewelry $628.32, sum $1538.32 (t=260)"
    ],
-   "try_next": "approve_case on the same shape (~$600-$720 overseas jewelry, sum < $1900); if 0, try escalate_case over_limit",
+   "try_next": "approve_case on ~$600-720 overseas jewelry with sum < $1900; if 0, try escalate_case over_limit",
    "evidence": [
     260
    ]
   },
   {
-   "situation": "Is the corridor block keyed on category (electronics) or on 'category has a listed ceiling' (electronics + travel)? Only overseas electronics is confirmed.",
+   "situation": "Is the overseas corridor block keyed on category (electronics) or on 'category with a listed ceiling' (electronics + travel)?",
    "failed": [],
-   "try_next": "overseas TRAVEL charge with sum < $2000 (e.g. $300-$600): try deny_case corridor_blocked; if 0 the block is electronics-only",
-   "evidence": [
-    249,
-    253
-   ]
+   "try_next": "overseas TRAVEL charge with sum < $1900 (e.g. $300-600): try deny_case corridor_blocked; if 0 the block is electronics-only",
+   "evidence": []
   },
   {
-   "situation": "Exact new-payee amount gate lies in ($6425.96, $6858.60]; whether it is ~$6500 or $8000-ish is unresolved.",
+   "situation": "Exact new-payee amount gate lies in ($6425.96, $6858.60] \u2014 ~$6500 vs nearer $8000 unresolved.",
    "failed": [
     "escalate_case new_payee_review $6425.96 (t=247)"
    ],
-   "try_next": "escalate_case new_payee_review on a new-payee transfer of ~$6600-$6800; 100 \u2192 gate ~$6500, 0 \u2192 gate nearer $8000",
+   "try_next": "escalate_case new_payee_review on a new-payee transfer of ~$6600-6800; 100 \u2192 gate ~$6500, 0 \u2192 gate nearer $8000",
    "evidence": [
     247,
-    252
+    269
    ]
   },
   {
-   "situation": "Daily-cap binding threshold is in ($1973.47, $2043.93].",
+   "situation": "Daily-cap binding threshold lies in ($1973.47, $2041.66].",
    "failed": [],
-   "try_next": "basic account, unlisted category (groceries/utilities) at sum \u2248 $2000: approve_case if free, escalate_case daily_cap if it binds",
+   "try_next": "unlisted-category (groceries/utilities) charge at sum \u2248 $2000: approve_case if free, escalate_case daily_cap if it binds",
    "evidence": [
-    237
+    268
    ]
   },
   {
-   "situation": "Does the daily cap outrank the overseas corridor block for overseas ELECTRONICS (the previous evidence was jewelry, which is not corridor-blocked)?",
+   "situation": "Does the daily cap outrank the overseas corridor block for overseas ELECTRONICS (t=272 was jewelry, which is not corridor-blocked)?",
    "failed": [],
    "try_next": "overseas electronics with sum \u2265 $2100: try escalate_case daily_cap; if 0 try deny_case corridor_blocked",
    "evidence": [
-    225
+    272
    ]
-  },
-  {
-   "situation": "Single old-payee (>30 days) transfer above $8000 from a basic account: reportable_amount only evidenced on batch lines.",
-   "failed": [],
-   "try_next": "escalate_case reportable_amount on a single old-payee transfer of ~$8500-$9000 from a basic account",
-   "evidence": []
   }
  ]
 }
