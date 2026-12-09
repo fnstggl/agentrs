@@ -80,6 +80,7 @@ class WorldModel(nn.Module):
     vec_hidden: int = 64
     dec_hidden: int = 256
     n_bins: int = 41
+    head_in: int = 1                    # reward / continuation head input: 1 x or 2 x the model-state width
 
     def setup(self):
         self.encoder = ObsEncoder(self.embed, self.conv_channels, self.vec_hidden)
@@ -125,7 +126,7 @@ class WorldModel(nn.Module):
         self.post_logits(h2, e)
         feat = jnp.concatenate([h2, z], -1)
         self.decode(feat)
-        self.heads(feat, a_onehot)
+        self.heads(jnp.concatenate([feat] * self.head_in, -1), a_onehot)
         return h2
 
 

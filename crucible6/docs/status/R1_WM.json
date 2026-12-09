@@ -1,0 +1,28 @@
+{
+  "workstream": "WS-WM",
+  "round": "R1",
+  "branch": "c6/wm-1",
+  "head": "see git log origin/c6/wm-1 (this file is committed with the head it describes)",
+  "lane": "taskset -c 36-37,92-93",
+  "done": [
+    "merged origin/c6/integ-d692 (fast-forward to 4ae05cd9c) and origin/c6/li-1 60268de42 (conflicts in learners/world_model_adapter.py resolved keeping WS-LI's semantics)",
+    "audit (docs/WM_LEARNERS.md section 1): wm_dreamer / wm_mpc genuinely model-based; ppo_icm a real ICM learner; ppo_rnd = learn.rnd under a numerics-preserving accounting wrapper",
+    "fixes WM-R1-1..8 (evaluation mode + knowledge_state, counter-based fused accounting (now in WS-LI's FusedRunner), scoreable predictions, compressed checkpoints, experience meta, frozen control, one-call factories + seed adoption, competence)",
+    "Dreamer options: head_input (current / next / both), repval_coef (DreamerV3 replay value loss); PHASE2_HP = head both, vec_coef 25, repval 0.3, rew_event_weight 30",
+    "tests: tests/test_v5_conformance.py + tests/test_wm_{v5_acceptance,adapters,dreamer,icm,predict}.py 69 passed after the li-1 merge; test_phase2_factories 1 passed",
+    "diagnosis (section 2): L0 REACT reward set by hidden per-world chemistry; c0138fd20 model predicted ~0 reward at events, tracked own energy / carry worse than persistence; actor stayed uniform",
+    "competence (section 3, development, 1 seed): A-intake 2M real: random 1.1, PPO 5.9, wm_dreamer defaults 1.2, R1 1.7, R2 (PHASE2_HP) 5.1, R3 (event weight only) 1.1; L0 2.5-3M: PPO 15-22, ICM 12-14, every wm_dreamer config within the random range",
+    "held-out world-model prediction vs persistence (section 3.3)",
+    "dedicated throughput (section 4)"
+  ],
+  "in_progress": [],
+  "next_exact_step": "lead: decide whether wm_dreamer (PHASE2_HP, with wm_dreamer_frozen) joins Phase 2 as the model-based arm labelled 'A-intake learned, L0 not'; WS-WM next: second and third seeds of A-intake R2; L0 failure needs within-episode identification in the model (e.g. replay ratio > 1 at higher CPU cost, longer sequences)",
+  "runs": [
+    {"path": "/workspace/crucible6-runs/wm/pilots-r1", "state": "done (A-* / L0-* pilots, tp-* throughput)", "resume": "cd /workspace/crucible6-runs/wm/pilots-r1 && [HELDOUT_DATA=... SANITY_ARGS=...] ./run.sh <cpus> <name> <agent_steps> <learner> [hp k=v ...] (resumes from <name>/ckpt while it exists)"},
+    {"path": "/workspace/crucible6-runs/wm/diag2", "state": "done (L0 random-behaviour data, offline fits A-D, held-out evaluations)", "resume": null},
+    {"path": "/workspace/crucible6-runs/wm/diagA", "state": "done (A-intake random-behaviour data, held-out evaluations)", "resume": null},
+    {"path": "/workspace/crucible6-runs/wm/report", "state": "done (random references, curve tables)", "resume": null}
+  ],
+  "disk_used": "about 0.4 GB under /workspace/crucible6-runs/wm (cap 2 GB)",
+  "cpu_h": "about 14 CPU-h this round (lane of 4 logical CPUs, ~3.6 h wall, mostly saturated)"
+}

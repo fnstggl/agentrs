@@ -82,6 +82,11 @@ def _pool_arrays_sha256(pool) -> str:
     return h.hexdigest()
 
 
+def _peak_rss() -> int:
+    import resource
+    return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) * 1024
+
+
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
@@ -115,6 +120,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--learner", choices=LEARNERS, required=True)
     ap.add_argument("--level", type=int, default=0)
+    ap.add_argument("--family", default=None, help="a built discovery family (e.g. A-intake): its development "
+                                                   "'train' split replaces the ladder pool (generator side only)")
     ap.add_argument("--mode", default="intake")
     ap.add_argument("--agent-steps", type=int, default=3_000_000)
     ap.add_argument("--n-worlds", type=int, default=64)
@@ -139,9 +146,15 @@ def main(argv=None):
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    cfg = ladder.level_cfg(a.level)
-    pool, _ = ladder_pools.pools(a.level, n_train=a.n_train_worlds, workers=a.workers, log=log, validation=False,
-                                 cache_dir=a.pool_cache)
+    if a.family:
+        from ...gen import disc                   # world generation for the driver only; records are discarded
+        pool, _records = disc.build_pool(a.family, a.n_train_worlds, split="train", workers=a.workers)
+        del _records
+        cfg = pool.cfg
+    else:
+        cfg = ladder.level_cfg(a.level)
+        pool, _ = ladder_pools.pools(a.level, n_train=a.n_train_worlds, workers=a.workers, log=log,
+                                     validation=False, cache_dir=a.pool_cache)
     steps_per_update = 64 * a.n_worlds * cfg.n_agents
     n_updates = -(-a.agent_steps // steps_per_update)
     n_updates = -(-n_updates // a.chunk) * a.chunk
@@ -155,7 +168,8 @@ def main(argv=None):
     commit = _sh(["git", "-C", str(ROOT), "rev-parse", "HEAD"])
     manifest = {
         "label": "development (WS-WM sanity; not registered; training-pool curves; never evidence)",
-        "learner": a.learner, "learner_name": L.name, "seed": a.seed, "level": a.level, "signal_mode": a.mode,
+        "learner": a.learner, "learner_name": L.name, "seed": a.seed, "level": None if a.family else a.level,
+        "family": a.family, "signal_mode": a.mode,
         "commit": commit, "worktree_dirty": _sh(["git", "-C", str(ROOT), "status", "--porcelain", "--", "src"]) != "",
         "argv": sys.argv if argv is None else argv, "config": json.loads(cfg.to_json()),
         "hyperparameters": L.hparams(), "param_count": L.param_count(),
@@ -188,6 +202,8 @@ def main(argv=None):
         if "resumed_from_update" in row:
             log(f"resumed from update {row['resumed_from_update']}")
             return
+        tm = os.times()
+        row["process_cpu_s"] = tm.user + tm.system          # chunk-end rows: steady-state CPU cost per transition
         f = {k: (row.get(k) if row.get(k) is not None else float("nan"))
              for k in ("ep_return", "ep_chem_net", "ep_len")}
         extra = "".join(f" {k} {row[k]:.3f}" for k in ("wm_loss", "rew_loss", "actor_entropy", "imag_return",
@@ -197,6 +213,8 @@ def main(argv=None):
             f"len {f['ep_len']:.1f} r_mean {row['reward_mean']:.5f}{extra} wall {row['wall_s']:.0f}s")
 
     t0 = time.time()
+    tms0 = os.times()
+    cpu0 = tms0.user + tms0.system
     ckpt = out / "ckpt"
     ls, carry, curve = trainer.run(ls0, n_updates, jax.random.PRNGKey(10_000 + a.seed),
                                    jax.random.PRNGKey(20_000 + a.seed), log=lg, ckpt_dir=ckpt, ckpt_every=a.ckpt_every,
@@ -214,9 +232,16 @@ def main(argv=None):
             ck[f.name] = {"sha256": hashlib.sha256(f.read_bytes()).hexdigest(), "bytes": f.stat().st_size}
         if not a.keep_ckpt:
             shutil.rmtree(ckpt)
+    tms = os.times()
+    cpu_s = tms.user + tms.system - cpu0
+    real = acct["agent_environment_transitions"]
     manifest.update(finished=time.strftime("%Y-%m-%dT%H:%M:%S%z"), train_wall_s=wall,
                     train_agent_steps_per_s=n_updates * steps_per_update / max(wall, 1e-9),
-                    real_transitions_per_s=acct["agent_environment_transitions"] / max(wall, 1e-9),
+                    real_transitions_per_s=real / max(wall, 1e-9),
+                    imagined_transitions_per_s=acct["imagined_model_transitions"] / max(wall, 1e-9),
+                    process_cpu_seconds_this_session=cpu_s,
+                    cpu_seconds_per_1e5_real=(cpu_s / max(real, 1) * 1e5) if not manifest.get("restarts") else None,
+                    peak_rss_bytes=_peak_rss(),
                     accounting=acct, checkpoints_deleted=None if a.keep_ckpt else ck,
                     learner_final_sha256=hashlib.sha256(blob).hexdigest())
     _write(out / "manifest.json", manifest)
