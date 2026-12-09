@@ -1,5 +1,5 @@
 {
- "version": 165,
+ "version": 169,
  "episodes_seen": [
   "t1",
   "t2",
@@ -284,28 +284,40 @@
   "t281",
   "t282",
   "t283",
-  "t284"
+  "t284",
+  "t285",
+  "t286",
+  "t287",
+  "t288",
+  "t289",
+  "t290",
+  "t291",
+  "t292",
+  "t293",
+  "t294",
+  "t295",
+  "t296"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 142
+   "ds-flash": 146
   },
   "workflows_by_domain": {
    "banking": {
     "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 6,
-    "get_case_details -> get_account_details -> approve_case -> finish": 22,
+    "get_case_details -> get_account_details -> approve_case -> finish": 23,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_merchant_details -> execute_leg -> finish": 1,
-    "get_case_details -> get_account_details -> deny_case -> finish": 16,
-    "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 6,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 35,
+    "get_case_details -> get_account_details -> deny_case -> finish": 17,
+    "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 7,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 36,
     "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 10,
-    "get_case_details -> get_payee_details -> escalate_case -> finish": 16,
+    "get_case_details -> get_payee_details -> escalate_case -> finish": 17,
     "get_case_details -> get_payee_details -> get_account_details -> execute_leg -> finish": 2,
     "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 3,
     "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 2,
     "get_case_details -> escalate_case -> finish": 4,
-    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 55,
+    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 61,
     "get_case_details -> get_account_details -> get_payee_details -> approve_case -> finish": 1,
     "get_case_details -> get_account_details -> execute_leg -> finish": 9,
     "get_case_details -> get_merchant_details -> get_account_details -> execute_leg -> finish": 3,
@@ -328,15 +340,14 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, current_limit, requested_limit, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 284,
+   "n_calls": 296,
    "n_errors": 0,
    "evidence": [
-    "t184",
     "t196",
     "t200",
     "t212",
@@ -345,7 +356,8 @@
     "t248",
     "t260",
     "t272",
-    "t284"
+    "t284",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   },
@@ -360,10 +372,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 161,
+   "n_calls": 169,
    "n_errors": 0,
    "evidence": [
-    "t184",
     "t196",
     "t200",
     "t212",
@@ -372,7 +383,8 @@
     "t248",
     "t260",
     "t272",
-    "t284"
+    "t284",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   },
@@ -387,10 +399,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 212,
+   "n_calls": 223,
    "n_errors": 0,
    "evidence": [
-    "t184",
     "t196",
     "t200",
     "t212",
@@ -399,7 +410,8 @@
     "t248",
     "t260",
     "t272",
-    "t284"
+    "t284",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   },
@@ -415,10 +427,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 123,
+   "n_calls": 131,
    "n_errors": 0,
    "evidence": [
-    "t184",
     "t196",
     "t200",
     "t212",
@@ -427,7 +438,8 @@
     "t248",
     "t260",
     "t272",
-    "t284"
+    "t284",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   },
@@ -440,10 +452,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 284,
+   "n_calls": 296,
    "n_errors": 0,
    "evidence": [
-    "t184",
     "t196",
     "t200",
     "t212",
@@ -452,7 +463,8 @@
     "t248",
     "t260",
     "t272",
-    "t284"
+    "t284",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   },
@@ -467,10 +479,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 90,
+   "n_calls": 95,
    "n_errors": 0,
    "evidence": [
-    "t172",
     "t184",
     "t196",
     "t200",
@@ -479,7 +490,8 @@
     "t248",
     "t260",
     "t272",
-    "t284"
+    "t284",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   },
@@ -494,10 +506,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 110,
+   "n_calls": 112,
    "n_errors": 0,
    "evidence": [
-    "t184",
     "t196",
     "t200",
     "t212",
@@ -506,7 +517,8 @@
     "t248",
     "t260",
     "t272",
-    "t284"
+    "t284",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   },
@@ -550,10 +562,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 11,
+   "n_calls": 12,
    "n_errors": 0,
    "evidence": [
-    "t24",
     "t84",
     "t96",
     "t124",
@@ -562,7 +573,8 @@
     "t184",
     "t212",
     "t272",
-    "t284"
+    "t284",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   },
@@ -578,10 +590,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 16,
+   "n_calls": 17,
    "n_errors": 0,
    "evidence": [
-    "t84",
     "t96",
     "t112",
     "t124",
@@ -590,7 +601,8 @@
     "t184",
     "t212",
     "t224",
-    "t248"
+    "t248",
+    "t296"
    ],
    "updated": "2026-12-09T10:22:05+00:00"
   }
@@ -993,8 +1005,6 @@
    "then": "if standing=recent_chargeback then deny_case(account_standing); if good then approve_case if requested_limit<=4197.18, deny_case(cap_exceeded) if >=4226.33; ranked legs: execute highest-ranked leg within cap else deny_case(cap_exceeded)",
    "tags": [],
    "evidence_for": [
-    "t161",
-    "t178",
     "t181",
     "t194",
     "t196",
@@ -1012,14 +1022,16 @@
     "t244",
     "t248",
     "t261",
-    "t284"
+    "t284",
+    "t286",
+    "t288"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T10:32:38+00:00",
-   "updated": "2026-12-09T10:51:09+00:00",
+   "updated": "2026-12-09T10:51:49+00:00",
    "supersedes": [
     "R0001",
     "R0002"
@@ -1267,14 +1279,16 @@
     "t162",
     "t191",
     "t203",
-    "t262"
+    "t262",
+    "t292",
+    "t294"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T10:36:23+00:00",
-   "updated": "2026-12-09T10:50:22+00:00",
+   "updated": "2026-12-09T10:51:49+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -1342,8 +1356,6 @@
    "then": "payee age <30d: approve if amount<=6425.96, escalate(new_payee_review) if >=6858.60; payee age >=30d: approve if amount<=7977.55, escalate(reportable_amount) if >=8029.38; ranked legs: execute highest-ranked passing leg",
    "tags": [],
    "evidence_for": [
-    "t233",
-    "t234",
     "t235",
     "t186",
     "t204",
@@ -1361,14 +1373,16 @@
     "t277",
     "t280",
     "t283",
-    "t281"
+    "t281",
+    "t289",
+    "t293"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 5,
    "created": "2026-12-09T10:42:05+00:00",
-   "updated": "2026-12-09T10:51:09+00:00",
+   "updated": "2026-12-09T10:51:49+00:00",
    "supersedes": [
     "R0013",
     "R0015",
@@ -1382,18 +1396,11 @@
   "R0025": {
    "id": "R0025",
    "kind": "policy",
-   "statement": "Card transactions (non-jewelry) decided by three checks: (1) universal same-day cap if same_day_approved_total+amount >= ~$2000 (bracket (1973.47,2035.11]) -> daily_cap (outranks everything, any category/region, e.g. groceries 2047 t274); (2) category instant-approve limit: electronics [446.34,462.38), travel [838.11,903.15); above -> over_limit; (3) otherwise approve. For travel/electronics, merc",
+   "statement": "Card transactions (non-jewelry) use three checks: (1) universal same-day cap: if same_day_approved_total+amount >= ~2000 (bracket (1973.47,2035.11]) -> escalate daily_cap (outranks category/region, e.g. groceries 2109.38 t287, travel 2045.76 t295); (2) category instant-approve limit: electronics in [452.97,462.38) (approve 452.97 t296, over_limit 462.38/468.11/501.52/505.20), travel in [860.69,903",
    "when": "case kind=card_transaction, merchant.category != jewelry",
-   "then": "daily_cap if same_day_approved_total+amount >= ~2000 (bracket (1973.47,2035.11]); else over_limit if amount above category limit (electronics [446.34,462.38), travel [838.11,903.15)); else approve regardless of region",
+   "then": "daily_cap if same_day_approved_total+amount >= ~2000 (bracket (1973.47,2035.11]); else over_limit if amount > electronics limit in [452.97,462.38) or travel limit in [860.69,903.15); else approve regardless of region",
    "tags": [],
    "evidence_for": [
-    "t228",
-    "t229",
-    "t230",
-    "t236",
-    "t134",
-    "t201",
-    "t237",
     "t243",
     "t245",
     "t263",
@@ -1406,14 +1413,21 @@
     "t275",
     "t273",
     "t279",
-    "t278"
+    "t278",
+    "t285",
+    "t287",
+    "t290",
+    "t291",
+    "t292",
+    "t295",
+    "t296"
    ],
    "evidence_against": [],
-   "confidence": 0.95,
+   "confidence": 0.96,
    "status": "supported",
-   "version": 8,
+   "version": 9,
    "created": "2026-12-09T10:42:05+00:00",
-   "updated": "2026-12-09T10:51:09+00:00",
+   "updated": "2026-12-09T10:51:49+00:00",
    "supersedes": [
     "R0019",
     "R0023"
