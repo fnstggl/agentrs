@@ -1,21 +1,16 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (check `results/slb/*/stdout.log`, `results/slb/wave*.log`, `results/slb_chain/*/stdout.log`):
-- GLM wave tail: `slb_b1_g_rag_s0` (official RAG, GLM exec).
-- Retention chains (GLM builds + executes): `slb_chain_b1r1_swm_glm_s0`, `slb_chain_b1r1_notes_consolidated_scoped_glm_s0`
-  (banking_l1 → retail_l1 → re-test banking_l1 W3 with the final frozen memory).
-- **After these three exit:** a holder process (scratchpad `hold_deleted.py`) restores their rows/stdout files (see
-  LEDGER 03:19 incident). Then run
-  `scripts/slb_resummarise.py results/slb/slb_b1_g_rag_s0 results/slb_chain/slb_chain_b1r1_* --reason "stash incident"`.
-- 04:00 UTC (off-peak), DeepSeek-Flash exec + learner: banking_l1 waves 1–2 (`suite_banking_l1_wave1.txt`, 14 runs incl.
-  DS-Pro learner → DS-Flash and → GLM exec) and banking_l2 (`suite_banking_l2_ds.txt`, held-out, 6 runs).
+Running now (since 04:01 UTC; check `results/slb/*/stdout.log`, `results/slb/wave*.log`, `results/slb_chain/*/stdout.log`):
+- DeepSeek, off-peak: banking_l1 ×7 (`suite_banking_l1_wave1.txt`), banking_l2 held-out ×6 (`suite_banking_l2_ds.txt`),
+  transplants ×3 (`suite_banking_l1_transplant.txt`), retention chains ×2 (`suite_chain_b1r1_ds.txt`),
+  swm_v2 on banking_l2 ×2 (`suite_banking_l2_v2.txt`, post-hoc variant).
+- GLM: banking_l2 swm + notes_c (`suite_banking_l2_glm.txt`, OpenRouter guard $5.50).
 
 Next:
 1. When waves finish: `slb_compress.py`; `slb_figures.py --scenario banking_l1` and `--scenario banking_l2`;
    `slb_stats.py` paired CIs (swm vs notes_consolidated, pooled seeds); record every run in EXPERIMENTS.md.
 2. Exam on every memory: banking_l1 (`run_slb_exam.py --runs ...`), banking_l2 (`--scenario banking_l2`).
 3. Transplants (test-only, F2 builder vs executor): GLM-built SWM → DS-Flash exec; DS-built → GLM exec.
-4. GLM on banking_l2 (blind, swm, notes_c) if OpenRouter spend after the running jobs leaves ≥ $1.5 under the cap.
 5. AutomationBench pilot (off-peak; skills = System 2 → System 1, F8): one domain, small n; budget permitting.
 6. Final report (`report/REPORT.md` F1–F12 table), browsable report, STATUS / spec v0.4.
 
