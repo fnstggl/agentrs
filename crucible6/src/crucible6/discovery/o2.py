@@ -71,10 +71,13 @@ class LearnerProcess:
     `spy`: optional callable(direction, header, buffers) seeing every frame in both directions (tests)."""
 
     def __init__(self, cfg, arm_spec: dict, landlock: bool = True, spy=None, scratch_root: str | None = None,
-                 python: str | None = None):
+                 python: str | None = None, expected_config_json: str | None = None):
         from .. import jaxb  # noqa: F401  (x64, as every evaluator process of the discovery engine)
         import jax
         from ..learners import arm_factory as AF
+        if expected_config_json is not None and cfg.to_json() != expected_config_json:
+            raise LearnerProcessError("the configuration for the learner process differs from the training "
+                                      "configuration (it must carry nothing of the block being scored)")
         self.cfg, self.spec = cfg, AF.check_spec(arm_spec)
         self.path = AF.path_of(self.spec)
         self.spy = spy

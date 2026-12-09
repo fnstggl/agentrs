@@ -4,7 +4,7 @@
  "base": "origin/feat/crucible-6-universe 2463c115a + merge of origin/c6/p3-1 2bc80ab76 (PHASE3_PREREG_DRAFT revision 2)",
  "worktree": "/workspace/agentrs-wt-c6-p3b",
  "lane": "30-31,86-87",
- "head": "see `git log -1 origin/c6/p3b-1` (this file is committed with the head it describes)",
+ "head": "see `git log -1 origin/c6/p3b-1`",
  "registered": false,
  "sealed_root_touched": false,
  "real_salts": "none generated or committed; every sealing test and the smoke used a stand-in root under pytest's tmp or the smoke directory",
@@ -40,5 +40,18 @@
  "next_exact_step": "none required for the build; for the lead: (a) rule lambda exact vs printed (cross-test); (b) D6-108 seed-level inference, then swap contrast.HierarchicalBootstrap; (c) decide whether Landlock (not the full E11 jail) satisfies O2; (d) DISCOVERY_PROTOCOL amendments O1 / O2 / 9 (draft 9.2)",
  "protocol_sha256_now": "5a269e0b40474cc3db2d6fd3326c85b0079298a044ae2b6f63a7c0f0aad5d8dc (draft; changes with any protocol constant, e.g. the lambda ruling)",
  "o2_equivalence": "bit-equivalent on every real configuration: 6 full DISC_D3 v3 verifications (PPO 1e6 intake / ignition, ppo_icm 1e6 thermal, wm_dreamer 1e6 mixing, frozen init catalysis, CAM-baseline 6.0 at 1e5 intake / thermal), 302 rollouts, 0 differing records; 5 registered-size rollouts identical; evidence experiments/discovery/phase3/results/o2-equivalence/",
- "cpu_hours_used_estimate": "about 11 CPU-h (tests about 3, O2 equivalence about 4.5, smoke about 2, development probes about 1)"
+ "cpu_hours_used_estimate": "about 11 CPU-h (tests about 3, O2 equivalence about 4.5, smoke about 2, development probes about 1)",
+ "round": "R2 (WS-REV REV_PHASE3_BUILD cd7c88f5a + lead round-2 rulings)",
+ "round2": {
+  "1_guards": "DONE: registered runs refuse other sealed roots; realpath; --role= and per-run training flocks; --require-pushed forced for registered mints; MINTING marker before any salt read + live-training re-checks; each with a test reproducing WS-REV's bypass",
+  "2_seccomp": "DONE: learner-process seccomp (no socket of any family, no socket calls, no signal to another pid, no ptrace / process_vm / pidfd / kcmp); WS-REV's UNIX, abstract, UDP and kill canaries now fail, succeed unrestricted, and stay open under Landlock alone; O2 statement corrected; torch / CAM and bit-equivalence unaffected (tests + real CAM ignition, wm_dreamer defaults, VERIFIED scripted path)",
+  "3_config_check": "DONE: LearnerProcess(expected_config_json) via phase3_driver.learner_process",
+  "4_scorer_manifest": "DONE: the mint copies the verified checkpoint manifest (sha in the receipt); the scorer checks every scored checkpoint against it",
+  "5_registry_records": "DONE: candidate + verification_outcome per claim (once); verified records per primary seed run only for a confirmed claim; rendered by the Observatory (collect + report.generate); BUG FIXED: the round-1 scorer had no registry, so the gating novelty check was NOT_TESTED and no claim could have been VERIFIED",
+  "6_d1_d2": "CUT (protocol.D1_D2; no driver command)",
+  "7_compute_view": "DONE (trivial): phase3_driver.py compute-view; formula proposed in PHASE3_BUILD.md section 8",
+  "8_equivalence_ready": "DONE: scripted VERIFIED configuration (evidence-only learners/scripted_adapter.py), DreamerHParams() wm_dreamer, CAM ignition; exact command documented; NOT regenerated (to be run at the registration commit)",
+  "recommended_training_landlock": "NOT DONE (not cheap: numpy imported at module level, git provenance, run-dir read set); training stays procedurally isolated",
+  "9_d6_109_rule": "DONE: SeedPermutation is the default (exact permutation over all C(2S,S) splits, agreement interval by inversion, permutation TOST of shifted data at the AUC and every checkpoint, sign-flip d3 floor vs per-type m*, per-seed spread); S = 6 seeds in protocol; r2 kept for the v1 cross-test. Cross-test vs WS-STAT 801785793 (API v3, 8 families): verdicts, flags, S and every p-value exactly equal; 556/621 fields bit-identical, the rest within 3e-12; no reading differs"
+ }
 }

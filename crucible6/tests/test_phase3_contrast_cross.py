@@ -80,6 +80,10 @@ def _compare(mine: dict, theirs: dict, B: int) -> tuple:
                 bad.append(f"{k}.{f}: field on one side only (P3B {f in a}, STAT {f in b})")
                 continue
             x, y = a[f], b[f]
+            if isinstance(x, (dict, list)) or isinstance(y, (dict, list)):
+                if json.dumps(x, sort_keys=True) != json.dumps(y, sort_keys=True):
+                    bad.append(f"{k}.{f}: structured values differ")
+                continue
             if f in EXACT:
                 if x != y:
                     bad.append(f"{k}.{f}: P3B {x!r} vs STAT {y!r}")
@@ -113,7 +117,7 @@ def test_with_the_drafts_printed_lambda_the_two_transcriptions_agree_exactly(sta
     case = fx["cases"][i]
     y = _y(case, fx)
     mine = CT.evaluate_family(y, case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"],
-                              lam=PR.LAMBDA_PRINTED)
+                              lam=PR.LAMBDA_PRINTED, rule="r2")
     bad, exact = _compare(mine, case["expected"], fx["resamples"])
     assert not bad, f"[{case['name']}] P3B vs STAT fixture ({origin}):\n" + "\n".join(bad)
     live = mod.evaluate_family(y, case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"])
@@ -134,10 +138,112 @@ def test_with_this_builds_exact_lambda_only_the_auc_estimates_move(stat, i):
     estimate and its CI move by at most 1e-6 (beyond the 1e-9 policy). The lead rules which lambda is registered."""
     mod, fx, _ = stat
     case = fx["cases"][i]
-    mine = CT.evaluate_family(_y(case, fx), case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"])
+    mine = CT.evaluate_family(_y(case, fx), case["m_star"], resamples=fx["resamples"], suffix=fx["suffix"],
+                              rule="r2")
     for k, e in case["expected"].items():
         for f, v in e.items():
             if f in AUC_FIELDS:
                 assert abs(mine[k][f] - v) < 1e-6, (k, f, mine[k][f], v)
             else:
                 assert mine[k][f] == v, (k, f, mine[k][f], v)
+
+
+
+# ------------------------------------------------------------------------------------------------ D6-109 (fixtures v3)
+STAT_COMMIT_V3 = "801785793"            # origin/c6/stat-1: evaluate_family = the final rule (API v3; D6-108 + D6-109)
+FLAGS_V3 = ("verdict", "floor", "learns_cam", "learns_x", "S")
+
+
+@pytest.fixture(scope="module")
+def stat_v3(tmp_path_factory):
+    """(WS-STAT's v3 module, its v3 fixtures): in-tree when merged (api_version v3), else from STAT_COMMIT_V3."""
+    tree_fx = C6 / "tests" / "data" / "statval_p3_contrast_fixtures.json.gz"
+    if tree_fx.exists():
+        fx = json.loads(gzip.decompress(tree_fx.read_bytes()))
+        if str(fx.get("api_version", "")).endswith("/v3"):
+            yield importlib.import_module("crucible6.statval.p3_contrast"), fx, "in-tree"
+            return
+    files = {}
+    for name in ("p3_contrast", "p4_rule"):          # p3_contrast.evaluate_family imports p4_rule (and vice versa)
+        r = subprocess.run(["git", "-C", str(C6), "show", f"{STAT_COMMIT_V3}:crucible6/src/crucible6/statval/"
+                            f"{name}.py"], capture_output=True)
+        files[name] = r
+    q = subprocess.run(["git", "-C", str(C6), "show", f"{STAT_COMMIT_V3}:{STAT_FIXTURE}"], capture_output=True)
+    if q.returncode or any(r.returncode for r in files.values()):
+        pytest.skip(f"WS-STAT's v3 module / fixtures are neither in-tree nor at {STAT_COMMIT_V3}")
+    d = tmp_path_factory.mktemp("stat_v3")
+    import crucible6.statval as SV
+    mods = {}
+    for name, r in files.items():                    # registered under their own names for the module's lifetime
+        (d / f"{name}.py").write_bytes(r.stdout)
+        spec = importlib.util.spec_from_file_location(f"crucible6.statval.{name}", d / f"{name}.py")
+        mods[name] = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mods[name]
+        setattr(SV, name, mods[name])
+    for name in ("p3_contrast", "p4_rule"):
+        mods[name].__spec__.loader.exec_module(mods[name])
+    yield mods["p3_contrast"], json.loads(gzip.decompress(q.stdout)), STAT_COMMIT_V3
+    for name in mods:
+        sys.modules.pop(f"crucible6.statval.{name}", None)
+        if hasattr(SV, name):
+            delattr(SV, name)
+
+
+def _as_v3(mine: dict) -> dict:
+    """This build's records (contrast.evaluate_family, rule d6-109) in the fixture's field names."""
+    out = {}
+    for k, r in mine.items():
+        ps = r["per_seed"]
+        v = {"S": len(ps["cam"]["auc"]["per_seed"]), "d": r["auc:est"], "ci_lo": r["agreement_lo"],
+             "ci_hi": r["agreement_hi"], "p_dir": r["p_two"], "p_dir_holm": r["p_two_holm"],
+             "auc:p_tost": r["auc:p_tost"], "p_nd": r["p_nd"], "p_nd_holm": r["p_nd_holm"], "floor": r["floor"],
+             "learns_cam": r["learns_cam"], "learns_x": r["learns_x"], "verdict": r["verdict"],
+             "cam_seed_sd": ps["cam"]["auc"]["sd"], "x_seed_sd": ps["x"]["auc"]["sd"]}
+        for i in range(1, 5):
+            v[f"k{i}:d"] = r[f"k{i}:est"]
+            v[f"k{i}:p_tost"] = r[f"k{i}:p_tost"]
+        out[k] = v
+    return out
+
+
+def _compare_v3(mine: dict, theirs: dict) -> list:
+    bad = []
+    for k in sorted(set(mine) | set(theirs)):
+        if k not in mine or k not in theirs:
+            bad.append(f"{k}: present on one side only")
+            continue
+        for f, y in theirs[k].items():
+            if f == "m_star":
+                continue
+            if f not in mine[k]:
+                bad.append(f"{k}.{f}: no P3B field")
+                continue
+            x = mine[k][f]
+            if f in FLAGS_V3 or f.startswith("p_") or f.endswith("p_tost"):
+                if x != y:
+                    bad.append(f"{k}.{f}: P3B {x!r} vs STAT {y!r} (exact)")
+            elif not (x == y or abs(float(x) - float(y)) <= 1e-9):
+                bad.append(f"{k}.{f}: P3B {x!r} vs STAT {y!r} (> 1e-9)")
+    return bad
+
+
+def test_v3_fixture_file_is_the_agreed_api(stat_v3):
+    _, fx, _ = stat_v3
+    assert fx["api_version"] == "statval-p3-contrast/v3" and len(fx["cases"]) == 8
+    assert {e["verdict"] for c in fx["cases"] for e in c["expected"].values()} >= {
+        "NOT_ANSWERED", "FASTER", "SLOWER", "INCONCLUSIVE", "NO_DIFFERENT", "FASTER_WITHIN", "SLOWER_WITHIN"}
+
+
+@pytest.mark.parametrize("i", range(8))
+def test_d6_109_rule_against_statval_fixtures_v3(stat_v3, i):
+    """The final rule (D6-109) against WS-STAT's v3 fixtures and module (S = 6 and S = 5): verdicts, flags, S and
+    every p-value EXACTLY (counts over C(2S, S) and 2^S); estimates, agreement-interval bounds and spreads within 1e-9."""
+    mod, fx, origin = stat_v3
+    case = fx["cases"][i]
+    y = _y(case, fx)
+    mine = _as_v3(CT.evaluate_family(y, case["m_star"], rule="d6-109"))
+    bad = _compare_v3(mine, case["expected"])
+    assert not bad, f"[{case['name']}] P3B vs STAT v3 fixture ({origin}):\n" + "\n".join(bad)
+    live = mod.evaluate_family(y, case["m_star"])
+    bad2 = _compare_v3(mine, live)
+    assert not bad2, f"[{case['name']}] P3B vs STAT v3 module ({origin}):\n" + "\n".join(bad2)

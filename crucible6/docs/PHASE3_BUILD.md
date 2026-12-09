@@ -1,4 +1,4 @@
-# Phase 3 build (WS-P3B, round R1)
+# Phase 3 build (WS-P3B, rounds R1 and R2)
 
 **Status: engineering only. Phase 3 is NOT registered and was not run.** No real salt was generated or committed,
 the sealed root `/root/.crucible6_sealed` was never opened, created or listed, and nothing was trained, minted or
@@ -10,6 +10,8 @@ on disk is a smoke run (`c6-phase3-smoke`, seeds 950/951 and 960/961) under `/wo
 * Design: `docs/PHASE3_PREREG_DRAFT.md` revision 2; rulings D6-101 to D6-106; review `REV_PHASE3_DRAFT.md`
   (c6/rev-1 a2d4c1512).
 * Status file: `docs/status/R1_P3B.json`.
+* Round 2 (this revision): WS-REV's review `docs/reviews/REV_PHASE3_BUILD.md` (c6/rev-1 cd7c88f5a) and the lead's
+  round-2 rulings, mapped in section 8.
 
 ## 1. Draft build items and where they are
 
@@ -44,12 +46,29 @@ pickle, no paths, no free-form objects):
 * from the learner: actions (and the fused policy's own `logp` / `value`), sha256 digests, status scalars.
 * never: world parameters or states, mechanism records, detector outputs, set ids, key labels, verdicts.
 
-**Filesystem restriction.** Before any third-party import the learner process restricts itself with Landlock (the
-filesystem layer of the iso jail): read access to the Python installation, the virtual environment, the crucible6
-source tree, the system libraries and CPU / memory description files only; write access to its scratch directory;
-no TCP bind or connect (ABI 4 here). It cannot open the evaluator's record directories, run directories, scratch
-areas or the sealed root, and cannot read the evaluator's memory (`/proc/<pid>/mem`) or environment. Not done
-(unlike the full E11 jail): uid change, chroot, seccomp; `stat()` of a guessed path is not mediated.
+**Restriction** (`remote_host.restrict`, applied before any third-party import, while the process is still
+single-threaded):
+* Landlock (the filesystem layer of the iso jail): read access to the Python installation, the virtual
+  environment, the crucible6 source tree, the system libraries and CPU / memory description files only; write
+  access to its scratch directory; no TCP bind or connect (ABI 4 here). It cannot open the evaluator's record
+  directories, run directories, scratch areas or the sealed root, and cannot read the evaluator's memory
+  (`/proc/<pid>/mem`) or environment.
+* seccomp (round 2; the construction of the iso jail's filter): no `socket()` / `socketpair()` of any family and no
+  `connect`, `bind`, `listen`, `accept`, `send*` or `recv*` call (so no UNIX pathname or abstract socket, no UDP, no
+  netlink), no `kill` / `tkill` / `tgkill` / `rt_*sigqueueinfo` aimed at any pid but its own, no `ptrace`, no
+  `process_vm_readv/writev`, no `pidfd_*`, no `kcmp`.
+* **Corrected statement (WS-REV).** Revision R1 of this document said only "no TCP bind or connect" about channels;
+  under Landlock alone, UNIX-domain sockets (pathname and abstract), UDP and signals to other processes were OPEN
+  (WS-REV's canaries). With the seccomp filter they are closed (`test_learner_process_cannot_read_evaluator_files_
+  or_reach_the_evaluator`: WS-REV's UNIX, abstract, UDP and kill canaries fail under the filter, succeed without
+  any restriction, and stay open under Landlock alone).
+* Still open, as disclosed: `stat()` of a guessed path (existence, size and times; never content). Not done (unlike
+  the full E11 jail): uid change and chroot. The scorer's output names encode the arm and type being scored; the
+  block's type is not secret (the scoring order is declared), and nothing a frozen learner could do with it changes a
+  verdict.
+* The configuration sent at `init` must equal the training pool's `cfg_json` (`LearnerProcess(...,
+  expected_config_json=...)`, `phase3_driver.learner_process`); today it is type-free only because the A2
+  configurations serialise identically.
 
 **Engines.** Object arms (CAM): `rollout.run_object_episode` unchanged, with a `RemoteObjectLearner` in place of
 the in-process FrozenView. Fused arms: `o2.run_split_episode` runs per tick the operations of `episode_fn`'s scan
@@ -154,8 +173,9 @@ REJECTED at reproducibility, as expected for untrained development learners.
 Decisions for the lead (each is a transport or engineering choice; none changes DISC_D3, the levels protocol, CAM
 or the learner interface):
 
-1. **Landlock instead of the full iso jail.** The learner process restricts its filesystem view (and TCP) with
-   Landlock and runs as a separate interpreter, but keeps root's uid and has no chroot or seccomp. The E11 jail's
+1. **Landlock + seccomp instead of the full iso jail.** The learner process restricts its filesystem view with
+   Landlock and its sockets, signals and tracing with seccomp (round 2), and runs as a separate interpreter, but
+   keeps root's uid and has no chroot. The E11 jail's
    learner role runs a bundle of `crucible6.learn` only and refuses any other crucible6 import; CAM's adapter needs
    `crucible6.learners`, `crucible6.env`, torch and the vendored sl core, so putting it in the E11 jail means a new
    bundle and read set (and a uid with DAC access to the venv). Landlock gives the property the O2 ruling asks for
@@ -179,12 +199,9 @@ or the learner interface):
 7. **The training pool's manifest carries the world configuration JSON** (`cfg_json`), so the training entry point
    needs neither the generator nor the evaluator to load it.
 
-Not built in this round (outside the six assigned items; listed so nothing is assumed done):
-* discovery-registry records (`discovery.registry` candidate / outcome records, as Phase 2 wrote them) from the
-  Phase 3 scorer: it writes verdict rows, tables and the verifier's evidence files only;
-* the descriptive D1 / D2 scoring (an allowed cut, draft 4.6 step 3);
-* the compute-normalised view (draft 1.6 item 5) beyond the CPU / wall fields already in run states and manifests;
-* the report renderer (tables of the contrast JSON).
+Round 2 closed the round-1 gaps: the discovery-registry records, the D1 / D2 decision (CUT) and the compute view
+(section 8). Still not built: the report renderer (it formats the contrast and score JSON only; before the results
+review, per WS-REV), and the training-time Landlock (section 8, item R).
 The extension checkpoints (PPO and ppo_icm at 1e7) are scored with `score --extension` and never enter a plan or a
 contrast.
 
@@ -210,7 +227,7 @@ WS-STAT's module run live (read from the pinned commit until it is merged):
   lead rules which lambda the registry carries (`protocol.LAMBDA` or `protocol.LAMBDA_PRINTED`); the default here
   stays the exact one until then.
 
-**Pending change (D6-108).** WS-STAT round 3 found the drafted primary contrast anti-conservative: its FASTER /
+**Superseded by section 9 (D6-109).** WS-STAT round 3 found the drafted primary contrast anti-conservative: its FASTER /
 SLOWER size is about 12 % with kappa-4 seed heterogeneity, because the hierarchical bootstrap with 5 seeds per arm
 understates the between-seed variance. The inference will be redesigned around seed-level inference (for example
 an exact 5-vs-5 permutation test or Welch's t on per-seed AUC), chosen after WS-STAT's diagnostic and re-validated
@@ -221,3 +238,103 @@ The gain over the initial weights, the fsum log-axis weights, Holm, the seed-agr
 and the verdict logic only call that interface (`test_the_inference_method_is_one_swappable_component`). No
 alternative is implemented yet. The cross-test above still proves that this transcription of the drafted method and
 WS-STAT's fixtures agree.
+
+## 8. Round 2: WS-REV's review and the lead's rulings
+
+| item | what changed | code | tests |
+|---|---|---|---|
+| 1a | a registered run, mint, salt or pool command refuses any sealed root other than the real one (`guards.check_root`; `Ctx`, `p3_seal._check_root`, `p3_seal.main`) | guards.py, phase3_driver.py, p3_seal.py | `test_rev_a_a_registered_run_refuses_any_sealed_root_but_the_real_one` (WS-REV's bypass reproduced: receipt in the real root, run pointed elsewhere) |
+| 1b | `is_real_root` compares `os.path.realpath` on both sides | guards.py | `test_rev_b_a_symlink_to_the_real_root_is_the_real_root` |
+| 1c | the live-training scan reads `--role X` and `--role=X`; every training run holds an exclusive flock on `runs/<run>/training.lock` for its life, and the mint refuses while any lock of the role is held | guards.py, phase3_driver.cmd_train | `test_rev_c_live_training_is_seen_in_both_argv_forms_and_through_its_lock` |
+| 1d | `--require-pushed` is forced on for every non-smoke mint (the flag cannot switch it off) | p3_seal.mint | `test_rev_d_e_registered_mint_needs_the_pushed_manifest_and_marks_before_the_salt` |
+| 1e | the mint writes `<role>/MINTING` (training refused from then on) before it reads any salt, checks live training after writing it (a training run re-checks the guards after taking its lock: one of the two always sees the other), and re-checks live training immediately before writing; a failure after the marker leaves training closed (a deviation for the lead) | p3_seal.mint, guards.training_refusals | same test (the marker exists and refuses training when the salt is read; a training lock taken during world selection aborts the mint before anything is written) |
+| 2 | seccomp filter in `restrict()`; corrected O2 statement (section 2) | learners/remote_host.py | the canary test above; every O2 test re-run with the filter (bit-equivalence unchanged); real CAM with the filter: below |
+| 3 | the configuration sent to the learner process equals the training pool's `cfg_json` | o2.LearnerProcess, phase3_driver.learner_process | `test_rev_config_sent_to_the_learner_process_must_be_the_training_configuration` |
+| 4 | the mint copies the committed checkpoint manifest it verified into `<role>/checkpoint-manifest.json` (sha256 in the receipt); `load_verified` returns it; the scorer checks every scored checkpoint (initial included) against it, not only against the run state | p3_seal.py, phase3_driver.check_against_manifest / kept_blob | the 1d/1e test (agreeing and tampered checkpoints, a tampered copy) |
+| 5 | discovery-registry records in the existing schema (`discovery.registry`): per claim a `candidate` and a `verification_outcome` record in the candidate store, written once; a primary VERIFIED is only a first VERIFIED claim; the verified store gets one record per primary seed run (learner_id = run id, as the Observatory attributes them) only when the fresh-seed confirmation at the same checkpoint is VERIFIED, with T_VER as the verification interval and both verdicts | phase3_driver.register_claim / register_confirmed | `test_scorer_writes_registry_records_once_and_the_observatory_renders_them` (the Observatory's `collect` + `report.generate` read and render them; under a smoke root they are flagged and never counted) |
+| 5' | **bug found while doing 5:** the round-1 scorer built its verifier without a registry, so the GATING novelty check was NOT_TESTED and no claim could ever have been VERIFIED (it would have read INCONCLUSIVE). The scorer now passes its registry (novelty PASS unless the (learner, law) pair is already verified); the equivalence script gives each path a fresh registry | phase3_driver.cmd_score, o2_equivalence.py | the registry test above (outcome records present); the VERIFIED scripted configuration below |
+| 6 | D1 / D2 CUT from Phase 3 (lead; D6-102); `protocol.D1_D2`; no driver command scores them | protocol.py | `test_d1_d2_are_cut_and_never_invoked` |
+| 7 | the compute-normalised view's numbers: `phase3_driver.py compute-view` reads every run record's `checkpoint` lines (active transitions; cumulative CPU-h including children; wall-clock hours; training and inference FLOPs and their method) | phase3_driver.cmd_compute_view | `test_compute_view_reads_the_run_records` |
+| 8 | equivalence script ready for the registration commit: an evidence-only scripted observation-only intake policy (`learners/scripted_adapter.py`, arm spec `scripted_intake`, never a Phase 3 arm) VERIFIES on A2-intake (caused 0.375 vs random 0.021; every gating check PASS) and covers a VERIFIED verdict end to end through the learner process; the registered `DreamerHParams()` wm_dreamer; WS-REV's CAM A2-ignition case; the exact command is in the script's docstring | o2_equivalence.py, learners/scripted_adapter.py | run at the registration commit (not now, per the lead) |
+| R | (recommended) Landlock for training processes: NOT done. The driver imports numpy at module level (threads start before a restriction could bind them), and training needs `git` (provenance), the run directory and the pool; a correct read set and an early re-exec are more than "cheap". Training stays procedurally isolated as the draft accepts | - | - |
+
+**Round-2 equivalence check with the seccomp filter** (development; `/workspace/crucible6-runs/p3b/o2-seccomp-check`,
+copy in `experiments/discovery/phase3/results/o2-round2-check/`; the registration evidence is still to be generated
+at the registration commit). The filter does not break torch / CAM or bit-equivalence:
+
+| configuration | worlds x E x ticks | rollouts | identical result | rollout mismatches | verdict | schema |
+|---|---|---|---|---|---|---|
+| cam60-1e5-ignition-w4 | 4 x 4 x 256 | 31 | yes | 0 | REJECTED | c0e98afd |
+| scripted-intake-verified | 16 x 4 x 256 | 48 | yes | 0 | VERIFIED | c0e98afd |
+| wm_dreamer-defaults-init-intake | 16 x 4 x 256 | 48 | yes | 0 | REJECTED | c0e98afd |
+
+The scripted configuration is the first VERIFIED verdict compared end to end through the learner process (every
+gating check PASS on both paths, identical statistics); the CAM A2-ignition case exercises the replaced-action
+`observe` path (WS-REV's added case), with the filter on.
+
+**Compute-normalised view: proposed formula for the draft (1.6 item 5).** For run (a, s) and kept checkpoint c, from
+its `checkpoint` record: n = active transitions, CPU-h = (cpu_seconds + cpu_seconds_children) / 3600, wall-h =
+wall_clock_seconds / 3600, and the training / inference FLOPs with their method. The arm's curve against CPU-h is
+the held-out caused rate and return at each checkpoint plotted at the mean over its seeds of CPU-h(c); the
+compute-normalised AUC is the trapezoid of the gain over log10 of the mean CPU-h at the claim checkpoints, reported
+beside the transition-axis AUC and never gating. CPU-h of evaluation and scoring are reported separately (the score
+manifests, the learner-process stats).
+
+**Equivalence evidence at the registration commit.** As the lead ruled, it is NOT regenerated now (the committed
+evidence predates the round-2 O2 code). The command (o2_equivalence.py docstring), from a clean worktree of the
+registration commit, alone on the lane:
+
+```
+cd crucible6 && CUDA_VISIBLE_DEVICES="" JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE PYTHONPATH=src \
+  taskset -c <lane> /workspace/venvs/crucible/bin/python experiments/discovery/phase3/o2_equivalence.py run \
+  --out /workspace/crucible6-runs/p3/o2-equivalence-<registration commit>
+```
+
+## 9. Round 2, item 9: the final contrast rule (D6-109)
+
+The inference component is swapped for the lead's final rule, implemented from the lead's description and the
+draft (revision 3 to follow), without reading WS-STAT's code. It is the default of `contrast.analyse`,
+`contrast.evaluate_family` and `phase3_driver.py contrast` (`rule="d6-109"`, component `SeedPermutation`); the
+revision-2 method stays selectable (`rule="r2"`, `HierarchicalBootstrap`) only for the cross-test against WS-STAT's
+v1 fixtures, which still agree bit for bit (section 7).
+
+* **Per-seed data.** A_s = the mean over the shared worlds of the log-axis AUC gain over the arm's own initial
+  weights (fsum over checkpoints, ascending); G_{s,k} = the mean over worlds of the gain at claim checkpoint k.
+* **Directional.** The exact two-sided permutation test of the difference of the arms' mean A_s over all
+  C(2S, S) splits (S-generic: 252 at S = 5, 924 at the registered S = 6); p = the share of splits with
+  |T| >= |T_obs| (ties within 1e-12 counted). Holm within the family (F1: A2-intake, CAM vs 3; F2: the other four
+  types, over 12). The 4-of-5 seed rule is dropped.
+* **Agreement condition.** The permutation-inverted interval {delta : p_two(delta) >= 0.05} (CAM's per-seed values
+  shifted by -delta; endpoints found exactly from the splits' break points) must lie strictly on the verdict's side
+  of 0. Output field `agreement_interval`, labelled "the agreement condition only, never a 95% CI for delta"; no
+  delta CI95 is reported under this rule.
+* **NO DIFFERENT.** The permutation TOST of shifted data: p_le(-0.05) (H0 Delta <= -0.05; share of splits with
+  T >= T_obs after shifting CAM by +0.05) and p_ge(+0.05) (mirror), at the AUC AND every claim checkpoint; p_ND =
+  their maximum, Holm-adjusted within the family as in draft 1.4.4.
+* **Floor (d3).** An arm learns detectably iff at some claim checkpoint its per-seed gains pass the exact one-sided
+  sign-flip test (all 2^S sign patterns; p < 0.05; min p = 1/64 at S = 6) AND G_hat >= the type's measured m*
+  (`protocol.M_STAR_BY_TYPE`, a slot; the provisional 0.15 until it is filled). Neither arm -> NOT ANSWERED (floor).
+* **Report.** Every contrast carries each arm's per-seed AUC and per-checkpoint gains with their spread (`per_seed`).
+* **Design constant.** `protocol.PRIMARY_SEEDS` and `CONFIRM_SEEDS` now hold 6 seeds each (50-55, 60-65), the
+  registered S = 6 of D6-109 (`protocol_sha256` changed accordingly).
+
+Readings this build had to choose: the statistic is the difference of means (not studentized); the two-sided p
+counts |T| >= |T_obs| over all splits (not 2 x one-sided); p-values are exact shares of the enumerated splits (no
++1); the sign-flip floor test is one-sided (gain > 0); p_ND is Holm-adjusted like p_two; the per-seed spread's sd
+uses ddof 1.
+
+**Cross-test against WS-STAT's final rule** (`tests/test_phase3_contrast_cross.py`,
+`test_d6_109_rule_against_statval_fixtures_v3`; WS-STAT's `p3_contrast.evaluate_family` API v3 and its 8 fixture
+families at origin/c6/stat-1 801785793: 7 at S = 6, 1 at S = 5, every verdict, an F2 Holm-over-12 family with a
+per-type m*, a case where the floor overrides a passing directional test). Both transcriptions were written
+independently from the rule text. Result: **they agree on every family, against the fixtures and against WS-STAT's
+module run live**: every verdict, flag, S and p-value (directional, Holm, every TOST, p_ND) EXACTLY; of 621 compared
+fields 556 are bit-identical, and the rest are within 3.0e-12 (the agreement-interval bounds, which both sides
+locate at break points to within the 1e-12 tie tolerance) or 1.1e-16 (the AUC difference, summation order of the
+seed means). No reading differs: every choice listed above matches WS-STAT's.
+
+Tests: `test_seed_permutation_definitions_pinned_on_hand_made_seeds` (split counts, p-values, the sign-flip p, the
+agreement interval's endpoints, the TOST, S = 2), `test_seed_level_rule_verdicts_floor_and_reported_spread`
+(FASTER without the seed rule, Holm, the sign-flip floor below m* and with mixed-sign seeds, the late-only
+difference blocked by the checkpoint TOST, per-seed spread), `test_seed_rule_is_dropped_under_d6_109`,
+`test_the_inference_method_is_one_swappable_component` (default and r2).
