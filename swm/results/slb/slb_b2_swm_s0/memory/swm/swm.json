@@ -1,5 +1,5 @@
 {
- "version": 32,
+ "version": 36,
  "episodes_seen": [
   "t1",
   "t2",
@@ -148,32 +148,70 @@
   "t145",
   "t146",
   "t147",
-  "t148"
+  "t148",
+  "t149",
+  "t150",
+  "t151",
+  "t152",
+  "t153",
+  "t154",
+  "t155",
+  "t156",
+  "t157",
+  "t158",
+  "t159",
+  "t160",
+  "t161",
+  "t162",
+  "t163",
+  "t164",
+  "t165",
+  "t166",
+  "t167",
+  "t168",
+  "t169",
+  "t170",
+  "t171",
+  "t172",
+  "t173",
+  "t174",
+  "t175",
+  "t176",
+  "t177",
+  "t178",
+  "t179",
+  "t180",
+  "t181",
+  "t182",
+  "t183",
+  "t184"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 16
+   "ds-flash": 20
   },
   "workflows_by_domain": {
    "banking": {
-    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 10,
-    "get_case_details -> get_account_details -> approve_case -> finish": 10,
+    "get_case_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 11,
+    "get_case_details -> get_account_details -> approve_case -> finish": 13,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 1,
-    "get_case_details -> get_account_details -> deny_case -> finish": 9,
-    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 17,
-    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 4,
+    "get_case_details -> get_account_details -> deny_case -> finish": 12,
+    "get_case_details -> get_merchant_details -> get_account_details -> approve_case -> finish": 18,
+    "get_case_details -> get_payee_details -> get_account_details -> approve_case -> finish": 7,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 1,
     "get_case_details -> get_account_details -> get_payee_details -> escalate_case -> finish": 1,
     "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 1,
-    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 18,
+    "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 25,
     "get_case_details -> get_account_details -> execute_leg -> finish": 6,
     "get_case_details -> escalate_case -> finish": 2,
-    "get_case_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 1
+    "get_case_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_account_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_account_details -> get_merchant_details -> escalate_case -> finish": 1,
+    "get_case_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_account_details -> decide_batch -> finish": 1
    }
   }
  },
- "rule_counter": 9,
+ "rule_counter": 10,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -181,24 +219,24 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, lines, status",
+   "returns": "JSON with keys: case_id, kind, account_id, payee_id, amount, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 148,
+   "n_calls": 184,
    "n_errors": 0,
    "evidence": [
-    "t48",
-    "t60",
-    "t72",
     "t84",
     "t96",
     "t100",
     "t112",
     "t124",
     "t136",
-    "t148"
+    "t148",
+    "t160",
+    "t172",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -213,19 +251,19 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 145,
+   "n_calls": 181,
    "n_errors": 0,
    "evidence": [
-    "t48",
-    "t60",
-    "t72",
     "t84",
     "t96",
     "t100",
     "t112",
     "t124",
     "t136",
-    "t148"
+    "t148",
+    "t160",
+    "t172",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -240,19 +278,19 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 82,
+   "n_calls": 101,
    "n_errors": 0,
    "evidence": [
-    "t48",
-    "t60",
-    "t72",
     "t84",
     "t96",
     "t100",
     "t112",
     "t124",
     "t136",
-    "t148"
+    "t148",
+    "t160",
+    "t172",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -267,19 +305,19 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 42,
+   "n_calls": 50,
    "n_errors": 0,
    "evidence": [
-    "t48",
-    "t60",
-    "t72",
     "t84",
     "t96",
     "t100",
     "t112",
     "t124",
     "t136",
-    "t148"
+    "t148",
+    "t160",
+    "t172",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -292,19 +330,19 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 148,
+   "n_calls": 184,
    "n_errors": 0,
    "evidence": [
-    "t48",
-    "t60",
-    "t72",
     "t84",
     "t96",
     "t100",
     "t112",
     "t124",
     "t136",
-    "t148"
+    "t148",
+    "t160",
+    "t172",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -319,19 +357,19 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 65,
+   "n_calls": 84,
    "n_errors": 0,
    "evidence": [
-    "t36",
-    "t48",
-    "t60",
     "t72",
     "t84",
     "t96",
     "t112",
     "t124",
     "t136",
-    "t148"
+    "t148",
+    "t160",
+    "t172",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -347,19 +385,19 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 76,
+   "n_calls": 94,
    "n_errors": 0,
    "evidence": [
-    "t48",
-    "t60",
-    "t72",
     "t84",
     "t96",
     "t100",
     "t112",
     "t124",
     "t136",
-    "t148"
+    "t148",
+    "t160",
+    "t172",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -375,11 +413,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 14,
+   "n_calls": 16,
    "n_errors": 0,
    "evidence": [
-    "t12",
-    "t24",
     "t36",
     "t48",
     "t60",
@@ -387,7 +423,9 @@
     "t100",
     "t112",
     "t136",
-    "t148"
+    "t148",
+    "t172",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -403,7 +441,7 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 6,
+   "n_calls": 8,
    "n_errors": 0,
    "evidence": [
     "t12",
@@ -411,7 +449,9 @@
     "t84",
     "t96",
     "t124",
-    "t148"
+    "t148",
+    "t160",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   },
@@ -427,10 +467,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 10,
+   "n_calls": 16,
    "n_errors": 0,
    "evidence": [
-    "t12",
     "t36",
     "t60",
     "t72",
@@ -438,7 +477,9 @@
     "t96",
     "t112",
     "t124",
-    "t136"
+    "t136",
+    "t160",
+    "t184"
    ],
    "updated": "2026-12-09T04:02:00+00:00"
   }
@@ -603,14 +644,11 @@
   "R0007": {
    "id": "R0007",
    "kind": "policy",
-   "statement": "Card-transaction instant-approval: apply the daily-activity cap first, based on same_day_approved_total plus the pending amount. If that combined total is at least about $1000 (bracketed by 747.50 not triggering daily_cap and 1095.18 triggering it), escalate with reason daily_cap, and daily_cap takes precedence over over_limit. Otherwise, if amount exceeds the category instant-approve limit, escal",
-   "when": "card_transaction (single request or ranked leg) with same_day_approved_total and amount",
-   "then": "if same_day_approved_total + amount >= ~1000 -> escalate daily_cap; else if amount > category limit -> escalate over_limit; else approve",
+   "statement": "Card transactions: first compute combined = same_day_approved_total + amount. If combined >= daily cap (bracketed between $2040.42 not triggering and $2103.24 triggering, i.e. ~$2100, not ~$1000), escalate with reason daily_cap, and daily_cap takes precedence over over_limit (2266.09 with an over-limit electronics charge -> daily_cap 100; 2103.24 travel -> daily_cap 100). Otherwise apply category ",
+   "when": "WHEN single-request or ranked-leg card_transaction with amount, same_day_approved_total, merchant category",
+   "then": "THEN combined >= ~2100 -> escalate daily_cap; else amount > category limit (electronics [503.29,594.97), travel ~1200) -> escalate over_limit; else approve",
    "tags": [],
    "evidence_for": [
-    "t49",
-    "t50",
-    "t54",
     "t55",
     "t57",
     "t60",
@@ -622,14 +660,22 @@
     "t82",
     "t83",
     "t99",
-    "t100"
+    "t100",
+    "t163",
+    "t164",
+    "t165",
+    "t166",
+    "t168",
+    "t169",
+    "t171",
+    "t172"
    ],
    "evidence_against": [],
-   "confidence": 0.72,
+   "confidence": 0.8,
    "status": "hypothesis",
-   "version": 2,
+   "version": 3,
    "created": "2026-12-09T04:13:34+00:00",
-   "updated": "2026-12-09T04:14:20+00:00",
+   "updated": "2026-12-09T04:25:26+00:00",
    "supersedes": [
     "R0001",
     "R0002"
@@ -642,9 +688,9 @@
   "R0008": {
    "id": "R0008",
    "kind": "policy",
-   "statement": "Ranked-legs and limit-increase handling: for a legs case, execute_leg for the best/highest acceptable leg; if no leg is acceptable, deny_case with the matching reason code; do not use escalate_case on a legs case. For limit_increase on an account without a recent chargeback, the approvable cap is $4200.00: execute the highest requested amount <= 4200.00; if every requested amount > 4200.00, deny w",
-   "when": "case_details kind = 'legs' or limit_increase case",
-   "then": "some acceptable leg -> execute_leg(best acceptable leg); none acceptable -> deny_case with matching reason (limit_increase all >4200.00 -> cap_exceeded; chargeback -> account_standing)",
+   "statement": "Ranked-legs and limit-increase handling: for a legs case, execute the highest-preference (best) leg that is itself within all applicable limits (daily cap and category limit) - choosing a lower leg while a better one was acceptable scored 0 at t=162 ($825.03 travel leg within limit, agent executed $705.66 leg). If no leg is acceptable, deny_case with the matching reason; do not escalate_case on a ",
+   "when": "WHEN case_details kind = 'legs' (card transaction alternatives) or limit_increase case",
+   "then": "THEN legs -> execute_leg on the highest-ranked acceptable leg, none acceptable -> deny_case with matching reason; limit_increase good standing and requested <= 4200.00 -> approve, else deny cap_exceeded; chargeback -> account_standing",
    "tags": [],
    "evidence_for": [
     "t51",
@@ -654,14 +700,16 @@
     "t76",
     "t80",
     "t97",
-    "t98"
+    "t98",
+    "t161",
+    "t162"
    ],
    "evidence_against": [],
-   "confidence": 0.99,
+   "confidence": 0.88,
    "status": "supported",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T04:13:34+00:00",
-   "updated": "2026-12-09T04:14:20+00:00",
+   "updated": "2026-12-09T04:25:26+00:00",
    "supersedes": [
     "R0003",
     "R0005"
@@ -683,14 +731,15 @@
     "t56",
     "t58",
     "t73",
-    "t84"
+    "t84",
+    "t170"
    ],
    "evidence_against": [],
-   "confidence": 0.85,
+   "confidence": 0.95,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:13:34+00:00",
-   "updated": "2026-12-09T04:13:34+00:00",
+   "updated": "2026-12-09T04:25:26+00:00",
    "supersedes": [
     "R0004",
     "R0006"
@@ -699,6 +748,31 @@
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t52"
+  },
+  "R0010": {
+   "id": "R0010",
+   "kind": "exception",
+   "statement": "Jewelry card transactions do not follow the plain 'no listed limit -> approve' doc rule: approve failed on a $345.18 jewelry charge and every jewelry case here (amounts $214.21-$800.42) scored 0 when escalated daily_cap, even though their combined totals ($1194-$2040) are below the daily cap. Jewelry must carry either a hidden instant-approve limit (below $345.18) or a corridor/merchant restrictio",
+   "when": "WHEN card_transaction with merchant category = jewelry",
+   "then": "THEN do not approve and do not use daily_cap; decision is still open (over_limit with a hidden jewelry limit is the leading candidate, corridor_blocked the alternative)",
+   "tags": [],
+   "evidence_for": [
+    "t164",
+    "t167",
+    "t168",
+    "t171"
+   ],
+   "evidence_against": [],
+   "confidence": 0.5,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T04:25:26+00:00",
+   "updated": "2026-12-09T04:25:26+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t164"
   }
  },
  "skills": {}

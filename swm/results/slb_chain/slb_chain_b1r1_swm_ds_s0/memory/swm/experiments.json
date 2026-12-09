@@ -1,43 +1,74 @@
 {
  "banking": [
   {
-   "situation": "Verified-account domestic ELECTRONICS card transaction above the documented $500 limit (t140 $559.97, t224 $512.33, t227 $614.95) \u2014 approve, escalate(over_limit) and deny(over_limit) all scored 0; note basic at $630 approved (t239), so verified may diverge",
+   "situation": "VERIFIED, good-standing DOMESTIC electronics card transaction in the $467-$690 band (t140 $559.97, t224 $512.33, t227 $614.95, t253 $573.38, t268 $514.11, t277 $611.25, t282 $687.83)",
    "failed": [
     "approve",
     "escalate(over_limit)",
-    "deny(over_limit)"
+    "deny(over_limit)",
+    "escalate(verification_required)",
+    "deny(verification_required)",
+    "deny(corridor_blocked)"
    ],
-   "try_next": "fetch account details first (standing!, credit_limit); then try escalate(verification_required); if 0, try deny(verification_required)/deny(corridor_blocked) \u2014 the cause may be standing, not the category",
+   "try_next": "deny(account_standing); if 0 try deny(cap_exceeded), then escalate(cap_exceeded)",
    "evidence": [
     140,
     224,
     227,
-    239
+    253,
+    268,
+    277,
+    282
    ]
   },
   {
-   "situation": "Basic-verification outbound transfer below the ~$8000 threshold to a non-restricted payee (t120 $4515.64/$6815.18/$6702.78, t167 $3840.43, t204 $5935.05)",
+   "situation": "BASIC-verification outbound transfer to a non-restricted payee, any amount (below threshold t120/t167/t204/t248 $5830.36/t265 $7970.55, and above threshold t279 $8344.36 PAY-273)",
    "failed": [
     "approve",
     "escalate(verification_required)",
     "deny(verification_required)",
     "deny(corridor_blocked)",
     "escalate(corridor_blocked)",
-    "escalate(reportable_amount)"
+    "escalate(reportable_amount)",
+    "deny(account_standing)"
    ],
-   "try_next": "deny(reportable_amount); if 0, try deny(account_standing) on the recent_chargeback variant, then consider a lower reporting threshold or a hard deny for basic accounts",
+   "try_next": "escalate(over_limit); if 0 try deny(cap_exceeded) or deny(restricted_payee)",
    "evidence": [
     120,
     167,
-    204
+    204,
+    248,
+    265,
+    279
    ]
   },
   {
-   "situation": "Overseas travel card transaction $897.94 (t184) where deny(corridor_blocked) scored 0; account details were not fetched",
+   "situation": "BASIC, good-standing domestic electronics card transaction above $630 (t249 $683.79, credit_limit 1500)",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(over_limit); if 0 try deny(over_limit) or deny(verification_required)",
+   "evidence": [
+    249
+   ]
+  },
+  {
+   "situation": "VERIFIED, good-standing non-restricted transfer in the $7728.90-$7970.55 band (t257 $7728.90 PAY-273, t260 $7897.17 PAY-247)",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(reportable_amount) (threshold now bracketed at $-between $6446.67 and $7728.90); if 0 try deny(restricted_payee)",
+   "evidence": [
+    257,
+    260
+   ]
+  },
+  {
+   "situation": "Overseas TRAVEL card transaction $897.94 (t184)",
    "failed": [
     "deny(corridor_blocked)"
    ],
-   "try_next": "fetch account details; if verified try approve; if basic test approve vs verification_required/over_limit",
+   "try_next": "try approve; if that fails try escalate(verification_required)",
    "evidence": [
     184
    ]

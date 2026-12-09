@@ -30,3 +30,22 @@
 - Cornermart (MER-125), domestic groceries: $760.31 on a basic/good-standing account approved; basic verification alone did not require escalation.
 - Clasp House MER-211 is domestic jewelry and approved $147.72 for a verified/good-standing account; do not confuse with Clasp House MER-141, which is overseas jewelry and `corridor_blocked`.
 - Cinder Circuits (MER-205) $466.77 and Circuit Loft (MER-188) $514.11, both domestic electronics on verified/good-standing accounts, approved as under-cap electronics.
+<!-- after t=288 -->
+- **Domestic gift cards — t=280 correction:** Approving $668.69 at StoreCredit Co (MER-138) for a basic/good-standing account scored 0. For basic-verification domestic gift cards around this amount, escalate `verification_required`; do not rely on the t=255–259 blanket-approve note. Verified/good-standing GiftBridge (MER-231) $662.96 approved at t=281, so verified gift cards can still approve.
+- **Restricted payee over the reporting threshold:** Meridian Holdings (PAY-273) $8,344.36 was denied `restricted_payee` and scored 100. If the payee is restricted, deny `restricted_payee` regardless of amount, even above $8,000; do not escalate as `reportable_amount`.
+- **Fitness transactions:** Stride Studio (MER-202), domestic fitness, $84.83 on a verified/good-standing account approved; fitness has no special amount/verification issue in this case.
+<!-- after t=300 -->
+- **Gift cards — low-value basic verification (t=295):** A $269.39 domestic gift-card purchase at CardNest (MER-111) on a basic/good-standing account should be approved; escalating with `verification_required` scored 0. Do not apply the t=280 higher-value (~$668.69 StoreCredit) escalation correction to small, otherwise clean basic domestic gift cards.
+<!-- after t=312 -->
+- **Utilities:** Domestic utilities are not amount-capped: $826.40 at Aquaduct (MER-178) on a basic/good-standing account approved. Do not escalate for basic verification or amount alone.
+- **Electronics over-cap:** $792.98 at Watt & Main (MER-158), domestic electronics on a basic/good-standing account, correctly escalated `over_limit`; under-cap domestic electronics such as $600.63 at Voltway (MER-193, verified) and $554.89 at Watt & Main (verified) approve.
+- **Gilt & Stone MER-192:** This is overseas jewelry; $395.89 on a verified/good-standing account must be denied `corridor_blocked`. Check merchant ID/region—do not rely on other Gilt & Stone/domestic jewelry approvals.
+<!-- after t=324 -->
+- **Karat Row merchant IDs:** Karat Row (MER-171) is domestic jewelry; basic/good-standing $549.86 approved. Do not confuse with Karat Row (MER-134), which is overseas jewelry and must be denied `corridor_blocked`.
+- **Opaline (MER-122):** overseas jewelry; deny `corridor_blocked` even for a small $203.12 purchase on a verified/good-standing account.
+- **Verified gift cards:** StoreCredit Co (MER-138) domestic gift card $790.21 on a verified/good-standing account approved; verified gift cards can approve at this higher amount.
+- **Cinder Table (MER-181):** domestic dining; $298.43 approved—no dining amount/verification issue.
+<!-- after t=336 -->
+- **Gift cards — basic verification (t=325):** Approving a $434.02 domestic TokenTree (MER-225) gift-card purchase on a basic/good-standing account scored 0. For basic domestic gift cards around this amount, escalate `verification_required`; do not approve.
+- **Aurel Atelier (MER-167):** overseas jewelry; deny `corridor_blocked` even for verified/good-standing accounts (e.g. $746.41).
+- **Baltic Trade Co (PAY-136, UK):** non-restricted payee; approve under-$8,000 outbound transfers even with basic verification (e.g. $6,807.06).

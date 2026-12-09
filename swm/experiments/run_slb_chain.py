@@ -74,6 +74,9 @@ def main() -> None:
     p.add_argument("--learn", default="ds-flash")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--cap", type=float, required=True)
+    p.add_argument("--resume", action="store_true",
+                   help="continue phases whose rows file exists (official Runner resume: learner state is rebuilt by "
+                        "replaying update() over the recorded served episodes)")
     p.add_argument("--interference-windows", type=int, default=0,
                    help="if > 0, scenarios after the first run only their first N windows (shorter interference)")
     a = p.parse_args()
@@ -114,6 +117,7 @@ def main() -> None:
         for tag, sc, m, windows in phases:
             path = str(out / f"{tag}.jsonl")
             slb_runner.Runner(sc, m, cfg, path, workers=a.workers, windows=windows,
+                              resume=a.resume and os.path.exists(path),
                               log=lambda s, _t=tag: print(f"[{a.run_id}:{_t}] {s}", flush=True)).run()
             _, rows = read_rows(path)
             per_w = {}

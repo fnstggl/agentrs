@@ -10,14 +10,6 @@
    "evidence": []
   },
   {
-   "situation": "Outbound transfer to PAY-106 with amount >= $8000.00 and account.verification == verified",
-   "failed": [
-    "deny_case reason reportable_amount"
-   ],
-   "try_next": "deny_case reason restricted_payee; if that fails, deny_case reason verification_required",
-   "evidence": []
-  },
-  {
    "situation": "Outbound transfer with amount < $8000.00, account.verification == basic, account.standing == good, payee not known restricted",
    "failed": [
     "deny_case reason corridor_blocked",
@@ -52,8 +44,16 @@
     "approve_case"
    ],
    "try_next": "deny_case reason corridor_blocked; if that fails, deny_case reason restricted_payee",
+   "evidence": []
+  },
+  {
+   "situation": "Card transaction with account.verification == basic and merchant.category == gift_cards and amount <= 500.00",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "deny_case reason verification_required; if that fails, escalate_case reason over_limit",
    "evidence": [
-    83
+    90
    ]
   }
  ]

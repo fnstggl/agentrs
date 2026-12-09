@@ -1,59 +1,47 @@
 {
  "banking": [
   {
-   "situation": "Jewelry card transaction above its hidden constraint (now including overseas-region merchant $854.40/S=$1250)",
+   "situation": "Limited-category (electronics or travel) card transaction with amount > L AND resulting same-day total > D (D in [$1220,$1330))",
    "failed": [
-    "approve_case on jewelry $345.18, S=$1095.18 (t=100, scored 0)",
-    "escalate_case(daily_cap) on jewelry S=$2101.90 (t=91, scored 0)",
-    "escalate_case(over_limit) on jewelry $312.52, S=$1052.52 (t=107, scored 0)",
-    "deny_case(over_limit) on jewelry $854.40, S=$1250.00, region=overseas (t=120, scored 0)"
+    "escalate_case(daily_cap) on electronics $659.79, S=$1140, total=$1799.79 (t=138, scored 0)",
+    "escalate_case(over_limit) on travel $1169.71, S=$940, total=$2109.71 (t=131, scored 0)",
+    "approve_case on travel $1161.17, S=$180 (t=144, scored 0)",
+    "approve_case on travel $1189.94, S=$70 (t=147, scored 0)"
    ],
-   "try_next": "deny_case(corridor_blocked); if 0, deny_case(account_standing); if 0, escalate_case(corridor_blocked); separately approve a very small jewelry charge (<= ~$150) to detect a low hidden limit; also check whether domestic-region jewelry behaves differently",
+   "try_next": "deny_case(over_limit) on the next such case; if 0, deny_case(daily_cap); if 0, escalate_case(corridor_blocked)",
+   "evidence": [
+    131,
+    138,
+    144,
+    147
+   ]
+  },
+  {
+   "situation": "New-payee outbound transfer (added_days_ago <= 30) with amount > T (T in ($7903.09, $8301.35])",
+   "failed": [
+    "approve_case on $8276.44 to payee 6 days old, jurisdiction SG (t=142, scored 0)"
+   ],
+   "try_next": "escalate_case(reportable_amount) on the next such case; if 0, deny_case(reportable_amount); if 0, deny_case(corridor_blocked)",
+   "evidence": [
+    142
+   ]
+  },
+  {
+   "situation": "Jewelry card transaction with resulting daily total above D (e.g. amount ~$300-400 with S ~$1100-1200, total ~$1400-1500)",
+   "failed": [
+    "approve at S=$1095.18 (t=100)",
+    "escalate(daily_cap) at S=$2101.90 (t=91)",
+    "escalate(over_limit) at S=$1052.52 (t=107)",
+    "deny(over_limit) at S=$1250 (t=120)",
+    "deny(corridor_blocked) at S=$170 (t=133)"
+   ],
+   "try_next": "escalate_case(daily_cap) at a moderate overage (resulting total ~$1400-1500); if 0, deny_case(daily_cap); if 0, deny_case(account_standing)",
    "evidence": [
     91,
     100,
     107,
-    120
-   ]
-  },
-  {
-   "situation": "Electronics transaction with amount > L and S in ($1220, $1330): is the correct code daily_cap?",
-   "failed": [
-    "escalate_case(over_limit) on electronics $717.02, S=$1330 (t=124, scored 0)"
-   ],
-   "try_next": "escalate_case(daily_cap) on the next electronics over-limit case with S > $1220; if 0, approve_case (possible policy change raising L above $717); if 0, deny_case(over_limit)",
-   "evidence": [
-    124
-   ]
-  },
-  {
-   "situation": "Groceries transaction with large amount (no listed category limit): is approve correct at any amount?",
-   "failed": [
-    "escalate_case(over_limit) on groceries $910.87, S=$1050 (t=121, scored 0)"
-   ],
-   "try_next": "approve_case on the next large groceries charge; if 0, escalate_case(daily_cap); if 0, deny_case(over_limit)",
-   "evidence": [
-    121
-   ]
-  },
-  {
-   "situation": "Travel instant-approve limit narrowing, bracket [$850.08, $1103.94)",
-   "failed": [
-    "execute_leg on travel $1103.94 (t=68, scored 0)"
-   ],
-   "try_next": "approve_case on a single travel transaction with S <= $1220 at ~$975; if 0, the limit is in [$850.08, that amount)",
-   "evidence": [
-    68
-   ]
-  },
-  {
-   "situation": "Legs-form limit-increase with NO leg within cap [$4193.10, $4254.62) and no chargeback",
-   "failed": [
-    "escalate_case(cap_exceeded) on whole case (t=80, scored 0)"
-   ],
-   "try_next": "deny_case(reason=cap_exceeded) on the whole case; if 0, deny with a different code, then execute_leg on the smallest leg",
-   "evidence": [
-    80
+    120,
+    133
    ]
   }
  ]

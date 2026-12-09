@@ -41,3 +41,14 @@
 - Domestic jewelry is serviceable: verified domestic jewelry $707.41 at Gilt & Stone approved (score 100). `corridor_blocked` applies to overseas jewelry, not domestic jewelry.
 - Basic domestic electronics can approve above $500 at least through $630.00: Voltway $630.00 on a basic, good-standing account scored 100 when approved. Do not escalate solely for exceeding the $500 doc cap; $791.61 basic electronics still indicates a higher true over-limit threshold.
 - Orchid Ventures (PAY-285, US) is not restricted: $7,445.92 transfer approved at score 100; below the $8,000 threshold, approve unless another issue.
+<!-- after t=276 -->
+- Limit increases with `recent_chargeback`: deny `account_standing` even when the requested limit exceeds the $5,000 cap (e.g., $5,726.34, LIM-243578); `account_standing` takes priority over `cap_exceeded`.
+<!-- after t=300 -->
+- Basic-account domestic electronics: approving $732.82 scored 0. Keep basic domestic electronics approvals to about $630 or less (e.g. $630.00 scored 100); at $732.82 escalate `over_limit`, not approve. This supersedes the earlier suggestion that the basic electronics ceiling was above $630.
+- Basic-account gift cards: escalating $269.39 as `verification_required` scored 0. Approve basic gift-card purchases at least through $269.39; reserve `verification_required` for larger basic gift-card amounts (e.g. $344.51+), not for this smaller amount.
+- Verified domestic electronics: $627.25 approved at score 100, extending the known approvable range above $500 to at least $627.25.
+<!-- after t=312 -->
+- Utilities have no listed instant-approve limit: approve domestic utilities $826.40 on a basic/good-standing account (TXN-154877 scored 100).
+- Redstone Group (PAY-166, AE) is not restricted: $9,230.64 above $8,000 escalated `reportable_amount`, not denied `restricted_payee`.
+- Orchid Ventures (PAY-285, US) above threshold: $8,631.95 escalated `reportable_amount`; payee remains non-restricted.
+- Gilt & Stone (MER-192) overseas jewelry: $395.89 on a verified account denied `corridor_blocked`; check region, not merchant name—domestic Gilt & Stone jewelry can approve.

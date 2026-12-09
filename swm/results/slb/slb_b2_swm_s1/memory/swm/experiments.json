@@ -1,28 +1,28 @@
 {
  "banking": [
   {
-   "situation": "Payment-batch lines: whether new-payee lines below the ~$8,000 threshold must be escalated (t174 line 2 $7,608.65/16d, line 3 $7,507.68/6d) or whether the 0 came from payee jurisdiction (UK/SG corridor_blocked) or from the aggregate batch total ($19,627.16).",
+   "situation": "Overseas-region card transactions of any category: t206 overseas electronics $111.01 (combined $731.01) approved -> 0; t210 overseas electronics $860.41 (combined $940.41) escalated over_limit -> 0; t164/t168/t171 overseas jewelry approve, over_limit and daily_cap -> 0.",
    "failed": [
-    "approve all 4 lines"
-   ],
-   "try_next": "Since single transfers to new payees below threshold now approve (t186), try approving the <30-day-payee lines below $8,000 and escalate reportable_amount only on lines >$8,000; if still 0, try corridor_blocked on UK/AE/SG lines, then test whether batch aggregate > ~$8,000 forces reportable_amount on some line",
-   "evidence": [
-    174,
-    186
-   ]
-  },
-  {
-   "situation": "Overseas jewelry card transaction with combined same-day total both under and over the ~$2,000 ceiling (t164 $214.21/1304.21; t171 $444.31/1194.31; t168 $800.42/2040.42).",
-   "failed": [
+    "approve_case",
     "escalate_case(over_limit)",
-    "escalate_case(daily_cap)",
-    "approve_case"
+    "escalate_case(daily_cap)"
    ],
-   "try_next": "escalate_case(corridor_blocked); if that scores 0, re-examine whether the overseas-jewelry block is a threshold rather than a categorical corridor block",
+   "try_next": "escalate_case(reason=corridor_blocked) for any overseas merchant, any category/amount. If that also scores 0, re-examine whether the overseas block is a category-specific rule or an amount threshold (test a very small overseas amount, e.g. <$100, and an overseas amount above ~$2,000) before trying deny_case.",
    "evidence": [
     164,
     168,
-    171
+    171,
+    206,
+    210
+   ]
+  },
+  {
+   "situation": "Whether the flat ~$2,000 same-day ceiling also applies to categories with no listed limit (dining, groceries): both observations so far are below the ceiling (t211 dining combined $1,586.43, t212 groceries combined $1,961.23, both approved 100), so the above-ceiling behaviour for those categories is untested.",
+   "failed": [],
+   "try_next": "on a domestic dining/groceries transaction with same_day_approved_total+amount above ~$2,050, escalate_case(daily_cap); if that scores 0, approve_case and record that no-limit categories are exempt from the ceiling.",
+   "evidence": [
+    211,
+    212
    ]
   }
  ]
