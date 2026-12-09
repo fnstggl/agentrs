@@ -1,15 +1,17 @@
 # Outstanding tasks (keep current; top = next)
 
-Running now (13:22 UTC): `slb_b2eq_swm_s2`, `slb_b2eq_notesc_s2` (third seed, banking_l2). DeepSeek limit $26, OpenRouter $5.73 of $6.
+Running now (14:33 UTC): nothing. DeepSeek $24.76 of $26 (global stop $25.60), OpenRouter $5.73 of $6.
 
-Done since 10:00: opt-in learner retry (`--learn-retries`, 13:22; default 0, unused so far); equal-budget pilot; pre-registered equal-budget banking_l2 replication (valid; SWM = notes on
-accuracy, SWM cheaper; REPORT §4.2b); bootstrap determinism fix; AB feasibility pilot.
+Done since 10:00: third seed of the equal-budget banking_l2 replication (3 + 3: −3.4 [−9.1, 2.3], same conclusion;
+REPORT §4.2b); opt-in learner retry (`--learn-retries`, 13:22; default 0, unused so far); equal-budget pilot;
+pre-registered equal-budget banking_l2 replication (valid; SWM = notes on accuracy, SWM cheaper); bootstrap
+determinism fix; AB feasibility pilot.
 
-Next (none needs more than the remaining ≈ $3 DeepSeek):
-1. Third-seed banking_l2 runs (`slb_b2eq_*_s2`, started 13:18): validity check, 3 + 3 robustness stats next to
-   the registered 2 + 2, docs.
+Next:
+1. World-model exam (F11) on the six equal-budget banking_l2 memories: the earlier banking_l2 exam used memories
+   whose learners had mostly failed. OpenRouter examinee, ≈ $0.05–0.10 of the $0.27 left; no DeepSeek.
 2. Optional, if budget is approved again: rerun banking_l1 with equal budgets (DS), so the development-scenario
-   numbers are also valid; (the third banking_l2 seed is item 1).
+   numbers are also valid.
 3. Executable skills (F8): the skill learner needs a larger budget and a variance-controlled AB design (repeated
    checkpoint-0 runs, more tasks) before any claim.
 

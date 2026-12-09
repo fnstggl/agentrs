@@ -6,7 +6,7 @@ and refuses calls once the provider cap is reached.
 
 | resource | available at start | cap for this track | notes |
 |---|---|---|---|
-| DeepSeek API (V4.1 Flash, V4 Pro) | $28.95 | $26.00 (raised from $20.00 with the user's approval, 2026-12-09 ~09:30 UTC, for the equal-budget retail_l2 comparison) | main executor/teacher models |
+| DeepSeek API (V4.1 Flash, V4 Pro) | $28.95 | $26.00 (raised from $20.00 with the user's approval, 2026-12-09 09:36 UTC, for an equal-budget SWM-vs-notes comparison; retail_l2 turned out not to fit, so it went to the banking_l2 replication and its third seed) | main executor/teacher models |
 | OpenRouter | ~$8.29 (220 credits, 211.71 used) | $6.00 | small open-weight models (Qwen etc.) for the teacher/executor matrix |
 | Vast.ai GPU | $11.63 credit | $8.00 | only for SFT baseline if pursued; not yet used |
 | local CPU | 4 cores, 15 GB RAM, no GPU | — | |
@@ -23,3 +23,4 @@ See `results/cost_ledger.jsonl` (append-only) and the summary written by `python
 | 06:20 | $14.14 | $5.67 | $0 | banking_l2 done; ≈ $1.9 reserved for the 10:00 runs, ≤ $0.90 for the AB pilot |
 | 09:15 | $17.22 | $5.73 | $0 | peak-price runs done (user approved ≈ $2.2 extra at 08:50); AB pilot still running (cap $1.50, $0.76 booked); equal-budget pilot queued for 10:01 (2 × cap $0.45). Headroom under the $20 DeepSeek limit after these: ≈ $1.2 |
 | 11:55 | $22.61 | $5.73 | $0 | equal-budget pilot ($0.45) and the pre-registered replication ($4.52 for 4 runs) done; limit $26 |
+| 14:33 | $24.76 | $5.73 | $0 | third seed of the replication done ($2.15 for 2 runs). Headroom under the $25.60 global stop: $0.84 |

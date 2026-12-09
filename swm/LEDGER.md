@@ -369,3 +369,21 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   always used 12,000; their default is unchanged.
 - Tests: 4 new (retry off loses the block's update, as before; retry 1 recovers it), 28 pass.
 
+## 14:32 — third-seed result (robustness check registered 13:18)
+- Runs: `slb_b2eq_swm_s2` (\$0.99) and `slb_b2eq_notesc_s2` (\$1.16). Both finished all 5 windows under their caps
+  and are valid under the registered rule: 0/45 blocks without an update each, no learner call at its 32,000-token
+  budget.
+- Seed 2 alone: SWM H 75.3 / FS 98.0; notes H 76.9 / FS 99.0.
+- 3 + 3, paired bootstrap (deterministic; same script as 11:53):
+  - test Hidden −3.4 [−9.1, 2.3];
+  - FS +0.8 [−1.2, 2.8];
+  - serving Hidden −0.8 [−6.8, 5.2].
+- As registered, the 2 + 2 result (−4.3 [−10.2, 1.6]) stays primary and the 3 + 3 is reported beside it. They agree:
+  no detectable accuracy difference.
+- Cost over 3 + 3: SWM learned for 32% less and acted for 20% less. Learning + 100 test tasks was cheaper for SWM in
+  all three pairs.
+- Spend: DeepSeek \$24.76 of \$26 (global stop \$25.60); OpenRouter \$5.73 of \$6. Nothing else is running.
+- Files: `results/slb_stats_banking_l2_ds-flash_eqbudget3{,_serving}.json`,
+  `results/analysis/slb_b2eq_learning_cost3.json`, `figures/slb_banking_l2_eqbudget3/`. The learner-budget figure
+  was refreshed. REPORT §0, §4.2b, §4.8, §5 (F1, F3, F12) and spec §4.13 updated.
+

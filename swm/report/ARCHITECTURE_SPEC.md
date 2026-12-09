@@ -174,11 +174,12 @@ Design decisions, each graded:
     - Setup: banking_l2, DeepSeek-Flash builds and executes, 32,000 tokens per learner call for both methods,
       2 + 2 runs, 2 of 180 blocks without an update.
     - **Accuracy:** SWM − consolidated notes on test Hidden −4.3 [−10.2, 1.6]: no difference. Both are about
-      60 points above Blind.
+      60 points above Blind. A third run per method (registered robustness check) gives −3.4 [−9.1, 2.3] over
+      3 + 3 runs: the same conclusion.
     - **Fully specified:** SWM 99.0 and 100, so the harm attributed to §4.9 and §4.10 does not appear when the
       learner works. Those changes remain sensible safeguards, but they are no longer needed to explain a measured
       loss.
-    - **Cost:** SWM learned for about 37% less and acted for about 24% less.
+    - **Cost:** SWM learned for about 37% less and acted for about 24% less (32% and 20% over 3 + 3 runs).
     - **Conclusion for this version:** as a prompt-only memory (map + rules + agenda), the SWM's structure buys
       cost, not accuracy, over well-fed consolidated notes. An accuracy advantage, if there is one, has to come from
       parts not tested here: executable skills (§4.7 of the report: none admitted yet) or retrieval of only the
