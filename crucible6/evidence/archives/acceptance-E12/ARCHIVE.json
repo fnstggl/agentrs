@@ -52,5 +52,14 @@
    "archived_utc": "2026-12-09T18:53:13Z"
   }
  ],
- "total_files": 11329
+ "total_files": 11329,
+ "offsite_backup": {
+  "where": "GitHub pre-release c6-acceptance-e12-archive-20261209 (https://github.com/fnstggl/agentrs/releases/tag/c6-acceptance-e12-archive-20261209), tagged on 4bced69aa",
+  "uploaded_utc": "2026-12-09T22:57Z-23:16Z",
+  "assets": "the 5 per-run .tar.zst archives; 20261207T165952Z-f62485b04.tar.zst split into .part00-.part02 (1.9 GB each, GitHub asset limit); SHA256SUMS (archives and parts)",
+  "verified": "every asset size equals the local file; SHA256SUMS downloaded back is byte-identical; two archives downloaded back match their sha256; the parts concatenate to the archive sha256; all 5 archive sha256 equal runs[].archive_sha256 here",
+  "scanned_before_upload": "every archive decompressed and grepped for the secret-name list and credential patterns: 0 hits",
+  "restore_from_github": "download the run archive (for f62485b04: all .part* then `cat <run>.tar.zst.part* > <run>.tar.zst`), `sha256sum -c` against SHA256SUMS, then the restore command above",
+  "note": "the E12/v2 registered run (f62485b04) was also backed up earlier as c6-e12v2-evidence-20261207 (a different tarball of the same run)"
+ }
 }
