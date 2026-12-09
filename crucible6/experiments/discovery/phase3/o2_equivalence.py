@@ -189,7 +189,7 @@ def run_scale(name, out: Path) -> dict:
         for s in seeds:
             lab = PR.d3_key_label(t.provenance["set_id"], f"{key}@{target}", s)
             row = {"seed": s}
-            for which in ("warmup", "measure"):
+            for which in (("warmup", "measure") if path == "fused" else ("measure",)):
                 if path == "fused":
                     L = AF.make(spec, cfg, s)
                     L.load_checkpoint(blobs[s])
@@ -216,10 +216,7 @@ def run_scale(name, out: Path) -> dict:
                     t0 = time.time()
                     e2 = RO.run_object_episode(cfg, rl, t, padded=pad, detector=det, aux=aux, mode=PR.MODE)
                     w2 = time.time() - t0
-                    rl.close()
-                    if which == "warmup":
-                        row["warmup"] = {"in_process_s": w1, "o2_s": w2}
-                        continue                    # CAM has nothing to compile: a single measured rollout
+                    rl.close()                  # CAM has nothing to compile: a single measured rollout per path
                 same = all(np.array_equal(e1.rec[f], e2.rec[f]) for f in e1.rec) and \
                     all(np.array_equal(e1.world[f], e2.world[f]) for f in e1.world) and e1.checks == e2.checks
                 row[which] = {"in_process_s": w1, "o2_s": w2, "identical": bool(same),
