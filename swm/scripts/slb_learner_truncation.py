@@ -58,5 +58,65 @@ def main() -> None:
               f"{v['blocks_without_update']:6d}/{v['blocks']:<4d} ({100 * v['share_without_update']:.0f}%)")
 
 
+
+
+def figure() -> None:
+    """Bar chart of the share of learner blocks without an update, per run (needs matplotlib: swm venv)."""
+    import csv
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+
+    data = json.loads((ROOT / "results" / "analysis" / "slb_learner_truncation.json").read_text())
+    colors = {"swm": "#257de0", "swm_v2": "#6a4ce2", "notes": "#f47230"}
+    names = {"ds-flash": "DeepSeek-Flash", "ds-pro": "DeepSeek-Pro", "glm-flash": "GLM-Flash"}
+    # pilots are not results; GLM banking_l2 failures are calls refused by the resume cap bug, not budget exhaustion
+    keep = [(k, v) for k, v in data.items() if "pilot" not in k and not k.startswith("slb_b2_g_")]
+
+    def fam(v):
+        return "swm_v2" if v["method"] == "swm_v2" else ("swm" if v["method"].startswith("swm") else "notes")
+
+    def setting(k, v):
+        sc = "chain" if "chain" in k else v["scenario"]
+        return f"{sc}, {names.get(v['learner'], v['learner'])}"
+    keep.sort(key=lambda kv: (setting(*kv), fam(kv[1]), kv[0]))
+    out = ROOT / "figures" / "slb_learner_budget"
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / "no_update_share.csv").open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["run", "setting", "method", "learner", "token_cap", "blocks", "blocks_without_update", "share"])
+        for k, v in keep:
+            w.writerow([k, setting(k, v), v["method"], v["learner"], v["token_cap"], v["blocks"],
+                        v["blocks_without_update"], v["share_without_update"]])
+    fig, ax = plt.subplots(figsize=(8.5, 0.34 * len(keep) + 1.6))
+    ys = list(range(len(keep)))[::-1]
+    for y, (k, v) in zip(ys, keep):
+        ax.barh(y, 100 * v["share_without_update"], height=0.68, color=colors[fam(v)], edgecolor="white",
+                linewidth=1)
+        ax.text(100 * v["share_without_update"] + 1.2, y,
+                f"{v['blocks_without_update']}/{v['blocks']}  (cap {v['token_cap'] // 1000}k)",
+                va="center", fontsize=8, color="#333333")
+    ax.set_yticks(ys)
+    ax.set_yticklabels([f"{setting(k, v)} · {k.replace('slb_', '')}" for k, v in keep], fontsize=8)
+    ax.set_xlim(0, 112)
+    ax.set_xlabel("learner blocks with no memory update (%)")
+    ax.set_title("Learner blocks with no memory update (token budget exhausted)", fontsize=10, loc="left")
+    ax.grid(axis="x", color="#e6e6e6", linewidth=0.8)
+    ax.set_axisbelow(True)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.legend(handles=[Patch(color=colors["swm"], label="SWM"), Patch(color=colors["swm_v2"], label="SWM v2 (post hoc)"),
+                       Patch(color=colors["notes"], label="consolidated notes")],
+              loc="lower right", fontsize=8, frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "no_update_share.png", dpi=150)
+    print(f"wrote {out / 'no_update_share.png'}")
+
+
 if __name__ == "__main__":
+    import sys
     main()
+    if "--figure" in sys.argv:
+        figure()

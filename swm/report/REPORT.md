@@ -107,7 +107,8 @@ commit (`third_party.lock`). The short version:
 ## 4. Results
 
 ### 4.0 Learner budget exhaustion (found 09:10, post hoc; read this first)
-Full analysis: `results/analysis/slb_learner_truncation.md` (counts from `scripts/slb_learner_truncation.py`).
+Full analysis: `results/analysis/slb_learner_truncation.md` (counts from `scripts/slb_learner_truncation.py`;
+figure `figures/slb_learner_budget/no_update_share.png`).
 - **Budgets.** Each learner call has a token budget for reasoning plus answer: SWM 12,000, notes 6,000. I set these
   unequal and never checked them for exhaustion before the controlled runs.
 - **What happens at the cap.** When DeepSeek's reasoning reaches the budget, the call returns no answer and the

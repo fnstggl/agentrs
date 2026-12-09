@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-09 06:25 UTC. Legend: **done** = implemented and verified by a run; **partial**; **blocked**
+Last updated 2026-12-09 09:40 UTC. Legend: **done** = implemented and verified by a run; **partial**; **blocked**
 (reason); **not started**. "Done" never means a unit test only.
 
 ## Deliverables (from the brief, §16)
@@ -14,15 +14,15 @@ Last updated 2026-12-09 06:25 UTC. Legend: **done** = implemented and verified b
 | 6 | upstream integration + licence attribution | done: official SLB runner/agent/verifier used unchanged; AB tools + rubric imported; fetch script | `src/swm/adapters/`, `scripts/fetch_upstream.sh` |
 | 7 | adapters to public benchmarks | done: ServeLearnBench, AutomationBench, CAM2 environments. Infeasible here: OSWorld, WebArena (no KVM / disk); ApprenticeBench unreleased; SkillWeaver / AppWorld not run (budget, see TODO) | `src/swm/adapters/` |
 | 8 | reproducible baselines | done on SLB: Blind, Oracle, RAG (official methods); consolidated notes (scoped and unscoped); transplants | `experiments/suite_*.txt`, `EXPERIMENTS.md` |
-| 9 | actual experimental runs | done: banking_l1 (GLM and DS builders), banking_l2 held out (DS, pre-registered; GLM truncated by budget). Pending 10:00 UTC: retention chains, swm_v2, pro builder, AB pilot | `EXPERIMENTS.md`, `results/` |
-| 10 | learning curves and comparative graphs | partial: 12 figures from real runs (3 sets of 4: test per window, serving curve, memory and learning cost, Hidden vs cost) with CSVs. Fewer than the 24 the brief asks for | `figures/` |
-| 11 | retention / forgetting evaluations | partial: within-stream drift covered by SLB windows; cross-scenario chains in phase 2, resume 10:00 UTC | `results/slb_chain/` |
+| 9 | actual experimental runs | done: banking_l1 (GLM and DS builders), banking_l2 held out (DS, pre-registered; GLM truncated by budget), retention chains (DS), swm_v2, DS-Pro builder. **All DS SWM-vs-notes comparisons are confounded by learner budget exhaustion (LEDGER 09:10)**; an equal-budget pilot starts 10:01 UTC. AB pilot running | `EXPERIMENTS.md`, `results/` |
+| 10 | learning curves and comparative graphs | partial: 13 figures from real runs (3 sets of 4 plus the learner no-update chart) with CSVs. Fewer than the 24 the brief asks for | `figures/` |
+| 11 | retention / forgetting evaluations | partial: DS chains done, no forgetting for either method (SWM 100 → 100, notes 89.6 → 89.6); one seed each; GLM chains stopped for budget | `results/slb_chain/` |
 | 12 | generalisation and counterfactual prediction evaluations | partial: world-model exam on 7 banking_l1 memories (banking_l2 exam running); held-out scenario test done. Unseen-mechanism split (F4) not built | `results/exam/`, `src/swm/eval/slb_exam.py` |
 | 13 | cross-model transfer evaluations | partial: 3 transplants GLM-built → DS executor. DS-built → GLM not run (OpenRouter budget) | `results/slb/slb_b1_tx_*` |
-| 14 | ablations | partial: swm_v2 (verified change claims) on banking_l2, resumes 10:00 UTC. No-agenda and map-only ablations not run (budget) | |
+| 14 | ablations | partial: swm_v2 (verified change claims) on banking_l2, 2 seeds, confounded (§4.0/§4.6). No-agenda and map-only ablations not run (budget) | |
 | 15 | cost and compute analysis | done for SLB: per-call ledger, per-run metering, learning cost per block, F3/F6 tables | `results/cost_ledger.jsonl`, `scripts/slb_learning_cost.py`, REPORT §4.8 |
 | 16 | inspectable learned knowledge and skills | done: every run saves the SWM, changelog, per-block snapshots and exact injected text; browsable per run in the site | `results/slb/*/memory/`, `report/site/memories/` |
 | 17 | CAM integration interface | partial: bridge code tested on CAM2's fixture; no CAM training run uses SWM data | `report/CAM_INTERFACE.md`, `src/swm/adapters/cam2.py` |
 | 18 | install / run commands | done | `README.md`, `scripts/fetch_upstream.sh`, REPORT §7 |
 | 19 | persistent ledger and checkpoints | done (kept current) | `LEDGER.md`, `TODO.md`, `EXPERIMENTS.md`, `BUDGET.md`, this file |
-| 20 | final report | partial: draft with main and held-out results and the F1–F12 table; retention, variants and AB pending | `report/REPORT.md`, `report/site/` |
+| 20 | final report | partial: draft with main, held-out, retention results and the F1–F12 table; the budget confound (§4.0) means the DS comparisons await an equal-budget rerun; AB pilot pending | `report/REPORT.md`, `report/site/` |
