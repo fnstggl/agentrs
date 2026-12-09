@@ -132,7 +132,17 @@ def report(out_dir, evidence=None) -> dict:
         if verdict == "VALIDATED" and infeasible:
             verdict = f"VALIDATED for the constructible cells; not constructible (R4): {', '.join(infeasible)}"
         bm = json.loads((out / "a2bank" / f"bank_{t}.manifest.json").read_text())
-        res["types"][t] = {"verdict": verdict, "bank_structure": bank_structure(bp), "cells": cells,
+        by_design = {}
+        for dz, S in (("A (W 64, S 5: Phase 3 scope)", 5), ("C (W 32, S 3: comparison)", 3)):
+            rd = {k: v for k, v in req.items() if v["cell"]["S"] == S}
+            cd = [v["classification"] for v in rd.values() if "classification" in v]
+            md = [k for k, v in rd.items() if "classification" not in v and v.get("status") != "INFEASIBLE"]
+            by_design[dz] = {"verdict": ("FAILS" if "VIOLATED" in cd else "VALIDATED" if cd and all(
+                x == "HOLDS" for x in cd) and not md else "NOT VALIDATED"),
+                "unresolved": [k for k, v in rd.items() if v.get("classification") == "UNRESOLVED"],
+                "violated": [k for k, v in rd.items() if v.get("classification") == "VIOLATED"]}
+        res["types"][t] = {"verdict": verdict, "verdict_by_design": by_design, "bank_structure": bank_structure(bp),
+                           "cells": cells,
                            "needs_extension_R3": need_ext, "bank_disc_d3_v2_sha256": bm.get("disc_d3_v2_sha256"),
                            "tier2_not_run": [k for k, v in cells.items() if v["tier"] == 2 and v.get("n") is None
                                              and v.get("status") != "INFEASIBLE"],
@@ -226,7 +236,9 @@ def markdown(res: dict) -> str:
          "Scope: " + json.dumps(res.get("scope", {}), sort_keys=True), "",
          f"Overall: **{res['overall']['all']}**", ""]
     for t, v in res["types"].items():
-        L += [f"## {t}: {v['verdict']}", "", "| cell | tier | role | W | S | x | binding | P | class | sec 3.75% |",
+        L += [f"## {t}: {v['verdict']}", "",
+              "By design: " + "; ".join(f"{k}: {d['verdict']}" for k, d in v.get("verdict_by_design", {}).items()),
+              "", "| cell | tier | role | W | S | x | binding | P | class | sec 3.75% |",
               "|---|---|---|---|---|---|---|---|---|---|"]
         for name, c in v["cells"].items():
             sol = c.get("solution") or {}
