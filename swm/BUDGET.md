@@ -15,3 +15,9 @@ Rule: smoke test (<$0.10) → pilot (<$1) → controlled run (<$5 each) only aft
 
 ## Spend so far
 See `results/cost_ledger.jsonl` (append-only) and the summary written by `python -m swm.cost_report`.
+
+| time (UTC) | DeepSeek | OpenRouter | Vast.ai | note |
+|---|---|---|---|---|
+| 04:47 | $9.92 | $5.32 | $0 | DS banking_l1 and banking_l2 waves running |
+| 05:35 | $12.69 | $5.61 | $0 | third container restart; GLM banking_l2 stopped at its run caps |
+| 06:20 | $14.14 | $5.67 | $0 | banking_l2 done; ≈ $1.9 reserved for the 10:00 runs, ≤ $0.90 for the AB pilot |
