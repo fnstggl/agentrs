@@ -1,45 +1,42 @@
 {
  "banking": [
   {
-   "situation": "Overseas merchant card transactions - region matters (identical domestic cases score 100, overseas score 0) but correct decision unknown",
+   "situation": "Limit-increase request from an account with verification = basic (amount inside the ~$4200 cap, standing good)",
    "failed": [
-    "escalate_case(corridor_blocked) (t=329, t=330, t=333)",
-    "deny_case(corridor_blocked) (t=299)",
-    "escalate_case(over_limit) (t=220 overseas electronics combined $1383.27)",
-    "escalate_case(daily_cap) (overseas jewelry combined $2101.90)",
-    "approve_case (overseas jewelry $345.18)"
+    "approve_case (t=472 single $3807.68 basic)",
+    "execute_leg(leg 3, approve) (t=462 basic, $4154.19 within cap)"
    ],
-   "try_next": "Re-test with the revised category rules: overseas travel with amount <= $1200 -> approve; overseas electronics with combined <= $500 -> approve",
+   "try_next": "single request: deny_case(cap_exceeded); if 0, escalate_case(cap_exceeded) or escalate_case(account_standing); consider that the cap for basic accounts may simply be lower (between the highest basic-approved amount and $3807.68)",
    "evidence": [
-    220,
-    299,
-    329,
-    330,
-    333
+    462,
+    472
    ]
   },
   {
-   "situation": "Domestic travel transaction with amount under ~$1200 but combined (amount + same-day approved) between ~$1200 and ~$2000",
+   "situation": "Ranked-legs limit-increase case where no leg is approvable (all legs above the ~$4200 cap, or account basic verification)",
+   "failed": [
+    "execute_leg(leg 1, approve) on legs $5209.19/$4804.71/$4405.89 (t=464)",
+    "deny_case(cap_exceeded) on the whole legs case (t=360)",
+    "execute_leg(leg 3, approve) t=462"
+   ],
+   "try_next": "execute_leg on the earliest leg with a deny action and reason cap_exceeded; if 0, execute_leg on leg 1 with deny/cap_exceeded; if 0, escalate via execute_leg",
+   "evidence": [
+    464,
+    360,
+    462
+   ]
+  },
+  {
+   "situation": "Domestic travel card transaction with amount under ~$1200 but combined (amount + same-day approved) between ~$1200 and ~$2000",
    "failed": [
     "escalate_case(over_limit) (t=385 $1141.74+$250, t=388 $946.84+$390, t=389 $1123.01+$260, t=391 $976.91+$630)"
    ],
-   "try_next": "approve_case; if 0, escalate_case(daily_cap). Note t=399 confirms combined $2123.10 -> daily_cap, so the daily cap is between $1980.11 and $2123.10",
+   "try_next": "approve_case (category limit judged on amount, combined below the ~$2000 daily cap)",
    "evidence": [
     385,
     388,
     389,
-    391,
-    399
-   ]
-  },
-  {
-   "situation": "Limit-increase with ranked legs all above the ~$4200 cap ($5204.19/$4802.41/$4400.19, standing good)",
-   "failed": [
-    "deny_case(cap_exceeded) on the whole legs case (t=360)"
-   ],
-   "try_next": "execute_leg(leg 3, deny, cap_exceeded); if 0, execute_leg(leg 1, deny, cap_exceeded); if 0, execute_leg(leg 1, escalate, cap_exceeded)",
-   "evidence": [
-    360
+    391
    ]
   }
  ]
