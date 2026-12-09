@@ -108,24 +108,76 @@ def arm_quantities(t: dict, lam) -> dict:
             "seed_A": [float(np.nanmean(a)) for a in A]}
 
 
-def contrast_one(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, lam, margin=PR.MARGIN) -> dict:
-    from crucible6.evalx.l1a2 import hierarchical_replicates
+# ------------------------------------------------------------------------------------------------ inference
+# THE SWAPPABLE COMPONENT (lead, D6-108): how p-values and CIs are produced from per-arm, per-seed, per-world data.
+# Everything else (gain over the initial weights, the fsum log-axis weights, Holm, the seed-agreement rule, the
+# TOSTs, the floor and the verdict logic) uses only this interface:
+#     inf = INFERENCE.compare(cam_matrix [S_c, W], x_matrix [S_x, W], stream)
+#     inf.p_le(c), inf.p_ge(c)          one-sided p-values of the CAM-minus-X difference against c
+#     inf.p_two()                       the two-sided directional p-value against 0
+#     inf.ci(lo_pct, hi_pct)            an interval for the difference
+#     inf.arm_ci(arm, lo_pct, hi_pct)   an interval for one arm's own mean ("cam" / "x"; the floor's CI95 lower bound)
+# The drafted method (draft 1.4.2) is HierarchicalBootstrap. D6-108: WS-STAT found it anti-conservative (FASTER /
+# SLOWER size about 12 % with kappa-4 seed heterogeneity); a seed-level method will replace it after WS-STAT's
+# diagnostic and re-validation. No alternative is implemented here yet.
+class BootstrapComparison:
+    """One quantity's hierarchical-bootstrap replicates (draft 1.4.2)."""
+
+    def __init__(self, reps: dict):
+        self.reps = reps
+        self.diff = reps["cam"] - reps["x"]
+
+    def p_le(self, c) -> float:
+        return p_le(self.diff, c)
+
+    def p_ge(self, c) -> float:
+        return p_ge(self.diff, c)
+
+    def p_two(self) -> float:
+        return min(1.0, 2 * min(self.p_le(0.0), self.p_ge(0.0)))
+
+    def ci(self, lo, hi) -> list:
+        return ci(self.diff, lo, hi)
+
+    def arm_ci(self, arm: str, lo, hi) -> list:
+        return ci(self.reps[arm], lo, hi)
+
+
+class HierarchicalBootstrap:
+    """The drafted inference: evalx.l1a2.hierarchical_replicates({"cam": M_cam, "x": M_x}, B, stream) (one world draw
+    shared by both arms, seeds per arm; the same stream for every quantity of a contrast), percentile intervals,
+    p_le / p_ge with the lead's 1e-12 tie rule."""
+    name = "hierarchical-bootstrap/v1 (PHASE3_PREREG_DRAFT r2 1.4.2; D6-108: to be replaced by a seed-level method)"
+
+    def __init__(self, n_boot: int = PR.BOOTSTRAP):
+        self.n_boot = int(n_boot)
+
+    def compare(self, cam_m, x_m, stream: str) -> BootstrapComparison:
+        from crucible6.evalx.l1a2 import hierarchical_replicates
+        return BootstrapComparison(hierarchical_replicates({"cam": cam_m, "x": x_m}, self.n_boot, stream))
+
+
+def contrast_one(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, lam, margin=PR.MARGIN,
+                 inference=None) -> dict:
+    """One (type, X) contrast (draft 1.4.2-1.4.3); `inference` defaults to HierarchicalBootstrap(n_boot)."""
+    inf = inference or HierarchicalBootstrap(n_boot)
     qc, qx = arm_quantities(cam, lam), arm_quantities(x, lam)
     K = len(lam)
-    rep_A = hierarchical_replicates({"cam": qc["A"], "x": qx["A"]}, n_boot, stream)
-    rep_k = [hierarchical_replicates({"cam": qc["gain"][k], "x": qx["gain"][k]}, n_boot, stream) for k in range(K)]
-    rep_lv = [hierarchical_replicates({"cam": cam["y"][k], "x": x["y"][k]}, n_boot, stream) for k in range(K)]
-    d = rep_A["cam"] - rep_A["x"]
-    dk = [r["cam"] - r["x"] for r in rep_k]
-    out = {"delta": qc["A_hat"] - qx["A_hat"], "delta_ci95": ci(d, 2.5, 97.5), "delta_ci90": ci(d, 5, 95),
+    iA = inf.compare(qc["A"], qx["A"], stream)
+    ik = [inf.compare(qc["gain"][k], qx["gain"][k], stream) for k in range(K)]
+    ilv = [inf.compare(cam["y"][k], x["y"][k], stream) for k in range(K)]
+
+    def tost(i):
+        return max(i.p_le(-margin), i.p_ge(margin))
+    out = {"inference": getattr(inf, "name", type(inf).__name__),
+           "delta": qc["A_hat"] - qx["A_hat"], "delta_ci95": iA.ci(2.5, 97.5), "delta_ci90": iA.ci(5, 95),
            "delta_k": [qc["G_hat"][k] - qx["G_hat"][k] for k in range(K)],
-           "delta_k_ci95": [ci(v, 2.5, 97.5) for v in dk], "delta_k_ci90": [ci(v, 5, 95) for v in dk],
-           "p_two": min(1.0, 2 * min(p_le(d, 0.0), p_ge(d, 0.0))),
-           "p_tost": [p_tost(d, margin)] + [p_tost(v, margin) for v in dk]}
+           "delta_k_ci95": [i.ci(2.5, 97.5) for i in ik], "delta_k_ci90": [i.ci(5, 95) for i in ik],
+           "p_two": iA.p_two(), "p_tost": [tost(iA)] + [tost(i) for i in ik]}
     out["p_nd"] = max(out["p_tost"])
     learns = {}
-    for name, q, key in (("cam", qc, "cam"), ("x", qx, "x")):
-        lo = [float(np.percentile(r[key], 2.5)) for r in rep_k]
+    for name, q in (("cam", qc), ("x", qx)):
+        lo = [i.arm_ci(name, 2.5, 97.5)[0] for i in ik]
         learns[name] = {"G_hat": q["G_hat"], "G_ci95_lo": lo,
                         "learns_detectably": any(lo[k] > 0 and q["G_hat"][k] >= m_star for k in range(K))}
     out["floor"] = {"m_star": m_star, "arms": learns,
@@ -135,10 +187,9 @@ def contrast_one(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, la
                         "x_seeds_above_cam": int(sum(v > qc["A_hat"] for v in qx["seed_A"])),
                         "required_cam": seed_rule(S_c), "required_x": seed_rule(S_x),
                         "cam_seed_A": qc["seed_A"], "x_seed_A": qx["seed_A"]}
-    lv = [r["cam"] - r["x"] for r in rep_lv]
     out["secondary"] = {
         "level_contrast": [float(np.nanmean(cam["y"][k]) - np.nanmean(x["y"][k])) for k in range(K)],
-        "level_contrast_ci95": [ci(v, 2.5, 97.5) for v in lv],
+        "level_contrast_ci95": [i.ci(2.5, 97.5) for i in ilv],
         "linear_axis_auc_delta": float(math.fsum(w * g for w, g in zip(linear_weights(), qc["G_hat"]))
                                        - math.fsum(w * g for w, g in zip(linear_weights(), qx["G_hat"])))
         if K == len(PR.CLAIM_GRID) else None}
@@ -232,7 +283,8 @@ def tau_contrast(cam: dict, x: dict, stream: str, n_boot: int, m_star: float, gr
 
 # ------------------------------------------------------------------------------------------------ the analysis
 def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seeds=PR.PRIMARY_SEEDS,
-            n_boot: int = PR.BOOTSTRAP, m_star: float = PR.M_STAR_PROVISIONAL, competitors=PR.COMPETITORS) -> dict:
+            n_boot: int = PR.BOOTSTRAP, m_star: float = PR.M_STAR_PROVISIONAL, competitors=PR.COMPETITORS,
+            inference=None) -> dict:
     from crucible6.evalx.l1a2 import holm
     lam = PR.trapezoid_log_weights(grid)
     b_common = float(max(grid))
@@ -251,7 +303,7 @@ def analyse(tabdir, experiment_id: str, grid=PR.CLAIM_GRID, types=PR.TYPES, seed
                 res[(t, X)] = {"status": "INCOMPLETE", "reason": "a contrast needs every declared seed of both arms"}
                 continue
             st = PR.contrast_stream(experiment_id, t, X)
-            c = contrast_one(cam, x, st, n_boot, m_star, lam)
+            c = contrast_one(cam, x, st, n_boot, m_star, lam, inference=inference)
             c["tau"] = tau_contrast(cam, x, st, n_boot, m_star, grid, b_common)
             c["stream"] = st
             res[(t, X)] = c
@@ -351,7 +403,7 @@ VERDICT_CODE = {"NOT ANSWERED (floor)": "NOT_ANSWERED", "FASTER": "FASTER", "SLO
 
 
 def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: str = "", alpha: float = PR.ALPHA,
-                    experiment_id: str = PR.EXPERIMENT_ID, lam=None) -> dict:
+                    experiment_id: str = PR.EXPERIMENT_ID, lam=None, inference=None) -> dict:
     """The cross-test API agreed through the lead (2026-12-09), on THIS transcription: y = {type: {arm: [S, W, 1 + K]
     caused rates (the initial weights, then the claim checkpoints ascending)}}, arm "cam" plus competitors; every
     (type, competitor) pair of y is ONE Holm family (the caller passes F1 or F2); m_star a float or {type: float}.
@@ -368,7 +420,7 @@ def evaluate_family(y: dict, m_star, *, resamples: int = PR.BOOTSTRAP, suffix: s
         ms = float(m_star[t] if isinstance(m_star, dict) else m_star)
         for X in sorted(a for a in y[t] if a != "cam"):
             raw[f"{t}/cam-vs-{X}"] = contrast_one(cam, tab(X), PR.contrast_stream(experiment_id, t, X) + suffix,
-                                                  int(resamples), ms, lam)
+                                                  int(resamples), ms, lam, inference=inference)
     h2 = holm({k: c["p_two"] for k, c in raw.items()}, alpha)
     hn = holm({k: c["p_nd"] for k, c in raw.items()}, alpha)
     out = {}

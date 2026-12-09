@@ -663,3 +663,42 @@ def test_fixture_runner_equals_the_driver_analysis(tmp_path):
                                       for k, a in (("cam", "cam"), ("x", "ppo"))}}}}
     got = CT.run_fixture(json.loads(json.dumps(fx)))
     assert got["intake|ppo"] == CT.canonical(full["contrasts"]["intake|ppo"])
+
+
+def test_the_inference_method_is_one_swappable_component(tmp_path):
+    """D6-108: the p-values and CIs come from one component; the rest of the decision only calls its interface. A stub
+    with fixed answers drives the verdict (no alternative method is implemented)."""
+    _tables(tmp_path, "cam", "intake", (0.2, 0.3, 0.3, 0.3), seed=21)
+    _tables(tmp_path, "ppo", "intake", (0.2, 0.3, 0.3, 0.3), seed=22)
+
+    class Fixed:
+        name = "stub"
+
+        def __init__(self, p, lo):
+            self.p, self.lo = p, lo
+
+        def compare(self, cam_m, x_m, stream):
+            outer = self
+
+            class C:
+                def p_le(self, c):
+                    return outer.p
+
+                def p_ge(self, c):
+                    return outer.p
+
+                def p_two(self):
+                    return outer.p
+
+                def ci(self, lo, hi):
+                    return [outer.lo, outer.lo + 1]
+
+                def arm_ci(self, arm, lo, hi):
+                    return [0.01, 1.0]
+            return C()
+    kw = dict(types=("intake",), seeds=tuple(range(50, 55)), competitors=("ppo",))
+    v = lambda inf: CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, inference=inf, **kw)["contrasts"]["intake|ppo"]  # noqa
+    assert v(Fixed(0.5, -1.0))["verdict"] == "INCONCLUSIVE" and v(Fixed(0.5, -1.0))["inference"] == "stub"
+    assert v(Fixed(0.001, -1.0))["verdict"] == "NO DIFFERENT"
+    assert CT.analyse(tmp_path, PR.SMOKE_EXPERIMENT_ID, n_boot=500, **kw)["contrasts"]["intake|ppo"][
+        "inference"].startswith("hierarchical-bootstrap")
