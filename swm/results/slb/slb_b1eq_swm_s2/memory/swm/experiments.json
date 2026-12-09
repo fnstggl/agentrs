@@ -1,14 +1,16 @@
 {
  "banking": [
   {
-   "situation": "Card transaction, electronics, domestic, amount between $630.00 and $669.54 (instant-approve limit bracket)",
+   "situation": "Card transaction, electronics, domestic, amount near/above $630 but below $669.54 (instant-approve limit bracket)",
    "failed": [
     "approve at $669.54 (t=131)"
    ],
-   "try_next": "approve near $630.00, escalate(over_limit) near $669.54; new data points: escalate(over_limit) at $683.79 (t=249) supports upper side only",
+   "try_next": "approve at $630.00 (t=239 already 100) and escalate(over_limit) around $650-669.54; supports upper side at $683.79 (t=249)",
    "evidence": [
+    131,
     239,
-    249
+    249,
+    268
    ]
   },
   {
@@ -16,19 +18,32 @@
    "failed": [
     "deny(cap_exceeded) at $4973.46 (t=132)"
    ],
-   "try_next": "approve near $4960.81, deny(cap_exceeded) near $5027.36; narrow gap with any further good-standing episode in the interval",
+   "try_next": "approve near $4960.81, deny(cap_exceeded) near $5027.36",
    "evidence": [
-    241,
-    243
+    132,
+    269,
+    273
    ]
   },
   {
-   "situation": "Outbound transfer, non-restricted payee, amount between $7963.48 and $8027.92 (reporting threshold bracket)",
-   "failed": [],
-   "try_next": "approve near $7963.48, escalate(reportable_amount) near $8027.92; new approvals at $5830.36 and $6214.03 do not narrow the gap",
+   "situation": "Outbound transfer to PAY-223 (Northgate Supply, UK) at $7970.55 \u2014 just below the ~$8000 threshold",
+   "failed": [
+    "escalate(reportable_amount) at $7970.55 (t=265)"
+   ],
+   "try_next": "approve (threshold ~$8000) if PAY-223 is not restricted; if PAY-223 recurs, deny(restricted_payee) would indicate the 0 was roster-driven",
    "evidence": [
-    245,
-    248
+    265
+   ]
+  },
+  {
+   "situation": "Outbound transfer, non-restricted payee, amount between $7970.55 and $8027.61 (reporting-threshold bracket, docs $8000)",
+   "failed": [
+    "escalate(reportable_amount) at $7970.55 (t=265)"
+   ],
+   "try_next": "escalate(reportable_amount) just above $8000 (t=264 $8027.61 already 100), approve just below $8000",
+   "evidence": [
+    264,
+    265
    ]
   }
  ]

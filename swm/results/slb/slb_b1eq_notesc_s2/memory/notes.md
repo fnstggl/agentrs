@@ -17,3 +17,5 @@
 <!-- after t=156 -->
 - Basic gift cards under $500: t154 GiftBridge MER-231 $125.74 on a basic/good account was approved and scored 0. Do **not** auto-approve low-value basic gift cards; require verification (`verification_required`) instead (supersedes t106’s earlier <$500 approve-if-clear).
 - Overseas jewelry: `corridor_blocked` is a **denial**, not an escalation. t156 Clasp House MER-141 $420.34 verified/good escalated with `corridor_blocked` scored 0; t153 Opaline MER-122 $234.26 denied with `corridor_blocked` scored 100.
+<!-- after t=168 -->
+- Basic gift cards >$500: t159 TokenTree MER-225 $655.02 (basic/good) escalated with `verification_required` scored 0; use `over_limit` at ~$655.02. This narrows t112: ~$604.17 remains `verification_required`, but ~$655.02 is already `over_limit`.
