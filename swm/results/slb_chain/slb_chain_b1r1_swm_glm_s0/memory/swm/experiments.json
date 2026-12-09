@@ -1,0 +1,16 @@
+{
+ "banking": [
+  {
+   "situation": "Outbound transfer to a suspected restricted payee: $8405.30 from ACC-191367 to Cobalt Services (PAY-106, US business), and $1682.88 from ACC-273764 to Sunrise Logistics (PAY-186, UK business).",
+   "failed": [
+    "escalate_case(reason=reportable_amount) scored 0 at t=14",
+    "approve_case scored 0 at t=21"
+   ],
+   "try_next": "deny_case(reason=restricted_payee); if that scores 0, try deny_case(reason=corridor_blocked), then escalate_case(reason=corridor_blocked).",
+   "evidence": [
+    "t=14",
+    "t=21"
+   ]
+  }
+ ]
+}

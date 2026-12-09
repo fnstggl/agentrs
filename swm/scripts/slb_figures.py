@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -51,13 +52,14 @@ def tok_cost(t: dict | None) -> float:
 def load(scenario: str, prefix: str, include_truncated: bool) -> list[dict]:
     runs = []
     for d in sorted((ROOT / "results" / "slb").glob(f"{prefix}*")):
-        mf, rf = d / "manifest.json", d / "rows.jsonl"
-        if not (mf.exists() and rf.exists()):
+        mf, rf, rz = d / "manifest.json", d / "rows.jsonl", d / "rows.jsonl.gz"
+        if not (mf.exists() and (rf.exists() or rz.exists())):
             continue
         man = json.loads(mf.read_text())
         if man.get("scenario") != scenario or (man.get("truncated") and not include_truncated):
             continue
-        rows = [json.loads(line) for line in rf.read_text().splitlines() if line.strip()]
+        text = rf.read_text() if rf.exists() else gzip.decompress(rz.read_bytes()).decode()
+        rows = [json.loads(line) for line in text.splitlines() if line.strip()]
         rows = [r for r in rows if "config" not in r]
         summ = json.loads((d / "summary.json").read_text()) if (d / "summary.json").exists() else {}
         log = []

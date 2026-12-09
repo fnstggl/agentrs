@@ -1,19 +1,21 @@
 [
  {
-  "situation": "Electronics card transaction, any verification, amount in [640.83, 724.86) \u2014 pin the exact instant-approve limit",
+  "situation": "Electronics card transaction, any verification, amount in [640.83, 669.54) \u2014 pin the exact instant-approve limit",
   "failed": [
-   "escalate_case(over_limit) at $616.19 verified (t43 \u2192 0)",
-   "escalate_case(over_limit) at $546.93 (t5 \u2192 0)",
+   "escalate_case(over_limit) at $616.19 and $546.93 (t43, t5 \u2192 0, too low)",
    "deny_case(verification_required) at basic (t31, t33 \u2192 0)",
-   "approve: $640.83 approved 100 (t103); escalate: $724.86 and $734.97 escalated 100 (t114)"
+   "approve at $640.83 (t103 \u2192 100, lower bound)",
+   "escalate at $669.54 (t131 \u2192 100, new upper bound)",
+   "escalate at $724.86 and $734.97 (t114 \u2192 100)"
   ],
-  "try_next": "escalate_case(over_limit) at ~$680 (midpoint); if 0, the limit is higher \u2014 approve_case near $700; if 100, try approve near $660. Interval [640.83 approved, 724.86 escalated)",
+  "try_next": "approve_case at ~$655 (midpoint); if 100, try approve near $665; if 0, the limit is < 655 \u2014 try approve at ~$650",
   "evidence": [
-   43,
    5,
+   43,
    31,
    33,
    103,
+   131,
    114
   ]
  },
@@ -22,19 +24,9 @@
   "failed": [
    "escalate_case(over_limit) (t17 \u2192 0)"
   ],
-  "try_next": "approve_case \u2014 utilities has no documented category limit and no-limit categories consistently approve, including basic accounts at similar amounts (groceries basic $866.61 t86)",
+  "try_next": "approve_case \u2014 utilities has no documented category limit and no-limit categories consistently approve at similar amounts regardless of verification (groceries verified $697.27 t126, fitness basic $636.27 t124, dining verified $894.86 t136, travel verified $675.24 t141)",
   "evidence": [
    17
-  ]
- },
- {
-  "situation": "Card transaction, fitness, BASIC account, $699.18",
-  "failed": [
-   "deny_case(verification_required) (t15 \u2192 0)"
-  ],
-  "try_next": "approve_case \u2014 basic accounts approved in no-limit categories (jewelry t58/t65/t75 domestic, groceries basic t86), and verification_required denial is gift_cards-only (t50, t54, t84, t90, t98, t112)",
-  "evidence": [
-   15
   ]
  }
 ]

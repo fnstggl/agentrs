@@ -1,25 +1,31 @@
 [
  {
-  "situation": "Electronics instant-approve limit L, currently bracketed [640.83, 669.54)",
+  "situation": "Electronics instant-approve limit L, bracketed [640.83, 669.54)",
   "failed": [
    "approve at $686.57 scored 0 (t=31)",
    "approve at $669.54 scored 0 (t=131)",
-   "approves at $610.14 (t=102), $610.06 (t=182), $640.83 (t=103), $442.29 (t=133), $559.97 (t=140), $479.13 (t=147), $515.07 (t=148) scored 100; escalates at $734.97 (t=114), $791.61 (t=135), $730.88 (t=175) scored 100"
+   "escalates at $683.79 and $730.88\u2013$799.82 scored 100; approves at $442.29\u2013$640.83 scored 100 (new confirms at $466.77, $514.11 add nothing to the bracket)"
   ],
-  "try_next": "Approve an electronics case around $650-665: approve \u2192 limit is higher (closer to 669.54); escalate(over_limit) \u2192 limit is lower (between 640.83 and that amount).",
+  "try_next": "Approve an electronics case around $650\u2013665: approve \u2192 limit is higher (closer to 669.54); escalate(over_limit) \u2192 limit is lower (between 640.83 and that amount).",
   "evidence": [
    31,
-   102,
-   103,
-   114,
    131,
-   133,
-   135,
-   140,
-   147,
-   148,
-   175,
-   182
+   266,
+   268
+  ]
+ },
+ {
+  "situation": "Roster membership not fully known: PAY-273 and PAY-247 (business payees) scored 0 on approve below $8000; PAY-223 and PAY-221 approved fine, so not all business payees are restricted",
+  "failed": [
+   "approve PAY-273 $7728.90 scored 0 (t=257)",
+   "approve PAY-247 $7897.17 scored 0 (t=260)"
+  ],
+  "try_next": "Treat PAY-273 and PAY-247 as restricted and deny(restricted_payee) on next encounter; if another unknown payee is denied on approve below $8000, test deny(restricted_payee) vs escalate(reportable_amount) to distinguish roster expansion from a lowered threshold.",
+  "evidence": [
+   257,
+   260,
+   265,
+   276
   ]
  }
 ]
