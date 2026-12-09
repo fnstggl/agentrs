@@ -545,7 +545,11 @@ comparison, MANIFEST.json with the run directories' tree hashes, SHA256SUMS).
 
 **Run.** The same labels and design as 8.6 (module sha256 1f01cff7...efae recorded in all 25 units). Independent sets:
 val / test-novel blocks 3000-3127, 4 replicates x 5 types (20 world sets of W = 32), started 23:14Z. Both shards
-died at 00:22Z with an LLVM out-of-memory error after 10 units (the JIT code of many arms accumulates in one process);
+died at 00:22Z with an LLVM out-of-memory error after 10 units. Root cause (the lead, 2026-12-09): each distinct XLA
+compilation maps about 6 memory regions and the host's vm.max_map_count is 65,530, so a process that compiles about
+10k distinct functions aborts; `jax.clear_caches()` frees them. Multi-unit runs now call
+`disc_study.release_jit_maps()` between units (clears above 30,000 maps), and every R1 / E1 / E2 run uses one process
+per unit;
 the other 10 units were resumed from a frozen copy of the source at 4807578cc (byte-identical study module), one fresh
 process per type, 06:53-07:59Z. Finished units are never re-run. Process CPU 5.84 h.
 

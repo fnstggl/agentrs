@@ -355,3 +355,10 @@ def test_reference_v2_is_stochastic_over_episodes_and_paired_over_variants(sets)
     assert rt.shape == (64, 3 * len(ws) * ws.cfg.n_agents)
     weak = DM.ControllerArm("w", "obs_only_v2", seeds=(0, 1), p=0.5, episodes_per_world=3, mask_label="t/w2")
     assert weak.mask(ws, 0).shape == (len(ws), ws.cfg.n_agents * 3)
+
+
+def test_release_jit_maps_guard():
+    from crucible6.discovery import disc_study as S
+    n = S.release_jit_maps(limit=10 ** 9)
+    assert n > 0
+    assert S.release_jit_maps(limit=0) > 0            # forces jax.clear_caches(); still a valid count

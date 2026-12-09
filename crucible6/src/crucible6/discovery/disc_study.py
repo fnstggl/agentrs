@@ -298,6 +298,26 @@ def run_replicate(out: Path, phase: str, mtype: str, r: int, log=print, family_p
     return out_obj
 
 
+MAP_LIMIT_GUARD = 30000       # vm.max_map_count is 65,530 on this host; each distinct XLA compilation maps ~6 regions
+
+
+def release_jit_maps(limit: int = MAP_LIMIT_GUARD) -> int:
+    """Between units of a multi-unit process: if this process holds more than ``limit`` memory maps, free XLA's
+    compiled code (jax.clear_caches(); functions recompile on next use). The R1 power shards died at about 10k distinct
+    compilations with LLVM "unable to allocate section memory" (the lead's diagnosis, 2026-12-09). Returns the count."""
+    try:
+        n = sum(1 for _ in open("/proc/self/maps"))
+    except OSError:
+        return -1
+    if n > limit:
+        import jax
+        jax.clear_caches()
+        from . import rollout as RO
+        RO.clear_cache()
+        RO._OBJ.clear()
+    return n
+
+
 def units(phase: str, types=TYPES, replicates: int | None = None) -> list:
     R = int(replicates if replicates is not None else DESIGN[phase]["replicates"])
     return [(mt, r) for r in range(R) for mt in types]
@@ -313,6 +333,7 @@ def run(out_dir, phase: str, types=TYPES, replicates: int | None = None, shard: 
             continue
         run_replicate(out, phase, mt, r, log=log)
         done.append((mt, r))
+        release_jit_maps()
     return done
 
 
