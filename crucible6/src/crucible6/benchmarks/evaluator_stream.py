@@ -1,10 +1,12 @@
 """EVALUATOR-SIDE event stream of a run (contract v5 section 4.3.1; lead request for WS-DX / WS-FAM, 2026-12-08).
 
-Producer: env.vecenv `evaluator_events=...` computes, world-side and per tick, the physical provenance of every step
-(info["ev"]; field names env.experience.EV_*); the harness writes it here (benchmarks.runner: FusedRunner /
-ObjectRunner `evaluator_stream=`, FrozenEvaluator `stream_factory=`). Nothing in crucible6.learners imports this
-module or env.vecenv's event code, and no array written here is ever passed to act / observe / update
-(tests/test_v5_evaluator_stream.py).
+Producer: `provenance_observer(cfg, ...)` (this module) is injected by the harness into the environment through
+its generic, evaluator-agnostic hook `VecEnv(..., step_observer=...)`; per tick it computes the physical provenance of
+the step (info["ev"]; field names EV_* below) and the harness writes it here (benchmarks.runner: FusedRunner /
+ObjectRunner `evaluator_stream=`, FrozenEvaluator `stream_factory=`). All evaluator-specific computation (WS-DX's
+react attribution, the mechanism detectors) lives on this side: the learner-side packages (env, learn, learners)
+import nothing of it (lead ruling of 2026-12-09; tests/test_evalx_l2_isolation.py, test_discovery_isolation.py), and
+no array written here is ever passed to act / observe / update (tests/test_v5_evaluator_stream.py).
 
 Directory (mode 0700, files 0600; append-only: a directory that holds anything is never reopened for writing):
 
@@ -46,10 +48,20 @@ from pathlib import Path
 
 import numpy as np
 
-from ..env.experience import (EV_DISC_REC_KEYS, EV_DISC_WORLD_KEYS, EV_REC_EXTRA_KEYS, EV_REC_KEYS, EV_SLOT_KEYS,
-                              EV_WORLD_EXTRA_KEYS, EV_WORLD_KEYS, EVENT_STREAM_SCHEMA)
-
-SCHEMA = EVENT_STREAM_SCHEMA
+# Field names. EV_REC_KEYS / EV_WORLD_KEYS are the names, functions and dtypes of the WS-DX rollout engine
+# (discovery.rollout REC_KEYS without obs_proj, WORLD_KEYS); the *_EXTRA keys add the remaining physical provenance of
+# a tick (deaths, per-agent carried-matter change, external energy / matter flows of the world).
+EV_REC_KEYS = ("actions", "valid", "ok", "credited", "r_star", "react_tried", "denergy", "energy", "pos", "dir",
+               "carry_units")                                    # [T, B, A] (pos [T, B, A, 2]); pre-tick state
+EV_REC_EXTRA_KEYS = ("died", "dcarry")                          # [T, B, A], [T, B, A, K] (carry change this tick)
+EV_WORLD_KEYS = ("rx_cell", "rx_agent")                          # [T, B, R] (jaxb-padded R)
+EV_WORLD_EXTRA_KEYS = ("energy_in", "energy_out", "atoms_in")    # [T, B], [T, B], [T, B, n_elements]
+EV_SLOT_KEYS = ("slot_world", "tick")                            # [T, B]: pool world held by the slot, world tick
+EV_DISC_WORLD_KEYS = ("disc_trigger", "disc_observed", "disc_stage")   # [T, B] (mechanism detector, optional)
+EV_DISC_REC_KEYS = ("disc_agents",)                              # [T, B, A] (per-agent attribution, optional)
+EV_DISC_KEYS = EV_DISC_WORLD_KEYS + EV_DISC_REC_KEYS
+EV_KEYS = EV_REC_KEYS + EV_REC_EXTRA_KEYS + EV_WORLD_KEYS + EV_WORLD_EXTRA_KEYS + EV_SLOT_KEYS + EV_DISC_KEYS
+EVENT_STREAM_SCHEMA = SCHEMA = "crucible6/evaluator-stream/v1"
 SOURCES = ("training", "evaluation")
 REC = EV_REC_KEYS + EV_REC_EXTRA_KEYS + EV_DISC_REC_KEYS
 WORLD = EV_WORLD_KEYS + EV_WORLD_EXTRA_KEYS + EV_DISC_WORLD_KEYS
@@ -58,6 +70,89 @@ REQUIRED = EV_REC_KEYS + EV_REC_EXTRA_KEYS + EV_WORLD_KEYS + EV_WORLD_EXTRA_KEYS
 
 class EvaluatorStreamError(ValueError):
     pass
+
+
+# ================================================================================================ the observer
+def provenance_fields(jnp, cfg, p, s, s1, events, actions, slot_world, tick) -> dict:
+    """EVALUATOR-SIDE provenance of one batched tick (B worlds): the WS-DX rollout-engine fields (same functions and
+    dtypes as discovery.rollout, pre-tick state), deaths, the per-agent change of carried matter, the world's external
+    energy / matter flows (jaxb events energy_in, energy_out, atoms_in), the slot's pool world and the world tick."""
+    from .. import schema
+    from ..env.signals import intake_energy
+    from ..evalx.l1a2 import react_attribution
+    act = jnp.asarray(actions, jnp.int32)
+    att = react_attribution(jnp, cfg, p, s, act)
+    valid = s["agent_alive"] > 0
+    return {"actions": act, "valid": valid, "ok": events["ok"].astype(jnp.int8),
+            "credited": intake_energy(jnp, cfg, s, s1).astype(jnp.int32), "r_star": att["r_star"].astype(jnp.int16),
+            "react_tried": valid & (act == schema.a_react(cfg)),
+            "denergy": s1["agent_last_denergy"].astype(jnp.int32), "energy": s["agent_energy"].astype(jnp.int32),
+            "pos": s["agent_pos"].astype(jnp.int16), "dir": s["agent_dir"].astype(jnp.int8),
+            "carry_units": jnp.sum(s["agent_carry"], axis=-1).astype(jnp.int16),
+            "died": events["died"] > 0,
+            "dcarry": (s1["agent_carry"].astype(jnp.int32) - s["agent_carry"].astype(jnp.int32)).astype(jnp.int16),
+            "rx_cell": events["rx_cell_count"].astype(jnp.int32),
+            "rx_agent": events["rx_agent_count"].astype(jnp.int32),
+            "energy_in": events["energy_in"].astype(jnp.int64), "energy_out": events["energy_out"].astype(jnp.int64),
+            "atoms_in": events["atoms_in"].astype(jnp.int64),
+            "slot_world": jnp.asarray(slot_world).astype(jnp.int32), "tick": jnp.asarray(tick).astype(jnp.int32)}
+
+
+class ProvenanceObserver:
+    """The step observer the harness injects into the environment (`VecEnv(..., step_observer=...)`, env.vecenv's
+    generic hook): per tick, provenance_fields and, optionally, a mechanism detector:
+
+    * `detector` (WS-FAM gen.disc.detect.jax_detector signature, with episode memory): det(params_b, prev_b, next_b,
+      events_b, cum_b) -> (trigger [B], observed [B], cum_b' [B, A], stage [B][, agents [B, A]]); the memory restarts
+      at every world reset;
+    * `attributed_detector` + `aux` (WS-DX discovery.disc_metric.attributed_detector, aux = disc_metric.record_aux(
+      records of the POOL worlds, pool order)): det(params_b, prev_b, next_b, events_b, aux_b) -> (agents [B, A],
+      trigger [B], observed [B]); aux rows are gathered by each slot's pool world; agents are masked by valid.
+    v1 worlds only (the scope of the WS-DX rollout engine and of evalx.l1a2.react_attribution)."""
+
+    def __init__(self, cfg, detector=None, attributed_detector=None, aux=None):
+        if getattr(cfg, "m2", None) is not None or getattr(cfg, "m3", None) is not None:
+            raise NotImplementedError("provenance covers v1 worlds (the scope of the WS-DX rollout engine and of "
+                                      "react attribution)")
+        if detector is not None and attributed_detector is not None:
+            raise ValueError("one detector: `detector` (memory form) or `attributed_detector` (+ aux)")
+        if (attributed_detector is None) != (aux is None):
+            raise ValueError("attributed_detector needs aux (one row per pool world) and aux needs it")
+        self.cfg, self.detector, self.attributed = cfg, detector, attributed_detector
+        self.aux = None if aux is None else {k: np.asarray(v) for k, v in aux.items()}
+
+    def init(self, n_worlds: int, n_agents: int, n_pool: int) -> dict:
+        import jax.numpy as jnp
+        if self.aux is not None:
+            bad = [k for k, v in self.aux.items() if v.shape[:1] != (int(n_pool),)]
+            if bad:
+                raise ValueError(f"attributed detector aux {bad}: one row per pool world ({n_pool}) in pool order")
+        return {"cum": jnp.zeros((int(n_worlds), int(n_agents)), jnp.int64)} if self.detector is not None else {}
+
+    def __call__(self, st: dict, ctx: dict):
+        import jax.numpy as jnp
+        p, s, s1, events = ctx["params"], ctx["state"], ctx["next_state"], ctx["events"]
+        ev = provenance_fields(jnp, self.cfg, p, s, s1, events, ctx["actions"], ctx["slot_world"], ctx["tick"])
+        valid = ev["valid"]
+        if self.detector is not None:
+            out = self.detector(p, s, s1, events, st["cum"])
+            trig, seen, cum, stage = out[:4]
+            ev.update(disc_trigger=jnp.asarray(trig, bool), disc_observed=jnp.asarray(seen, bool),
+                      disc_stage=jnp.asarray(stage, bool))
+            if len(out) > 4:                                   # optional per-agent attribution
+                ev["disc_agents"] = jnp.asarray(out[4], bool) & valid
+            st = {"cum": jnp.where(ctx["world_done"][:, None], jnp.zeros_like(cum), cum)}   # memory per episode
+        elif self.attributed is not None:
+            aux_b = {k: jnp.take(jnp.asarray(v), ctx["slot_world"], axis=0) for k, v in self.aux.items()}
+            agents, trig, seen = self.attributed(p, s, s1, events, aux_b)
+            ev.update(disc_agents=jnp.asarray(agents, bool) & valid, disc_trigger=jnp.asarray(trig, bool),
+                      disc_observed=jnp.asarray(seen, bool))
+        return ev, st
+
+
+def provenance_observer(cfg, detector=None, attributed_detector=None, aux=None) -> ProvenanceObserver:
+    """`VecEnv(cfg, ..., step_observer=provenance_observer(cfg[, detector=... | attributed_detector=..., aux=...]))`."""
+    return ProvenanceObserver(cfg, detector=detector, attributed_detector=attributed_detector, aux=aux)
 
 
 def pool_content_sha256(pool) -> str:
@@ -321,7 +416,7 @@ _REPLAY: dict = {}                     # cfg json -> jitted replay tick
 def replay_episode(stream: Stream, ep: dict, arrays: dict | None = None) -> dict:
     """Exact re-simulation of one world episode of the stream (complete_start required): the pool world's initial
     state, its padded params and the recorded actions through jaxb.batch_step (the VecEnv's own step; world dynamics
-    are deterministic), with every recorded field re-derived by env.vecenv's event function and compared. Returns
+    are deterministic), with every recorded field re-derived by provenance_fields and compared. Returns
     {"pool_world", "params" (unpadded, evaluator-side), "padded", "states" (pre-tick states, then the final one),
     "events" (jaxb events per tick), "mismatches" {field: count}}; detectors (gen.disc.detect.detect) run on
     (states[t], states[t + 1], events[t])."""
@@ -329,7 +424,6 @@ def replay_episode(stream: Stream, ep: dict, arrays: dict | None = None) -> dict
     import jax.numpy as jnp
 
     from .. import jaxb
-    from ..env.vecenv import _evaluator_events
     if not ep["complete_start"]:
         raise EvaluatorStreamError("the episode starts before the stream (no initial state to replay from)")
     a = arrays if arrays is not None else stream.concat()
@@ -343,8 +437,7 @@ def replay_episode(stream: Stream, ep: dict, arrays: dict | None = None) -> dict
     if key not in _REPLAY:
         def tick(p, s, act, t, wi):
             s1, events = jaxb.batch_step(cfg, p, s, act)
-            es = {"slot_world": jnp.reshape(wi, (1,)).astype(jnp.int32), "t": jnp.reshape(t, (1,)).astype(jnp.int32)}
-            ev, _ = _evaluator_events(jnp, cfg, p, s, s1, events, act, es, None, None)
+            ev = provenance_fields(jnp, cfg, p, s, s1, events, act, jnp.reshape(wi, (1,)), jnp.reshape(t, (1,)))
             return s1, events, ev
         _REPLAY[key] = jax.jit(tick)
     tick = _REPLAY[key]

@@ -12,9 +12,10 @@ runs batched:
   so the numerics are those of the existing path bit for bit); a non-training core runs a rollout-only scan built
   from learn.train.make_rollout. No per-action Python.
 * ObjectRunner (any v5 Learner): one batched act / observe / update call per environment step for all actors.
-* Optional evaluator-side event stream (WS-DX / WS-FAM; `evaluator_stream=env.experience.EvaluatorStream(...)` with
-  VecEnv(..., evaluator_events=...)): per-tick provenance leaves the environment in info["ev"] and is written to an
-  evaluator-private directory; it never enters a learner batch or input (tests/test_v5_evaluator_stream.py).
+* Optional evaluator-side event stream (WS-DX / WS-FAM; `evaluator_stream=benchmarks.evaluator_stream
+  .EvaluatorStream(...)` with VecEnv(..., step_observer=evaluator_stream.provenance_observer(cfg))): per-tick
+  provenance leaves the environment in info["ev"] and is written to an evaluator-private directory; it never enters a
+  learner batch or input (tests/test_v5_evaluator_stream.py).
 
 Between jitted calls the harness accounts exactly (benchmarks.step_accounting): active transitions only (FusedTrainer
 reports valid_frac = n_valid / (T x N) in float32, from which n_valid is recovered exactly for T x N < 2^22;
@@ -308,7 +309,8 @@ class FrozenEvaluator:
     own RNG from the checkpoint, so n_episodes > 1 repeats are identical there (refused).
 
     stream_factory (optional; benchmarks.evaluator_stream.evaluation_stream_factory): (checkpoint_sha256, rollout,
-    meta) -> EvaluatorStream; fe_eval must be built with evaluator_events; each rollout's per-tick provenance is
+    meta) -> EvaluatorStream; fe_eval must be built with a step observer (evaluator_stream.provenance_observer);
+    each rollout's per-tick provenance is
     written there (evaluator side) and its directory is listed in the record's evidence_paths."""
 
     def __init__(self, fe_eval, make_learner, n_steps: int | None = None, n_episodes: int = 1, env_seed: int = 0,
@@ -319,7 +321,8 @@ class FrozenEvaluator:
         if mode not in EVALUATION_MODES:
             raise ValueError(f"mode must be one of {EVALUATION_MODES}")
         if stream_factory is not None and not getattr(fe_eval, "evaluator_events", False):
-            raise ValueError("an evaluation stream needs fe_eval built with VecEnv(..., evaluator_events=...)")
+            raise ValueError("an evaluation stream needs fe_eval built with VecEnv(..., step_observer="
+                             "evaluator_stream.provenance_observer(cfg))")
         self.fe, self.make_learner = fe_eval, make_learner
         self.K = int(getattr(fe_eval, "trial_episodes", 1) or 1)
         self.n_steps = int(n_steps or fe_eval.horizon * self.K)
@@ -729,7 +732,7 @@ class FusedRunner(_Harness):
     arrays (and, with `evaluator_stream`, info["ev"]) leave the jitted chunk as a side output used only by the
     harness: exact active transitions, episodes, terminated and truncated (the harness's episode clock), and the
     evaluator-side stream (benchmarks.evaluator_stream.EvaluatorStream; fe built with VecEnv(...,
-    evaluator_events=...)). Gradient updates, replayed / imagined transitions and FLOPs: the core's exact counters
+    step_observer=provenance_observer(cfg))). Gradient updates, replayed / imagined transitions and FLOPs: the core's exact counters
     (`core.accounting`) when it keeps them, else PPO arithmetic (hp.update_epochs x hp.n_minibatches; update_epochs - 1
     replay passes), else null."""
     path_kind = "fused"
@@ -737,8 +740,8 @@ class FusedRunner(_Harness):
     def __init__(self, learner, fe, config: RunConfig, evaluator=None, evaluator_stream=None):
         super().__init__(learner, config, evaluator, evaluator_stream)
         if evaluator_stream is not None and not getattr(fe, "evaluator_events", False):
-            raise ValueError("an evaluator stream needs VecEnv(..., evaluator_events=True | {'detector': f} | "
-                             "{'attributed_detector': f, 'aux': aux})")
+            raise ValueError("an evaluator stream needs VecEnv(..., step_observer=evaluator_stream"
+                             ".provenance_observer(cfg, ...))")
         side = COUNT_KEYS + (("ev",) if evaluator_stream is not None else ())
         core = learner.fused_core()
         if core is None:
@@ -883,15 +886,15 @@ class ObjectRunner(_Harness):
     `env`: object API (VecEnv or env.functional.ObjectEnv) with n_worlds, n_agents, horizon. Counts per step from
     the Transition's `active` mask and the evaluator record (episodes, terminated, truncated); gradient updates,
     replayed and imagined transitions and training / planning FLOPs from each UpdateReport; inference FLOPs from the
-    adapter's counters. `evaluator_stream` as for FusedRunner (the env built with evaluator_events)."""
+    adapter's counters. `evaluator_stream` as for FusedRunner (the env built with a step observer)."""
     path_kind = "object"
 
     def __init__(self, learner, env, config: RunConfig, evaluator=None, evaluator_stream=None):
         super().__init__(learner, config, evaluator, evaluator_stream)
         self.env = env
         if evaluator_stream is not None and not getattr(env, "evaluator_events", False):
-            raise ValueError("an evaluator stream needs VecEnv(..., evaluator_events=True | {'detector': f} | "
-                             "{'attributed_detector': f, 'aux': aux})")
+            raise ValueError("an evaluator stream needs VecEnv(..., step_observer=evaluator_stream"
+                             ".provenance_observer(cfg, ...))")
         self.B, self.A = env.n_worlds, env.n_agents
         self.layout = ObservationLayout(learner.config)
         self.space = action_space(learner.config)

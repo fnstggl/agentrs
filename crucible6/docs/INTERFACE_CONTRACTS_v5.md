@@ -28,8 +28,11 @@ callers (WS-EXP, WS-DX, WS-WM):
   meta=None)` (the old one-argument call still works). Default `mode="frozen_weights"` resets episode state at every
   episode end; the previous behaviour with k > 1 trials (memory kept within a trial) is `mode="memory_only_adaptation"`
   (identical for k = 1). See 5.4.
-* The evaluator-side event stream (4.3.1) moved from `env.experience.EvaluatorStream` (never merged) to
-  `benchmarks.evaluator_stream`; `VecEnv(evaluator_events=...)` gained fields and the WS-DX attributed-detector form.
+* The evaluator-side event stream (4.3.1) lives entirely on the evaluator side, `benchmarks.evaluator_stream`
+  (lead ruling of 2026-12-09: learner-side packages env / learn / learners have no import route to evalx or
+  discovery, not even function-local). The environment exposes only a generic hook, `VecEnv(..., step_observer=obs)`;
+  the harness injects `evaluator_stream.provenance_observer(cfg[, detector | attributed_detector + aux])`. (The WIP's
+  `VecEnv(evaluator_events=...)` and `env.experience.EvaluatorStream` were never merged and no longer exist.)
 * `learners.world_model_adapter.CoreLearner` (WS-WM file, minimal WS-LI edit for frozen evaluation): `knowledge_state()`
   without episode state, `observe()` in evaluation mode updates episode flags only (no rollout-buffer insertion), and
   a reset mask for another set of actors restarts them at the next act.
@@ -236,9 +239,15 @@ it is never passed to `act`, `observe` or `update`.
 
 ### 4.3.1 Evaluator-side event stream (lead request for WS-DX / WS-FAM, 2026-12-08)
 
-`VecEnv(..., evaluator_events=True | {"detector": det} | {"attributed_detector": det, "aux": aux})` (jax backend, v1
-worlds; off by default, nothing computed then) adds `info["ev"]`, per tick, from the pre-tick state (field names
-`env.experience.EV_*`):
+The environment has one generic, evaluator-agnostic hook: `VecEnv(..., step_observer=obs)` (jax backend; default
+None, nothing computed). `obs` is an object with `init(n_worlds, n_agents, n_pool) -> state` and `__call__(state, ctx)
+-> (record, state')`, both jax-traceable; ctx holds the slots' world params, the pre- and post-tick state, the step
+events, actions, valid, slot_world, tick and world_done. The record goes to `info["ev"]` only (evaluator data like every
+info key), the observer's state to the env state (never observed). The environment does not know what the observer
+computes; the learner-side packages contain no observer and import no evaluator code (static tests
+test_evalx_l2_isolation, test_discovery_isolation, test_v5_evaluator_stream). The harness injects
+`benchmarks.evaluator_stream.provenance_observer(cfg[, detector=... | attributed_detector=..., aux=...])` (v1 worlds),
+which records per tick, from the pre-tick state (field names `evaluator_stream.EV_*`):
 * WS-DX rollout-engine fields, same functions and dtypes as `discovery.rollout` (REC_KEYS without `obs_proj`,
   WORLD_KEYS): who acted and how (`actions, valid, ok, react_tried`), what their REACT applied and earned (`r_star`,
   `credited` = signals.intake_energy, cross-checked against evalx.l1a2.react_attribution), energy (`energy`,
@@ -248,11 +257,11 @@ worlds; off by default, nothing computed then) adds `info["ev"]`, per tick, from
   RELEASE / REACT, attributed to that agent), the world's external flows `energy_in`, `energy_out` [B] and `atoms_in`
   [B, n_elements] (jaxb events: sources and sun, losses);
 * `slot_world` (the pool world the slot holds), `tick` (the world's tick) [B];
-* optional mechanism detectors: `{"detector": det}` (WS-FAM `gen.disc.detect.jax_detector` signature, episode memory
-  zeroed at world resets) gives `disc_trigger, disc_observed, disc_stage` [B] and, for a 5-output detector,
-  `disc_agents` [B, A]; `{"attributed_detector": det, "aux": aux}` (WS-DX `discovery.disc_metric.attributed_detector`,
-  `aux = disc_metric.record_aux(records of the pool worlds in pool order)`, rows gathered by each slot's pool world)
-  gives `disc_agents` (masked by valid) and `disc_trigger, disc_observed`.
+* optional mechanism detectors: `detector=det` (WS-FAM `gen.disc.detect.jax_detector` signature, episode memory in
+  the observer state, zeroed at world resets) gives `disc_trigger, disc_observed, disc_stage` [B] and, for a 5-output
+  detector, `disc_agents` [B, A]; `attributed_detector=det, aux=aux` (WS-DX `discovery.disc_metric
+  .attributed_detector`, `aux = disc_metric.record_aux(records of the pool worlds in pool order)`, rows gathered by
+  each slot's pool world) gives `disc_agents` (masked by valid) and `disc_trigger, disc_observed`.
 
 The harness writes it with `benchmarks.evaluator_stream.EvaluatorStream(dir, run_id, cfg, pool)` passed as
 `FusedRunner / ObjectRunner(..., evaluator_stream=)` (the stream's run_id must be the run's) or, for evaluation
@@ -494,7 +503,7 @@ eval_set_id, episode-state reset rule, adapt_budget); run_end carries `status` (
    stream's lifetime transition index (its core still counts the real transitions it learned from). Fix belongs to
    WS-WM (carry `meta` in the adapter state); CoreAdapter (random, frozen, constant, PPO) and CAM carry it.
 7. (v5.1) The evaluator stream covers v1 worlds on the jax backend (the scope of the WS-DX rollout engine and
-   evalx.l1a2.react_attribution); v2-v4 worlds refuse `evaluator_events`. Per-cell facts (where a spontaneous
+   evalx.l1a2.react_attribution); `provenance_observer` refuses v2-v4 configurations. Per-cell facts (where a spontaneous
    reaction fired, cell matter and heat) are not stored per tick: they are recovered exactly by `replay_episode`.
 8. (v5.1) Continual-learning evaluation on the fused path runs FusedTrainer on the evaluation worlds, so the
    evaluation actor count must satisfy the core's own constraints (PPO: actors divisible by n_minibatches).

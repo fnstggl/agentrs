@@ -22,9 +22,9 @@ Semantics (identical on both backends; tested against each other):
   contract 3.1 (a successful REACT implies upkeep and its cost were fully paid); a reaction followed by its reverse
   nets 0, cap losses make it <= 0).
 * Learners receive only `obs` (env.observe) and the declared signal; info is evaluator/statistics data.
-* `evaluator_events=True | {"detector": det} | {"attributed_detector": det, "aux": aux}` (jax backend, v1 worlds;
-  default off = nothing computed): info["ev"] holds the evaluator-side per-tick provenance of _evaluator_events
-  (WS-DX names; written by benchmarks.evaluator_stream). Never an observation input.
+* `step_observer=obs` (jax backend; default None = nothing computed): a generic per-tick hook injected by the
+  harness (see _check_observer); its record goes to info["ev"] (evaluator data, like every info key) and its state to
+  the env state. The environment does not know what it computes. Never an observation input.
 * `trial_episodes=k` (jax backend; default 1 = the rule above, unchanged): k-episode same-world trials. A slot whose
   world resets restarts the same pool world from its initial state until it has run k episodes there, then takes the
   next pool world; info adds trial_done [B] and trial_episode [B] (see _trial_slots).
@@ -106,80 +106,28 @@ def _trial_slots(jnp, es, world_done, P: int, K: int, info: dict):
 
 TRIAL_INFO_KEYS = ("trial_done", "trial_episode")
 
-# Evaluator-side event stream (lead request for WS-DX / WS-FAM, 2026-12-08; names of discovery.rollout).
-from .experience import EV_DISC_KEYS, EV_REC_KEYS, EV_SLOT_KEYS, EV_WORLD_KEYS  # noqa: E402,F401  (stream names)
+# Optional per-tick step observer (generic hook; WS-LI, lead ruling of 2026-12-09). The environment knows nothing
+# about what an observer computes: the harness injects it, its record goes to info["ev"] only, and its own state lives
+# in the env state, which never reaches an observation. No learner-side module provides one.
+OBSERVER_CTX_KEYS = ("params", "state", "next_state", "events", "actions", "valid", "slot_world", "tick", "world_done")
 
 
-def _evaluator_events_cfg(cfg, evaluator_events, n_pool: int):
-    """-> (on, spec). None / False: off (default; nothing is computed). True: on. With a mechanism detector:
-    * {"detector": det}: a WS-FAM batched detector with episode memory, det(params_b, prev_b, next_b, events_b, cum_b)
-      -> (trigger [B], observed [B], cum_b' [B, A], stage [B][, agents [B, A]]) (gen.disc.detect.jax_detector; the
-      memory restarts at every world reset);
-    * {"attributed_detector": det, "aux": {name: [P, ...]}}: the WS-DX per-agent detector det(params_b, prev_b,
-      next_b, events_b, aux_b) -> (agents [B, A], trigger [B], observed [B]) (discovery.disc_metric
-      .attributed_detector with aux = disc_metric.record_aux(records of the POOL worlds, pool order)); aux rows are
-      gathered by each slot's pool world, and agents are masked by `valid` as discovery.rollout does.
-    spec: None | ("memory", det) | ("attributed", det, aux)."""
-    if not evaluator_events:
-        return False, None
-    if getattr(cfg, "m2", None) is not None or getattr(cfg, "m3", None) is not None:
-        raise NotImplementedError("evaluator events cover v1 worlds (the scope of evalx.l1a2.react_attribution and "
-                                  "the WS-DX rollout engine)")
-    if evaluator_events is True:
-        return True, None
-    if not isinstance(evaluator_events, dict):
-        raise ValueError("evaluator_events: True, {'detector': fn} or {'attributed_detector': fn, 'aux': {...}}")
-    keys = set(evaluator_events)
-    if keys == {"detector"}:
-        return True, ("memory", evaluator_events["detector"])
-    if keys == {"attributed_detector", "aux"}:
-        aux = {k: np.asarray(v) for k, v in evaluator_events["aux"].items()}
-        bad = [k for k, v in aux.items() if v.shape[:1] != (n_pool,)]
-        if bad:
-            raise ValueError(f"attributed detector aux {bad}: one row per pool world ({n_pool}) in pool order")
-        return True, ("attributed", evaluator_events["attributed_detector"], aux)
-    raise ValueError("evaluator_events: True, {'detector': fn} or {'attributed_detector': fn, 'aux': {...}}")
-
-
-def _evaluator_events(jnp, cfg, p, s, s1, events, actions, es, spec, cum, aux=None):
-    """EVALUATOR-SIDE per-tick provenance of one batched step (never an observation input): the fields of the WS-DX
-    rollout engine (discovery.rollout.REC_KEYS / WORLD_KEYS, same functions and dtypes, pre-tick state), deaths, the
-    per-agent change of carried matter, the world's external energy / matter flows (jaxb events energy_in, energy_out,
-    atoms_in), the slot's pool world and tick, and optional mechanism-detector flags. Returns (ev dict, cum')."""
-    from ..evalx.l1a2 import react_attribution
-    act = jnp.asarray(actions, jnp.int32)
-    att = react_attribution(jnp, cfg, p, s, act)
-    valid = s["agent_alive"] > 0
-    ev = {"actions": act, "valid": valid, "ok": events["ok"].astype(jnp.int8),
-          "credited": intake_energy(jnp, cfg, s, s1).astype(jnp.int32), "r_star": att["r_star"].astype(jnp.int16),
-          "react_tried": valid & (act == schema.a_react(cfg)),
-          "denergy": s1["agent_last_denergy"].astype(jnp.int32), "energy": s["agent_energy"].astype(jnp.int32),
-          "pos": s["agent_pos"].astype(jnp.int16), "dir": s["agent_dir"].astype(jnp.int8),
-          "carry_units": jnp.sum(s["agent_carry"], axis=-1).astype(jnp.int16),
-          "died": events["died"] > 0,
-          "dcarry": (s1["agent_carry"].astype(jnp.int32) - s["agent_carry"].astype(jnp.int32)).astype(jnp.int16),
-          "rx_cell": events["rx_cell_count"].astype(jnp.int32), "rx_agent": events["rx_agent_count"].astype(jnp.int32),
-          "energy_in": events["energy_in"].astype(jnp.int64), "energy_out": events["energy_out"].astype(jnp.int64),
-          "atoms_in": events["atoms_in"].astype(jnp.int64),
-          "slot_world": es["slot_world"].astype(jnp.int32), "tick": es["t"].astype(jnp.int32)}
-    if spec is not None and spec[0] == "memory":
-        out = spec[1](p, s, s1, events, cum)
-        trig, seen, cum, stage = out[:4]
-        ev.update(disc_trigger=jnp.asarray(trig, bool), disc_observed=jnp.asarray(seen, bool),
-                  disc_stage=jnp.asarray(stage, bool))
-        if len(out) > 4:                                   # optional per-agent attribution
-            ev["disc_agents"] = jnp.asarray(out[4], bool) & valid
-    elif spec is not None:                                 # WS-DX attributed detector, per-world aux of the slot
-        aux_b = {k: jnp.take(v, es["slot_world"], axis=0) for k, v in aux.items()}
-        agents, trig, seen = spec[1](p, s, s1, events, aux_b)
-        ev.update(disc_agents=jnp.asarray(agents, bool) & valid, disc_trigger=jnp.asarray(trig, bool),
-                  disc_observed=jnp.asarray(seen, bool))
-    return ev, cum
+def _check_observer(observer):
+    """None, or an object with init(n_worlds, n_agents, n_pool) -> state (a pytree of arrays, may be {}) and
+    __call__(state, ctx) -> (record: dict of arrays, state'), both jax-traceable. ctx (one batched tick,
+    OBSERVER_CTX_KEYS): the slots' world params, the pre-tick state, the post-tick state (before any world reset), the
+    step events, the actions [B, A], valid [B, A] (agent alive when it acted), slot_world [B], tick [B] and
+    world_done [B]."""
+    if observer is None:
+        return None
+    if not callable(observer) or not callable(getattr(observer, "init", None)):
+        raise TypeError("step_observer: an object with init(n_worlds, n_agents, n_pool) and __call__(state, ctx)")
+    return observer
 
 
 def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str, horizon: int,
                     order: str = "shuffle", signal_schedule=None, trial_episodes: int = 1,
-                    evaluator_events=None) -> FunctionalEnv:
+                    step_observer=None) -> FunctionalEnv:
     from .. import jaxb                                    # enables x64
     import jax
     import jax.numpy as jnp
@@ -188,11 +136,10 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         raise ValueError(f"unknown signal mode {mode!r}")
     ramp = _ramp_steps(mode, signal_schedule)
     K = _check_trials(trial_episodes)
-    EV, ev_spec = _evaluator_events_cfg(cfg, evaluator_events, len(pool))
-    ev_mem = ev_spec is not None and ev_spec[0] == "memory"
-    ev_aux = {k: jnp.asarray(v) for k, v in ev_spec[2].items()} if ev_spec is not None and ev_spec[0] == "attributed" \
-        else None
+    OBS = _check_observer(step_observer)
     B, A, P = int(n_worlds), cfg.n_agents, len(pool)
+    if OBS is not None:
+        OBS.init(B, A, P)                                   # validates the observer against this env (eagerly)
     pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
     pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
     react = schema.a_react(cfg)
@@ -221,8 +168,8 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
             es["trial_ep"] = jnp.zeros((B,), jnp.int32)          # episodes completed in the slot's current trial
         if ramp is not None:
             es["sig_steps"] = jnp.zeros((), jnp.int32)          # env steps since reset (the lambda schedule clock)
-        if ev_mem:
-            es["disc_cum"] = jnp.zeros((B, A), jnp.int64)      # detector episode memory (evaluator side)
+        if OBS is not None:
+            es["observer_state"] = OBS.init(B, A, P)            # the observer's own state (never observed)
         return es, obs_of(p, s)
 
     def step(es, actions):
@@ -252,9 +199,11 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
                 "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
                 "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"],
                 "chem_step": chem}                                    # this tick's chemical energy (diagnostics)
-        if EV:
-            info["ev"], cum2 = _evaluator_events(jnp, cfg, p, s, s1, events, actions, es, ev_spec,
-                                                 es.get("disc_cum"), ev_aux)
+        if OBS is not None:
+            ctx = {"params": p, "state": s, "next_state": s1, "events": events,
+                   "actions": jnp.asarray(actions, jnp.int32), "valid": alive_prev, "slot_world": es["slot_world"],
+                   "tick": es["t"], "world_done": world_done}
+            info["ev"], ost = OBS(es["observer_state"], ctx)
         # world resets from the pool (optimistic: indexing, no generation)
         if K > 1:
             new_idx, idx, nxt, trial_ep2 = _trial_slots(jnp, es, world_done, P, K, info)
@@ -279,14 +228,15 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
             es2["sig_steps"] = es["sig_steps"] + 1
         if K > 1:
             es2["trial_ep"] = trial_ep2
-        if ev_mem:
-            es2["disc_cum"] = jnp.where(world_done[:, None], jnp.zeros_like(cum2), cum2)
+        if OBS is not None:
+            es2["observer_state"] = ost
         return es2, obs_of(p2, s2), r, done, info
 
     return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=schema.n_actions(cfg), obs_shapes=schema.obs_shapes(cfg),
                          reset=reset, step=step, horizon=int(horizon),
                          info_keys=("valid", "ep_done", "world_done") + EP_KEYS + (TRIAL_INFO_KEYS if K > 1 else ())
-                         + (("ev",) if EV else ()), trial_episodes=K, evaluator_events=EV)
+                         + (("ev",) if OBS is not None else ()), trial_episodes=K,
+                         evaluator_events=OBS is not None)
 
 
 V3_INFO_KEYS = ("valid", "ep_done", "world_done", "born", "heard_count") + EP_KEYS
@@ -612,7 +562,7 @@ class VecEnv:
                  world_seeds=(), horizon: int | None = None, *, pool: WorldPool | None = None,
                  pool_size: int | None = None, order: str = "shuffle", workers: int = 8, cache_dir=None, log=None,
                  deliver_filter=None, deliver: str = "intact", signal_schedule=None, trial_episodes: int = 1,
-                 evaluator_events=None):
+                 step_observer=None):
         if pool is None:
             seeds = list(itertools.islice(iter(world_seeds), pool_size) if pool_size else world_seeds)
             if not seeds:
@@ -627,9 +577,9 @@ class VecEnv:
         self.horizon = int(horizon if horizon is not None else cfg.horizon)
         self.order = order
         self.trial_episodes = _check_trials(trial_episodes)   # k-episode same-world trials (jax backend)
-        self.evaluator_events = bool(evaluator_events)          # evaluator-side event stream in info["ev"]
-        if evaluator_events and (backend != "jax" or getattr(cfg, "m3", None) is not None):
-            raise NotImplementedError("evaluator_events: jax backend, v1 worlds")
+        self.evaluator_events = step_observer is not None       # info["ev"]: the injected observer's record
+        if step_observer is not None and (backend != "jax" or getattr(cfg, "m3", None) is not None):
+            raise NotImplementedError("step_observer: jax backend, v1 / v2 functional path")
         if self.trial_episodes > 1 and backend != "jax":
             raise NotImplementedError("trial_episodes > 1 is implemented on the jax backend only")
         self.v3 = getattr(cfg, "m3", None) is not None
@@ -661,7 +611,7 @@ class VecEnv:
             return
         if backend == "jax":
             self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order, signal_schedule,
-                                       trial_episodes=self.trial_episodes, evaluator_events=evaluator_events)
+                                       trial_episodes=self.trial_episodes, step_observer=step_observer)
             self._impl = ObjectEnv(self._fe)
         elif backend == "ref":
             self._fe = None

@@ -35,7 +35,7 @@ class FunctionalEnv(NamedTuple):
     utter_bandwidth: int = 0          # v3 parallel channel: step(env_state, actions, utter[B, A, Bw]) (contract v3 6)
     n_symbols: int = 0                # utterance symbols 1..n_symbols (0 = silent)
     trial_episodes: int = 1           # k-episode same-world trials (env.vecenv; info trial_done / trial_episode)
-    evaluator_events: bool = False    # info["ev"]: evaluator-side event stream (env.vecenv), never a learner input
+    evaluator_events: bool = False    # info["ev"] present (an injected step observer, env.vecenv); never a learner input
 
 
 class ObjectEnv:

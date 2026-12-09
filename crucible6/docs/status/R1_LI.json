@@ -4,7 +4,7 @@
   "branch": "c6/li-1",
   "head": "the commit that last changed this file, or later (git log -1 origin/c6/li-1)",
   "base": "origin/c6/integ-d692 71701e7fa merged (3c8cafdcd)",
-  "lane": "taskset -c 28-29,84-85",
+  "lane": "taskset -c 26-27,82-83 (part of the lead lane; 28-29,84-85 now belongs to WS-CL), pytest -n 3 at most",
   "state": "R1 scope complete; awaiting lead review and merge",
   "done": [
     "merged origin/c6/integ-d692 (4ae05cd9c, then 71701e7fa) into c6/li-1",
@@ -14,11 +14,12 @@
     "evaluation modes frozen_weights / memory_only_adaptation / continual_learning (object and fused paths), declared in run_start.evaluation_protocol and in every evaluation record",
     "tests/test_v5_conformance.py: random, frozen, constant, recurrent PPO, CAM (tiny), wm_dreamer, wm_mpc, ppo_icm, ppo_rnd",
     "minimal cross-ownership edits: learners/world_model_adapter.py (knowledge_state, evaluation-mode observe, actor-set change, seed lineage on load), tests/test_cam_adapter.py (RunConfig call site)",
-    "INTERFACE_CONTRACTS_v5.md revision v5.1 (exact API deltas in section 0; open issues 6-8 in section 9)"
+    "INTERFACE_CONTRACTS_v5.md revision v5.1 (exact API deltas in section 0; open issues 6-8 in section 9)",
+    "lead fix request of 2026-12-09: all evaluator-specific computation (react attribution, detector plumbing, record building) moved to benchmarks/evaluator_stream.py (ProvenanceObserver / provenance_observer / provenance_fields); env.vecenv keeps only a generic step_observer hook injected by the harness; env.experience no longer names the discovery package; test_evalx_l2_isolation and test_discovery_isolation pass unchanged"
   ],
   "in_progress": [],
   "next_exact_step": "none pending; on lead request: carry harness meta in WS-WM checkpoints (with WS-WM), or extend the stream to v2-v4 worlds",
-  "test_command": "cd crucible6 && PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' taskset -c 28-29,84-85 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider -n 4 tests/test_v5_*.py tests/test_cam_adapter.py tests/test_wm_adapters.py tests/test_discovery_v5.py tests/test_discovery_disc.py tests/test_disc_families.py tests/test_obs_replay.py tests/test_obs_telemetry.py tests/test_env_vecenv.py",
+  "test_command": "cd crucible6 && PYTHONPATH=src CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu OMP_NUM_THREADS=1 XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1' taskset -c 26-27,82-83 /workspace/venvs/crucible/bin/python -m pytest -q -p no:cacheprovider -n 3 tests/test_v5_*.py tests/test_cam_adapter.py tests/test_wm_adapters.py tests/test_discovery_v5.py tests/test_discovery_disc.py tests/test_disc_families.py tests/test_obs_replay.py tests/test_obs_telemetry.py tests/test_env_vecenv.py",
   "last_test_result": "263 collected in those 17 modules: 261 passed + 2 test_discovery_disc fake-learner failures that pre-existed at 4ae05cd9c (fixed by the lead in d628b60ef); after merging 71701e7fa: test_discovery_disc, test_v5_evaluator_stream, test_v5_accounting 45 passed",
   "runs": [],
   "measurements": {
