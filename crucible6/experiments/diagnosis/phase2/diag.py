@@ -691,10 +691,15 @@ def cmd_traj(a):
     from crucible6.learners.interface import FrozenView
     cfg = disc.family_config("A-mixed")
     run = f"{a.arm}-s{a.seed}"
-    st = json.loads((EXP / "runs" / run / "state.json").read_text())
-    ck = min(st["checkpoints"], key=lambda c: abs(int(c["agent_environment_transitions"]) - int(float(a.at))))
-    blob = Path(ck["path"]).read_bytes()
-    assert hashlib.sha256(blob).hexdigest() == ck["checkpoint_sha256"]
+    if a.ckpt:                                       # a diagnostic checkpoint (diag run or BC clone)
+        blob = Path(a.ckpt).read_bytes()
+        run = a.name or Path(a.ckpt).parent.parent.name
+        ck = {"agent_environment_transitions": int(float(a.at)), "checkpoint_sha256": hashlib.sha256(blob).hexdigest()}
+    else:
+        st = json.loads((EXP / "runs" / run / "state.json").read_text())
+        ck = min(st["checkpoints"], key=lambda c: abs(int(c["agent_environment_transitions"]) - int(float(a.at))))
+        blob = Path(ck["path"]).read_bytes()
+        assert hashlib.sha256(blob).hexdigest() == ck["checkpoint_sha256"]
     _, ws, recs = any_pool(a.set)
     L = make_learner(a.arm, cfg, a.seed)
     L.load_checkpoint(blob)
@@ -706,7 +711,8 @@ def cmd_traj(a):
     fv.close()
     n = int(ck["agent_environment_transitions"])
     tid = f"{run}-{n}-{a.set.replace(':', '_')}"
-    tr = TR.from_episode(ep, ws, run_id=f"c6-phase2-dev-pilot-1/{run}", learner_id=a.arm,
+    tr = TR.from_episode(ep, ws, run_id=(f"c6-phase2-dev-pilot-1/{run}" if not a.ckpt else f"ws-diag/{run}"),
+                         learner_id=a.arm,
                          checkpoint={"id": ck["checkpoint_sha256"], "transitions": n}, source="evaluation")
     tr.header["label"] = "WS-DIAG representative failure trajectory (development; pilot checkpoint read-only)"
     d = TR.save(tr, ROOT / "trajectories" / tid)
@@ -1021,6 +1027,8 @@ def main(argv=None):
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--at", required=True)
     p.add_argument("--set", default="exp:heldout")
+    p.add_argument("--ckpt", default=None)
+    p.add_argument("--name", default=None)
     sub.add_parser("status")
     a = ap.parse_args(argv)
     return {"pools": cmd_pools, "train": cmd_train, "evalpilot": cmd_evalpilot, "evalrun": cmd_evalrun,
