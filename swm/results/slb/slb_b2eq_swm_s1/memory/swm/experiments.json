@@ -1,7 +1,7 @@
 {
  "banking": [
   {
-   "situation": "Overseas jewelry card transaction: approval blocked but the correct action/reason code is unknown. Already failed: approve ($345.18, t=100), escalate corridor_blocked ($854.40, t=120), escalate over_limit ($214.21 t=164, $444.31 t=171), escalate daily_cap ($800.42, total+amount $2040.42, t=168).",
+   "situation": "Overseas jewelry card transaction: approval blocked but the correct action/reason code is unknown.",
    "failed": [
     "approve_case at $345.18 overseas jewelry (t=100)",
     "escalate_case corridor_blocked at $854.40 (t=120)",
@@ -18,61 +18,65 @@
    ]
   },
   {
-   "situation": "Verified-account daily-cap lower bound is in ($1960.87, $2035.11): t=166 binds at $2103.24 (daily_cap, 100) but t=168 at $2040.42 (daily_cap) scored 0 on an overseas-jewelry case, so that probe is contaminated by the jewelry block.",
-   "failed": [],
-   "try_next": "escalate_case daily_cap on a verified account with a plain-category (dining/groceries/travel) charge where total+amount \u2248 $2000, then \u2248 $1980, to pin the floor without the jewelry confound",
+   "situation": "New-payee transfer on a BASIC account: verification-vs-amount confound left by t=186 ($1263.33, 14-day payee, new_payee_review scored 0) vs verified 100s at $6858\u2013$8649.",
+   "failed": [
+    "escalate_case new_payee_review at $1263.33, basic account, 14-day-old payee (t=186)"
+   ],
+   "try_next": "escalate_case new_payee_review on a BASIC account with a \u226430-day payee and amount >$8000; also approve_case on a basic account with a new payee under $8000",
    "evidence": [
-    166,
-    168
+    186,
+    187,
+    189,
+    197
    ]
   },
   {
-   "situation": "Electronics instant-approve ceiling is in ($446.34, $462.38); $223.81 approved (t=165), $772.82 and $594.97 (basic, total+amount $994.97) escalated over_limit (t=169, t=172).",
+   "situation": "Basic-account travel charges where travel ceiling ($850.08\u2013$943.12) and basic daily-cap floor ($1006.02\u2013$2047.02) both remain open; approve failed at $909.32 (total+amount $1269.32, t=190) and ranked leg $1106.42 (total+amount $1306.42, t=191) also failed.",
+   "failed": [
+    "approve_case travel $909.32 basic, total+amount $1269.32 (t=190)",
+    "execute_leg leg 3 $1106.42 basic, total+amount $1306.42 (t=191)"
+   ],
+   "try_next": "escalate_case over_limit on a basic travel charge ~$1150\u2013$1300 with total+amount ~$1300; if 0 try escalate_case daily_cap; separately approve a basic travel charge at ~$880 with total+amount < $1000 to pin the travel ceiling",
+   "evidence": [
+    190,
+    191,
+    198
+   ]
+  },
+  {
+   "situation": "Basic-verification daily-cap floor is in ($1006.02, $2047.02): binds at $2266.09 (t=163) and $2122.10 (t=130), does not bind at $994.97 (t=172); t=190 at $1269.32 is confounded by the travel ceiling.",
+   "failed": [],
+   "try_next": "approve_case on a basic account with a plain-category (dining/groceries) charge at total+amount \u2248$1500, then \u2248$1800, to raise the lower bound",
+   "evidence": [
+    130,
+    163,
+    172,
+    190
+   ]
+  },
+  {
+   "situation": "Electronics instant-approve ceiling is in ($446.34, $462.38); confirmed by approve $283.30 (t=185) and over_limit at $555.20 (t=199) and $695.44 (t=195).",
    "failed": [
     "approve_case at $462.38 (t=103)",
-    "escalate_case over_limit at $446.34 (t=158)",
-    "execute_leg $501.52 (t=112)"
+    "escalate_case over_limit at $446.34 (t=158)"
    ],
    "try_next": "approve_case on a ~$455 domestic electronics charge with low same-day total; escalate_case over_limit just above the highest passing amount",
    "evidence": [
     103,
-    112,
     158,
-    165,
-    169,
-    172
+    185,
+    195,
+    199
    ]
   },
   {
-   "situation": "Domestic jewelry instant-approve ceiling is above $400.18: $356.19 approved on a basic account with total+amount $1726.19 (t=167).",
+   "situation": "Domestic jewelry ceiling is above $400.18: $356.19 approved on a basic account with total+amount $1726.19 (t=167).",
    "failed": [
     "escalate_case over_limit at $809.28"
    ],
    "try_next": "approve_case on a ~$600 domestic jewelry charge (verified, total+amount < $1900), then ~$800; escalate over_limit only just above the highest passing amount",
    "evidence": [
     167
-   ]
-  },
-  {
-   "situation": "Travel instant-approve ceiling is in ($850.08, $943.12): leg $825.03 approved (t=162), $943.12 approve failed (t=160); travel at total+amount \u2265 $2035 still binds daily_cap first (t=166).",
-   "failed": [
-    "execute_leg travel $943.12 (t=160)"
-   ],
-   "try_next": "approve_case/execute_leg on a ~$900 travel charge (verified, total+amount < $1900), then escalate over_limit just above the highest passing amount",
-   "evidence": [
-    160,
-    162,
-    166
-   ]
-  },
-  {
-   "situation": "Basic-verification daily-cap binding floor is in ($1006.02, $2047.02): binds at $2266.09 (t=163) and $2122.10 (t=130); does not bind at $994.97 (t=172, over_limit correct).",
-   "failed": [],
-   "try_next": "approve_case on a basic account with a plain-category charge and total+amount \u2248 $1500, then \u2248 $1800, to raise the lower bound",
-   "evidence": [
-    130,
-    163,
-    172
    ]
   }
  ]
