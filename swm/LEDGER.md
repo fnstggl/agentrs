@@ -80,3 +80,24 @@
 - Team J (CUAWright Skill Factory, MIT): replay-gated admission + regression replay on update; template grouping of ≥2
   solves; no framework pre/postconditions; several holes found (unverified overwrite in default mode). Adopt: replay
   gate, regression re-runs (window-tagged for drifting envs), ≥2-episode alignment before skill synthesis.
+- Team I (hermit "MetaWorld Model", Infini-AI-Lab/hermit `95164814`, Apache-2.0) landed (`archaeology/I_hermit.md`):
+  MWM = a git folder the acting agent reads through a `wm()` tool (dated, scoped, sourced markdown entries with
+  `last_confirmed_t`, drift lines, a docket of open cases, tested stdlib-only programs, a 30K-char briefing), rewritten
+  after every block of 12 episodes by a sandboxed coding-agent session (Codex / Claude Code / Pi) under a 20K-char
+  contract; an edit is kept only if programs' tests pass. Claimed SLB retail_l3 (GLM 5.3 Flash, 1 run, no cost):
+  H 45.3 vs best leaderboard 28.7. Learner could NOT run here (bubblewrap install was denied; not retried). Host side ran
+  on DeepSeek (9 episodes, $0.0268). Leak risks found in hermit's setup: its learner can probably read the installed
+  `servelearnbench` package (hidden-rule schedule; prompt-only fence), its prompt-only baseline sees task ids, MWM gets an
+  extra tool channel the leaderboard methods lacked. Bug: `wm trace` pads record ids to 3 digits, SLB uses 4.
+  **Decision: not our base and not run as a baseline (needs bwrap + a coding-agent learner, est. $10–40/run, plus a
+  leak audit); port ideas only** — last-confirmed stamps and explicit "when NOT" scope (now in our SLB learner and
+  renderer), docket ≈ our experiment agenda (independent convergence), program admission (test, count repairs, retire
+  after 3rd failure) for our skills. Our SLB learner is a plain LLM call with no tool or file access, so the L1 leak
+  cannot apply to it. Spend $0.028 booked (upper bound).
+- 2026-12-09 ServeLearnBench learner implemented as official `Method` subclasses (`src/swm/adapters/servelearn.py`) and
+  a capped wrapper around the official Runner (`experiments/run_slb.py`). Pilot (truncated: banking_l1 W0, 36 of 84
+  serving, 20 seeded test tasks; dev run, not a result): SWM H 70.0 (n=10) / F 100 (n=10), $0.10 at peak. The learner
+  bracketed the electronics limit (546.93–724.86 vs documented 500) from scalar scores alone and inferred two members of
+  the unpublished restricted-payee roster. It also over-generalised once (gift cards "unlimited") and revised it the
+  next block, mislabelling the correction as a policy change; the prompt now requires same-situation earlier-pass /
+  later-fail evidence before a change is claimed.

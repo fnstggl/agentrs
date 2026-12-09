@@ -128,9 +128,11 @@ How to reason:
 - A 0 tells you the chosen decision/answer was wrong for that situation, not what the right one is. When the right
   one is unknown, record an EXPERIMENT: the situation, what already failed, and which untested alternative to try next
   (enumerate the alternatives the tools allow, e.g. approve / deny(code) / escalate(code) / a different refusal code).
-- If an existing rule's prediction failed on a NEWER episode after earlier support, the policy may have CHANGED:
-  revise it (say "changed around t=...") rather than averaging evidence; keep thresholds as intervals bracketed by
-  evidence (e.g. "limit is between 600 and 650").
+- If an existing rule's prediction failed on a NEWER episode after earlier support, the policy may have CHANGED.
+  Claim a change ("changed": true) only when the SAME kind of situation scored 100 with the old decision earlier
+  and 0 with it later; a hypothesis that was simply wrong is revised with "changed": false. Keep thresholds as
+  intervals bracketed by evidence (e.g. "limit is between 600 and 650").
+- State the scope of each rule: exactly when it applies AND when it does not (which attributes it depends on).
 - When an episode passed by following the written documents, record nothing unless it confirms or contradicts a rule.
 - Rules must be about the world (policies, thresholds, codes, how the software behaves), not about this block.
 - Keep the whole rule set short: merge/generalise instead of adding near-duplicates.
@@ -416,7 +418,10 @@ class SWMMethod(_DocsMixin, Method):
                              "by evidence it overrides the documents; HYPOTHESES are best guesses. Otherwise follow "
                              "the documents.")
                 for r in rs:
-                    parts.append(f"- [{r.status}, conf {r.confidence:.2f}, since {r.valid_from or '?'}] {r.text()}")
+                    last = _last_t(r.evidence_for)
+                    seen = f", last confirmed t{last}" if last is not None else ""
+                    parts.append(f"- [{r.status}, conf {r.confidence:.2f}, since {r.valid_from or '?'}{seen}] "
+                                 f"{r.text()}")
         if self.use_rules and self.use_experiments and self.experiments:
             parts.append("# Open questions (earlier choices scored 0 in these situations; when you meet one, do "
                          "NOT repeat a failed choice -- try the suggested alternative)")
@@ -545,6 +550,16 @@ class NotesMethod(_DocsMixin, Method):
     def config(self) -> dict:
         return {"method": self.name, "learner_model": self.llm.alias, "block_size": self.block_size,
                 "consolidate_every": self.consolidate_every, "word_limit": self.word_limit}
+
+
+def _last_t(evidence: list[str]) -> int | None:
+    ts = []
+    for e in evidence:
+        try:
+            ts.append(int(str(e).lstrip("t")))
+        except ValueError:
+            continue
+    return max(ts) if ts else None
 
 
 def _clip(x: Any) -> float:

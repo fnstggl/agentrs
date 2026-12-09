@@ -1,0 +1,111 @@
+"""ServeLearnBench adapter: record parsing and cheat fences. Runs only where servelearnbench is installed."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+slb = pytest.importorskip("servelearnbench")
+
+from servelearnbench import protocol  # noqa: E402
+from servelearnbench.methods import EpisodeResult  # noqa: E402
+
+from swm.adapters.servelearn import NotesMethod, SWMMethod, compact_record, parse_record  # noqa: E402
+from swm.llm import ChatResult, Usage  # noqa: E402
+
+RECORD = """INSTRUCTION: Current timestamp: 5
+
+Card queue entry TXN-1: $546.93 at Statica (MER-137) on account ACC-1. Settle it.
+
+[step 1]
+  action: read_docs({"doc": "policy", "section": "cards"})
+  observation: Electronics purchases above $500.00 are escalated with reason over_limit.
+
+[step 2]
+  action: get_case_details({"case_id": "TXN-1"})
+  observation: {"case_id": "TXN-1", "kind": "card_transaction", "amount": 546.93}
+
+[step 3]
+  action: escalate_case({"case_id": "TXN-1", "reason": "over_limit"})
+  observation: Case TXN-1 escalated (over_limit)
+
+[step 4]
+  action: finish({})
+
+Score: 0/100."""
+
+
+class FakeLLM:
+    alias = "fake"
+
+    def __init__(self):
+        self.prompts = []
+
+    def chat(self, messages, purpose, **kw):
+        self.prompts.append(messages[0]["content"])
+        if purpose == "learn_rules":
+            text = json.dumps({"analysis": "a", "edits": [
+                {"op": "add", "kind": "policy", "statement": "Electronics limit is above 546.93",
+                 "when": "electronics card purchase", "then": "approve up to the limit", "confidence": 0.6,
+                 "evidence": [5]}], "experiments": []})
+        else:
+            text = "- a note"
+        return ChatResult(text, "", Usage(cost_usd=0.001, calls=1), {})
+
+
+class Tool:
+    def get_info(self):
+        return {"type": "function", "function": {"name": "approve_case", "description": "approve"}}
+
+
+class Secret:
+    def __getattr__(self, k):  # any access to hidden material fails the test
+        raise AssertionError(f"adapter touched hidden bundle field: {k}")
+
+
+def bundle():
+    return {"meta": {"domain": "banking", "system_prompt": "sys"}, "tools": [Tool()], "rules": Secret(),
+            "serving": Secret(), "test_set": Secret()}
+
+
+def result():
+    return EpisodeResult(task_id="b1_secret_family_adapt_w0", instruction="Current timestamp: 5\n\nCard queue...",
+                         timestamp=5, reward=0.0, record=RECORD)
+
+
+def test_parse_record():
+    steps = parse_record(RECORD)
+    assert [s["action"] for s in steps] == ["read_docs", "get_case_details", "escalate_case", "finish"]
+    assert steps[2]["args"] == {"case_id": "TXN-1", "reason": "over_limit"}
+    assert "escalated" in steps[2]["obs"]
+    txt = compact_record(result())
+    assert "SCORE 0/100" in txt and "escalate_case" in txt
+
+
+@pytest.mark.parametrize("cls", [SWMMethod, NotesMethod])
+def test_fences(tmp_path, cls):
+    llm = FakeLLM()
+    m = cls(llm, tmp_path)
+    m.setup(bundle())
+    assert not hasattr(m, "bundle"), "setup() must not keep the bundle"
+    before = m.context(None, "test", 3)
+    m.update([result()])
+    after = m.context(None, "test", 0)
+    # context() is a pure function of learned state: phase/window/task do not change it
+    assert m.context(None, "serving", 2) == after
+    assert before == "" or before != after
+    # learner prompts never contain the task id (it encodes the hidden family on some scenarios)
+    assert all("secret_family" not in p for p in llm.prompts)
+    # documentation the agent read is passed to the learner
+    assert any("Electronics purchases above $500.00" in p for p in llm.prompts)
+
+
+def test_swm_rule_rendered(tmp_path):
+    m = SWMMethod(FakeLLM(), tmp_path)
+    m.setup(bundle())
+    m.update([result()])
+    ctx = m.context(None, "test", 0)
+    assert "Electronics limit is above 546.93" in ctx
+    assert "last confirmed t5" in ctx
+    assert (tmp_path / "swm" / "swm.json").exists()
+    assert protocol.strip_timestamp(result().instruction).startswith("Card queue")

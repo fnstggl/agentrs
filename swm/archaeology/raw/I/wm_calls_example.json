@@ -1,0 +1,26 @@
+{
+ "memory {\"id\": \"refund-destination\"}": {
+  "text": "last_confirmed_t: 17\nscope: return requests where the customer names the original card; NOT exchanges\nderived_from: e17\nbrief: Refunds to the original card were accepted at t=17 although the policy doc says gift card only\nopen: whether original-card refunds hold for split payments \u2014 settled by a split-paid return\n\nObserved: e17 returned to credit_card_1 and scored 1. Document says gift card only (docs/policy/returns).\nheld t=17..17\n"
+ },
+ "recall {\"address\": \"e17\"}": {
+  "text": "input: return item 9 to my card\noutcome: reward 1\nlast_confirmed_t: 17\nscope: single-payment return\nderived_from: self (this IS the record)\n\nDecisive: refund to original card accepted\nSkeleton: find_user_id_by_name_zip -> return_delivered_order_items(payment_method_id=card)\nFeedback: Score 100/100\n"
+ },
+ "trace {\"address\": \"e17\"}": {
+  "text": "no record for address 'e17'"
+ },
+ "search {\"query\": \"gift card\"}": {
+  "text": "/world-model/memory/refund-destination.md:4: brief: Refunds to the original card were accepted at t=17 although the policy doc says gift card only\n/world-model/memory/refund-destination.md:7: Observed: e17 returned to credit_card_1 and scored 1. Document says gift card only (docs/policy/returns)."
+ },
+ "read {\"path\": \"/world-model/meta/cases/\"}": {
+  "text": "01-split-refund.md\nREADME.md"
+ },
+ "read {\"path\": \"/evidence/README.md\"}": {
+  "text": "read: /evidence is not reachable through wm \u2014 earlier episodes reach you as worked examples (recall); where your harness reads files directly, open the record store yourself"
+ },
+ "run {\"code\": \"result = 1+1\"}": {
+  "text": "run: not available in this deployment (the required execution channel is unavailable)"
+ },
+ "list {}": {
+  "text": "s={\"address\": \"q17\", \"from\": 0})\n\n  search   input {\"query\": \"<a word or phrase>\"}\n    output: every line in the world model that contains it, each with\n    the file it is in \u2014 a way to find the entry that mentions a table, a\n    term or a value when the catalog does not name it. \"no matches\"\n    otherwise.\n    e.g. wm(name=\"search\", args={\"query\": \"<word>\"})\n\n  read     input {\"path\": \"<a /world-model/... path \u2014 from the layout\n    that list returns, from a search hit, or a directory: reading\n    /world-model/ lists what is there>\"}\n    output: the file's text, or the directory's listing.\n    e.g. wm(name=\"read\", args={\"path\": \"/world-model/memory/\"})\n\n  list     input {}\n    output: this section as it stands now, followed by the world model's\n    current layout \u2014 each directory, how many files it holds, and for\n    examples/ the record addresses it holds.\n    e.g. wm(name=\"list\", args={})\n\nTools admitted by the world model \u2014 wm(name=<name>, args=...); each runs in a sandbox with no network and no access to the environment, on the arguments you pass, and returns its output:\n  (none)\n\nLayout of /world-model (now):\n  memory/       1 entries (the catalog above lists them; memory/<id>.md)\n  examples/     1 records (examples/<address>.md): e17\n  tools/        0 admitted (tools/<name>/TOOL.md documents one)\n  agents/       0 sub-agent specs (agents/<name>/SPEC.md)\n  consumption/  brief.md (the briefing above)\n  meta/         cases/, journal.md (the world model's own working notes)"
+ }
+}
