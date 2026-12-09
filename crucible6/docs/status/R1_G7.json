@@ -7,16 +7,17 @@
  "lane": "28-29,84-85 (sub-lanes 28,84 and 29,85); taskset outside every wrapper",
  "experiment_id": "c6-gate7-dev-pilot-1 (smoke runs: c6-gate7-smoke, under /workspace/crucible6-runs/g7/smoke/)",
  "protocol": "crucible6/experiments/discovery/gate7/PROTOCOL.md, committed 6bd739292 (2026-12-09T12:23:23Z) and pushed 12:23:35Z, before any pilot run",
- "status": "RUNNING at hand-back (about 14:20Z): pilot queue started 13:21:54Z from b04e93973 (clean tree). Complete: random 24/24, wait 8/8, frozen 23/24 (frozen-F-vessel-s2 running); ppo started 14:16:56Z; ppo_icm and wm_dreamer queued. Expected finish about 18:30-19:30Z. No failures so far.",
+ "status": "RUNNING at second hand-back (about 14:50Z; the harness forced the hand-back): queue from 13:21:54Z; random 24/24, wait 8/8, frozen 24/24 complete; ppo 3/24 complete, running; ppo_icm and wm_dreamer queued. Expected finish about 20:30-21:30Z. No failures. Runs from 14:21Z record commit e3f0f9b70 (docs-only diff from b04e93973; driver identical).",
  "done": [
   "driver experiments/discovery/gate7/gate7_pilot.py, queue launch_queue.sh, job order jobs.txt, tests tests/test_gate7_pilot.py (17 passed) at 704b277b1",
   "PROTOCOL.md + results/power.json at 6bd739292 (pushed before any pilot run)",
   "pools built (8 types x train 40 / heldout 32 / novel 16 + familiar 16 + familiar_moved 16); every world D4-passive-clean, F-hearth / F-vessel embodied bypass closed in every world; generator_source_hash 5833fbb4 (unchanged)",
   "PROTOCOL amendment A (b04e93973, 13:10Z, before any run): two pilot seeds were integer-equal to foreign seeds; skip-and-next-index rule; E-catmix/novel and E-heatmix/novel each replaced one seed (old sets kept under /workspace/crucible6-runs/g7/superseded/)",
   "sitter controls on heldout for all 8 types (primary 0 in every world and case, as D4 requires)",
-  "WS-DX E2 blocks (D6-106: Family A v2 6500-6531, 7000-7127) checked against every pilot seed at 13:33Z: 7,680 A/A2 seeds x 4 splits vs 1,349 pilot seeds, 0 integer collisions (/workspace/crucible6-runs/g7/logs/e2_blocks_check.json)"
+  "WS-DX E2 blocks (D6-106: Family A v2 6500-6531, 7000-7127) checked against every pilot seed at 13:33Z: 7,680 A/A2 seeds x 4 splits vs 1,349 pilot seeds, 0 integer collisions (/workspace/crucible6-runs/g7/logs/e2_blocks_check.json)",
+  "death-drop probe (lead request): experiments/discovery/gate7/probe_passive.py; results/probe-passive-1.json (E-heatmix, F-chain3; E = 32) and -2.json (other 6 types; E = 16); about 0.48 CPU-h"
  ],
- "next_exact_step": "1) let the queue finish (it runs on its own; if it died, relaunch the 'run queue' command: completed runs are skipped, unfinished ones resumed). 2) AFTER the queue: add FOREIGN_BLOCKS_BY_FAMILY {A-*, A2-*: (6500,6532), (7000,7128)} to gate7_pilot.py foreign_seeds (lead request; the check already passed), then re-run `pools` (verifies only; must rebuild nothing). 3) summarize; python experiments/discovery/gate7/report_tables.py > tables for docs/GATE7_PILOT.md (draft placeholder only); copy pools/manifest.json to results/pools.json; check results < 2 MB. 4) write docs/GATE7_PILOT.md to the REV_PHASE2_PILOT standard (power, upper bounds, single passes, per-seed accounting, objective-limited labels, WAIT ablation incl. the passive death-drop route seen for random in E-heatmix); commit, secrets scan, push.",
+ "next_exact_step": "1) let the queue finish (relaunch with runs.'run queue (...)' if it died). 2) add FOREIGN_BLOCKS_BY_FAMILY {A-*, A2-*: (6500,6532), (7000,7128)} to gate7_pilot.foreign_seeds (E2 check already passed, 0 collisions, logs/e2_blocks_check.json), re-run `pools` (must rebuild nothing). 3) summarize; report_tables.py; copy pools/manifest.json to results/pools.json; results < 2 MB. 4) docs/GATE7_PILOT.md (draft header only) to the review standard incl. a separate section 'candidate world defect: death-drop route' from results/probe-passive-*.json; commit, scan, push; final report to the lead by SendMessage.",
  "runs": {
   "env": "cd /workspace/agentrs-wt-c6-g7/crucible6 && export CUDA_VISIBLE_DEVICES= JAX_PLATFORMS=cpu PYTHONPATH=src OMP_NUM_THREADS=1 MKL_DYNAMIC=FALSE XLA_FLAGS='--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=2'",
   "pools (skips built sets; re-checks disjointness)": "taskset -c 28-29,84-85 /workspace/venvs/crucible/bin/python experiments/discovery/gate7/gate7_pilot.py pools --workers 4",
@@ -47,6 +48,7 @@
   "sitter controls": "0.27 CPU-h",
   "power": "about 0.02 CPU-h",
   "smokes and test runs (not pilot data)": "about 2.5 CPU-h (estimate from logs)",
-  "remaining estimate": "ppo about 6, ppo_icm about 7.5, wm_dreamer (3e5) about 6 CPU-h, i.e. about 25 CPU-h in total for the pilot runs"
+  "remaining estimate": "ppo about 6, ppo_icm about 7.5, wm_dreamer (3e5) about 6 CPU-h, i.e. about 25 CPU-h in total for the pilot runs",
+  "death-drop probe": "0.48 CPU-h"
  }
 }
