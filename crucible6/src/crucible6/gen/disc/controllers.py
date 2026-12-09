@@ -557,6 +557,7 @@ class ObsExperimenter:
         self.kits = []
         self.ignite_heat = {}
         self.bed_log = []
+        self.glue_results = {}
         self.fuels = []                 # species that changed when two units of it were heated alone (fuel test)
         self.no_glue = set()            # species whose glue load never bonded (ATTACH last_ok stayed 0)
 
@@ -851,6 +852,78 @@ class ObsExperimenter:
                     return (py, px, d), rel
         return None
 
+    def _bond_site(self):
+        """A cold empty free cell f (faced) with an empty free neighbour g and a pose facing f from which g is the
+        left / ahead / right neighbour: (f, g, pose, rel) in the own frame, or None."""
+        mem = self.mem
+        for _ in range(3):
+            if not self.empty_cell_ahead():
+                return None
+            f = mem.front()
+            for dy, dx in DIRS:
+                g = (f[0] + dy, f[1] + dx)
+                if not (0 <= g[0] < mem.n and 0 <= g[1] < mem.n):
+                    continue
+                if mem.known[g] and mem.free[g] and int(mem.matter[g].sum()) == 0 and g not in mem.agents \
+                        and g != mem.pose[:2]:
+                    pr = self._pose_for(f, g)
+                    if pr is not None:
+                        return f, g, pr[0], pr[1]
+            self.explore_step(self.view())
+        return None
+
+    def _face_target(self, target) -> bool:
+        for _ in range(40):
+            if self.mem.front() == target or not self.budget_ok():
+                break
+            acts = self.mem.plan(self.mem.facing_goals([target]))
+            if not acts:
+                return False
+            self.act(acts[0])
+        return self.mem.front() == target
+
+    def _go_pose_own(self, pose) -> bool:
+        for _ in range(40):
+            if self.mem.pose == pose or not self.budget_ok():
+                break
+            acts = self.mem.plan({pose})
+            if not acts:
+                return False
+            self.act(acts[0])
+        return self.mem.pose == pose
+
+    def try_glue(self, k) -> bool:
+        """Glue test (identification protocol, not a claim): put ONE unit of k into each of two empty neighbouring
+        cells and ATTACH them; if that fails, add two more units to each (three per cell) and ATTACH again. The
+        ATTACH outcomes (previous_action_success) are what the experimenter learns: whether k bonds to itself at one
+        and at three units per cell (a graded reading of its bond affinity against the world's threshold)."""
+        if not self.ax.ATTACH or self.gather(k, 6) < 2:
+            return False
+        site = self._bond_site()
+        if site is None:
+            return False
+        f, g, pose, rel = site
+        res = []
+        for add in (1, 2):
+            if int(self.view().carry[k]) < 2 * add:
+                break
+            for target in (g, f):
+                if target == f:
+                    if not self._go_pose_own(pose):
+                        return False
+                elif not self._face_target(target):
+                    return False
+                for _ in range(add):
+                    self.act(self.ax.release(k))
+            self.act(self.ax.ATTACH[rel])
+            res.append(bool(self.view().last_ok))
+            if res[-1]:
+                break
+        self.glue_results[int(k)] = res
+        if len(res) == 2 and not any(res):              # failed at three units per cell as well
+            self.no_glue.add(int(k))
+        return False
+
     def try_bond(self, k) -> bool:
         """Construction (type-informed, observation-only): carry 2 x glue_units of candidate glue k and two units of
         every other species seen; put glue_units of k plus all the other units into an empty cell f and glue_units
@@ -984,6 +1057,10 @@ class ObsExperimenter:
                 for k in order:
                     if k not in self.no_glue and (proto, k) not in self.tried:
                         return (proto, k)
+            elif proto == "glue":
+                for k in order:
+                    if (proto, k) not in self.tried:
+                        return (proto, k)
             else:
                 for k in order:
                     if (proto, k) not in self.tried:
@@ -1009,7 +1086,7 @@ class ObsExperimenter:
             t0, e0 = self.run.t, self.view().energy
             fn = {"react": self.try_react, "heat": self.try_heat, "mix": self.try_mix, "mixheat": self.try_mixheat,
                   "heatcells": self.try_heatcells, "fuel": self.try_fuel, "bed": self.try_bed,
-                  "bond": self.try_bond}[todo[0]]
+                  "bond": self.try_bond, "glue": self.try_glue}[todo[0]]
             ok = fn(*todo[1:])
             self.log.append({"experiment": list(todo), "claimed": bool(ok), "ticks": [t0, self.run.t],
                              "energy": [e0, self.view().energy]})

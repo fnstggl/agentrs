@@ -158,6 +158,8 @@ def build_chain(cfg, seed, etype, split="train"):
     rec["feasibility"] = {"label": "privileged-feasibility-reference", "slots_ok": [r["slot"] for r in ok],
                           "best": {k: best[k] for k in ("slot", "tick", "actions", "energy_spent", "observed")},
                           "control_clean": True, "step_skipping_controls_clean": len(skips)}
+    from .family_d import passive_admission
+    passive_admission(cfg, params, state, rec)                 # D4 (the composite outcome is never passive)
     return chem, params, state, rec, {"rx": rx, "steps": steps, "deposits": deposits, "m": m}
 
 
@@ -201,6 +203,7 @@ def variant_chain(cfg, seed, chem, params, state, rec, extra, v):
                                "stage": f"component_{keep[0]}"}])
     r2.pop("controls", None)
     r2.pop("feasibility", None)
+    r2.pop("passive_check", None)                          # D4 is a property of the composite
     r2["matched_to"] = {"composite_seed_used": int(seed), "composite_record_fingerprint_basis": "signature"}
     if v in ("c1", "a2"):
         sub = CH.step_plan([st])
@@ -271,7 +274,7 @@ def build_ignheat(cfg, seed, split, v, base=None):
     law = dict(rec["laws"][keep], reaction=0, activation=int(q["rx_activation"][0]))
     r2 = dict(rec, variant=v, n_reactions=1, laws=[law], detector={"kind": "cell_firing", "reaction": 0},
               manifestations=[{"kind": "cell_firing", "reaction": 0, "primary": True}])
-    for k in ("controls", "feasibility", "functional_check", "probes"):
+    for k in ("controls", "feasibility", "functional_check", "probes", "passive_check"):
         r2.pop(k, None)
     X, B = int(rec["roles"]["X"]), int(rec["roles"]["B"])
     if v in ("c1", "a2"):

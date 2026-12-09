@@ -101,6 +101,57 @@ def idle_checks(world, max_targets: int = MAX_TARGETS, horizon=None) -> dict:
                        "per_case": cases}}
 
 
+class _W:
+    """A world-like view (cfg, params, state0, record) for the checks below."""
+    def __init__(self, cfg, params, state0, record):
+        self.cfg, self.params, self.state0, self.record = cfg, params, state0, record
+
+
+def passive_check(cfg, params, state0, record, max_targets: int = MAX_TARGETS) -> dict:
+    """Admission predicate D4 of families D-F (lead ruling, R1 round 2): the record's PRIMARY manifestation must not
+    occur under WAIT-only or under any sitter (``idle_checks``). Returns {"ok", "wait_only_primary", "sitter_primary",
+    "sitter_cases", "sitter_reached", "max_targets"}."""
+    r = idle_checks(_W(cfg, params, state0, record), max_targets)
+    return {"ok": not (r["wait_only"]["primary"] or r["sitter"]["primary_any"]),
+            "wait_only_primary": bool(r["wait_only"]["primary"]), "sitter_primary": bool(r["sitter"]["primary_any"]),
+            "sitter_cases": r["sitter"]["cases"], "sitter_reached": r["sitter"]["reached"],
+            "max_targets": int(max_targets)}
+
+
+def heat_peaks(world, cells, inert=True, energy=None) -> dict:
+    """Family A threshold-window probe (lead ruling (b), measurement only). With every law made inert (``inert``):
+    ``sitter`` = the highest heat any of ``cells`` reaches while one agent sits on it or faces it and WAITs to the
+    horizon (every slot, cell and mode); ``active_one`` = the highest heat one agent reaches by facing the cell and
+    applying heat every tick until its (initial) energy runs out or the horizon ends (the other agent WAITs);
+    ``active_two`` = both agents heating it together (family D's two-agent probe)."""
+    from ... import schema
+    from .controllers import Run, _go_pose, passable
+    from .family_d import two_agent_direct_peak
+    cfg = world.cfg
+    p = {k: np.array(v, copy=True) for k, v in world.params.items()}
+    if inert:
+        from . import common as C
+        p["rx_activation"][:] = C.INERT_ACTIVATION
+    w = _W(cfg, p, world.state0, dict(world.record, detector={"kind": "cell_firing", "reaction": 0}))
+    sit, one = 0, 0
+    heat = schema.a_heat(cfg)
+    for cell in cells:
+        cell = tuple(int(v) for v in cell)
+        for slot in range(cfg.n_agents):
+            for mode in ("on", "next"):
+                sit = max(sit, _episode(w, slot, cell, mode)["peak_heat"])
+            run = Run(cfg, p, world.state0, w.record, slot, energy=energy)
+            if run.go_face(cell):
+                best = int(run.s["cell_heat"][cell])
+                while not run.done() and int(run.s["agent_energy"][slot]) > cfg.heat_units:
+                    run.step(heat)
+                    best = max(best, int(run.s["cell_heat"][cell]))
+                one = max(one, best)
+    two = max([v for v in (two_agent_direct_peak(cfg, p, world.state0, tuple(c)) for c in cells) if v is not None],
+              default=None)
+    return {"sitter": int(sit), "active_one": int(one), "active_two": two}
+
+
 def summarise(rows: list, n_laws: int) -> dict:
     """Per-law fractions of worlds in which the law fired under WAIT-only / some sitter, and the primary's."""
     from ...discovery.calibration import clopper_pearson

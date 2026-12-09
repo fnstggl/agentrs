@@ -86,6 +86,7 @@ def test_functional_verdict_and_its_controls(fam):
                                             for pl in fc["placebos"])
     assert fc["test"]["delta"] > fc["placebo_max"] + fc["margin"]
     assert FN.compact(fc) == rec["functional_check"]               # recomputation reproduces the admission record
+    assert rec["passive_check"]["ok"] and rec["passive_check"]["sitter_reached"] >= 1     # D4 (lead ruling (a))
     # a NEGATIVE control: the same test on loose matter that is not the artifact is not functional
     cp = D.construction_checkpoint(cfg, p, s0, rec, rec["feasibility"]["best"]["slot"])
     F = cp["footprint"]

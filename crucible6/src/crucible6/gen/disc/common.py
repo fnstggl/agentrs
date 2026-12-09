@@ -55,7 +55,7 @@ class GenerationReject(Exception):
 
 
 # ---------------------------------------------------------------- configuration
-PROFILES = ("v1", "v1r3", "v2")
+PROFILES = ("v1", "v1r3", "v1k10r4", "v2", "v2k10r3")
 
 
 def disc_config(profile: str = "v1", **overrides) -> WorldConfig:
@@ -71,13 +71,20 @@ def disc_config(profile: str = "v1", **overrides) -> WorldConfig:
 
     profile "v2" (family D construction types): "v1" plus the contract v2 layers at their defaults
     (``M2Config()``: bonds, PUSH, excitation, marks, contact conduction, L15 law conditions): the v2-default
-    observation and action layout (36 action ids; INTERFACE_CONTRACTS_v2, docs/ACTION_SPACES.md 2.2)."""
+    observation and action layout (36 action ids; INTERFACE_CONTRACTS_v2, docs/ACTION_SPACES.md 2.2).
+
+    profiles "v1k10r4" / "v2k10r3" (family F invention types with a pre-empting law, lead ruling (c) of R1 round 2):
+    "v1" / "v2" with K = 10 species (the evalx ood_chem chemistry budget; observation grid 21 / 29 channels, 30 / 44
+    action ids) and up to 4 / 3 reactions. With K = 6 no seed offers a second decomposition of X together with the
+    other roles (0 of 600 seeds measured), so the pre-emption needs the larger species set."""
     if profile not in PROFILES:
         raise ValueError(f"unknown profile {profile!r} (built: {PROFILES})")
     base = dict(height=12, width=12, n_agents=2, view=7, n_symbols=4,
-                chemistry=ChemistryBudget(n_reactions=3 if profile == "v1r3" else 2), rock_fraction=0.12,
+                chemistry=ChemistryBudget(n_reactions={"v1r3": 3, "v1k10r4": 4, "v2k10r3": 3}.get(profile, 2),
+                                          n_species=10 if "k10" in profile else 6),
+                rock_fraction=0.12,
                 deposit_fraction=0.0, n_sources=0, sun_fraction=0.0, sun_max=0, horizon=256)
-    if profile == "v2":
+    if profile in ("v2", "v2k10r3"):
         from ...config import M2Config
         base["m2"] = M2Config()
     base.update(overrides)

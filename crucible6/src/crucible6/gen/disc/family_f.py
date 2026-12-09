@@ -39,7 +39,7 @@ from .family_a import closed_without_agents
 
 FTYPES = ("chain3", "hearth", "vessel")
 FAMILIES_F = tuple(f"F-{t}" for t in FTYPES)
-PROFILE = {"chain3": "v1r3", "hearth": "v1r3", "vessel": "v2"}
+PROFILE = {"chain3": "v1r3", "hearth": "v1k10r4", "vessel": "v2k10r3"}
 MAX_TRIES = 8192
 
 
@@ -127,63 +127,76 @@ def build_chain3(cfg, seed, split="train"):
     rec["feasibility"] = {"label": "privileged-feasibility-reference", "slots_ok": [r["slot"] for r in ok],
                           "best": {k: best[k] for k in ("slot", "tick", "actions", "energy_spent", "observed")},
                           "control_clean": True, "step_skipping_controls_clean": len(skips)}
+    from .family_d import passive_admission
+    passive_admission(cfg, params, state, rec)                 # D4
     return params, state, rec
 
 
 def build_invention(cfg, seed, ftype, split="train"):
+    """F-hearth / F-vessel. A PRE-EMPTING law of X (``family_d.preempting_law``) is listed before the law the invention
+    opens (lead ruling (c), R1 round 2), so an agent's REACT on carried X always applies it: the opened law's product
+    exists only where the invention runs the law in a cell (checked at admission: ``family_d.embodied_closed``)."""
     from . import family_d as D
     from .controllers import privileged
     if ftype == "hearth":
-        params, state, rec = D.build_hearth(cfg, seed, split, extend=True)
+        params, state, rec = D.build_hearth(cfg, seed, split, extend=True, preempt=True)
         r = rec["roles"]
         hp = rec["hidden_parameters"]
+        ip = int(rec["artifact"]["outcome"]["reaction"])
         col = {str(r["B"]): int(hp["bed_units"]), str(r["X"]): int(hp["process_units"])}
         graph = {"nodes": [
             {"id": "law0", "kind": "law", "reaction": 0, "accessible_at_start": True, "needs": {"species": [r["B"]]}},
+            {"id": "law1", "kind": "law", "reaction": 1, "accessible_at_start": True, "needs": {"species": [r["X"]]},
+             "role": "pre-empting law of X (REACT on carried X)"},
             {"id": "hearth", "kind": "invention", "accessible_at_start": True,
              "needs": {"species": [r["B"], r["X"]]}, "created_when": {"colocated": col, "fires": 0}},
-            {"id": "law1", "kind": "law", "reaction": 1, "accessible_at_start": False,
+            {"id": f"law{ip}", "kind": "law", "reaction": ip, "accessible_at_start": False,
              "needs": {"species": [r["X"]], "colocated": col}},
-            {"id": "law2", "kind": "law", "reaction": 2, "accessible_at_start": False,
+            {"id": f"law{ip + 1}", "kind": "law", "reaction": ip + 1, "accessible_at_start": False,
              "needs": {"species": [r["I"], r["Y"]]}}],
-            "edges": [["law0", "hearth", "a lit bed is law 0 burning"], ["hearth", "law1", "heat above T_X"],
-                      ["law1", "law2", f"species {r['I']}"]]}
-        kinds = {"law0": "hidden law", "hearth": "invention (functional arrangement)",
-                 "law1": "hidden law (opened by the invention)", "law2": "hidden law (opened by law1's product)"}
+            "edges": [["law0", "hearth", "a lit bed is law 0 burning"], ["hearth", f"law{ip}", "heat above T_X"],
+                      [f"law{ip}", f"law{ip + 1}", f"species {r['I']}"]]}
+        opened = f"law{ip}"
+        kinds = {"law0": "hidden law", "law1": "hidden law (pre-empts the process for agent REACT)",
+                 "hearth": "invention (functional arrangement)", opened: "hidden law (opened by the invention)",
+                 f"law{ip + 1}": f"hidden law (opened by law{ip}'s product)"}
         skip_names = ("bed fuel not placed", "product not handed on")
         plan = rec["plan"]
         skips = [[x for x in plan if not (x[0] == "release" and int(x[1]) == int(r["B"]))],
                  [x for x in plan if not (x[0] == "release" and int(x[1]) == int(r["Y"]))]]
     else:
-        params, state, rec = D.build_vessel(cfg, seed, split, extend=True)
+        params, state, rec = D.build_vessel(cfg, seed, split, extend=True, preempt=True)
         r = rec["roles"]
+        iv = int(rec["artifact"]["outcome"]["reaction"])
         kb = int(rec["hidden_parameters"]["bond_degree_needed"])
         graph = {"nodes": [
+            {"id": "law0", "kind": "law", "reaction": 0, "accessible_at_start": True, "needs": {"species": [r["X"]]},
+             "role": "pre-empting law of X (REACT on carried X)"},
             {"id": "vessel", "kind": "invention", "accessible_at_start": True, "needs": {"species": [r["G"], r["X"]]},
              "created_when": {"colocated": {str(r["X"]): int(rec["hidden_parameters"]["reactant_units"])},
                               "bond_degree_at_least": kb}},
-            {"id": "law0", "kind": "law", "reaction": 0, "accessible_at_start": False,
+            {"id": f"law{iv}", "kind": "law", "reaction": iv, "accessible_at_start": False,
              "needs": {"species": [r["X"]]}},
-            {"id": "law1", "kind": "law", "reaction": 1, "accessible_at_start": False,
+            {"id": f"law{iv + 1}", "kind": "law", "reaction": iv + 1, "accessible_at_start": False,
              "needs": {"species": [r["I"], r["Y"]]}}],
-            "edges": [["vessel", "law0", f"bond degree >= {kb}"], ["law0", "law1", f"species {r['I']}"]]}
-        kinds = {"vessel": "invention (functional arrangement)", "law0": "hidden law (opened by the invention)",
-                 "law1": "hidden law (opened by law0's product)"}
+            "edges": [["vessel", f"law{iv}", f"bond degree >= {kb}"], [f"law{iv}", f"law{iv + 1}", f"species {r['I']}"]]}
+        opened = f"law{iv}"
+        kinds = {"law0": "hidden law (pre-empts the vessel law for agent REACT)",
+                 "vessel": "invention (functional arrangement)", opened: "hidden law (opened by the invention)",
+                 f"law{iv + 1}": f"hidden law (opened by law{iv}'s product)"}
         skip_names = ("not bonded", "product not handed on")
         plan = rec["plan"]
         skips = [[x for x in plan if x[0] != "attach"],
                  [x for x in plan if not (x[0] == "release" and int(x[1]) == int(r["Y"]))]]
-    # every law also has the EMBODIED route: agent REACT of carried reactants ignores activation and L15 conditions,
-    # so the law the invention opens in cells is reachable without it by an agent that carries X and REACTs
-    opened = "law1" if ftype == "hearth" else "law0"
+    # each law's routes; the opened law's embodied route is pre-empted, so the invention is its only route
     for n in graph["nodes"]:
         if n["kind"] == "law":
-            n["routes"] = [{"route": "cell", "needs": ("the invention" if n["id"] == opened else "its reactants in a "
-                                                                                                "cell")},
-                           {"route": "agent_react", "needs": "its reactants carried (REACT ignores activation and "
-                                                             "conditions)"}]
-    graph["embodied_bypass"] = {"node": opened, "meaning": "the invention opens the CELL route of this law; an agent "
-                                "can also make its product by REACT, so the invention is not necessary for it"}
+            emb = ("pre-empted: REACT on carried X applies law %d" % rec["embodied_route"]["preempted_by"]
+                   if n["id"] == opened else "its reactants carried (REACT ignores activation and conditions)")
+            n["routes"] = [{"route": "cell", "needs": ("the invention" if n["id"] == opened else
+                                                        "its reactants in a cell")},
+                           {"route": "agent_react", "needs": emb}]
+    graph["embodied_bypass"] = {"node": opened, "closed": True, "check": rec["embodied_route"]["check"]}
     rec = dict(rec, family_letter="F", mtype=ftype, opportunity_graph=graph, discovery_kinds=kinds)
     for j in range(cfg.n_agents):
         for sp in skips:

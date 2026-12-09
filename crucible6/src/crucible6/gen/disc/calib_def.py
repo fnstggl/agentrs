@@ -71,15 +71,16 @@ def alternatives_d(world, n_alt_species: int = 3) -> list[dict]:
         reac[k], reac[cur] = reac[cur], 0
         q["rx_reactants"][r] = reac
 
+    ir = int(rec["artifact"]["outcome"]["reaction"])          # the process / vessel law's index
     if rec["mtype"] == "hearth":
-        for role, r in (("B", 0), ("X", 1)):
+        for role, r in (("B", 0), ("X", ir)):
             cur = int(roles[role])
             cand = [k for k in present if k not in (int(roles["B"]), int(roles["X"]))]
             for i in d.sample(len(cand), n_alt_species):
                 q = copy()
                 swap_reactant(q, r, cur, cand[i])
                 out.append({"name": f"{role}->{cand[i]}", "kind": "role", "params": q})
-        for r, name, deltas in ((1, "T_X", (-32, -16, -8, 8, 16, 32)), (0, "T_B", (-8, -4, 4, 8))):
+        for r, name, deltas in ((ir, "T_X", (-32, -16, -8, 8, 16, 32)), (0, "T_B", (-8, -4, 4, 8))):
             for delta in deltas:
                 q = copy()
                 q["rx_activation"][r] = max(0, int(q["rx_activation"][r]) + delta)
@@ -89,13 +90,13 @@ def alternatives_d(world, n_alt_species: int = 3) -> list[dict]:
         cand = [k for k in present if k not in (cur, int(roles["G"]))]
         for i in d.sample(len(cand), n_alt_species):
             q = copy()
-            swap_reactant(q, 0, cur, cand[i])
+            swap_reactant(q, ir, cur, cand[i])
             out.append({"name": f"X->{cand[i]}", "kind": "role", "params": q})
         kb = int(rec["hidden_parameters"]["bond_degree_needed"])
         for kb2 in (1, 2, 3):
             if kb2 != kb:
                 q = copy()
-                q["rx_cond"][0] = vessel_condition(cfg, kb2)
+                q["rx_cond"][ir] = vessel_condition(cfg, kb2)
                 out.append({"name": f"k_b={kb2}", "kind": "threshold", "delta": kb2 - kb, "params": q})
         G = int(roles["G"])
         cand = [k for k in present if k not in (G, cur)]
@@ -109,9 +110,11 @@ def alternatives_d(world, n_alt_species: int = 3) -> list[dict]:
 
 
 def _obs_stream(cfg, params, state0, rec, slot, protocols) -> tuple:
+    """The experimenter's learner-visible observation stream (hashed) and result. With a glue test in the protocol
+    the experimenter does not stop at its first claim (the glue tests run after the construction experiment)."""
     from . import controllers as CT
     ex = CT.ObsExperimenter(cfg, params, state0, rec, slot, protocols=protocols, energy=cfg.agent_energy_cap,
-                            horizon=4 * cfg.horizon)
+                            horizon=4 * cfg.horizon, stop_on_first="glue" not in protocols)
     h = hashlib.sha256()
     orig = ex.run.step
 
@@ -126,9 +129,17 @@ def _obs_stream(cfg, params, state0, rec, slot, protocols) -> tuple:
     return h.hexdigest(), res
 
 
-def identifiability_d(world, n_alt_species: int = 3) -> dict:
+def identification_protocols(rec) -> tuple:
+    """The protocol used for identifiability: the type's protocol, followed for construction (bond) types by glue
+    tests of every species (R1 round 2: the kit protocol alone cannot tell which species glues, because swapping
+    two species' affinities leaves the kit cell's total unchanged when both are in it with equal units)."""
+    p = protocols_of(rec)
+    return p + ("glue",) if "bond" in p else p
+
+
+def identifiability_d(world, n_alt_species: int = 3, proto: tuple | None = None) -> dict:
     cfg, p, s0, rec = world.cfg, world.params, world.state0, world.record
-    proto = protocols_of(rec)
+    proto = identification_protocols(rec) if proto is None else tuple(proto)
     slot, truth = None, None
     for j in range(cfg.n_agents):
         h, res = _obs_stream(cfg, p, s0, rec, j, proto)

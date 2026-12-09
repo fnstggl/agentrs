@@ -34,7 +34,8 @@ def test_catalogue_lists_families_e_and_f():
             assert names[t + v]["status"] == "built" and names[t + v]["letter"] == "E"
     for f in F_FAMS:
         assert names[f]["status"] == "built" and names[f]["letter"] == "F"
-    assert names["F-vessel"]["profile"] == "v2" and names["F-chain3"]["profile"] == "v1r3"
+    assert names["F-vessel"]["profile"] == "v2k10r3" and names["F-chain3"]["profile"] == "v1r3"
+    assert names["F-hearth"]["profile"] == "v1k10r4"
     assert disc.dev_seeds("E-catmix/c2", 5) == disc.dev_seeds("E-catmix", 5)    # variants are matched by seed
 
 
@@ -104,7 +105,9 @@ def test_f_admission_and_opportunity_trace(fam):
     else:
         assert "invention" in kinds.values()
         assert rec["functional_check"]["verdict"] == "functional"
-    assert sum(1 for n in g["nodes"] if n["kind"] == "law" and n["accessible_at_start"]) <= 1
+    assert rec["passive_check"]["ok"] and not rec["passive_check"]["sitter_primary"]       # D4
+    deepest_r = int(rec["detector"]["reaction"])
+    assert not [n for n in g["nodes"] if n["kind"] == "law" and n["reaction"] == deepest_r][0]["accessible_at_start"]
     for pl in rec["controls"]["skip_step"]:
         assert not any(CT.privileged(cfg, p, s0, dict(rec, plan=pl), j)["any_trigger"] for j in range(cfg.n_agents))
     run = CT.Run(cfg, p, s0, rec, rec["feasibility"]["best"]["slot"])
@@ -124,9 +127,11 @@ def test_f_admission_and_opportunity_trace(fam):
     assert tr["ever_accessible"] > tr["accessible_at_start"] and tr["opened"] >= 1   # the agent's changes opened laws
     if fam == "F-hearth":                    # the opened law's product comes from the process only (not the bed)
         assert rec["roles"]["I"] not in rec["roles"]["Q"]
-    if fam != "F-chain3":                    # the embodied REACT route is declared, not hidden
+    if fam != "F-chain3":                    # the embodied REACT route to the opened law is closed (pre-empted)
+        assert g["embodied_bypass"]["closed"] and rec["embodied_route"]["check"]["ok"]
         assert g["embodied_bypass"]["node"] in kinds
-    assert tr["manifested"] == len(g["nodes"])
+    pre = [n for n in g["nodes"] if n.get("role", "").startswith("pre-empting")]
+    assert tr["manifested"] == len(g["nodes"]) - len(pre)        # the pre-empting law needs an agent REACT on X
     for a, b, _ in g["edges"]:
         ta, tb = tr["nodes"][a]["manifested_first_tick"], tr["nodes"][b]["manifested_first_tick"]
         assert ta is not None and tb is not None and ta <= tb, (a, b)
@@ -207,3 +212,32 @@ def test_e_and_f_calibration_events_run():
     w = _world("F-chain3")
     sn, ok = CD._staged_ef(w)
     assert ok and list(sn)[:3] == ["start", "after_law0", "after_law1"]
+
+
+@pytest.mark.parametrize("fam", ["F-hearth", "F-vessel"])
+def test_embodied_route_is_preempted(fam):
+    """REACT on carried X applies the pre-empting law, never the law the invention opens: the opened law's product
+    exists only where the invention runs it in a cell (lead ruling (c), R1 round 2)."""
+    w = _world(fam)
+    cfg, p, rec = w.cfg, w.params, w.record
+    opened = int(rec["artifact"]["outcome"]["reaction"])
+    pre = int(rec["embodied_route"]["preempted_by"])
+    assert pre < opened and rec["laws"][pre]["role"] == "embodied_preemption"
+    assert int(np.asarray(p["rx_activation"])[pre]) == C.INERT_ACTIVATION       # never fires in cells
+    X = int(rec["roles"]["X"])
+    s = {k: np.array(v, copy=True) for k, v in w.state0.items()}
+    s["agent_carry"][0] = 0
+    s["agent_carry"][0, X] = int(np.asarray(p["rx_reactants"])[opened][X])
+    acts = np.zeros(cfg.n_agents, np.int32)
+    acts[0] = schema.a_react(cfg)
+    s1, ev = ref.step(cfg, p, s, acts)
+    assert int(np.asarray(ev["rx_agent_count"])[pre]) == 1 and int(np.asarray(ev["rx_agent_count"])[opened]) == 0
+    I = int(rec["roles"]["I"])
+    assert int(s1["agent_carry"][0, I]) == 0
+    assert cfg.chemistry.n_species == 10 and cfg.chemistry.n_reactions == len(rec["laws"])
+
+
+def test_d4_recorded_in_e_composites_not_variants():
+    w = _world("E-catmix")
+    assert w.record["passive_check"]["ok"]
+    assert "passive_check" not in _world("E-catmix/c1").record
