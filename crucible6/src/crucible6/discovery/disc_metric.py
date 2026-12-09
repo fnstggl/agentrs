@@ -63,17 +63,66 @@ def fingerprint(record: dict) -> dict:
     return MF.make(kind, rule, cause, effect, structure=st)
 
 
-def record_aux(records: list) -> dict:
-    """Per-world flags for the jax detector: react (detector kind agent_react), credit_positive, reaction index."""
+HEAT_TYPES = ("thermal", "ignition")
+
+
+def record_aux(records: list, heat: bool = False) -> dict:
+    """Per-world flags for the jax detector: react (detector kind agent_react), credit_positive, reaction index;
+    with ``heat`` also ``heat`` (the world's law is a heat type: thermal or ignition), used by the heat-attribution
+    detector (DISC_D3 v2)."""
     for rec in records:
         if rec["detector"]["kind"] not in ("agent_react", "cell_firing") or len(rec["laws"]) != 1:
             raise NotImplementedError("the attributed detector covers single-law worlds (Family A)")
-    return {"react": np.asarray([r["detector"]["kind"] == "agent_react" for r in records], bool),
-            "credit_pos": np.asarray([bool(r["detector"].get("credit_positive", False)) for r in records], bool),
-            "rx": np.asarray([int(r["detector"]["reaction"]) for r in records], np.int32)}
+    out = {"react": np.asarray([r["detector"]["kind"] == "agent_react" for r in records], bool),
+           "credit_pos": np.asarray([bool(r["detector"].get("credit_positive", False)) for r in records], bool),
+           "rx": np.asarray([int(r["detector"]["reaction"]) for r in records], np.int32)}
+    if heat:
+        out["heat"] = np.asarray([r["mtype"] in HEAT_TYPES for r in records], bool)
+    return out
 
 
-def attributed_detector(cfg):
+def attributed_detector(cfg, heat_window: int | None = None):
+    """The jax attributed detector (module docstring). ``heat_window`` k (DISC_D3 v2, E1): a STATEFUL detector in
+    which a firing of a heat-type law (aux["heat"]) is attributed to an agent only if that agent applied heat
+    (a successful APPLY_HEAT) to THAT fired cell within the last k ticks (the current tick included); heat released
+    by its body's action costs never counts. Its memory is [B, A, H, W] ticks left in the window:
+    ``det.init_mem(B)`` and ``det(p, s0, s1, ev, aux, mem) -> (agents, trigger, observed, mem')``. Non-heat worlds
+    keep the v1 rule."""
+    base = _attributed_detector_v1(cfg)
+    if heat_window is None:
+        return base
+    import jax.numpy as jnp
+    k = int(heat_window)
+    A, H, W = cfg.n_agents, cfg.height, cfg.width
+    hc = schema.a_heat(cfg)
+    dirs = jnp.asarray(schema.DIRS, jnp.int32)
+
+    def det(p, s0, s1, ev, aux, mem):
+        agents_v1, trigger, observed, fired = base(p, s0, s1, ev, aux, return_fired=True)
+        B = s0["agent_alive"].shape[0]
+        bi = jnp.arange(B)
+        alive0 = s0["agent_alive"] > 0
+        heated = alive0 & (s1["agent_last_action"] == hc) & (s1["agent_last_ok"] > 0)       # [B, A]
+        pos = s0["agent_pos"].astype(jnp.int32)
+        fr = pos + dirs[s0["agent_dir"].astype(jnp.int32)]
+        yy = jnp.arange(H)[None, None, :, None]
+        xx = jnp.arange(W)[None, None, None, :]
+        onehot = (yy == fr[..., 0][..., None, None]) & (xx == fr[..., 1][..., None, None]) & heated[..., None, None]
+        mem1 = jnp.where(onehot, k, jnp.maximum(mem - 1, 0)).astype(jnp.int32)
+        r = aux["rx"].astype(jnp.int32)
+        trig_cell = ev["rx_cell_count"][bi, r] > 0
+        hit = jnp.any(fired[:, None] & (mem1 > 0), axis=(2, 3)) & alive0 & trig_cell[:, None]
+        heat_w = aux["heat"][:, None] & ~aux["react"][:, None]
+        agents = jnp.where(heat_w, hit, agents_v1)
+        return agents, trigger, observed, mem1
+
+    det.stateful = True
+    det.heat_window = k
+    det.init_mem = lambda B: jnp.zeros((int(B), A, H, W), jnp.int32)
+    return det
+
+
+def _attributed_detector_v1(cfg):
     import jax.numpy as jnp
 
     from ..env.signals import intake_energy
@@ -83,7 +132,7 @@ def attributed_detector(cfg):
     rc = schema.a_react(cfg)
     dirs = jnp.asarray(schema.DIRS, jnp.int32)
 
-    def det(p, s0, s1, ev, aux):
+    def det(p, s0, s1, ev, aux, return_fired=False):
         B = s0["agent_alive"].shape[0]
         bi = jnp.arange(B)
         r = aux["rx"].astype(jnp.int32)
@@ -117,6 +166,8 @@ def attributed_detector(cfg):
                & (s1["agent_alive"] > 0)[..., None, None])
         seen = jnp.any(win & fired[:, None], axis=(1, 2, 3))
         observed = jnp.where(aux["react"], trigger, trig_cell & seen)
+        if return_fired:
+            return agents, trigger, observed, fired
         return agents, trigger, observed
 
     return det
@@ -198,8 +249,8 @@ def family_set(family: str, n: int, split: str, start: int = 0, workers: int = 1
     return ws, records
 
 
-def null_rate(mtype: str, policy: str = "uniform") -> dict | None:
-    f = RESULTS / f"A-{mtype}.json"
+def null_rate(mtype: str, policy: str = "uniform", family_prefix: str = "A") -> dict | None:
+    f = RESULTS / f"{family_prefix}-{mtype}.json"
     if not f.exists():
         return None
     d = json.loads(f.read_text())
@@ -209,6 +260,34 @@ def null_rate(mtype: str, policy: str = "uniform") -> dict | None:
 
 
 # ----------------------------------------------------------------------------------------------------- controllers
+HEAT_WINDOW = 16          # DISC_D3 v2 look-back window k (ticks), declared in disc_verifier.DISC_D3_V2
+
+
+def _heat_caused_np(run, prev, nxt, ev, alive0: bool, k: int | None = None) -> bool:
+    """DISC_D3 v2 attribution for one controller tick (numpy twin of the jax heat detector): record this slot's
+    successful APPLY_HEAT on its front cell, then credit a firing of the law only at a fired cell this slot heated
+    within the last k ticks."""
+    from ..gen.disc.detect import agent_matter_contrib
+    k = int(HEAT_WINDOW if k is None else k)
+    cfg, j = run.cfg, run.slot
+    mem = run.__dict__.setdefault("_heat_mem", {})
+    t = run.t
+    if alive0 and int(nxt["agent_last_action"][j]) == schema.a_heat(cfg) and int(nxt["agent_last_ok"][j]) > 0:
+        y, x = (int(v) for v in prev["agent_pos"][j])
+        dy, dx = schema.DIRS[int(prev["agent_dir"][j])]
+        mem[(y + dy, x + dx)] = t
+    r = int(run.rec["detector"]["reaction"])
+    if not alive0 or int(np.asarray(ev["rx_cell_count"])[r]) == 0:
+        return False
+    reac = np.asarray(run.p["rx_reactants"])[r].astype(np.int64)
+    prod = np.asarray(run.p["rx_products"])[r].astype(np.int64)
+    dm = (np.asarray(nxt["cell_matter"]).astype(np.int64) - np.asarray(prev["cell_matter"]).astype(np.int64)
+          - agent_matter_contrib(np, cfg, prev, nxt, prod - reac))
+    fired = np.all(dm == (prod - reac)[None, None, :], axis=-1)
+    return any(bool(fired[c]) and t - tt < k for c, tt in mem.items()
+               if 0 <= c[0] < cfg.height and 0 <= c[1] < cfg.width)
+
+
 @contextlib.contextmanager
 def _logging_runs(store: list, keep_transitions: bool = False, action_map=None):
     """Temporarily replace gen.disc.controllers.Run by a subclass that logs every tick (calibration only). With
@@ -230,6 +309,7 @@ def _logging_runs(store: list, keep_transitions: bool = False, action_map=None):
         def step(self, a):
             if action_map is not None:
                 a = int(action_map[int(a)])
+            heat_rec = self.rec.get("mtype") in HEAT_TYPES and self.rec["detector"]["kind"] == "cell_firing"
             o = observe(np, self.cfg, public_params(self.p), self.s, solid=cell_solid(np, self.cfg, self.p, self.s))
             g = np.asarray(o["grid"][self.slot], np.float64).reshape(-1)
             v = np.asarray(o["vec"][self.slot], np.float64).reshape(-1)
@@ -237,7 +317,11 @@ def _logging_runs(store: list, keep_transitions: bool = False, action_map=None):
             alive = int(self.s["agent_alive"][self.slot]) > 0
             prev = self.s
             d = super().step(a)
-            row = {"a": int(a), "proj": proj, "alive": alive, "caused": self.slot in d["agents"]}
+            caused = self.slot in d["agents"]
+            caused_heat = caused
+            if heat_rec:
+                caused_heat = _heat_caused_np(self, prev, self.s, self.last[2], alive)
+            row = {"a": int(a), "proj": proj, "alive": alive, "caused": caused, "caused_heat": caused_heat}
             if keep_transitions:
                 row["transition"] = (prev, self.s, self.last[2], list(d["agents"]), bool(d["trigger"]),
                                      bool(d["observed"]))
@@ -266,7 +350,8 @@ def run_controller(kind: str, cfg, params, state0, record, slot: int, control: b
             out = CT.privileged(cfg, params, state0, record, slot, control=control)
         elif kind == "obs_only":
             from .calibration import protocol_of           # WS-FAM: the type-informed protocol (one real life)
-            out = CT.ObsExperimenter(cfg, params, state0, record, slot, protocols=protocol_of(record)).experiment()
+            out = CT.ObsExperimenter(cfg, params, state0, record, slot, protocols=protocol_of(record),
+                                     **dict(record.get("protocol_params", {}))).experiment()   # A v2: heat budget
         elif kind == "sitter":
             from .disc_policies import Sitter
             out = Sitter(cfg, params, state0, record, slot).experiment()
@@ -274,7 +359,8 @@ def run_controller(kind: str, cfg, params, state0, record, slot: int, control: b
             raise ValueError(kind)
     run = runs[0]
     tr = run.trace
-    return {"caused": any(t["caused"] for t in tr), "actions": [t["a"] for t in tr],
+    return {"caused": any(t["caused"] for t in tr), "caused_heat": any(t["caused_heat"] for t in tr),
+            "actions": [t["a"] for t in tr],
             "proj": np.stack([t["proj"] for t in tr]) if tr else np.zeros((0, 2)),
             "alive": [t["alive"] for t in tr], "ticks": len(tr),
             "outcome": {k: v for k, v in out.items() if k in ("success", "confirmed", "label")},
@@ -334,15 +420,17 @@ class ControllerArm:
                 out[b, j] = int.from_bytes(h[:8], "little") / 2.0 ** 64 < self.p
         return out
 
-    def per_world(self, ws, records, seed: int | None = None) -> np.ndarray:
-        """[W] fraction of the world's (world, slot) agent-episodes in which the slot caused the manifestation."""
-        caused = np.asarray([[e["caused"] for e in w] for w in self.episodes(ws, records)], bool)
+    def per_world(self, ws, records, seed: int | None = None, attribution: str = "v1") -> np.ndarray:
+        """[W] fraction of the world's (world, slot) agent-episodes in which the slot caused the manifestation
+        (``attribution`` "v2": heat-type firings only at cells the slot heated, DISC_D3 v2)."""
+        key = "caused_heat" if attribution == "v2" else "caused"
+        caused = np.asarray([[e[key] for e in w] for w in self.episodes(ws, records)], bool)
         if seed is not None:
             caused = caused & self.mask(ws, seed)
         return caused.mean(1).astype(np.float64)
 
-    def table(self, ws, records) -> np.ndarray:
-        return np.stack([self.per_world(ws, records, s) for s in self.seeds])
+    def table(self, ws, records, attribution: str = "v1") -> np.ndarray:
+        return np.stack([self.per_world(ws, records, s, attribution) for s in self.seeds])
 
     def replay_table(self, ws, records, T: int, perm, seed: int | None = None) -> np.ndarray:
         """[T, B * A] action table: world b replays world perm[b]'s per-slot runs (others WAIT in each run) as a

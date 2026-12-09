@@ -130,6 +130,23 @@ reference controllers' episodes for all five types (0 mismatches); against the p
 construction); and through the lab (the evaluator's privileged plan manifests in every fresh world, its null and
 cause-removed arms never; section 8.6).
 
+**DISC_D3 v2: heat attribution (E1; lead ruling D6-101 item 2, from WS-DIAG DIAGNOSIS_PHASE2 section 6).**
+`disc_verifier.DISC_D3_V2` (its own sha256; the R1 declaration `DISC_D3`, whose version string reads "disc-d3/v2
+(R1)", is DISC_D3 v1 in D6-94's numbering and stays available, unchanged). Every output records `disc_protocol`,
+`disc_protocol_sha256` and `attribution` ("v1" / "v2"), so a result always names the declaration that produced it.
+* For a thermal or ignition law, a firing of the law at cell c in tick t is attributed to an agent only if that
+  agent's successful APPLY_HEAT targeted c in a tick t' with t - t' < 16 (the current tick included; the declared
+  look-back window k = 16, `disc_metric.HEAT_WINDOW`). Heat released by the agent's body (action costs, basal
+  upkeep) never counts.
+* Intake (own REACT with credit), mixing and catalysis (proximity) keep the v1 rule: their detector output is
+  identical (tested).
+* Implementation: `attributed_detector(cfg, heat_window=16)` is STATEFUL (memory [B, A, H, W] of ticks left in the
+  window, carried by the rollout engine on the fused and object paths); the reference controllers use its numpy
+  twin (`disc_metric._heat_caused_np`); the two agree on every reference-controller episode (tested). A verifier is
+  built with `DiscVerifier(..., dproto=DISC_D3_V2)`.
+* Under v2 the passive sitter on a heat type is credited nothing (it never applies heat), so its expected rejection
+  moves from intervention to reproducibility; on mixing and catalysis it is unchanged.
+
 **Passive dynamics in Family A (R1 finding, development).** Every action's energy cost is released as heat in the
 acting agent's own cell, and heat diffuses. An agent that stays next to a thermal or ignition deposit can heat it past
 its threshold without ever applying heat: on 16 development worlds per type, WAIT-only agents triggered the law in
