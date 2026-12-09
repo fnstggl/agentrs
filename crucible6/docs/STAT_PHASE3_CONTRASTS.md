@@ -1,6 +1,8 @@
 # Phase 3 primary contrasts: size, false equivalence, power and the confirmation design (WS-STAT round 3)
 
-Status: **PRE-SPECIFICATION**, committed before any run. DEVELOPMENT data only.
+Status: **ROUND 3 DONE: NOT VALIDATED** (11 of 28 primary cells VIOLATED; section 12). Sections 1-7 are the
+pre-specification, committed before any run (ca6dee20d). Sections 3c, 3c' and 3d record the lead's rulings and the
+additions before their results. Sections 11-14 are the results. DEVELOPMENT data only.
 Author: WS-STAT, independent of WS-P3, who wrote the draft.
 
 The subject is `docs/PHASE3_PREREG_DRAFT.md` revision 2 (origin/c6/p3-1 2bc80ab76), sections 1.3, 1.4, 5.3-5.5 and 11.
@@ -324,3 +326,326 @@ W 128), measured on one idle core. One contrast is 5 calls, about 0.21 s.
 * Wall time is about 3 h on 2 CPUs.
 * **Stop rule:** I track the measured CPU after each part. If the projection crosses 7.0 CPU-h I stop and ask the
   lead before continuing.
+
+## 11. Results (code e43ed56cc; runs 15:26-17:33Z, 2026-12-09; report `r3/report/p3_results.{json,md}`)
+
+Scope: draft revision 2 section 1.4 contrast, with the lead's tie ruling, at W 64, S 5, E 4, B 10,000, on round 2's
+Family A v2 banks. Rates are in %, with Clopper-Pearson 95% intervals.
+
+### 11.1 (a) Contrast size: VIOLATED under seed heterogeneity
+
+Classification reading: the rule without the floor, which bounds every m*. The bar is 5% per family.
+
+| cell | structure (truth delta = 0 unless stated) | directional, per family | per contrast (x0) | class |
+|---|---|---|---|---|
+| intake a1 | F1, P1, kappa inf | 0.10 [0.00, 0.56] | 0.00 | HOLDS |
+| intake a2 | F1, P1, kappa 4 | 12.0 [10.1, 14.2] | 5.4 | VIOLATED |
+| intake a3 | F1, P2, kappa 4 | 15.7 [13.5, 18.1] | 7.2 | VIOLATED |
+| intake a4 | F1, P2, kappa 4, FH initial weights on every arm | 18.1 [15.8, 20.6] | 8.5 | VIOLATED |
+| intake a5 | F1, P2, kappa 4, FH on CAM only | 16.8 [14.5, 19.3] | 9.8 | VIOLATED |
+| intake a6 | F1, F0 (nobody learns) | 0.10 [0.00, 0.56] | 0.00 | HOLDS |
+| thermal / ignition / mixing / catalysis a3p | pair, P2, kappa 4 | 11.6 / 11.9 / 11.8 / 11.5 | same | VIOLATED (all 4) |
+| a6p, all 4 types | pair, F0 | 0.0-0.2 | | HOLDS (all 4) |
+
+The equivalence side at a true difference of exactly the margin (bar: P(NO DIFFERENT) <= 5%):
+
+| cell | per family | class |
+|---|---|---|
+| intake a7 (kappa 4) / a8 (kappa inf) | 0.00 [0.00, 0.37] / 0.00 | HOLDS |
+| a7p, all 4 types | 0.0-0.1 | HOLDS |
+
+Notes:
+* FASTER and SLOWER occur about equally.
+* Unadjusted p_two < 0.05 occurs in 10.8-14.1% of contrasts.
+* The floor at m* 0.15 removes few of these verdicts. Intake a2's family rate falls to 9.0%; a3 and a4 are unchanged,
+  because P2 profiles reach a gain of 0.20.
+* No primary cell was UNRESOLVED, so no extension ran.
+
+### 11.2 (b) NO DIFFERENT under late learning: the TOSTs fail under skewed seed heterogeneity; the floor holds the line
+
+All cells are A2-intake pairs at kappa 4, the competitor flat (F0) or both arms at P1. The truth at the 4 checkpoints is
+shown; every cell has a true difference at or above the margin at some checkpoint. The bar is P(NO DIFFERENT) <= 5%.
+
+| cell | truth delta_k | NO DIFFERENT, no floor (class) | with the floor at m* 0.15: ND / NOT ANSWERED / INCONCLUSIVE / FASTER | m* measured (0.243): NOT ANSWERED |
+|---|---|---|---|---|
+| L3 0.05 | 0, 0, 0, 0.05 | 35.4 [32.4, 38.5] VIOLATED | 0 / 973 / 15 / 12 | 999 |
+| L3 0.10 | 0, 0, 0, 0.10 | 6.7 [5.2, 8.4] VIOLATED | 0 / 825 / 52 / 123 | 983 |
+| L3 0.15 | 0, 0, 0, 0.15 | 0.9 [0.4, 1.7] HOLDS | 0 / 580 / 68 / 352 | 909 |
+| L3 0.20 | 0, 0, 0, 0.20 | 0.4 [0.1, 1.0] HOLDS | 0 / 293 / 56 / 651 | 731 |
+| L2 0.10 | 0, 0, 0.10, 0.10 | n 1,000: 4.3 [3.1, 5.8] UNRESOLVED; extension (n 3,000, independent stream): **5.87 [5.05, 6.77] VIOLATED** | 0 / 790 / 9 / 201 (extension: 0 / 2401 / 52 / 547 of 3,000) | 970 |
+| P1+L3 0.05 | 0, 0, 0, 0.05 (both arms learn) | 0.6 [0.2, 1.3] HOLDS | 0 / 425 / 473 / 83 | 884 |
+| P1+L3 0.10 | 0, 0, 0, 0.10 | 0.1 [0.0, 0.6] HOLDS | 0 / 214 / 626 / 141 | 692 |
+| P1+L3 0.20 | 0, 0, 0, 0.20 | 0.0 [0.0, 0.4] HOLDS | 0 / 31 / 674 / 291 | 267 |
+
+**Mechanism.**
+* A late-only gain of 0.05 at 3e6 under kappa 4 is a highly skewed seed distribution: competence Beta(0.21, 3.79). Most
+  seeds are near 0 and an occasional seed is large.
+* With 5 seeds, the sample usually misses the large seed. The bootstrap then concentrates below the true 0.05, and
+  the TOST at 3e6 passes.
+* The intersection-union structure (the AUC TOST plus every checkpoint TOST) is right. Its per-checkpoint bootstrap
+  inherits the same few-seed failure as the directional test.
+
+**With the drafted floor** (m* 0.15, or the measured m*), NO DIFFERENT never occurs in any (b) cell: 0 of 1,000. These
+outcomes become NOT ANSWERED, so the floor rule is what prevents false equivalence here. The floor also makes real
+late learning unanswerable most of the time: at m* 0.243 even a 0.20 late gain is NOT ANSWERED in 73%.
+
+### 11.3 (c) Contrast power and the floor's cost
+
+Reported, with no bar. The table gives P(FASTER, including within the margin) for contrast x0, in %, under three
+readings: without the floor / with the floor at m* 0.15 / with the floor at the measured m* (n 500).
+
+| cell (CAM vs competitor) | kappa | true AUC delta | no floor | m* 0.15 | measured m* | NOT ANSWERED at 0.15 / measured (of 500) |
+|---|---|---|---|---|---|---|
+| intake C 0.10 vs F0 | inf | 0.10 | 100 | **0.0** | 0.0 | 500 / 500 |
+| intake C 0.20 vs F0 | inf | 0.20 | 100 | 100 | **0.0** | 0 / 500 |
+| intake P1+C 0.10 vs P1 | inf | 0.10 | 100 | 100 | 0.0 | 0 / 500 |
+| intake P1+C 0.20 vs P1 | inf | 0.20 | 100 | 100 | 100 | 0 / 0 |
+| intake C 0.10 vs F0 | 4 | 0.10 | 78.8 | 18.0 | 2.4 | 406 / 488 |
+| intake C 0.20 vs F0 | 4 | 0.20 | 99.8 | 74.0 | 32.2 | 130 / 339 |
+| intake P1+C 0.10 vs P1 | 4 | 0.10 | 45.4 | 42.0 | 23.4 | 111 / 337 |
+| intake P1+C 0.20 vs P1 | 4 | 0.20 | 82.8 | 81.8 | 65.2 | 9 / 137 |
+| thermal / ignition / mixing / catalysis C 0.10 vs F0 | 4 | 0.10 | 99.8 / 100 / 94.6 / 96.2 | 11.4 / 11.4 / 22.0 / 21.2 | 2.6 / 2.4 / 2.4 / 2.0 | 388-443 / 487-490 |
+| same, C 0.20 | 4 | 0.20 | 100 (all) | 90.2 / 89.2 / 74.8 / 73.2 | 68.2 / 69.4 / 26.6 / 31.2 | 49-134 / 153-367 |
+
+**Reading.**
+* The "no floor" powers belong to a test whose size is about 12-18% (11.1). They are not achievable at a valid size.
+* **The floor is defined by an absolute threshold, m*.** A contrast is NOT ANSWERED whenever neither arm's gain
+  reaches m*, however precisely the difference is resolved. At kappa inf a constant advantage of 0.10 over a
+  non-learner (CI half-width 0.017) is NOT ANSWERED in 100% of cases at m* 0.15.
+* At the measured m* (0.18-0.25), FASTER against a non-learner at 2x the margin falls to 2.0-2.6%.
+* The floor thus removes most answerable contrasts below m*. That is the price of the protection it gives in 11.2.
+* Precision under learning (kappa 4, mean CI95 half-width of delta, which the bootstrap itself understates by about
+  10%): intake 0.087-0.140, thermal and ignition 0.061-0.085, mixing and catalysis 0.084-0.120. This replaces the
+  draft 5.4 figures (0.041-0.048 for intake), which were Phase 2's null-like precision.
+
+### 11.4 (d) The confirmation design and m*
+
+**m\*** is the effect at which the W-64 D3 per-claim power of round 2's A4 model (M2, kappa 4, S 5, E 4) reaches 80%,
+linearly interpolated over k x margin. It uses k 1, 2, 4 from round 2 and k 5, 6 from this round:
+
+| type | power at k 1 / 2 / 4 / 5 / 6 | m* |
+|---|---|---|
+| intake | 0.6 / 8.9 / 58.1 / 83.5 / 92.8 | **0.243** |
+| thermal | 1.0 / 16.7 / 92.6 / 99.7 / 99.8 | **0.183** |
+| ignition | 0.7 / 19.0 / 92.0 / 99.7 / 99.8 | **0.184** |
+| mixing | 0.6 / 8.4 / 61.7 / 81.2 / 96.0 | **0.247** |
+| catalysis | 1.1 / 8.7 / 68.6 / 89.2 / 97.8 | **0.228** |
+
+The draft's provisional m* of 0.15 is below the instrument's 80% resolution on every type.
+
+**W sensitivity.** The table gives the per-claim power at 2x / 4x the margin, then the per-type confirmed-discovery
+probability (1 - (1 - pi)^4) pi, in %. Round 2's family recombination at W 64 is in brackets.
+
+| type | W 64 | W 96 | W 128 |
+|---|---|---|---|
+| intake | 8.9 / 58.1; 2.8 [1.0] / 56.3 [57.0] | 8.0 / 60.5; 2.3 / 59.0 | 10.0 / 64.0; 3.4 / 62.9 |
+| thermal | 16.7 / 92.6; 8.7 [9.5] / 92.6 [92.5] | 18.3 / 93.2; 10.2 / 93.2 | 22.2 / 94.5; 14.0 / 94.5 |
+| ignition | 19.0 / 92.0; 10.8 [8.5] / 92.0 [90.5] | 23.5 / 95.0; 15.5 / 95.0 | 26.2 / 95.0; 18.4 / 95.0 |
+| mixing | 8.4 / 61.7; 2.5 [2.0] / 60.4 [65.0] | 8.8 / 64.2; 2.7 / 63.1 | 9.5 / 67.0; 3.1 / 66.2 |
+| catalysis | 8.7 / 68.6; 2.7 [1.5] / 67.9 [69.0] | 9.5 / 69.2; 3.1 / 68.5 | 10.0 / 68.7; 3.4 / 68.0 |
+
+Cost of a larger W (draft 4.4 basis: D3 scoring and sealed-block generation scale linearly in W; training does not
+change):
+* W 96: +43 CPU-h expected, +224 at the every-check upper bound, +66.5 conditional CAM confirmation scoring;
+* W 128: twice those.
+
+**Reading.**
+* Larger W buys little. Seed heterogeneity (kappa 4, S 5) dominates the D3 verdict's variance, so more worlds barely
+  move the power.
+* At 4x the margin, W 128 gains 0-7 points.
+* At 2x the margin, confirmed discovery stays at or below 18% at any W.
+* The design lever is seeds, not worlds. I recommend W = 64.
+
+### 11.5 FH-structure multiplicity family (REV nice-to-have; lead's item 2)
+
+Setup: 1,000 arms x 5 types. FH-A_k4_E4 at the boundary. Each arm has K = 4 claims sharing worlds and every control
+table (the frozen table included), plus a fresh confirmation draw.
+
+| claim definition | per-claim (pooled over 4,000) | first VERIFIED per type | base: any VERIFIED per arm | per-type fresh-seed confirmation, per arm | 6 arms (independence upper bound) |
+|---|---|---|---|---|---|
+| full DISC_D3 v3 rule | 1.80-3.08 | 6.7-11.0 | 36.3 [33.3, 39.4] | **1.20 [0.62, 2.09]** (12/1000) | 7.0 [3.7, 11.9] |
+| frozen-LFC reading (REV's bound basis) | 3.17-3.95 | 11.5-13.8 | 46.9 | 2.50 [1.62, 3.67] (25/1000) | 14.1 [9.4, 20.1] |
+
+Reading:
+* The measured LFC figure agrees with REV's analytic bound (<= 1.5-2.3% per arm; about 13% across 6 arms).
+* Under the full rule that Phase 3 applies, the per-arm FWER is 1.2% [0.6, 2.1]. It replaces the bound for the FH
+  structure; the A4 structure gave 0/250 [0, 1.46].
+* Without confirmation, 36% of null arms at FH would carry an unconfirmed VERIFIED claim. That is why confirmation is
+  mandatory.
+* The per-claim intervals pool 4 claims that share one frozen table, so they are somewhat too narrow. The per-arm
+  and per-type figures are per family and are not affected.
+
+
+### 11.6 POST-HOC DIAGNOSTIC (outside the pre-specification; informs a redesign, validates nothing)
+
+Setup:
+* Same experiments, regenerated exactly; every row is checked bit-equal on the AUC estimate.
+* Directional decision without the floor; Holm 0.05 within the family.
+* Size is per family at a true delta of 0. Power is P(FASTER) for x0.
+* The seed rule never bound for the permutation test or Welch: the rates with and without it are identical.
+
+| cell | drafted | drafted, 5 of 5 seeds | drafted, alpha 0.01 | **exact permutation** | Welch t | few-seed-corrected bootstrap (approx.) |
+|---|---|---|---|---|---|---|
+| **size** intake a2 (P1) | 12.0 | 9.1 | 4.6 | **5.1 [3.8, 6.7]** | 0.6 | 0.2 |
+| intake a3 (P2) | 15.7 | 10.1 | 8.2 | **5.0 [3.7, 6.5]** | 2.4 | 2.3 |
+| intake a4 (P2, FH every arm) | 18.1 | 15.3 | 9.5 | **5.2 [3.9, 6.8]** | 2.7 | 2.5 |
+| intake a5 (P2, FH on CAM only: unequal variance) | 16.8 | 12.0 | 8.6 | **4.2 [3.0, 5.6]** | 2.2 | 2.1 |
+| thermal / ignition / mixing / catalysis a3p | 11.5-11.9 | 4.3-7.6 | 4.9-6.0 | **4.6 / 5.6 / 5.0 / 5.3** | 2.4-4.9 | 2.4-4.0 |
+| **power** intake C 0.10 vs F0 | 78.8 | 58.6 | 63.4 | **69.0** | 18.0 | 15.2 |
+| intake C 0.20 vs F0 | 99.8 | 90.2 | 98.4 | **97.6** | 52.8 | 52.6 |
+| intake P1+C 0.10 vs P1 (both learn) | 45.4 | 24.0 | 32.2 | **29.6** | 12.0 | 12.2 |
+| intake P1+C 0.20 vs P1 | 82.8 | 62.8 | 70.8 | **67.4** | 42.8 | 43.0 |
+| other types C 0.10 vs F0 | 94.6-100 | 77.2-97.8 | 87.2-100 | **86.4-100** | 18.0-56.2 | 17.4-53.0 |
+| other types C 0.20 vs F0 | 100 | 96.4-100 | 100 | **99.4-100** | 49.0-96.6 | 51.2-96.0 |
+
+**Reading.**
+* Only the exact permutation test holds the nominal size everywhere: per family 4.2-5.6%, every interval covering 5%.
+  That includes both FH structures and the unequal-variance cell a5.
+* Welch and the approximate corrected bootstrap are valid but conservative (0.2-4.9%). They pay for it with power:
+  at 2x the margin they reach 12-56%, where the permutation test reaches 30-100%.
+* Neither patch of the drafted rule fixes it:
+  * 5 of 5 seeds still gives up to 15.3%;
+  * alpha 0.01 still gives up to 9.5%.
+* The minimum two-sided permutation p is 2/252 = 0.0079.
+  * Under Holm over 3, the family's smallest p must be <= 0.0167, so a rejection needs (almost) complete separation
+    of the 5 CAM seeds from the 5 competitor seeds: p = 2/252 or 4/252. The smallest adjusted p is 0.024 < 0.05.
+  * This discreteness is part of why the permutation test's power falls when both arms learn with heterogeneity
+    (29.6% at 2x).
+
+## 12. Verdict and recommendation
+
+### 12.1 Verdict on the pre-specified cells: NOT VALIDATED
+
+**11 of 28 primary cells are VIOLATED. 17 HOLD; none is unresolved after the single permitted extension.**
+
+* **Directional size (FASTER/SLOWER), VIOLATED** in every kappa-4 cell where the arms learn:
+  * F1 per family 12.0-18.1%; per contrast 5.4-9.8%;
+  * pairs 11.5-11.9%.
+* **HOLDS:**
+  * every kappa-inf cell (0-0.1%);
+  * every floor cell (0-0.2%);
+  * the equivalence test at a constant true difference of exactly the margin (0-0.1%).
+* **Cause.** With 5 seeds per arm, the hierarchical bootstrap sees about 4/5 of the between-seed variance and
+  estimates it from very few seeds. The CI understates the SD of delta by about 10%. Under skewed heterogeneity the
+  percentile bootstrap concentrates below the truth.
+* **False equivalence under late learning: VIOLATED without the floor.**
+  * Late-only margin difference: 35.4%; 0.10 late-only: 6.7%; L2 0.10: 5.87% at n 3,000.
+  * With the drafted floor (m* 0.15 or measured), 0 of 1,000 in every (b) cell.
+* **Per the lead's ruling**, the drafted contrast is not fit for registration. These results are the reason.
+
+### 12.2 Recommendation for the seed-level redesign (to be validated in round 4)
+
+**Adopt the exact seed-level permutation test** for FASTER/SLOWER.
+* **The test.** Two-sided, over the C(10, 5) = 252 re-assignments of the 10 per-seed values (each seed's AUC averaged
+  over the shared worlds): p = #{|d_perm| >= |d_obs| - 1e-12} / 252. Direction from the estimate; Holm within the
+  family.
+
+Why:
+1. **Size.** It is the only candidate at the nominal size in every cell: per family 4.2-5.6%, with every
+   Clopper-Pearson interval covering 5%.
+   * It is exact by construction under the null that seed-level outcomes are exchangeable between arms, with the
+     worlds as fixed design points (the lead's framing).
+   * Welch and a few-seed-corrected bootstrap are valid but conservative (0.2-4.9%).
+2. **Power.** Against a non-learning competitor at 2x the margin: 69-100%, where Welch reaches 18-56%. When both arms
+   learn (intake P1 + C): 29.6% at 2x and 67.4% at 4x, against Welch's 12.0% and 42.8%.
+3. **Minimum attainable p.** 2/252 = 0.0079. Under Holm over 3 (F1), the smallest adjusted p is 0.024 < 0.05, so F1
+   can reject. A first rejection needs (almost) complete separation: p 2/252 or 4/252.
+   **Problem for F2: Holm over 12 needs a smallest p <= 0.0042, below 2/252, so at S = 5 the permutation test can
+   NEVER reject in F2.**
+   * Options:
+     * Holm per type over 3 within F2 (F2 is reported and not confirmatory);
+     * Welch for F2 (continuous p, but conservative and weak);
+     * S >= 6 seeds per arm (C(12, 6) = 924; minimum p 2/924 = 0.0022 < 0.0042).
+   * This is a lead decision.
+4. **FH robustness.** FH initial weights on every arm: 5.2%. FH on CAM only (unequal seed variance at equal mean):
+   4.2%.
+5. **The 4-of-5 seed rule** never bound once the permutation test rejected. It is redundant; keep or drop.
+
+**Round 4 should validate, beyond the redesigned rule on these cells:**
+* a stronger unequal-variance stress (for example kappa 2 against kappa 8 at equal mean): the permutation null assumes
+  exchangeability;
+* a seed-level interval that agrees with the test, for the CI-side condition and for reporting (permutation
+  inversion for a shift, or Welch's t-interval);
+* **a seed-level equivalence test.** 11.2 shows the bootstrap TOSTs share the few-seed failure, and under skewed late
+  learning a seed-level TOST may fail too. The floor, or a requirement that both arms learn, may have to stay.
+
+**Two further design points for the lead:**
+* **The floor.**
+  * Measured m* is 0.18-0.25 (above the provisional 0.15).
+  * With an absolute m*, the floor makes precisely resolved differences below m* NOT ANSWERED: 100% for a constant
+    0.10 advantage at kappa inf.
+  * It is also what prevents the 11.2 false equivalence.
+  * Consider defining "learns detectably" by the contrast's own seed-level test of the gain against 0, instead of the
+    D3 MDE. Round 4 can test either definition.
+* **Seeds, not worlds.** W 96 or 128 adds little D3 power (11.4) at +43 or +86 CPU-h expected. The binding constraint
+  is S = 5 seeds: on the D3 verdict, on the contrast's size, and on the permutation test's resolution. Keep W = 64.
+  If compute allows, S = 6 per arm fixes the F2 resolution problem; training scales with S.
+
+### 12.3 REV_C6SCI3_A2 items and the FH figure for citation
+
+* **Closure condition 1:** done (`records_ext.npz`, round-2 evidence).
+* **Nice-to-haves:**
+  * extended equivalence test: done; 5 of 5 configurations pass, with the vanish-INCONCLUSIVE path asserted;
+  * code commit in chunk metadata: done;
+  * FH family: measured (11.5).
+* **For the Phase 3 scope text.** Per-type fresh-seed confirmation:
+  * under the full v3 rule at the least-favourable frozen structure, per-arm FWER 1.2% [0.6, 2.1];
+  * frozen-LFC reading 2.5% [1.6, 3.7], which agrees with REV's analytic bound;
+  * across 6 arms the independence upper bound is 7.0% (full rule).
+
+## 13. Deviations, incidents and CPU
+
+**CPU, measured from the chunk metadata:**
+
+| item | CPU-h |
+|---|---|
+| contrast cells (incl. the one extension) | 3.24 |
+| (d) D3 power | 0.64 |
+| FH family | 0.20 |
+| post-hoc diagnostic | 0.02 |
+| discarded pre-ruling runs | 0.06 |
+| tests and development (estimated from process times) | about 0.4 |
+| **total** | **about 4.6** |
+
+That is against the 6.2 estimate and the 7.0 hard stop, which the projection never approached. Wall time
+15:23-17:33Z.
+
+**Deviations:**
+1. The tie ruling arrived after launch. The runs at a91d7084f were stopped after under 2 minutes, their chunks moved
+   to `r3/discarded/`, and everything was re-run at e43ed56cc (3c).
+2. The lambda correction (3c'): the runs used the printed lambda. The cells stand.
+3. Evidence is 2.09 MB, against the pre-spec's "under 1 MB". The per-experiment contrast records are 1.08 MB.
+4. The pre-spec did not name the floor reading for classification. The report classifies on the rule without the
+   floor, the conservative upper bound for every m*, and reports both readings. The choice is fixed in code committed
+   before the (b) and (c) results existed (572842632).
+
+**Incidents:**
+1. Stopping the pre-ruling runs, `pgrep -f` matched my own shell and killed it. The workers were then stopped by
+   explicit PIDs. There was no lane effect. This repeats a round-1 slip; I now list PIDs with ps and kill only
+   explicit PIDs.
+2. For about 15 minutes, four of my waiter loops (`until ...; sleep`) ran unpinned before I caught it. Their CPU use
+   was negligible, but they were outside the lane rule. I stopped them and replaced them with waiters pinned first
+   (`taskset -pc 90 $$`).
+
+## 14. Reproduction
+
+* Code:
+  * contrast runs, FH family and (d): e43ed56cc (frozen export `code-e43ed56cc`);
+  * diagnostic: 59b39cce5;
+  * report and evidence: c6/stat-1 HEAD.
+* Banks: round 2 (`r2/a2bank`; evidence STAT-C6SCI3-A2-20261209).
+* Commands:
+
+```
+python -m crucible6.statval.p3_contrast run --out R3 --bank-dir R2/a2bank --cells <type/name ...> [--ext]
+python -m crucible6.statval.p3_contrast dpower --out R3 --bank-dir R2/a2bank --v3-sha 0c94adfd...934df
+python -m crucible6.statval.a2_fh run --out R3 --bank-dir R2/a2bank --v3-sha 0c94adfd...934df --families 1000
+python -m crucible6.statval.p3_remedy run --out R3 --bank-dir R2/a2bank --cells <type/name ...>
+python -c "from crucible6.statval.p3_report import report; report(R3, R2, evidence=...)"
+```
+
+* Evidence: `evidence/raw/STAT-P3-CONTRASTS-20261209/` with SHA256SUMS.
+  * The contrast records are integer-coded (p-values as counts over B + 1, gains as numerators over 8 S W, signs as
+    bits).
+  * The export checks that the compact records reproduce every verdict at m* in {none, 0.15, 0.25}.
+* Tests: `tests/test_statval_p3.py` (28 tests).

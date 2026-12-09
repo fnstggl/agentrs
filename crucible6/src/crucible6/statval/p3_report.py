@@ -433,7 +433,11 @@ def export_evidence(out: Path, dest: Path) -> dict:
             z = np.load(fp)
             for k in ("family", "checkpoint", "verdict", "frozen:lfc", "short_circuit"):
                 fh[f"{t}/{fp.stem}|{k}"] = np.nan_to_num(z[k], nan=-9).astype(np.int16 if k == "family" else np.int8)
-            fh[f"{t}/{fp.stem}|meta"] = np.asarray(str(z["meta"]))
+            m = json.loads(str(z["meta"]))
+            fh[f"{t}/{fp.stem}|cpu_s"] = np.asarray(m["cpu_s"], np.float32)
+            if fp.stem == "block_00":                                      # the cell, solution and scope: once per type
+                fh[f"{t}|meta"] = np.asarray(json.dumps({k: v for k, v in m.items() if k not in ("cpu_s", "wall_s")},
+                                                        default=str))
     _zip(dest / "records_fh.npz", fh)
     files.append("records_fh.npz")
     rmd = {}
