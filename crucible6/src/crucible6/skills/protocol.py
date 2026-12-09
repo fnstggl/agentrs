@@ -18,13 +18,17 @@ LOCOMOTION_PREDICATES = tuple(p for p in PREDICATES if PREDICATE_CLASS[p] == "lo
 USEFUL_EVENT = "credit_pos"          # "contribution to subsequent discoveries": positive credited intake events
 
 SKILL_PROTOCOL = {
-    "version": "sk-verify/v1.1 (R1, 2026-12-09)",
+    "version": "sk-verify/v1.2 (R1, 2026-12-09)",
     "changes": ["v1.1 (development calibration, before any learner result): state predicates (face_matter, moved, "
                 "turned) are evaluated at the segment's own end, not after the lag (the lag let the next behaviour "
                 "decide them); criterion (iv) gates on BOTH the per-segment test (the skill's consequence in its own "
                 "segments disappears when its actions are suppressed, and not when matched placebo segments are) "
                 "and the episode-level test (suppressing the skill removes more consequence events per "
-                "agent-episode than matched placebo segments)"],
+                "agent-episode than matched placebo segments)",
+                "v1.2 (lead ruling 2026-12-09, prospective; v1.1 verdicts stand): criterion (vi) compares a candidate "
+                "only with the matched control's candidates of the same tier and level (explicit level l with "
+                "explicit level l; a motif with the same motif)"],
+    "vi_comparison": "same tier and level (explicit: same level; implicit: same motif)",
     "predicates": {p: PREDICATE_CLASS[p] for p in PREDICATES},
     "effect_lag_ticks": 2,
     "min_median_extent": 2,

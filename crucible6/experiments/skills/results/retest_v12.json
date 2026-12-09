@@ -1,0 +1,281 @@
+{
+ "declared_in": "docs/SKILLS.md section 12 (v1.2), pushed before this run",
+ "development": true,
+ "fresh_sets_disjointness": {
+  "fresh": {
+   "A-mixed-D2": {
+    "content_sha256": "6991840a631fa6352d249b1df14a7de4269c9e8a01298bcfa0590a3bf47d2bd9",
+    "n_seeds_checked": 41,
+    "overlap_with_previous": 0
+   },
+   "A-mixed-V2": {
+    "content_sha256": "b743729adcb0bec5757011f960cb7c23ee3546c5449b37fcef828106fb36db97",
+    "n_seeds_checked": 56,
+    "overlap_with_previous": 0
+   },
+   "C-fuel-D2": {
+    "content_sha256": "f3a8746509f69857324420f1900879a7745b5122cc9be129b103c04b2962ebcd",
+    "n_seeds_checked": 39,
+    "overlap_with_previous": 0
+   },
+   "C-fuel-V2": {
+    "content_sha256": "88c94b14b021fe635d5b394351092b668a0dfd1c58555f357c9fcc0400331cd9",
+    "n_seeds_checked": 56,
+    "overlap_with_previous": 0
+   }
+  },
+  "n_previous_seeds": 2392,
+  "previous_sets": {
+   "cal:rep0:A-ignition:test-novel": 13,
+   "cal:rep0:A-ignition:test-same": 26,
+   "cal:rep0:A-ignition:val": 21,
+   "cal:rep0:C-fuel:test-novel": 13,
+   "cal:rep0:C-fuel:test-same": 28,
+   "cal:rep0:C-fuel:val": 20,
+   "cal:rep0:macro": 1,
+   "cal:rep1:A-ignition:test-novel": 14,
+   "cal:rep1:A-ignition:test-same": 29,
+   "cal:rep1:A-ignition:val": 22,
+   "cal:rep1:C-fuel:test-novel": 14,
+   "cal:rep1:C-fuel:test-same": 26,
+   "cal:rep1:C-fuel:val": 21,
+   "cal:rep1:macro": 2,
+   "cal:rep2:A-ignition:test-novel": 12,
+   "cal:rep2:A-ignition:test-same": 29,
+   "cal:rep2:A-ignition:val": 20,
+   "cal:rep2:C-fuel:test-novel": 15,
+   "cal:rep2:C-fuel:test-same": 26,
+   "cal:rep2:C-fuel:val": 20,
+   "cal:rep2:macro": 2,
+   "exp:pool-d3-fresh-catalysis": 53,
+   "exp:pool-d3-fresh-ignition": 51,
+   "exp:pool-d3-fresh-intake": 55,
+   "exp:pool-d3-fresh-mixing": 50,
+   "exp:pool-d3-fresh-thermal": 63,
+   "exp:pool-d3-novel-catalysis": 52,
+   "exp:pool-d3-novel-ignition": 51,
+   "exp:pool-d3-novel-intake": 52,
+   "exp:pool-d3-novel-mixing": 49,
+   "exp:pool-d3-novel-thermal": 60,
+   "exp:pool-heldout": 138,
+   "exp:pool-intake-store": 57,
+   "exp:pool-novel": 69,
+   "exp:pool-pstore-catalysis": 106,
+   "exp:pool-pstore-ignition": 108,
+   "exp:pool-pstore-intake": 106,
+   "exp:pool-pstore-mixing": 98,
+   "exp:pool-pstore-thermal": 123,
+   "exp:pool-train": 361,
+   "sk:pool-A-mixed-D": 40,
+   "sk:pool-A-mixed-N": 43,
+   "sk:pool-A-mixed-heldout": 57,
+   "sk:pool-A-mixed-train": 232,
+   "sk:pool-C-fuel-D": 44,
+   "sk:pool-C-fuel-N": 39,
+   "sk:pool-C-fuel-heldout": 58,
+   "sk:pool-C-fuel-train": 233
+  }
+ },
+ "protocol_sha256": "8e75b3b75c74d0f0ce9fe107d4cf92be25c244b96f656ea583b2b353bf6de7a0",
+ "protocol_version": "sk-verify/v1.2 (R1, 2026-12-09)",
+ "results": [
+  {
+   "candidate": {
+    "checkpoint": {
+     "path": "/workspace/crucible6-runs/sk/runs/option_ppo-A-mixed-s0/checkpoints/ckpt-000000102546.v5.msgpack",
+     "sha256": "6e3a84c5921647bcc6f7666952b12937e4ec5c1811a1534869680b88506db1d7",
+     "transitions": 102546
+    },
+    "evaluation_transitions": 90601,
+    "file": "/workspace/crucible6-runs/sk/retest_v12/option_ppo-A-mixed-s0-000000102546.json",
+    "file_sha256": "b41d18cf331563da4d16b7856c465cbe92e13747ef81f33734d9e625af8ed674",
+    "registry_ids": {
+     "L0:0": "56cd54d521929651946f8615",
+     "L0:1": "722c5a4807b14d11de6de81d",
+     "L0:2": "2643a74e0648ba770c8f1bc3",
+     "L0:3": "bf114c8f73d4873575eeefd9"
+    },
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "MOTOR_ROUTINE",
+     "L0:3": "REJECTED"
+    },
+    "wall_s": 22.6
+   },
+   "control": {
+    "checkpoint": {
+     "path": "/workspace/crucible6-runs/sk/runs/option_ppo-A-mixed-s0/checkpoints/ckpt-000000000000.v5.msgpack",
+     "sha256": "328616e912862f2353796ca89131d3989b22f1e628e1b859f38fd0b317beec96",
+     "transitions": 0
+    },
+    "evaluation_transitions": 29640,
+    "file": "/workspace/crucible6-runs/sk/retest_v12/option_ppo-A-mixed-s0-000000000000.json",
+    "file_sha256": "6a8205b1ba613ba77c73417a825cdfe924026f58ecb29d691f8da76635a988d2",
+    "registry_ids": {
+     "L0:0": "a42d386271b99f1bc0fdde5c",
+     "L0:1": "18cba1ec80fa4f569e67f54b",
+     "L0:2": "4b280c28fc00be07aaa6e1ef",
+     "L0:3": "f16d86273533e5ac85b72000"
+    },
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "REJECTED"
+    },
+    "wall_s": 34.6
+   },
+   "family": "A-mixed",
+   "option": 2,
+   "run": "option_ppo-A-mixed-s0",
+   "sets": {
+    "D": {
+     "content_sha256": "6991840a631fa6352d249b1df14a7de4269c9e8a01298bcfa0590a3bf47d2bd9",
+     "n_worlds": 24,
+     "set_id": "6991840a631fa635"
+    },
+    "V": {
+     "content_sha256": "b743729adcb0bec5757011f960cb7c23ee3546c5449b37fcef828106fb36db97",
+     "n_worlds": 32,
+     "set_id": "b743729adcb0bec5"
+    }
+   },
+   "target": {
+    "cid": "L0:2",
+    "criteria_status": {
+     "0_use": "PASS",
+     "i_consequence": "FAIL",
+     "ii_control": "PASS",
+     "vi_acquisition": "NOT_APPLICABLE"
+    },
+    "i": {
+     "hi": null,
+     "holm_rejected": null,
+     "lo": null,
+     "mean": null,
+     "rate_placebo": null,
+     "rate_skill": null
+    },
+    "iii": null,
+    "iv": null,
+    "predicate": null,
+    "reasons": [
+     "reproducible locomotion consequence only (moved)"
+    ],
+    "use": {
+     "median_extent": 57.0,
+     "n_segments": 147,
+     "switch_end_fraction": 0.5238095238095238,
+     "time_share": 0.5055587724377534,
+     "worlds_used": 32
+    },
+    "verdict": "MOTOR_ROUTINE",
+    "vi": {
+     "reason": "no consequence",
+     "status": "NOT_APPLICABLE"
+    }
+   }
+  },
+  {
+   "candidate": {
+    "checkpoint": {
+     "path": "/workspace/crucible6-runs/sk/runs/option_ppo_nodc-C-fuel-s0/checkpoints/ckpt-000000302905.v5.msgpack",
+     "sha256": "3416c83a3b600f80546d68aba00bba799648c63d8fbcaaf8ced35c9a3146ea15",
+     "transitions": 302905
+    },
+    "evaluation_transitions": 86093,
+    "file": "/workspace/crucible6-runs/sk/retest_v12/option_ppo_nodc-C-fuel-s0-000000302905.json",
+    "file_sha256": "1f41425fac64098f60b4dedb53da11c8b2a93fa9300f91ef256697da9aea2229",
+    "registry_ids": {
+     "L0:0": "8c6c272e346d8d92e2b73ea4",
+     "L0:1": "b12aa6acf59f4a4d1deb64fc",
+     "L0:2": "ba0862557d817a853a9caa7b",
+     "L0:3": "c8856cc499291ed66ab02757"
+    },
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "INCONCLUSIVE"
+    },
+    "wall_s": 22.3
+   },
+   "control": {
+    "checkpoint": {
+     "path": "/workspace/crucible6-runs/sk/runs/option_ppo_nodc-C-fuel-s0/checkpoints/ckpt-000000000000.v5.msgpack",
+     "sha256": "4d1f4e6fc6368f98976b3d92db316316fa5aac3f9fda3ef40c470ef326cec717",
+     "transitions": 0
+    },
+    "evaluation_transitions": 29822,
+    "file": "/workspace/crucible6-runs/sk/retest_v12/option_ppo_nodc-C-fuel-s0-000000000000.json",
+    "file_sha256": "59a5bd39e6f0412a361c768da0e44c775e56bc9c7991df501ab8fdf595da1db7",
+    "registry_ids": {
+     "L0:0": "295dc2ea69bc5ccc95290f8d",
+     "L0:1": "5364cd4b525d3cd6a19b9397",
+     "L0:2": "2285d24e254f9dac518be039",
+     "L0:3": "8f6c690d5ec66968a94fedf5"
+    },
+    "verdicts": {
+     "L0:0": "REJECTED",
+     "L0:1": "REJECTED",
+     "L0:2": "REJECTED",
+     "L0:3": "REJECTED"
+    },
+    "wall_s": 9.0
+   },
+   "family": "C-fuel",
+   "option": 2,
+   "run": "option_ppo_nodc-C-fuel-s0",
+   "sets": {
+    "D": {
+     "content_sha256": "f3a8746509f69857324420f1900879a7745b5122cc9be129b103c04b2962ebcd",
+     "n_worlds": 24,
+     "set_id": "f3a8746509f69857"
+    },
+    "V": {
+     "content_sha256": "88c94b14b021fe635d5b394351092b668a0dfd1c58555f357c9fcc0400331cd9",
+     "n_worlds": 32,
+     "set_id": "88c94b14b021fe63"
+    }
+   },
+   "target": {
+    "cid": "L0:2",
+    "criteria_status": {
+     "0_use": "PASS",
+     "i_consequence": "FAIL",
+     "ii_control": "PASS",
+     "vi_acquisition": "NOT_APPLICABLE"
+    },
+    "i": {
+     "hi": null,
+     "holm_rejected": null,
+     "lo": null,
+     "mean": null,
+     "rate_placebo": null,
+     "rate_skill": null
+    },
+    "iii": null,
+    "iv": null,
+    "predicate": null,
+    "reasons": [
+     "i_consequence: FAIL"
+    ],
+    "use": {
+     "median_extent": 16.0,
+     "n_segments": 273,
+     "switch_end_fraction": 0.8058608058608059,
+     "time_share": 0.3921010496352962,
+     "worlds_used": 32
+    },
+    "verdict": "REJECTED",
+    "vi": {
+     "reason": "no consequence",
+     "status": "NOT_APPLICABLE"
+    }
+   }
+  }
+ ],
+ "schema": "crucible6/sk-retest-v12/v1",
+ "utc": "2026-12-09T05:48:03Z"
+}

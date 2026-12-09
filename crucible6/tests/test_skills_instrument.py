@@ -245,3 +245,36 @@ def test_in_sample_motif_mining_from_the_evaluator_stream(tmp_path):
     top = res["candidates"][0]
     occ = SG.motif_occurrences(ep["actions"], ep["valid"], tuple(top["motif"]))
     assert top["occurrences"] == occ["b"].size > 0
+
+
+def test_acquisition_compares_within_tier_and_level_v1_2():
+    """Protocol v1.2 (vi): an explicit option is compared only with the control's explicit options of its level, a motif
+    only with the same motif; an untrained 2-step motif ending in the consequence-defining action is not a comparator
+    for an option."""
+    from crucible6.skills import verifier as VF
+    from crucible6.skills.protocol import SKILL_PROTOCOL
+    assert SKILL_PROTOCOL["version"].startswith("sk-verify/v1.2")
+    W, i = 16, P["heat_front"]
+
+    def pw(x):
+        a = np.zeros((W, len(PREDICATES)))
+        a[:, i] = x
+        return a
+
+    def stats(x):
+        return {p: ({"mean": x, "lo": x - 0.05, "hi": x + 0.05} if p == "heat_front" else
+                    {"mean": 0.0, "lo": -0.1, "hi": 0.1}) for p in PREDICATES}
+    opt = {"tier": "explicit", "level": 0, "label": 2, "motif": None}
+    trained = {"predicate": "heat_front", "candidate": opt, "V": {"per_world_diff": pw(0.25)}}
+    control = {"_full": {
+        "L0:2": {"candidate": opt, "V": {"pred": stats(0.0), "per_world_diff": pw(0.0)}},
+        "M:17-9": {"candidate": {"tier": "implicit", "level": None, "label": None, "motif": (17, 9)},
+                   "V": {"pred": stats(0.7), "per_world_diff": pw(0.7)}}}}
+    out = VF.acquisition(trained, control, True)
+    assert out["status"] == "PASS" and out["control_best_excess"]["cid"] == "L0:2"     # the motif is not compared
+    control["_full"]["L0:1"] = {"candidate": dict(opt, label=1), "V": {"pred": stats(0.4), "per_world_diff": pw(0.4)}}
+    assert VF.acquisition(trained, control, True)["status"] == "FAIL"                  # a same-level option has it
+    motif = {"predicate": "heat_front", "candidate": {"tier": "implicit", "level": None, "label": None,
+                                                      "motif": (17, 9)}, "V": {"per_world_diff": pw(0.75)}}
+    assert VF.acquisition(motif, control, True)["control_best_excess"]["cid"] == "M:17-9"
+    assert not VF.same_kind(opt, dict(opt, level=1))

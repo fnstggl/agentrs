@@ -5,7 +5,7 @@
  "base": "origin/feat/crucible-6-universe 8e8905095, merged origin/feat 6a1c558b0 (D6-95)",
  "head": "(see git log -1 origin/c6/sk-1)",
  "worktree": "/workspace/agentrs-wt-c6-sk",
- "lane": "32-35,88-91",
+ "lane": "32-33,88-89 (from 2026-12-09 ~05:40Z, lead ruling; 34-35,90-91 handed to another workstream)",
  "disk_root": "/workspace/crucible6-runs/sk (cap 2 GB)",
  "done": [
   "docs/SKILLS.md: design committed before code (f0a2c6cd4); protocol v1.1 changes logged (section 12); v1.2 (vi within tier) PROPOSED, not applied; results in section 13",
@@ -15,10 +15,13 @@
   "CAM 8-skills audit: code + measurement on WS-EXP cam-s0 (0, 301,776): 0 verified, collapse to one whole-episode skill; results/cam_audit.json",
   "sanity runs (11 runs x 2e6, all completed): option_ppo vs ppo on A-mixed and C-fuel (seeds 0-1) + declared variants ent01 (both arms) and nodc (Option-PPO), C-fuel seed 0; no arm learns reliably; options collapse (deliberation cost drives it); 0 verified skills under v1.1; results/learners.json, acquisition_sensitivity.json",
   "skill evaluation of every sanity checkpoint + WS-EXP ppo-s0 at 0/1e6/3e6/1e7 (read only); G10/G11 run records under /workspace/crucible6-runs/sk/records/ (render MEASURED in the Observatory)",
-  "tests: test_hierarchical_adapter, test_skills_instrument, test_skills_isolation, test_discovery_isolation, test_evalx_l2_isolation: 34 passed (lane 35,91, -n 2)"
+  "tests: test_hierarchical_adapter, test_skills_instrument, test_skills_isolation, test_discovery_isolation, test_evalx_l2_isolation: 34 passed (lane 35,91, -n 2)",
+  "protocol v1.2 ((vi) within tier and level) adopted prospectively per the lead's ruling: text pushed (cea87af7f) before code and evaluation; v1.1 verdicts stand, nothing re-scored",
+  "prospective v1.2 re-test on fresh disjoint worlds (A-mixed / C-fuel D2 + V2, dev-seed index 5000): A-mixed s0 @102,546 option 2 -> MOTOR_ROUTINE (i FAIL on fresh D), nodc C-fuel s0 @302,905 option 2 -> REJECTED (i FAIL); results/retest_v12.json",
+  "tests after v1.2: test_skills_instrument + test_skills_isolation 15 passed (lane 32-33,88-89)"
  ],
  "in_progress": [],
- "next_exact_step": "none in R1; on the lead's ruling about v1.2 (vi within tier), re-score the stored evaluations (no new rollouts needed for (vi)); measure CAM fixed-adapter (c6/cam-4) checkpoints with sk_cam_audit.py",
+ "next_exact_step": "none in R1; measure CAM fixed-adapter (c6/cam-4) checkpoints with sk_cam_audit.py when available",
  "runs": {
   "all": "completed; nothing running",
   "paths": {
@@ -28,8 +31,13 @@
    "calibration": "/workspace/crucible6-runs/sk/calibration/",
    "cam_audit": "/workspace/crucible6-runs/sk/cam_audit/",
    "logs": "/workspace/crucible6-runs/sk/logs/"
+  },
+  "retest_v12": {
+   "path": "/workspace/crucible6-runs/sk/retest_v12/",
+   "log": "/workspace/crucible6-runs/sk/logs/retest.log",
+   "state": "completed"
   }
  },
- "disk_used": "0.30 GB under /workspace/crucible6-runs/sk",
- "cpu_h": "about 10.5 logical-CPU-h (training 7.4 measured; calibration + skill evaluations about 1.7 single-thread h plus contention; CAM audit about 0.4; tests about 0.8)"
+ "disk_used": "0.31 GB under /workspace/crucible6-runs/sk",
+ "cpu_h": "about 10.7 logical-CPU-h"
 }

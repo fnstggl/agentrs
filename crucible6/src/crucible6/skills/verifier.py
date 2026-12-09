@@ -416,6 +416,16 @@ def verify_policy(make_policy, cfg, sets: dict, episodes: int = 2, T: int | None
             "_full": res, "edges": edges, "metrics": metrics}
 
 
+def same_kind(a: dict, b: dict) -> bool:
+    """Protocol v1.2 (vi): a control candidate is comparable iff it has the same tier and level (explicit options of
+    the same level; for implicit motifs, the same motif)."""
+    if a["tier"] != b["tier"]:
+        return False
+    if a["tier"] == "explicit":
+        return a["level"] == b["level"]
+    return tuple(a["motif"]) == tuple(b["motif"])
+
+
 def acquisition(r: dict, control: dict | None, learner: bool) -> dict:
     if not learner:
         return {"status": "NOT_APPLICABLE", "reason": "scripted calibration controller (not a learner)"}
@@ -428,7 +438,7 @@ def acquisition(r: dict, control: dict | None, learner: bool) -> dict:
     m = float(PROTO["i_margin"])
     best, best_d = None, None
     for cid, rc in control["_full"].items():
-        if "dropped" in rc:
+        if "dropped" in rc or "V" not in rc or not same_kind(r["candidate"], rc["candidate"]):
             continue
         s = rc["V"]["pred"][p]
         if s["mean"] is not None and (best is None or s["mean"] > best["mean"]):
