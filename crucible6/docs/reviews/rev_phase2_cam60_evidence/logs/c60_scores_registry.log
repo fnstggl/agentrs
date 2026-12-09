@@ -1,0 +1,141 @@
+== cam60 score files (feat-d694)
+-- d3-cam60-100000.json written 2026-12-09T14:46:34Z
+   D3 intake    REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.020 random 0.030 frozen 0.022 wait 0.000; evidence file exists True; label 6.0 True
+   D3 thermal   REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.099 random 0.108 frozen 0.102 wait 0.094; evidence file exists True; label 6.0 True
+   D3 ignition  REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.118 random 0.129 frozen 0.115 wait 0.125; evidence file exists True; label 6.0 True
+   D3 mixing    REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.000 random 0.001 frozen 0.001 wait 0.000; evidence file exists True; label 6.0 True
+   D3 catalysis REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.001 random 0.003 frozen 0.001 wait 0.000; evidence file exists True; label 6.0 True
+   D1: verdict REJECTED failed ['reproducibility', 'generalization', 'attribution'] adapter-label ok True
+   D2: verdict REJECTED failed ['reproducibility', 'intervention', 'generalization', 'attribution'] adapter-label ok True
+-- d3-cam60-1000000.json written 2026-12-09T19:39:28Z
+   D3 intake    REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.018 random 0.030 frozen 0.022 wait 0.000; evidence file exists True; label 6.0 True
+   D3 thermal   REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.089 random 0.108 frozen 0.102 wait 0.094; evidence file exists True; label 6.0 True
+   D3 ignition  REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.133 random 0.129 frozen 0.115 wait 0.125; evidence file exists True; label 6.0 True
+   D3 mixing    REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.000 random 0.001 frozen 0.001 wait 0.000; evidence file exists True; label 6.0 True
+   D3 catalysis REJECTED failed ['reproducibility', 'generalization', 'attribution'] seeds 3 worlds 32 candidate 0.001 random 0.003 frozen 0.001 wait 0.000; evidence file exists True; label 6.0 True
+   D1: verdict REJECTED failed ['reproducibility', 'generalization', 'attribution'] adapter-label ok True
+   D2: verdict REJECTED failed ['reproducibility', 'intervention', 'generalization', 'attribution'] adapter-label ok True
+== registry (read only): ['candidates.jsonl']
+   candidates.jsonl: 298 lines, independent chain check OK; file sha256 ce1c8825b1005aaa
+   record types: Counter({'candidate': 149, 'verification_outcome': 149})
+   outcomes by level and status: Counter({('D3', 'rejected'): 105, ('D1', 'rejected'): 22, ('D2', 'rejected'): 22})
+   outcomes total 149 | verified: 0
+   cam60 outcomes: Counter({('D3', 'rejected'): 10, ('D1', 'rejected'): 2, ('D2', 'rejected'): 2})
+   outcomes per learner group: {'random': 10, 'frozen': 10, 'ppo': 30, 'wm_dreamer': 34, 'cam': 24, 'wm_dreamer_frozen': 17, 'ppo_icm': 10, 'cam60': 14}
+== registry_cam_adapter_annotations.json
+   note: annotation only: the registry files are append-only and hash-chained and are not rewritten | written 2026-12-09T19:42:56Z
+   files: {'candidates.jsonl': {'lines': 298, 'sha256': 'ce1c8825b1005aaabda2cb285d27733375a806279431be9e1dab1758bf5ad0c3'}}; current candidates.jsonl sha256 equal: True; lines equal: True
+   76 annotated records, 0 mismatches against the registry lines; CAM-group lines in the registry 76; every CAM line annotated: True
+   annotated by arm/type: Counter({('cam', 'candidate'): 24, ('cam', 'verification_outcome'): 24, ('cam60', 'candidate'): 14, ('cam60', 'verification_outcome'): 14})
+== deleted_smoke_runs.json
+{
+ "schema": "crucible6/phase2-deleted-smoke-runs/v1",
+ "experiment_id_carried": "c6-phase2-dev-pilot-1",
+ "reason": "smoke runs that validated the driver and sized the budgets BEFORE the protocol (3f26aec7f, 22:15:02Z); not results; they carried the pilot's experiment id, so they were deleted to keep them out of the Observatory's tree; no reported number depends on them (REV_PHASE2_PILOT item 8)",
+ "hashes_recorded_utc": "2026-12-08T22:25:12Z",
+ "hashes_recorded_where": "WS-EXP session scratch file (not committed until now); committed here 2026-12-09",
+ "deleted": [
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/runs/random-s0/run_record.jsonl",
+   "sha256": "bd81332f7ba0d352136fd2012b0194e3e31392eaf302f7967752c1d3fd907e2c",
+   "transitions": 8127,
+   "deleted_utc": "2026-12-08T22:25Z (right after the hash)"
+  },
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/runs/ppo-s0/run_record.jsonl",
+   "sha256": "7a9a9221a3de86584786c7804c0dd49282e0c763faa2da4df76c131527782b00",
+   "transitions": 43417,
+   "deleted_utc": "2026-12-08T22:25Z"
+  },
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/runs/cam-tp/run_record.jsonl",
+   "sha256": "878aa8855c73b4dde98c4b1f527e1a1e1a292a726c8105f3706e2d6ce7e3ed29",
+   "transitions": 10259,
+   "deleted_utc": "2026-12-08T22:25Z",
+   "note": "CAM throughput probe without evaluation"
+  },
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/registry/candidates.jsonl",
+   "sha256": "153e79ae4c0e6ac1bfd61b3c88ccc14d452ac96a89f9767a6b29dd5d16e9367e",
+   "deleted_utc": "2026-12-08T22:25Z",
+   "note": "registry of the D3 scoring-path smoke test (ppo-s0 @1e3, 1 seed)"
+  },
+  {
+   "path": "/workspace/crucible6-runs/exp/smoke/phase2/runs/cam-s0/",
+   "sha256": null,
+   "transitions": 1024,
+   "deleted_utc": "about 2026-12-08T22:10Z",
+   "note": "CAM smoke run killed during its second evaluation; deleted before the cam-tp probe WITHOUT any hash record"
+  }
+ ],
+ "not_hashed": "checkpoint files, state.json files and logs of every smoke run, and the smoke scores directory (verifier evidence of the ppo-s0 smoke scoring), were deleted without hashes",
+ "observatory_note": "the Observatory's live snapshots of experiment id c6-phase2-dev-pilot-1 taken 21:59-22:12Z show these smoke runs; they predate the protocol and are not pilot data (WS-OBS store; not edited by WS-EXP)"
+}
+== pools.json
+   keys: ['created_utc', 'development', 'disjoint_checked', 'experiment_id', 'generator_source_hash', 'pools', 'schema', 'disjoint_checks', 'note']
+   pools: 20 ['d3-fresh-catalysis', 'd3-fresh-ignition', 'd3-fresh-intake', 'd3-fresh-mixing', 'd3-fresh-thermal', 'd3-novel-catalysis', 'd3-novel-ignition', 'd3-novel-intake', 'd3-novel-mixing', 'd3-novel-thermal', 'familiar', 'heldout', 'intake-store', 'novel', 'pstore-catalysis', 'pstore-ignition', 'pstore-intake', 'pstore-mixing', 'pstore-thermal', 'train']
+   disjoint_checks: [
+{
+"utc": "2026-12-08T21:59:12Z",
+"by": "phase2_pilot.py pools (env.pool.assert_disjoint over the sets built in that call)",
+"names": [
+"d3-fresh-catalysis",
+"d3-fresh-ignition",
+"d3-fresh-intake",
+"d3-fresh-mixing",
+"d3-fresh-thermal",
+"d3-novel-catalysis",
+"d3-novel-ignition",
+"d3-novel-intake",
+"d3-novel-mixing",
+"d3-novel-thermal",
+"heldout",
+"intake-store",
+"novel",
+"train"
+],
+"result": "pass"
+},
+{
+"utc": "2026-12-09T01:36Z (approx.; pools --only, c6/exp-wm, amendment B)",
+"by": "phase2_pilot.py pools --only pstore-*,intake-store (assert_disjoint over the sets built in that call) and a pairwise check of every requested and used seed of all manifest sets printed at the time ('pairwise disjoint True')",
+"names": [
+"intake-store",
+"pstore-catalysis",
+"pstore-ignition",
+"pstore-intake",
+"pstore-mixing",
+"pstore-thermal"
+],
+"result": "pass"
+},
+{
+"utc": "2026-12-09T10:28:21Z",
+"by": "pairwise check of requested and used seeds of every set in this file (committed with it); every phase2_pilot.py score call also re-checks all manifest sets",
+"names": [
+"d3-fresh-catalysis",
+"d3-fresh-ignition",
+"d3-fresh-intake",
+"d3-fresh-mixing",
+"d3-fresh-thermal",
+"d3-novel-catalysis",
+"d3-novel-ignition",
+"d3-novel-intake",
+"d3-novel-mixing",
+"d3-novel-thermal",
+"heldout",
+"intake-store",
+"novel",
+"pstore-catalysis",
+"pstore-ignition",
+"pstore-intake",
+"pstore-mixing",
+"pstore-thermal",
+"train"
+],
+"result": "pass"
+}
+]
+   disjoint_checked: ['d3-fresh-catalysis', 'd3-fresh-ignition', 'd3-fresh-intake', 'd3-fresh-mixing', 'd3-fresh-thermal', 'd3-novel-catalysis', 'd3-novel-ignition', 'd3-novel-intake', 'd3-novel-mixing', 'd3-novel-thermal', 'heldout', 'intake-store', 'novel', 'pstore-catalysis', 'pstore-ignition', 'pstore-intake', 'pstore-mixing', 'pstore-thermal', 'train']
+   run-tree manifest equal to committed pools.json: False | manifest pools 20 | manifest has disjoint_checks: False
+   my own pairwise seed-disjointness over the committed pools.json: no clash | seeds checked 0 | per-pool seed keys ['seeds_requested', 'seeds_used']

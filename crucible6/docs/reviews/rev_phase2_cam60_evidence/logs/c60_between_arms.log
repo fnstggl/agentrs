@@ -1,0 +1,26 @@
+held-out, per checkpoint: arm level and vs its own init (per seed); cam60 - cam difference with CI
+return       @ 100000: cam 0.038 (vs init -0.000 [np.float64(-0.022), np.float64(0.004), np.float64(0.017)]); cam60 0.024 (vs init -0.014 [np.float64(0.005), np.float64(-0.04), np.float64(-0.006)]) | cam60-cam level -0.014 [-0.06   0.024] | gain diff -0.014 [-0.061  0.031]
+return       @ 300000: cam 0.044 (vs init +0.007 [np.float64(-0.017), np.float64(0.018), np.float64(0.018)]); cam60 0.036 (vs init -0.002 [np.float64(0.003), np.float64(-0.016), np.float64(0.007)]) | cam60-cam level -0.008 [-0.057  0.031] | gain diff -0.008 [-0.055  0.034]
+return       @1000000: cam 0.045 (vs init +0.008 [np.float64(0.021), np.float64(-0.013), np.float64(0.015)]); cam60 0.032 (vs init -0.006 [np.float64(-0.018), np.float64(-0.03), np.float64(0.031)]) | cam60-cam level -0.013 [-0.058  0.029] | gain diff -0.013 [-0.07   0.041]
+ep_len       @ 100000: cam 132.999 (vs init +0.381 [np.float64(-0.836), np.float64(7.025), np.float64(-5.047)]); cam60 134.321 (vs init +1.702 [np.float64(7.72), np.float64(-0.859), np.float64(-1.755)]) | cam60-cam level +1.321 [-5.86   8.881] | gain diff +1.321 [-5.941  8.67 ]
+ep_len       @ 300000: cam 137.757 (vs init +5.138 [np.float64(3.419), np.float64(10.767), np.float64(1.228)]); cam60 137.256 (vs init +4.637 [np.float64(11.869), np.float64(-2.719), np.float64(4.761)]) | cam60-cam level -0.501 [-8.706  7.467] | gain diff -0.501 [-8.652  7.601]
+ep_len       @1000000: cam 139.551 (vs init +6.932 [np.float64(13.48), np.float64(11.645), np.float64(-4.33)]); cam60 150.739 (vs init +18.120 [np.float64(15.422), np.float64(20.594), np.float64(18.345)]) | cam60-cam level +11.189 [ 3.74  21.947] | gain diff +11.189 [ 3.619 21.771]
+react_tries  @ 100000: cam 7.017 (vs init +0.949 [np.float64(-0.264), np.float64(3.362), np.float64(-0.25)]); cam60 6.481 (vs init +0.413 [np.float64(1.264), np.float64(0.078), np.float64(-0.103)]) | cam60-cam level -0.536 [-2.995  1.22 ] | gain diff -0.536 [-2.862  1.129]
+react_tries  @ 300000: cam 9.112 (vs init +3.044 [np.float64(2.967), np.float64(5.964), np.float64(0.202)]); cam60 13.011 (vs init +6.944 [np.float64(12.255), np.float64(6.844), np.float64(1.733)]) | cam60-cam level +3.899 [-1.467  9.495] | gain diff +3.899 [-1.708  9.322]
+react_tries  @1000000: cam 13.246 (vs init +7.179 [np.float64(18.078), np.float64(2.991), np.float64(0.467)]); cam60 16.706 (vs init +10.639 [np.float64(6.103), np.float64(9.639), np.float64(16.173)]) | cam60-cam level +3.460 [-7.225 12.787] | gain diff +3.460 [-6.965 12.204]
+react_ok     @ 100000: cam 0.023 (vs init +0.003 [np.float64(0.0), np.float64(0.008), np.float64(0.002)]); cam60 0.022 (vs init +0.002 [np.float64(0.011), np.float64(0.003), np.float64(-0.009)]) | cam60-cam level -0.002 [-0.019  0.016] | gain diff -0.002 [-0.02   0.018]
+react_ok     @ 300000: cam 0.026 (vs init +0.005 [np.float64(0.0), np.float64(0.011), np.float64(0.005)]); cam60 0.028 (vs init +0.007 [np.float64(0.006), np.float64(0.016), np.float64(0.0)]) | cam60-cam level +0.002 [-0.017  0.02 ] | gain diff +0.002 [-0.017  0.021]
+react_ok     @1000000: cam 0.029 (vs init +0.008 [np.float64(0.019), np.float64(0.005), np.float64(0.002)]); cam60 0.030 (vs init +0.010 [np.float64(-0.005), np.float64(0.009), np.float64(0.025)]) | cam60-cam level +0.002 [-0.023  0.029] | gain diff +0.002 [-0.023  0.029]
+
+small-S sensitivity of the cam60@1e6 caused-minus-random upper bounds (report: bootstrap CI95 upper <= 0.036)
+  (i) hierarchical bootstrap (driver); (ii) seed-level t interval (3 seed means minus random's mean, t_2);
+  (iii) normal interval with the bootstrap's seed-variance component inflated by S/(S-1) = 1.5
+  intake    delta +0.0104  (i) +0.0365  (ii) +0.0328  (iii) +0.0328
+  thermal   delta -0.0286  (i) +0.0156  (ii) +0.0631  (iii) +0.0204
+  ignition  delta -0.0208  (i) +0.0234  (ii) +0.0196  (iii) +0.0236
+  mixing    delta +0.0026  (i) +0.0105  (ii) +0.0138  (iii) +0.0097
+  catalysis delta -0.0026  (i) +0.0000  (ii) -0.0026  (iii) +0.0044
+
+held-out return vs init at 1e6, seed-level t interval (3 paired seed means):
+  cam60: -0.0057 [-0.0859, +0.0746]  seeds [-0.0179 -0.0301  0.031 ]
+  cam: +0.0077 [-0.0368, +0.0522]  seeds [ 0.0209 -0.0127  0.0149]
