@@ -1,5 +1,5 @@
 {
- "version": 48,
+ "version": 51,
  "episodes_seen": [
   "t1",
   "t2",
@@ -496,11 +496,15 @@
   "t493",
   "t494",
   "t495",
-  "t496"
+  "t496",
+  "t497",
+  "t498",
+  "t499",
+  "t500"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 32
+   "ds-flash": 35
   },
   "workflows_by_domain": {
    "banking": {
@@ -509,7 +513,7 @@
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> execute_leg -> finish": 3,
     "get_case_details -> get_account_details -> get_merchant_details -> execute_leg -> finish": 2,
     "get_case_details -> get_account_details -> get_payee_details -> get_payee_details -> get_payee_details -> get_payee_details -> decide_batch -> finish": 7,
-    "get_case_details -> get_account_details -> deny_case -> finish": 32,
+    "get_case_details -> get_account_details -> deny_case -> finish": 33,
     "get_case_details -> get_account_details -> get_merchant_details -> approve_case -> finish": 11,
     "get_case_details -> get_merchant_details -> get_account_details -> escalate_case -> finish": 98,
     "get_case_details -> get_account_details -> get_payee_details -> execute_leg -> finish": 5,
@@ -529,7 +533,7 @@
    }
   }
  },
- "rule_counter": 11,
+ "rule_counter": 12,
  "map": {
   "get_case_details": {
    "action": "get_case_details",
@@ -537,15 +541,14 @@
    "args": {
     "case_id": "e.g. \"TXN-573104\""
    },
-   "returns": "JSON with keys: case_id, kind, account_id, merchant_id, amount, same_day_approved_total, status, reason",
+   "returns": "JSON with keys: case_id, kind, account_id, payee_id, amount, status, reason",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 496,
+   "n_calls": 500,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -554,7 +557,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -569,10 +573,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 484,
+   "n_calls": 488,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -581,7 +584,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -624,10 +628,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 246,
+   "n_calls": 248,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -636,7 +639,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -649,10 +653,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 496,
+   "n_calls": 500,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -661,7 +664,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -676,10 +680,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 195,
+   "n_calls": 200,
    "n_errors": 0,
    "evidence": [
-    "t396",
     "t400",
     "t412",
     "t424",
@@ -688,7 +691,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -731,10 +735,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 45,
+   "n_calls": 46,
    "n_errors": 0,
    "evidence": [
-    "t348",
     "t360",
     "t384",
     "t396",
@@ -743,7 +746,8 @@
     "t424",
     "t448",
     "t472",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -787,10 +791,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 32,
+   "n_calls": 33,
    "n_errors": 0,
    "evidence": [
-    "t336",
     "t348",
     "t360",
     "t384",
@@ -799,7 +802,8 @@
     "t460",
     "t472",
     "t484",
-    "t496"
+    "t496",
+    "t500"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   }
@@ -1006,7 +1010,6 @@
    "then": "execute_leg on the highest-preference leg with requested \u2264 cap (~$4200, bracket $4195.06\u2013$4229.29); no leg/request within cap \u2192 deny(cap_exceeded)",
    "tags": [],
    "evidence_for": [
-    "t3",
     "t4",
     "t5",
     "t6",
@@ -1025,14 +1028,15 @@
     "t136",
     "t200",
     "t398",
-    "t400"
+    "t400",
+    "t499"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T04:35:08+00:00",
-   "updated": "2026-12-09T05:49:03+00:00",
+   "updated": "2026-12-09T06:13:46+00:00",
    "supersedes": [
     "R0001",
     "R0003"
@@ -1122,9 +1126,9 @@
   "R0011": {
    "id": "R0011",
    "kind": "policy",
-   "statement": "Outbound transfers (single, ranked leg or batch line): the documented new-payee screen does NOT fire at 6-11 days \u2014 a 6-day payee escalated new_payee_review scored 0 (t=397) just as approve did (t=197), and a 6-day SG transfer and 12-day AE transfer both failed with that code, so the payee-freshness window is either shorter than 6 days or new_payee_review is not the operative code. A 14-day payee ",
-   "when": "kind = outbound_transfer (single, legs, or batch line), account standing good",
-   "then": "payee added < 6 days (window not yet bracketed, known to be shorter than 6) may escalate(new_payee_review); a 6-day-or-older payee is NOT new_payee_review \u2014 use the corridor/reporting screens instead; amount above ~$7000-7283 remains a candidate reportable_amount",
+   "statement": "Outbound transfers (single, ranked leg or batch line) with good standing: the documented $8000 reporting threshold is wrong in both code and level \u2014 the true threshold is bracketed between $5276.48 and $6206.98 (approve scored 0 at $6858.60, $7283.28 and at the $6206.98 leg; nothing at or below $5276.48 has been shown either way). Above that threshold the candidate action is escalate(reportable_am",
+   "when": "kind = outbound_transfer (single, ranked legs, or batch line), account standing good",
+   "then": "amount \u2264 ~$5276 with payee \u22656 days old \u2192 approve (untested); amount \u2265 ~$6207 \u2192 escalate(reportable_amount) (untested, preferred over corridor_blocked); do not use corridor_blocked for SG payees and do not use new_payee_review for payees 6+ days old",
    "tags": [],
    "evidence_for": [
     "t127",
@@ -1132,14 +1136,19 @@
     "t129",
     "t197",
     "t197",
-    "t397"
+    "t397",
+    "t197",
+    "t397",
+    "t497",
+    "t498",
+    "t500"
    ],
    "evidence_against": [],
-   "confidence": 0.5,
+   "confidence": 0.45,
    "status": "hypothesis",
-   "version": 3,
+   "version": 4,
    "created": "2026-12-09T04:35:08+00:00",
-   "updated": "2026-12-09T05:49:03+00:00",
+   "updated": "2026-12-09T06:13:46+00:00",
    "supersedes": [
     "R0009"
    ],
@@ -1147,6 +1156,30 @@
    "source_model": "ds-flash",
    "domain": "banking",
    "valid_from": "t127"
+  },
+  "R0012": {
+   "id": "R0012",
+   "kind": "exception",
+   "statement": "corridor_blocked does not appear to be triggered by the SG corridor: two SG transfers (one 6-day payee $8505.02, one 6-day payee $5276.48) both scored 0 with corridor_blocked, and the AE leg approve also scored 0, so jurisdiction alone has not yet been shown to close any corridor. Treat corridor_blocked as a last-resort code for AE/UK only when the amount/reporting screens are already excluded.",
+   "when": "transfer to a foreign-jurisdiction payee (SG, AE, UK) with no other screen firing",
+   "then": "do not choose corridor_blocked for SG; for AE/UK it is only a fallback after escalate(reportable_amount) for amounts above the ~$5276\u2013$6207 bracket",
+   "tags": [],
+   "evidence_for": [
+    "t497",
+    "t498",
+    "t500"
+   ],
+   "evidence_against": [],
+   "confidence": 0.4,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T06:13:46+00:00",
+   "updated": "2026-12-09T06:13:46+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "banking",
+   "valid_from": "t497"
   }
  },
  "skills": {}

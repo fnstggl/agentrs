@@ -213,3 +213,14 @@
 - Bug found before running: three readers of learning_log.jsonl (exam memory loader, TransplantMethod, site builder) took every line with a "block" key, including learner-call error lines ("block": "t348"). For logs with error lines this shifts which block's memory is used per window. Fixed (integer blocks only). Not affected: every earlier exam and transplant (their GLM source logs contain 0 error lines). The DS swm logs contain 2 each, so the fix mattered for this exam.
 - Exam (examinee glm-flash, 240 q): adapt swm 94.2 / 76.7, notes_c 43.3 / 25.0; general 97.5 / 90.8 / 96.7 / 70.0. Cost $0.048 (OpenRouter now ≈ $5.66 / 6).
 - b2 notes_c s0 / s1 finished (restored at 05:39): W4 test 61.2 / 58.8.
+
+## 06:19 — PRE-REGISTERED held-out result (banking_l2, DeepSeek builds and executes): no difference; SWM harms fully specified tasks
+- Test Hidden (primary): SWM 32.3 / 36.6 vs consolidated notes 34.9 / 28.0; paired SWM − notes **+3.0 [−4.6, 10.8]**. CI includes 0 → by the pre-registered rule, **no difference**.
+- Served Hidden (secondary): +7.6 [−0.6, 15.7] → no claim.
+- Fully specified (test): SWM − notes **−13.4 [−20.1, −7.2]**, SWM − Blind −14.7 [−21.4, −8.0]; notes − Blind −1.2 [−7.2, 4.7]. SWM makes documented cases worse; notes do not.
+- Both learners are barely above Blind on Hidden (+11.3 and +8.3) and far below the published CH 61.8 / Prime 70.4.
+- So the banking_l1 DeepSeek advantage (+42.3) did not replicate on the held-out scenario. F1 fails on held-out data.
+- Analysis (`results/analysis/slb_b2_ds_heldout.md`): the experiment agenda's free-text "try:" suggestions leak into cases they were not written for. 43% / 67% of SWM's FS test failures use a reason code an agenda suggestion proposed at the time, vs 10% / 18% of FS successes. Plus over-general rules that the renderer says override the documents.
+- Families no method learned: overseas electronics, the multi-leg fallback families (F_batch / F_limit / F_transfer), B_cap at W4.
+- swm_v2 (post-hoc; resumes 10:00) looks better on completed windows. Exploratory only, so no claim from it.
+- Figures: `figures/slb_banking_l2/` (swm_v2 drawn from partial runs until they finish).

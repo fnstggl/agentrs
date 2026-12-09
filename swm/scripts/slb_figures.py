@@ -32,7 +32,7 @@ CUR_EXEC = "ds-flash"
 
 # Fixed colour per method (reference categorical palette, slots in fixed order; references are greys).
 COLORS = {"swm": "#257de0", "notes_consolidated": "#f47230", "rag": "#00b894", "notes": "#f2a600",
-          "swm_noexp": "#ee7fac", "swm_rules": "#008a17", "swm_map": "#6a4ce2", "blind": "#8c8c8c",
+          "swm_noexp": "#ee7fac", "swm_rules": "#008a17", "swm_v2": "#6a4ce2", "blind": "#8c8c8c",
           "oracle": "#3d3d3d"}
 ORDER = list(COLORS)
 MODEL_NAMES = {"ds-flash": "DeepSeek-Flash", "ds-pro": "DeepSeek-Pro", "glm-flash": "GLM-Flash"}
@@ -68,7 +68,7 @@ def order(m: str) -> tuple[int, str]:
     return (ORDER.index(base) if base in ORDER else 99, tx + learn)
 LABELS = {"swm": "SWM (ours)", "notes_consolidated": "notes, consolidated", "rag": "RAG (official)",
           "notes": "notes, append-only", "swm_noexp": "SWM without agenda", "swm_rules": "SWM without map",
-          "swm_map": "map only", "blind": "Blind", "oracle": "Oracle"}
+          "swm_v2": "SWM v2 (change claims verified; post hoc)", "blind": "Blind", "oracle": "Oracle"}
 # Paper (Hidden, Fully Specified) per executor and scenario. Source: upstream docs/leaderboard.csv
 PAPER_DS = {"banking_l1": {"blind": (0.0, 88.3), "rag": (52.4, 85.1), "CH": (83.3, 89.4), "Prime": (71.4, 97.9),
                         "oracle": (100.0, 100.0)},
