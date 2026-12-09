@@ -1,0 +1,2375 @@
+{
+ "chain": {
+  "random_survival": {
+   "best_estimate": {
+    "q": 6.917638594889249e-05,
+    "source": "observed (direct)",
+    "transitions_to_first": 4011123.7999999993
+   },
+   "ci95_conservative": [
+    0.00010889063391233382,
+    0.00018627815944739426
+   ],
+   "expected_transitions_ci95": [
+    1489573.7047259603,
+    2548199.4007030865
+   ],
+   "expected_transitions_to_first_success": 1937390.840201103,
+   "factors": [
+    {
+     "ci95": [
+      0.017069863224399233,
+      0.01902383203304565
+     ],
+     "episodes": 1303,
+     "factor": "P(carry_bed | start)",
+     "n": 72279,
+     "q": 0.018027366178281382
+    },
+    {
+     "ci95": [
+      0.014143977804522688,
+      0.020749127638684545
+     ],
+     "episodes": 108,
+     "factor": "P(bed_built | kit)",
+     "n": 6273,
+     "q": 0.01721664275466284
+    },
+    {
+     "ci95": [
+      0.4510128530596041,
+      0.4719153383041359
+     ],
+     "episodes": 4076,
+     "factor": "P(processed | built)",
+     "n": 8833,
+     "q": 0.46145137552360466
+    }
+   ],
+   "label": "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate",
+   "observed_direct_q": {
+    "ci95": [
+     2.2461753493773635e-05,
+     0.00016142716193787127
+    ],
+    "episodes": 5,
+    "q": 6.917638594889249e-05
+   },
+   "p_success_per_episode": 0.00014322099718856214
+  },
+  "uniform": {
+   "best_estimate": {
+    "q": 2.638696483936935e-05,
+    "source": "observed (direct)",
+    "transitions_to_first": 10118076.5
+   },
+   "ci95_conservative": [
+    8.158125477029078e-05,
+    0.0001404165614554426
+   ],
+   "expected_transitions_ci95": [
+    1901380.6212044999,
+    3272630.821863463
+   ],
+   "expected_transitions_to_first_success": 2480868.5692940983,
+   "factors": [
+    {
+     "ci95": [
+      0.012303706882107659,
+      0.013936134249990803
+     ],
+     "episodes": 993,
+     "factor": "P(carry_bed | start)",
+     "n": 75795,
+     "q": 0.013101128042746883
+    },
+    {
+     "ci95": [
+      0.014600238519790233,
+      0.02122939048577583
+     ],
+     "episodes": 113,
+     "factor": "P(bed_built | kit)",
+     "n": 6388,
+     "q": 0.017689417658108955
+    },
+    {
+     "ci95": [
+      0.4541449129150013,
+      0.4746117512669014
+     ],
+     "episodes": 4281,
+     "factor": "P(processed | built)",
+     "n": 9219,
+     "q": 0.46436706801171496
+    }
+   ],
+   "label": "OPTIMISTIC chained estimate (staged states from the privileged plan); never an observed rate",
+   "observed_direct_q": {
+    "ci95": [
+     3.1955998330682235e-06,
+     9.531550453934608e-05
+    ],
+    "episodes": 2,
+    "q": 2.638696483936935e-05
+   },
+   "p_success_per_episode": 0.00010761768364194996
+  }
+ },
+ "checks": {
+  "control_clean": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "functional": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "functional_placebo_max_max": 0,
+  "functional_test_delta_median": 5.0,
+  "identifiable_all": {
+   "k": 3,
+   "n": 22
+  },
+  "identifiable_roles": {
+   "k": 22,
+   "n": 22
+  },
+  "n_worlds_checked": 32,
+  "no_artifact_controls_clean": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "obs_false_positive": {
+   "ci95": [
+    0.0,
+    0.10888116067935288
+   ],
+   "k": 0,
+   "n": 32,
+   "p": 0.0
+  },
+  "observable": {
+   "ci95": [
+    0.49992241836783036,
+    0.8388152759117995
+   ],
+   "k": 22,
+   "n": 32,
+   "p": 0.6875
+  },
+  "observable_one_life": {
+   "ci95": [
+    0.0007908685979525573,
+    0.16217099418151154
+   ],
+   "k": 1,
+   "n": 32,
+   "p": 0.03125
+  },
+  "possible": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "reach_actions_median": 44.0,
+  "reach_actions_range": [
+   28,
+   62
+  ],
+  "reach_energy_median": 144.0,
+  "reachable": {
+   "ci95": [
+    0.8911188393206471,
+    1.0
+   ],
+   "k": 32,
+   "n": 32,
+   "p": 1.0
+  },
+  "threshold_max_undistinguished_delta": [
+   0,
+   8,
+   16,
+   32
+  ]
+ },
+ "conditional": {
+  "built": {
+   "random_survival": {
+    "bed_built": {
+     "ci95": [
+      0.9995824624388492,
+      1.0
+     ],
+     "episodes": 8833,
+     "q": 1.0
+    },
+    "bed_lit": {
+     "ci95": [
+      0.4559850203015221,
+      0.4769025236060148
+     ],
+     "episodes": 4120,
+     "q": 0.4664326955734179
+    },
+    "carry_bed": {
+     "ci95": [
+      0.048294805100888356,
+      0.057742692275657564
+     ],
+     "episodes": 467,
+     "q": 0.05286991961960829
+    },
+    "grasp_fuel": {
+     "ci95": [
+      0.4015746388606166,
+      0.42221272911605356
+     ],
+     "episodes": 3638,
+     "q": 0.4118645986641005
+    },
+    "lit_any": {
+     "ci95": [
+      0.48934796961757543,
+      0.5103125069939832
+     ],
+     "episodes": 4415,
+     "q": 0.4998301822710291
+    },
+    "mean_transitions_per_episode": 230.60375863240122,
+    "processed": {
+     "ci95": [
+      0.4510128530596041,
+      0.4719153383041359
+     ],
+     "episodes": 4076,
+     "q": 0.46145137552360466
+    },
+    "processed_observed": {
+     "ci95": [
+      0.44299178578011655,
+      0.46386563227911437
+     ],
+     "episodes": 4005,
+     "q": 0.4534133363523152
+    },
+    "transitions": 2036923,
+    "world_episodes": 8833
+   },
+   "uniform": {
+    "bed_built": {
+     "ci95": [
+      0.9995999412603674,
+      1.0
+     ],
+     "episodes": 9219,
+     "q": 1.0
+    },
+    "bed_lit": {
+     "ci95": [
+      0.45945117355218523,
+      0.4799323503683946
+     ],
+     "episodes": 4330,
+     "q": 0.4696821781104241
+    },
+    "carry_bed": {
+     "ci95": [
+      0.04180594011867189,
+      0.05046779681129469
+     ],
+     "episodes": 424,
+     "q": 0.045991973099034605
+    },
+    "grasp_fuel": {
+     "ci95": [
+      0.3758798861271279,
+      0.3958595145085853
+     ],
+     "episodes": 3557,
+     "q": 0.38583360451242
+    },
+    "lit_any": {
+     "ci95": [
+      0.48751777174903016,
+      0.5080362970715662
+     ],
+     "episodes": 4589,
+     "q": 0.49777633148931555
+    },
+    "mean_transitions_per_episode": 218.12918971688904,
+    "processed": {
+     "ci95": [
+      0.4541449129150013,
+      0.4746117512669014
+     ],
+     "episodes": 4281,
+     "q": 0.46436706801171496
+    },
+    "processed_observed": {
+     "ci95": [
+      0.4468912948133583,
+      0.46733476532486234
+     ],
+     "episodes": 4214,
+     "q": 0.45709946848899013
+    },
+    "transitions": 2010933,
+    "world_episodes": 9219
+   }
+  },
+  "kit": {
+   "random_survival": {
+    "bed_built": {
+     "ci95": [
+      0.014143977804522688,
+      0.020749127638684545
+     ],
+     "episodes": 108,
+     "q": 0.01721664275466284
+    },
+    "bed_lit": {
+     "ci95": [
+      0.005510198380951206,
+      0.009951019467144976
+     ],
+     "episodes": 47,
+     "q": 0.007492427865455125
+    },
+    "carry_bed": {
+     "ci95": [
+      0.9994121162072982,
+      1.0
+     ],
+     "episodes": 6273,
+     "q": 1.0
+    },
+    "grasp_fuel": {
+     "ci95": [
+      0.9994121162072982,
+      1.0
+     ],
+     "episodes": 6273,
+     "q": 1.0
+    },
+    "lit_any": {
+     "ci95": [
+      0.6078135265109444,
+      0.6319919371345953
+     ],
+     "episodes": 3889,
+     "q": 0.6199585525267017
+    },
+    "mean_transitions_per_episode": 343.88936712896543,
+    "processed": {
+     "ci95": [
+      0.00025885445864356186,
+      0.0018590995252772049
+     ],
+     "episodes": 5,
+     "q": 0.0007970667941973537
+    },
+    "processed_observed": {
+     "ci95": [
+      0.00025885445864356186,
+      0.0018590995252772049
+     ],
+     "episodes": 5,
+     "q": 0.0007970667941973537
+    },
+    "transitions": 2157218,
+    "world_episodes": 6273
+   },
+   "uniform": {
+    "bed_built": {
+     "ci95": [
+      0.014600238519790233,
+      0.02122939048577583
+     ],
+     "episodes": 113,
+     "q": 0.017689417658108955
+    },
+    "bed_lit": {
+     "ci95": [
+      0.005545342936478856,
+      0.009950383011446389
+     ],
+     "episodes": 48,
+     "q": 0.007514088916718848
+    },
+    "carry_bed": {
+     "ci95": [
+      0.9994226965325326,
+      1.0
+     ],
+     "episodes": 6388,
+     "q": 1.0
+    },
+    "grasp_fuel": {
+     "ci95": [
+      0.9994226965325326,
+      1.0
+     ],
+     "episodes": 6388,
+     "q": 1.0
+    },
+    "lit_any": {
+     "ci95": [
+      0.6352892788200031,
+      0.6588780458405183
+     ],
+     "episodes": 4134,
+     "q": 0.6471509079524108
+    },
+    "mean_transitions_per_episode": 333.6840951784596,
+    "processed": {
+     "ci95": [
+      0.0002541935628023823,
+      0.001825648549162369
+     ],
+     "episodes": 5,
+     "q": 0.0007827175954915466
+    },
+    "processed_observed": {
+     "ci95": [
+      0.0002541935628023823,
+      0.001825648549162369
+     ],
+     "episodes": 5,
+     "q": 0.0007827175954915466
+    },
+    "transitions": 2131574,
+    "world_episodes": 6388
+   }
+  },
+  "lit": {
+   "random_survival": {
+    "bed_built": {
+     "ci95": [
+      0.9996397523970285,
+      1.0
+     ],
+     "episodes": 10238,
+     "q": 1.0
+    },
+    "bed_lit": {
+     "ci95": [
+      0.9996397523970285,
+      1.0
+     ],
+     "episodes": 10238,
+     "q": 1.0
+    },
+    "carry_bed": {
+     "ci95": [
+      0.012684018925127096,
+      0.01748631452739652
+     ],
+     "episodes": 153,
+     "q": 0.014944325063488962
+    },
+    "grasp_fuel": {
+     "ci95": [
+      0.19040318276781004,
+      0.20594005229397053
+     ],
+     "episodes": 2028,
+     "q": 0.198085563586638
+    },
+    "lit_any": {
+     "ci95": [
+      0.9996397523970285,
+      1.0
+     ],
+     "episodes": 10238,
+     "q": 1.0
+    },
+    "mean_transitions_per_episode": 203.063488962688,
+    "processed": {
+     "ci95": [
+      0.9996397523970285,
+      1.0
+     ],
+     "episodes": 10238,
+     "q": 1.0
+    },
+    "processed_observed": {
+     "ci95": [
+      0.9996397523970285,
+      1.0
+     ],
+     "episodes": 10238,
+     "q": 1.0
+    },
+    "transitions": 2078964,
+    "world_episodes": 10238
+   },
+   "uniform": {
+    "bed_built": {
+     "ci95": [
+      0.9996590950513216,
+      1.0
+     ],
+     "episodes": 10819,
+     "q": 1.0
+    },
+    "bed_lit": {
+     "ci95": [
+      0.9996590950513216,
+      1.0
+     ],
+     "episodes": 10819,
+     "q": 1.0
+    },
+    "carry_bed": {
+     "ci95": [
+      0.008699383480408197,
+      0.012644727621561424
+     ],
+     "episodes": 114,
+     "q": 0.010537018208706905
+    },
+    "grasp_fuel": {
+     "ci95": [
+      0.16539817193987105,
+      0.1797272502235237
+     ],
+     "episodes": 1866,
+     "q": 0.17247435067936037
+    },
+    "lit_any": {
+     "ci95": [
+      0.9996590950513216,
+      1.0
+     ],
+     "episodes": 10819,
+     "q": 1.0
+    },
+    "mean_transitions_per_episode": 190.6020889176449,
+    "processed": {
+     "ci95": [
+      0.9996590950513216,
+      1.0
+     ],
+     "episodes": 10819,
+     "q": 1.0
+    },
+    "processed_observed": {
+     "ci95": [
+      0.9996590950513216,
+      1.0
+     ],
+     "episodes": 10819,
+     "q": 1.0
+    },
+    "transitions": 2062124,
+    "world_episodes": 10819
+   }
+  }
+ },
+ "cpu_seconds_main": 1808.1795330159998,
+ "data": "DEVELOPMENT DATA ONLY",
+ "direct": {
+  "random_survival": {
+   "bed_built": {
+    "ci95": [
+     0.0001058981634584062,
+     0.000324964085358726
+    ],
+    "episodes": 14,
+    "q": 0.00019369388065689896
+   },
+   "bed_lit": {
+    "ci95": [
+     3.893835103343562e-05,
+     0.00019953146562708658
+    ],
+    "episodes": 7,
+    "q": 9.684694032844948e-05
+   },
+   "carry_bed": {
+    "ci95": [
+     0.017069863224399233,
+     0.01902383203304565
+    ],
+    "episodes": 1303,
+    "q": 0.018027366178281382
+   },
+   "discoverability": [
+    {
+     "N": 1000,
+     "analytic": 0.00020751480206060435,
+     "analytic_ci95": [
+      6.738374690151705e-05,
+      0.00048420331383436377
+     ],
+     "renewal_mc": 0.0
+    },
+    {
+     "N": 3000,
+     "analytic": 0.0006915485574514602,
+     "analytic_ci95": [
+      0.00022459483243097988,
+      0.0016130994812389998
+     ],
+     "renewal_mc": 0.0
+    },
+    {
+     "N": 10000,
+     "analytic": 0.0024873374718050734,
+     "analytic_ci95": [
+      0.0008083053525427264,
+      0.005794990825808033
+     ],
+     "renewal_mc": 0.004
+    },
+    {
+     "N": 30000,
+     "analytic": 0.007443467261097458,
+     "analytic_ci95": [
+      0.0024229565131118624,
+      0.017284421328320976
+     ],
+     "renewal_mc": 0.0065
+    },
+    {
+     "N": 100000,
+     "analytic": 0.02459680521074037,
+     "analytic_ci95": [
+      0.008053715719925858,
+      0.05646183955960671
+     ],
+     "renewal_mc": 0.026
+    },
+    {
+     "N": 300000,
+     "analytic": 0.0720544846471548,
+     "analytic_ci95": [
+      0.023989005942701702,
+      0.1601372961602181
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.2206157856068539,
+     "analytic_ci95": [
+      0.07774231232970263,
+      0.4410353324278058
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.5266365427567657,
+     "analytic_ci95": [
+      0.2156004389822742,
+      0.8254126209853523
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 0.9173494671116992,
+     "analytic_ci95": [
+      0.5549231102039957,
+      0.9970268792042969
+     ]
+    }
+   ],
+   "discoverability_observed": [
+    {
+     "N": 1000,
+     "analytic": 0.00016601413853190028,
+     "analytic_ci95": [
+      4.523568426673119e-05,
+      0.0004250070763597291
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 3000,
+     "analytic": 0.0005532732892036263,
+     "analytic_ci95": [
+      0.00015077765667692589,
+      0.001415987933268692
+     ],
+     "renewal_mc": 0.0015,
+     "renewal_mc_se": 0.0008653756409791069
+    },
+    {
+     "N": 10000,
+     "analytic": 0.001990351662792156,
+     "analytic_ci95": [
+      0.0005426931779322075,
+      0.005088180142471255
+     ],
+     "renewal_mc": 0.0015,
+     "renewal_mc_se": 0.0008653756409791069
+    },
+    {
+     "N": 30000,
+     "analytic": 0.005959178373929452,
+     "analytic_ci95": [
+      0.0016271961459723983,
+      0.015187003426759271
+     ],
+     "renewal_mc": 0.006,
+     "renewal_mc_se": 0.0017268468374467957
+    },
+    {
+     "N": 100000,
+     "analytic": 0.01972619202508996,
+     "analytic_ci95": [
+      0.005413697726088573,
+      0.04973243825135909
+     ],
+     "renewal_mc": 0.0225,
+     "renewal_mc_se": 0.0033161536454151216
+    },
+    {
+     "N": 300000,
+     "analytic": 0.05807101430737671,
+     "analytic_ci95": [
+      0.01616816269055421,
+      0.14202195588111666
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.18077747800537025,
+     "analytic_ci95": [
+      0.05287981791243335,
+      0.39982980063053497
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.4502596936286648,
+     "analytic_ci95": [
+      0.15042411656044186,
+      0.7838773899892614
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 0.8639174249232534,
+     "analytic_ci95": [
+      0.41924631747514496,
+      0.9939439364913785
+     ]
+    }
+   ],
+   "grasp_fuel": {
+    "ci95": [
+     0.11797565812044891,
+     0.12273334668601693
+    ],
+    "episodes": 8698,
+    "q": 0.12033924099669337
+   },
+   "lit_any": {
+    "ci95": [
+     0.1527499117468929,
+     0.15804577902931208
+    ],
+    "episodes": 11231,
+    "q": 0.1553839981184023
+   },
+   "mean_transitions_per_episode": 277.4750480775882,
+   "processed": {
+    "ci95": [
+     2.2461753493773635e-05,
+     0.00016142716193787127
+    ],
+    "episodes": 5,
+    "q": 6.917638594889249e-05
+   },
+   "processed_observed": {
+    "ci95": [
+     1.5078788790973623e-05,
+     0.00014168910030621745
+    ],
+    "episodes": 4,
+    "q": 5.534110875911399e-05
+   },
+   "transitions": 20055619,
+   "wall_seconds": 296.70079731941223,
+   "world_episodes": 72279
+  },
+  "uniform": {
+   "bed_built": {
+    "ci95": [
+     0.00011076847486328728,
+     0.0003263886696435072
+    ],
+    "episodes": 15,
+    "q": 0.00019790223629527012
+   },
+   "bed_lit": {
+    "ci95": [
+     8.162514156445568e-06,
+     0.00011566646246528646
+    ],
+    "episodes": 3,
+    "q": 3.958044725905403e-05
+   },
+   "carry_bed": {
+    "ci95": [
+     0.012303706882107659,
+     0.013936134249990803
+    ],
+    "episodes": 993,
+    "q": 0.013101128042746883
+   },
+   "discoverability": [
+    {
+     "N": 1000,
+     "analytic": 7.915880572073597e-05,
+     "analytic_ci95": [
+      9.58676886364529e-06,
+      0.0002859192593477333
+     ],
+     "renewal_mc": 0.0
+    },
+    {
+     "N": 3000,
+     "analytic": 0.0002902183213091547,
+     "analytic_ci95": [
+      3.515103651696716e-05,
+      0.0010479710152893063
+     ],
+     "renewal_mc": 0.0
+    },
+    {
+     "N": 10000,
+     "analytic": 0.0009758541246847052,
+     "analytic_ci95": [
+      0.00011823039297942373,
+      0.0035206297506659157
+     ],
+     "renewal_mc": 0.001
+    },
+    {
+     "N": 30000,
+     "analytic": 0.0029510162202469603,
+     "analytic_ci95": [
+      0.0003578437118295641,
+      0.010619060720931106
+     ],
+     "renewal_mc": 0.003
+    },
+    {
+     "N": 100000,
+     "analytic": 0.009820317705595438,
+     "analytic_ci95": [
+      0.0011944423324030673,
+      0.035021731619007124
+     ],
+     "renewal_mc": 0.011
+    },
+    {
+     "N": 300000,
+     "analytic": 0.02919820144423646,
+     "analytic_ci95": [
+      0.0035822327864806214,
+      0.10151423250135061
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.09409468489575157,
+     "analytic_ci95": [
+      0.011896214300401109,
+      0.30020901216223617
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.2565753391846476,
+     "analytic_ci95": [
+      0.03526884961294763,
+      0.6573398200881557
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 0.6278047912797502,
+     "analytic_ci95": [
+      0.11280580230857251,
+      0.971850125242582
+     ]
+    }
+   ],
+   "discoverability_observed": [
+    {
+     "N": 1000,
+     "analytic": 7.915880572073597e-05,
+     "analytic_ci95": [
+      9.58676886364529e-06,
+      0.0002859192593477333
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 3000,
+     "analytic": 0.0002902183213091547,
+     "analytic_ci95": [
+      3.515103651696716e-05,
+      0.0010479710152893063
+     ],
+     "renewal_mc": 0.0,
+     "renewal_mc_se": 2.2360679774997898e-08
+    },
+    {
+     "N": 10000,
+     "analytic": 0.0009758541246847052,
+     "analytic_ci95": [
+      0.00011823039297942373,
+      0.0035206297506659157
+     ],
+     "renewal_mc": 0.001,
+     "renewal_mc_se": 0.0007067531393633848
+    },
+    {
+     "N": 30000,
+     "analytic": 0.0029510162202469603,
+     "analytic_ci95": [
+      0.0003578437118295641,
+      0.010619060720931106
+     ],
+     "renewal_mc": 0.0035,
+     "renewal_mc_se": 0.0013205585939290994
+    },
+    {
+     "N": 100000,
+     "analytic": 0.009820317705595438,
+     "analytic_ci95": [
+      0.0011944423324030673,
+      0.035021731619007124
+     ],
+     "renewal_mc": 0.0105,
+     "renewal_mc_se": 0.002279226842593778
+    },
+    {
+     "N": 300000,
+     "analytic": 0.02919820144423646,
+     "analytic_ci95": [
+      0.0035822327864806214,
+      0.10151423250135061
+     ]
+    },
+    {
+     "N": 1000000,
+     "analytic": 0.09409468489575157,
+     "analytic_ci95": [
+      0.011896214300401109,
+      0.30020901216223617
+     ]
+    },
+    {
+     "N": 3000000,
+     "analytic": 0.2565753391846476,
+     "analytic_ci95": [
+      0.03526884961294763,
+      0.6573398200881557
+     ]
+    },
+    {
+     "N": 10000000,
+     "analytic": 0.6278047912797502,
+     "analytic_ci95": [
+      0.11280580230857251,
+      0.971850125242582
+     ]
+    }
+   ],
+   "grasp_fuel": {
+    "ci95": [
+     0.10245393329811218,
+     0.10682501404722301
+    ],
+    "episodes": 7930,
+    "q": 0.10462431558809948
+   },
+   "lit_any": {
+    "ci95": [
+     0.14861442214167833,
+     0.15372776662399798
+    ],
+    "episodes": 11457,
+    "q": 0.15115772808232733
+   },
+   "mean_transitions_per_episode": 266.9853288475493,
+   "processed": {
+    "ci95": [
+     3.1955998330682235e-06,
+     9.531550453934608e-05
+    ],
+    "episodes": 2,
+    "q": 2.638696483936935e-05
+   },
+   "processed_observed": {
+    "ci95": [
+     3.1955998330682235e-06,
+     9.531550453934608e-05
+    ],
+    "episodes": 2,
+    "q": 2.638696483936935e-05
+   },
+   "transitions": 20236153,
+   "wall_seconds": 274.3995065689087,
+   "world_episodes": 75795
+  }
+ },
+ "family": "D-hearth",
+ "full_record_path": "/workspace/crucible6-runs/fam/calib-def/DEF-r2/D-hearth.json",
+ "full_record_sha256": "175397778bf2a9a7b7caeb61f83b49e254ffa1232d0c9cd907901e1109b77faf",
+ "generation": {
+  "rejections": {
+   "D3": 3,
+   "P": 23,
+   "region": 59,
+   "static": 491
+  },
+  "tries_median": 14.0
+ },
+ "mtype": "hearth",
+ "n_worlds": 32,
+ "note": "scripted and privileged controllers are feasibility references only, never evidence of discovery; random-policy rates are null references, not learner results",
+ "per_world_summary": [
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 51,
+    "energy_spent": 162,
+    "observed": true,
+    "slot": 1,
+    "tick": 51
+   },
+   "reachable": true,
+   "seed_used": 1411855913
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 44,
+    "energy_spent": 150,
+    "observed": true,
+    "slot": 0,
+    "tick": 44
+   },
+   "reachable": true,
+   "seed_used": 183173705
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 5,
+    "factual_target": 5,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 5,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 51,
+    "energy_spent": 142,
+    "observed": true,
+    "slot": 0,
+    "tick": 51
+   },
+   "reachable": true,
+   "seed_used": 3805029028
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 6,
+    "factual_target": 6,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 6,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 16
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 41,
+    "energy_spent": 156,
+    "observed": true,
+    "slot": 0,
+    "tick": 41
+   },
+   "reachable": true,
+   "seed_used": 2189905689
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 16
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 39,
+    "energy_spent": 120,
+    "observed": true,
+    "slot": 1,
+    "tick": 39
+   },
+   "reachable": true,
+   "seed_used": 904470430
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 8,
+    "factual_target": 8,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 8,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 46,
+    "energy_spent": 154,
+    "observed": true,
+    "slot": 1,
+    "tick": 46
+   },
+   "reachable": true,
+   "seed_used": 1653066590
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 10,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 16
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 35,
+    "energy_spent": 118,
+    "observed": true,
+    "slot": 1,
+    "tick": 35
+   },
+   "reachable": true,
+   "seed_used": 1956634778
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 16
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 46,
+    "energy_spent": 152,
+    "observed": true,
+    "slot": 0,
+    "tick": 46
+   },
+   "reachable": true,
+   "seed_used": 2588859528
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 36,
+    "energy_spent": 107,
+    "observed": true,
+    "slot": 1,
+    "tick": 36
+   },
+   "reachable": true,
+   "seed_used": 511188314
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 8,
+    "factual_target": 8,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 8,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 40,
+    "energy_spent": 123,
+    "observed": true,
+    "slot": 0,
+    "tick": 40
+   },
+   "reachable": true,
+   "seed_used": 3544288741
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 16
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 51,
+    "energy_spent": 144,
+    "observed": true,
+    "slot": 1,
+    "tick": 51
+   },
+   "reachable": true,
+   "seed_used": 1433573945
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 42,
+    "energy_spent": 146,
+    "observed": true,
+    "slot": 0,
+    "tick": 42
+   },
+   "reachable": true,
+   "seed_used": 4076943395
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 8,
+    "factual_target": 8,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 8,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 10,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 16
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 37,
+    "energy_spent": 108,
+    "observed": true,
+    "slot": 0,
+    "tick": 37
+   },
+   "reachable": true,
+   "seed_used": 3256023204
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 30,
+    "energy_spent": 90,
+    "observed": true,
+    "slot": 0,
+    "tick": 30
+   },
+   "reachable": true,
+   "seed_used": 3867875046
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 37,
+    "energy_spent": 114,
+    "observed": true,
+    "slot": 1,
+    "tick": 37
+   },
+   "reachable": true,
+   "seed_used": 2237408293
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 54,
+    "energy_spent": 158,
+    "observed": true,
+    "slot": 1,
+    "tick": 54
+   },
+   "reachable": true,
+   "seed_used": 4213756086
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": true,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 0
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 46,
+    "energy_spent": 139,
+    "observed": true,
+    "slot": 1,
+    "tick": 46
+   },
+   "reachable": true,
+   "seed_used": 1675051737
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 8,
+    "factual_target": 8,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 8,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 8
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 62,
+    "energy_spent": 208,
+    "observed": true,
+    "slot": 1,
+    "tick": 62
+   },
+   "reachable": true,
+   "seed_used": 3695309326
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": true,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 0
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 44,
+    "energy_spent": 144,
+    "observed": true,
+    "slot": 0,
+    "tick": 44
+   },
+   "reachable": true,
+   "seed_used": 1755010194
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 8,
+    "factual_target": 8,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 8,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 46,
+    "energy_spent": 143,
+    "observed": true,
+    "slot": 1,
+    "tick": 46
+   },
+   "reachable": true,
+   "seed_used": 1949460738
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 46,
+    "energy_spent": 178,
+    "observed": true,
+    "slot": 0,
+    "tick": 46
+   },
+   "reachable": true,
+   "seed_used": 3630723348
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": true,
+   "possible": true,
+   "reach_best": {
+    "actions": 35,
+    "energy_spent": 144,
+    "observed": true,
+    "slot": 1,
+    "tick": 35
+   },
+   "reachable": true,
+   "seed_used": 1117344076
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 30,
+    "energy_spent": 90,
+    "observed": true,
+    "slot": 1,
+    "tick": 30
+   },
+   "reachable": true,
+   "seed_used": 4280733378
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 3,
+    "factual_target": 3,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 3,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": true,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 0
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 49,
+    "energy_spent": 146,
+    "observed": true,
+    "slot": 1,
+    "tick": 49
+   },
+   "reachable": true,
+   "seed_used": 3206474890
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 28,
+    "energy_spent": 90,
+    "observed": true,
+    "slot": 0,
+    "tick": 28
+   },
+   "reachable": true,
+   "seed_used": 3320197057
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 8,
+    "factual_target": 8,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 8,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 38,
+    "energy_spent": 121,
+    "observed": true,
+    "slot": 1,
+    "tick": 38
+   },
+   "reachable": true,
+   "seed_used": 1201881310
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 8
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 35,
+    "energy_spent": 100,
+    "observed": true,
+    "slot": 1,
+    "tick": 35
+   },
+   "reachable": true,
+   "seed_used": 4232560142
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 36,
+    "energy_spent": 104,
+    "observed": true,
+    "slot": 1,
+    "tick": 36
+   },
+   "reachable": true,
+   "seed_used": 3769531049
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 4,
+    "factual_target": 4,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 4,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 14,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 32
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 57,
+    "energy_spent": 180,
+    "observed": true,
+    "slot": 0,
+    "tick": 57
+   },
+   "reachable": true,
+   "seed_used": 1162535926
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 7,
+    "factual_target": 7,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 7,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 8
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 53,
+    "energy_spent": 158,
+    "observed": true,
+    "slot": 0,
+    "tick": 53
+   },
+   "reachable": true,
+   "seed_used": 1652904084
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 5,
+    "factual_target": 5,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 5,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": false,
+    "evaluated": true,
+    "n_alternatives": 12,
+    "roles_identified": true,
+    "threshold_max_undistinguished_delta": 8
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": true,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 49,
+    "energy_spent": 167,
+    "observed": true,
+    "slot": 0,
+    "tick": 49
+   },
+   "reachable": true,
+   "seed_used": 3923167209
+  },
+  {
+   "control_clean": true,
+   "functional": true,
+   "functional_check": {
+    "K": 8,
+    "bound": 2,
+    "excise_delta": 5,
+    "factual_target": 5,
+    "functional": true,
+    "horizon": 48,
+    "invariants_ok": true,
+    "margin": 2,
+    "mode": "placed",
+    "null_ok": true,
+    "placebo_max": 0,
+    "test_delta": 5,
+    "verdict": "functional"
+   },
+   "identifiability": {
+    "all_distinguished": null,
+    "evaluated": false,
+    "n_alternatives": null,
+    "roles_identified": null,
+    "threshold_max_undistinguished_delta": null
+   },
+   "no_artifact_controls_clean": true,
+   "obs_false_positive": false,
+   "observable": false,
+   "observable_one_life": false,
+   "possible": true,
+   "reach_best": {
+    "actions": 45,
+    "energy_spent": 144,
+    "observed": true,
+    "slot": 0,
+    "tick": 45
+   },
+   "reachable": true,
+   "seed_used": 1461009175
+  }
+ ],
+ "provenance": {
+  "argv": [
+   "experiments/discovery/families/calibrate_def.py",
+   "--families",
+   "D-hearth",
+   "--n-worlds",
+   "32",
+   "--transitions",
+   "2e7",
+   "--staged-transitions",
+   "2e6",
+   "--workers",
+   "3",
+   "--out",
+   "/workspace/crucible6-runs/fam/calib-def/DEF-r2"
+  ],
+  "cpu_seconds": 2170.463227,
+  "git_head": "d550df7c7dfee373ce72d483e4a4ede84335256d",
+  "lane": [
+   38,
+   39,
+   94,
+   95
+  ],
+  "tree_dirty": false,
+  "wall_seconds": 1007.2670948505402
+ },
+ "records_sha256": "b8b8f41e9ea2f2a036ad82137e14751257828a462004325ded5532c84b305108",
+ "schema": "crucible6/disc-calibration-def/v1",
+ "seeds_sha256": "0e4493cc52416ab26382f466545d1759822a289771b898b497c5e02563ba6c14",
+ "split": "train",
+ "staged_worlds": 32,
+ "wall_seconds": 1007.235178232193
+}

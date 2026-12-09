@@ -93,17 +93,35 @@ def agent_matter_contrib(xp, cfg, prev, nxt, react_delta=None):
     return out
 
 
+def cofire_sets(R: int, r: int) -> list[tuple]:
+    """Every subset of reactions 0..R-1 that contains r (sorted tuples), in a fixed order: the reaction sets that can
+    fire together in one cell in one tick (each reaction at most once per cell per tick)."""
+    others = [q for q in range(R) if q != r]
+    out = []
+    for m in range(1 << len(others)):
+        out.append(tuple(sorted([r] + [others[i] for i in range(len(others)) if (m >> i) & 1])))
+    return out
+
+
 def fired_cells(cfg, params, prev: dict, nxt: dict, events: dict, r: int) -> list[tuple]:
     """Cells where reaction r fired this tick (located from the matter change net of the agents' own GRASP / RELEASE
-    / death drops; [] if rx_cell_count[r] == 0)."""
-    if int(np.asarray(events["rx_cell_count"])[r]) == 0:
+    / death drops; [] if rx_cell_count[r] == 0). A cell where other reactions fired in the same tick as r is located
+    by the summed change of that reaction set (only sets whose every reaction fired somewhere this tick count; with
+    one reaction, or when no other reaction fires in cells, this is the single-reaction rule)."""
+    cnt = np.asarray(events["rx_cell_count"])
+    if int(cnt[r]) == 0:
         return []
     reac, prod = _rx(params, r)
     R = int(np.asarray(params["rx_reactants"]).shape[0])
     rd = (prod - reac) if R == 1 else None
     dm = (np.asarray(nxt["cell_matter"]).astype(np.int64) - np.asarray(prev["cell_matter"]).astype(np.int64)
           - agent_matter_contrib(np, cfg, prev, nxt, rd))
-    hit = np.all(dm == (prod - reac)[None, None, :], axis=-1)
+    hit = np.zeros(dm.shape[:2], bool)
+    for S in cofire_sets(R, r):
+        if any(int(cnt[q]) == 0 for q in S):
+            continue
+        d = sum((_rx(params, q)[1] - _rx(params, q)[0]) for q in S)
+        hit |= np.all(dm == d[None, None, :], axis=-1)
     return [(int(y), int(x)) for y, x in zip(*np.nonzero(hit))]
 
 
@@ -190,6 +208,7 @@ def jax_detector(cfg, record: dict):
     c = cfg.view // 2
     rc = schema.a_react(cfg)
     single = len(record["laws"]) == 1 and int(record.get("n_reactions", 1)) == 1
+    n_rx = int(record.get("n_reactions", len(record["laws"])))
 
     def applied_is(p, s0, s1, rr):
         reac = p["rx_reactants"][:, rr, :].astype(jnp.int64)        # [B, K]
@@ -221,6 +240,10 @@ def jax_detector(cfg, record: dict):
         dm = (s1["cell_matter"].astype(jnp.int64) - s0["cell_matter"].astype(jnp.int64)
               - agent_matter_contrib(jnp, cfg, s0, s1, rd))                                  # [B, H, W, K]
         fired = jnp.all(dm == (prod - reac)[:, None, None, :], axis=-1)                       # [B, H, W]
+        for S in cofire_sets(n_rx, r)[1:]:                    # co-firing sets (fired_cells' rule; none if R == 1)
+            dS = sum((p["rx_products"][:, q, :] - p["rx_reactants"][:, q, :]).astype(jnp.int64) for q in S)
+            live = jnp.all(jnp.stack([ev["rx_cell_count"][:, q] > 0 for q in S]), axis=0)        # [B]
+            fired = fired | (jnp.all(dm == dS[:, None, None, :], axis=-1) & live[:, None, None])
         trig = ev["rx_cell_count"][:, r] > 0
         H, W = cfg.height, cfg.width
         yy = jnp.arange(H)[None, None, :, None]

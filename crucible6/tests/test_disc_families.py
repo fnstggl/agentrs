@@ -27,8 +27,9 @@ def test_catalogue_lists_built_and_design_families():
     names = {f["name"]: f for f in disc.list_families()}
     for f in A_FAMS + ["A-mixed"] + C_FAMS + B_FAMS:
         assert names[f]["status"] == "built"
-    for letter in "DEF":
-        assert names[f"{letter}-design"]["status"].startswith("design only")
+    for f in [n for n, v in names.items() if v["letter"] in "DEF"]:     # built (D-F) or design-only placeholders
+        assert names[f]["status"] == "built" or names[f]["status"].startswith("design only")
+    assert {v["letter"] for v in names.values()} >= set("ABC")
     assert names["C-L2"]["generator"] == "crucible6.gen.l2"
 
 
