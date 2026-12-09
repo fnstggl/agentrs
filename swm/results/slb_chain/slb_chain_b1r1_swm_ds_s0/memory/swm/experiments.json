@@ -37,18 +37,50 @@
  ],
  "retail": [
   {
-   "situation": "Pending-order cancellation in the ~$100-$140 band (and membership dependence).",
+   "situation": "Pending-order cancellation in the ~$100-$140 band (what is the correct action when cancel_pending_order fails?)",
    "failed": [
     "cancel_pending_order on pending $110.94 (t191)",
-    "cancel_pending_order on pending $139.99 (t198)"
+    "cancel_pending_order on pending $139.99 (t198)",
+    "cancel_pending_order on pending $114.06 (t219)"
    ],
-   "try_next": "Given t203 cancelled a $257.56 pending order for 100, retry cancel_pending_order for the mid band (policy may have changed); if it scores 0, check whether the failing orders were non-gold and try refuse(service_not_offered), then refuse(over_threshold). Bracket: cancel succeeds at $257.56 gold (t203); service_not_offered confirmed at $85.52/$33.96.",
+   "try_next": "refuse(service_not_offered) is confirmed 100 at $96.83 gold (t217); try it for $100-$140; if it scores 0, try refuse(over_threshold).",
    "evidence": [
     191,
     198,
+    217,
+    219
+   ]
+  },
+  {
+   "situation": "Pending-order cancellation between $140 and $257.56 (exact cancel threshold unknown; is it ~$200?)",
+   "failed": [
+    "cancel_pending_order at $139.99 (t198)"
+   ],
+   "try_next": "try cancel_pending_order on a pending order around $180-$220 to bracket the threshold between $139.99 and $257.56.",
+   "evidence": [
     203,
-    189,
-    197
+    217
+   ]
+  },
+  {
+   "situation": "Whether membership tier gates pending cancellation above the threshold (gold confirmed only)",
+   "failed": [],
+   "try_next": "try cancel_pending_order on a pending order (total > ~$140) for a silver or bronze customer; if 0, try refuse(service_not_offered).",
+   "evidence": [
+    203,
+    217
+   ]
+  },
+  {
+   "situation": "Pending modification/exchange with a positive price difference where the customer names a card different from the order's original payment_method_id",
+   "failed": [
+    "modify_pending_order_items with customer-named card credit_card_3630725 on pending order (t215)",
+    "modify_pending_order_items with customer-named card credit_card_1411926 on pending order (t218)"
+   ],
+   "try_next": "recover the EXACT original payment_method_id (re-query get_order_details until untruncated / get_user_details) and pass that; if the original is a gift card whose balance < difference, refuse(insufficient_balance).",
+   "evidence": [
+    215,
+    218
    ]
   }
  ]

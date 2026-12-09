@@ -1,5 +1,5 @@
 {
- "version": 319,
+ "version": 323,
  "episodes_seen": [
   "t1",
   "t2",
@@ -547,11 +547,19 @@
   "t208",
   "t209",
   "t210",
-  "t211"
+  "t211",
+  "t212",
+  "t213",
+  "t214",
+  "t215",
+  "t216",
+  "t217",
+  "t218",
+  "t219"
  ],
  "meta": {
   "builders": {
-   "ds-flash": 278
+   "ds-flash": 282
   },
   "workflows_by_domain": {
    "banking": {
@@ -581,9 +589,9 @@
    },
    "retail": {
     "find_user_id_by_name_zip -> get_order_details -> get_user_details -> cancel_pending_order -> finish": 8,
-    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> return_delivered_order_items -> finish": 38,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> return_delivered_order_items -> finish": 41,
     "find_user_id_by_name_zip -> get_user_details -> get_order_details -> get_product_details -> finish": 1,
-    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> exchange_delivered_order_items -> finish": 21,
+    "find_user_id_by_name_zip -> get_order_details -> get_product_details -> get_user_details -> exchange_delivered_order_items -> finish": 22,
     "find_user_id_by_name_zip -> get_order_details -> get_product_details -> exchange_delivered_order_items -> finish": 9,
     "find_user_id_by_name_zip -> get_order_details -> get_product_details -> modify_pending_order_items -> finish": 10,
     "find_user_id_by_name_zip -> get_order_details -> get_user_details -> get_product_details -> return_delivered_order_items -> finish": 22,
@@ -594,7 +602,7 @@
     "find_user_id_by_name_zip -> get_order_details -> get_user_details -> return_delivered_order_items -> finish": 5,
     "find_user_id_by_name_zip -> get_order_details -> finish": 7,
     "find_user_id_by_name_zip -> get_order_details -> cancel_pending_order -> finish": 3,
-    "find_user_id_by_name_zip -> get_order_details -> get_user_details -> finish": 7,
+    "find_user_id_by_name_zip -> get_order_details -> get_user_details -> finish": 8,
     "finish": 2
    }
   }
@@ -722,10 +730,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 547,
+   "n_calls": 555,
    "n_errors": 0,
    "evidence": [
-    "t103",
     "t115",
     "t127",
     "t139",
@@ -734,7 +741,8 @@
     "t175",
     "t187",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:28:28+00:00"
   },
@@ -834,10 +842,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 208,
+   "n_calls": 216,
    "n_errors": 0,
    "evidence": [
-    "t103",
     "t115",
     "t127",
     "t139",
@@ -846,7 +853,8 @@
     "t175",
     "t187",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -856,15 +864,14 @@
    "args": {
     "order_id": "e.g. \"#W9083742\""
    },
-   "returns": "JSON with keys: order_id, user_id, address, items, status, placed_at, delivered_at, payment_history",
+   "returns": "JSON with keys: order_id, user_id, address, items, status, placed_at, payment_history",
    "effects": [],
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 209,
+   "n_calls": 218,
    "n_errors": 0,
    "evidence": [
-    "t103",
     "t115",
     "t127",
     "t139",
@@ -873,7 +880,8 @@
     "t175",
     "t187",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -888,10 +896,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 159,
+   "n_calls": 165,
    "n_errors": 0,
    "evidence": [
-    "t103",
     "t115",
     "t127",
     "t139",
@@ -900,7 +907,8 @@
     "t175",
     "t187",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -915,10 +923,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 147,
+   "n_calls": 154,
    "n_errors": 0,
    "evidence": [
-    "t103",
     "t115",
     "t127",
     "t139",
@@ -927,7 +934,8 @@
     "t175",
     "t187",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -945,10 +953,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 51,
+   "n_calls": 53,
    "n_errors": 0,
    "evidence": [
-    "t103",
     "t115",
     "t127",
     "t139",
@@ -957,7 +964,8 @@
     "t175",
     "t187",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -973,10 +981,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 24,
+   "n_calls": 25,
    "n_errors": 0,
    "evidence": [
-    "t72",
     "t79",
     "t91",
     "t103",
@@ -985,7 +992,8 @@
     "t175",
     "t187",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -1003,10 +1011,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 65,
+   "n_calls": 68,
    "n_errors": 0,
    "evidence": [
-    "t103",
     "t115",
     "t127",
     "t139",
@@ -1015,7 +1022,8 @@
     "t175",
     "t187",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   },
@@ -1033,10 +1041,9 @@
    "errors": [],
    "preconditions": [],
    "depends_on": [],
-   "n_calls": 30,
+   "n_calls": 31,
    "n_errors": 0,
    "evidence": [
-    "t91",
     "t103",
     "t115",
     "t127",
@@ -1045,7 +1052,8 @@
     "t163",
     "t175",
     "t199",
-    "t211"
+    "t211",
+    "t219"
    ],
    "updated": "2026-12-09T04:45:20+00:00"
   }
@@ -2099,9 +2107,6 @@
    "then": "inside window: return_delivered_order_items(reason 'no longer needed'; payment = named gift card/credit card; regardless of clearance); outside window: refuse(reason='window_expired'); never refuse(final_sale); refund = price * (1 - fee) with fee gold 5%, silver 10%, bronze 15%",
    "tags": [],
    "evidence_for": [
-    "t141",
-    "t146",
-    "t150",
     "t164",
     "t171",
     "t176",
@@ -2118,14 +2123,17 @@
     "t205",
     "t206",
     "t211",
-    "t210"
+    "t210",
+    "t212",
+    "t214",
+    "t216"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 3,
    "created": "2026-12-09T04:49:34+00:00",
-   "updated": "2026-12-09T08:59:01+00:00",
+   "updated": "2026-12-09T08:59:32+00:00",
    "supersedes": [
     "R0024",
     "R0025",
@@ -2455,9 +2463,6 @@
    "then": "PENDING: use the order's original payment_method_id; a named card is acceptable only if it equals the original; if original is a gift card, balance must cover the difference else refuse insufficient_balance. DELIVERED: a named credit card is accepted directly without original-payment match; only gif",
    "tags": [],
    "evidence_for": [
-    "t82",
-    "t83",
-    "t85",
     "t86",
     "t88",
     "t91",
@@ -2474,14 +2479,17 @@
     "t194",
     "t196",
     "t202",
-    "t207"
+    "t207",
+    "t213",
+    "t215",
+    "t218"
    ],
    "evidence_against": [],
    "confidence": 0.99,
    "status": "supported",
    "version": 1,
    "created": "2026-12-09T04:59:02+00:00",
-   "updated": "2026-12-09T08:59:01+00:00",
+   "updated": "2026-12-09T08:59:32+00:00",
    "supersedes": [
     "R0033",
     "R0035",
@@ -2610,14 +2618,16 @@
     "t196",
     "t201",
     "t208",
-    "t209"
+    "t209",
+    "t215",
+    "t218"
    ],
    "evidence_against": [],
-   "confidence": 0.85,
+   "confidence": 0.95,
    "status": "supported",
    "version": 2,
    "created": "2026-12-09T05:03:40+00:00",
-   "updated": "2026-12-09T08:59:01+00:00",
+   "updated": "2026-12-09T08:59:32+00:00",
    "supersedes": [],
    "superseded_by": null,
    "source_model": "ds-flash",
@@ -2709,9 +2719,9 @@
   "R0052": {
    "id": "R0052",
    "kind": "policy",
-   "statement": "Cancellation eligibility depends on order status (and likely membership tier). Non-pending orders -> refuse(invalid_status). Pending orders CAN be cancelled with cancel_pending_order up to at least $257.56 (t203, gold) \u2014 this reverses the earlier over_threshold refusal at the same amount (t190), so the policy changed. Very low pending totals (~<$86) still refuse service_not_offered (t189 $85.52, t",
+   "statement": "Cancellation eligibility depends on order status and total. Non-pending orders -> refuse(invalid_status). Pending orders whose total is low (service_not_offered confirmed at $33.96, $85.52, $96.83; cancel_pending_order failed at $110.94, $114.06, $139.99) -> refuse(service_not_offered). Pending orders with a large total (cancel succeeded at $257.56 for gold, t=203) -> cancel_pending_order(reason n",
    "when": "Customer asks to cancel an order",
-   "then": "non-pending -> refuse(invalid_status); pending low (~<$86) -> refuse(service_not_offered); pending otherwise -> cancel_pending_order (currently accepted up to $257.56 at gold tier)",
+   "then": "non-pending -> refuse(invalid_status); pending with total <= ~$140 -> refuse(service_not_offered); pending with total >= ~$257.56 -> cancel_pending_order (membership dependence for the mid/high band unconfirmed)",
    "tags": [],
    "evidence_for": [
     "t186",
@@ -2719,14 +2729,21 @@
     "t190",
     "t191",
     "t197",
-    "t198"
+    "t198",
+    "t189",
+    "t190",
+    "t191",
+    "t198",
+    "t203",
+    "t217",
+    "t219"
    ],
    "evidence_against": [],
    "confidence": 0.7,
    "status": "hypothesis",
-   "version": 1,
+   "version": 2,
    "created": "2026-12-09T08:59:01+00:00",
-   "updated": "2026-12-09T08:59:01+00:00",
+   "updated": "2026-12-09T08:59:32+00:00",
    "supersedes": [
     "R0050",
     "R0051"
