@@ -284,6 +284,10 @@ def make_learner(arm: str, cfg, seed: int, hp=None):
     if arm == "frozen":
         from crucible6.learners.baselines import FrozenLearner
         return FrozenLearner(cfg, seed, hp=hp or hp_with())
+    if arm == "ppo_eq":                           # WS-DIAG species-equivariant network (eqnet.py), diagnostic only
+        sys.path.insert(0, str(HERE))
+        import eqnet
+        return eqnet.make_eq_classes()[1](cfg, seed, hp=hp or hp_with())
     from crucible6.learners.ppo_adapter import RecurrentPPO
     return RecurrentPPO(cfg, seed, hp=hp or hp_with())
 
@@ -363,7 +367,7 @@ def cmd_train(a) -> dict:
     n_upd_est = budget // (hp.n_steps * N_SLOTS * cfg.n_agents) + 1
     if a.anneal:
         hp = hp_with(**dict(over, anneal_updates=int(n_upd_est / 0.96)))   # ~valid fraction: anneal over the run
-    L = make_learner("ppo", cfg, a.seed, hp=hp)
+    L = make_learner(a.arm, cfg, a.seed, hp=hp)
     seg = 0
     trans = 0
     if st:
@@ -373,7 +377,7 @@ def cmd_train(a) -> dict:
         L.load_checkpoint(blob)
         trans, seg = int(ck["transitions"]), len(st["segments"])
     else:
-        st = {"schema": "crucible6/diag-run/v1", "run": a.run, "development": True, "pool": a.pool,
+        st = {"schema": "crucible6/diag-run/v1", "run": a.run, "development": True, "pool": a.pool, "arm": a.arm,
               "pool_sha256": ws.content_sha256(), "seed": a.seed, "budget": budget, "hp": hp.to_dict(),
               "signal": MODE, "world_slots": N_SLOTS, "checkpoints": [], "segments": [], "argv": sys.argv[1:],
               "mtype_counts": {t: sum(r["mtype"] == t for r in recs) for t in MTYPES}}
@@ -664,7 +668,7 @@ def cmd_evalrun(a):
         ck = [ck[0]] + [c for c in ck[1:] if any(c[0] >= w and c[0] - w < 50_000 for w in want)] + \
             ([ck[-1]] if "last" in a.at else [])
     out_dir = ROOT / "evals" / f"runs{a.tag}" / a.run
-    return eval_ckpts("ppo", cfg, st["seed"], ck, parse_sets(a.sets), out_dir, hp=hp)
+    return eval_ckpts(st.get("arm", "ppo"), cfg, st["seed"], ck, parse_sets(a.sets), out_dir, hp=hp)
 
 
 def cmd_traj(a):
@@ -924,6 +928,7 @@ def main(argv=None):
     p.add_argument("--lam", type=float, default=None)
     p.add_argument("--hidden", type=int, default=None)
     p.add_argument("--anneal", action="store_true")
+    p.add_argument("--arm", default="ppo", choices=("ppo", "ppo_eq"))
     p.add_argument("--cpus", default="28-29,84-85")
     p = sub.add_parser("evalpilot")
     p.add_argument("--arm", required=True)
