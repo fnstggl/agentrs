@@ -1,7 +1,7 @@
 # Crucible 6 — central resume document (RECOVERY_DIRECTIVE section 24)
 
 A new orchestration session resumes from this file without the previous conversation. Update it at every merge,
-launch and milestone. Last update: 2026-12-09 about 14:10Z (D6-105; R1 round continuing).
+launch and milestone. Last update: 2026-12-09 about 15:05Z (D6-106; R1 round continuing).
 
 ## 1. Read order
 
@@ -26,24 +26,29 @@ Active (status file: `git show origin/<branch>:crucible6/docs/status/R1_<WS>.jso
 | WS | branch | worktree | lane | state |
 |---|---|---|---|---|
 | WS-EXP | c6/exp-wm (contains c6/exp-1) | /workspace/agentrs-wt-c6-exp-wm | 36-37,40-47,92-93,106-111 | Phase 2 pilot arms 1-6 done (0 discoveries); cam60 (CAM adapter 6.0) training, done about 16:00Z, then scoring and PHASE2_PILOT.md sections 0/5 |
-| WS-DX | c6/dx-2 | /workspace/agentrs-wt-c6-dx | 30-31,86-87 | round E2: A2-thermal reference diagnosis, DISC_D3 v3 (vanish test), v3 power/FPR on Family A v2 (Phase 3 verifier calibration) |
-| WS-STAT | c6/stat-1 | /workspace/agentrs-wt-c6-stat | 34-35,90-91 | round 2: C6-SCI-3 size validation in the Phase 3 scope (Family A v2 banks, blocks 60000-63999; evaluation waits for DISC_D3 v3) |
+| (free) | - | - | 30-31,86-87 | WS-DX E2 done (DISC_D3 v3 adopted, D6-106); WS-REV finished its Phase 3 draft review here |
+| WS-STAT | c6/stat-1 | /workspace/agentrs-wt-c6-stat | 34-35,90-91 | round 2 evaluating: C6-SCI-3 size of DISC_D3 v3 on Family A v2 (W 64/S 5 and W 32/S 3, E 1/4), multiplicity incl. fresh-seed per-type confirmation (R9), reference-v2 sources (R10); round 3 (Phase 3 contrast checks) queued |
 | WS-CAMV | c6/camv-1 | /workspace/agentrs-wt-c6-camv | 32-33,38-39,88-89,94-95 | pilot of CAM-ensdis-1 (CAM's own ensemble disagreement as experimentation drive) vs CAM-baseline 6.0 vs ppo_icm |
-| WS-REV | c6/rev-1 | /workspace/agentrs-wt-c6-rev | (idle; borrows a lane for its cam60 section) | reviews of C6-SCI-3 and of the Phase 2 pilot done (cb9716e43); cam60 section pending |
+| WS-REV | c6/rev-1 | /workspace/agentrs-wt-c6-rev | (idle) | reviews done: C6-SCI-3, Phase 2 pilot, Phase 3 draft (a2d4c1512); cam60 section pending |
 | WS-G7 | c6/g7-1 | /workspace/agentrs-wt-c6-g7 | 28-29,84-85 | Families D-F development learner pilot (Gate 7): random, frozen, PPO, ppo_icm to 1e6, wm_dreamer to 3e5; descriptive |
-| WS-P3 | c6/p3-1 | /workspace/agentrs-wt-c6-p3 | 34-35,90-91 (borrowed from idle WS-STAT; docs work) | Phase 3 preregistration DRAFT with marked slots |
+| WS-P3 | c6/p3-1 | /workspace/agentrs-wt-c6-p3 | (idle) | Phase 3 prereg DRAFT revision 2 (2bc80ab76) resolves every review item; open slots listed in its section 11 |
 | lead | feat/crucible-6-universe | /workspace/agentrs-wt-c6 | 24-27,80-83 | merges, full suites, records |
 
 Done and merged into feat: WS-LI (c6/li-1), WS-PERF (c6/cam-3), WS-CAM (c6/cam-4, adapter 6.0), WS-WM (c6/wm-1),
 WS-CL (c6/cl-1), WS-PERSIST (c6/persist-1), WS-OBS (c6/obs-2, c6/obs-3), WS-FAM (c6/fam-2: Families D-F, A v2),
-WS-SK (c6/sk-1: skill instrument), WS-DIAG (c6/diag-1), WS-DX R1/E1 (c6/dx-2 f867fe9a9), WS-STAT round 1 (c6/stat-1
-3b7459679), Phase 2 pilot arms 1-6 (c6/exp-wm c6c0c9f29). Decisions: DECISION_LOG D6-92 .. D6-104.
+WS-SK (c6/sk-1: skill instrument), WS-DIAG (c6/diag-1), WS-DX R1/E1/E2 (c6/dx-2 1adb878b5; DISC_D3 v3), WS-STAT round 1
+(c6/stat-1 3b7459679), Phase 2 pilot arms 1-6 (c6/exp-wm c6c0c9f29), WS-OBS round 4 (c6/obs-4, deployed), Phase 3 draft
+revision 1 (c6/p3-1 9ab2a664e). Decisions: DECISION_LOG D6-92 .. D6-106.
 
 ## 4. Unmerged work
 
 * Merged in D6-105: c6/obs-4 976ea7005, c6/rev-1 cb9716e43, the C6-TEST-2 guard. The Observatory is redeployed
   from the merged feat (OBSERVATORY.md sections 4 and 9).
-* Next: the c6/exp-wm review fixes plus cam60 results; WS-DX E2 (DISC_D3 v3); WS-STAT round 2; WS-G7; WS-P3 draft.
+* Next merge batch: c6/p3-1 2bc80ab76 (draft revision 2), c6/rev-1 a2d4c1512 (Phase 3 draft review), c6/exp-wm review
+  fixes plus cam60 results.
+* Phase 3 registration prerequisites (PHASE3_PREREG_DRAFT.md section 7/11): cam60 numbers; WS-STAT rounds 2 and 3; the
+  Phase 3 build (driver, sealing script, separate-process verification with no-privileged-path and bit-equivalence
+  tests, start-moved builder); the disk archive; the WS-REV final review.
 * List unmerged R1 work at any time:
   `for b in exp-1 exp-wm dx-2 stat-1 camv-1 rev-1; do echo "$b $(git rev-list --count origin/feat/crucible-6-universe..origin/c6/$b 2>/dev/null)"; done`
 

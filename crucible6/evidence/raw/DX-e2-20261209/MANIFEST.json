@@ -1,0 +1,44 @@
+{
+ "cpu": "E2 units 7.23 h process CPU (22 units), diagnosis about 0.3 h",
+ "declaration_and_labels_commit": "5ce3a6437 (09:25:20Z), before every E2 run",
+ "development": true,
+ "diagnosis": {
+  "blocks": "A2 val / test-novel 2000-2031 (E1 blocks)",
+  "commit": "dcf79effe (committed 09:17:04Z, before any fix)",
+  "dir": "/workspace/crucible6-runs/dx/e2/diag",
+  "tree": {
+   "files": 2,
+   "tree_sha256": "e4412832ea0648dc5c583dc6b6d0be14c55a01a8fc329a464172dc3183cffeef"
+  }
+ },
+ "disc_protocol": "DISC_D3 v3 (lead numbering v3)",
+ "disc_protocol_sha256": "0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df",
+ "label_module_sha256": {
+  "disc_e2.py": "c7bae97822a802bb9af31865fca688906b0d1192d16280d37fccae5f3a88db87",
+  "disc_study.py": "4b640d147f8e5c2e28122639372cf8faad02027f33b392d55079364c6785b42a"
+ },
+ "not_committed": "per-claim verifier outputs (verify tree) stay under the run directory; tree hashes above",
+ "pinning": "lane wrappers (bash, timeout) were unpinned at launch; the lead re-pinned them in place to 30-31,86-87 during the power run; lane2.sh puts taskset outside",
+ "round": "E2",
+ "runs": {
+  "e2-power (A2 all five types; blocks 7000-7127; 09:47-12:13Z)": {
+   "units": 20
+  },
+  "e2-val (A2 thermal, ignition; blocks 6500-6531; 09:25-09:47Z)": {
+   "units": 2
+  }
+ },
+ "schema": "crucible6/evidence-manifest/v1",
+ "source": "frozen copy of 5ce3a6437 (git archive) under /workspace/crucible6-runs/dx/e2/frozen-5ce3a6437",
+ "study_trees": {
+  "rows": {
+   "files": 22,
+   "tree_sha256": "5f524ab34b3ec2cd97afc2165dc09894ef0e9c5e782e91bb5f2ec45209b5a7b4"
+  },
+  "verify": {
+   "files": 352,
+   "tree_sha256": "09a07a63d683493bd5d4506d02b916d100146c58af6545d36f64792702b9d840"
+  }
+ },
+ "workstream": "WS-DX"
+}
