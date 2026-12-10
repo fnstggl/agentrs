@@ -690,3 +690,10 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
 - **Live A (p2acc_live_A_20261209): FAIL** per its pre-registration. 40 AB dev tasks; repository has every required kind (fact 53, rule 20, question 46, example 17, mechanism 2, episode 40); learner provenance 1.0; evidence resolves 1.0; no non-learner authors. The ablation pass rule fails: predictive with − without = 0 (CI [0,0]) on 336 probe transitions, because the repository held only 4 WM hypotheses. Task-score ablation not run (cost estimate requested). Success rate 0.275. Spend $0.5486 (cap $0.75).
 - **Live E (p2acc_live_E_20261209) interrupted** at on 27/30 and off 26/30, spend $0.5419. Resume from checkpoint with the same order and seeds is to be recorded as a pre-registration deviation. The unplanned kill and resume is reported as supplementary I evidence only.
 - **Live H partial** (22 calls, $0.011, 0 episodes) is discarded; its ledger rows are kept. H restarts fresh, deferred to ≥ 04:00 UTC if the peak-hour cost would exceed about $0.30.
+
+## 00:39 UTC (2026-12-10) — WM team wave 3 done ($0.137, run p2dev_wm_llmbase, off-peak)
+- Program hypotheses now run only in the swm2.sandbox worker (no network, read-only root, scrubbed env, nproc=1, rlimits/cgroup, per-call CPU timer, request timeout); escape probes rejected. Calibration and proposal counts restored on load (byte-identical round trip). Optional `is_read` hook. Checkpoint format swm2.wm/2.
+- Toy B log-loss fix (fallback predictor consistent with the weighting; no threshold tuned): WM 0.783 vs frequency 0.905 bits (was 0.923 vs 0.894); SLB dev log-loss better on 66/66 runs; accuracy within ±0.3 pt; ECE 0.018 → 0.020.
+- **LLM-without-WM baseline (pre-registered): mixed.** The WM beats the LLM on log-loss on banking_l1 (+0.14 [0.02, 0.37] nats) and banking_l2. It ties on retail_l1. On toy the LLM is MORE accurate (+0.083 [0.017, 0.15]). Criterion B part (ii) is therefore not met on toy, and has no AB-dev evidence yet.
+- LLM proposer, retail_l1: 151 proposals, 12.6% pass the gate, 3 programs accepted; effect log-loss 0.389 → 0.137.
+- Verified by lead: 83 tests passed (wm + baselines).

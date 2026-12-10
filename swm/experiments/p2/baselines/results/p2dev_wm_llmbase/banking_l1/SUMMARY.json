@@ -1,0 +1,266 @@
+{
+ "meta": {
+  "model": "ds-flash",
+  "run_id": "p2dev_wm_llmbase",
+  "cap": 0.15,
+  "calls": 60,
+  "spent_usd": 0.028022,
+  "tokens": {
+   "prompt": 179019,
+   "cached": 0,
+   "completion": 1948
+  },
+  "streams": [
+   "banking_l1"
+  ]
+ },
+ "results": {
+  "banking_l1": {
+   "n_slots": 60,
+   "n_transitions": 60,
+   "llm_calls": 60,
+   "parse_failures": 1,
+   "stopped": null,
+   "population": {
+    "write": 330,
+    "read": 982
+   },
+   "overall": {
+    "wm": {
+     "n": 60,
+     "acc": 1.0,
+     "logloss": 0.0014,
+     "brier": 0.0,
+     "ece": 0.0014,
+     "coverage": 1.0,
+     "acc_covered": 1.0
+    },
+    "llm": {
+     "n": 60,
+     "acc": 0.9833,
+     "logloss": 0.1398,
+     "brier": 0.0007,
+     "ece": 0.0243
+    },
+    "freq_sig": {
+     "n": 60,
+     "acc": 1.0,
+     "logloss": 0.0281,
+     "brier": 0.0022,
+     "ece": 0.0268
+    },
+    "freq_action": {
+     "n": 60,
+     "acc": 1.0,
+     "logloss": 0.0134,
+     "brier": 0.0008,
+     "ece": 0.013
+    },
+    "freq_global": {
+     "n": 60,
+     "acc": 1.0,
+     "logloss": 0.0012,
+     "brier": 0.0,
+     "ece": 0.0012
+    }
+   },
+   "by_stratum": {
+    "write": {
+     "wm": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.0016,
+      "brier": 0.0,
+      "ece": 0.0016,
+      "coverage": 1.0,
+      "acc_covered": 1.0
+     },
+     "llm": {
+      "n": 30,
+      "acc": 0.9667,
+      "logloss": 0.2604,
+      "brier": 0.0009,
+      "ece": 0.0297
+     },
+     "freq_sig": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.0382,
+      "brier": 0.0036,
+      "ece": 0.0362
+     },
+     "freq_action": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.0151,
+      "brier": 0.0011,
+      "ece": 0.0145
+     },
+     "freq_global": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.001,
+      "brier": 0.0,
+      "ece": 0.001
+     }
+    },
+    "read": {
+     "wm": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.0013,
+      "brier": 0.0,
+      "ece": 0.0013,
+      "coverage": 1.0,
+      "acc_covered": 1.0
+     },
+     "llm": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.0192,
+      "brier": 0.0004,
+      "ece": 0.019
+     },
+     "freq_sig": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.018,
+      "brier": 0.0009,
+      "ece": 0.0175
+     },
+     "freq_action": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.0118,
+      "brier": 0.0006,
+      "ece": 0.0114
+     },
+     "freq_global": {
+      "n": 30,
+      "acc": 1.0,
+      "logloss": 0.0014,
+      "brier": 0.0,
+      "ece": 0.0014
+     }
+    }
+   },
+   "by_group": {
+    "status": {
+     "wm": {
+      "n": 60,
+      "acc": 1.0,
+      "logloss": 0.0014,
+      "brier": 0.0,
+      "ece": 0.0014,
+      "coverage": 1.0,
+      "acc_covered": 1.0
+     },
+     "llm": {
+      "n": 60,
+      "acc": 0.9833,
+      "logloss": 0.1398,
+      "brier": 0.0007,
+      "ece": 0.0243
+     },
+     "freq_sig": {
+      "n": 60,
+      "acc": 1.0,
+      "logloss": 0.0281,
+      "brier": 0.0022,
+      "ece": 0.0268
+     },
+     "freq_action": {
+      "n": 60,
+      "acc": 1.0,
+      "logloss": 0.0134,
+      "brier": 0.0008,
+      "ece": 0.013
+     },
+     "freq_global": {
+      "n": 60,
+      "acc": 1.0,
+      "logloss": 0.0012,
+      "brier": 0.0,
+      "ece": 0.0012
+     }
+    }
+   },
+   "paired": {
+    "llm_minus_wm": {
+     "logloss": {
+      "diff": 0.1384,
+      "ci95": [
+       0.0221,
+       0.3694
+      ]
+     },
+     "acc": {
+      "diff": -0.0167,
+      "ci95": [
+       -0.05,
+       0.0
+      ]
+     }
+    },
+    "freq_sig_minus_wm": {
+     "logloss": {
+      "diff": 0.0267,
+      "ci95": [
+       0.0179,
+       0.0389
+      ]
+     },
+     "acc": {
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
+    "llm_minus_freq_sig": {
+     "logloss": {
+      "diff": 0.1117,
+      "ci95": [
+       -0.012,
+       0.3486
+      ]
+     },
+     "acc": {
+      "diff": -0.0167,
+      "ci95": [
+       -0.05,
+       0.0
+      ]
+     }
+    }
+   },
+   "population_weighted": {
+    "wm": {
+     "acc": 1.0,
+     "logloss": 0.0013
+    },
+    "llm": {
+     "acc": 0.9916,
+     "logloss": 0.0799
+    },
+    "freq_sig": {
+     "acc": 1.0,
+     "logloss": 0.0231
+    },
+    "freq_action": {
+     "acc": 1.0,
+     "logloss": 0.0126
+    },
+    "freq_global": {
+     "acc": 1.0,
+     "logloss": 0.0013
+    }
+   },
+   "stream": "banking_l1",
+   "path": "/tmp/claude-0/s/037109926040/scratchpad/streams/banking_l1__slb_b1eq_swm_s0.jsonl",
+   "seconds": 71.8,
+   "spent_so_far": 0.028022
+  }
+ }
+}
