@@ -134,5 +134,13 @@
    "archived_utc": "2026-12-09T20:41:05Z"
   }
  ],
- "total_files": 991
+ "total_files": 991,
+ "offsite_backup": {
+  "where": "GitHub pre-release c6-m3-pilots-archive-20261209 (https://github.com/fnstggl/agentrs/releases/tag/c6-m3-pilots-archive-20261209), tagged on 4bced69aa",
+  "uploaded_utc": "2026-12-09T23:55Z-2026-12-10T00:53Z",
+  "assets": "the 14 per-run .tar.zst archives (largest l1i 1.32 GB, under the 2 GB asset limit, so no split); SHA256SUMS. The manifests are committed here, not in the release",
+  "verified": "every asset size equals the local file; SHA256SUMS downloaded back is byte-identical; bc, l1ir_gates, logs, positive_control and trackd downloaded back match their sha256; every local archive re-hashed against SHA256SUMS; all 14 archive sha256 equal runs[].archive_sha256 here",
+  "scanned_before_upload": "every archive decompressed and grepped for the secret-name list and credential patterns: 0 hits",
+  "restore_from_github": "download <run>.tar.zst, `sha256sum -c --ignore-missing` against SHA256SUMS, then the restore command above with the committed <run>.MANIFEST.sha256.zst (zstd -d)"
+ }
 }

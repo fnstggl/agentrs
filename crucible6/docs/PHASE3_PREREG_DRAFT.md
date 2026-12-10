@@ -1058,7 +1058,7 @@ A results review precedes any Gate 3 statement.
 10. Results appended (bound to the criteria fingerprint); discovery-registry records written; raw outputs archived.
 11. Results review; DECISION_LOG; ACCEPTANCE_MANIFEST.
 
-## 7. Prerequisites checklist (state at about 22:30Z, 2026-12-09)
+## 7. Prerequisites checklist (state at the final code commit C, 2026-12-10; D6-113)
 
 | # | input | owner | state | blocks registration? |
 |---|---|---|---|---|
@@ -1067,7 +1067,7 @@ A results review precedes any Gate 3 statement.
 | 3 | WS-STAT round 5 | WS-STAT | **done** (D6-110) | - |
 | 4 | WS-STAT bank-based bimodal-seed cells (limitation 1) | WS-STAT | **done**: round 6 (c6/stat-1 6a037bd72, in feat) | - |
 | 5 | WS-P3B round 2 and the WS-REV2 code fixes (R2-R8, SysV IPC, overrides, CAM resume state, incomplete runs, confirm mint) | WS-P3B | **done** in rounds 2-4; WS-REV2 closure: CLOSED on the code | - |
-| 6 | **Build round 4 (origin/c6/p3b-1 ae82fbd7b) merged into feat before C**, with a full suite. protocol_sha256 at ae82fbd7b is b0be7383..., not 4dd02b69... (round 3); C takes its own value | lead | open (round 4 is not in feat at 4bced69aa) | yes |
+| 6 | **Build round 4 (origin/c6/p3b-1 ae82fbd7b) merged into feat before C**, with a full suite. protocol_sha256 at ae82fbd7b is b0be7383..., not 4dd02b69... (round 3); C takes its own value | lead | **done** (D6-113: merged as b07192a7e with c6/p3-1 and c6/rev-2; full suite 2187 passed + 1 test-isolation failure, fixed in tests/ only and re-run 123/123) | - |
 | 7 | Disk: E8 and m3-pilots archived; free disk re-measured; the confirmation-branch rule adopted (4.7) | lead | **done** (D6-111; figures in 4.7 and the registry) | - |
 | 8 | DISCOVERY_PROTOCOL amendments written (section 14) | lead | **done** (lead 100b00f99, D6-111) | - |
 | 9 | D6-110, D6-111 (and D6-112) recorded | lead | **done** | - |
@@ -1078,7 +1078,7 @@ A results review precedes any Gate 3 statement.
 | 14 | Lanes: at least 14 logical CPUs and about 40 GB RAM for about 1.5 days (+1.5 if a confirmation is needed) | lead | open (slot) | yes |
 | 15 | Seeds 50-55 and 60-65 re-checked unused | lead, at registration | - | yes |
 | 16 | Every `[[SLOT` in the entry filled; the entry re-validated | lead | open (section 10) | yes (R10) |
-| 17 | The `o2_equivalence.py` docstring corrected to the committed-evidence location `crucible6/evidence/raw/` (6.7; build file, applied by the lead at C) | lead | open (11.0) | no (wording) |
+| 17 | The `o2_equivalence.py` docstring corrected to the committed-evidence location `crucible6/evidence/raw/` (6.7; build file, applied by the lead at C) | lead | **done** (2902f41f2, at C) | - |
 | 18 | WS-DX E2, WS-STAT rounds 2-6, the O2 bit-equivalence (D6-108; re-checked after the seccomp change), the WS-REV build review, WS-REV2's final review and closure check | - | **done** | - |
 
 ## 8. The would-be registry entry

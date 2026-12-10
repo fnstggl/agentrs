@@ -80,5 +80,13 @@
    "archived_utc": "2026-12-09T20:40:14Z"
   }
  ],
- "total_files": 513596
+ "total_files": 513596,
+ "offsite_backup": {
+  "where": "GitHub pre-release c6-acceptance-e8-archive-20261209 (https://github.com/fnstggl/agentrs/releases/tag/c6-acceptance-e8-archive-20261209), tagged on 4bced69aa",
+  "uploaded_utc": "2026-12-09T23:46Z-23:54Z",
+  "assets": "the 8 per-run .tar.zst archives; the 8 <run>.MANIFEST.sha256 files compressed with zstd -19 (<run>.MANIFEST.sha256.zst; too large to commit, so the manifests now also live off-host); SHA256SUMS (archives and manifests)",
+  "verified": "every asset size equals the local file; SHA256SUMS downloaded back is byte-identical; pilot-20261206T174030Z-a2bba51f6.tar.zst and its MANIFEST.sha256.zst downloaded back match their sha256; the manifest decompresses byte-identical to the local one; every local archive re-hashed against SHA256SUMS; all 8 archive sha256 equal runs[].archive_sha256 here",
+  "scanned_before_upload": "every archive decompressed and grepped for the secret-name list and credential patterns: 0 hits",
+  "restore_from_github": "download <run>.tar.zst and <run>.MANIFEST.sha256.zst, `sha256sum -c --ignore-missing` against SHA256SUMS, `zstd -d` the manifest, then the restore command above"
+ }
 }

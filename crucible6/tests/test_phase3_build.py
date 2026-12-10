@@ -56,7 +56,10 @@ def run(tmp_path_factory, real_root_standin):
     """Smoke pools (development blocks) and trained ppo / cam (small test configuration) runs, built once."""
     mp = pytest.MonkeyPatch()
     mp.setitem(PR.ARM_SPECS, "cam", {"arm": "cam", "cam": {"adapter_version": "6.0", "overrides": TINY_CAM}})
-    root = tmp_path_factory.mktemp("p3smoke")
+    # a dedicated parent holding ONLY this smoke root: a registry scan of the parent (the smoke-flag test) must not
+    # see other tests' temporary stores, which share the xdist worker's base temp directory (lead, D6-113)
+    root = tmp_path_factory.mktemp("p3smoke-parent") / "p3smoke"
+    root.mkdir()
     _main(root, "pools", "--dev")
     for arm in ("ppo", "cam"):
         for s in PR.SMOKE_PRIMARY_SEEDS:

@@ -4098,3 +4098,134 @@ parameter and Adam digests). Step-0 evaluations are identical world for world. T
 * A CAM adapter latent issue, noted for WS-CAM with no result affected: calling `set_evaluation_mode(True)` plus
   `reset_episode_state(None)` on a TRAINING learner before its first evaluation act marks the last training step as a
   trial end.
+
+## D6-113 Final code commit C; Phase 3 registration approved; Gate 7 pilot complete (negative); evidence archives backed up to GitHub (2026-12-09/10)
+
+**Lead slip (recorded, as for WS-EXP and WS-STAT).** The lead's own background waiter for the WS-G7 queue
+(`while pgrep -f "gate7/launch_queue.sh"`) matched its own command line, so it never ended. The queue finished at
+20:46Z; the lead found it at about 22:01Z, an hour late, by direct inspection, and stopped its waiter by explicit PID.
+No run or result was affected. Rule, applied to the lead too: wait on explicit PIDs (`kill -0 <pid>`) or on output
+files, never on `pgrep -f` patterns that appear in the waiter's own command line.
+
+**WS-REV2 closure check of REV_PHASE3_FINAL R1-R10** (`docs/reviews/REV_PHASE3_FINAL_CLOSURE.md`, c6/rev-2 445a3d682;
+about 0.7 CPU-h; stand-in sealed root only). NOT CLOSED, but on TEXT only: every code and test condition is closed.
+* In the tree with ae82fbd7b merged onto feat 4bced69aa: the cross-test passes 35/35; build plus cross-test 85/85; the
+  O2 canary test, including SysV, passes.
+* CLOSED: R1 (round 6 recounted: 160/444/715/1,147 of 4,000 families), R2, R3, R4, R5, R7, R9 (two slots left), R10.
+* PARTLY R6: the incomplete-run ruling is coded and hashed but missing from the entry.
+* PARTLY R8: revision 5 predates build rounds 3-4 (SysV "being added", "no CAM resume state", stale section 7 states).
+* protocol_sha256 at ae82fbd7b is b0be7383… (round 4 added constants), so C must include round 4.
+* **WS-P3 writes draft revision 6 with those four text edits.**
+
+**Confirmation-branch disk (lead measurement).** A CAM checkpoint (cam60-s0 at 1e5, 334,517,066 bytes) compresses to
+0.406 with zstd -3 (and -9). Free disk is 33 GB, 18 GB above the reserve. The primary needs 11.2 GB, leaving about 6.8
+GB; archiving the primary's roughly 10 GB of CAM checkpoints adds about 6 GB, for about 12.8 GB against the
+confirmation branch's 10 GB at most. **The rule is ADOPTED:** before any confirmation re-training, the primary CAM
+checkpoints are archived losslessly and disk is re-measured.
+
+**Peer incident (no harm).** At about 22:22Z the separate continual-learning research session's cleanup ran `kill` on
+every process matching `pgrep -f "until ! pgrep -f"`. It killed three idle wait loops of this session: the lead's old
+shell 3251993 and two agents' O2 test/evidence waiters. All of them had the self-matching bug and could never have
+exited. Nothing running was affected and no files were touched; that session reported it unprompted. The lead asked it
+to limit future cleanups to its own process tree.
+
+**WS-P3 draft revision 6** (c6/p3-1 ed3f1abb8): the four closure text items are fixed:
+* the incomplete-run ruling, as coded, in `statistics.decision.incomplete_run`, `partial_runs` and `INCOMPLETE`;
+* SysV IPC in the filter, the CAM resume state and confirm-mint gating described as built;
+* section 7 states and 9.2 updated, with a "round 4 merged before C" row;
+* the confirmation-branch disk rule ADOPTED, with the measured figures.
+
+The registry entry re-validates on a scratch copy (fingerprint 33290b2f…). Remaining slots (18) are administrative or
+evidence values at C.
+
+**Final code commit C.** Merged: c6/p3b-1 ae82fbd7b (build round 4), c6/p3-1 ed3f1abb8, c6/rev-2 445a3d682, plus the
+lead's `o2_equivalence.py` docstring fix (committed evidence goes under `crucible6/evidence/raw/`).
+* Full suite on the merged code (2902f41f2; 24-27,80-83, -n 7, 63 min): 2187 passed, 1 FAILED:
+  `tests/test_phase3_build.py::test_scorer_writes_registry_records_once_and_the_observatory_renders_them`.
+* It is a TEST-ISOLATION bug, not a product bug. The module fixture `run` made its smoke root directly under the xdist
+  worker's shared base temp directory, so the smoke-flag check's registry scan of `Path(run).parent` also found other
+  tests' unflagged temporary registries; whether it failed depended on which tests shared the worker.
+* The lead fix gives the smoke root its own dedicated parent; what the test checks is unchanged. A re-run of the
+  Phase 3 build, cross-test, O2, obs_engineering and skills_instrument modules in parallel (-n 7, so tests share
+  workers): 123/123 passed. The fix touches only `tests/`; the pinned `src` and `experiments` trees are unaffected.
+* The draft's prerequisites checklist (section 7) marks items 6 (round 4 merged) and 17 (docstring) done.
+C is the commit that records this entry (documents only; the pinned `src` and `experiments` trees are unchanged by
+it).
+
+**Lead approval of registration (draft 6.7 step 1).** The Phase 3 confirmatory registration
+(G3-P3-A2-elementary-discovery-v1) is APPROVED, to proceed in the draft's order:
+1. O2 equivalence evidence at C, from a clean checkout. It must be all_bit_equivalent and registration-grade, or
+   registration is refused.
+2. `p3_seal.py init-salts`, the training-pool build, and the familiar and start-moved sets.
+3. Every `[[SLOT` filled; seeds 50-55 and 60-65 re-checked unused; the entry re-validated.
+4. The registration commit, on top of C, adding only the registry entry and the O2 evidence, pushed BEFORE the first
+   training run.
+
+The sealing script handles the sealed root; the lead never reads salt values, only their public commitments. Gate 3
+is answered confirmatorily for A2-intake only (D6-106 ruling 3).
+
+**WS-G7, the Gate 7 pilot: COMPLETE** (c6/g7-1 e4e34bbb0; `docs/GATE7_PILOT.md`; development, DESCRIPTIVE, no D-F
+verifier).
+* 128/128 runs, each in a single segment. Knowledge state unchanged and accounting and hash chains intact, 128/128.
+  Tests 17/17.
+
+**Primary outcome on held-out worlds, final checkpoint:**
+* No arm exceeds the chance controls in any of the 8 types, and the screen passes nowhere.
+* Frozen-evaluation upper bounds are at most 0.039 for any arm and type, and at most 0.023 for ppo_icm, against a
+  screen MDE of 0.125-0.25.
+* Every primary outcome is objective-limited for the reward-only arms. ppo_icm, the only drive arm, is at chance.
+
+**Learning:**
+* wm_dreamer passes "learns at all" in 2 of 8 types at 3e5 (D-hearth +0.351 [0.016, 0.802], through rewarded REACT
+  routes rather than building; E-heatmix +0.011). No held-out claim is made, because it was tuned on Family A.
+* ppo memorises layouts: familiar 1.1-4.4 vs held-out 0.1-0.3. Moving the start cells removes most of the gain
+  (e.g. E-ignheat -4.03 [-7.42, -1.32]).
+* Opportunity-graph and component laws are at chance.
+
+**C6-FAM-1 confirmed for every arm** (3,072 world-episodes per condition; replays match 48/48). E-heatmix primary
+rates with construction blocked: 0.0088-0.0156 (all attributed to death drops). With GRASP blocked as well, 0 for every
+arm. F-chain3 shows the same route.
+
+**Deviations:**
+* amendment A (seed collisions, before any run);
+* E2 blocks added (0 collisions);
+* three source commits with a byte-identical driver;
+* a new v1/v2 evaluator (tested equal to VecEnv's observation);
+* the sitter control on held-out only;
+* the harness cut the agent's runs short twice;
+* a budget overrun of about 1.6 CPU-h (31.6 against 30), from the D6-107 probe plus the refused first pool build.
+
+**Rulings:**
+1. **Gate 7 status:**
+   * the learner evaluation in D-F is DONE (development, descriptive): no learner produced a functional-invention
+     outcome above chance;
+   * the claim that the worlds support functional artifacts rests on WS-FAM's calibration (D6-96ff);
+   * a VERIFIED D-F discovery cannot be assessed until a D-F verifier exists (with a grasp-and-die control) and
+     C6-FAM-1 is fixed. Both are assigned after the Phase 3 registration (WS-FAM and WS-DX).
+2. The wm_dreamer extension to 1e6 is NOT approved: its gains are rewarded side routes, so the extension cannot inform
+   the primary outcomes.
+3. c6/g7-1 merges after the Phase 3 registration commit, keeping C's pinned trees unchanged.
+
+**Evidence backed up off-host to GitHub** (user request: "ideally back it up to github"; repository pre-releases, as
+for the earlier c6-*-evidence-* releases).
+* Every archive (and E8's on-disk manifests) was decompressed and scanned for the secret-name list and credential
+  patterns before upload: 0 hits.
+* Uploads stream from disk (curl --upload-file); assets over 2 GB are split into 1.9 GB parts.
+* **acceptance/E12:** `c6-acceptance-e12-archive-20261209`.
+  * The 5 run archives, the 4.35 GB run in 3 parts, plus SHA256SUMS.
+  * Verified: every size equals the local file; SHA256SUMS downloaded back is byte-identical; two archives
+    downloaded back match; the parts concatenate to the archive sha256; all 5 sha256 equal ARCHIVE.json.
+  * The registered E12/v2 run was already in c6-e12v2-evidence-20261207 as a different tarball.
+* **acceptance/E8:** `c6-acceptance-e8-archive-20261209`: the 8 run archives plus the full per-run manifests (too
+  large for the repository) as .zst, plus SHA256SUMS.
+  * Verified: every size equals the local file; SHA256SUMS downloaded back is byte-identical; one run archive and its
+    manifest downloaded back match their sha256 (the manifest decompresses byte-identical to the local one); every
+    local archive re-hashed against SHA256SUMS; all 8 sha256 equal ARCHIVE.json.
+* **m3-pilots:** `c6-m3-pilots-archive-20261209`: 14 directory archives plus SHA256SUMS (the manifests are committed
+  in the repository). The loose top-level raw tarballs stay local and are not part of it.
+  * Verified: every size equals the local file; SHA256SUMS downloaded back is byte-identical; five archives downloaded
+    back match their sha256; every local archive re-hashed against SHA256SUMS; all 14 sha256 equal ARCHIVE.json.
+* Each ARCHIVE.json records its release under `offsite_backup`.
+* The owner's approval of deleting the empty `acceptance/E12` folder could not be executed: a built-in safety check
+  blocked the removal. The empty folder and the 4.35 GB `acceptance/E12.release-staging/` (temporary upload parts)
+  are left for the owner to remove.
