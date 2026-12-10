@@ -684,3 +684,9 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   - Admission goes only through the fresh pipeline; paid-run libraries are never mutated.
   - Skills re-synthesis (item A) stays on hold until a second review of the fixed ladder.
   - **Criteria C and D have no valid evidence yet.**
+
+## 00:32 UTC (2026-12-10) — container restart; live A result
+- Container restarted ~00:30 UTC. Files survived; background jobs were killed (live E launcher, A→H waiter, monitor, and the three wave-3 team agents). All four teams resumed from saved transcripts at 00:32.
+- **Live A (p2acc_live_A_20261209): FAIL** per its pre-registration. 40 AB dev tasks; repository has every required kind (fact 53, rule 20, question 46, example 17, mechanism 2, episode 40); learner provenance 1.0; evidence resolves 1.0; no non-learner authors. The ablation pass rule fails: predictive with − without = 0 (CI [0,0]) on 336 probe transitions, because the repository held only 4 WM hypotheses. Task-score ablation not run (cost estimate requested). Success rate 0.275. Spend $0.5486 (cap $0.75).
+- **Live E (p2acc_live_E_20261209) interrupted** at on 27/30 and off 26/30, spend $0.5419. Resume from checkpoint with the same order and seeds is to be recorded as a pre-registration deviation. The unplanned kill and resume is reported as supplementary I evidence only.
+- **Live H partial** (22 calls, $0.011, 0 episodes) is discarded; its ledger rows are kept. H restarts fresh, deferred to ≥ 04:00 UTC if the peak-hour cost would exceed about $0.30.
