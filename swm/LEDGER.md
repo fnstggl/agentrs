@@ -1008,3 +1008,19 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 - 04:48:44: pilot learning launched, `swm_pro_1x` (cap $1.10) and `swm_flash_1x` (cap $0.30), total cap $2.00.
   - If the 06:00 peak guard stops them, they resume from checkpoint at 10:00.
   - Tests start only after both builds are complete, off-peak.
+
+## 05:09 UTC (12-10): item-A resynth result; checker fixes; NEO pilot builds; pilot tests running
+- Resynth `p2dev_skills_resynth_s0`: production provenance (hash chain 50/50), $0.3457.
+  - 13 unit keys produced 36 records: 26 passed S, 12 passed L1, 9 admitted_L1 (all advise), **0 at L2**.
+  - The pre-registered success criterion (at least 3 skills at L2) is **not met**.
+  - Causes: 8 of 9 have no bindable other instance (7 keys have a single trace). gmail v2 passes 3 other instances but fails 3 on MIME headers (any failing L2 case blocks promotion).
+  - 14 of 50 calls truncated; 12 recovered.
+  - The $0 recompute with the fixed checker is identical (deviation 7: 16-hex id masking in one repair prompt).
+- **First genuinely learned skills that are production-admissible:** 9, at advise. This closes the "predates the call log" blocker. Execute still needs natural other instances.
+- Checker fixes (CONTRACT_VERSION 3) close N2–N5, N9, N10 and the adversarial `elem_e2e`; N1 (position, not identity) is documented.
+- SW hooks: `lift_l2` (stricter: counts only this run's L2 passes; accepted) and a public `bind_args`. Suites: 298 and 226 passed, 0 failed.
+- NEO pilot builds:
+  - `swm_pro_1x`: $0.501, 10 tasks, 65 entries, map of 11 services and 58 routes, **0 skill candidates**.
+  - `swm_flash_1x`: $0.100, map of 14 services.
+- Amendment 1 (93d28ce): pilot tests run now. Snapshot copy `neo_a1` differs only in the PREREG. A 05:55 stop is armed.
+- Next: Team SW wires the practice loop into NEO as a new build `swm_pro_1x_practice` ($0 engineering). This is the lever for natural L2 instances.
