@@ -177,3 +177,18 @@ Any of them failing would be the more informative result.
 - CAM integration. Part 6 stays as it is; nothing is deployed.
 - Crucible 6 as a benchmark (DIRECTIVE §26: only after core mechanism tests succeed).
 - Re-running the E-B4 line: Q-R7-1 is parked. It refines a < 0.06 effect on a 4-d synthetic cue.
+
+## 11. Addendum 2026-12-10 — DIRECTIVE Part 7 §16 (operator)
+
+Round 8 continues as the **Tier-1 diagnostic workstream** of the DNI programme (`dni/CHARTER.md`). It no longer
+defines the mission. Changes:
+- **Expandable architectures are added as arms:** progressive columns, a dynamically widened network with replay,
+  and DNI candidates that reach promotion (`dni/CHARTER.md` "Confirmation mode").
+- **Realistic budgets** (1-4M-parameter models, 10-20 % buffers) run next to the tight-memory budgets.
+- **Replay and frozen-feature methods are baselines, not limits.**
+- **Not the sole gate:** image-classification results alone do not decide whether a language-model architecture is
+  worth pursuing. Tier 3 (team F) is a parallel workstream.
+- **Rules:** CPU only. The §5 stopping rule stands.
+
+Engineering and calibration are delegated to team R8 (`dni/teams/R8/`). Registration of R8 manifests and predictions
+waits for calibration and for the wave-1 candidates.

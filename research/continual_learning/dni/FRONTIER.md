@@ -1,0 +1,74 @@
+# DNI frontier (keep this short; the coordinator updates it at every milestone)
+
+Last update: 2026-12-10, start of the DNI workstream (DIRECTIVE Part 7). Audit of the branch at 7910f9640.
+
+## 1. Established (with where the evidence lives)
+
+- **Exact cumulative learning, restricted class.** A linear readout over fixed or versioned features, trained from
+  cumulative sufficient statistics:
+  - it is exactly joint-equivalent, restart-safe and bitwise reproducible (THM; E-A1; REPRO-1);
+  - it beats the best matched baseline only where its model class is right (E-B1: 1.000 vs 0.856, R5);
+  - it is known prior art (RLS, ACIL, RanPAC).
+- **Retention without feature learning is solved; with feature learning it is not.** Literature (lit/CONSOLIDATED_REVIEW.md
+  Q2): no archive-free method keeps a learned encoder's function on unseen old inputs, and replay is the empirical frontier
+  at every scale tested. Theorem: exact protection in fixed capacity consumes plasticity (protected-rank counting; Shan et
+  al. anterograde interference).
+- **Memory beats our candidates at equal memory and information.** Replay / kNN / exact ridge tie or beat every
+  candidate on E-B3 … E-B12 (R5, R6). On those streams the budgets never bound (C-R6-7).
+- **Structure must be given for mechanism wins.**
+  - With the public layout, E-B4 mech-layout scores 0.928; without it, −0.321.
+  - With a clean cue, its margin is matched by a longer-trained replay and beaten by a cue-routed exact ridge.
+  - Only under a noisy cue does it beat every layout-given baseline (+0.031 to +0.096, R7).
+- **Recurrence.** Versioned learners re-use recurring regimes (E-B6 savings 0.83-0.88 vs −0.47) when regimes are
+  identifiable.
+- **CAM.** Neural parametric learning beats CAM's initial weights on informative tasks but never beats retrieval of the
+  same verified experience (0/30 Holm-corrected Level-6 passes). The rehabilitated copy is not better than existing CAM.
+- **Persistence.** Every arm restarts bitwise (1,000/1,000 sealed cells).
+
+## 2. Failed (details in FAILED_IDEAS.md)
+
+- Projection / null-space protection: exact on stored probes, but held-out old-task error rises (ICL-MATH E2: 192/200
+  runs; off-probe drift 0.15-0.84).
+- CRISP box certificates protect boxes, not capabilities.
+- VCEN V1 grows state (3.5-29 MiB) without accuracy gains; its E-B3 "wins" reversed at matched bytes (R6).
+- REX: the commit gate is near a coin flip, and it crashes on E-B9.
+- Exact backfill on E-B7 equals joint retraining and still forgets 0.46-1.74 (capacity interference).
+- The E-B4 confirmation line: 3 rounds spent on a +0.025 effect on a 4-d synthetic cue.
+
+## 3. Unknown — the questions that matter now
+
+1. Can any architecture keep learning **new nonlinear features** and retain old capabilities on **unseen** inputs, under
+   growth, with or without a buffer? (Never seriously tested by us: R1-R7 used fixed features or small MLPs on streams
+   where memory never bound.)
+2. Does function-preserving growth (f_new = f_old at expansion) plus a training invariant stronger than
+   initialisation (protected regions, immutable dependencies, certified activation) retain **and** acquire?
+3. Can old features be kept immutable while new features build on them (phi_new = [phi_old, psi(phi_old, x)]), and can
+   historical statistics be **transported** exactly when the representation changes?
+4. Does a slow consolidated learner (CLS) generalise beyond its fast memory, i.e. intelligence beyond retrieval?
+5. Can learners discover reusable mechanisms and compose them **without** a given layout?
+6. Can a small pretrained LM gain capabilities in its weights, beyond retrieval, keep its original capabilities and keep
+   the gain across a restart?
+
+## 4. Strongest architecture right now
+
+**None of ours.** In the regime that matters (features must be learned), the strongest known practical system is a
+literature baseline: a frozen pretrained encoder with an exact head, plus replay / retrieval.
+
+## 5. Its most important limitation
+
+It does not learn features and does not compound. It stores data instead of developing intelligence, and that is
+exactly the objective it cannot meet.
+
+## 6. Next experiments and why
+
+1. **Tier-1 calibration (R8-ENG).** Make Split CIFAR-100 and 1,000-task MNIST bind (joint ≫ replay ≫ fine-tune) so
+   that feature-learning claims can be tested at all.
+2. **Wave-1 discovery prototypes (dev data only):**
+   - developmental growth with a protected-region invariant (Team A);
+   - immutable feature families plus representation transport (Team RD);
+   - fast / slow consolidation that must generalise beyond its memory (Team E);
+   - continual knowledge and skill injection into SmolLM2-135M (Team F);
+   - mechanism discovery and composition without a layout (Team D).
+
+   Why: each is the first direct test of a question in §3, and their outcomes decide which families get more
+   resources.

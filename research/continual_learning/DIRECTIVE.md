@@ -1,4 +1,4 @@
-# Operator directive (verbatim, received 2026-12-08)
+# Operator directive (verbatim; Parts 1-6 received 2026-12-08, Part 7 received 2026-12-10)
 
 ## Part 1 — CAM Continual Learning Research Initiative: Toward Zero Catastrophic Forgetting
 
@@ -2324,3 +2324,624 @@ Investigate and implement the following:
 Do not artificially increase learned-policy authority, bypass existing verification or safety gates, or deploy unvalidated changes to the live agent.
 The objective is to establish genuine, independently verified parametric learning in CAM while the larger continual-learning initiative investigates mathematically protected cumulative intelligence.
 Maintain separate experiment results for this workstream and integrate successful components into the eventual continual-learning candidate.
+
+## Part 7 — Developmental Neural Intelligence and Open-Ended Continual Learning (operator directive, verbatim, received 2026-12-10 ~04:20 UTC)
+
+CAM Research Initiative: Developmental Neural Intelligence and Open-Ended Continual Learning
+1. Research leadership directive
+Fundamentally reconsider our approach to solving catastrophic forgetting and building cumulative neural intelligence.
+The previous continual-learning initiative has produced substantial mathematical analysis, literature research, experimental infrastructure and several promising restricted learning mechanisms. However, it has not produced a commercially compelling or scientifically transformative continual-learning architecture.
+We have spent too much time performing increasingly rigorous comparisons of architectures that are fundamentally too similar, on benchmarks that are too narrow.
+We have demonstrated exact cumulative learning in restricted model classes. We have demonstrated protected neural computations. We have demonstrated that versioned mechanisms are useful when the environment's structure is known.
+We have not demonstrated an intelligence that continually develops increasingly powerful nonlinear representations, acquires generalized capabilities from experience and reliably retains those capabilities.
+That is now the central research objective.
+Do not approach this as another incremental improvement to VCEN, REX, CRISP or a particular existing architecture.
+Approach this as a fundamental investigation into how neural intelligence should be designed if lifelong learning were a primary architectural requirement from the beginning.
+2. Existing research context
+Repository:
+https://github.com/fnstggl/agentrs
+Research branch:
+research/cam-continual-learning
+Latest independently inspected remote commit:
+7910f96408dc04f7c38be9be730be34de61b3eec
+Research directory:
+research/continual_learning/
+First inspect the actual current branch and recover any newer work.
+Read and understand:
+
+* REPORT.md
+* STATUS.md
+* NEXT_SESSION.md
+* DIRECTIVE.md
+* lit/CONSOLIDATED_REVIEW.md
+* reviews/R2/
+* reviews/R3/
+* reviews/R4/
+* reviews/R5/REPORT.md
+* reviews/R6/REPORT.md
+* reviews/R7/REPORT.md
+* reviews/R8/PLAN.md
+* cam_rehab/INTEGRATION_REPORT.md
+* theory/
+* proposals/
+* kb/claims.md
+* kb/disagreements.md
+* kb/open_questions.md
+
+Do not repeat completed research unnecessarily.
+Recognize the following established limitations.
+
+1. Exact analytic learning over frozen features does not solve continual nonlinear representation learning.
+2. Exact joint-training equivalence does not guarantee retention of individual capabilities.
+3. Protected computations can remain intact while generalization deteriorates.
+4. Mechanism-based architectures performed substantially better when provided with the environment's structural layout, but often failed without it.
+5. Most candidate advantages disappeared after stronger memory-matched and information-matched comparisons.
+6. The remaining small advantages on E-B4 do not justify another extensive confirmation campaign.
+7. CAM-type neural learners improved over their initial weights on informative tasks but did not outperform retrieval of the same verified experience in any of the 30 reported Level-6 comparisons.
+8. The research rehabilitation fixed several integrity deficiencies but did not establish greater decision-making capability.
+9. Previous experiments were overwhelmingly small-scale, CPU-only and synthetic.
+10. The previous research initiative largely abandoned continually learned nonlinear representations.
+
+Do not interpret these findings as evidence that a fundamental solution cannot exist.
+Interpret them as evidence that the architectural search needs to become more ambitious.
+3. Revised primary objective
+Discover a neural architecture capable of continuously increasing its intelligence through experience while preserving useful previously acquired capabilities.
+The objectives, in order of priority, are:
+
+1. Cumulative intelligence and generalization.
+2. Zero irreversible destructive forgetting.
+3. Persistent plasticity.
+4. Positive forward and backward transfer.
+5. Learning increasingly expressive nonlinear representations.
+6. Efficient active computation.
+7. Efficient total parameter growth.
+
+Parameter count is not a hard constraint.
+We are comfortable allowing the model to grow substantially if this produces genuine additional intelligence.
+Do not impose permanently fixed architecture, fixed layer count, fixed latent dimensionality or fixed total parameter count as a fundamental assumption.
+Investigate developmental neural architectures whose computational structure can evolve as they learn.
+We would rather construct a larger model whose intelligence genuinely compounds than a smaller model whose capabilities remain static.
+Resource efficiency remains important, but it must not prematurely eliminate promising architectural directions.
+4. Investigate and adopt appropriate autonomous research skills
+Inspect the following research frameworks:
+https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep
+https://github.com/karpathy/autoresearch
+https://github.com/chgagne/claude-skills-research
+https://github.com/Aditya-Tandon/claude-research-skills
+Investigate additional high-quality autonomous machine learning research systems where relevant.
+For ARIS, prioritize:
+
+* Idea discovery.
+* Literature investigation.
+* Novelty assessment.
+* Research refinement.
+* Experiment planning.
+* Experiment bridge.
+* Independent cross-model review.
+* Research knowledge management.
+
+Do not prioritize manuscript writing or publication-oriented review scores at this stage.
+We are trying to discover an architecture, not optimize a paper's appearance.
+Inspect the actual SKILL.md files and supporting scripts.
+Pin repository revisions. Review licenses, external dependencies, network operations and instructions before installation or execution.
+Install only relevant, reviewed skills into an isolated research workspace.
+Do not allow third-party research workflows to access production credentials, live-agent state, unauthorized external services or unrelated server resources.
+Where external reviewers or models are already authorized and available, use them for genuinely independent architectural criticism.
+If external model access is unavailable, use isolated Claude subagents with independent contexts and research assignments.
+Adapt the strongest aspects of Karpathy's autoresearch loop:
+
+* Small, decisive experimental iterations.
+* Clear hypotheses.
+* Reproducible modifications.
+* Bounded computational budgets.
+* Durable experiment records.
+* Rapid keep/discard decisions.
+* Cumulative knowledge of failed ideas.
+
+Do not adopt a single-metric greedy optimization loop that sacrifices retention, plasticity or transfer.
+Develop a project-specific continual-intelligence research skill and persistent research leadership instructions so that future sessions maintain this mission.
+5. Establish a new research organization
+Spin up as many independent researchers as scientifically useful within authorized resource limits.
+Do not assign every research agent a variation of the same architecture.
+Establish independent teams with substantially different intellectual approaches.
+Team A: Developmental neural networks
+Investigate architectures that grow in depth, width, latent dimensionality and computational expressivity.
+Study function-preserving transformations, network morphisms, progressive networks, dynamic expansion, constructive neural networks and neural architecture search.
+Team B: Fundamental learning operators
+Investigate alternatives to standard sequential gradient descent.
+Study analytic learning, local learning, Bayesian learning, functional optimization, learned optimizers, energy-based learning and constrained optimization.
+Team C: Hierarchical representation learning
+Investigate how an intelligence can continually discover new abstractions while preserving the meanings of old abstractions.
+Study sparse autoencoders, hierarchical latent variables, object-centric learning, predictive coding, disentanglement, latent program induction and representation versioning.
+Team D: Compositional neural intelligence
+Investigate how learned neural computations can become reusable functional primitives.
+Study neural module networks, compositional lifelong learning, modular transformers, mixtures of experts, hypernetworks, neural program synthesis and learned interfaces.
+Team E: Biological and complementary learning systems
+Investigate rapid experiential acquisition, slow consolidation, neurogenesis, selective plasticity, replay, memory reconsolidation and systems-level learning.
+Avoid superficial biological analogies. Identify precise computational mechanisms that can be implemented.
+Team F: Continually learning language models
+Investigate persistent weight learning in pretrained transformers.
+Study continual pretraining, continual instruction tuning, self-distillation, knowledge editing, adapter expansion, sparse memory layers, nested learning and test-time adaptation.
+Team G: Experiential intelligence
+Investigate how verified experience can be transformed into reusable training signals, synthetic learning examples, predictive mechanisms, generalizable skills and improved reasoning.
+This team should focus on learning from experience rather than static labeled datasets.
+Team H: Mathematical retention and guarantees
+Investigate formal conditions under which existing computations can remain protected while new computations are acquired.
+Identify impossibility results and their exact assumptions.
+Do not let theoretical limitations for arbitrary fixed-capacity learning prematurely rule out expandable, structured or context-dependent learning.
+Team I: Radical independent architectures
+Assign multiple agents to develop architectures without seeing our earlier proposals initially.
+Ask them to reason from first principles and consider alternatives outside conventional neural networks.
+Team J: Commercially relevant evaluation
+Identify the smallest convincing experimental demonstration that a continual-learning architecture provides meaningful value over conventional frozen-model agents.
+Design experiments around actual acquired capabilities, sample efficiency, reliability and cost.
+Team K: Independent scientific critics
+Challenge all major architectural hypotheses.
+Identify known prior art, hidden assumptions, leakage, weak baselines, missing comparisons and potential counterexamples.
+These teams are starting points, not limits.
+Spawn specialized subagents whenever an important question requires deeper investigation.
+The coordinator must allocate resources according to expected scientific value rather than merely keeping every agent busy.
+6. Change how we conduct literature research
+The previous initiative indexed approximately 499 papers. Do not measure progress by increasing that number.
+A collection of abstracts is not deep scientific understanding.
+Select the papers most relevant to our fundamental architectural questions.
+Read their full methods, mathematical derivations, appendices, limitations and available implementations.
+For important papers, reproduce their central mechanisms or independently implement simplified versions.
+Prioritize primary sources and code over secondary summaries.
+Identify:
+
+* What problem the paper actually solves.
+* What persistent information its learning rule retains.
+* Which assumptions make the method work.
+* What information is available during inference.
+* Whether the representation itself learns.
+* Whether the model can grow.
+* Whether its previously acquired capabilities are protected.
+* Whether it demonstrates positive forward transfer.
+* Whether it survives process restarts.
+* Whether the learning method has been tested at realistic scale.
+* Why it cannot already solve our complete objective.
+
+For each highly promising research direction, construct a detailed technical synthesis that connects multiple papers and identifies what happens if their mechanisms are combined.
+Do not simply summarize papers one after another.
+Investigate research that contradicts our current approach.
+Search citation graphs, relevant research labs, conference proceedings and current open-source implementations.
+Prioritize ICLR, ICML, NeurIPS, COLM, CoLLAs, ACL, EMNLP, AAAI, Nature Machine Intelligence, JMLR and relevant theoretical research.
+Update prior literature findings when stronger evidence exists.
+7. Research question A: Can neural networks develop without overwriting existing intelligence?
+Investigate function-preserving neural expansion.
+Starting references:
+
+* Net2Net.
+* Network Morphism.
+* Progressive Neural Networks.
+* Dynamically Expandable Networks.
+* Learn to Grow.
+* PackNet.
+* Hard Attention to the Task.
+* Local Module Composition.
+* Self-expansion through mixtures of adapters.
+* Continual neural architecture search.
+
+Investigate transformations:
+f_new(x) = f_old(x)
+at the moment of architectural expansion.
+Explore:
+
+* Widening hidden layers.
+* Inserting identity-preserving layers.
+* Adding residual computational pathways.
+* Adding attention heads.
+* Growing feed-forward layers.
+* Adding sparse experts.
+* Expanding latent representations.
+* Adding new memory layers.
+* Developing new levels of abstraction.
+
+A simple residual construction is:
+f_new(x) = f_old(x) + g(x) h_new(x)
+where the residual contribution initially equals zero.
+The challenge is maintaining appropriate retention while subsequently training the new components.
+Investigate whether the new computation can be trained while being provably inactive on protected regions or preserving protected functions through other constraints.
+Do not claim that function-preserving initialization solves forgetting after additional training.
+Investigate stronger invariants.
+We want neural development, not merely the addition of frozen task-specific experts.
+New computational pathways should be able to reuse old pathways and compose into previously impossible functions.
+The architecture should become more expressive through learning.
+8. Research question B: Can the model continually learn better features?
+This is the central unresolved problem from the previous initiative.
+For a neural model:
+y = W phi_theta(x)
+analytic learning can update W cumulatively, but changing theta invalidates the historical representation.
+Investigate architectures that avoid this limitation.
+Possible directions:
+Immutable feature families
+Preserve established feature functions while developing new feature functions.
+phi_new(x) = concat(phi_old(x), psi_new(x))
+Investigate efficient hierarchical feature construction and selective activation.
+Representation transport
+When a representation changes, learn a transformation that maps historical sufficient statistics or downstream parameters into the new feature coordinates.
+Determine when such transformations are mathematically exact.
+For an invertible linear transformation z_new = T z_old:
+S_new = T S_old T^T
+B_new = T B_old
+Investigate extensions to nonlinear transformations.
+Identify when information is irretrievably lost and when exact backfill is required.
+New nonlinear basis functions
+Discover features from systematic prediction residuals.
+Do not rely solely on random feature expansion.
+Investigate whether learned features correspond to genuinely reusable abstractions.
+Protected feature subspaces
+Study ways to preserve old representational functions while allowing changes in unused or newly allocated computational pathways.
+Hierarchical semantic stability
+Investigate representations with stable lower-level meanings and expandable higher-level abstractions.
+Study whether additional abstraction layers can increase intelligence without invalidating previous computations.
+Representation compatibility
+Explore whether old and new representations can communicate through learned interfaces rather than requiring the entire model to share one continuously drifting latent coordinate system.
+The output of this workstream should include genuinely new candidate architectures and executable implementations.
+9. Research question C: Can intelligence compound through neural composition?
+A conventional model often learns a complete mapping from input to output.
+A compositional intelligence should learn reusable computational operations.
+Represent a learned capability as a composition:
+F(x) = C(f_1, f_2, ..., f_k; x)
+where each f_i is a previously learned neural mechanism and C is a learned composition operation.
+Investigate:
+
+* Reusable neural functions.
+* Object-centric representations.
+* Mechanism discovery.
+* Learned call graphs.
+* Dynamic execution graphs.
+* Sparse expert composition.
+* Hierarchical planning.
+* Recurrent computation.
+* Learned interfaces.
+* Shared intermediate representations.
+* Neural program induction.
+
+Do not provide the learner with the underlying true mechanism layout in the main evaluation.
+We want the model to discover useful abstractions itself.
+Use provided structure only as an explicitly labeled oracle condition.
+Test whether the learner can:
+
+1. Discover elementary mechanisms through experience.
+2. Reuse them in unfamiliar contexts.
+3. Combine them to solve novel tasks.
+4. Learn higher-level mechanisms composed from lower-level ones.
+5. Preserve lower-level mechanisms while developing new ones.
+6. Recognize when a genuinely new mechanism is required.
+
+Evaluate how capability growth relates to the number of learned mechanisms.
+10. Research question D: Can experience become generalized neural knowledge?
+We do not want the final system to rely exclusively on episodic retrieval.
+Investigate how episodic experience can be used to teach the model persistent knowledge.
+Study:
+
+* Self-distillation.
+* On-policy distillation.
+* SEAL.
+* Synthetic experience-derived training data.
+* Generative replay.
+* Latent replay.
+* Active learning.
+* Curriculum generation.
+* Counterfactual prediction.
+* Compression-based abstraction discovery.
+* Learned teaching operators.
+
+Develop an experimental pipeline:
+
+1. The agent encounters an unfamiliar task.
+2. It attempts to solve the task.
+3. It observes independently verified feedback.
+4. It extracts useful learning signals.
+5. It generates or selects appropriate training examples.
+6. It updates persistent neural parameters.
+7. It later encounters a substantially different task that requires the acquired knowledge.
+8. It demonstrates improved performance without receiving the previous solution.
+
+Compare against the strongest retrieval and symbolic-memory systems.
+Do not require episodic memory to be absent during training.
+The important condition is that persistent neural knowledge contributes demonstrable additional intelligence.
+Evaluate both retrieval-enabled and retrieval-disabled inference.
+11. Research question E: Can catastrophic forgetting be prevented structurally?
+Continue investigating mathematical guarantees, but expand the permitted architectural design space.
+Compare:
+
+* Parameter isolation.
+* Function-preserving network expansion.
+* Exact null-space updates.
+* Protected residual pathways.
+* Certified routing.
+* Immutable feature functions.
+* Cumulative evidence.
+* Versioned neural computations.
+* Reversible architectural transformations.
+* Functional distillation with formal error bounds.
+* Region-specific neural functions.
+
+For each method, specify:
+
+* The protected unit of knowledge.
+* Its full dependency closure.
+* What can change.
+* What cannot change.
+* Whether the guarantee covers individual samples, input regions or full functions.
+* Whether the guarantee is exact or approximate.
+* Whether the learner can still acquire genuinely new knowledge.
+* What expansion is required.
+* How the protected function remains accessible during ordinary inference.
+
+Do not optimize retention independently of learning.
+A model that preserves everything because it stops changing is not a successful continual learner.
+12. Research question F: Can the architecture scale through sparse development?
+Permit substantial total parameter growth.
+Investigate keeping active inference costs relatively stable while the model develops greater knowledge capacity.
+Potential mechanisms:
+
+* Sparse mixtures of experts.
+* Hierarchical routing.
+* Product-key memory.
+* Sparse neural modules.
+* Conditional computation.
+* Reusable shared attention layers.
+* Dynamic execution depth.
+* Localized training.
+* Offloaded inactive parameter banks.
+* Expandable low-rank modules.
+* Shared computational primitives.
+
+Track:
+
+* Total neural parameters.
+* Active parameters.
+* Trainable parameters per update.
+* Persistent state.
+* Training FLOPs.
+* Inference FLOPs.
+* Memory bandwidth.
+* Routing overhead.
+* Learning efficiency.
+* Newly acquired capabilities.
+
+Investigate both modest growth and substantial growth.
+Do not reject an architecture simply because it exceeds an arbitrary fixed-memory budget.
+Instead, determine whether the additional capacity leads to genuine intelligence improvements.
+Compare its performance with a conventional model given the same total parameters and compute.
+13. Develop at least three genuinely different architecture families
+Do not force all researchers to converge on one hybrid architecture.
+The following are candidate research directions, not predetermined winners.
+Family 1: Developmental residual intelligence
+A stable neural core that continually develops new layers, branches and representations through function-preserving expansion.
+New components can reuse established computations.
+Protected functions remain available through immutable dependencies or certified activation paths.
+Family 2: Hierarchical complementary neural intelligence
+Fast experiential acquisition combined with continual nonlinear learning and slow consolidation.
+Investigate whether the slow learner discovers abstractions that permit increasingly strong generalization rather than merely remembering previous examples.
+Family 3: Compositional neural operating architecture
+A system that represents knowledge as reusable neural computations connected through learned execution graphs.
+The system develops additional computational primitives and progressively more sophisticated ways to compose them.
+Family 4: Learned cumulative learning operators
+An architecture in which the update rule itself is designed or meta-learned to preserve historical knowledge while acquiring new capabilities.
+Train learned update operators across diverse experience streams and test transfer to streams not encountered during their training.
+Family 5: Unconventional independent architectures
+Allow independent teams to propose fundamentally different systems.
+Do not require them to use transformers, gradient descent, fixed feature maps, conventional neural layers or our existing CAM architecture.
+Every family should have a concrete mathematical formulation, implementation strategy, anticipated failure modes and decisive experimental tests.
+14. Establish a commercially relevant benchmark hierarchy
+Do not abandon mathematical sanity tests or standard continual-learning benchmarks.
+However, do not make them the final objective.
+Tier 0: Mathematical correctness
+Use existing linear regression, rank expansion and protected-computation tests.
+These verify mechanisms, not general intelligence.
+Tier 1: Continual representation learning
+Continue Round 8's Split CIFAR-100 and long-horizon MNIST work.
+Include both fixed-budget and expandable-capacity conditions.
+Measure whether representations genuinely evolve.
+Tier 2: Nonlinear compositional learning
+Construct environments requiring discovery of unknown nonlinear features and mechanisms.
+Hold out combinations that cannot be solved through direct memorization.
+Avoid benchmarks where fixed random features already solve the entire problem.
+Tier 3: Continual language-model learning
+Use small pretrained open-weight models appropriate to available resources.
+Investigate progressively larger models when scientifically justified and computationally authorized.
+Construct streams involving:
+
+* New factual knowledge.
+* New relationships.
+* New reasoning rules.
+* New skills.
+* Conflicting contextual knowledge.
+* Recurring regimes.
+* Previously unseen compositions of learned skills.
+
+Measure retention of both newly acquired capabilities and unrelated original capabilities.
+Tier 4: Experiential agent learning
+Investigate ServeLearnBench, Continual Learning Exam, CL-Bench, SkillLearnBench and other appropriate published benchmarks.
+Read their papers and actual evaluation implementations.
+Use existing symbolic world-model implementations as comparators where available and scientifically appropriate.
+Distinguish contextual improvement from parametric improvement.
+Tier 5: Realistic controlled agentic intelligence
+Use independently verified Crucible environments, service environments, software tasks and other controlled professional workflows.
+Require learning across genuinely different tasks and mechanisms.
+Use sealed evaluation and prevent access to hidden environment state.
+Do not make the system's live internet deployment part of the experimentation process.
+15. Establish the core commercial demonstration
+Our minimum meaningful product demonstration should be something like the following:
+Two identical pretrained models begin with the same capabilities.
+One remains frozen or uses the strongest conventional memory-based learning system.
+The other uses our continual-learning architecture.
+Both encounter an equivalent stream of experiences.
+At multiple checkpoints, evaluate them on entirely new tasks requiring knowledge that could have been acquired through those experiences.
+The continually learning model must demonstrate:
+
+* Improved success on novel tasks.
+* Better sample efficiency.
+* Reliable preservation of previous capabilities.
+* Persistent improvement after process restart.
+* Demonstrable benefit from learned weights.
+* Competitive or superior performance against retrieval.
+* Reasonable computational cost.
+
+The experiment must exclude the possibility that the apparent intelligence is explained entirely by retrieving stored solutions, privileged task information or a hand-coded planner.
+Evaluate learning curves at multiple experience counts.
+Suggested checkpoints: 0, 1, 5, 10, 20, 50, 100, 500 and 1,000 experiences, where practical.
+Measure improvement on never-before-seen tasks, not merely repetition of training tasks.
+16. Modify the Round 8 plan
+Continue Round 8 as a useful diagnostic workstream.
+However:
+
+1. Add expandable architectures.
+2. Include realistic parameter budgets in addition to tight-memory conditions.
+3. Do not allow image-classification performance alone to determine whether a language-model architecture is worth investigating.
+4. Treat the existing replay and frozen-feature methods as baselines rather than the limits of the architectural search.
+5. Establish a parallel continual-language-model workstream.
+6. Establish a parallel developmental-architecture workstream.
+
+Retain CPU-only operation unless additional computational resources have been explicitly authorized.
+A candidate should qualify for a request for additional resources based on the most relevant scientific evidence, not solely by beating replay on a small CNN.
+Do not use GPUs reserved for other research or live systems.
+17. Adopt a rapid discovery and falsification loop
+The previous research process became excessively focused on confirmation.
+We need two separate operating modes.
+Discovery mode
+Rapidly investigate architectural hypotheses using development environments.
+Allow exploratory modifications.
+Use simple implementations and bounded experiments to identify strong signals.
+Keep records of failed ideas.
+Do not require publication-quality verification for every exploratory experiment.
+Confirmation mode
+Only candidates showing substantial scientific promise advance to more expensive evaluation.
+Freeze hypotheses, implementations and evaluation criteria.
+Use independent evaluators, sealed tests, stronger baselines and sufficient seeds.
+Distinguish exploratory findings from confirmed evidence.
+Do not repeatedly tune against final held-out tests.
+Do not spend multiple rounds confirming marginal advantages on a toy benchmark unless they establish a fundamentally important mechanism.
+Prioritize experiments that change our understanding of what architectures are possible.
+18. Implement a multi-objective research scorecard
+Every candidate architecture should be evaluated across separate dimensions.
+Retention:
+
+* Average forgetting.
+* Worst-capability forgetting.
+* Transient forgetting.
+* Protected computation integrity.
+* Recovery from regressions.
+
+Learning:
+
+* New capability acquisition.
+* Sample efficiency.
+* Long-horizon plasticity.
+* Learning speed relative to fresh learners.
+
+Intelligence:
+
+* Generalization to unseen tasks.
+* Transfer across domains.
+* Novel compositional capabilities.
+* Improvement over the initial pretrained model.
+* Improvement over retrieval-only systems.
+
+Architecture:
+
+* Total parameters.
+* Active parameters.
+* Representation growth.
+* Computational expressivity.
+* Persistent memory.
+* Training cost.
+
+Commercial relevance:
+
+* Verified task completion.
+* Cost per successful task.
+* Experiences needed to reach a capability threshold.
+* Human demonstrations needed.
+* Reliability across repeated deployments.
+* Improvement from accumulated experience.
+
+Do not collapse everything into an arbitrary scalar reward.
+Use Pareto comparisons and identify the mechanisms responsible for meaningful advantages.
+19. CAM integration
+CAM Live remains an important intended integration target, but do not constrain the architectural investigation to its current design.
+The existing 85.6M trainable-parameter architecture has not demonstrated superiority over experience retrieval.
+It is acceptable to replace substantial portions of CAM's experiential architecture if the evidence supports a fundamentally better approach.
+Preserve the production system and all existing safeguards.
+Use isolated research copies.
+Investigate whether the strongest continual-learning architecture should:
+
+* Replace CAM's existing experiential network.
+* Become an additional developmental neural subsystem.
+* Provide an evolving world model.
+* Modify a pretrained transformer's internal computations.
+* Grow neural modules integrated with the reasoning core.
+* Use a combination of symbolic and parametric learning.
+
+Do not assume that CAM's current interfaces or parameter allocation represent the ideal design.
+The eventual architecture must demonstrate actual improvement in controlled agentic decisions.
+20. Research coordinator requirements
+The coordinator must continuously ask:
+
+* Are we investigating a fundamental question or polishing a marginal result?
+* Does this experiment distinguish competing architectural hypotheses?
+* Are we using the right benchmark for the intended capability?
+* Have we prematurely assumed a fixed-capacity architecture?
+* Are we discovering new mechanisms or merely comparing known techniques?
+* Are we learning new nonlinear representations?
+* Is the intelligence improving beyond what memory alone provides?
+* Does the current evidence justify further investigation?
+* What would a leading independent machine learning researcher criticize about our approach?
+
+Maintain a weekly or session-level strategic review within the research process.
+Do not allow the project to drift into indefinite benchmark engineering, literature indexing or confirmation of insignificant improvements.
+The objective is scientific discovery.
+21. Deliverables
+Create a new research workstream with:
+
+* Updated research charter.
+* Project-specific Claude research skill.
+* Verified literature synthesis.
+* Independent architectural proposals.
+* A research question and hypothesis registry.
+* Executable prototypes.
+* Rapid experimental iteration framework.
+* Standard continual-learning benchmarks.
+* Continual language-model benchmarks.
+* Experiential agent benchmarks.
+* Independent evaluations.
+* Negative results.
+* Retention and learning curves.
+* Parametric learning ablations.
+* Architectural scaling analyses.
+* Commercial usefulness assessments.
+* Reproducible experimental artifacts.
+
+Maintain a concise frontier document showing:
+
+1. What is established.
+2. What has failed.
+3. What remains unknown.
+4. Which architecture is currently strongest.
+5. What its most important limitation is.
+6. Which experiment should be run next and why.
+
+Commit and push important intermediate milestones.
+Preserve all research artifacts necessary to resume after usage interruptions.
+22. Ultimate research mandate
+We are not trying to publish another incremental paper about catastrophic forgetting.
+We are trying to discover whether artificial intelligence can be designed to develop cumulatively throughout its lifetime.
+Can a neural network discover increasingly powerful representations through experience?
+Can it expand its computational architecture when necessary?
+Can it preserve previous intelligence while developing new intelligence?
+Can it compose acquired capabilities into entirely new capabilities?
+Can it improve beyond the strongest frozen-model and memory-based alternatives?
+Can its intelligence compound rather than merely accumulate information?
+Do not assume the solution exists within conventional continual-learning methods.
+Do not assume we need to retain a fixed parameter count.
+Do not accept perfect memory without generalization.
+Do not accept generalization that destroys previously acquired intelligence.
+Use extensive literature research, independent scientific deliberation, first-principles mathematical reasoning, architectural invention, rapid experimentation and rigorous validation.
+Begin by auditing the current research frontier, investigating and selectively adopting the research skills, organizing genuinely independent architecture teams and developing decisive initial prototypes.
+Continue the existing Round 8 work where useful, but do not let it define the entire scientific mission.
+Our goal is to discover the strongest architecture for cumulative, persistent, developmental neural intelligence that we can actually demonstrate.

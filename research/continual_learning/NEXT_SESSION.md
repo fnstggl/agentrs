@@ -13,6 +13,19 @@ kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_T
 REPRO-1 done. Running at this update (see STATUS.md table for CPUs): R2-GEN, E-A1b (runs done, analysis pending),
 REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / SYN-MECH / SYN-SIMPLE / SYN-WILD.
 
+## Session 3, later (2026-12-10 ~04:20 UTC): DIRECTIVE Part 7 — the DNI programme. READ THIS FIRST
+- The operator re-scoped the initiative: Developmental Neural Intelligence (DIRECTIVE.md Part 7, verbatim). The
+  standing instructions are `CLAUDE.md` and the `continual-intelligence-research` skill (`.claude/skills/`).
+  Workstream: `dni/` (CHARTER, FRONTIER, HYPOTHESES, FAILED_IDEAS, TEAMS, REVIEWS, AGENT_PREAMBLE, lab/ harness).
+- Wave 1 (background agents, started ~04:45Z): R8 (Tier-1 engineering, CPUs 100-102), A (developmental growth, 48-49),
+  RD (continual feature learning, 50-51), E (fast/slow consolidation, 52-53), D (compositional + Tier-2 benchmark,
+  54-55), F (continual LMs on SmolLM2, 96-99), I1 / I2 (blind radical architectures), J (commercial demo + Tier-4
+  benchmark audit), KS (research-skill security review). Each writes only in `dni/teams/<id>/` with PROGRESS.md.
+- If interrupted: read each `dni/teams/*/PROGRESS.md`; relaunch unfinished teams with their brief (the TEAMS.md row +
+  AGENT_PREAMBLE + "resume from PROGRESS.md"). Wave 2 (G, B, H, K critics) starts when wave-1 proposals land.
+- Data: `data/` (gitignored): CIFAR-100 and MNIST, md5-pinned in `dni/lab/data.py`; re-download from the
+  publishers if missing.
+
 ## Session 3 (2026-12-09 ~21:55 UTC → 2026-12-10 ~02:45 UTC): Round 7 = the E-B4 follow-up (R7-EB4), DONE — nothing running
 - Result: reviews/R7/REPORT.md (510 / 510 sealed cells, 0 failed), folded into REPORT.md §0, §3b, §5; KB C-R7-1..7,
   Q-R7-1..3, D-R7-1 merged. Design reviews/R7/PLAN.md (§8 R7-DEC-1, §9 R7-DEC-2, both post hoc); frozen predictions
