@@ -710,3 +710,18 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   - L1 and skills do not apply on SLB.
 - Full comparison estimate: ≈ $0.89 per banking_l1 run and ≈ $1.94 per banking_l2 run, so 2+2 ≈ $5.7 and 3+3 ≈ $8.5. Not started.
 - Bug found: `experiments/p2/acceptance.py` crit_F counts op "supersede", but the repository writes "supersede_new"/"supersede_old". The supersession count is therefore always 0, which voids the earlier toy F "no supersede" finding until it is re-measured.
+
+## 00:56 UTC (2026-12-10) — live acceptance E/A/H on AB dev finished ($1.3946 of $2.50 cap)
+Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds unchanged; no peak-hour calls; no API-error endings.
+
+| Criterion | Pre-registered verdict | Primary result | Secondary result |
+|---|---|---|---|
+| **E: PASS (mechanism)** | pass | 25 surprise → note → changed-next-action chains in 17/30 ON episodes (26 L1 calls) | ON−OFF score −0.071 [−0.218, +0.079]; no benefit shown, and 2 of the 25 changed actions still failed |
+| **A: FAIL** | fail | every kind present; provenance and evidence 1.0; predictive ablation 0 (4 hypotheses) | stream score first 20 0.485 vs last 20 0.474. The authorship check passes only trivially: all 162 commits are "unattributed" because the snapshot predates per-writer identities |
+| **H: FAIL** | fail | recall 0.743 < 0.8 at 2,919 entries; briefing ≤ 1,500 tokens (cap 1,500) | large − small score +0.112 [−0.046, +0.303]: the margin rule passes |
+
+- The restart deviation is documented in `RESULTS_live_E.md`. In-flight OFF ep0027 discarded ($0.0004, its ledger row kept). Resumed with the same order and pairing. Supplementary I evidence holds, with one limit: the killed process did not record its own digests.
+- H partial run ($0.011) is in `H/ab_live_partial_20261209_DISCARDED/`. H re-ran fresh as p2acc_live_H_20261210.
+- Toy F re-check: the old toy-F journal holds 0 supersede ops, so its "no supersede" finding stands. It was **not** caused by the counter bug (which is now fixed). This corrects the 00:46 note that called the finding void.
+- Open: toy-fake H recall falls from 0.894 to 0.628 with the current WM code (b1cded8), traced to more promoted rules (17 vs 4). The live H run used the snapshot.
+- H raw system dirs (~90 MB) are committed as `*.tar.gz`; the raw dirs are git-ignored.

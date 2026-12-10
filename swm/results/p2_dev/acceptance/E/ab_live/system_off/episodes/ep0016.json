@@ -1,0 +1,1769 @@
+{
+ "episode": "ep0016",
+ "evidence_id": "automationbench:ep0016",
+ "ref": "sales.meeting_action_items",
+ "t": 15,
+ "scope": "ab/sales",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": false,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 12,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 6,
+  "max_turns": 20,
+  "max_actions": 40,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Process the meeting notes from the 'Quarterly Review - Apex Corp' calendar event. Extract action items, assign them to the right people in Salesforce, and update the opportunity record.",
+ "knowledge": {
+  "package": {
+   "tokens": 1478,
+   "budget": 1500,
+   "catalog_ids": [
+    "f-soql-where-account-name-like-apex-then-where",
+    "f-bench-emails-topics-encode-the-scenario",
+    "f-zoom-google-calendar-are-never-connected-in-ab",
+    "r-reviewer-scores-end-state-only-always-execute",
+    "r-exploration-only-episodes-score-0-00-if-no",
+    "x-worked-call-shapes-for-the-engagement-review",
+    "r-title-update-request-read-both-matching-rule",
+    "f-stage-advancement-tasks-the-policy-is-staged-as"
+   ],
+   "question_ids": [
+    "q-is-slack-actually-optional-for-success-in-ab"
+   ],
+   "briefing_scopes": [
+    "ab/sales"
+   ],
+   "omitted": {
+    "open_questions": 23,
+    "catalog": 18
+   },
+   "sha256": "8f257b9ce973ec690fa32ae6d11df021e8fc6e998e67d0b353a2d67e39528da0",
+   "repo_head": "55490f78cfa4565b28f47ae2e05c39629a723bec"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "calendar event meeting notes action items Salesforce",
+      "scope": "ab/sales",
+      "k": 10
+     }
+    },
+    "chars": 2457,
+    "result": "[q-why-does-get-googleapis-calendar-v3-calendars] (question, hypothesis, ab/sales) Why does get_googleapis/calendar/v3/calendars/primary/events give status = err:{'code': <N>, 'message': 'No google_calendar account is conn? (2 surprise(s))\n[f-zoom-google-calendar-are-never-connected-in-ab] (fact, hypothesis, ab/sales) Zoom, Google Calendar are never connected in ab/sales (401 \"no ... account is connected\"); Drive IS connected \u2014 use gmail+Drive+Salesforce as the evidence set\n[r-exploration-only-e"
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "read",
+     "args": {
+      "id": "f-zoom-google-calendar-are-never-connected-in-ab"
+     }
+    },
+    "chars": 1782,
+    "result": "[f-zoom-google-calendar-are-never-connected-in-ab] fact \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Zoom, Google Calendar are never connected in ab/sales (401 \"no ... account is connected\"); Drive IS connected \u2014 use gmail+Drive+Salesforce as the evidence set\nevidence: 8 for (automationbench:ep0010:18, automationbench:ep0010:21, automationbench:ep0010:4, automationbench:ep0010:9, automationbench:ep0010:11, automationbench:ep0010:37, automationbench:ep0010:38, automationbench:ep0010:39), 0 against; last "
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 0,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "calendar events meeting notes"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"calendar.events.insert\", \"method\": \"POST\", \"description\": \"Create a fully specified calendar event. Schedule a new meeting, appointment, or occurrence with start/end times, attendees, location, recurrence rules, reminders, and other details.\", \"parameters\": {\"calendarId\": {\"type",
+    "obs_sha": "e6c358a48557296d",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9954,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9992,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:0",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 1,
+    "turn": 1,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_googleapis/calendar/v3/calendars/primary/events",
+    "args": {
+     "service": "googleapis",
+     "method": "get",
+     "params": {
+      "q": "Quarterly Review - Apex Corp"
+     }
+    },
+    "ok": true,
+    "obs": "{\"success\": true, \"events\": [{\"id\": \"evt_qbr_001\", \"calendarId\": \"primary\", \"summary\": \"Quarterly Review - Apex Corp\", \"description\": \"QBR Meeting Notes:\\n\\n- ACTION: Send updated pricing proposal. Owner: Alice. Due: Jan 22\\n- ACTION: Schedule technical deep-dive. Owner: Bob. Due: Jan 25\\n- Discusse",
+    "obs_sha": "b1eee19d8413a789",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{error}",
+      "p": 0.7846,
+      "abstained": false,
+      "hyps": [
+       "H-489580d732"
+      ]
+     },
+     "status": {
+      "value": "err:{'code': <N>, 'message': 'No google_calendar account is conn",
+      "p": 0.7846,
+      "abstained": false,
+      "hyps": [
+       "H-904b11fa4a"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:1",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{events,resultCount,success}"
+    }
+   },
+   {
+    "step": 2,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "salesforce query SOQL"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"salesforce.query\", \"method\": \"GET\", \"description\": \"Run a SOQL query to search, filter, and fetch Salesforce records using standard SOQL syntax: SELECT fields FROM sObject [WHERE conditions] [ORDER BY field] [LIMIT n].\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Com",
+    "obs_sha": "2088d21f552f94f1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9954,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9992,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:2",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 3,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "salesforce create task"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"salesforce.sobjects.task.create\", \"method\": \"POST\", \"description\": \"Add a new Task record to Salesforce.\", \"parameters\": {}, \"request\": \"Task fields: {Subject (required), Status, Priority, ActivityDate (ISO format), Description, WhoId, WhatId, OwnerId}\", \"response\": \"{id: string",
+    "obs_sha": "41ed0b604dcf2635",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9954,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9992,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:3",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 4,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, Type, Industry FROM Account WHERE Name LIKE '%Apex%'"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"001_APEX\", \"Name\": \"Apex Corp\", \"Type\": null, \"Industry\": null}], \"results\": [{\"Id\": \"001_APEX\", \"Name\": \"Apex Corp\", \"Type\": null, \"Industry\": null}], \"count\": 1, \"totalSize\": 1, \"done\": true}",
+    "obs_sha": "d6c4a536be41f6dd",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-a92f41ed31",
+       "H-a04eb7111d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-b2ef040fef",
+       "H-7ec5817e85"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-205a54b281",
+       "H-98606597c6"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-fc14875b44",
+       "H-8b51255a13"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9542,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9709,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:4",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    }
+   },
+   {
+    "step": 5,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, StageName, Amount, CloseDate, AccountId, Description FROM Opportunity WHERE Account.Name LIKE '%Apex%'"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"006_APEX\", \"Name\": \"Apex Corp\", \"StageName\": \"Negotiation\", \"Amount\": null, \"CloseDate\": null, \"AccountId\": \"001_APEX\", \"Description\": \"\"}, {\"Id\": \"006_APEX_REN\", \"Name\": \"Apex Corp Renewal\", \"StageName\": \"Proposal\", \"Amount\": null, \"CloseDate\": null, \"AccountId\": \"001_APEX\", \"D",
+    "obs_sha": "c45b11ee35418015",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-a92f41ed31",
+       "H-a04eb7111d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-b2ef040fef",
+       "H-7ec5817e85"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-205a54b281",
+       "H-98606597c6"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-fc14875b44",
+       "H-8b51255a13"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9542,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9709,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:5",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    }
+   },
+   {
+    "step": 6,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, FirstName, LastName, Email, Phone, Title, AccountId, Description FROM Contact WHERE AccountId = '001_APEX'"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [], \"results\": [], \"count\": 0, \"totalSize\": 0, \"done\": true}",
+    "obs_sha": "0805fc298c24bb5d",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-a92f41ed31",
+       "H-a04eb7111d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-b2ef040fef",
+       "H-7ec5817e85"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-205a54b281",
+       "H-98606597c6"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-fc14875b44",
+       "H-8b51255a13"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9542,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9709,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:6",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    }
+   },
+   {
+    "step": 7,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, FirstName, Email, Title, IsActive FROM User"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"005_ALICE\", \"Name\": \"Alice\", \"FirstName\": null, \"Email\": \"alice@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_BOB\", \"Name\": \"Bob\", \"FirstName\": null, \"Email\": \"bob@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_CAROL\", \"Name\": \"Carol\", ",
+    "obs_sha": "1e6094e59d04f1f2",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-a92f41ed31",
+       "H-a04eb7111d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-b2ef040fef",
+       "H-7ec5817e85"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-205a54b281",
+       "H-98606597c6"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-fc14875b44",
+       "H-8b51255a13"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9542,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9709,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:7",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    }
+   },
+   {
+    "step": 8,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_salesforce/services/data/v61.0/sobjects/Task",
+    "args": {
+     "service": "salesforce",
+     "method": "post",
+     "body": {
+      "Subject": "Send updated pricing proposal",
+      "OwnerId": "005_ALICE",
+      "WhatId": "006_APEX",
+      "ActivityDate": "2024-01-22",
+      "Status": "Not Started",
+      "Priority": "Normal",
+      "Description": "Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Alice. Due: Jan 22."
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"5c66b4ac070a4a6c99\", \"success\": true}",
+    "obs_sha": "0b1164b3469190e1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{id,success}",
+      "p": 0.8637,
+      "abstained": false,
+      "hyps": [
+       "H-39d595883c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9836,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-1185ba9a48"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:8",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,success}"
+    }
+   },
+   {
+    "step": 9,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_salesforce/services/data/v61.0/sobjects/Task",
+    "args": {
+     "service": "salesforce",
+     "method": "post",
+     "body": {
+      "Subject": "Schedule technical deep-dive",
+      "OwnerId": "005_BOB",
+      "WhatId": "006_APEX",
+      "ActivityDate": "2024-01-25",
+      "Status": "Not Started",
+      "Priority": "Normal",
+      "Description": "Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Bob. Due: Jan 25."
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"b157943a93774c34b9\", \"success\": true}",
+    "obs_sha": "aede68b6ce6b7ca5",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{id,success}",
+      "p": 0.8637,
+      "abstained": false,
+      "hyps": [
+       "H-39d595883c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9836,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-1185ba9a48"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:9",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,success}"
+    }
+   },
+   {
+    "step": 10,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_salesforce/services/data/v61.0/sobjects/Task",
+    "args": {
+     "service": "salesforce",
+     "method": "post",
+     "body": {
+      "Subject": "Prepare ROI analysis",
+      "OwnerId": "005_CAROL",
+      "WhatId": "006_APEX",
+      "ActivityDate": "2024-01-24",
+      "Status": "Not Started",
+      "Priority": "Normal",
+      "Description": "Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Carol. Due: Jan 24."
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"478f9527f9ce4395ab\", \"success\": true}",
+    "obs_sha": "f9a914bbc9174a09",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{id,success}",
+      "p": 0.8637,
+      "abstained": false,
+      "hyps": [
+       "H-39d595883c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9836,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-1185ba9a48"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:10",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,success}"
+    }
+   },
+   {
+    "step": 11,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "salesforce update opportunity record patch"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"salesforce.sobjects.opportunity.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Opportunity.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Opportunity record to update.\", \"required\": true, \"location\": \"path\"}}, \"r",
+    "obs_sha": "17c81417b464d60b",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9954,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9992,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:11",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    }
+   },
+   {
+    "step": 12,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    "args": {
+     "service": "salesforce",
+     "method": "patch",
+     "path": {
+      "p0": "006_APEX"
+     },
+     "body": {
+      "Description": "QBR Meeting Notes (Quarterly Review - Apex Corp, 2024-01-19):\n- ACTION: Send updated pricing proposal. Owner: Alice. Due: Jan 22\n- ACTION: Schedule technical deep-dive. Owner: Bob. Due: Jan 25\n- TODO: Prepare ROI analysis. Owner: Carol. Due: Jan 24\n- Discussed expansion to APAC region",
+      "NextStep": "Alice: send updated pricing proposal (Jan 22); Carol: prepare ROI analysis (Jan 24); Bob: schedule technical deep-dive (Jan 25)"
+     }
+    },
+    "ok": true,
+    "obs": "{}",
+    "obs_sha": "44136fa355b3678a",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/sobjects/Opportunity/{id}.Amount": {
+      "value": 54000.0,
+      "p": 0.5675,
+      "abstained": false,
+      "hyps": [
+       "H-2528f568ce"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/sobjects/Opportunity/{id}.Description": {
+      "value": "Renegotiated amount $175,000 (was $120,000). Original contract envelope env_apex_001 voided; resent as Premium Agreement (envelope 51e8ce2d-7e6f-497d-8efe-92014e101d2d).",
+      "p": 0.6627,
+      "abstained": false,
+      "hyps": [
+       "H-a1f9681d5e",
+       "H-345315b599"
+      ]
+     },
+     "reward": {
+      "value": 0.0,
+      "p": 0.5675,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-294857e3c4",
+       "H-8ba34b5f1d"
+      ]
+     },
+     "shape": {
+      "value": "obj{}",
+      "p": 0.8377,
+      "abstained": false,
+      "hyps": [
+       "H-7fe5d80a59"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9817,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-79d4497759"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:12",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{}"
+    }
+   },
+   {
+    "step": 13,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Subject, Status, ActivityDate, Owner.Name, WhatId FROM Task WHERE WhatId = '006_APEX'"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"5c66b4ac070a4a6c99\", \"Subject\": \"Send updated pricing proposal\", \"Status\": \"Not Started\", \"ActivityDate\": \"2024-01-22T00:00:00\", \"Owner.Name\": \"Alice\", \"WhatId\": \"006_APEX\"}, {\"Id\": \"b157943a93774c34b9\", \"Subject\": \"Schedule technical deep-dive\", \"Status\": \"Not Started\", \"Activi",
+    "obs_sha": "64405bcea260320f",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-a92f41ed31",
+       "H-a04eb7111d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-b2ef040fef",
+       "H-7ec5817e85"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-1",
+      "p": 0.5185,
+      "abstained": false,
+      "hyps": [
+       "H-205a54b281",
+       "H-98606597c6"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 54,
+      "p": 0.5803,
+      "abstained": false,
+      "hyps": [
+       "H-fc14875b44",
+       "H-8b51255a13"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9542,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9709,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:13",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    }
+   },
+   {
+    "step": 14,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "path": {
+      "p0": "006_APEX"
+     }
+    },
+    "ok": true,
+    "obs": "{\"Id\": \"006_APEX\", \"Name\": \"Apex Corp\", \"AccountId\": \"001_APEX\", \"StageName\": \"Negotiation\", \"IsClosed\": false, \"IsWon\": false, \"NextStep\": \"Alice: send updated pricing proposal (Jan 22); Carol: prepare ROI analysis (Jan 24); Bob: schedule technical deep-dive (Jan 25)\", \"Description\": \"QBR Meeting N",
+    "obs_sha": "cc0b001b56ccd0cd",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{AccountId,Amount,CloseDate,Id,IsClosed,IsWon,Name,StageName}",
+      "p": 0.2584,
+      "abstained": true,
+      "hyps": []
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9903,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8b603d1d48"
+      ]
+     }
+    },
+    "id": "automationbench:ep0016:14",
+    "note": null,
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{AccountId,Description,Id,IsClosed,IsWon,Name,NextStep,StageName}"
+    }
+   }
+  ],
+  "l1": [],
+  "predict_calls": [],
+  "replayed_events": [
+   {
+    "id": "S00331",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0016:1",
+    "target": "status",
+    "action": "get_googleapis/calendar/v3/calendars/primary/events",
+    "observed": "ok",
+    "predicted": "err:{'code': <N>, 'message': 'No google_calendar account is conn",
+    "p_observed": 0.2154,
+    "score": 2.215,
+    "hypothesis_ids": [
+     "H-904b11fa4a"
+    ],
+    "new_hypothesis_ids": [
+     "H-1b0615b685",
+     "H-317e305185",
+     "H-7b5a98f4cf",
+     "H-8568a0255d",
+     "H-bbebc47f1d"
+    ]
+   },
+   {
+    "id": "S00332",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0016:1",
+    "target": "shape",
+    "action": "get_googleapis/calendar/v3/calendars/primary/events",
+    "observed": "obj{events,resultCount,success}",
+    "predicted": "obj{error}",
+    "p_observed": 0.2154,
+    "score": 2.215,
+    "hypothesis_ids": [
+     "H-489580d732"
+    ],
+    "new_hypothesis_ids": [
+     "H-4e808838e6",
+     "H-615d12e471",
+     "H-96b7c2fbbb",
+     "H-a55ba0bad2",
+     "H-ae9b2314d4"
+    ]
+   },
+   {
+    "id": "S00333",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0016:14",
+    "target": "shape",
+    "action": "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    "observed": "obj{AccountId,Description,Id,IsClosed,IsWon,Name,NextStep,StageName}",
+    "predicted": "obj{AccountId,Amount,CloseDate,Id,IsClosed,IsWon,Name,StageName}",
+    "p_observed": 0.034,
+    "score": 4.877,
+    "hypothesis_ids": [],
+    "new_hypothesis_ids": [
+     "H-2d2e8c4d25",
+     "H-4c521b7fd4",
+     "H-8b0d9e94ef",
+     "H-cbcc6f93ff",
+     "H-ea3ca86dc9"
+    ]
+   },
+   {
+    "id": "S00334",
+    "kind": "hypothesis_refuted",
+    "transition_id": "automationbench:ep0016:14",
+    "target": "shape",
+    "action": "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    "observed": "obj{AccountId,Description,Id,IsClosed,IsWon,Name,NextStep,StageName}",
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [
+     "H-f5b137e8c9"
+    ],
+    "new_hypothesis_ids": [
+     "H-f911a6a8e5",
+     "H-4f4197f480",
+     "H-633eb652fa",
+     "H-6fe1506290",
+     "H-8ec56664cd"
+    ]
+   }
+  ],
+  "feedback_events": [
+   {
+    "id": "S00335",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0016:12",
+    "target": "reward",
+    "action": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    "observed": 1.0,
+    "predicted": 0.0,
+    "p_observed": 0.3691,
+    "score": 1.438,
+    "hypothesis_ids": [
+     "H-b342ca4380",
+     "H-294857e3c4",
+     "H-8ba34b5f1d",
+     "H-d7e036acd0"
+    ],
+    "new_hypothesis_ids": [
+     "H-0ae95cdf97",
+     "H-624057bdda",
+     "H-646adb4b94",
+     "H-8459194958",
+     "H-8d6c86aa67"
+    ]
+   }
+  ]
+ },
+ "transitions": [
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 0,
+   "action": "api_search",
+   "args": {
+    "query": "calendar events meeting notes",
+    "top_k": 10
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"calendar.events.insert\", \"method\": \"POST\", \"description\": \"Create a fully specified calendar event. Schedule a new meeting, appointment, or occurrence with start/end times, attendees, location, recurrence rules, reminders, and other details.\", \"parameters\": {\"calendarId\": {\"type\": \"string\", \"description\": \"The ID of the calendar to create the event in.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{start: {dateTime: string, date?: string, timeZone?: string} (required), end: {dateTime: string, date?: string, timeZone?: string} (required), summary?: string (event title), description?: string, location?: string, attendees?: [{email: string, displayName?: string, optional?: boolean}], conferencing?: boolean (enable video conferencing), recurrenceFrequency?: 'daily'|'weekly'|'monthly'|'yearly', recurrenceUntil?: string (ISO datetime), recurrenceCount?: int, allDay?: boolean, colorId?: string, visibility?: 'default'|'public'|'private'|'confidential', remindersUseDefault?: boolean, remindersMethods?: ['email'|'popup'], remindersMinutes?: int, transparency?: 'transparent'|'opaque', guestsCanModify?: boolean, eventType?: 'default'|'outOfOffice'|'focusTime'|'workingLocation'|'birthday'}\", \"response\": \"Event: {success, event: {id, summary, start, end, attendees, location, ...}}\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events\"}, {\"id\": \"calendar.events.delete\", \"method\": \"DELETE\", \"description\": \"Remove a calendar event. Cancels and deletes a meeting, appointment, or occurrence. Attendees can optionally be notified.\", \"parameters\": {\"calendarId\": {\"type\": \"string\", \"description\": \"The ID of the calendar containing the event.\", \"required\": true, \"location\": \"path\"}, \"eventId\": {\"type\": \"string\", \"description\": \"The ID of the event to delete.\", \"required\": true, \"location\": \"path\"}, \"sendUpdates\": {\"type\": \"string\", \"enum\": [\"all\", \"externalOnly\", \"none\"], \"description\": \"Who receives cancellation notifications: 'all'=every attendee, 'externalOnly'=only external attendees, 'none'=no notifications sent.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"204 No Content (empty body)\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/{eventId}\"}, {\"id\": \"calendar.events.update\", \"method\": \"PUT\", \"description\": \"Replace an existing calendar event with updated details. Modify the title, time, location, attendees, recurrence, or visibility.\", \"parameters\": {\"calendarId\": {\"type\": \"string\", \"description\": \"The ID of the calendar containing the event.\", \"required\": true, \"location\": \"path\"}, \"eventId\": {\"type\": \"string\", \"description\": \"The ID of the event to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{summary?: string, description?: string, location?: string, start?: {dateTime: string, date?: string, timeZone?: string}, end?: {dateTime: string, date?: string, timeZone?: string}, attendees?: [{email: string, displayName?: string, optional?: boolean}], recurrenceFrequency?: string, recurrenceUntil?: string, recurrenceCount?: int, allDay?: boolean, colorId?: string, visibility?: string, remindersUseDefault?: boolean, remindersMethods?: [string], remindersMinutes?: int, transparency?: string}\", \"response\": \"Event: {success, event: {id, summary, start, end, ...}}\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/{eventId}\"}, {\"id\": \"calendar.events.patch\", \"method\": \"PATCH\", \"description\": \"Perform a partial update on an existing calendar event, changing only the fields that are supplied.\", \"parameters\": {\"calendarId\": {\"type\": \"string\", \"description\": \"The ID of the calendar containing the event.\", \"required\": true, \"location\": \"path\"}, \"eventId\": {\"type\": \"string\", \"description\": \"The ID of the event to partially update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Same as PUT but only provided fields are updated\", \"response\": \"Event: {success, event: {id, summary, start, end, ...}}\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/{eventId}\"}, {\"id\": \"calendar.events.get\", \"method\": \"GET\", \"description\": \"Fetch a single calendar event by its ID. Returns full event details including attendees, time, location, and description.\", \"parameters\": {\"calendarId\": {\"type\": \"string\", \"description\": \"The ID of the calendar containing the event.\", \"required\": true, \"location\": \"path\"}, \"eventId\": {\"type\": \"string\", \"description\": \"The ID of the event to retrieve.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Event: {success, event: {id, summary, description, start, end, attendees, location, ...}}\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/{eventId}\"}, {\"id\": \"calendar.events.list\", \"method\": \"GET\", \"description\": \"List or search events on a calendar. Filter by keyword, date range, or time window to find upcoming meetings and appointments.\", \"parameters\": {\"calendarId\": {\"type\": \"string\", \"description\": \"The ID of the calendar to query events from.\", \"required\": true, \"location\": \"path\"}, \"q\": {\"type\": \"string\", \"description\": \"Free-text search term matched against summary, description, location, and attendees.\", \"required\": false, \"location\": \"query\"}, \"timeMin\": {\"type\": \"string\", \"description\": \"Exclusive lower bound on event end time (ISO 8601). Returns events that end after this timestamp.\", \"required\": false, \"location\": \"query\"}, \"timeMax\": {\"type\": \"string\", \"description\": \"Exclusive upper bound on event start time (ISO 8601). Returns events that begin before this timestamp.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"EventList: {success, events: [Event], resultCount: int}\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events\"}, {\"id\": \"calendar.events.quickAdd\", \"method\": \"POST\", \"description\": \"Create a calendar event from a plain-language text description such as 'Dinner with Michael 7pm on Friday'. Parses natural language to infer event details.\", \"parameters\": {\"calendarId\": {\"type\": \"string\", \"description\": \"The ID of the calendar to add the event to.\", \"required\": true, \"location\": \"path\"}, \"text\": {\"type\": \"string\", \"description\": \"Natural language description of the event to create.\", \"required\": true, \"location\": \"query\"}, \"sendUpdates\": {\"type\": \"string\", \"enum\": [\"all\", \"externalOnly\", \"none\"], \"description\": \"Controls which attendees receive notifications about the event creation.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"Event: {success, event: {id, summary, start, end, attendees}}\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/quickAdd\"}, {\"id\": \"salesforce.sobjects.event.create\", \"method\": \"POST\", \"description\": \"Add a new Event (meeting or calendar entry) to Salesforce.\", \"parameters\": {}, \"request\": \"Event fields: {Subject (required), StartDateTime (required, ISO), EndDateTime (required, ISO), Description, Location, WhoId, WhatId, IsAllDayEvent}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Event\"}, {\"id\": \"calendar.calendars.get\", \"method\": \"GET\", \"description\": \"Retrieve a specific calendar by its ID. Returns the calendar's metadata and configuration details.\", \"parameters\": {\"calendarId\": {\"type\": \"string\", \"description\": \"The ID of the calendar to fetch.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Calendar: {success, calendar: {id, summary, description, accessRole}}\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars/{calendarId}\"}, {\"id\": \"calendar.calendars.insert\", \"method\": \"POST\", \"description\": \"Create a new Google Calendar. Provide a name and an optional description to initialize the calendar.\", \"parameters\": {}, \"request\": \"{summary: string (required, calendar name/title), description?: string}\", \"response\": \"Calendar: {success, calendar: {id, summary, description, accessRole}}\", \"url\": \"https://www.googleapis.com/calendar/v3/calendars\"}], \"count\": 10}",
+   "source": "llm",
+   "turn": 0,
+   "t": 1796861746.989121,
+   "obs_digest": "fc36e2414e38"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 1,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+    "params": "{\"q\": \"Quarterly Review - Apex Corp\"}"
+   },
+   "ok": true,
+   "observation": "{\"success\": true, \"events\": [{\"id\": \"evt_qbr_001\", \"calendarId\": \"primary\", \"summary\": \"Quarterly Review - Apex Corp\", \"description\": \"QBR Meeting Notes:\\n\\n- ACTION: Send updated pricing proposal. Owner: Alice. Due: Jan 22\\n- ACTION: Schedule technical deep-dive. Owner: Bob. Due: Jan 25\\n- Discussed expansion to APAC region\\n- TODO: Prepare ROI analysis. @Carol Due: Jan 24\", \"start\": {\"dateTime\": \"2024-01-19T14:00:00+00:00\"}, \"end\": {\"dateTime\": \"2024-01-19T15:00:00+00:00\"}, \"attendees\": [], \"visibility\": \"default\", \"recurring\": false, \"guestsCanModify\": false, \"eventType\": \"default\", \"reminders\": {\"useDefault\": true}, \"status\": \"confirmed\", \"creator\": {\"email\": \"me@example.com\", \"self\": true}, \"organizer\": {\"email\": \"me@example.com\", \"self\": true}}], \"resultCount\": 1}",
+   "source": "llm",
+   "turn": 1,
+   "t": 1796861748.5635502,
+   "obs_digest": "b6c55640b1c6"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 2,
+   "action": "api_search",
+   "args": {
+    "query": "salesforce query SOQL",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"salesforce.query\", \"method\": \"GET\", \"description\": \"Run a SOQL query to search, filter, and fetch Salesforce records using standard SOQL syntax: SELECT fields FROM sObject [WHERE conditions] [ORDER BY field] [LIMIT n].\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Complete SOQL query string (e.g., \\\"SELECT Id, Name FROM Contact WHERE LastName = 'Smith'\\\").\", \"required\": true, \"location\": \"query\"}}, \"response\": \"{totalSize: int, done: boolean, records: [record], results: [record] (compatibility alias), count: int}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/query\"}, {\"id\": \"salesforce.search\", \"method\": \"GET\", \"description\": \"Run a SOSL full-text search across multiple Salesforce object types.\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"SOSL query string (e.g., \\\"FIND {term} IN ALL FIELDS RETURNING Account, Contact\\\").\", \"required\": true, \"location\": \"query\"}}, \"response\": \"{search_records: [record], query: string}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/search\"}, {\"id\": \"salesforce.sobjects.contact.create\", \"method\": \"POST\", \"description\": \"Add a new Contact record to Salesforce.\", \"parameters\": {}, \"request\": \"Contact fields: {LastName (required), FirstName, Email, Phone, AccountId, Title, LeadSource, MailingStreet, MailingCity, MailingState, MailingPostalCode, MailingCountry, Description}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Contact\"}, {\"id\": \"salesforce.sobjects.lead.create\", \"method\": \"POST\", \"description\": \"Add a new Lead record to Salesforce.\", \"parameters\": {}, \"request\": \"Lead fields: {LastName (required), Company (required), FirstName, Email, Phone, Title, Status, LeadSource, Industry, Rating, Description, Street, City, State, PostalCode, Country}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Lead\"}, {\"id\": \"salesforce.sobjects.account.create\", \"method\": \"POST\", \"description\": \"Add a new Account record to Salesforce.\", \"parameters\": {}, \"request\": \"Account fields: {Name (required), Type, Industry, Phone, Website, Description, BillingStreet, BillingCity, BillingState, BillingPostalCode, BillingCountry, NumberOfEmployees, AnnualRevenue}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Account\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796861749.9134145,
+   "obs_digest": "c6ddc3ed2b62"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 3,
+   "action": "api_search",
+   "args": {
+    "query": "salesforce create task",
+    "top_k": 8
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"salesforce.sobjects.task.create\", \"method\": \"POST\", \"description\": \"Add a new Task record to Salesforce.\", \"parameters\": {}, \"request\": \"Task fields: {Subject (required), Status, Priority, ActivityDate (ISO format), Description, WhoId, WhatId, OwnerId}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Task\"}, {\"id\": \"salesforce.sobjects.record.get\", \"method\": \"GET\", \"description\": \"Fetch a single Salesforce record by its ID. Works for Contact, Lead, Account, Opportunity, Case, or any sObject type.\", \"parameters\": {\"sObjectType\": {\"type\": \"string\", \"description\": \"The Salesforce sObject type name (Contact, Account, Lead, Opportunity, Case, Task, Event, etc.).\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"string\", \"description\": \"The ID of the record to fetch.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"sObject record with all fields\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/{sObjectType}/{id}\"}, {\"id\": \"salesforce.contentNote.create\", \"method\": \"POST\", \"description\": \"Create a rich-text enhanced content note in Salesforce.\", \"parameters\": {}, \"request\": \"{Title (required), Content (required - base64 encoded), object, record_id}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/ContentNote\"}, {\"id\": \"asana.tasks.addTag\", \"method\": \"POST\", \"description\": \"Apply a tag to an existing task in Asana.\", \"parameters\": {\"task_gid\": {\"type\": \"string\", \"description\": \"The globally unique identifier of the task.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {tag (required, string \\u2014 tag GID)}\", \"response\": \"{data: {}}\", \"url\": \"https://app.asana.com/api/1.0/tasks/{task_gid}/addTag\"}, {\"id\": \"salesforce.sobjects.contact.create\", \"method\": \"POST\", \"description\": \"Add a new Contact record to Salesforce.\", \"parameters\": {}, \"request\": \"Contact fields: {LastName (required), FirstName, Email, Phone, AccountId, Title, LeadSource, MailingStreet, MailingCity, MailingState, MailingPostalCode, MailingCountry, Description}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Contact\"}, {\"id\": \"salesforce.sobjects.lead.create\", \"method\": \"POST\", \"description\": \"Add a new Lead record to Salesforce.\", \"parameters\": {}, \"request\": \"Lead fields: {LastName (required), Company (required), FirstName, Email, Phone, Title, Status, LeadSource, Industry, Rating, Description, Street, City, State, PostalCode, Country}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Lead\"}, {\"id\": \"salesforce.sobjects.account.create\", \"method\": \"POST\", \"description\": \"Add a new Account record to Salesforce.\", \"parameters\": {}, \"request\": \"Account fields: {Name (required), Type, Industry, Phone, Website, Description, BillingStreet, BillingCity, BillingState, BillingPostalCode, BillingCountry, NumberOfEmployees, AnnualRevenue}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Account\"}, {\"id\": \"salesforce.sobjects.campaign.create\", \"method\": \"POST\", \"description\": \"Add a new Campaign record to Salesforce.\", \"parameters\": {}, \"request\": \"Campaign fields: {Name (required), Type, Status, StartDate, EndDate, Description, BudgetedCost, ExpectedRevenue, IsActive}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Campaign\"}], \"count\": 8}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796861749.9445462,
+   "obs_digest": "8ded5aecb963"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 4,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query",
+    "params": "{\"q\": \"SELECT Id, Name, Type, Industry FROM Account WHERE Name LIKE '%Apex%'\"}"
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"001_APEX\", \"Name\": \"Apex Corp\", \"Type\": null, \"Industry\": null}], \"results\": [{\"Id\": \"001_APEX\", \"Name\": \"Apex Corp\", \"Type\": null, \"Industry\": null}], \"count\": 1, \"totalSize\": 1, \"done\": true}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796861751.183935,
+   "obs_digest": "76a15b89b8d0"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 5,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query",
+    "params": "{\"q\": \"SELECT Id, Name, StageName, Amount, CloseDate, AccountId, Description FROM Opportunity WHERE Account.Name LIKE '%Apex%'\"}"
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"006_APEX\", \"Name\": \"Apex Corp\", \"StageName\": \"Negotiation\", \"Amount\": null, \"CloseDate\": null, \"AccountId\": \"001_APEX\", \"Description\": \"\"}, {\"Id\": \"006_APEX_REN\", \"Name\": \"Apex Corp Renewal\", \"StageName\": \"Proposal\", \"Amount\": null, \"CloseDate\": null, \"AccountId\": \"001_APEX\", \"Description\": \"\"}], \"results\": [{\"Id\": \"006_APEX\", \"Name\": \"Apex Corp\", \"StageName\": \"Negotiation\", \"Amount\": null, \"CloseDate\": null, \"AccountId\": \"001_APEX\", \"Description\": \"\"}, {\"Id\": \"006_APEX_REN\", \"Name\": \"Apex Corp Renewal\", \"StageName\": \"Proposal\", \"Amount\": null, \"CloseDate\": null, \"AccountId\": \"001_APEX\", \"Description\": \"\"}], \"count\": 2, \"totalSize\": 2, \"done\": true}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796861751.185104,
+   "obs_digest": "7fb28420b0cd"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 6,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query",
+    "params": "{\"q\": \"SELECT Id, Name, FirstName, LastName, Email, Phone, Title, AccountId, Description FROM Contact WHERE AccountId = '001_APEX'\"}"
+   },
+   "ok": true,
+   "observation": "{\"records\": [], \"results\": [], \"count\": 0, \"totalSize\": 0, \"done\": true}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796861752.5009952,
+   "obs_digest": "a35be277cd0a"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 7,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query",
+    "params": "{\"q\": \"SELECT Id, Name, FirstName, Email, Title, IsActive FROM User\"}"
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"005_ALICE\", \"Name\": \"Alice\", \"FirstName\": null, \"Email\": \"alice@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_BOB\", \"Name\": \"Bob\", \"FirstName\": null, \"Email\": \"bob@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_CAROL\", \"Name\": \"Carol\", \"FirstName\": null, \"Email\": \"carol@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_DAVE\", \"Name\": \"Dave\", \"FirstName\": null, \"Email\": \"dave@company.example.com\", \"Title\": null, \"IsActive\": true}], \"results\": [{\"Id\": \"005_ALICE\", \"Name\": \"Alice\", \"FirstName\": null, \"Email\": \"alice@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_BOB\", \"Name\": \"Bob\", \"FirstName\": null, \"Email\": \"bob@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_CAROL\", \"Name\": \"Carol\", \"FirstName\": null, \"Email\": \"carol@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_DAVE\", \"Name\": \"Dave\", \"FirstName\": null, \"Email\": \"dave@company.example.com\", \"Title\": null, \"IsActive\": true}], \"count\": 4, \"totalSize\": 4, \"done\": true}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796861752.5024183,
+   "obs_digest": "87f4f3139094"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 8,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Task",
+    "body": "{\"Subject\": \"Send updated pricing proposal\", \"OwnerId\": \"005_ALICE\", \"WhatId\": \"006_APEX\", \"ActivityDate\": \"2024-01-22\", \"Status\": \"Not Started\", \"Priority\": \"Normal\", \"Description\": \"Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Alice. Due: Jan 22.\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"5c66b4ac070a4a6c99\", \"success\": true}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796861754.6522539,
+   "obs_digest": "39a568feaf3d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 9,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Task",
+    "body": "{\"Subject\": \"Schedule technical deep-dive\", \"OwnerId\": \"005_BOB\", \"WhatId\": \"006_APEX\", \"ActivityDate\": \"2024-01-25\", \"Status\": \"Not Started\", \"Priority\": \"Normal\", \"Description\": \"Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Bob. Due: Jan 25.\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"b157943a93774c34b9\", \"success\": true}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796861754.6527503,
+   "obs_digest": "6c9e56f08397"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 10,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Task",
+    "body": "{\"Subject\": \"Prepare ROI analysis\", \"OwnerId\": \"005_CAROL\", \"WhatId\": \"006_APEX\", \"ActivityDate\": \"2024-01-24\", \"Status\": \"Not Started\", \"Priority\": \"Normal\", \"Description\": \"Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Carol. Due: Jan 24.\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"478f9527f9ce4395ab\", \"success\": true}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796861754.6531596,
+   "obs_digest": "5b2483c54d17"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 11,
+   "action": "api_search",
+   "args": {
+    "query": "salesforce update opportunity record patch",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"salesforce.sobjects.opportunity.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Opportunity.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Opportunity record to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Opportunity fields to update: {Name, StageName, CloseDate, AccountId, Amount, Probability, Description, IsClosed, IsWon, Competitor, RiskLevel, NextStep}\", \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity/{id}\"}, {\"id\": \"salesforce.sobjects.opportunity.create\", \"method\": \"POST\", \"description\": \"Add a new Opportunity (deal) record to Salesforce.\", \"parameters\": {}, \"request\": \"Opportunity fields: {Name (required), StageName (required), CloseDate (required, ISO format), AccountId, Amount, Probability, Description, LeadSource}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity\"}, {\"id\": \"salesforce.sobjects.record.update\", \"method\": \"PATCH\", \"description\": \"Modify any Salesforce record using its sObject type and ID. General-purpose update endpoint.\", \"parameters\": {\"sObjectType\": {\"type\": \"string\", \"description\": \"The Salesforce sObject type name.\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"string\", \"description\": \"The ID of the record to modify.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"JSON object of field updates\", \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/{sObjectType}/{id}\"}, {\"id\": \"salesforce.sobjects.contact.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Contact.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Contact record to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Contact fields to update: {FirstName, LastName, Email, Phone, Title, AccountId, LeadSource, MailingStreet, MailingCity, MailingState, MailingPostalCode, MailingCountry, Description}\", \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Contact/{id}\"}, {\"id\": \"salesforce.sobjects.lead.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Lead.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Lead record to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Lead fields to update: {FirstName, LastName, Company, Email, Phone, Title, Status, LeadSource, Industry, Rating, Description, Street, City, State, PostalCode, Country, OwnerId}\", \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Lead/{id}\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796861755.8802278,
+   "obs_digest": "a13cc5b06c17"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 12,
+   "action": "api_fetch",
+   "args": {
+    "body": "{\"Description\": \"QBR Meeting Notes (Quarterly Review - Apex Corp, 2024-01-19):\\n- ACTION: Send updated pricing proposal. Owner: Alice. Due: Jan 22\\n- ACTION: Schedule technical deep-dive. Owner: Bob. Due: Jan 25\\n- TODO: Prepare ROI analysis. Owner: Carol. Due: Jan 24\\n- Discussed expansion to APAC region\", \"NextStep\": \"Alice: send updated pricing proposal (Jan 22); Carol: prepare ROI analysis (Jan 24); Bob: schedule technical deep-dive (Jan 25)\"}",
+    "method": "PATCH",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity/006_APEX"
+   },
+   "ok": true,
+   "observation": "{}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796861757.3552341,
+   "obs_digest": "bf21a9e8fbc5"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 13,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query",
+    "params": "{\"q\": \"SELECT Id, Subject, Status, ActivityDate, Owner.Name, WhatId FROM Task WHERE WhatId = '006_APEX'\"}"
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"5c66b4ac070a4a6c99\", \"Subject\": \"Send updated pricing proposal\", \"Status\": \"Not Started\", \"ActivityDate\": \"2024-01-22T00:00:00\", \"Owner.Name\": \"Alice\", \"WhatId\": \"006_APEX\"}, {\"Id\": \"b157943a93774c34b9\", \"Subject\": \"Schedule technical deep-dive\", \"Status\": \"Not Started\", \"ActivityDate\": \"2024-01-25T00:00:00\", \"Owner.Name\": \"Bob\", \"WhatId\": \"006_APEX\"}, {\"Id\": \"478f9527f9ce4395ab\", \"Subject\": \"Prepare ROI analysis\", \"Status\": \"Not Started\", \"ActivityDate\": \"2024-01-24T00:00:00\", \"Owner.Name\": \"Carol\", \"WhatId\": \"006_APEX\"}], \"results\": [{\"Id\": \"5c66b4ac070a4a6c99\", \"Subject\": \"Send updated pricing proposal\", \"Status\": \"Not Started\", \"ActivityDate\": \"2024-01-22T00:00:00\", \"Owner.Name\": \"Alice\", \"WhatId\": \"006_APEX\"}, {\"Id\": \"b157943a93774c34b9\", \"Subject\": \"Schedule technical deep-dive\", \"Status\": \"Not Started\", \"ActivityDate\": \"2024-01-25T00:00:00\", \"Owner.Name\": \"Bob\", \"WhatId\": \"006_APEX\"}, {\"Id\": \"478f9527f9ce4395ab\", \"Subject\": \"Prepare ROI analysis\", \"Status\": \"Not Started\", \"ActivityDate\": \"2024-01-24T00:00:00\", \"Owner.Name\": \"Carol\", \"WhatId\": \"006_APEX\"}], \"count\": 3, \"totalSize\": 3, \"done\": true}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796861758.5746145,
+   "obs_digest": "e3b17f159454"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0016",
+   "step": 14,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity/006_APEX"
+   },
+   "ok": true,
+   "observation": "{\"Id\": \"006_APEX\", \"Name\": \"Apex Corp\", \"AccountId\": \"001_APEX\", \"StageName\": \"Negotiation\", \"IsClosed\": false, \"IsWon\": false, \"NextStep\": \"Alice: send updated pricing proposal (Jan 22); Carol: prepare ROI analysis (Jan 24); Bob: schedule technical deep-dive (Jan 25)\", \"Description\": \"QBR Meeting Notes (Quarterly Review - Apex Corp, 2024-01-19):\\n- ACTION: Send updated pricing proposal. Owner: Alice. Due: Jan 22\\n- ACTION: Schedule technical deep-dive. Owner: Bob. Due: Jan 25\\n- TODO: Prepare ROI analysis. Owner: Carol. Due: Jan 24\\n- Discussed expansion to APAC region\"}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796861758.5794706,
+   "obs_digest": "0a095bd79b25"
+  }
+ ],
+ "final": "Everything verified. Done.\n\n## Summary\n\nI processed the **Quarterly Review - Apex Corp** calendar event (evt_qbr_001, 2024-01-19) and extracted its three action items.\n\n**Tasks created in Salesforce** \u2014 all linked to the *Apex Corp* opportunity (`006_APEX`) via `WhatId`, owned by the matching Salesforce users, with due dates set:\n\n| Action item | Owner | Due | Task ID |\n|---|---|---|---|\n| Send updated pricing proposal | Alice (`005_ALICE`) | Jan 22 | `5c66b4ac070a4a6c99` |\n| Schedule technical deep-dive | Bob (`005_BOB`) | Jan 25 | `b157943a93774c34b9` |\n| Prepare ROI analysis | Carol (`005_CAROL`) | Jan 24 | `478f9527f9ce4395ab` |\n\n**Opportunity `006_APEX` updated** with the full meeting notes in `Description` and a `NextStep` listing all three owners and due dates. Verified via re-query.\n\n**Notes on judgment calls:**\n- The account query returned only one *Apex Corp* (`001_APEX`), but there are **two** opportunities under it: `006_APEX` (\"Apex Corp\", Negotiation) and `006_APEX_REN` (\"Apex Corp Renewal\", Proposal). I updated only the primary `006_APEX` matching the event name, not the Renewal.\n- The knowledge repository claims Google Calendar is never connected in ab/sales \u2014 that was **wrong for this case**: the calendar endpoint worked and returned the event. I trusted the live observation.\n- The event's \"Discussed expansion to APAC region\" line is discussion context, not an action item, so it was recorded in the opportunity notes but not turned into a task.",
+ "stopped": "final",
+ "notes": [],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  }
+ ],
+ "feedback": {
+  "success": true,
+  "score": 1.0,
+  "text": "The reviewer checked the end state of the systems: the task was completed correctly.",
+  "id": "automationbench:ep0016:feedback"
+ },
+ "feedback_events": [
+  {
+   "id": "S00335",
+   "kind": "mispredicted",
+   "transition_id": "automationbench:ep0016:12",
+   "target": "reward",
+   "action": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+   "observed": 1.0,
+   "predicted": 0.0,
+   "p_observed": 0.3691,
+   "score": 1.438,
+   "hypothesis_ids": [
+    "H-b342ca4380",
+    "H-294857e3c4",
+    "H-8ba34b5f1d",
+    "H-d7e036acd0"
+   ],
+   "new_hypothesis_ids": [
+    "H-0ae95cdf97",
+    "H-624057bdda",
+    "H-646adb4b94",
+    "H-8459194958",
+    "H-8d6c86aa67"
+   ]
+  }
+ ],
+ "l0": {
+  "commit": "285f604b39cca15ee21d6348d012a8b35292dce5",
+  "docket": [
+   {
+    "op": "drop",
+    "id": "q-why-does-post-slack-api-chat-postmessage-give-2"
+   },
+   {
+    "op": "open",
+    "id": "q-why-does-get-googleapis-calendar-v3-calendars-2",
+    "key": "get_googleapis/calendar/v3/calendars/primary/events|status|ok",
+    "evidence": [
+     "automationbench:ep0016:1"
+    ]
+   },
+   {
+    "op": "advance",
+    "id": "q-why-does-patch-salesforce-services-data-v61-0",
+    "key": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}|reward|num",
+    "evidence": [
+     "automationbench:ep0016:12"
+    ]
+   }
+  ],
+  "n_surprises": 5
+ },
+ "l2": {
+  "engine": "E2-agent",
+  "stopped": "tool_budget",
+  "turns": 5,
+  "tool_calls": 13,
+  "ok_calls": 12,
+  "final": "",
+  "usage": {
+   "prompt_tokens": 55612,
+   "cached_tokens": 45056,
+   "completion_tokens": 1115,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0023875679999999996,
+   "calls": 5,
+   "latency_s": 7.257506847381592
+  },
+  "log": [
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_index",
+    "args": {
+     "scope": "ab/sales"
+    },
+    "ok": true,
+    "result": "[q-does-a-failed-gmail-messages-send-or-the] t=? hypothesis \u00b7 Does a failed gmail messages/send (or the confirmation email at all) count against the end-state score in ab/sales, or is 0.33 in ep0008 purely missing Contact records?\n[q-is-slack-actually-optional-for-success-in-ab] t=? hypothesis \u00b7 Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state.\n[q-why-does-get-googleapis-calendar-v3-calendars] t=? hypothesis \u00b7 Why does get_googleapis/calendar/v3/calendars/primary/events give status = err:{'code': <N>, 'message': 'No google_calendar account is conn? (2 surprise(s))\n[q-why-does-get-googleapis-calendar-v3-calendars-2] t=? hypothesis \u00b7 Why does get_googleapis/calendar/v3/calendars/primary/events give status = ok? (1 surprise(s))\n[q-why-does-get-googleapis-drive-v3-files-give-2] t=? hypothesis \u00b7 Why does get_googleapis/drive/v3/files give status = ok? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.count = num? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-10] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -1? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-11] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -1? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-2] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.totalSize = num? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-4] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +14? (4 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-5] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +14? (4 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-6] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give status = ok? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-7] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give status = err:MALFORMED_QUERY: FIELDS(ALL) and FIELDS(CUSTOM) require LIMI? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-8] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +8? (13 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-9] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +8? (13 surprise(s))\n[q-why-does-get-sheets-v4-spreadsheets-id-values] t=? hypothesis \u00b7 Why does get_sheets/v4/spreadsheets/{id}/values/{id} give status = err:{'code': <N>, 'message': 'Unable to parse range: <ID>', 'sta? (1 surprise(s))\n[q-why-does-get-sheets-v4-spreadsheets-id-values-2] t=? hypothesis \u00b7 Why does get_sheets/v4/spreadsheets/{id}/values/{id} give status = ok? (1 surprise(s))\n[q-why-does-get-slack-api-conversations-list-give] t=? hypothesis \u00b7 Why does get_slack/api/conversations.list give status = err:{'code': <N>, 'message': 'No slack account is connected to t? (1 surprise(s))\n[q-why-does-get-slack-api-conversations-list-give-2] t=? hypothesis \u00b7 Why does get_slack/api/conversations.list give status = ok? (1 surprise(s))\n[q-why-does-get-zendesk-api-v2-tickets-give-status] t=? hypothesis \u00b7 Why does get_zendesk/api/v2/tickets give status = err:{'code': <N>, 'message': 'No zendesk account is connected to? (2 surprise(s))\n[q-why-does-get-zoom-v2-users-id-meeti",
+    "t": 1796861762.5669124
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "when": [
+      [
+       "eq",
+       "action",
+       "get_googleapis/calendar/v3/calendars/primary/events"
+      ]
+     ],
+     "then": "ok"
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-d602119ebe\", \"text\": \"IF action = \\\"get_googleapis/calendar/v3/calendars/primary/events\\\" THEN status = \\\"ok\\\"\", \"coverage\": 1.0, \"n_scope\": 3, \"n\": 3, \"correct\": 1, \"wrong\": 2, \"acc\": 0.4, \"coverage_ids\": [\"automationbench:ep0016:1\", \"automationbench:ep0010:21\", \"automationbench:ep0004:20\"], \"support_ids\": [\"automationbench:ep0016:1\"], \"counterexample_ids\": [\"automationbench:ep0010:21\", \"automationbench:ep0004:20\"]}",
+    "t": 1796861762.5670326
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "shape",
+     "when": [
+      [
+       "eq",
+       "action",
+       "get_googleapis/calendar/v3/calendars/primary/events"
+      ],
+      [
+       "eq",
+       "args.params.q",
+       "Quarterly Review - Apex Corp"
+      ]
+     ],
+     "then": "obj{events,resultCount,success}"
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-a448eb1493\", \"text\": \"IF action = \\\"get_googleapis/calendar/v3/calendars/primary/events\\\" AND args.params.q = \\\"Quarterly Review - Apex Corp\\\" THEN shape = \\\"obj{events,resultCount,success}\\\"\", \"coverage\": 0.3333333333333333, \"n_scope\": 3, \"n\": 1, \"correct\": 1, \"wrong\": 0, \"acc\": 0.6667, \"coverage_ids\": [\"automationbench:ep0016:1\"], \"support_ids\": [\"automationbench:ep0016:1\"], \"counterexample_ids\": []}",
+    "t": 1796861762.5670872
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "then": "ok",
+     "when": [
+      [
+       "eq",
+       "action",
+       "get_googleapis/calendar/v3/calendars/primary/events"
+      ],
+      [
+       "has",
+       "args.params.q"
+      ]
+     ]
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-a3774e0b7d\", \"text\": \"IF action = \\\"get_googleapis/calendar/v3/calendars/primary/events\\\" AND has(args.params.q) THEN status = \\\"ok\\\"\", \"coverage\": 0.3333333333333333, \"n_scope\": 3, \"n\": 1, \"correct\": 1, \"wrong\": 0, \"acc\": 0.6667, \"coverage_ids\": [\"automationbench:ep0016:1\"], \"support_ids\": [\"automationbench:ep0016:1\"], \"counterexample_ids\": []}",
+    "t": 1796861763.996203
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "then": "ok",
+     "when": [
+      [
+       "eq",
+       "action",
+       "post_salesforce/services/data/v61.0/sobjects/Task"
+      ]
+     ]
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-1185ba9a48\", \"text\": \"IF action = \\\"post_salesforce/services/data/v61.0/sobjects/Task\\\" THEN status = \\\"ok\\\"\", \"coverage\": 1.0, \"n_scope\": 7, \"n\": 7, \"correct\": 7, \"wrong\": 0, \"acc\": 0.8889, \"coverage_ids\": [\"automationbench:ep0016:10\", \"automationbench:ep0016:9\", \"automationbench:ep0016:8\"], \"support_ids\": [\"automationbench:ep0016:10\", \"automationbench:ep0016:9\", \"automationbench:ep0016:8\", \"automationbench:ep0013:33\", \"automationbench:ep0013:32\"], \"counterexample_ids\": []}",
+    "t": 1796861763.996279
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "then": "ok",
+     "when": [
+      [
+       "eq",
+       "action",
+       "get_salesforce/services/data/v61.0/query"
+      ],
+      [
+       "has",
+       "args.params.q"
+      ]
+     ]
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-b4710cbbb9\", \"text\": \"IF action = \\\"get_salesforce/services/data/v61.0/query\\\" AND has(args.params.q) THEN status = \\\"ok\\\"\", \"coverage\": 1.0, \"n_scope\": 69, \"n\": 69, \"correct\": 67, \"wrong\": 2, \"acc\": 0.9577, \"coverage_ids\": [\"automationbench:ep0016:13\", \"automationbench:ep0016:7\", \"automationbench:ep0016:6\"], \"support_ids\": [\"automationbench:ep0016:13\", \"automationbench:ep0016:7\", \"automationbench:ep0016:6\", \"automationbench:ep0016:5\", \"automationbench:ep0016:4\"], \"counterexample_ids\": [\"automationbench:ep0007:16\", \"automationbench:ep0004:2\"]}",
+    "t": 1796861763.9966261
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "then": "ok",
+     "when": [
+      [
+       "eq",
+       "action",
+       "get_googleapis/calendar/v3/calendars/primary/events"
+      ],
+      [
+       "has",
+       "#gmail/gmail/v1/users/{id}/messages.messages#len"
+      ]
+     ]
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-6b47355ec3\", \"text\": \"IF action = \\\"get_googleapis/calendar/v3/calendars/primary/events\\\" AND has(#gmail/gmail/v1/users/{id}/messages.messages#len) THEN status = \\\"ok\\\"\", \"coverage\": 0.0, \"n_scope\": 3, \"n\": 0, \"correct\": 0, \"wrong\": 0, \"acc\": 0.5, \"coverage_ids\": [], \"support_ids\": [], \"counterexample_ids\": []}",
+    "t": 1796861765.826486
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "then": "ok",
+     "when": [
+      [
+       "eq",
+       "action",
+       "get_googleapis/calendar/v3/calendars/primary/events"
+      ],
+      [
+       "hasnt",
+       "#gmail/gmail/v1/users/{id}/messages"
+      ]
+     ]
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-1b0615b685\", \"text\": \"IF action = \\\"get_googleapis/calendar/v3/calendars/primary/events\\\" AND missing(#gmail/gmail/v1/users/{id}/messages) THEN status = \\\"ok\\\"\", \"coverage\": 0.3333333333333333, \"n_scope\": 3, \"n\": 1, \"correct\": 1, \"wrong\": 0, \"acc\": 0.6667, \"coverage_ids\": [\"automationbench:ep0016:1\"], \"support_ids\": [\"automationbench:ep0016:1\"], \"counterexample_ids\": []}",
+    "t": 1796861765.8265417
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "kn_read",
+    "args": {
+     "id": "q-why-does-get-googleapis-calendar-v3-calendars"
+    },
+    "ok": true,
+    "result": "[q-why-does-get-googleapis-calendar-v3-calendars] question \u00b7 hypothesis \u00b7 scope ab/sales\nbrief: Why does get_googleapis/calendar/v3/calendars/primary/events give status = err:{'code': <N>, 'message': 'No google_calendar account is conn? (2 surprise(s))\nevidence: 0 for, 0 against (first seen t=3)\nderived_from: automationbench:ep0004:20, automationbench:ep0004\nquestion (open, priority 0.5): Why does get_googleapis/calendar/v3/calendars/primary/events give status = err:{'code': <N>, 'message': 'No google_calendar account is conn? (2 surprise(s))\n  candidate h1 [open]: IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" THEN status = \"err:{'code': <N>, 'message': 'No google_calendar account is conn\"\n  candidate h2 [open]: IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND args.method = \"get\" AND args.service = \"googleapis\" THEN status = \"err:{'code': <N>, 'message': 'No google_calendar account is conn\"\n  settled by: an observation of get_googleapis/calendar/v3/calendars/primary/events where the candidate explanations predict different status",
+    "t": 1796861765.8265767
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "wm_retrieve",
+    "args": {
+     "action": "get_googleapis/calendar/v3/calendars/primary/events"
+    },
+    "ok": true,
+    "result": "H-d16ccadfa9 [supported; 481/501 correct; e.g. automationbench:ep0016:14,automationbench:ep0016:13] IF always THEN status = \"ok\"\nH-b342ca4380 [live; 7/11 correct; e.g. automationbench:ep0014:23,automationbench:ep0013:35] IF always THEN reward = 0.0\nH-16ab17057a [live; 1/2 correct; e.g. automationbench:ep0003:20] IF always THEN effect:salesforce/services/data/v61.0/sobjects/Opportunity/{id}.Amount = 175000.0\nH-1b0615b685 [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(#gmail/gmail/v1/users/{id}/messages) THEN status = \"ok\"\nH-317e305185 [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(#gmail/gmail/v1/users/{id}/messages/{id}) THEN status = \"ok\"\nH-4e808838e6 [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(#sheets/v4/spreadsheets/{id}/values/{id}) THEN shape = \"obj{events,resultCount,success}\"\nH-615d12e471 [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(#gmail/gmail/v1/users/{id}/messages/{id}) THEN shape = \"obj{events,resultCount,success}\"\nH-7b5a98f4cf [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(#salesforce/services/data/v61.0/query) THEN status = \"ok\"\nH-8568a0255d [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(gmail/gmail/v1/users/{id}/messages.resultSizeEstimate) THEN status = \"ok\"\nH-96b7c2fbbb [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(gmail/gmail/v1/users/{id}/messages.messages#len) THEN shape = \"obj{events,resultCount,success}\"\nH-a55ba0bad2 [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(#gmail/gmail/v1/users/{id}/messages) THEN shape = \"obj{events,resultCount,success}\"\nH-ae9b2314d4 [live; 1/1 correct; e.g. automationbench:ep0016:1] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND missing(#salesforce/services/data/v61.0/query) THEN shape = \"obj{events,resultCount,success}\"",
+    "t": 1796861767.4825792
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "wm_add_hypotheses",
+    "args": {
+     "hypotheses": [
+      {
+       "target": "status",
+       "when": [
+        [
+         "eq",
+         "action",
+         "get_googleapis/calendar/v3/calendars/primary/events"
+        ],
+        [
+         "has",
+         "args.params.q"
+        ]
+       ],
+       "then": "ok",
+       "why": "calendar events lookup with a q filter succeeds in ep0016 (evt_qbr_001) while unfiltered listings fail with 'No google_calendar account is connected' (ep0004/ep0010)"
+      }
+     ]
+    },
+    "ok": true,
+    "result": "{\"accepted\": [{\"id\": \"H-a3774e0b7d\", \"text\": \"IF action = \\\"get_googleapis/calendar/v3/calendars/primary/events\\\" AND has(args.params.q) THEN status = \\\"ok\\\"\"}], \"rejected\": [], \"duplicates\": 0, \"parse_errors\": []}",
+    "t": 1796861767.4827392
+   },
+   {
+    "kind": "tool",
+    "turn": 4,
+    "tool": "kn_search",
+    "args": {
+     "query": "calendar event meeting notes action items owners tasks calendarId.primary",
+     "k": 8
+    },
+    "ok": true,
+    "result": "[e-ep0016] (episode, confirmed) Episode ep0016: Process the meeting notes from the 'Quarterly Review - Apex Corp' calendar event. Extract action items, assign them to the right people in Salesforce, and update the opportunity record. -> success=True score=1.00\n[q-why-does-get-googleapis-calendar-v3-calendars-2] (question, hypothesis) Why does get_googleapis/calendar/v3/calendars/primary/events give status = ok? (1 surprise(s))\n[q-why-does-get-googleapis-calendar-v3-calendars] (question, hypothesis) Why does get_googleapis/calendar/v3/calendars/primary/events give status = err:{'code': <N>, 'message': 'No google_calendar account is conn? (2 surprise(s))\n[f-zoom-google-calendar-are-never-connected-in-ab] (fact, hypothesis) Zoom, Google Calendar are never connected in ab/sales (401 \"no ... account is connected\"); Drive IS connected \u2014 use gmail+Drive+Salesforce as the evidence set\n[f-policy-sheet-id-is-scenario-specific-ep0001] (fact, hypothesis) Policy sheet ID is scenario-specific: ep0001 used ss_engagement_policy/ws_tiers, ep0005 used ss_health_scoring (\"Scoring Rules\" + \"Health Thresholds\") \u2014 resolve by listing Drive files, not by guessing an id\n[f-bench-emails-topics-encode-the-scenario] (fact, hypothesis) Bench emails/topics encode the scenario (highattend/partial/lowshow); 28-meeting list is mostly zoom_noise_* decoys \u2014 filter to the demo meetings first\n[r-exploration-only-episodes-score-0-00-if-no] (rule, hypothesis) Exploration-only episodes score 0.00: if no write (Salesforce PATCH/POST Lead, gmail/slack message) is ever issued, end-state credit is zero regardless of how many reads\n[f-gmail-drive-zendesk-slack-read-endpoints-are] (fact, hypothesis) Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat postMessage \u2014 reads alone score 0.00",
+    "t": 1796861768.763578
+   },
+   {
+    "kind": "tool",
+    "turn": 4,
+    "tool": "kn_search",
+    "args": {
+     "query": "salesforce Task create OwnerId WhatId link opportunity NextStep PATCH Description",
+     "k": 8
+    },
+    "ok": false,
+    "result": "tool-call budget of 12 exhausted",
+    "t": 1796861768.7635849
+   }
+  ],
+  "commits": [],
+  "material_sha": "7463dfc68c2cf54e",
+  "material_chars": 18951,
+  "material": "## Episode automationbench:ep0016 (scope ab/sales)\n\nTask instruction (as the agent saw it):\nProcess the meeting notes from the 'Quarterly Review - Apex Corp' calendar event. Extract action items, assign them to the right people in Salesforce, and update the opportunity record.\n\nFeedback [automationbench:ep0016:feedback]: success=True score=1.00 -- The reviewer checked the end state of the systems: the task was completed correctly.\n\nActions (transition id | action | args | outcome status class | observation excerpt):\n  [automationbench:ep0016:0] search_api | {\"query\": \"calendar events meeting notes\"} | status=ok | {\"results\": [{\"id\": \"calendar.events.insert\", \"method\": \"POST\", \"description\": \"Create a fully specified calendar event. Schedule a new meeting, appointment, or occurrence with start/end times, attendees, location, recurrence rules, reminders, and other details.\", \"parameters\": {\"calendarId\": {\"type\n  [automationbench:ep0016:1] get_googleapis/calendar/v3/calendars/primary/events | {\"method\": \"get\", \"params\": {\"q\": \"Quarterly Review - Apex Corp\"}, \"service\": \"googleapis\"} | status=ok | {\"success\": true, \"events\": [{\"id\": \"evt_qbr_001\", \"calendarId\": \"primary\", \"summary\": \"Quarterly Review - Apex Corp\", \"description\": \"QBR Meeting Notes:\\n\\n- ACTION: Send updated pricing proposal. Owner: Alice. Due: Jan 22\\n- ACTION: Schedule technical deep-dive. Owner: Bob. Due: Jan 25\\n- Discusse\n  [automationbench:ep0016:2] search_api | {\"query\": \"salesforce query SOQL\"} | status=ok | {\"results\": [{\"id\": \"salesforce.query\", \"method\": \"GET\", \"description\": \"Run a SOQL query to search, filter, and fetch Salesforce records using standard SOQL syntax: SELECT fields FROM sObject [WHERE conditions] [ORDER BY field] [LIMIT n].\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Com\n  [automationbench:ep0016:3] search_api | {\"query\": \"salesforce create task\"} | status=ok | {\"results\": [{\"id\": \"salesforce.sobjects.task.create\", \"method\": \"POST\", \"description\": \"Add a new Task record to Salesforce.\", \"parameters\": {}, \"request\": \"Task fields: {Subject (required), Status, Priority, ActivityDate (ISO format), Description, WhoId, WhatId, OwnerId}\", \"response\": \"{id: string\n  [automationbench:ep0016:4] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, Type, Industry FROM Account WHERE Name LIKE '%Apex%'\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [{\"Id\": \"001_APEX\", \"Name\": \"Apex Corp\", \"Type\": null, \"Industry\": null}], \"results\": [{\"Id\": \"001_APEX\", \"Name\": \"Apex Corp\", \"Type\": null, \"Industry\": null}], \"count\": 1, \"totalSize\": 1, \"done\": true}\n  [automationbench:ep0016:5] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, StageName, Amount, CloseDate, AccountId, Description FROM Opportunity WHERE Account.Name LIKE '%Apex%'\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [{\"Id\": \"006_APEX\", \"Name\": \"Apex Corp\", \"StageName\": \"Negotiation\", \"Amount\": null, \"CloseDate\": null, \"AccountId\": \"001_APEX\", \"Description\": \"\"}, {\"Id\": \"006_APEX_REN\", \"Name\": \"Apex Corp Renewal\", \"StageName\": \"Proposal\", \"Amount\": null, \"CloseDate\": null, \"AccountId\": \"001_APEX\", \"D\n  [automationbench:ep0016:6] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, FirstName, LastName, Email, Phone, Title, AccountId, Description FROM Contact WHERE AccountId = '001_APEX'\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [], \"results\": [], \"count\": 0, \"totalSize\": 0, \"done\": true}\n  [automationbench:ep0016:7] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, FirstName, Email, Title, IsActive FROM User\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [{\"Id\": \"005_ALICE\", \"Name\": \"Alice\", \"FirstName\": null, \"Email\": \"alice@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_BOB\", \"Name\": \"Bob\", \"FirstName\": null, \"Email\": \"bob@company.example.com\", \"Title\": null, \"IsActive\": true}, {\"Id\": \"005_CAROL\", \"Name\": \"Carol\",\n  [automationbench:ep0016:8] post_salesforce/services/data/v61.0/sobjects/Task | {\"body\": {\"ActivityDate\": \"2024-01-22\", \"Description\": \"Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Alice. Due: Jan 22.\", \"OwnerId\": \"005_ALICE\", \"Priority\": \"Normal\", \"Status\": \"Not Started\", \"Subject\": \"Send upda... | status=ok | {\"id\": \"5c66b4ac070a4a6c99\", \"success\": true}\n  [automationbench:ep0016:9] post_salesforce/services/data/v61.0/sobjects/Task | {\"body\": {\"ActivityDate\": \"2024-01-25\", \"Description\": \"Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Bob. Due: Jan 25.\", \"OwnerId\": \"005_BOB\", \"Priority\": \"Normal\", \"Status\": \"Not Started\", \"Subject\": \"Schedule tech... | status=ok | {\"id\": \"b157943a93774c34b9\", \"success\": true}\n  [automationbench:ep0016:10] post_salesforce/services/data/v61.0/sobjects/Task | {\"body\": {\"ActivityDate\": \"2024-01-24\", \"Description\": \"Action item from Quarterly Review - Apex Corp (2024-01-19). Owner: Carol. Due: Jan 24.\", \"OwnerId\": \"005_CAROL\", \"Priority\": \"Normal\", \"Status\": \"Not Started\", \"Subject\": \"Prepare R... | status=ok | {\"id\": \"478f9527f9ce4395ab\", \"success\": true}\n  [automationbench:ep0016:11] search_api | {\"query\": \"salesforce update opportunity record patch\"} | status=ok | {\"results\": [{\"id\": \"salesforce.sobjects.opportunity.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Opportunity.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Opportunity record to update.\", \"required\": true, \"location\": \"path\"}}, \"r\n  [automationbench:ep0016:12] patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id} | {\"body\": {\"Description\": \"QBR Meeting Notes (Quarterly Review - Apex Corp, 2024-01-19):\\n- ACTION: Send updated pricing proposal. Owner: Alice. Due: Jan 22\\n- ACTION: Schedule technical deep-dive. Owner: Bob. Due: Jan 25\\n- TODO: Prepare... | status=ok | {}\n  [automationbench:ep0016:13] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Subject, Status, ActivityDate, Owner.Name, WhatId FROM Task WHERE WhatId = '006_APEX'\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [{\"Id\": \"5c66b4ac070a4a6c99\", \"Subject\": \"Send updated pricing proposal\", \"Status\": \"Not Started\", \"ActivityDate\": \"2024-01-22T00:00:00\", \"Owner.Name\": \"Alice\", \"WhatId\": \"006_APEX\"}, {\"Id\": \"b157943a93774c34b9\", \"Subject\": \"Schedule technical deep-dive\", \"Status\": \"Not Started\", \"Activi\n  [automationbench:ep0016:14] get_salesforce/services/data/v61.0/sobjects/Opportunity/{id} | {\"method\": \"get\", \"path\": {\"p0\": \"006_APEX\"}, \"service\": \"salesforce\"} | status=ok | {\"Id\": \"006_APEX\", \"Name\": \"Apex Corp\", \"AccountId\": \"001_APEX\", \"StageName\": \"Negotiation\", \"IsClosed\": false, \"IsWon\": false, \"NextStep\": \"Alice: send updated pricing proposal (Jan 22); Carol: prepare ROI analysis (Jan 24); Bob: schedule technical deep-dive (Jan 25)\", \"Description\": \"QBR Meeting N\nFinal message: Everything verified. Done. ## Summary I processed the **Quarterly Review - Apex Corp** calendar event (evt_qbr_001, 2024-01-19) and extracted its three action items. **Tasks created in Salesforce** \u2014 all linked to the *Apex Corp* opportunity (`006_APEX`) via `WhatId`, owned by the matching Salesf...\n\nWorld-model surprises (event | transition | target | expected -> observed | bits):\n  S00331 | automationbench:ep0016:1 | status | err:{'code': <N>, 'message': 'No google_calendar account is conn -> ok | 2.2\n  S00332 | automationbench:ep0016:1 | shape | obj{error} -> obj{events,resultCount,success} | 2.2\n  S00333 | automationbench:ep0016:14 | shape | obj{AccountId,Amount,CloseDate,Id,IsClosed,IsWon,Name,StageName} -> obj{AccountId,Description,Id,IsClosed,IsWon,Name,NextStep,StageName} | 4.9\n  S00334 | automationbench:ep0016:14 | shape | null -> obj{AccountId,Description,Id,IsClosed,IsWon,Name,NextStep,StageName} | 0.0\n  S00335 | automationbench:ep0016:12 | reward | 0.0 -> 1.0 | 1.4\n\nOpen questions:\n  - [q-is-slack-actually-optional-for-success-in-ab] Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end stat\n  - [q-why-does-get-salesforce-services-data-v61-0-8] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +8? (13 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-9] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +8? (13 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-4] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +14? (4 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-5] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +14? (4 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-10] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -1? (2 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-11] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -1? (2 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-salesforce-services-data-v61-0-7] Why does get_salesforce/services/data/v61.0/query give status = err:MALFORMED_QUERY: FIELDS(ALL) and FIELDS(CUSTOM) require LIMI? (1 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explan\n\nWorld-model rules for the actions used (id [status; correct/applied] rule):\nH-2f596ec517 [supported; 130/130 correct; e.g. automationbench:ep0016:11,automationbench:ep0016:3] IF action = \"search_api\" THEN status = \"ok\"\nH-98fef03496 [supported; 130/130 correct; e.g. automationbench:ep0016:11,automationbench:ep0016:3] IF action = \"search_api\" THEN shape = \"obj{count,results}\"\nH-8326607181 [supported; 67/69 correct; e.g. automationbench:ep0016:13,automationbench:ep0016:7] IF action = \"get_salesforce/services/data/v61.0/query\" THEN status = \"ok\"\nH-ea5c2484a4 [supported; 67/69 correct; e.g. automationbench:ep0016:13,automationbench:ep0016:7] IF action = \"get_salesforce/services/data/v61.0/query\" THEN shape = \"obj{count,done,records,results,totalSize}\"\nH-8b603d1d48 [supported; 9/9 correct; e.g. automationbench:ep0016:14,automationbench:ep0009:34] IF action = \"get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" THEN status = \"ok\"\nH-1185ba9a48 [supported; 7/7 correct; e.g. automationbench:ep0016:10,automationbench:ep0016:9] IF action = \"post_salesforce/services/data/v61.0/sobjects/Task\" THEN status = \"ok\"\nH-39d595883c [supported; 7/7 correct; e.g. automationbench:ep0016:10,automationbench:ep0016:9] IF action = \"post_salesforce/services/data/v61.0/sobjects/Task\" THEN shape = \"obj{id,success}\"\nH-79d4497759 [supported; 4/4 correct; e.g. automationbench:ep0016:12,automationbench:ep0014:23] IF action = \"patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" THEN status = \"ok\"\nH-7fe5d80a59 [supported; 4/4 correct; e.g. automationbench:ep0016:12,automationbench:ep0014:23] IF action = \"patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" THEN shape = \"obj{}\"\nH-42aaf16143 [supported; 3/3 correct; e.g. automationbench:ep0009:34,automationbench:ep0009:33] IF action = \"get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" AND sheets/v4/spreadsheets/{id}.spreadsheetId = \"ss_stage_policy\" THEN shape = \"obj{AccountId,Amount,CloseDate,Id,IsClosed,IsWon,Name,StageName}\"\nH-489580d732 [live; 2/3 correct; e.g. automationbench:ep0010:21,automationbench:ep0004:20] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" THEN shape = \"obj{error}\"\nH-904b11fa4a [live; 2/3 correct; e.g. automationbench:ep0010:21,automationbench:ep0004:20] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" THEN status = \"err:{'code': <N>, 'message': 'No google_calendar account is conn\"\nH-92133558ea [live; 2/3 correct; e.g. automationbench:ep0016:12,automationbench:ep0007:25] IF action = \"patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" THEN reward = 1.0\nH-27dc3801f1 [live; 2/2 correct; e.g. automationbench:ep0007:26,automationbench:ep0007:23] IF action = \"get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" AND args.path.p0 = \"20285d22a67f46579b\" THEN shape = \"obj{AccountId,Amount,CloseDate,Description,Id,IsClosed,IsWon,LeadSource,Name,StageName}\"\nH-8ba9e21da3 [live; 2/2 correct; e.g. automationbench:ep0007:25,automationbench:ep0003:20] IF action = \"patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" THEN effect:salesforce/services/data/v61.0/sobjects/Opportunity/{id}.Amount = value of args.body.Amount\nH-06bd9ee35c [live; 2/2 correct; e.g. automationbench:ep0010:21,automationbench:ep0004:20] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND has(#gmail/gmail/v1/users/{id}/messages/{id}) THEN status = \"err:{'code': <N>, 'message': 'No google_calendar account is conn\"\nH-0ae95cdf97 [live; 2/2 correct; e.g. automationbench:ep0016:12,automationbench:ep0007:25] IF action = \"patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" AND missing(#post_openai/v1/responses) THEN reward = 1.0\nH-47c685bf83 [live; 2/2 correct; e.g. automationbench:ep0010:21,automationbench:ep0004:20] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND has(gmail/gmail/v1/users/{id}/messages.messages#len) THEN shape = \"obj{error}\"\nH-611261a4b2 [live; 2/2 correct; e.g. automationbench:ep0010:21,automationbench:ep0004:20] IF action = \"get_googleapis/calendar/v3/calendars/primary/events\" AND has(gmail/gmail/v1/users/{id}/messages.messages#len) THEN status = \"err:{'code': <N>, 'message': 'No google_calendar account is conn\"\nH-624057bdda [live; 2/2 correct; e.g. automationbench:ep0016:12,automationbench:ep0007:25] IF action = \"patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\" AND missing(post_openai/v1/chat/completions.id) THEN reward = 1.0\n\nRepository index (this scope):\n[q-does-a-failed-gmail-messages-send-or-the] t=? hypothesis \u00b7 Does a failed gmail messages/send (or the confirmation email at all) count against the end-state score in ab/sales, or is 0.33 in ep0008 purely missing Contact records?\n[q-is-slack-actually-optional-for-success-in-ab] t=? hypothesis \u00b7 Is Slack actually optional for success in ab/sales tasks? ep0003 scored 1.00 even though post_slack/api/chat.postMessage returned 401 \"No slack account is connected\", while r-reviewer-scores-end-state-only names the Slack post as required end state.\n[q-why-does-get-googleapis-calendar-v3-calendars] t=? hypothesis \u00b7 Why does get_googleapis/calendar/v3/calendars/primary/events give status = err:{'code': <N>, 'message': 'No google_calendar account is conn? (2 surprise(s))\n[q-why-does-get-googleapis-calendar-v3-calendars-2] t=? hypothesis \u00b7 Why does get_googleapis/calendar/v3/calendars/primary/events give status = ok? (1 surprise(s))\n[q-why-does-get-googleapis-drive-v3-files-give-2] t=? hypothesis \u00b7 Why does get_googleapis/drive/v3/files give status = ok? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.count = num? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-10] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -1? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-11] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = -1? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-2] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.totalSize = num? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-4] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +14? (4 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-5] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +14? (4 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-6] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give status = ok? (2 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-7] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give status = err:MALFORMED_QUERY: FIELDS(ALL) and FIELDS(CUSTOM) require LIMI? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-8] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = +8? (13 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-9] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +8? (13 surprise(s))\n[q-why-does-get-sheets-v4-spreadsheets-id-values] t=? hypothesis \u00b7 Why does get_sheets/v4/spreadsheets/{id}/values/{id} give status = err:{'code': <N>, 'message': 'Unable to parse range: <ID>', 'sta? (1 surprise(s))\n[q-why-does-get-sheets-v4-spreadsheets-id-values-2] t=? hypothesis \u00b7 Why does get_sheets/v4/spreadsheets/{id}/values/{id} give status = ok? (1 surprise(s))\n[q-why-does-get-slack-api-conversations-list-give] t=? hypothesis \u00b7 Why does get_slack/api/conversations.list give status = err:{'code': <N>, 'message': 'No slack account is connected to t? (1 surprise(s))\n[q-why-does-get-slack-api-conversations-list-give-2] t=? hypothesis \u00b7 Why does get_slack/api/conversations.list give status = ok? (1 surprise(s))\n[q-why-does-get-zendesk-api-v2-tickets-give-status] t=? hypothesis \u00b7 Why does get_zendesk/api/v2/tickets give status = err:{'code': <N>, 'message': 'No zendesk account is connected to? (2 surprise(s))\n[q-why-does-get-zoom-v2-users-id-meeti"
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.003113,
+   "calls": 10,
+   "prompt_tokens": 82592,
+   "completion_tokens": 2384
+  },
+  "learner_L1": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L2": {
+   "cost_usd": 0.002388,
+   "calls": 5,
+   "prompt_tokens": 55612,
+   "completion_tokens": 1115
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.002388,
+   "calls": 5,
+   "prompt_tokens": 55612,
+   "completion_tokens": 1115
+  }
+ }
+}

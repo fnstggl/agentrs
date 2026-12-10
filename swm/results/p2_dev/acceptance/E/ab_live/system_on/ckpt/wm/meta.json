@@ -28,108 +28,27 @@
  },
  "constants": [],
  "summary": {
-  "transitions": 378,
-  "hypotheses": 904,
+  "transitions": 852,
+  "hypotheses": 2137,
   "status": {
-   "supported": 55,
-   "retired": 629,
-   "live": 216,
-   "refuted": 4
+   "supported": 75,
+   "retired": 1855,
+   "live": 207
   },
   "events": {
-   "novel": 102,
-   "drift_suspected": 7,
-   "hypothesis_refuted": 84,
-   "mispredicted": 45
+   "novel": 151,
+   "drift_suspected": 31,
+   "hypothesis_refuted": 182,
+   "mispredicted": 121
   },
   "proposals": {
-   "calls": 241,
-   "proposed": 1824,
-   "accepted": 904
+   "calls": 31,
+   "proposed": 257,
+   "accepted": 90
   }
  },
  "calibration": {
-  "effect:salesforce/services/data/v61.0/query.count|get_salesforce/services/data/v61.0/query": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 0.0,
-   "logloss": 4.175604262265161,
-   "brier": 0.2917631172839506,
-   "ece": 0.3819444444444444
-  },
-  "effect:salesforce/services/data/v61.0/query.count|patch_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 0.451984552314649,
-   "brier": 0.13223140495867766,
-   "ece": 0.3636363636363636
-  },
-  "effect:salesforce/services/data/v61.0/query.records#len|get_salesforce/services/data/v61.0/query": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 0.0,
-   "logloss": 4.175604262265161,
-   "brier": 0.2917631172839506,
-   "ece": 0.3819444444444444
-  },
-  "effect:salesforce/services/data/v61.0/query.records#len|patch_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 0.451984552314649,
-   "brier": 0.13223140495867766,
-   "ece": 0.3636363636363636
-  },
-  "effect:salesforce/services/data/v61.0/query.results#len|get_salesforce/services/data/v61.0/query": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 0.0,
-   "logloss": 4.175604262265161,
-   "brier": 0.2917631172839506,
-   "ece": 0.3819444444444444
-  },
-  "effect:salesforce/services/data/v61.0/query.results#len|patch_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 0.451984552314649,
-   "brier": 0.13223140495867766,
-   "ece": 0.3636363636363636
-  },
-  "effect:salesforce/services/data/v61.0/query.totalSize|get_salesforce/services/data/v61.0/query": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 0.0,
-   "logloss": 4.175604262265161,
-   "brier": 0.2917631172839506,
-   "ece": 0.3819444444444444
-  },
-  "effect:salesforce/services/data/v61.0/query.totalSize|patch_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 0.451984552314649,
-   "brier": 0.13223140495867766,
-   "ece": 0.3636363636363636
-  },
-  "reward|patch_salesforce/services/data/v61.0/sobjects/Lead/{id}": {
-   "n": 1,
-   "coverage": 1.0,
-   "acc_covered": 0.0,
-   "logloss": 0.7346464877379743,
-   "brier": 0.2707383171392691,
-   "ece": 0.5203252032520327
-  },
-  "reward|patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 0.2231435513142097,
-   "brier": 0.03999999999999997,
-   "ece": 0.19999999999999993
-  },
-  "reward|post_gmail/gmail/v1/users/{id}/drafts": {
+  "effect:gmail/gmail/v1/users/{id}/labels.labels#len|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -138,78 +57,30 @@
    "ece": 0.0
   },
   "reward|post_gmail/gmail/v1/users/{id}/messages/send": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "reward|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
-   "n": 4,
-   "coverage": 0.75,
-   "acc_covered": 0.3333333333333333,
-   "logloss": 0.8422160647307664,
-   "brier": 0.3075822168347128,
-   "ece": 0.5362393865884392
-  },
-  "reward|post_salesforce/services/data/v61.0/sobjects/Opportunity": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 1.7492001048092902,
-   "brier": 0.6824196597353499,
-   "ece": 0.8260869565217392
+   "n": 2,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.530450555334393,
+   "brier": 0.16975792519553,
+   "ece": 0.4108339283830665
   },
   "shape|get_base64": {
-   "n": 5,
-   "coverage": 0.8,
+   "n": 2,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.5550586150990866,
-   "brier": 0.032569727028684534,
-   "ece": 0.15414495453665125
+   "logloss": 0.07762298746575094,
+   "brier": 0.005598174685180602,
+   "ece": 0.07467507034966203
   },
-  "shape|get_calendly/{id}": {
-   "n": 5,
-   "coverage": 0.8,
+  "shape|get_gmail/gmail/v1/users/{id}/labels": {
+   "n": 2,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.5537988986478042,
-   "brier": 0.03229052089432562,
-   "ece": 0.15304522701644047
+   "logloss": 0.2808204086345015,
+   "brier": 0.0611884776672419,
+   "ece": 0.2436208469103166
   },
-  "shape|get_calendly/{id}/{id}": {
-   "n": 3,
-   "coverage": 0.6666666666666666,
-   "acc_covered": 1.0,
-   "logloss": 2.48979869875038,
-   "brier": 0.04079231844482793,
-   "ece": 0.16241389794021108
-  },
-  "shape|get_calendly/{id}/{id}/invitees": {
-   "n": 5,
-   "coverage": 0.8,
-   "acc_covered": 1.0,
-   "logloss": 1.5537988986478042,
-   "brier": 0.03229052089432562,
-   "ece": 0.15304522701644047
-  },
-  "shape|get_docusign/restapi/v2.1/accounts/default/envelopes/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|get_docusign/restapi/v2.1/accounts/default/templates": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|get_example/services/data/v61.0/query": {
+  "shape|get_gmail/gmail/v1/users/{id}/labels/{id}": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -218,150 +89,78 @@
    "ece": 0.0
   },
   "shape|get_gmail/gmail/v1/users/{id}/messages": {
-   "n": 25,
-   "coverage": 0.96,
-   "acc_covered": 0.8333333333333334,
-   "logloss": 0.643008510989331,
-   "brier": 0.10462247483855519,
-   "ece": 0.23203477074173867
+   "n": 3,
+   "coverage": 1.0,
+   "acc_covered": 0.6666666666666666,
+   "logloss": 0.3795015177024727,
+   "brier": 0.11975582517306316,
+   "ece": 0.2753032522888577
   },
   "shape|get_gmail/gmail/v1/users/{id}/messages/{id}": {
-   "n": 45,
-   "coverage": 0.9777777777777777,
+   "n": 14,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 0.20189809351647728,
-   "brier": 0.004930013206693544,
-   "ece": 0.045557366900965235
+   "logloss": 0.05833692511753045,
+   "brier": 0.004627944686294308,
+   "ece": 0.05578315719609701
   },
   "shape|get_gmail/gmail/v1/users/{id}/threads": {
-   "n": 5,
-   "coverage": 0.8,
+   "n": 4,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.5537988986478042,
-   "brier": 0.03229052089432562,
-   "ece": 0.15304522701644047
+   "logloss": 0.33948191231114505,
+   "brier": 0.09053719051627661,
+   "ece": 0.27775730101383367
   },
   "shape|get_gmail/gmail/v1/users/{id}/threads/{id}": {
-   "n": 15,
-   "coverage": 0.9333333333333333,
+   "n": 17,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 0.5623260544372009,
-   "brier": 0.01377074561852504,
-   "ece": 0.09382274191248295
-  },
-  "shape|get_googleapis/calendar/v3/calendars/primary/events": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.622653549071464,
-   "brier": 0.0410369111495202,
-   "ece": 0.1432426457964251
+   "logloss": 0.018298767575197983,
+   "brier": 0.00033808950508703293,
+   "ece": 0.018127572484007797
   },
   "shape|get_googleapis/drive/v3/files": {
-   "n": 9,
-   "coverage": 0.7777777777777778,
-   "acc_covered": 0.7142857142857143,
-   "logloss": 1.3981712460483338,
-   "brier": 0.21274214677773873,
-   "ece": 0.2895895552400416
-  },
-  "shape|get_linkedin/v2/connections": {
-   "n": 3,
-   "coverage": 0.6666666666666666,
-   "acc_covered": 1.0,
-   "logloss": 2.48979869875038,
-   "brier": 0.04079231844482793,
-   "ece": 0.16241389794021108
-  },
-  "shape|get_linkedin/v2/people": {
    "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.622653549071464,
-   "brier": 0.0410369111495202,
-   "ece": 0.1432426457964251
-  },
-  "shape|get_linkedin/v2/people/{id}": {
-   "n": 3,
-   "coverage": 0.6666666666666666,
-   "acc_covered": 1.0,
-   "logloss": 2.48979869875038,
-   "brier": 0.04079231844482793,
-   "ece": 0.16241389794021108
-  },
-  "shape|get_linkedin/v2/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
+   "coverage": 1.0,
+   "acc_covered": 0.5,
+   "logloss": 0.5777368553186081,
+   "brier": 0.19313464681205017,
+   "ece": 0.40035586167013265
   },
   "shape|get_salesforce/services/data/v61.0/query": {
-   "n": 38,
-   "coverage": 0.9736842105263158,
-   "acc_covered": 1.0,
-   "logloss": 0.23653192421130087,
-   "brier": 0.005803228260252192,
-   "ece": 0.05140922015726969
-  },
-  "shape|get_salesforce/services/data/v61.0/search": {
    "n": 2,
-   "coverage": 0.5,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 3.622653549071464,
-   "brier": 0.0410369111495202,
-   "ece": 0.1432426457964251
-  },
-  "shape|get_salesforce/services/data/v61.0/sobjects/Account/{id}": {
-   "n": 8,
-   "coverage": 0.75,
-   "acc_covered": 0.3333333333333333,
-   "logloss": 3.182800359519542,
-   "brier": 0.23008528617253504,
-   "ece": 0.4139732689325814
-  },
-  "shape|get_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
-   "n": 4,
-   "coverage": 0.75,
-   "acc_covered": 0.3333333333333333,
-   "logloss": 2.8070621122377077,
-   "brier": 0.2669767929988033,
-   "ece": 0.2754654700908272
+   "logloss": 0.006964697302220669,
+   "brier": 4.817492438508583e-05,
+   "ece": 0.006940814931567063
   },
   "shape|get_sheets/v4/spreadsheets/{id}": {
-   "n": 9,
-   "coverage": 0.8888888888888888,
-   "acc_covered": 1.0,
-   "logloss": 0.9029496176405009,
-   "brier": 0.021251897753725966,
-   "ece": 0.12299105169324823
+   "n": 2,
+   "coverage": 1.0,
+   "acc_covered": 0.5,
+   "logloss": 0.9600408993667098,
+   "brier": 0.3452525530707813,
+   "ece": 0.5072693086052249
   },
   "shape|get_sheets/v4/spreadsheets/{id}/values/{id}": {
-   "n": 7,
-   "coverage": 0.8571428571428571,
+   "n": 1,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.1397897010042006,
-   "brier": 0.025896316199597147,
-   "ece": 0.13773352322561053
-  },
-  "shape|get_sheets/v4/spreadsheets/{id}/values:batchGet": {
-   "n": 6,
-   "coverage": 0.8333333333333334,
-   "acc_covered": 0.6,
-   "logloss": 1.7525983242299275,
-   "brier": 0.2019917509736235,
-   "ece": 0.35932817975194825
+   "logloss": 0.09380641103154949,
+   "brier": 0.008017505381753881,
+   "ece": 0.08954052368483156
   },
   "shape|get_slack/api/conversations.history": {
+   "n": 6,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.06406143614861508,
+   "brier": 0.003961091159018839,
+   "ece": 0.061989509355783845
+  },
+  "shape|get_slack/api/conversations.info": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -370,46 +169,22 @@
    "ece": 0.0
   },
   "shape|get_slack/api/conversations.list": {
-   "n": 4,
-   "coverage": 0.75,
-   "acc_covered": 0.6666666666666666,
-   "logloss": 2.3596895004317426,
-   "brier": 0.22959875376911218,
-   "ece": 0.23930068765595283
+   "n": 1,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.1847513062458608,
+   "brier": 0.02845605292888863,
+   "ece": 0.16868921995459174
   },
   "shape|get_slack/api/search.messages": {
-   "n": 2,
-   "coverage": 0.5,
+   "n": 3,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 3.622653549071464,
-   "brier": 0.0410369111495202,
-   "ece": 0.1432426457964251
+   "logloss": 0.12175640123617672,
+   "brier": 0.013390901344763619,
+   "ece": 0.11447373864191317
   },
-  "shape|get_zoom/v2/meetings/{id}": {
-   "n": 11,
-   "coverage": 0.9090909090909091,
-   "acc_covered": 0.8,
-   "logloss": 1.072483831820124,
-   "brier": 0.12828995262806125,
-   "ece": 0.21605382081891716
-  },
-  "shape|get_zoom/v2/meetings/{id}/registrants": {
-   "n": 13,
-   "coverage": 0.9230769230769231,
-   "acc_covered": 1.0,
-   "logloss": 0.6421766563847626,
-   "brier": 0.01561275778105173,
-   "ece": 0.10173828488871393
-  },
-  "shape|get_zoom/v2/users/{id}/meetings": {
-   "n": 9,
-   "coverage": 0.8888888888888888,
-   "acc_covered": 0.75,
-   "logloss": 1.2613441425085714,
-   "brier": 0.15115592253927376,
-   "ece": 0.1901493689310539
-  },
-  "shape|get_zoom/v2/users/{id}/recordings": {
+  "shape|get_slack/api/users.list": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -417,39 +192,7 @@
    "brier": 0.0,
    "ece": 0.0
   },
-  "shape|patch_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|patch_salesforce/services/data/v61.0/sobjects/Lead/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.622653549071464,
-   "brier": 0.0410369111495202,
-   "ece": 0.1432426457964251
-  },
-  "shape|post_docusign/restapi/v2.1/accounts/default/envelopes": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|post_gmail/gmail/v1/users/{id}/drafts": {
+  "shape|post_gmail/gmail/v1/users/{id}/labels": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -458,14 +201,22 @@
    "ece": 0.0
   },
   "shape|post_gmail/gmail/v1/users/{id}/messages/send": {
-   "n": 4,
-   "coverage": 0.75,
+   "n": 2,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.9116291007570154,
-   "brier": 0.03718126034426826,
-   "ece": 0.16239065728471908
+   "logloss": 0.24037055664170182,
+   "brier": 0.04579072230954988,
+   "ece": 0.21354226865016046
   },
   "shape|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
+   "n": 1,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.0582256890579331,
+   "brier": 0.0031993314058588553,
+   "ece": 0.05656263259307204
+  },
+  "shape|post_gmail/gmail/v1/users/{id}/threads/{id}/modify": {
    "n": 5,
    "coverage": 0.8,
    "acc_covered": 1.0,
@@ -473,127 +224,31 @@
    "brier": 0.03229052089432562,
    "ece": 0.15304522701644047
   },
-  "shape|post_linkedin/v2/invitations": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|post_salesforce/services/data/v61.0/sobjects/Contact": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|post_salesforce/services/data/v61.0/sobjects/Event": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|post_salesforce/services/data/v61.0/sobjects/Note": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.622653549071464,
-   "brier": 0.0410369111495202,
-   "ece": 0.1432426457964251
-  },
-  "shape|post_salesforce/services/data/v61.0/sobjects/Opportunity": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|post_salesforce/services/data/v61.0/sobjects/Task": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.622653549071464,
-   "brier": 0.0410369111495202,
-   "ece": 0.1432426457964251
-  },
-  "shape|post_slack/api/chat.postMessage": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "shape|put_docusign/restapi/v2.1/accounts/default/envelopes/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
   "shape|search_api": {
-   "n": 106,
-   "coverage": 0.9905660377358491,
+   "n": 17,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 0.08833455180784543,
-   "brier": 0.0016065278559066081,
-   "ece": 0.02227273935689147
+   "logloss": 0.00261164411151458,
+   "brier": 6.8054862707276156e-06,
+   "ece": 0.0026081816463805214
   },
   "status|get_base64": {
-   "n": 5,
-   "coverage": 0.8,
+   "n": 2,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.4015368790827116,
-   "brier": 0.0005611250973596796,
-   "ece": 0.019699194002911292
+   "logloss": 0.0075808872609502975,
+   "brier": 5.7476255860767635e-05,
+   "ece": 0.0075518053197809465
   },
-  "status|get_calendly/{id}": {
-   "n": 5,
-   "coverage": 0.8,
+  "status|get_gmail/gmail/v1/users/{id}/labels": {
+   "n": 2,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.396839375015921,
-   "brier": 0.00032037149468822106,
-   "ece": 0.015125695081358349
+   "logloss": 0.01848912636398591,
+   "brier": 0.0003437852692586038,
+   "ece": 0.018315061247302977
   },
-  "status|get_calendly/{id}/{id}": {
-   "n": 3,
-   "coverage": 0.6666666666666666,
-   "acc_covered": 1.0,
-   "logloss": 2.3193557928715096,
-   "brier": 0.00042000888416299557,
-   "ece": 0.01655705480679437
-  },
-  "status|get_calendly/{id}/{id}/invitees": {
-   "n": 5,
-   "coverage": 0.8,
-   "acc_covered": 1.0,
-   "logloss": 1.3965540538601213,
-   "brier": 0.00031188270503192784,
-   "ece": 0.014844541397921952
-  },
-  "status|get_docusign/restapi/v2.1/accounts/default/envelopes/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|get_docusign/restapi/v2.1/accounts/default/templates": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|get_example/services/data/v61.0/query": {
+  "status|get_gmail/gmail/v1/users/{id}/labels/{id}": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -602,150 +257,78 @@
    "ece": 0.0
   },
   "status|get_gmail/gmail/v1/users/{id}/messages": {
-   "n": 25,
-   "coverage": 0.96,
-   "acc_covered": 0.875,
-   "logloss": 0.6905497949342763,
-   "brier": 0.10350628008510698,
-   "ece": 0.08500191395422046
+   "n": 3,
+   "coverage": 1.0,
+   "acc_covered": 0.6666666666666666,
+   "logloss": 0.36378428361735243,
+   "brier": 0.11573988187330057,
+   "ece": 0.26258000225060224
   },
   "status|get_gmail/gmail/v1/users/{id}/messages/{id}": {
-   "n": 45,
-   "coverage": 0.9777777777777777,
+   "n": 14,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 0.16708208424222684,
-   "brier": 0.0011718715257822696,
-   "ece": 0.01290596376983714
+   "logloss": 0.0009058403780096946,
+   "brier": 8.23103963906768e-07,
+   "ece": 0.0009054247603328085
   },
   "status|get_gmail/gmail/v1/users/{id}/threads": {
-   "n": 5,
-   "coverage": 0.8,
+   "n": 4,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.3988087709055326,
-   "brier": 0.0004061219412575751,
-   "ece": 0.017050835114446893
+   "logloss": 0.12336786098872411,
+   "brier": 0.013585668893940679,
+   "ece": 0.11598626130547096
   },
   "status|get_gmail/gmail/v1/users/{id}/threads/{id}": {
-   "n": 15,
-   "coverage": 0.9333333333333333,
+   "n": 17,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 0.47160721694123836,
-   "brier": 0.00018501816953173474,
-   "ece": 0.010996206135212343
-  },
-  "status|get_googleapis/calendar/v3/calendars/primary/events": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.622653549071464,
-   "brier": 0.0410369111495202,
-   "ece": 0.1432426457964251
+   "logloss": 0.0024578474697179195,
+   "brier": 6.2718617397898255e-06,
+   "ece": 0.0024546832602474087
   },
   "status|get_googleapis/drive/v3/files": {
-   "n": 9,
-   "coverage": 0.8888888888888888,
-   "acc_covered": 0.75,
-   "logloss": 1.4711509442187665,
-   "brier": 0.2266043958528228,
-   "ece": 0.3206246201945466
-  },
-  "status|get_linkedin/v2/connections": {
-   "n": 3,
-   "coverage": 0.6666666666666666,
-   "acc_covered": 1.0,
-   "logloss": 2.3166365271967226,
-   "brier": 0.0002958452078257864,
-   "ece": 0.013901231830350932
-  },
-  "status|get_linkedin/v2/people": {
    "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.466079829057881,
-   "brier": 0.00029062229761249464,
-   "ece": 0.01205450740620484
-  },
-  "status|get_linkedin/v2/people/{id}": {
-   "n": 3,
-   "coverage": 0.6666666666666666,
-   "acc_covered": 1.0,
-   "logloss": 2.3167475664135777,
-   "brier": 0.0003004978237378908,
-   "ece": 0.014010102673498523
-  },
-  "status|get_linkedin/v2/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
+   "coverage": 1.0,
+   "acc_covered": 0.5,
+   "logloss": 0.5914336389485317,
+   "brier": 0.19798085812642963,
+   "ece": 0.4109066356491049
   },
   "status|get_salesforce/services/data/v61.0/query": {
-   "n": 38,
-   "coverage": 0.9736842105263158,
-   "acc_covered": 1.0,
-   "logloss": 0.19754108322399028,
-   "brier": 0.001608383041109868,
-   "ece": 0.014840913958080232
-  },
-  "status|get_salesforce/services/data/v61.0/search": {
    "n": 2,
-   "coverage": 0.5,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 3.4686497206654225,
-   "brier": 0.0004237566736494971,
-   "ece": 0.014556041248387164
-  },
-  "status|get_salesforce/services/data/v61.0/sobjects/Account/{id}": {
-   "n": 8,
-   "coverage": 0.875,
-   "acc_covered": 0.8571428571428571,
-   "logloss": 1.3504458350187902,
-   "brier": 0.15472788425727385,
-   "ece": 0.2705854118952959
-  },
-  "status|get_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
-   "n": 4,
-   "coverage": 0.75,
-   "acc_covered": 1.0,
-   "logloss": 1.7424067950410627,
-   "brier": 0.00031789199163591406,
-   "ece": 0.01530647997570167
+   "logloss": 0.001020020109871395,
+   "brier": 1.0393397066266337e-06,
+   "ece": 0.0010194166597182752
   },
   "status|get_sheets/v4/spreadsheets/{id}": {
-   "n": 9,
-   "coverage": 0.8888888888888888,
-   "acc_covered": 1.0,
-   "logloss": 0.7853604566814394,
-   "brier": 0.0004542121586655352,
-   "ece": 0.0176001734480223
+   "n": 2,
+   "coverage": 1.0,
+   "acc_covered": 0.5,
+   "logloss": 3.0846431195085793,
+   "brier": 0.395397312076192,
+   "ece": 0.3747395750057827
   },
   "status|get_sheets/v4/spreadsheets/{id}/values/{id}": {
-   "n": 7,
-   "coverage": 0.8571428571428571,
+   "n": 1,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.004633081453038,
-   "brier": 0.0003997620834744288,
-   "ece": 0.017607677039465437
-  },
-  "status|get_sheets/v4/spreadsheets/{id}/values:batchGet": {
-   "n": 6,
-   "coverage": 0.8333333333333334,
-   "acc_covered": 0.6,
-   "logloss": 2.0249147517421,
-   "brier": 0.21843041677675648,
-   "ece": 0.2738488851696029
+   "logloss": 0.010452436887307811,
+   "brier": 0.00010810913525710682,
+   "ece": 0.0103975542920971
   },
   "status|get_slack/api/conversations.history": {
+   "n": 6,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.005687877581008996,
+   "brier": 3.2627033980599555e-05,
+   "ece": 0.00567144568425082
+  },
+  "status|get_slack/api/conversations.info": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -754,46 +337,22 @@
    "ece": 0.0
   },
   "status|get_slack/api/conversations.list": {
-   "n": 4,
-   "coverage": 0.75,
-   "acc_covered": 0.6666666666666666,
-   "logloss": 2.785697063948653,
-   "brier": 0.2548398777915313,
-   "ece": 0.29304919919203254
+   "n": 1,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.06404157796761772,
+   "brier": 0.0038481880378900416,
+   "ece": 0.06203376530479221
   },
   "status|get_slack/api/search.messages": {
-   "n": 2,
-   "coverage": 0.5,
+   "n": 3,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 3.4846887616292093,
-   "brier": 0.0017857450369336142,
-   "ece": 0.029880972515411997
+   "logloss": 0.010220744491470243,
+   "brier": 0.00010475702432095469,
+   "ece": 0.010168115296314303
   },
-  "status|get_zoom/v2/meetings/{id}": {
-   "n": 11,
-   "coverage": 0.9090909090909091,
-   "acc_covered": 1.0,
-   "logloss": 0.6770916757561015,
-   "brier": 0.0031138218252470874,
-   "ece": 0.047473463835851715
-  },
-  "status|get_zoom/v2/meetings/{id}/registrants": {
-   "n": 13,
-   "coverage": 0.9230769230769231,
-   "acc_covered": 1.0,
-   "logloss": 0.5517850436030389,
-   "brier": 0.0005723161983430534,
-   "ece": 0.020125880974583437
-  },
-  "status|get_zoom/v2/users/{id}/meetings": {
-   "n": 9,
-   "coverage": 0.8888888888888888,
-   "acc_covered": 0.75,
-   "logloss": 1.4196086102518082,
-   "brier": 0.15383466989390468,
-   "ece": 0.20347034316414014
-  },
-  "status|get_zoom/v2/users/{id}/recordings": {
+  "status|get_slack/api/users.list": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -801,39 +360,7 @@
    "brier": 0.0,
    "ece": 0.0
   },
-  "status|patch_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|patch_salesforce/services/data/v61.0/sobjects/Lead/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.475163881524482,
-   "brier": 0.0008685584470464645,
-   "ece": 0.020839367157455435
-  },
-  "status|post_docusign/restapi/v2.1/accounts/default/envelopes": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|post_gmail/gmail/v1/users/{id}/drafts": {
+  "status|post_gmail/gmail/v1/users/{id}/labels": {
    "n": 1,
    "coverage": 0.0,
    "acc_covered": null,
@@ -842,92 +369,36 @@
    "ece": 0.0
   },
   "status|post_gmail/gmail/v1/users/{id}/messages/send": {
-   "n": 4,
-   "coverage": 0.75,
+   "n": 2,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 1.7463922870169992,
-   "brier": 0.0005538546152981123,
-   "ece": 0.01917043756483361
+   "logloss": 0.15319318929520148,
+   "brier": 0.020252436565386424,
+   "ece": 0.14198183324778157
   },
   "status|post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
+   "n": 1,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.006534302128719038,
+   "brier": 4.2420446448152587e-05,
+   "ece": 0.0065130980683659745
+  },
+  "status|post_gmail/gmail/v1/users/{id}/threads/{id}/modify": {
    "n": 5,
    "coverage": 0.8,
    "acc_covered": 1.0,
-   "logloss": 1.3981957639872487,
-   "brier": 0.00037740982194546025,
-   "ece": 0.016452957113754874
-  },
-  "status|post_linkedin/v2/invitations": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|post_salesforce/services/data/v61.0/sobjects/Contact": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|post_salesforce/services/data/v61.0/sobjects/Event": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|post_salesforce/services/data/v61.0/sobjects/Note": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.465872369421171,
-   "brier": 0.0002809327846924099,
-   "ece": 0.011851851853031448
-  },
-  "status|post_salesforce/services/data/v61.0/sobjects/Opportunity": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|post_salesforce/services/data/v61.0/sobjects/Task": {
-   "n": 2,
-   "coverage": 0.5,
-   "acc_covered": 1.0,
-   "logloss": 3.4657827529945986,
-   "brier": 0.0002768166090064619,
-   "ece": 0.011764705882563786
-  },
-  "status|post_slack/api/chat.postMessage": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
-  },
-  "status|put_docusign/restapi/v2.1/accounts/default/envelopes/{id}": {
-   "n": 1,
-   "coverage": 0.0,
-   "acc_covered": null,
-   "logloss": 6.907755278982137,
-   "brier": 0.0,
-   "ece": 0.0
+   "logloss": 1.3934529878769208,
+   "brier": 0.00018654466326901913,
+   "ece": 0.011807612249885403
   },
   "status|search_api": {
-   "n": 106,
-   "coverage": 0.9905660377358491,
+   "n": 17,
+   "coverage": 1.0,
    "acc_covered": 1.0,
-   "logloss": 0.07559364852068981,
-   "brier": 0.0009183231471510302,
-   "ece": 0.009903952673387903
+   "logloss": 0.0003970789111374259,
+   "brier": 1.5784457741144188e-07,
+   "ece": 0.0003970794514180528
   }
  }
 }

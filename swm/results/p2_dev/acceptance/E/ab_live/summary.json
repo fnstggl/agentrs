@@ -1,0 +1,74 @@
+{
+ "criterion": "E",
+ "env": "ab",
+ "llm": "live",
+ "label": "live LLM run (dev environment)",
+ "thresholds": {
+  "chain_instances_min": 1,
+  "on_minus_off": "reported with paired bootstrap CI95"
+ },
+ "measured": {
+  "tasks": 30,
+  "score_on": 0.4645,
+  "score_off": 0.5359,
+  "on_minus_off_ci95": [
+   -0.0713,
+   -0.218,
+   0.079
+  ],
+  "pairs": 30,
+  "success_on_minus_off_ci95": [
+   -0.0333,
+   -0.2333,
+   0.1667
+  ],
+  "chain_instances": 25,
+  "l1_calls": 26,
+  "restarts": [
+   {
+    "system": "system_on",
+    "resume_ts": "2026-12-10T00:35:05+00:00",
+    "checkpoint": "ckpt",
+    "n_episodes_at_resume": 27,
+    "repo_restored": null
+   },
+   {
+    "system": "system_off",
+    "resume_ts": "2026-12-10T00:35:05+00:00",
+    "checkpoint": "ckpt",
+    "n_episodes_at_resume": 26,
+    "repo_restored": null
+   },
+   {
+    "system": "system_off",
+    "discarded_partial_episode": "ep0027",
+    "ref": "sales.linkedin_sales_prospecting",
+    "first_attempt_started": "2026-12-10T00:31:01+00:00",
+    "reached_task_end": false,
+    "rerun_started": "2026-12-10T00:35:08+00:00"
+   }
+  ]
+ },
+ "pass": true,
+ "status": "pass",
+ "notes": [
+  "instance = surprise -> hypothesis (L1-accepted or the world model's own at that step) -> note injected -> next action differs from the failing call; see chain_instances.json"
+ ],
+ "needs_live_run": [],
+ "seconds": 2855.0,
+ "live": {
+  "run_id": "p2acc_live_E_20261209",
+  "model": "ds-flash (executor and learner, thinking off)",
+  "spend_usd": 0.611168,
+  "run_cap": 0.9,
+  "total_cap": 2.4,
+  "stopped_by_guard": null,
+  "paid_calls": 166,
+  "peak_hour_calls": 0,
+  "snapshot": "/home/user/swm_ext/p2_snapshots/dd21e40cc8b527daff2975e036957452ce25b606"
+ },
+ "time_window_utc": [
+  "2026-12-09T23:52:59+00:00",
+  "2026-12-10T00:40:34+00:00"
+ ]
+}
