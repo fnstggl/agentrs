@@ -59,7 +59,7 @@ def assert_journal_consistent(r: Repository) -> None:
     commits = list(reversed(r.history(limit=10 ** 6)))[1:]  # oldest first, without the init commit
     lines = r.journal()
     assert len(lines) == len(commits)
-    for line, c in zip(lines, commits):
+    for line, c in zip(lines, commits, strict=True):
         assert line["parent"] == r.git.out("rev-parse", c.snapshot_id + "^")
         assert line["message"] == c.message.split("\n")[0]
     assert r.git.run("show", "HEAD:journal.jsonl") == (r.root / "journal.jsonl").read_bytes()

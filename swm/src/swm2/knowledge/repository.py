@@ -731,8 +731,8 @@ class Repository:
         parent commit ids, which hash commit dates. Commit metadata (dates, authors, messages, parents) is not in
         a tree at all. Ticks (``t``, ``first_seen_t``, ...) are logical time and are content. So two runs that
         write the same knowledge get the same digest even though their head and tree ids differ. Read from the
-        committed objects, never the working tree. Recipe: sha256 over ``swm2.knowledge.content/1\n`` then, per
-        file sorted by path, ``<path>\0<sha256 of its bytes>\n``."""
+        committed objects, never the working tree. Recipe: sha256 over ``swm2.knowledge.content/1\\n`` then, per
+        file sorted by path, ``<path>\\0<sha256 of its bytes>\\n``."""
         sha = self.git.resolve(snapshot_id or "HEAD")
         tree = self.git.tree_of(sha)
         if tree in self._digests:

@@ -204,3 +204,14 @@ is dropped silently: every merge, deferral and promotion is a `docket_overflow` 
 No LLM calls, no judgement of *what* is true, no automatic merging or status promotion, no deletion through the
 API, no interpretation of payloads, no semantic embedding model (the `embedder=` hook takes any
 `list[str] -> list[list[float]]` callable; `HashingEmbedder` is a non-semantic test stand-in).
+
+## Changes in Phase II wave 3 (all backwards compatible; new parameters default to the old behaviour)
+
+* Git authorship per transaction (`git_identity`, `HAND_EDIT_AUTHOR`, `authorship_report`); journal lines gain
+  `git_author` (and `claimed_author` for hand edits, whose journal `author` is now `human:hand-edit`).
+* Crash recovery clears git lock files left by a killed git and reports `repo.recovery`; it never moves HEAD.
+  `restore(..., mode="reset")`, `rollback(..., mode=...)`, `discarded_heads()`, `last_restore`.
+* `content_digest(sid=None)`: run-independent digest of the knowledge (journal excluded).
+* Docket overflow policy (`overflow=` on `open_question` / `record_contradiction`, repo.json `docket_overflow`),
+  question state `deferred`, `promote_deferred`, `docket(..., include_deferred=True)`, `DocketItem.state`;
+  `advance` / `close_question` accept deferred questions.
