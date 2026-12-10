@@ -227,7 +227,7 @@ class Validator:
     def run_raw(self, rec: SkillRecord, instance_ref: str, args: dict[str, Any], sources: dict[str, str], *,
                 namespace: str = "swm2", obs_filter: Callable | None = None) -> tuple[Any, list[dict[str, Any]]]:
         """One sandboxed, brokered run on a fresh instance, nothing judged: (SkillRun, broker log). Used by the
-        perturbation and mutation runs (review 3, R2.8b iii / iv); the instance is released."""
+        perturbation and counterfactual runs (review 3, R2.8b iii / iv); the instance is released."""
         ad = self.adapter
         random.seed(self.seed)
         env, _task = ad.make(instance_ref)
@@ -653,7 +653,7 @@ def readback_rule(rec: SkillRecord, cases: Iterable[CaseResult], validator: "Val
     case -- the skill's run fails when every read after that write has the written values replaced (the mutation
     run: a check that holds anyway, R4, is not a read-back). -> capability -> why it was downgraded."""
     from .contract import capability_of
-    from .readback import log_readback, mutate_reads
+    from .readback import counterfactual_reads, log_readback
     ad = validator.adapter
     caps = _caps(rec)
     passing = [c for c in cases if c.verdict == "pass"]
@@ -671,11 +671,17 @@ def readback_rule(rec: SkillRecord, cases: Iterable[CaseResult], validator: "Val
         for e in rb:
             if e.key in down or not any(capability_of(x["key"], caps) == e.key for x in _executed_writes(c)):
                 continue
-            run, _ = validator.run_raw(rec, c.instance_ref, c.args, sources, namespace=namespace,
-                                       obs_filter=mutate_reads(ad, only=lambda k, cap=e.key: capability_of(k, caps) == cap))
+            random.seed(validator.seed)
+            pristine, _ = ad.make(c.instance_ref)
+            try:
+                f = counterfactual_reads(ad, pristine.execute, only=lambda k, cap=e.key: capability_of(k, caps) == cap)
+                run, _ = validator.run_raw(rec, c.instance_ref, c.args, sources, namespace=namespace, obs_filter=f)
+            finally:
+                release_env(ad, pristine)
             if run.claimed_ok and not any(v.startswith("check failed") for v in run.violations):
-                down[e.key] = (f"{c.case_id}: the run still succeeds when the reads after the write no longer show "
-                               "the written values (mutation run): its check does not depend on the read-back")
+                down[e.key] = (f"{c.case_id}: the run still succeeds when the reads after the write are answered as "
+                               "if the write had had no effect (counterfactual run): its check does not depend on "
+                               "the read-back")
     for e in rec.effects:
         if e.write and e.post_kind == "readback" and e.key in down:
             e.post_kind = "request-equivalence"

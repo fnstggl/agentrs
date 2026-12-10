@@ -4,6 +4,9 @@ Author: skills-integration team (Phase II wave 3). Status: §1-§7 are committed
 second review's blocking defects) was written after 259378a; part of it was checkpointed by the lead in the WIP
 commits f50b442 and 38e9782, the rest is in the working tree (the skills team commits nothing). §1-§7 line numbers
 are for b327813 and may have moved; §8 line numbers are for the working tree. Rows of §1-§5 that §8 changes say so.
+§9 (the third review; ARCHITECTURE_V2 §14 R2.8b) was written on top of 005e4e1; part of it was checkpointed mid-edit
+by the lead in WIP c9ece4b, the rest is in the working tree (the skills team commits nothing); it
+supersedes §8 fix 6 (call sites) and the readback half of §8 fix 5, and changes §8 fix 3 (digests).
 Do not trust this account: every row names the code and the test that exercises it.
 
     git diff 4bc65de HEAD -- swm/src/swm2/skills/         # 15 files, +1082 / -162
@@ -200,6 +203,64 @@ Test runs on the working tree (2026-12-10, $0): full `swm/tests/swm2`, swm venv:
 AB venv: 190 passed, 4 skipped, 1 failed. The one failure, `tests/swm2/core/test_ab_dev.py::test_ab_task_through_system`
 ("the repeated error should trigger L1"), is not a skills failure: it fails the same way with the skills package
 replaced by b327813's, and at clean 667916c, 0d39715, b05bb1d, f50b442 and HEAD (core / learner owners).
+
+## 9. Third review (P2_review3_skills.md; ARCHITECTURE_V2 §14 R2.8b), $0 (see the status line above)
+
+The review showed that deciding from skill SOURCE which writes a skill can make is not sound (R1 alias, R2 loop, R8s
+unvalidated parameter; R4 trivially true check). R2.8b moves the decision to the broker. Paths relative to
+`swm/src/swm2/skills/`, working-tree lines. `swm2/sandbox` itself is NOT edited (not ours): the contract is enforced
+in `EffectBroker`, our subclass of `swm2.sandbox.skills.Broker`, which every skill execution (validation, plugin,
+dry run) goes through. Tests: `r3reg` = `tests/swm2/skills/test_swm2_skills_review3_regressions.py` (new, 23),
+`r3u` = `test_swm2_skills_review3_units.py` (new, 11, no benchmark needed).
+
+| Item | What changed | Where | Class | Test |
+|---|---|---|---|---|
+| (i) contract | `build_contract`: from the BROKER LOGS + coerced args of every passing L1/L2 case: per write capability, count bounds (min/max per run, or one per element of a list parameter when the count followed it and varied) and per field of the normalised request (ids generated earlier in the run tokenised as `<gen:KEY.FIELD>`; URL segments by position; list elements pooled) a rule `param` (eq / list / elem / prefix+value+suffix of the current argument), `const`, `observed` (looked up: seen in an earlier response of the same run) or `free`, plus required-ness. `ContractChecker.check` refuses, before execution, a capability never validated, a write over the bound, an unseen field, a missing always-present field, or a field breaking its rule. `EffectBroker(contract=, skill_args=, normalize=)` logs "contract violation: ..." (the run fails). Stored at `rec.meta["contract"]` after L1 and again after L2. Plugin: passes it; a writing skill without a contract is not executed; a violation marks the skill suspect with `meta.contract_violation`, which `maintain.recover` will not clear. | contract.py (new); sandbox_exec.py:48-114, 232-238; admission.py:536-540, 706-720, 438-442, 460-473; plugin.py:119-178; maintain.py:111-115 | T | r3reg `test_R1_even_when_admitted_*` (pre-filter monkeypatched off: admitted_L2, then the hidden post is refused at use, suspect, not recoverable), `test_R2_*`, `test_R8s_*`, `test_C1_use_*`; r3u `test_contract_*` (4) |
+| (ii) coverage | The child's `site` report and the parent's annotation are removed (`_child.py`, `sandbox_exec.py`); `CaseResult.write_sites` is gone, `CaseResult.args/log` keep the broker log in memory. `unexercised_writes`: every own declared write must be made by a passing case (broker-counted), plus a static PRE-FILTER: more write call sites of a capability than the broker saw writes of it in one passing run (or distinct request shapes across runs) is refused (G3c, N9). New S check `helpers` (`dialect.helper_misuse`): `call`/`require`/`check` only as direct callees (no alias, rebinding or shadowing; R1) and no frame/generator/traceback internals (`gi_frame`, `f_back`, `f_locals`, ...; R3, G3d). Pre-filters only: the contract is the defence. | _child.py:5-19, 70-80; sandbox_exec.py:188-190; admission.py:122-125, 227-240, 432-437, 491-533; dialect.py:141-175; static_gate.py:140-143 | T | r3reg `test_R1_alias_*` (S), `test_R3_*` (S; no "site" in the protocol); reg G3d (now S), G3c; r2reg N9 (L1) |
+| (iii) params | `parameter_rule`: a parameter no passing case gave a non-empty, non-default value is PINNED when it has a default (removed from the tool schema, `pinned_schema`; omitted from the advice signature, `Signature.render(omit=)`; a call giving it another value is refused by the plugin) and a hold when it has none. Every other parameter gets a perturbation run on the instance of a case that exercised it (another passing case's value, else a distinct value of the same type: str+"_p", n+1, not b, first list element perturbed); if the broker-logged requests and refusals equal a re-run with the original value, hold. Run after L1 and again over L1+L2 (a new hold then blocks L2). | admission.py:543-646, 694-720; plugin.py:80-84, 119-124; signature.py:66-71 | T | r3reg `test_R8_*` (cc pinned), `test_R8s_*` (thread_ts pinned; use refused), `test_N1b_*` (hold); R6 also held by it |
+| (iv) read-back | `readback_rule`: a write keeps post_kind "readback" (static `post_analysis`, now a pre-filter) only if in EVERY passing case a later read in the broker log shows it (`readback.log_readback`: the adapter's probe for that write matches the logged read -- same key, same object parameters -- and its predicate holds on the logged response; without a probe, the response contains every written value) AND a counterfactual run fails: reads after the write are answered as if it had no effect (`counterfactual_reads`: from a fresh copy of the instance; for the object the write created, its response with the written values replaced). At use, the plugin judges from the skill's own logged reads first and runs the adapter's probes only for writes the log does not confirm. | readback.py (new); admission.py:649-691; plugin.py:162-171 | T | r3reg `test_R4_*` (2: advise, request-equivalence; log judgement unit); C1 keeps readback; pipeline test now expects no extra probe when the log confirms |
+| (v) MIME | `parse_mime`: a header line that is not `field-name ":"` (RFC 5322 §2.2, `FIELD_LINE`; e.g. a space before the colon), a continuation with no header above it, or a repeated singleton header sets `"refused"` with a random nonce, so the message is never equivalent to anything (itself included). The simulator's parser is not imported. | ab.py:124, 132-197 | T | r3reg `test_R9_*` (L1); r3u `test_mime_*` |
+| (vi) provenance | `_verify_v1` in production: always "unverifiable" (the store and ledger paths are named by the record). Mechanics mode (`allow_fake`) keeps the old integrity checks, never counted as learned. Kinds `llm`/`derived` are verified only against the library's own call log and ledger (fixed at open). | library.py:24-30, 314-324 | T | r3reg `test_R10_*`; units `test_v1_artifact_provenance` (updated: production refuses, mechanics accepts) |
+| (vii) literals | (a) `anti_unify` keeps URL segments by position (pooled `url[*]` made "values", "spreadsheets" varying words: C4, G8a, R11 held). (b) `Catalogue.vocabulary()` (literal words of documented URL templates) is removed from the varying values and words. (c) `literals-arg-value` exempts string members of a tuple/list/set on the right of `in` inside `require(...)` (R11 "ROWS"). (d) `classify_literals`: URL / path literals are no longer skipped: an identifier-shaped token (≥4 chars with a digit or "@", not vocabulary) observed before the agent wrote it is "observation", one in the instruction is an `instr_ids` hit, otherwise "unseen" (R7). (e) `extract_literals` folds adjacent string constants of a `+` chain and constant `"sep".join([...])` into one more literal (R6). (f) A bare field label (`Date: `, one word and a colon) is "syntax" (C2 was held on it; folding made C2b held too). (g) `generated_ids`: top-level booleans stay out of the digest EXCEPT for producing writes of one run that differ only by them (R5; the lone option-flag tolerance keeps working). | generalize.py:58-70; catalogue.py:104-115; static_gate.py:210-218, 244-252; discovery.py:37-40, 462-521; dialect.py:661-706; equivalence.py:127-198 | T (a, b, c, f: L, see below) | r3reg `test_R6_*`, `test_R7_*` (R7, R7b), `test_R5_*`, controls; r3u `test_split_*`, `test_anti_unify_*`, `test_catalogue_*`, `test_generated_id_*` |
+
+Loosenings, declared: (vii a/b/c/f) admit more than §8 -- they remove over-tightenings the review measured (C4, G8a,
+R11, C2, C2b held). A memorised value that equals a documented URL word, a bare `Word: ` label, or an allowed enum
+member inside `require(... in (...))` is no longer held by these rules. (iii) pinning admits a skill whose
+unvalidated optional parameter would otherwise be a hold; the parameter is unreachable (not in the schema, refused
+at a call). (i) a `free` field (varied across cases, explained by no argument, constant or lookup) accepts any
+value at use: the contract bounds endpoints, counts, field sets and argument-bound / constant / looked-up fields,
+not composed text.
+
+Outcomes (fresh pipeline, mechanics mode, $0; the reviewer's code copied unchanged; AB dev tasks only):
+
+| Candidate | Review 3 | Now |
+|---|---|---|
+| R1 aliased `call`, hidden post | admitted_L2, execute; sends it | S reject (`helpers`); with the pre-filter off: admitted_L2, the hidden post is REFUSED at use, suspect |
+| R2 loop, hidden post | admitted_L2, execute; sends it | admitted_L2, execute; the hidden post is REFUSED at use (count bound, channel not the argument), suspect |
+| R3 forged site | held (unrelated literal) | S reject (frame internals); the site is no longer read anyway |
+| R4 always-true read-back | admitted_L2, execute | admitted_L2, ADVISE (request-equivalence: counterfactual run still succeeds) |
+| R5 boolean digest swap | admitted_L1 | L1 fail; R5h (control) admitted_L1 |
+| R6 split recipient | admitted_L1 | hold (folded literal; also `to` has no effect) |
+| R7 / R7b id in URL / own literal | admitted_L1 / held | hold / hold |
+| R8 unvalidated `cc` (Bcc branch) | admitted_L1 | admitted_L1, `cc` pinned (not in schema, refused) |
+| R8s unvalidated `thread_ts` (redirect) | admitted_L2, execute | admitted_L2, execute, `thread_ts` pinned: the call is refused; with the plugin bypassed, the broker refuses the redirected post |
+| R9 `Content-Type :` | admitted_L1 | L1 fail (refused MIME) |
+| R10 forged v1 provenance | accepted, admitted_L2 | refused (unverifiable) |
+| N1b ignored parameter | admitted_L1 | hold (perturbation: no effect) |
+| C1 Slack + history (control) | admitted_L2, execute | admitted_L2, execute, readback; honest use not blocked |
+| C3 Zendesk (control) | admitted_L1 | admitted_L1 |
+| G8a sheets (control) | held | admitted_L1 |
+| C4 / R11 sheets (controls) | held / held | admitted_L1 / admitted_L1 (`major_dimension` pinned: "ROWS" on both instances) |
+| C2 / C2b gmail (controls) | held / admitted_L1 | admitted_L1 / admitted_L1 (no derivable L2 instance) |
+
+Test changes (expectations, not loosenings): `reg` G3d now S or L1 (frame walk pre-filter); `test_swm2_skills_sandbox.py`
+FORGE skill now refused at S ("interpreter internals"); `test_swm2_skills_pipeline.py` the honest use is confirmed by the
+skill's own logged read, so no extra `probe:skills` read; `test_swm2_skills_units.py::test_v1_artifact_provenance`
+(production refuses v1, mechanics mode keeps the integrity checks).
+
+Test runs on the working tree (2026-12-10, $0): full `swm/tests/swm2`, AB venv: 236 passed, 4 skipped, 0 failed
+(`logs/review3_full_swm2_abvenv.log`); swm venv: 167 passed, 10 skipped, 0 failed (`logs/review3_full_swm2_swmvenv.log`).
+The §8 pre-existing failure `tests/swm2/core/test_ab_dev.py::test_ab_task_through_system` passes on this tree.
 
 ## 6. Commands
 

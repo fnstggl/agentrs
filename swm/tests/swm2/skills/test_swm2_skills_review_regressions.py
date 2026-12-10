@@ -284,8 +284,9 @@ def test_G5b_acts_only_on_source_instance_never_reaches_L2(world):
 
 
 def test_review_rejected_gmail_candidates_stay_rejected(world):
-    want = {"G1b2": {"hold"}, "G2b": {"L1"}, "G2c": {"L1"}, "G3a": {"S"}, "G3b": {"L1"}, "G3d": {"L1"},
-            "G5a": {"L1"}, "G6a": {"S", "L1"}, "G6b": {"L1"}}   # G6a: check(False) is vacuous now (S)
+    want = {"G1b2": {"hold"}, "G2b": {"L1"}, "G2c": {"L1"}, "G3a": {"S"}, "G3b": {"L1"}, "G3d": {"S", "L1"},
+            "G5a": {"L1"}, "G6a": {"S", "L1"}, "G6b": {"L1"}}   # G6a: check(False) is vacuous now (S); G3d: the
+    # frame walk is refused by the review-3 pre-filter (S)
     for label, stages in want.items():
         row = gmail(world, label)
         assert row["status"] == "candidate" and row["stage"] in stages, (label, row)

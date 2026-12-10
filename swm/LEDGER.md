@@ -876,3 +876,21 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - B and G-R2 after A;
   - H2-measure only after the lead commits gold.json.
 - Not verified at $0: that live mode refuses in peak hours. The integration team's attempt was denied by the session's permission classifier, so the check rests on code reading only.
+
+## 03:15 UTC (2026-12-10) — skills R2.8b implemented ($0); fourth review next
+- New `contract.py`: a runtime effect contract built from the broker logs of every passing case. `EffectBroker` refuses out-of-contract writes before they execute, and a violation makes the skill suspect, with no recovery. A writing skill without a contract never executes.
+- Other changes:
+  - coverage is counted by the broker; the child's self-reported call site is removed;
+  - unexercised parameters are pinned or held, and the rest are perturbation-tested;
+  - read-back requires a logged read showing the write *and* a counterfactual run that fails;
+  - malformed or duplicate MIME is refused;
+  - v1 artefacts are unverifiable in production;
+  - the literal rules are reworked.
+- Team-reported candidate outcomes:
+  - R1 and R3 are rejected at S;
+  - R2 and R8s are admitted, but their hidden or redirected writes are **blocked by the broker at use**, and the skill goes suspect;
+  - R4 is limited to advise;
+  - R5 and R9 fail L1; R6, R7, R7b and N1b are held; R10 is refused.
+  - Controls: C1 admitted_L2/execute; C3, G8a, C4, R11, C2 and C2b admitted_L1, so the over-tightening is resolved.
+- Team-reported tests, 0 failures: AB venv 236 passed; swm venv 167 passed. Declared loosenings are listed in CHANGES §9.
+- Fourth independent review launched. Paid skills runs stay blocked until it passes.

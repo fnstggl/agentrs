@@ -35,6 +35,9 @@ from .capture import Trace
 from .dialect import extract_literals
 
 SYNTAX_TOKENS = {"post", "get", "put", "patch", "delete", "true", "false", "none", "null", "json", "utf-8"}
+# a bare field label ("Date: ", "Content-Type:", "Subject: "): one word (letters, hyphens) and a colon carries no value
+# (review 3: the header name "Date: " was held as observation data because some instances' emails quote a date line)
+FIELD_LABEL_RE = re.compile(r"[a-z][a-z-]*:\s?")
 MIN_VALUE_LEN = 3
 
 
@@ -515,7 +518,7 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
             out.append({"value": lit.value, "cls": cls, "where": where, "context": lit.context,
                         "instr_ids": sorted(set(ids) | {i for i in instr_ids if i in c})})
             continue
-        if len(c) < 4 or c in SYNTAX_TOKENS:
+        if len(c) < 4 or c in SYNTAX_TOKENS or FIELD_LABEL_RE.fullmatch(c):
             cls = "syntax"
         elif c in instr:
             cls = "instruction"

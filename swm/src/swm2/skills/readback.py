@@ -7,12 +7,14 @@ on what the broker logged:
 * ``log_readback(adapter, log)``: a successful write is confirmed only by a LATER read in the same broker log whose
   logged response shows the write -- the adapter's read-back probe for that write (same endpoint, same object, its
   predicate holds on the logged response), or, without a probe, a response that contains every written value.
-* ``mutate_reads``: the validation-only ``obs_filter`` of a mutation run. Every read after a successful write gets a
-  response in which the written values are replaced; a skill whose run still claims success has a check that does
-  not depend on the read-back (R4), so its writes are "request-equivalence", whatever the source says.
+* ``counterfactual_reads``: the validation-only ``obs_filter`` of the counterfactual run. Every read after a
+  successful write is answered as if the write had had no effect (from a fresh copy of the instance on which the
+  skill wrote nothing; for the object the write created, its real response with the written values replaced). A
+  skill whose run still claims success has a check that does not depend on the read-back (R4), so its writes are
+  "request-equivalence", whatever the source says.
 
 The static post analysis (dialect.post_analysis) stays only as a cheap pre-filter: a write is "readback" only if the
-pre-filter, the log and the mutation run all agree.
+pre-filter, the log and the counterfactual run all agree.
 """
 from __future__ import annotations
 
@@ -112,9 +114,12 @@ def _replace(x: Any, values: list[str]) -> Any:
     return x
 
 
-def mutate_reads(adapter: Any, only: Callable[[str], bool] | None = None):
-    """An ``EffectBroker.obs_filter``: after a successful write (whose key satisfies ``only``, if given), every
-    read's response has the written values replaced (inside JSON string values only, so it stays well-formed)."""
+def counterfactual_reads(adapter: Any, pristine_execute: Callable[[str, dict], Any] | None,
+                         only: Callable[[str], bool] | None = None):
+    """An ``EffectBroker.obs_filter`` for the counterfactual run: after a successful write (whose key satisfies
+    ``only``), every read is answered as if that write had had no effect -- from a fresh copy of the instance on
+    which the skill wrote nothing (``pristine_execute``); where that read fails there (it asks for the object the
+    write created), from the real response with the written values replaced (inside JSON string values only)."""
     def f(action: str, args: dict[str, Any], ok: bool, obs: Any, log: list[dict[str, Any]]) -> Any:
         try:
             if adapter.is_write(action, args):
@@ -125,6 +130,16 @@ def mutate_reads(adapter: Any, only: Callable[[str], bool] | None = None):
         for e in log:
             if e.get("verdict") == "executed" and e.get("write") and e.get("ok") and (only is None or only(e["key"])):
                 vals += [v for v in written_values(adapter, e["action"], e["args"]) if v not in vals]
+        if not any(e.get("verdict") == "executed" and e.get("write") and e.get("ok") and (only is None or only(e["key"]))
+                   for e in log):
+            return obs
+        if pristine_execute is not None:
+            try:
+                p_ok, p_obs = pristine_execute(action, dict(args))
+            except Exception:  # noqa: BLE001
+                p_ok, p_obs = False, None
+            if p_ok:
+                return p_obs
         if not vals:
             return obs
         vals.sort(key=len, reverse=True)
@@ -135,4 +150,4 @@ def mutate_reads(adapter: Any, only: Callable[[str], bool] | None = None):
     return f
 
 
-__all__ = ["log_readback", "mutate_reads", "written_values", "MUTATED"]
+__all__ = ["log_readback", "counterfactual_reads", "written_values", "MUTATED"]

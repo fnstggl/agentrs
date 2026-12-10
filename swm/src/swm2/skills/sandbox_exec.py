@@ -18,8 +18,8 @@ here (reported to the integration team):
    logs of the passing validation cases) and the skill's arguments, the broker refuses every write outside the
    contract before it reaches the environment and logs "contract violation: ..." (the run fails; the plugin marks
    the skill suspect). Coverage and effects are what the broker logged; nothing the child reports about itself (the
-   call-site report of review 2 fix 6 is removed) is kept. ``obs_filter`` is validation-only: the read-back mutation
-   run of admission.py rewrites what the skill reads after its write.
+   call-site report of review 2 fix 6 is removed) is kept. ``obs_filter`` is validation-only: the counterfactual
+   read-back run of admission.py answers the skill's reads after its write as if the write had had no effect.
 
 Every brokered action is executed through the ``execute`` function given: in an episode that is
 ``ctx.execute(action, args, source="skill:<name>")`` so the runtime's transition log, accounting and plugin hooks see
@@ -68,7 +68,7 @@ class EffectBroker(Broker):
             self.checker = ContractChecker(contract, skill_args or {}, caps,
                                            normalize or (lambda a, x: {"key": key_fn(a, x), "args": x}))
         self.contract_violations: list[str] = []
-        # review 3 (R2.8b iv): validation only -- rewrite what the skill reads (the read-back mutation run)
+        # review 3 (R2.8b iv): validation only -- what the skill reads in the counterfactual read-back run
         self.obs_filter = obs_filter
 
     def handle(self, action: Any, args: Any) -> dict:
