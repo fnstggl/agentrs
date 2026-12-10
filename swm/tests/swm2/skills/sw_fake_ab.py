@@ -85,7 +85,9 @@ FETCH_SCHEMA = {"type": "function", "function": {
 
 
 class FakeABWorld:
-    """One fresh copy of an instance: two apps' state behind ``api_fetch``."""
+    """One fresh copy of an instance: two apps' state behind ``api_fetch``. ``drift`` (class flag, tests only):
+    the mail API renames its ``to`` field to ``recipient`` -- an environment change that breaks the mail skill."""
+    drift = False
 
     def __init__(self, ref: str):
         self.ref = ref
@@ -117,7 +119,7 @@ class FakeABWorld:
         if method == "GET" and path == f"{MAIL}/v1/contacts":
             return True, json.dumps({"contacts": CONTACTS})
         if method == "POST" and path == f"{MAIL}/v1/messages":
-            to, subject, text = body.get("to"), body.get("subject"), body.get("text")
+            to, subject, text = body.get("recipient" if self.drift else "to"), body.get("subject"), body.get("text")
             if not isinstance(to, str) or "@" not in to or not isinstance(subject, str) or not isinstance(text, str):
                 return False, json.dumps({"error": "to (an email address), subject and text are required"})
             self.n += 1

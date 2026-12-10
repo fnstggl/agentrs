@@ -185,7 +185,7 @@ def check(p: dict[str, Any], *, all_names: Iterable[str] | None = None, is_dev: 
     sets["exclude"] = set(p["exclude"])
     keys = list(sets)
     for i, a in enumerate(keys):
-        if len(p[a] if a != "exclude" else p["exclude"]) != len(sets[a]):
+        if len(p[a]) != len(sets[a]):
             errs.append(f"{a} has duplicates")
         for b in keys[i + 1:]:
             if sets[a] & sets[b]:

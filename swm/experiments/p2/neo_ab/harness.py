@@ -485,6 +485,7 @@ def run_baseline(ctx: Ctx, executor: str, reps: int, *, force: bool = False, rea
         k0 = have.get(ref, 0)
         for rep in range(k0, max(reps, k0 + 1) if force else reps):
             units.append({**spec, "rep": rep, "ref": ref})
+    units = units[ctx.shard[0]::ctx.shard[1]]
 
     def sink(row: dict[str, Any]) -> None:
         cache.add({**row, "source": "neo_ab", "protocol_hash": cache.phash, "executor": cache.executor})

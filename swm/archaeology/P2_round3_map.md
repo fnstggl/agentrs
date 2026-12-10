@@ -174,7 +174,8 @@ recorded in `swm2/map/NOTICE` and in the header of `semantic.py`.
       to the checkpointed head;
     * a replay smoke test on 8 live A traces.
 * Full AB-venv suite (`PYTHONPATH=swm/src …/automationbench/bin/python -m pytest -q swm/tests/swm2`, run from
-  `/home/user/agentrs`): **FULL_SUITE_RESULT**.
+  `/home/user/agentrs`): **269 passed, 4 skipped, 0 failed** in 297 s (the previous baseline was 246 passed and 4 skipped; the 23 new map
+  tests account for all 23 of the extra passes). Also run: `swm/src/swm2/knowledge/tests` in the swm venv, 112 passed.
 
 ## 5. Replay of the live A/E dev traces (offline, $0)
 
