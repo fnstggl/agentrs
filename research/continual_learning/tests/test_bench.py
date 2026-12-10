@@ -10,7 +10,7 @@ certificates (E-B1 rank and exactness, E-B2 bounds, E-B5 ambiguity, E-B7 non-rep
 import numpy as np
 import pytest
 
-from clr.bench import FAMILIES, contract
+from clr.bench import FAMILIES, IMAGE_FAMILIES, contract
 from clr.bench import eb02_capacity, eb05_context_conflict, eb10_continual_rl
 
 # small configurations so the whole module runs in seconds
@@ -28,7 +28,9 @@ SMALL = {
     "E-B11": dict(base_config=dict(n_tasks=12, n_pool_assignments=6, n_eval=48)),
     "E-B12": dict(base_config=dict(n_tasks=12, n_pool_assignments=6, n_eval=48)),
 }
-FAMS = sorted(FAMILIES, key=lambda f: int(f.split("B")[1]))
+# synthetic families only; the R8 image families (E-B13..E-B15: uint8 / float32 inputs from local dataset caches, no
+# oracle) are tested in tests/test_r8_vision.py
+FAMS = sorted((f for f in FAMILIES if f not in IMAGE_FAMILIES), key=lambda f: int(f.split("B")[1]))
 _CACHE: dict = {}
 
 
@@ -41,6 +43,7 @@ def episode(fam, seed=3, **over):
 
 def test_registry_complete():
     assert FAMS == [f"E-B{k}" for k in range(1, 13)]
+    assert sorted(FAMILIES, key=lambda f: int(f.split("B")[1])) == [f"E-B{k}" for k in range(1, 16)]
     for f, m in FAMILIES.items():
         for attr in ("FAMILY", "VERSION", "DEFAULTS", "KNOBS", "PRESETS", "make"):
             assert hasattr(m, attr), (f, attr)

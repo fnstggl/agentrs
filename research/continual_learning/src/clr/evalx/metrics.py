@@ -175,6 +175,22 @@ def compute(rec: dict, thresholds: Optional[dict] = None) -> dict:
         D[f"{name}_auc"] = _mean([auc[i] for i in idx if i in auc])
         D[f"{name}_ratio_to_fresh"] = ratio(acq[idx], fdiag[idx]) if len(idx) else None
         D[f"{name}_diff_to_fresh"] = diff(acq[idx], fdiag[idx]) if len(idx) else None
+    # evalx v1.5: segment-end acquisition. `acquisition_*` above is R at the capability's learned ROW, which lags its
+    # teaching segment by up to eval_every_segments - 1 segments (E-B14 evaluates every 50 of 1,000 segments), so it
+    # mixes acquisition with forgetting. The last point of the within-segment curve is the score at the END of the
+    # capability's own teaching segment (before its end_task call), directly comparable to the fresh learner's
+    # end-of-segment score (fresh diag, taken after end_task).
+    seg_end = np.array([curves[i][-1][2] if i in curves and curves[i] else np.nan for i in range(C)], float)
+    lag = [int(rec["row_segment"][lrow[i]]) - int(caps[i].get("teach_segment", -1))
+           for i in learned_caps if lrow[i] >= 0 and "row_segment" in rec and caps[i].get("teach_segment", -1) >= 0]
+    D["learned_row_lag_segments_max"] = max(lag) if lag else None
+    D["segment_end_acquisition"] = _mean(seg_end[learned_caps])
+    D["segment_end_ratio_to_fresh"] = ratio(seg_end[learned_caps], fdiag[learned_caps])
+    D["segment_end_diff_to_fresh"] = diff(seg_end[learned_caps], fdiag[learned_caps])
+    for name, idx in zip(("early", "middle", "late"), thirds):
+        D[f"{name}_segment_end_acquisition"] = _mean(seg_end[idx]) if len(idx) else None
+        D[f"{name}_segment_end_ratio_to_fresh"] = ratio(seg_end[idx], fdiag[idx]) if len(idx) else None
+        D[f"{name}_segment_end_diff_to_fresh"] = diff(seg_end[idx], fdiag[idx]) if len(idx) else None
     out["D"] = D
 
     # ---------------- E: irreversible forgetting ----------------

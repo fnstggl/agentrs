@@ -23,6 +23,8 @@ REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / 
   benchmark audit), KS (research-skill security review). Each writes only in `dni/teams/<id>/` with PROGRESS.md.
 - If interrupted: read each `dni/teams/*/PROGRESS.md`; relaunch unfinished teams with their brief (the TEAMS.md row +
   AGENT_PREAMBLE + "resume from PROGRESS.md"). Wave 2 (G, B, H, K critics) starts when wave-1 proposals land.
+- Known failing test (pre-existing, not caused by R8; fails on the committed tree too): tests/test_observatory.py::
+  test_forgetting_matches_independent_evaluator on P1-R5-SCREEN-EB6 calib-derpp sealed0 (acc_final 0.837 vs -0.185). Investigate.
 - Data: `data/` (gitignored): CIFAR-100 and MNIST, md5-pinned in `dni/lab/data.py`; re-download from the
   publishers if missing.
 

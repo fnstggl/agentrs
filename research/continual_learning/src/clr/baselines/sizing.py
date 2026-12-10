@@ -84,3 +84,46 @@ def size_for_budget(ps: dict, arm: str, budget: int) -> dict:
     if arm in ("knn", "hashmap"):
         return {"capacity": _largest(ps, arm, {}, "capacity", budget)}
     return {}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# R8 vision arms (clr.vision): same byte rule, uint8 images, measured through the real observe / end_task path
+# ---------------------------------------------------------------------------------------------------------------------
+VISION_KNOB = {"replay": "budget", "derpp": "budget", "mir": "budget", "clear_sup": "budget", "gdumb": "budget",
+               "replay_l2init": "budget", "replay_snp": "budget", "replay_cbp": "budget", "replay_redo": "budget",
+               "widen_replay": "budget", "knn": "budget", "agem": "mem_per_task", "prog": "replay_budget"}
+
+
+def measured_vision(ps: dict, key: str, kw: dict, n_fill_events: int = 3, batch: int = 10) -> int:
+    """Evaluator-measured state bytes of a clr.vision learner after its storage is allocated: `n_fill_events` uint8
+    events, one boundary (allocates GDumb's / LwF's / EWC's boundary state), one more event."""
+    from ..vision import build
+    L = build(ps, key, seed=0, **kw)
+    rng = np.random.default_rng(0)
+
+    def ev():
+        x = rng.integers(0, 256, (batch, ps["in_dim"])).astype(np.uint8)
+        return x, rng.integers(0, ps["out_dim"], batch)
+
+    for _ in range(n_fill_events):
+        L.observe(*ev())
+    L.end_task()
+    L.observe(*ev())
+    return int(measure_state(L.state_dict())["state_bytes"])
+
+
+def size_vision_for_budget(ps: dict, key: str, budget: int, base: dict) -> dict:
+    """Largest storage knob (VISION_KNOB[key]) whose measured state fits budget - slack (slack as size_for_budget).
+    Returns {knob: value, "measured_bytes": ..., "budget_bytes": ...}; the knob is 0 if even the empty learner does not
+    fit (then the arm cannot be run at this budget and is reported over budget)."""
+    knob = VISION_KNOB[key]
+    target = int(budget - max(1024, 0.002 * budget))
+    lo, hi = 16, 64
+    b_lo, b_hi = measured_vision(ps, key, {**base, knob: lo}), measured_vision(ps, key, {**base, knob: hi})
+    slope = (b_hi - b_lo) / (hi - lo)
+    k = max(int((target - (b_lo - slope * lo)) // max(slope, 1e-9)), 0)
+    m = measured_vision(ps, key, {**base, knob: k}) if k > 0 else None
+    while k > 0 and m > target:
+        k -= max(1, k // 200)
+        m = measured_vision(ps, key, {**base, knob: k})
+    return {knob: int(k), "measured_bytes": m, "budget_bytes": int(budget)}

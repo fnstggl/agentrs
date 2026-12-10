@@ -419,3 +419,204 @@ class ExpandableRidge(BaseLearner):
                 "persistent_bytes": self.stats.persistent_bytes() + nbytes_of(self.frozen_W)
                 + nbytes_of(self.archive_x) + nbytes_of(self.archive_y),
                 "stored_samples": stored, "n_groups": len(self.groups), "train_flops": self.train_flops}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# R8 (E-B15): RanPAC-style head and nearest class mean over frozen pretrained features
+# ---------------------------------------------------------------------------------------------------------------------
+class RanPACLearner(BaseLearner):
+    """RanPAC-style exact head (McDonnell et al., NeurIPS 2023, "RanPAC: Random Projections and Pre-trained Models
+    for Continual Learning", stage 2): frozen input features f (here: CLIP image embeddings), optionally L2-normalised;
+    a fixed random projection h = ReLU(W^T f), W in R^{d x M} with i.i.d. N(0, 1/d) entries (no bias, as in RanPAC),
+    plus a constant-1 feature; cumulative Gram G = sum h h^T and C = sum h y^T (one-hot y); scores
+    s = h^T (G + lam I)^{-1} C. With a fixed lam this is EXACTLY the joint ridge on all data seen so far (order- and
+    boundary-invariant; tested), so forgetting is zero by construction up to the choice of lam.
+
+    lam selection (`lam="auto"`): every sample is assigned to a fit or a validation statistic by a hash of its bytes
+    (deterministic, restart-safe, no stored samples); at each boundary lam is chosen from `lam_grid` by the held-out
+    squared error of the fit-statistic solution on the validation statistic (computable from (S_v, B_v, sum y^2)
+    exactly), then the head uses ALL data (S_f + S_v) with that lam. RanPAC chose lam by validation as well (its
+    exact split differs; documented deviation). No first-session adaptation of the backbone (RanPAC stage 1 omitted:
+    the backbone is frozen in E-B15). W is regenerated from the seed and checked by content hash (regenerable)."""
+
+    name = "ranpac"
+
+    def __init__(self, in_dim: int, out_dim: int, width: int = 2048, lam="auto", seed: int = 0,
+                 normalize_input: bool = True, val_frac: float = 0.2,
+                 lam_grid=(1e-2, 1e-1, 1.0, 1e1, 1e2, 1e3, 1e4, 1e5), lam_init: float = 1e2,
+                 lam_per_sample: Optional[float] = None, name: Optional[str] = None, **_ignored):
+        super().__init__()
+        self.in_dim, self.out_dim, self.width, self.seed = int(in_dim), int(out_dim), int(width), int(seed)
+        self.auto = (lam == "auto") and lam_per_sample is None
+        # lam_per_sample c: lam = c x (samples seen) at every solve (the K-RD critic's rule lam = n / 1000); still the
+        # exact joint ridge of everything seen so far at that lam
+        self.lam_per_sample = None if lam_per_sample is None else float(lam_per_sample)
+        self.lam = float(lam_init) if (lam == "auto" or lam_per_sample is not None) else float(lam)
+        self.lam_grid = tuple(float(v) for v in lam_grid)
+        self.normalize_input, self.val_frac = bool(normalize_input), float(val_frac)
+        self.W = self._projection()
+        d = self.width + 1
+        self.S, self.B = np.zeros((d, d)), np.zeros((d, self.out_dim))
+        # the hold-out statistic exists only with lam="auto" (otherwise empty: no unused bytes in the state)
+        dv = d if self.auto else 0
+        self.Sv, self.Bv, self.yyv = np.zeros((dv, dv)), np.zeros((dv, self.out_dim)), 0.0
+        self.n, self.nv = 0, 0
+        self.lam_history: list = []
+        self._Wout: Optional[np.ndarray] = None
+        self.name = name or f"ranpac[M={width},lam={lam}]"
+
+    def _projection(self) -> np.ndarray:
+        rng = np.random.default_rng(np.random.SeedSequence([20231210, self.seed]))
+        return rng.standard_normal((self.in_dim, self.width)) / np.sqrt(self.in_dim)
+
+    def _w_digest(self) -> str:
+        return hashlib.sha256(np.ascontiguousarray(self.W).tobytes()).hexdigest()[:32]
+
+    def _fixed_params(self) -> int:
+        """Number of fixed (regenerated-from-seed) feature parameters."""
+        return int(self.W.size) if self.W is not None else 0
+
+    def _h(self, x) -> np.ndarray:
+        f = np.asarray(x, np.float64).reshape(len(x), -1)
+        if self.normalize_input:
+            f = f / np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12)
+        h = np.maximum(0.0, f @ self.W)
+        return np.concatenate([h, np.ones((len(h), 1))], 1)
+
+    def _is_val(self, x) -> np.ndarray:
+        a = np.ascontiguousarray(np.asarray(x)).reshape(len(x), -1)
+        thr = int(256 * self.val_frac)
+        return np.array([hashlib.blake2b(a[i].tobytes(), digest_size=1).digest()[0] < thr for i in range(len(a))])
+
+    def observe(self, x, y, task_id=None):
+        H = self._h(x)
+        Y = np.zeros((len(H), self.out_dim))
+        Y[np.arange(len(H)), np.asarray(y).astype(int)] = 1.0
+        v = self._is_val(x) if self.auto else np.zeros(len(H), bool)
+        if (~v).any():
+            self.S += H[~v].T @ H[~v]
+            self.B += H[~v].T @ Y[~v]
+        if v.any():
+            self.Sv += H[v].T @ H[v]
+            self.Bv += H[v].T @ Y[v]
+            self.yyv += float((Y[v] ** 2).sum())
+        self.n += int((~v).sum())
+        self.nv += int(v.sum())
+        self._Wout = None
+        d = H.shape[1]
+        self.train_flops += 2.0 * len(H) * (self.in_dim * self.width + d * (d + self.out_dim))
+        self.n_observed += len(H)
+
+    def _select_lam(self) -> float:
+        if self.nv == 0 or self.n == 0:
+            return self.lam
+        ev, Q = np.linalg.eigh(self.S)
+        Bq, Bvq = Q.T @ self.B, Q.T @ self.Bv
+        Svq = Q.T @ self.Sv @ Q
+        best, best_err = self.lam, np.inf
+        errs = {}
+        for lam in self.lam_grid:
+            Wq = Bq / (ev + lam)[:, None]
+            err = self.yyv - 2.0 * float((Wq * Bvq).sum()) + float((Wq * (Svq @ Wq)).sum())
+            errs[lam] = err
+            if err < best_err:
+                best, best_err = lam, err
+        self.train_flops += 10.0 * self.S.shape[0] ** 3
+        return best
+
+    def end_task(self, task_id=None) -> None:
+        if self.auto:
+            self.lam = self._select_lam()
+            self.lam_history.append(self.lam)
+            self._Wout = None
+
+    def _solve(self) -> np.ndarray:
+        if self._Wout is None:
+            if self.lam_per_sample is not None:
+                self.lam = max(self.lam_per_sample * (self.n + self.nv), 1e-8)
+            A = self.S + self.Sv if self.Sv.size else self.S.copy()
+            B = self.B + self.Bv if self.Bv.size else self.B
+            A = A + self.lam * np.eye(A.shape[0])
+            self._Wout = sla.cho_solve(sla.cho_factor(A, lower=True, check_finite=False), B, check_finite=False)
+        return self._Wout
+
+    def predict(self, x, task_id=None):
+        return self._h(x) @ self._solve()
+
+    def state_dict(self) -> dict:
+        return {"S": self.S, "B": self.B, "Sv": self.Sv, "Bv": self.Bv, "yyv": self.yyv, "n": self.n, "nv": self.nv,
+                "lam": self.lam, "lam_history": list(self.lam_history), "W_digest": self._w_digest(),
+                "config": {"in_dim": self.in_dim, "out_dim": self.out_dim, "width": self.width, "seed": self.seed,
+                           "auto": self.auto, "normalize_input": self.normalize_input, "val_frac": self.val_frac,
+                           "lam_grid": list(self.lam_grid), "lam_per_sample": self.lam_per_sample}}
+
+    def load_state_dict(self, sd: dict) -> None:
+        if str(sd["W_digest"]) != self._w_digest():
+            raise RuntimeError("RanPAC projection regenerated with a different digest: refusing to load")
+        self.S, self.B = np.array(sd["S"]), np.array(sd["B"])
+        self.Sv, self.Bv, self.yyv = np.array(sd["Sv"]), np.array(sd["Bv"]), float(sd["yyv"])
+        self.n, self.nv, self.lam = int(sd["n"]), int(sd["nv"]), float(sd["lam"])
+        self.lam_history = [float(v) for v in sd["lam_history"]]
+        self._Wout = None
+
+    def resources(self) -> dict:
+        d = self.width + 1
+        n_fixed = self._fixed_params()
+        return {"n_params_total": d * self.out_dim + n_fixed,
+                "n_params_active": d * self.out_dim + n_fixed,
+                "persistent_bytes": nbytes_of([self.S, self.B, self.Sv, self.Bv]), "stored_samples": 0,
+                "regenerable_bytes": int(4 * n_fixed if self.W is None else self.W.nbytes),
+                "train_flops": self.train_flops, "lam": self.lam,
+                "notes": "exact cumulative Gram statistics (fit + hash-held-out validation); projection from seed"}
+
+
+class NCMLearner(BaseLearner):
+    """Nearest class mean over frozen features (exact cumulative class sums + counts; optionally L2-normalised
+    inputs, cosine or Euclidean scores). Never-seen classes score -1e9."""
+
+    name = "ncm"
+
+    def __init__(self, in_dim: int, out_dim: int, normalize_input: bool = True, metric: str = "cosine",
+                 name: Optional[str] = None, **_ignored):
+        super().__init__()
+        self.in_dim, self.out_dim = int(in_dim), int(out_dim)
+        self.normalize_input, self.metric = bool(normalize_input), metric
+        self.sums = np.zeros((self.out_dim, self.in_dim))
+        self.counts = np.zeros(self.out_dim, np.int64)
+        self.name = name or f"ncm[{metric}]"
+
+    def _f(self, x) -> np.ndarray:
+        f = np.asarray(x, np.float64).reshape(len(x), -1)
+        if self.normalize_input:
+            f = f / np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12)
+        return f
+
+    def observe(self, x, y, task_id=None):
+        f = self._f(x)
+        y = np.asarray(y).astype(int)
+        np.add.at(self.sums, y, f)
+        np.add.at(self.counts, y, 1)
+        self.n_observed += len(f)
+
+    def predict(self, x, task_id=None):
+        f = self._f(x)
+        seen = self.counts > 0
+        mu = self.sums / np.maximum(self.counts, 1)[:, None]
+        if self.metric == "cosine":
+            mu = mu / np.maximum(np.linalg.norm(mu, axis=1, keepdims=True), 1e-12)
+            s = f @ mu.T
+        else:
+            s = -((f ** 2).sum(1)[:, None] - 2 * f @ mu.T + (mu ** 2).sum(1)[None])
+        s[:, ~seen] = -1e9
+        return s
+
+    def state_dict(self) -> dict:
+        return {"sums": self.sums, "counts": self.counts}
+
+    def load_state_dict(self, sd: dict) -> None:
+        self.sums, self.counts = np.array(sd["sums"]), np.array(sd["counts"], np.int64)
+
+    def resources(self) -> dict:
+        return {"n_params_total": self.sums.size, "n_params_active": self.sums.size,
+                "persistent_bytes": nbytes_of([self.sums, self.counts]), "stored_samples": 0,
+                "train_flops": self.train_flops, "notes": "class sums + counts"}

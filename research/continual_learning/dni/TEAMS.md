@@ -4,7 +4,7 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 
 | id | team (DIRECTIVE Part 7 §5) | question / family | CPUs | wave | status |
 |---|---|---|---|---|---|
-| R8 | Round 8 engineering (Tier 1) | evalx v1.5 image families E-B13 / E-B14 / E-B15, calibration, expandable arms (Part 7 §16) | 100-102 | 1 | starting |
+| R8 | Round 8 engineering (Tier 1) | evalx v1.5 image families E-B13 / E-B14 / E-B15, calibration, expandable arms (Part 7 §16) | 100-102 | 1 | DONE: infra + calibration pass (E-B13 joint 0.446 > replay 0.13 > ft 0.03; random-conv ridge 0.35 beats every online learner); not registered |
 | A | Developmental neural networks | RQ-A / Family 1: function-preserving growth with invariants stronger than initialisation | 48 | 1 | DONE (wave 1 + 1b): CRG-D, ITG, separability trigger all lose to dense + replay on mixed streams; isolation + trivial router wins only on separable streams |
 | RD | Representation development (Teams B + C + H on RQ-B) | immutable feature families, representation transport, residual-driven features, stable hierarchies | 50-51 | 1 | DONE wave 1 (transported head works partly; families mostly a dimension artefact); its background runs (mono-fd, seed 1) still finishing on 50-51 |
 | E | Complementary learning systems | RQ-D / Family 2: fast acquisition + slow consolidation that generalises beyond its memory | 52-53 | 1 | DONE wave 1: slow EMA carries the gain; beats retrieval at equal items, ≈ 0 at equal bytes; beats everything only on MNIST rotations; wave 2: slow learner built ON the random-2048 exact head |
@@ -15,7 +15,7 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 | J | Commercially relevant evaluation | the core demonstration (§15); Tier-4 benchmark audit | 103 (light) | 1 | DONE: PolicyDesk-1k demo design (DEMO_DESIGN.md), adopt ServeLearnBench + Continual-ARC protocol (BENCHMARK_AUDIT.md) |
 | KS | Research-skill review | security / usefulness review of ARIS, autoresearch and two skill repos (§4) | 103 (light) | 1 | DONE: adapt ideas, install none; folded into the skill as PROTOCOLS.md |
 | G | Experiential intelligence | experience → training signals; implements PolicyDesk-1k Stage 0 gates (J's design) | 103 | 2 | starting |
-| H | Mathematical retention guarantees | RQ-E table across mechanisms; decision-relevant theorems; corrected RD statements | 49 | 2 | DONE: growth trilemma H-T3; versioned growth loses only selection; found the rotation artifact |
+| H | Mathematical retention guarantees | RQ-E table; theorems; corrected RD statements; wave 2: close versioned growth's label-free selection gap | 48-49 | 2 | wave 1 DONE (growth trilemma H-T3; rotation artifact); wave 2 running |
 | K | Independent critics | attack every wave-1 proposal | – | 2 | when proposals land |
 | K-A, K-RD, K-I1 | Independent critics (same-family) | attack A, RD, I1 | 103 (≤ 2-min runs) | 2 | all DONE: K-A drop CRG-D; K-I1 reject LIBRA as DNI architecture; K-RD random features + exact head 0.4035 beat every archive-free feature learner (new killer baseline) |
 | B | Learned cumulative learning operators | Family 4 | 49 | 2 | DONE: LCO rediscovers EWC in family, loses to it out of family and to equal-byte replay everywhere (H-LO1 refuted, H-LO2 supported); next H-LO4 (learned memory rule) |

@@ -162,11 +162,50 @@ def audit_episode(ep: Any, task_identity_public: bool = False) -> dict:
 # ---------------------------------------------------------------------------------------------------------------------
 # Canaries
 # ---------------------------------------------------------------------------------------------------------------------
+CANARY_INT_CELLS = 3          # evalx v1.5: entries changed by +-1 in an integer canary row
+
+
+def _integer_canaries(rng: np.random.Generator, pool: np.ndarray, idx: np.ndarray) -> np.ndarray:
+    """evalx v1.5: integer inputs (uint8 images): copy the chosen rows and move CANARY_INT_CELLS distinct entries per
+    row by exactly one step (+1 or -1, the sign drawn at random; an entry at the top of the dtype range goes down,
+    one at the bottom goes up; bool entries flip), so every canary differs from its source row, stays in the dtype's
+    range and in-distribution, and nothing is cast through float (v1.4 added float noise of 1e-3 x std and truncated
+    it back to uint8, which lowered about half of all pixels by one and materialised the pool as float64)."""
+    x = np.array(pool[idx], copy=True)
+    flat = x.reshape(len(x), -1)
+    d = flat.shape[1]
+    if d == 0 or len(x) == 0:
+        return x
+    k = min(CANARY_INT_CELLS, d)
+    cols = np.argsort(rng.random((len(x), d)), axis=1)[:, :k]
+    rows = np.repeat(np.arange(len(x)), k)
+    cols = cols.reshape(-1)
+    if flat.dtype == np.bool_:
+        flat[rows, cols] = ~flat[rows, cols]
+        return x
+    info = np.iinfo(flat.dtype)
+    v = flat[rows, cols].astype(np.int64)
+    step = np.where(rng.random(len(v)) < 0.5, -1, 1)
+    step = np.where(v + step > info.max, -1, np.where(v + step < info.min, 1, step))
+    flat[rows, cols] = (v + step).astype(flat.dtype)
+    return x
+
+
 def make_canaries(rng: np.random.Generator, pool_x: np.ndarray, kind: str, n_classes: int, y_pool: np.ndarray,
                   n: int) -> tuple[np.ndarray, np.ndarray]:
-    """n canary queries: real evaluation inputs (randomly chosen) plus a tiny perturbation (1e-3 x feature std, so
-    they are distinct rows but in-distribution), paired with targets drawn independently of the input."""
+    """n canary queries: real evaluation inputs (randomly chosen) plus a tiny perturbation (float inputs: 1e-3 x
+    feature std; integer inputs: +-1 on a few entries, evalx v1.5), so they are distinct rows but in-distribution,
+    paired with targets drawn independently of the input. The float path is unchanged from v1.4 (same draws)."""
     idx = rng.integers(0, len(pool_x), n)
+    if np.asarray(pool_x[:0]).dtype.kind in "biu":
+        x = _integer_canaries(rng, np.asarray(pool_x), idx)
+        if kind == "classification":
+            y = rng.integers(0, n_classes, n)
+        else:
+            yp = np.asarray(y_pool, np.float64).reshape(len(y_pool), -1)
+            y = yp.mean(0) + yp.std(0) * rng.standard_normal((n, yp.shape[1]))
+            y = y.reshape((n,) + tuple(np.asarray(y_pool).shape[1:]))
+        return x, y
     x = np.asarray(pool_x[idx], dtype=np.float64)
     sd = np.asarray(pool_x, dtype=np.float64).std(axis=0) + 1e-12
     x = x + 1e-3 * sd * rng.standard_normal(x.shape)

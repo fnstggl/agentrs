@@ -133,3 +133,34 @@ learners run unchanged; old cells keep their metrics (remetric reports `M.measur
     inputs to `diagnostics(x)`, regroups per-input arrays per capability evaluator-side (fraction > 0 / True stored in
     `checks.json["rows"][r]["diag_probe"]`) and fails the cell if the learner's state digest changes during the probe.
     Used for CRISP-lite / certgate certificate coverage (BC.2) on R5-SCREEN-EB{3,7}-IMPLB.
+
+## v1.5 (2026-12-10, R8 engineering team) — integer (image) inputs, compatible
+
+Mandate: reviews/R8/PLAN.md §6.1 (uint8 image families E-B13 / E-B14; E-B15 float32 features). Earlier already true
+and unchanged: `codec.py` carries every numeric dtype bit-exactly, and the evaluator never casts inputs to float64
+(`public_spec` stays in_dim / out_dim / kind; image geometry is a learner kwarg such as `x_shape=[3,32,32]`).
+1. **Canaries for integer inputs** (`leakage.make_canaries`): v1.4 added float noise of 1e-3 x the per-feature std
+   and cast back to the input dtype. For uint8 images the cast truncated the noise, so about half of all pixels of a
+   canary moved DOWN by one (a biased, not tiny, perturbation) and the whole sealed pool was materialised as float64
+   at every row (CIFAR test: 10k x 3072 x 8 B = 245 MB per row; E-B14 at 1,000 tasks: ~630 MB). Now integer and bool
+   inputs take an integer path: copy the source rows, move `CANARY_INT_CELLS` = 3 distinct entries per row by
+   exactly +-1 (random sign; an entry at the top of the dtype range goes down, one at the bottom goes up; bool flips),
+   no float conversion. Every canary differs from its source row, stays inside the dtype range and keeps the input
+   dtype. The float path is byte-for-byte the v1.4 code with the same random draws, so float-input manifests keep
+   their query order, canaries and results (tested against a frozen copy of the v1.4 function).
+2. Bench contract (`clr.bench.contract`): families E-B13 (Split CIFAR-100), E-B14 (long-horizon permuted / rotated
+   MNIST) and E-B15 (E-B13 on frozen CLIP ViT-B/32 features) registered; `IMAGE_FAMILIES` lists them. Their public
+   events carry uint8 (E-B13, E-B14) or float32 (E-B15) inputs; `check_episode` (row-disjointness of every evaluation
+   split from training) passes; evaluation images that duplicate a training image are dropped and counted in
+   `protocol["dropped_eval_rows"]`. Dev seeds evaluate on the fixed validation split; only sealed seeds load the
+   official test sets (inside the generators).
+3. **Segment-end acquisition** (`metrics.D`, added fields only; existing fields unchanged): `acquisition_*` is R at
+   the capability's learned ROW, which lags its teaching segment by up to `eval_every_segments - 1` segments (E-B14
+   evaluates every 50th of 1,000 segments: its "acquisition" was mostly forgetting, 0.21 vs 0.36 at segment end on the
+   calibration cell). New: `segment_end_acquisition` (last point of the within-segment curve = score at the end of the
+   capability's own teaching segment, before its end_task call), `segment_end_{ratio,diff}_to_fresh` against the fresh
+   learner's end-of-segment score, the same per early / middle / late third, and `learned_row_lag_segments_max`.
+   Boundary-consolidating learners (GDumb, Joint) train inside end_task, so their segment-end score is pre-consolidation
+   (the fresh reference is post-end_task); use the row-based fields for them. `remetric` recomputes old cells.
+Tests: tests/test_r8_vision.py (canary integer path incl. dtype bounds and the frozen v1.4 float path, uint8
+episodes through the evaluator, family contracts, vision learners); the full suite passes.
