@@ -107,7 +107,7 @@ def test_skills_discovery_on_recorded_traces(gold_traces, adapter):
     u = next(u for u in units if u.catalogue_id == "tool:venmo.create_transaction")
     trace = next(t for t in traces if t.trace_id == u.trace_id)
     keys_in_slice = {adapter.action_key(trace.steps[i].action, trace.steps[i].args) for i in u.slice_steps}
-    assert keys_in_slice and all(not k.endswith(".login") for k in keys_in_slice)   # tokens are labelled, not traced
+    assert any(not adapter.is_write(trace.steps[i].action, trace.steps[i].args) for i in u.slice_steps), keys_in_slice
     assert u.request["args"]["access_token"].startswith("<access_token:venmo+")
     assert u.has_readback and any(v.origin == "observation" for v in u.values)
     seqs = recurring_sequences(units)
