@@ -30,7 +30,7 @@ from typing import Any, Callable
 from swm2.knowledge import (Candidate, Entry, Repository, Scope, SettleCase, ValidationError, close_question,
                             contradiction_question, learner_index, merge_duplicate, norm_path, open_question,
                             record_contradiction)
-from swm2.knowledge.hygiene import (DEDUP_CLASSES, DuplicateCandidate, EpisodeIndex, WritePolicy, claim_signature,
+from swm2.knowledge.hygiene import (CLAIM_KINDS, DEDUP_CLASSES, DuplicateCandidate, EpisodeIndex, WritePolicy, claim_signature,
                                     episode_scope, identifier_reason, identifier_tokens, is_episode_scoped, jaccard,
                                     outcome_claim, outcome_gate, outcome_reason, policy_of, promotion_check,
                                     support_episodes, widening_check, write_duplicates)
@@ -62,7 +62,7 @@ class LearnContext:
         return f"learner/{self.level}"
 
 
-def _obj(props: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
+def obj_schema(props: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
     return {"type": "object", "properties": props, "required": required or []}
 
 
@@ -70,17 +70,19 @@ _S = {"type": "string"}
 _SL = {"type": "array", "items": {"type": "string"}}
 
 
-def _one_line(s: Any, cap: int = BRIEF_MAX_CHARS) -> str:
+def one_line(s: Any, cap: int = BRIEF_MAX_CHARS) -> str:
     s = " ".join(str(s or "").split())
     return s if len(s) <= cap else s[: cap - 3].rstrip() + "..."
 
 
-def _ids(x: Any) -> list[str]:
+def ids_of(x: Any) -> list[str]:
     if x is None:
         return []
     if isinstance(x, str):
         x = [x]
-    return [str(i).strip() for i in x if str(i).strip()] if isinstance(x, list) else []
+    if isinstance(x, (set, frozenset)):
+        x = sorted(x, key=str)
+    return [str(i).strip() for i in x if str(i).strip()] if isinstance(x, (list, tuple)) else []
 
 
 def hypothesis_from_spec(spec: Any) -> Hypothesis:
@@ -137,11 +139,26 @@ def _lit(w: Any) -> Lit:
     raise ValueError(f"literal {w!r}: give [op, feature, value]")
 
 
-class _Writer:
-    """One transaction per write, with provenance checks."""
+class WritePolicyError(ValueError):
+    """A learner write refused by the Round-2 write policy; the message names the rule and what to do instead."""
 
-    def __init__(self, lc: LearnContext, session: Any, tool: str):
+
+class Writer:
+    """One transaction per write, with provenance checks and the Round-2 write policy.
+
+    Every learner write tool (``kn_*`` here, ``kn_write_procedure`` in ``procedure_tools``) commits through
+    ``Writer.commit``. After the tool has staged its change and before anything is written, ``write_refusal``
+    checks every claim entry the transaction adds or changes (identifiers in briefs, outcome lessons, scope widening,
+    restatements of active entries, promotions); a refusal rolls the transaction back and raises
+    ``WritePolicyError`` (a ``ValueError``) with a reason the learner can act on. ``acknowledge(ids)`` records
+    entries the learner has declared distinct from the new one (``distinct_from``)."""
+
+    def __init__(self, lc: LearnContext, session: Any, tool: str, *, acknowledged: Any = ()):
         self.lc, self.session, self.tool = lc, session, tool
+        self.acknowledged: set[str] = set(acknowledged or ())
+
+    def acknowledge(self, ids: Any) -> None:
+        self.acknowledged |= set(ids_of(ids))
 
     def check_evidence(self, ev: list[str], required: bool = True) -> str | None:
         if required and not ev:
@@ -157,9 +174,12 @@ class _Writer:
             raise ValueError(f"write budget of {lc.max_writes} commits for this session is used up; "
                              "finish with a summary")
         try:
-            with lc.repo.transaction(_one_line(f"{lc.level} {self.tool}: {message}", 200), t=lc.t,
+            with lc.repo.transaction(one_line(f"{lc.level} {self.tool}: {message}", 200), t=lc.t,
                                      author=lc.author) as tx:
                 out = fn(tx)
+                refusal = write_refusal(lc, tx, acknowledged=self.acknowledged)
+                if refusal is not None:
+                    raise WritePolicyError(refusal)
                 tx.note(provenance={"episode": lc.episode, "level": lc.level, "session": lc.session_id,
                                     "tool": self.tool})
             sid = tx.result.snapshot_id if tx.result else None
@@ -175,13 +195,21 @@ def _hyp_payload(wm: WorldModel, hid: str) -> dict[str, Any]:
     return {"hypothesis": h.to_dict(), "stats": wm.stats[hid].to_dict(wm.store), "text": h.text()}
 
 
-def _scope(lc: LearnContext, a: dict[str, Any]) -> Scope:
+def scope_of(lc: LearnContext, a: dict[str, Any]) -> Scope:
     paths = _ids(a.get("scope_paths")) or ([lc.scope] if lc.scope else [])
     paths = [norm_path(p) for p in paths]
     bad = [p for p in paths if not path_ok(p)]
     if bad:
         raise ValueError(f"bad scope paths {bad} (segments [a-z0-9][a-z0-9_.:-]*, '/'-separated)")
     return Scope(paths=paths, when=_one_line(a.get("when", ""), 400), not_when=_one_line(a.get("not_when", ""), 400))
+
+
+# Old private names, kept as aliases: other learner tool modules (procedure_tools) import them.
+_Writer = Writer
+_scope = scope_of
+_ids = ids_of
+_obj = obj_schema
+_one_line = one_line
 
 
 # ================================================================================================ write policy
@@ -224,6 +252,55 @@ def check_claim(lc: LearnContext, e: Entry, ev: list[str], ref: Scope | None) ->
         r = widening_check(e.scope, ref, eps, pol, what="the scope")
         if r:
             return _refuse("scope", r)
+    return None
+
+
+def _dedupable(e: Entry) -> bool:
+    """Write-time duplicate check applies to claims without an opaque payload (a world-model hypothesis payload is
+    compared by the world model's own gate) and to procedures (their payload is the trigger of the same rule)."""
+    return DEDUP_CLASSES.get(e.kind) is not None and (e.payload is None or e.kind == "procedure")
+
+
+def write_refusal(lc: LearnContext, tx: Any, *, acknowledged: Any = ()) -> str | None:
+    """The Round-2 policy over one staged learner transaction (called by ``Writer.commit`` before it writes).
+
+    For every claim entry (fact, rule, example, mechanism, procedure) that the transaction adds, re-briefs or
+    re-scopes: identifiers in the brief (R2.2), the outcome gate on its new evidence (R2.4), scope widening against
+    where the evidence was observed -- the session scope for a new entry, the replaced entry's scope for a new
+    version, the old scope for an edit (R2.3) -- and, for a new entry that replaces nothing, restatements of active
+    entries not in ``acknowledged`` (R2.2). For every claim entry that becomes ``confirmed``: the promotion policy
+    (R2.3). Returns the refusal text, or None."""
+    pol = policy_of(tx)
+    ack = set(acknowledged or ())
+    session = Scope(paths=[lc.scope]) if lc.scope else None
+    for i in tx.staged_ids():
+        e = tx.peek(i)
+        if e is None or e.kind not in CLAIM_KINDS:
+            continue
+        base = tx.base.peek(i)
+        if e.active and (base is None or base.brief != e.brief or base.scope != e.scope):
+            new_ev = list(e.evidence_for) if base is None else [x for x in e.evidence_for if x not in base.evidence_for]
+            if base is not None:
+                ref, ev = base.scope, list(e.evidence_for)
+            else:
+                old = [tx.base.peek(x) for x in e.links.get("supersedes", [])]
+                old = [x for x in old if x is not None]
+                ref, ev = (old[0].scope if old else session), new_ev
+            if base is not None and base.brief == e.brief:  # re-scoped only: widening is the question
+                r = widening_check(e.scope, ref, EpisodeIndex(tx, pol).episodes(ev), pol, what="the new scope")
+                refused = _refuse("scope", r) if r else None
+            else:
+                refused = check_claim(lc, e, ev, ref)
+            if refused is not None:
+                return refused.observation
+            if base is None and not e.links.get("supersedes") and _dedupable(e):
+                cands = write_duplicates(tx, e, pol, exclude=ack)
+                if cands:
+                    return _refuse("duplicate", _dup_reason(cands, pol)).observation
+        if e.status == "confirmed" and (base is None or base.status != "confirmed"):
+            reasons = _promotion_reasons(tx, e, pol)
+            if reasons:
+                return _refuse("promotion", f"[{i}] cannot be confirmed: " + " | ".join(reasons)).observation
     return None
 
 
@@ -354,7 +431,7 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
             if DEDUP_CLASSES.get(t_e.kind) is None or DEDUP_CLASSES.get(t_e.kind) != DEDUP_CLASSES.get(kind):
                 return ToolResult(False, f"same_as: a {kind} cannot be merged into a {t_e.kind}")
             target, sim = same_as, jaccard(claim_signature(draft)[0], claim_signature(t_e)[0])
-        elif not hid:
+        elif _dedupable(draft) and not hid:
             cands = write_duplicates(repo.view, draft, pol)
             if cands and cands[0].similarity >= pol.dedup_merge_threshold and cands[0].same_values:
                 target, sim = cands[0].id, cands[0].similarity
@@ -362,6 +439,7 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
                 open_ = [c for c in cands if c.id not in distinct]
                 if open_:
                     return _refuse("duplicate", _dup_reason(open_, pol))
+        w.acknowledge(distinct)
 
         def fn(tx: Any) -> tuple[str, bool]:
             eid = tx.new_id(kind, brief)

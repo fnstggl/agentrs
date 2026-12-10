@@ -15,6 +15,8 @@ applies the promotion and identifier checks when a repository opts in with ``rep
   concept each, negation kept); ``write_duplicates`` compares a new entry's signature with every active entry
   of a compatible kind (fact and rule together; example with example) and scope. The learner tools merge at
   ``dedup_merge_threshold`` (same values) and ask the learner to decide at ``dedup_candidate_threshold``.
+  Optional semantic tier: ``dedup_embed_weight`` > 0 mixes in the cosine of an embedder's vectors (the
+  repository's ``embedder``), for paraphrases a lexical signature cannot see.
 * **Evidence by episode (R2.3).** ``EpisodeIndex`` maps evidence ids (``<env>:<episode>:<step>``,
   ``<env>:<episode>:feedback``, the episode id itself, or an episode entry id) to their episode, with the score
   the environment returned for it (``meta.score`` / ``meta.reward`` of the logged ``episode`` entry -- the only
@@ -36,7 +38,7 @@ import dataclasses
 import re
 from typing import Any, Iterable, Mapping, Sequence
 
-from .retrieval import STOPWORDS, stem
+from .retrieval import STOPWORDS, VectorCache, cosine, stem
 from .schema import ACTIVE_STATUSES, Entry, Scope, is_within
 
 POLICY_DEFAULTS: dict[str, Any] = {
@@ -48,6 +50,10 @@ POLICY_DEFAULTS: dict[str, Any] = {
     # fixed before any replay was run (P2_round2_knowledge.md §2).
     "dedup_merge_threshold": 0.75,
     "dedup_candidate_threshold": 0.5,
+    # optional semantic tier: with an embedder on the repository (Repository(embedder=...)) and a weight w > 0,
+    # similarity = (1 - w) * signature Jaccard + w * cosine of the claim texts. 0: signature only (no embedder
+    # call). Lexical signatures cannot see paraphrases across task families (P2_round2_knowledge.md §3).
+    "dedup_embed_weight": 0.0,
     # R2.4: an episode counts as full score at score >= full_score
     "full_score": 1.0,
     # how evidence ids name their episode: the first `evidence_episode_parts` fields split on `evidence_sep`
@@ -71,6 +77,7 @@ class WritePolicy:
     max_unresolved_contradictions: int = 0
     dedup_merge_threshold: float = 0.75
     dedup_candidate_threshold: float = 0.5
+    dedup_embed_weight: float = 0.0
     full_score: float = 1.0
     evidence_sep: str = ":"
     evidence_episode_parts: int = 2
@@ -84,6 +91,7 @@ class WritePolicy:
                    max_unresolved_contradictions=int(cfg["max_unresolved_contradictions"]),
                    dedup_merge_threshold=float(cfg["dedup_merge_threshold"]),
                    dedup_candidate_threshold=float(cfg["dedup_candidate_threshold"]),
+                   dedup_embed_weight=float(cfg["dedup_embed_weight"]),
                    full_score=float(cfg["full_score"]), evidence_sep=str(cfg["evidence_sep"]),
                    evidence_episode_parts=int(cfg["evidence_episode_parts"]),
                    episode_scope_field=str(cfg["episode_scope_field"]).strip().lower(),
@@ -399,10 +407,35 @@ def _scope_compatible(a: Scope, b: Scope) -> bool:
     return any(is_within(x, y) or is_within(y, x) for x in pa for y in pb)
 
 
+_VECTORS: dict[int, tuple[Any, VectorCache]] = {}
+
+
+def _vectors_for(source: Any, embedder: Any = None) -> VectorCache | None:
+    """A vector cache for ``embedder``, else the embedder of the view / transaction / repository (None: none)."""
+    if embedder is None:
+        for obj in (source, getattr(source, "base", None), getattr(source, "repo", None)):
+            vc = getattr(obj, "_vectors", None)  # a KnowledgeView keeps its embedder in a VectorCache
+            if isinstance(vc, VectorCache):
+                return vc
+            embedder = getattr(obj, "embedder", None)
+            if embedder is not None:
+                break
+    if embedder is None:
+        return None
+    hit = _VECTORS.get(id(embedder))
+    if hit is None or hit[0] is not embedder:
+        hit = (embedder, VectorCache(embedder))
+        _VECTORS[id(embedder)] = hit
+    return hit[1]
+
+
 def write_duplicates(source: Any, entry: Entry, policy: WritePolicy | None = None, *,
-                     threshold: float | None = None, exclude: Iterable[str] = ()) -> list[DuplicateCandidate]:
-    """Active entries of a compatible kind and scope whose claim signature is at least ``threshold`` (default:
-    the candidate threshold) similar to ``entry``'s, best first."""
+                     threshold: float | None = None, exclude: Iterable[str] = (),
+                     embedder: Any = None) -> list[DuplicateCandidate]:
+    """Active entries of a compatible kind and scope whose claim is at least ``threshold`` (default: the candidate
+    threshold) similar to ``entry``'s, best first. Similarity is the Jaccard of claim signatures; with
+    ``policy.dedup_embed_weight`` w > 0 and an embedder (``embedder=`` or the repository's), it is
+    (1 - w) * Jaccard + w * cosine of the claim texts."""
     policy = policy or policy_of(source)
     cls = DEDUP_CLASSES.get(entry.kind)
     if cls is None:
@@ -411,6 +444,9 @@ def write_duplicates(source: Any, entry: Entry, policy: WritePolicy | None = Non
     sig, vals = claim_signature(entry)
     if not sig:
         return []
+    w = policy.dedup_embed_weight
+    vc = _vectors_for(source, embedder) if w > 0 else None
+    v0 = vc.vectors([claim_text(entry)])[0] if vc is not None else None
     skip = set(exclude) | {entry.id}
     out = []
     for e in _iter(source, tuple(k for k, c in DEDUP_CLASSES.items() if c == cls), ACTIVE_STATUSES):
@@ -418,6 +454,8 @@ def write_duplicates(source: Any, entry: Entry, policy: WritePolicy | None = Non
             continue
         s2, v2 = claim_signature(e)
         sim = jaccard(sig, s2)
+        if vc is not None:
+            sim = (1 - w) * sim + w * max(0.0, cosine(v0, vc.vectors([claim_text(e)])[0]))
         if sim >= thr:
             out.append(DuplicateCandidate(e.id, round(sim, 4), vals == v2, e.kind, e.status, e.brief))
     rank = {"confirmed": 0, "hypothesis": 1, "contradicted": 2}

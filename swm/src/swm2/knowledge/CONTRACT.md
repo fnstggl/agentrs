@@ -220,3 +220,32 @@ API, no interpretation of payloads, no semantic embedding model (the `embedder=`
 * Docket overflow policy (`overflow=` on `open_question` / `record_contradiction`, repo.json `docket_overflow`),
   question state `deferred`, `promote_deferred`, `docket(..., include_deferred=True)`, `DocketItem.state`;
   `advance` / `close_question` accept deferred questions.
+
+## Round 2: write hygiene and evidence policy (`hygiene.py`; R2.2–R2.4, all backwards compatible)
+
+Detect-and-explain helpers, LLM-free and environment-agnostic. The **learner write tools**
+(`swm2.learner.tools.Writer`, used by every `kn_*` write tool and by `procedure_tools.kn_write_procedure`) apply
+all of them on every learner write and refuse with `not written [ids|duplicate|scope|outcome|promotion]: <what to
+do instead>`. In the knowledge layer itself they are opt-in: `repo.json` `"write_policy": "enforce"` makes
+`Transaction.validate` refuse promotions that miss the policy and identifiers in briefs (default `"off"`: the
+original behaviour).
+
+| call | meaning |
+|---|---|
+| `identifier_tokens(text, known=())` → `[(token, what)]` | record / episode identifiers in a brief: evidence ids, episode counters, hashes, UUIDs, ticket numbers, long digit runs, mixed letter/digit record ids, plus `known` episode ids |
+| `is_episode_scoped(scope)`, `episode_scope(scope, episode)` | an entry whose `scope.where[episode_scope_field]` names an episode may carry identifiers |
+| `claim_signature(entry_or_text)` → `(concepts, values)` | identifiers removed, numbers set apart, camelCase split, stop / meta words dropped, consistent stems, read / write / outcome verbs folded, negation kept |
+| `write_duplicates(view_or_tx, entry, threshold=None, exclude=(), embedder=None)` → `[DuplicateCandidate]` | active entries of the same dedup class (fact+rule, example, procedure) and compatible scope at signature Jaccard ≥ threshold; optional embedding tier |
+| `find_near_duplicates(..., method="signature")`, `similar_pairs(..., method="signature")` | the batch finders on claim signatures (fact and rule as one class); default `"jaccard"` unchanged |
+| `merge_duplicate(tx, new, into, similarity=, note=)` → `(kept, copy)` | the copy is added, its evidence / provenance absorbed by `into` (`links.merged_from`, `meta.merged_writes`), then retired with `superseded_by`; git history keeps both |
+| `EpisodeIndex(view_or_tx)` | evidence id → episode (`<env>:<episode>[:<step>|:feedback]`, or an episode entry id) and the score the environment returned (`meta.score` / `meta.reward` of the logged `episode` entry) |
+| `support_episodes(entry, index)` | distinct supporting episodes (not steps) |
+| `unresolved_contradictions(view, entry)`, `promotion_check(view, entry)` → reasons | `confirmed` needs ≥ `min_support_episodes` episodes and ≤ `max_unresolved_contradictions` unresolved contradictions |
+| `widens(new, ref)`, `widening_check(new, ref, episodes)` | a scope applying where `ref` does not needs the same support |
+| `outcome_claim(entry)` → reasons, `outcome_gate(episodes, index)` → `(ok, detail)` | R2.4: an example, or a claim that says what is graded / lays out a worked procedure, may cite only full-score episodes or a full-score + lower-score contrast on the same scope |
+| `contradiction_question(tx, [ids], supporting={id: ev}, contradicting=ev)` (`docket.py`) | one live question per contradicted entry set, linked from both sides, updated (not duplicated) on repeat; `meta.contradiction` |
+
+Config (`repo.json`, absent keys take `POLICY_DEFAULTS`, nothing is written into existing files):
+`min_support_episodes` 2, `max_unresolved_contradictions` 0, `dedup_merge_threshold` 0.75,
+`dedup_candidate_threshold` 0.5, `dedup_embed_weight` 0.0, `full_score` 1.0, `evidence_sep` ":",
+`evidence_episode_parts` 2, `episode_scope_field` "episode", `write_policy` "off".
