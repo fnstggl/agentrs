@@ -25,11 +25,19 @@ REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / 
 - Known nit: drive7.py `sidecar()` uses a fixed tmp name, so two workers racing on one cell can crash one worker
   (worker14 once, R7-TUNE-EB4PH; the cell completed via another worker). Use a per-pid tmp name if reused.
 - Large local-only files: results/R7-CONF-EB4LONG*/**/resources.json (gitignored; regenerable by rerunning the cell).
-- Next follow-ups, by value:
-  1. Q-R7-1: isolate the weak-cue margin — routeL with outcome-informed training-time assignment (cue distance +
-     per-route residual; prediction from cue only), every arm re-tuned on hard_cue dev seeds, >= 20 sealed seeds.
-  2. Q-R7-2: mech-layout with a fixed-budget archive or per-version sufficient statistics on the long stream.
-  3. The session-2 list below (CAM goal semantics, binding-budget benchmarks, REX-C E-B9 repair).
+- Operator review after R7 (2026-12-10): asked whether anything actually stops forgetting and whether the search was
+  broad enough. Answer: the literature and baselines were broad; the experiments were not (small CPU-scale streams
+  where memory never bound; one candidate family; R6-R7 chased a +0.025 E-B4 margin). Operator: "Yes, plan it".
+- Next, by value:
+  1. **Round 8 (R8-HARD), DRAFT plan `reviews/R8/PLAN.md`** — the regime where forgetting binds: Split CIFAR-100
+     class-incremental from scratch (E-B13), 1,000-task rotated/permuted MNIST (E-B14), the same CIFAR split on frozen
+     CLIP features (E-B15), an optional SmolLM2-135M fact-injection pilot (E-B16); memory budgets at 0.04-10 % of the
+     stream; replay / no-buffer / plasticity / frozen-pretrained baselines; candidates C-LATENT, C-CLS, C-REPLAST,
+     C-MEMLAYER. First step: evalx v1.5 (uint8 payloads, dataset-backed families), data download, CNN backbone.
+     Awaiting the operator's go-ahead; GPU tier only if the operator lends GPUs 2-3.
+  2. Parked: Q-R7-1 (outcome-informed routeL on hard_cue) and Q-R7-2 (bounded mech archive) — they refine a < 0.06
+     effect on a 4-d synthetic cue (R8 PLAN §5 stopping rule).
+  3. The session-2 list below (CAM goal semantics, REX-C E-B9 repair).
 
 ## State at the end of session 2 (2026-12-09 ~08:30 UTC) — nothing running
 - Final: REPORT.md (classification + 14 verdict answers), reviews/R5/REPORT.md (1,005 sealed cells), reviews/R6/REPORT.md
