@@ -95,7 +95,15 @@ def revalidate(out: Path, ad, store: TraceStore, run_id: str) -> None:
     """Free (no LLM call): the run's synthesised records go through the ladder again with the current validator
     code, in a FRESH library (library_revalidated/). Each record is reset to the candidate it was when synthesis
     stored it (same code, same LLM provenance -- re-verified on propose; only its L1 replay case is kept), so a
-    revalidation never builds on an earlier revalidation. Writes summary_revalidated.json / audit_revalidated.jsonl."""
+    revalidation never builds on an earlier revalidation. Writes summary_revalidated.json / audit_revalidated.jsonl.
+
+    DISABLED (lead architect decision (b) after the independent review, P2_review_skills.md §3 "Reval" column):
+    this path kept the old record's signature / effects / literals and re-admitted it outside the fresh pipeline, and
+    it rewrote a library produced by a paid run. Admission happens only through the fresh pipeline
+    (SkillsKit.synthesize -> propose -> admit); a paid run's library is never mutated afterwards. The body below is
+    kept for the record of what the smoke's library_revalidated/ was made with."""
+    raise RuntimeError("resynth.revalidate is disabled: admission only through the fresh pipeline "
+                       "(decision (b), P2_review_skills.md); see CHANGES.md")
     import dataclasses
     import shutil
 
