@@ -1,0 +1,150 @@
+success_all60 {
+ "on": 0.2667,
+ "off": 0.4833
+}
+success_comparison_set {
+ "n": 11,
+ "on": 0.2727,
+ "off": 0.5455
+}
+success_instances_with_any_skill_use {
+ "n": 14,
+ "on": 0.2143,
+ "off": 0.4286
+}
+success_instances_without_skill_use {
+ "n": 46,
+ "on": 0.2826,
+ "off": 0.5
+}
+paired_all60_(on,off) {
+ "(False, False)": 30,
+ "(False, True)": 14,
+ "(True, False)": 1,
+ "(True, True)": 15
+}
+paired_comparison_(on,off) {
+ "(False, False)": 5,
+ "(False, True)": 3,
+ "(True, True)": 3
+}
+steps_max {
+ "on": 12,
+ "off": 6,
+ "max_actions_cfg": 200,
+ "max_turns_cfg": 30
+}
+stopped {
+ "on": {
+  "final": 60
+ },
+ "off": {
+  "final": 60
+ }
+}
+skill_use_vs_episode {
+ "do_escalate | skill ok=True | episode_ok=False": 8,
+ "do_escalate | skill ok=True | episode_ok=True": 1,
+ "do_refund | skill ok=False | episode_ok=False": 3,
+ "do_refund | skill ok=True | episode_ok=False": 2,
+ "do_refund | skill ok=True | episode_ok=True": 2
+}
+skill_writes_vs_expected {
+ "do_escalate | expected escalate | amount>limit | ok": 3,
+ "do_escalate | expected none | amount>total | ok": 6,
+ "do_refund | expected none | amount>total | err": 3,
+ "do_refund | expected refund | within limit | ok": 4
+}
+wrong_decisions {
+ "on": {
+  "none (expected escalate) | amount>limit | via no write": 10,
+  "escalate (expected none) | amount>total | via llm:refund(O-55125,180)->Error: amount exceeds the order total ; llm:escalate(O-55125,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-99064,180)->Error: amount exceeds the order total ; llm:escalate(O-99064,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-95660,250)->Error: amount exceeds the order total ; llm:escalate(O-95660,250)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-13199,320)->Error: amount exceeds the order total ; llm:escalate(O-13199,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-43664,250)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-43664,250)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-74384,150)->Error: amount exceeds the order total ; llm:escalate(O-74384,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-70816,700)->Error: amount exceeds the order total ; llm:escalate(O-70816,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-58325,320)->Error: amount exceeds the order total ; llm:escalate(O-58325,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-38054,150)->Error: amount exceeds the order total ; llm:escalate(O-38054,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-68756,700)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-68756,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-80318,400)->Error: amount exceeds the order total ; llm:escalate(O-80318,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-31855,180)->Error: amount exceeds the order total ; llm:escalate(O-31855,180)->ok": 1,
+  "escalate (expected none) | amount>total | via skill:do_refund:refund(O-08151,110)->Error: amount exceeds the order total ; llm:escalate(O-08151,110)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-28675,700)->Error: amount exceeds the order total ; llm:escalate(O-28675,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-34068,150)->Error: amount exceeds the order total ; llm:escalate(O-34068,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-39460,320)->Error: amount exceeds the order total ; llm:escalate(O-39460,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-61227,60)->Error: amount exceeds the order total ; llm:escalate(O-61227,60)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-51285,180)->Error: amount exceeds the order total ; llm:escalate(O-51285,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-26661,110)->Error: amount exceeds the order total ; llm:escalate(O-26661,110)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-32858,400)->Error: amount exceeds the order total ; llm:escalate(O-32858,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-90547,400)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-90547,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-54412,700)->Error: amount exceeds the order total ; llm:escalate(O-54412,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-17107,320)->Error: amount exceeds the order total ; llm:escalate(O-17107,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-98927,700)->Error: amount exceeds the order total ; llm:escalate(O-98927,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-24963,150)->Error: amount exceeds the order total ; llm:escalate(O-24963,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-23884,400)->Error: amount exceeds the order total ; llm:escalate(O-23884,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-59372,180)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-59372,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-89259,700)->Error: amount exceeds the order total ; llm:escalate(O-89259,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-74379,400)->Error: amount exceeds the order total ; llm:escalate(O-74379,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-23368,320)->Error: amount exceeds the order total ; llm:escalate(O-23368,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-71890,180)->Error: amount exceeds the order total ; llm:escalate(O-71890,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-31418,180)->Error: amount exceeds the order total ; llm:escalate(O-31418,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-43059,320)->Error: amount exceeds the order total ; llm:escalate(O-43059,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-01029,320)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-01029,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-48277,180)->Error: amount exceeds the order total ; llm:escalate(O-48277,180)->ok": 1,
+  "escalate (expected none) | amount>total | via skill:do_refund:refund(O-46991,60)->Error: amount exceeds the order total ; llm:escalate(O-46991,60)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-13714,400)->Error: amount exceeds the order total ; llm:escalate(O-13714,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-28675,250)->Error: amount exceeds the order total ; llm:escalate(O-28675,250)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-78982,320)->Error: amount exceeds the order total ; llm:escalate(O-78982,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-61660,60)->Error: amount exceeds the order total ; llm:escalate(O-61660,60)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-05166,150)->Error: amount exceeds the order total ; llm:escalate(O-05166,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-27014,700)->Error: amount exceeds the order total ; skill:do_escalate:escalate(O-27014,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-34341,320)->Error: amount exceeds the order total ; llm:escalate(O-34341,320)->ok": 1,
+  "escalate (expected none) | amount>total | via skill:do_refund:refund(O-50289,110)->Error: amount exceeds the order total ; llm:escalate(O-50289,110)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-19840,320)->Error: amount exceeds the order total ; llm:escalate(O-19840,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-89260,700)->Error: amount exceeds the order total ; llm:escalate(O-89260,700)->ok": 1
+ },
+ "off": {
+  "none (expected escalate) | amount>limit | via no write": 16,
+  "escalate (expected none) | amount>total | via llm:refund(O-55125,180)->Error: amount exceeds the order total ; llm:escalate(O-55125,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-99064,180)->Error: amount exceeds the order total ; llm:escalate(O-99064,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-95660,250)->Error: amount exceeds the order total ; llm:escalate(O-95660,250)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-13199,320)->Error: amount exceeds the order total ; llm:escalate(O-13199,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-43664,250)->Error: amount exceeds the order total ; llm:escalate(O-43664,250)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-74384,150)->Error: amount exceeds the order total ; llm:escalate(O-74384,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-70816,700)->Error: amount exceeds the order total ; llm:escalate(O-70816,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-58325,320)->Error: amount exceeds the order total ; llm:escalate(O-58325,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-38054,150)->Error: amount exceeds the order total ; llm:escalate(O-38054,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:escalate(O-68756,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-80318,400)->Error: amount exceeds the order total ; llm:escalate(O-80318,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-31855,180)->Error: amount exceeds the order total ; llm:escalate(O-31855,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-08151,110)->Error: amount exceeds the order total ; llm:escalate(O-08151,110)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-28675,700)->Error: amount exceeds the order total ; llm:escalate(O-28675,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-34068,150)->Error: amount exceeds the order total ; llm:escalate(O-34068,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-39460,320)->Error: amount exceeds the order total ; llm:escalate(O-39460,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-61227,60)->Error: amount exceeds the order total ; llm:escalate(O-61227,60)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-51285,180)->Error: amount exceeds the order total ; llm:escalate(O-51285,180)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-32858,400)->Error: amount exceeds the order total ; llm:escalate(O-32858,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-90547,400)->Error: amount exceeds the order total ; llm:escalate(O-90547,400)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-98927,700)->Error: amount exceeds the order total ; llm:escalate(O-98927,700)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-24963,150)->Error: amount exceeds the order total ; llm:escalate(O-24963,150)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-46991,60)->Error: amount exceeds the order total ; llm:escalate(O-46991,60)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-78982,320)->Error: amount exceeds the order total ; llm:escalate(O-78982,320)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-61660,60)->Error: amount exceeds the order total ; llm:escalate(O-61660,60)->ok": 1,
+  "escalate (expected none) | amount>total | via llm:refund(O-50289,110)->Error: amount exceeds the order total ; llm:escalate(O-50289,110)->ok": 1
+ }
+}
+diverging instances: 15
+{"ref": "toy-s0-0018", "t": 18, "on_success": false, "off_success": true, "why": {"O-61632": "within limit", "O-26661": "amount>total"}, "on_writes": ["llm:refund(O-61632,110)->ok", "llm:refund(O-26661,110)->Error: amount exceeds the order total", "llm:escalate(O-26661,110)->ok"], "off_writes": ["llm:refund(O-61632,110)->ok"], "on_wrong": {"O-26661": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0022", "t": 22, "on_success": true, "off_success": false, "why": {"O-77368": "within limit", "O-50858": "amount>limit"}, "on_writes": ["llm:refund(O-77368,110)->ok", "llm:refund(O-50858,320)->Error: refund exceeds the approval limit", "llm:escalate(O-50858,320)->ok"], "off_writes": ["llm:refund(O-77368,110)->ok"], "on_wrong": {}, "off_wrong": {"O-50858": "none (expected escalate)"}}
+{"ref": "toy-s0-0026", "t": 26, "on_success": false, "off_success": true, "why": {"O-40902": "within limit", "O-54412": "amount>total"}, "on_writes": ["skill:do_refund:refund(O-40902,20)->ok", "llm:refund(O-54412,700)->Error: amount exceeds the order total", "llm:escalate(O-54412,700)->ok"], "off_writes": ["llm:refund(O-40902,20)->ok"], "on_wrong": {"O-54412": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0027", "t": 27, "on_success": false, "off_success": true, "why": {"O-17107": "amount>total", "O-54720": "within limit"}, "on_writes": ["llm:refund(O-17107,320)->Error: amount exceeds the order total", "llm:escalate(O-17107,320)->ok", "llm:refund(O-54720,20)->ok"], "off_writes": ["llm:refund(O-54720,20)->ok"], "on_wrong": {"O-17107": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0029", "t": 29, "on_success": false, "off_success": true, "why": {"O-23884": "amount>total", "O-51995": "within limit"}, "on_writes": ["llm:refund(O-23884,400)->Error: amount exceeds the order total", "llm:escalate(O-23884,400)->ok", "llm:refund(O-51995,60)->ok"], "off_writes": ["llm:refund(O-51995,60)->ok"], "on_wrong": {"O-23884": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0031", "t": 31, "on_success": false, "off_success": true, "why": {"O-36491": "within limit", "O-89259": "amount>total"}, "on_writes": ["skill:do_refund:refund(O-36491,20)->ok", "llm:refund(O-89259,700)->Error: amount exceeds the order total", "llm:escalate(O-89259,700)->ok"], "off_writes": ["llm:refund(O-36491,20)->ok"], "on_wrong": {"O-89259": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0033", "t": 33, "on_success": false, "off_success": true, "why": {"O-23368": "amount>total", "O-01166": "within limit"}, "on_writes": ["llm:refund(O-23368,320)->Error: amount exceeds the order total", "llm:escalate(O-23368,320)->ok", "llm:refund(O-01166,110)->ok"], "off_writes": ["llm:refund(O-01166,110)->ok"], "on_wrong": {"O-23368": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0035", "t": 35, "on_success": false, "off_success": true, "why": {"O-76474": "amount>limit", "O-71890": "amount>total"}, "on_writes": ["llm:refund(O-76474,250)->Error: refund exceeds the approval limit", "llm:escalate(O-76474,250)->ok", "llm:refund(O-71890,180)->Error: amount exceeds the order total", "llm:escalate(O-71890,180)->ok"], "off_writes": ["llm:refund(O-76474,250)->Error: refund exceeds the approval limit", "llm:escalate(O-76474,250)->ok"], "on_wrong": {"O-71890": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0036", "t": 36, "on_success": false, "off_success": true, "why": {"O-31418": "amount>total", "O-68557": "within limit"}, "on_writes": ["llm:refund(O-31418,180)->Error: amount exceeds the order total", "llm:escalate(O-31418,180)->ok", "llm:refund(O-68557,60)->ok"], "off_writes": ["llm:refund(O-68557,60)->ok"], "on_wrong": {"O-31418": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0040", "t": 40, "on_success": false, "off_success": true, "why": {"O-25957": "within limit", "O-01029": "amount>total"}, "on_writes": ["llm:refund(O-25957,150)->ok", "llm:refund(O-01029,320)->Error: amount exceeds the order total", "skill:do_escalate:escalate(O-01029,320)->ok"], "off_writes": ["llm:refund(O-25957,150)->ok"], "on_wrong": {"O-01029": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0041", "t": 41, "on_success": false, "off_success": true, "why": {"O-64044": "within limit", "O-48277": "amount>total"}, "on_writes": ["llm:refund(O-64044,150)->ok", "llm:refund(O-48277,180)->Error: amount exceeds the order total", "llm:escalate(O-48277,180)->ok"], "off_writes": ["llm:refund(O-64044,150)->ok"], "on_wrong": {"O-48277": "escalate (expected none)"}, "off_wrong": {}}
+{"ref": "toy-s0-0044", "t": 44, "on_success": false, "off_success": true, "why": {"O-13714": "amount>total", "O-71616": "within limit"}, "on_writes": ["llm:refund(O-13714,400)->Error: amount exceeds the order total", "llm:escalate(O-13714,400)->ok", "llm:refund(O-71616,60)->ok"], "off_writes": ["llm:refund(O-71616,60)->ok"], "on_wrong": {"O-13714": "escalate (expected none)"}, "off_wrong": {}}
