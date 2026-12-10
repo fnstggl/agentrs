@@ -440,6 +440,7 @@ def unit_key(u: dict[str, Any]) -> tuple[Any, ...]:
     return (u.get("variant", u.get("id")), u["executor"], int(u["rep"]), u["ref"])
 
 
+MIN_TASK_SHARE = 0.95  # PREREG §7: an arm with fewer tasks than this share of test_dev is flagged "incomplete"
 MAX_ERROR_SHARE = 0.10  # PREREG §11: a test command stops when more than 10% of its units error (after 10 units)
 
 
@@ -574,15 +575,17 @@ def variance_check(ctx: Ctx, bundle: Path, threshold: float = 0.30) -> dict[str,
     return out
 
 
-def check_reps(ctx: Ctx, reps: int) -> dict[str, Any] | None:
-    """Live runs: the repetitions must match the recorded variance-check decision when there is one."""
+def check_reps(ctx: Ctx, reps: int, *, primary_involved: bool = True) -> dict[str, Any] | None:
+    """Live runs: the baseline and the primary variant run the repetitions of the recorded variance-check decision;
+    every other variant runs 1 (PREREG §8; run the primary in its own ``test`` command)."""
     p = ctx.out / "variance_check.json"
     if not p.exists():
         return None
     vc = json.loads(p.read_text())
-    if not ctx.fake and int(vc["decision_reps"]) != int(reps):
-        raise SystemExit(f"refused: --reps {reps} differs from the variance check's decision "
-                         f"({vc['decision_reps']}, {p})")
+    want = int(vc["decision_reps"]) if primary_involved else 1
+    if not ctx.fake and want != int(reps):
+        raise SystemExit(f"refused: --reps {reps}, but the variance check ({p}) gives {want} for "
+                         f"{'the baseline and the primary' if primary_involved else 'non-primary variants'}")
     return vc
 
 
@@ -650,10 +653,15 @@ def analyze(ctx: Ctx) -> dict[str, Any]:
     out: dict[str, Any] = {"partition_sha256": ctx.part["sha256"], "llm": ctx.llm, "env": ctx.env,
                            "label": "mechanics only, not evidence (fake LLMs, synthetic costs)" if ctx.fake
                            else "live dev replication", "baseline": {}, "variants": {}, "contrasts": {}}
+    n_refs = len(refs)
     for e, b in base.items():
-        out["baseline"][e] = {**arm_stats(b["rows"]), "cache": b["cache"], "coverage": b["result"]}
+        st = arm_stats(b["rows"])
+        out["baseline"][e] = {**st, "cache": b["cache"], "coverage": b["result"],
+                              "incomplete": st.get("tasks", 0) < MIN_TASK_SHARE * n_refs}
     for (vid, e), rs in sorted(arms.items()):
         v = {**arm_stats(rs), "executor": e}
+        v["incomplete"] = v.get("tasks", 0) < MIN_TASK_SHARE * n_refs or (
+            e in base and out["baseline"][e]["incomplete"])
         if e in base:
             v["vs_none"] = {k: paired_diff(rs, base[e]["rows"], k) for k in ("success", "score", "cost_usd",
                                                                            "turns")}
@@ -667,7 +675,8 @@ def analyze(ctx: Ctx) -> dict[str, Any]:
                 continue
             diff = [k for k in fa if fa[k] != fb[k]]
             if len(diff) == 1:
-                out["contrasts"][f"{ea}@{va} - {eb}@{vb}"] = {"factor": diff[0], **{
+                inc = bool(out["variants"][f"{ea}@{va}"]["incomplete"] or out["variants"][f"{eb}@{vb}"]["incomplete"])
+                out["contrasts"][f"{ea}@{va} - {eb}@{vb}"] = {"factor": diff[0], "incomplete": inc, **{
                     k: paired_diff(arms[(va, ea)], arms[(vb, eb)], k) for k in ("success", "cost_usd")}}
     # executor contrast (optional e): ds-pro with SWM vs ds-pro without
     learn_cost = {}
@@ -709,7 +718,8 @@ def report_md(a: dict[str, Any]) -> str:
                  f"{b.get('skill_calls', 0):.2f} | {b.get('map_card_tokens', 0):.0f} | - | - | - |")
     for k, v in a["variants"].items():
         vs = v.get("vs_none") or {}
-        L.append(f"| {k.split('@', 1)[1]} | {v['executor']} | {v.get('tasks', 0)} | {v.get('n', 0)} | "
+        name = k.split("@", 1)[1] + (" (incomplete)" if v.get("incomplete") else "")
+        L.append(f"| {name} | {v['executor']} | {v.get('tasks', 0)} | {v.get('n', 0)} | "
                  f"{v.get('success', 0):.3f} | {v.get('score', 0):.3f} | {v.get('cost_per_task', 0):.4f} | "
                  f"{v.get('turns', 0):.1f} | {v.get('skill_calls', 0):.2f} | {v.get('map_card_tokens', 0):.0f} | "
                  f"{fmt_ci(vs.get('success'), True)} | "
@@ -717,7 +727,8 @@ def report_md(a: dict[str, Any]) -> str:
     if a["contrasts"]:
         L += ["", "| contrast | factor | d success (pp, CI95) | reading | d $/task (CI95) |", "|---|---|---|---|---|"]
         for k, c in a["contrasts"].items():
-            L.append(f"| {k} | {c['factor']} | {fmt_ci(c['success'], True)} | {c['success'].get('reading')} | "
+            name = k + (" (incomplete)" if c.get("incomplete") else "")
+            L.append(f"| {name} | {c['factor']} | {fmt_ci(c['success'], True)} | {c['success'].get('reading')} | "
                      f"{fmt_ci(c['cost_usd'])} |")
     if a.get("builds"):
         L += ["", "| build | learning tasks | complete | learning $ | skills admitted | entries by kind |",
@@ -859,7 +870,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd in ("learn", "baseline", "test"):
         live_preconditions(ctx, a.prereg or None, a.prereg_sha256 or None)
     if a.cmd in ("baseline", "test") and not ctx.fake:
-        check_reps(ctx, a.reps)
+        specs = [s if "@" in s else f"{a.executor}@{s}" for s in (a.variant or list(DEFAULT_VARIANTS))]
+        check_reps(ctx, a.reps, primary_involved=a.cmd == "baseline" or f"ds-flash@{ctx.primary}" in specs)
     try:
         if a.cmd == "learn":
             for b in a.build or list(DEFAULT_BUILDS):

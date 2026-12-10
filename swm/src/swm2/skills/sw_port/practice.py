@@ -131,6 +131,8 @@ class SWLoop:
         self.budget: SWBudget = clients.guard.budget
         self.is_dev = is_dev
         self.stream = list(dict.fromkeys(stream))
+        pool = list(pool)                                       # materialise: the arguments may be one-shot iterables
+        practice_instances = list(practice_instances) if practice_instances is not None else None
         test = set(test_partition)
         # development guard BEFORE anything is made or read
         for ref in list(self.stream) + list(pool) + list(practice_instances or []):

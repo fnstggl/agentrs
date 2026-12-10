@@ -247,15 +247,15 @@ the fake two-app AB-like world from `sw_fake_ab.py`. No network and no paid call
 | re-attempts are diagnostic | `test_reattempt_is_diagnostic_and_feeds_refine` |
 | budget knobs and $ cap | `test_budget_knobs_and_run_cap`, `test_peak_hour_refusal_is_for_live_clients_only` |
 | SkillWeaver synthesizer flag | `test_skillweaver_synthesizer_flag_retry_loop_and_gate`, `test_skillweaver_synthesizer_fails_instead_of_merging_violating_code` |
-| verbatim prompts and checked edits | `test_vendor_prompts_are_verbatim_and_edits_apply` (compared with the upstream files when the clone is present) |
+| verbatim prompts and checked edits | `test_vendor_prompts_are_verbatim_and_edits_apply` (all declared edits apply; the five SkillWeaver template texts are compared byte for byte with the upstream checkout when it is present) |
 | CUAWright ports | `test_regression_replay_after_update_marks_drift_suspect`, `test_fill_proposer_fills_or_declines`, `test_input_gate_methods` |
 | evidence log | `test_evidence_log_is_hash_chained` |
 | admission workaround | `test_readmit_view_relaxes_only_the_noop_L1_transition` |
 
 **Results:**
-- `test_swm2_skills_sw_port.py`: **17 passed** in the AB venv and **17 passed** in the main venv.
-- Full AB-venv swm2 suite (`PYTHONPATH=src /home/user/swm_ext/venvs/automationbench/bin/python -m pytest -q
-  tests/swm2`): see §9.
+- `test_swm2_skills_sw_port.py`: **17 passed** in the AB venv and **17 passed** in the main venv. 11 of the 17 tests
+  are marked `needs_sandbox` and skip where the swm2 sandbox is unavailable; none skipped here.
+- Full AB-venv swm2 suite: **297 passed, 4 skipped, 0 failures** (§9).
 
 ## 7. Hard rules: how they hold
 
@@ -302,4 +302,14 @@ Setup: 20 stream tasks, 40 pool tasks, builder ds-pro (`deepseek-v4-pro`), execu
 
 ## 9. Full-suite result
 
-(filled in below when the run finished)
+Full AB-venv swm2 suite on the final code (`PYTHONPATH=src /home/user/swm_ext/venvs/automationbench/bin/python -m
+pytest -q tests/swm2`): **297 passed, 4 skipped, 0 failures** (327 s).
+
+- The 297 include the 17 `sw_port` tests and tests other teams added in parallel.
+- The round-2 baseline was 246 passed, 4 skipped.
+- The one warning is the existing `Unknown config option: timeout`.
+- One small fix landed after that run: `SWLoop` now materialises one-shot `pool` / `practice_instances` iterables
+  before the guard. Before, a generator pool was consumed by the dev guard, so the test-partition check and the pool
+  saw nothing. A regression check was added to the reserved-task test.
+  - The sw_port tests pass again: 17 in each venv.
+  - Nothing outside `sw_port` and its test imports the package, so the suite result above still holds.

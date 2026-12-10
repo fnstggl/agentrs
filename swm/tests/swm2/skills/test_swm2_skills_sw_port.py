@@ -263,6 +263,17 @@ def test_reserved_tasks_are_refused_before_anything_is_opened(tmp_path):
     assert F.ACCESS["fab.heldout_01"] == 0 and F.ACCESS["fab.heldout_02"] == 0
     with pytest.raises(ReservedTaskError):
         ad.make("fab.heldout_01")                                               # the adapter's own guard
+    # one-shot iterables: the guard, the partition check and the pool all see the same refs
+    kw = dict(adapter=ad, library=loop.library, validator=loop.validator, clients=loop.clients,
+              root=tmp_path / "gen", learner_run="swp_gen", stream=iter(["fab.mail_01"]), is_dev=F.is_dev,
+              test_partition=F.TEST_PARTITION)
+    with pytest.raises(ValueError):
+        SWLoop(pool=iter(F.POOL + ["fab.mail_09"]), **kw)
+    kw["stream"] = iter(["fab.mail_01"])
+    with pytest.raises(ReservedTaskError):
+        SWLoop(pool=iter(["fab.mail_02", "fab.heldout_01"]), **kw)
+    kw["stream"] = iter(["fab.mail_01"])
+    assert SWLoop(pool=(r for r in F.POOL), **kw).pool == [r for r in F.POOL if r != "fab.mail_01"]
 
 
 def test_no_grader_anywhere():

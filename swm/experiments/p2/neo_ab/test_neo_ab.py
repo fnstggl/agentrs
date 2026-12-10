@@ -387,6 +387,9 @@ def test_variance_check_decides_reps(tmp_path, part):
     with pytest.raises(SystemExit, match="variance check"):
         H.check_reps(live, 1)
     assert H.check_reps(live, 2)["decision_reps"] == 2
+    assert H.check_reps(live, 1, primary_involved=False)["decision_reps"] == 2  # other variants: 1 repetition
+    with pytest.raises(SystemExit, match="non-primary"):
+        H.check_reps(live, 2, primary_involved=False)
     assert "refs" not in json.dumps(vc) and refs[0] not in (ctx.out / "variance_check.json").read_text()
 
 
@@ -451,6 +454,14 @@ def test_toy_dryrun_end_to_end(tmp_path, capsys):
     assert "refused_rerun" in logs
     s = json.loads((out / "summary.json").read_text())
     assert s["primary"]["result"] is not None and "builder" in {c["factor"] for c in s["contrasts"].values()}
+    assert not any(v["incomplete"] for v in s["variants"].values())
+    tp = H.toy_partition(6, 3)
+    wider = H.Ctx(env="toy", llm="fake", out=out, part={**tp, "test_dev": list(tp["test_dev"]) + ["toy-extra"]},
+                  date="x")
+    a = H.analyze(wider)  # 3 of 4 tasks covered < 95%: every arm and contrast is flagged
+    assert all(v["incomplete"] for v in a["variants"].values()) and all(c["incomplete"]
+                                                                       for c in a["contrasts"].values())
+    assert "(incomplete)" in H.report_md(a)
 
     # sharded second repetition: two processes' worth of units, no duplicates, nothing missing
     for k in (0, 1):
