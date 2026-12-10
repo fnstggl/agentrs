@@ -11,7 +11,7 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 | D | Compositional intelligence | RQ-C / Family 3 + the Tier-2 benchmark (no given layout) | 54-55 | 1 | starting |
 | F | Continually learning language models | Tier 3 on SmolLM2-135M / 360M; persistent weight learning beyond retrieval | 96-99 | 1 | starting |
 | I1 | Radical independent architecture (vantage: what an ideal learner computes) | Family 5 | 103 (light) | 1 | DONE: LIBRA (MDL library learning; depth-3 0.78 vs frozen 0.00, raw memory needs ~15x compute) + EGG proposal |
-| I2 | Radical independent architecture (vantage: complex adaptive systems) | Family 5 | 103 (light) | 1 | running |
+| I2 | Radical independent architecture (vantage: complex adaptive systems) | Family 5 | 103 (light) | 1 | DONE: CRL (clonal recombination library; 0.947 vs frozen library + memory 0.851 at K=128; starves at K=32) |
 | J | Commercially relevant evaluation | the core demonstration (§15); Tier-4 benchmark audit | 103 (light) | 1 | DONE: PolicyDesk-1k demo design (DEMO_DESIGN.md), adopt ServeLearnBench + Continual-ARC protocol (BENCHMARK_AUDIT.md) |
 | KS | Research-skill review | security / usefulness review of ARIS, autoresearch and two skill repos (§4) | 103 (light) | 1 | DONE: adapt ideas, install none; folded into the skill as PROTOCOLS.md |
 | G | Experiential intelligence | experience → training signals; implements PolicyDesk-1k Stage 0 gates (J's design) | 103 | 2 | starting |

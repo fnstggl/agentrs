@@ -75,3 +75,6 @@ team that ran them, with the LOG.jsonl run ids.
   every variant (0.270-0.344) loses to NOT learning features: random features declared at t = 0 + exact cumulative head
   0.4035 (critic K-RD; RD's own iff-rand 'oracle', mislabelled) — the killer baseline for any Tier-1 feature-learning
   claim is an equal-width random-feature exact head; an 'oracle' label can hide the strongest baseline — dni/teams/K/RD/CRITIQUE.md.
+- [F-I2-1] CRL fixes for hidden intermediates and plasticity — coalition helper funding +0.004, two-part parent prior
+  −0.022, strict admission neutral, re-entry without new information zero upgrades — a helper cannot be paid for while
+  its parents are imperfect; fix the error cascade first — dni/teams/I2/FAILED.md.
