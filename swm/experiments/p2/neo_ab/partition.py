@@ -272,6 +272,21 @@ def tiny(p: dict[str, Any], n_learn: int, n_test: int, seed: int = SEED) -> dict
     return out
 
 
+def pilot(p: dict[str, Any], n_learn: int = 10, n_test: int = 10, seed: int = SEED) -> dict[str, Any]:
+    """The 10:00 UTC pilot: the first ``n_learn`` learn tasks (stream order) and ``n_test`` test tasks taken from the
+    round-2 overlap of ``test_dev`` (ordered by sha256(seed:name)), so its no-memory baseline is round 2's plain
+    arm (3 repetitions, imported) and no baseline episode is paid for. Hash recomputed; ``parent_sha256`` links the
+    full partition."""
+    ov = list((p.get("round2_plain_overlap") or {}).get("tasks") or [])
+    test = sorted(sorted(set(ov) & set(p["test_dev"]), key=lambda n: _h(seed, n))[:n_test])
+    if len(test) < n_test:
+        raise SystemExit(f"pilot: only {len(test)} round-2 overlap tasks in test_dev")
+    out = {**p, "method": p["method"] + " | pilot: first learn tasks, test from the round-2 overlap",
+           "learn": p["learn"][:n_learn], "test_dev": test, "practice_pool": [], "parent_sha256": p.get("sha256")}
+    out["sha256"] = content_hash(out)
+    return out
+
+
 # ============================================================================================== CLI
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()

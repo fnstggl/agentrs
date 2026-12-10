@@ -33,18 +33,18 @@ Hosts: gmail.googleapis.com. Seen in 103 episodes (931 calls); scopes: ab/sales 
   GET me/drafts/{id} .message.thread_id: a_a_N, hex(16)
   GET users/me/labels .labels[].id: a_NaNaNaNa, a_aNaNaN
   GET me/labels/{id} .id: a_NaNaNaNa, a_NaNaNaNaNa
-  GET users/me/messages .messages[].id: msg_NaNaNa, msg_NaNaNaNa, aN
-  GET users/me/messages .messages[].threadId: a_a_N, a_a, a_NaNaNa
-  GET me/messages/{id} .id: hex(16), aN, msg_NaNaNa
-  GET me/messages/{id} .message_id: hex(16), aN, msg_NaNaNa
+  GET users/me/messages .messages[].id: msg_a_N, msg_a_a_N_N, msg_a_a
+  GET users/me/messages .messages[].threadId: th_a_N, th_a_a_N_N, a_a_a
+  GET me/messages/{id} .id: msg_a_N, msg_a_a_N_N, msg_a_a
+  GET me/messages/{id} .message_id: msg_a_N, msg_a_a_N_N, msg_a_a
   GET me/messages/{id} .threadId: a_a_a_N
-  GET me/messages/{id} .thread_id: a_a_N, a_a, a_NaNaNa
+  GET me/messages/{id} .thread_id: th_a_a_N_N, th_a_N, a_a_a
   GET users/me/threads .threads[].historyId: digits(1)
-  GET users/me/threads .threads[].id: a_a_N, a_a_a, a_a
-  GET me/threads/{id} .id: a_a_N, a_a_a, a_a
-  GET me/threads/{id} .messages[].id: msg_a_N, msg_aN, aN
-  GET me/threads/{id} .messages[].message_id: msg_a_N, msg_aN, aN
-  GET me/threads/{id} .messages[].thread_id: a_a_N, a_a_a, a_a
+  GET users/me/threads .threads[].id: th_a_N, th_a_a_N_N, a_a_N
+  GET me/threads/{id} .id: a_a_N, hex(16), a_a_a
+  GET me/threads/{id} .messages[].id: msg_a_N, msg_aN, msg_a_a_N_N
+  GET me/threads/{id} .messages[].message_id: msg_a_N, msg_aN, msg_a_a_N_N
+  GET me/threads/{id} .messages[].thread_id: a_a_N, hex(16), a_a_a
   GET users/{userId}/messages .messages[].id: msg_a_aN_N, msg_a_a, msg_a_aN
   GET users/{userId}/messages .messages[].threadId: a_a, a_a_a, th_a_N
   GET {userId}/messages/{id} .id: msg_a_N, msg_a_aN, hex(16)
@@ -60,8 +60,8 @@ Hosts: gmail.googleapis.com. Seen in 103 episodes (931 calls); scopes: ab/sales 
   POST users/me/labels .id: a_NaNaNaNa, a_NaNaNaNaNa, a_aNaNaN
   POST me/messages/send .id: hex(16)
   POST me/messages/send .threadId: hex(16)
-  POST messages/{id}/modify .id: msg_a_N, msg_a_a, aN
-  POST messages/{id}/modify .threadId: a_a_N, a_a_a, a_a
+  POST messages/{id}/modify .id: msg_a_N, msg_a_a_a, msg_a_a
+  POST messages/{id}/modify .threadId: a_a_N, a_a_a, hex(16)
   POST threads/{id}/modify .id: a_a_N
   POST threads/{id}/modify .messages[].id: msg_a_N
   POST threads/{id}/modify .messages[].message_id: msg_a_N
@@ -72,11 +72,11 @@ Hosts: gmail.googleapis.com. Seen in 103 episodes (931 calls); scopes: ab/sales 
 ## Error -> fix
 
   fix: POST me/messages/send "422 Invalid field value: subject: Input should be a valid string" -> changed body.raw, body.raw#mime.body, body.raw#mime.subject (2x)
+  fix: GET users/me/messages "401 No gmail account is connected to this workspace (no credentials configured for this service)." -> then used salesforce:GET sobjects/Account/{id} (1x)
   fix: GET {userId}/labels/APPROVED "404 Label APPROVED not found" -> then used GET {userId}/threads/{id} (1x)
 
 ## Errors never fixed
 
-  error: GET users/me/messages "401 No gmail account is connected to this workspace (no credentials configured for this service)." (20x, never fixed)
   error: POST me/messages/send "400 Invalid <id> encoding in message body" (1x, never fixed)
   error: GET users/me/threads "401 No gmail account is connected to this workspace (no credentials configured for this service)." (1x, never fixed)
 

@@ -20,7 +20,7 @@ Hosts: yourinstance.salesforce.com, salesforce.googleapis.com. Seen in 105 episo
 
 ## Read routes
 
-  GET services/data/v61.0/query params(q!) -> {count, done, records[]{Description,AccountId,Amount,CloseDate}, results[]{Description,AccountId,Amount,CloseDate}, totalSize} page:done,totalSize (105 ep, 6/400 calls failed)
+  GET services/data/v61.0/query params(q!) -> {count, done, records[]{Id,Name,Description,AccountId}, results[]{Id,Name,Description,AccountId}, totalSize} page:done,totalSize (105 ep, 6/400 calls failed)
   GET services/data/v61.0/sobjects/Account/{id} -> {Id, Name, Industry, Tier, Description, Priority, +1} (19 ep, 6/29 calls failed)
   GET services/data/v61.0/sobjects/Opportunity/{id} -> {AccountId, Id, IsClosed, IsWon, Name, StageName, +9} (18 ep)
   GET services/data/v61.0/sobjects/Contact/{id} -> {CreatedDate, Email, FirstName, Id, LastModifiedDate, LastName, +7} (7 ep)
@@ -31,17 +31,17 @@ Hosts: yourinstance.salesforce.com, salesforce.googleapis.com. Seen in 105 episo
 ## Identifier formats
 
   GET data/v61.0/query .records[].AccountId: NaNaN, N_a, acct_N
-  GET data/v61.0/query .records[].ContactId: NaNaN
-  GET data/v61.0/query .records[].Id: N_a, N_a_a, N_aN
+  GET data/v61.0/query .records[].Id: NaNaN, N_a, NaNa
   GET data/v61.0/query .records[].OwnerId: NaNaN, N_a, user_a
   GET data/v61.0/query .records[].ParentId: NaNaN, N_a_N, opp_a
   GET data/v61.0/query .records[].WhatId: NaNaN, N_a, N_a_N
   GET data/v61.0/query .records[].WhoId: NaNaN
   GET data/v61.0/query .results[].AccountId: NaNaN, N_a, acct_N
-  GET data/v61.0/query .results[].ContactId: NaNaN
-  GET data/v61.0/query .results[].Id: N_a, N_a_a, N_aN
+  GET data/v61.0/query .results[].Id: NaNaN, N_a, NaNa
   GET data/v61.0/query .results[].OwnerId: NaNaN, N_a, user_a
   GET data/v61.0/query .results[].ParentId: NaNaN, N_a_N, opp_a
+  GET data/v61.0/query .results[].WhatId: NaNaN, N_a, N_a_N
+  GET data/v61.0/query .results[].WhoId: NaNaN
   GET data/v61.0/search .search_records[].AccountId: N_a, NaNaN
   GET data/v61.0/search .search_records[].Id: NaNaN, N_a, NaNa
   GET sobjects/Account/{id} .Id: NaNaN, N_a
@@ -50,7 +50,7 @@ Hosts: yourinstance.salesforce.com, salesforce.googleapis.com. Seen in 105 episo
   GET sobjects/Lead/{id} .Id: NaNa, hex(18), Na_a_N
   GET sobjects/Opportunity/{id} .AccountId: NaNaN, N_a, acc_a
   GET sobjects/Opportunity/{id} .ContactId: NaNaN
-  GET sobjects/Opportunity/{id} .Id: NaNaN, N_a, N_a_N
+  GET sobjects/Opportunity/{id} .Id: NaNaN, opp_a, hex(18)
   GET sobjects/Opportunity/{id} .OwnerId: user_aN, N_a, user_a
   GET sobjects/User/{id} .Id: NaNaN, sf_a
   POST v61.0/sobjects/Account .id: hex(18)

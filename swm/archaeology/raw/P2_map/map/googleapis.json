@@ -153,19 +153,7 @@
   "E_on/automationbench:ep0028",
   "E_on/automationbench:ep0030"
  ],
- "error_fix": {
-  "fdbhaekbdpnngbdm": {
-   "error": "401 No <id> account is connected to this workspace (no credentials configured for this service).",
-   "evidence": [
-    "trace:E_on/automationbench:ep0023#10",
-    "trace:E_on/automationbench:ep0023#17"
-   ],
-   "kind": "other_route",
-   "n": 1,
-   "route": "get_googleapis/drive/v3/files",
-   "then": "get_googleapis/calendar/v3/calendars/primary/events"
-  }
- },
+ "error_fix": {},
  "hosts": {
   "www.googleapis.com": 111
  },
@@ -331,7 +319,7 @@
       "trace:E_off/automationbench:ep0023#18",
       "trace:E_off/automationbench:ep0029#15"
      ],
-     "fixed": 1,
+     "fixed": 0,
      "n": 17
     }
    },

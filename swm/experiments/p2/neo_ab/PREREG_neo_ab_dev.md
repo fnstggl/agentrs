@@ -124,10 +124,14 @@ always refuses in round 3 (`guards.heldout_guard`). No reserved task is opened, 
   - 4x multiplies the turns, calls, writes and builder tokens by 4. The ceiling is enforced per task
     (`TaskTokenBudget`).
   - Practice episodes: 0. Team SW's loop is a stub until integrated, and the stub is recorded.
-- **Map.** The map component (Team MAP) is attached at learning time only when its factory is given
-  (`--map-factory module:attr`). Otherwise the build has no map.
-  - **[LEAD] map clause:** if no map is integrated at freeze time, `all` below means `kn+skills`, the variant
-    `kn+map` is dropped, and the primary is `swm_pro_1x:kn+skills`. Set the line below accordingly.
+- **Map** (Team MAP, `swm2.map`, `archaeology/P2_round3_map.md`). Every SWM build builds the software map:
+  - `map_learn` is on: L0, no LLM, kept in the map's own repository `<root>/map`, with its head in the checkpoint
+    and in `snapshot.json`;
+  - `map_plugin` is on during learning, so the stream executor sees the card, as it sees every other component of
+    the build;
+  - the L3 summaries (`map_l3`) are off. **[LEAD: on with `learn --map-l3`; it then uses the builder model.]**
+
+  Because the L0 map is free, one snapshot is tested with the map card on and off.
 - **[LEAD] stream executor:** the executor on the learning stream is either the builder model (default: ds-pro for
   `swm_pro_*`, as in NeoCognition's "the learner works the tasks"), or ds-flash for every build
   (`--stream-executor ds-flash`, about $3 cheaper; the SWM then learns from a ds-flash agent's episodes). Chosen:
@@ -136,6 +140,7 @@ always refuses in round 3 (`guards.heldout_guard`). No reserved task is opened, 
   - knowledge head, tree and content digest;
   - entry kinds;
   - skills library digest and admission status;
+  - the software map: head, content digest, services and routes;
   - extras digest;
   - config, usage and learning cost;
   - the tree digest of the system directory;
@@ -144,17 +149,22 @@ always refuses in round 3 (`guards.heldout_guard`). No reserved task is opened, 
 
 ### 5.3 Test variants (executor ds-flash, `test_dev`, 1 repetition)
 
-Components switched on at test time (`components.VARIANTS`): `kn` = knowledge + procedures + world model; `kn+map`;
-`kn+skills`; `all` = knowledge, procedures, world model, map, skills. Skills off means skill entries are retired in
-the throwaway copy and the skill tools are not offered.
+Components switched on at test time (`components.VARIANTS`):
+- `kn`: knowledge, procedures and world model;
+- `kn+map`: `kn` plus the bounded map card in the briefing (`map_plugin`, `map_tokens` 600);
+- `kn+skills`: `kn` plus skills;
+- `all`: knowledge, procedures, world model, map and skills.
+
+Skills off means that skill entries are retired in the throwaway copy and the skill tools are not offered. Map off
+means that no card is served; the map repository stays in the copy, unread.
 
 | variant | role | default |
 |---|---|---|
 | `swm_pro_1x:all` | arm c, **primary** | yes |
 | `swm_pro_1x:kn` | component contrast | yes |
+| `swm_pro_1x:kn+map` | component contrast | yes |
 | `swm_pro_1x:kn+skills` | component contrast | yes |
 | `swm_flash_1x:all` | arm d (builder contrast) | yes |
-| `swm_pro_1x:kn+map` | component contrast | optional (needs map) |
 | `swm_pro_4x:all` | budget contrast | optional |
 | `notes_flash:notes` | arm b | optional |
 | `ds-pro@swm_pro_1x:all` vs `ds-pro@none` | arm e | optional |
@@ -169,8 +179,8 @@ resumed command runs only the units not yet done.
 - **H1 (primary).** `swm_pro_1x:all` raises ds-flash success on `test_dev` over `none`.
 - **H2.** `swm_flash_1x:all` raises success over `none` (a same-model builder; no small-model overclaim).
 - **H3.** `swm_pro_1x:all` − `swm_flash_1x:all` > 0 (the builder model matters).
-- **H4.** Component contributions: `all` − `kn` > 0, and `kn+skills` − `kn` > 0 (skills). With a map: `kn+map` −
-  `kn` > 0.
+- **H4.** Component contributions: `all` − `kn` > 0; `kn+map` − `kn` > 0 (the map card); `kn+skills` − `kn` > 0
+  (skills).
 - **H5.** Executor cost per task under `swm_pro_1x:all` vs `none`. Two-sided; reported, not tested for a direction.
 - Optional:
   - H6: `swm_pro_4x:all` − `swm_pro_1x:all` > 0;
@@ -192,8 +202,7 @@ resumed command runs only the units not yet done.
 - **Reading** (`round2.reading`): "helps" if the CI95 lower bound is > 0, "hurts" if the upper bound is < 0,
   "inconclusive" otherwise.
 - **Primary.** H1 is supported if and only if the CI95 lower bound of the success difference `swm_pro_1x:all` −
-  `none` on `test_dev` is > 0. Primary contrast as run: `__________` **[LEAD: `swm_pro_1x:all`, or
-  `swm_pro_1x:kn+skills` under the map clause; passed as `--primary`]**.
+  `none` on `test_dev` is > 0. The primary is set by `--primary`, whose default is `swm_pro_1x:all`.
 - **Secondary.** H2–H5 (and any optional arm that is included) are reported with CI95 and reading, without a
   multiplicity correction, and labelled secondary.
 - **Errors.** An episode that errors (an exception, or a guard trip mid-episode) is logged with its reason and never
@@ -218,24 +227,44 @@ Round 2's plain arm ran 3 repetitions on 35 sales dev tasks under the same proto
 The decision and the count are recorded in `results/p2_dev/neo_ab/variance_check.json` before any test unit runs.
 If round 2's A has not run when this phase starts, 1 repetition is used and the deviation is recorded.
 
-## 9. Pilot (mechanics and cost calibration, not evidence)
+## 9. Pilot (mechanics and cost calibration, not evidence): 10:00 UTC, about $2
 
-- **Scope.** 10 learning tasks (the first 10 of the stream) and 10 `test_dev` tasks spread over the domains
-  (`--n-learn 10 --n-test 10`; tiny partition sha256 `7ffe16c7afc88ea5…`, parent `6498ad8f…`). Arms: `none`,
-  `swm_pro_1x:all` (or `kn+skills` under the map clause) and `swm_flash_1x:all`; 1 repetition.
-- **Where.** Output goes to `results/p2_dev/neo_ab_pilot/`, with run ids dated `<date>p`.
-  - The pilot shares the baseline cache with the main run (`--baseline-root results/p2_dev/neo_ab/baseline_cache`),
-    so its no-memory episodes are not rerun later when the code is unchanged.
-  - Two of the pilot's 10 test tasks are round-2 tasks.
+- **Partition** (`--pilot`). The first 10 learning tasks of the stream (mixed domains: sales 3, hr 2, marketing 2,
+  finance 1, operations 1, support 1). The 10 test tasks are taken from the 19 round-2 overlap tasks in `test_dev`
+  (all sales), in sha256(seed:name) order.
+  - The pilot partition's sha256 is `eca9a02c2723f934043e676bc453f627b90fc5da0915bba7736226ddc6b883d2`; its
+    parent is `6498ad8f…`.
+- **Builds:** `swm_pro_1x` and `swm_flash_1x`, each with the map (L0). The stream executor is the same as the main
+  run's (§5.2).
+- **Variants** (ds-flash, 1 repetition): `swm_pro_1x:kn`, `swm_pro_1x:kn+map`, `swm_pro_1x:kn+skills`,
+  `swm_pro_1x:all` and `swm_flash_1x:all`. That is 50 test episodes.
+- **Baseline:** nothing is paid. The no-memory rows are round 2's plain arm on the same 10 tasks, 3 repetitions
+  each, imported with `import-round2` into the shared cache (`--baseline-root results/p2_dev/neo_ab/baseline_cache`).
+  Round 2's A also starts at 10:00, so the pilot's paired comparison is computed (`report`) once A's bundle exists.
+  The pilot's learn and test steps do not wait for it.
+- **Where.** Output goes to `results/p2_dev/neo_ab_pilot/`, with run ids dated `<date>p` (`--date <YYYYMMDD>p`), and
+  `--total-cap 2.00`.
+- **Cost:**
+
+  | stream executor | central | high | cap |
+  |---|---|---|---|
+  | ds-pro | $1.21 | $1.77 | $2.04 |
+  | ds-flash | $0.91 | $1.34 | $1.54 |
+
+  Per command:
+  - learn `swm_pro_1x` (10 tasks): $0.63 central and $0.94 high with a ds-pro stream; $0.33 and $0.50 with a
+    ds-flash stream;
+  - learn `swm_flash_1x`: $0.15 and $0.22;
+  - test: about $0.088 per variant ($0.44 central and $0.62 high for all five).
 - **Go to the main run only if:**
   - fewer than 10% of units errored;
   - every snapshot stayed read-only;
-  - each build admitted at least one knowledge entry;
-  - observed cost per unit is at most 1.5x the high estimate (executor $0.0123 per ds-flash episode; learning task
-    $0.093 for `swm_pro_1x` with a ds-pro stream, $0.021 for `swm_flash_1x`).
+  - each build has at least one knowledge entry and a map with at least one service;
+  - the observed cost per unit is at most 1.5 times the high estimate (executor $0.0124 per ds-flash episode;
+    learning task $0.094 for `swm_pro_1x` with a ds-pro stream, $0.022 for `swm_flash_1x`).
 
   Otherwise stop and amend this file.
-- Pilot outcomes are never pooled with the main run.
+- **Not evidence.** The pilot's outcomes are never pooled with the main run. Its 10 test tasks are all sales tasks.
 
 ## 10. Order of runs (main)
 
@@ -255,14 +284,15 @@ assumes every capped episode runs all 50 turns.
 
 | item | central | high | cap (`--cap`) |
 |---|---|---|---|
-| pilot: 2 builds x 10 tasks + 3 arms x 10 | $1.03 | $1.51 | $1.75 |
+| pilot at 10:00 UTC, ds-pro stream (§9) | $1.21 | $1.77 | $2.04 (total cap $2.00) |
 | shared baseline, 81 tasks x 1 | $0.70 | $0.99 | $1.15 |
-| learn `swm_pro_1x` (ds-pro stream) | $6.23 | $9.28 | $10.70 |
-| learn `swm_pro_1x` (ds-flash stream) | $3.27 | $4.99 | $5.75 |
-| learn `swm_flash_1x` | $1.44 | $2.15 | $2.50 |
-| each test variant, 100 x 1 | $0.86 | $1.23 | $1.45 |
-| pilot + default plan, ds-pro stream | $12.85 | $18.84 | |
-| pilot + default plan, ds-flash stream | $9.60 | $14.12 | |
+| learn `swm_pro_1x` (ds-pro stream) | $6.30 | $9.38 | $10.80 |
+| learn `swm_pro_1x` (ds-flash stream) | $3.29 | $5.02 | $5.80 |
+| learn `swm_flash_1x` | $1.46 | $2.17 | $2.50 |
+| each test variant, 100 x 1 (map card included where on) | $0.88 | $1.24 | $1.45 |
+| default plan (2 builds, 5 variants, baseline), ds-pro stream | $12.81 | $18.71 | |
+| pilot + default plan, ds-pro stream | $14.02 | $20.48 | |
+| pilot + default plan, ds-flash stream | $10.71 | $15.70 | |
 
 - **Total cap.** $25.00 over every `p2neo_live_*` run id, pilot included (`--total-cap 25`).
 - **Per-command caps.** As in the table; a command stops when its cap is reached.

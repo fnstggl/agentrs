@@ -8,7 +8,8 @@ read), ``scope``, ``instruction`` (used only to classify value origins and for t
 Never ``feedback``. Builds the map with ``MapBuilder.for_ab`` into a fresh map repository under ``--work``, twice,
 and writes to ``--out``:
 
-* ``replay_stats.json``: map size (overall and per service), card sizes over every episode's (instruction, scope),
+* ``replay_stats.json``: inputs (with ``refused_hosts``: calls to hosts AB does not document, left out, counts only),
+  map size (overall and per service), card sizes over every episode's (instruction, scope),
   retrieval-mode cards (scope unknown), A -> E coverage, determinism, leak checks;
 * ``cards/example_1.txt``, ``cards/example_2.txt``: two cards built without any instruction (services named only);
 * ``map/<service>.json`` and ``map/<service>.md``: the exported map.
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import statistics
 import tempfile
 import time
@@ -159,10 +161,14 @@ def replay(out: Path, work: Path, budget: int = 600) -> dict[str, Any]:
     (out / "cards").mkdir(exist_ok=True)
     (out / "cards" / "example_1.txt").write_text(ex1 + "\n")
     (out / "cards" / "example_2.txt").write_text(ex2 + "\n")
+    shutil.rmtree(out / "map", ignore_errors=True)        # this script's own output: no stale service files
     exported = s1.export_files(out / "map", "automationbench")
     report = {"inputs": {"runs": [str(d.relative_to(TRACK)) for _, d in RUNS], "counts": counts,
                          "episodes_by_run": by_run, "transitions": b1.stats.steps,
                          "mapped_steps": b1.stats.mapped_steps, "build_seconds": build_s,
+                         # calls to hosts AB does not document (l0.AB_SERVICES): left out of the map; counts only
+                         "refused_hosts": {"calls": sum(b1.stats.refused_hosts.values()),
+                                           "distinct_services": len(b1.stats.refused_hosts)},
                          "read_fields": ["ref", "scope", "instruction", "transitions"], "feedback_read": False},
               "size": total, "per_service": per_service,
               "cards_scope_known": {"budget": budget, "tokens": _stats(card_tok), "services": _stats(n_serv),

@@ -312,16 +312,67 @@ def test_rebuild_is_deterministic(tmp_path):
     assert bb.observe(_stream(4)[0]) == set() and bb.stats.skipped_duplicate == 1      # idempotent per trace
 
 
-def test_bounded_counters_are_order_independent_above_cap():
-    from swm2.map.l0 import _inc
-    keys = [f"k{i:02d}" for i in range(20)] * 3
+def test_bounded_maps_keep_most_frequent_keys_in_any_order():
+    from swm2.map.l0 import _inc, bound_payload, top_keys
+    # k19 is the most frequent key and the LARGEST name: the old smallest-keys bound dropped it
+    keys = [f"k{i:02d}" for i in range(20)] + ["k19"] * 4 + ["k07"] * 2 + ["k12"] * 2
     out = []
     for order in (keys, list(reversed(keys)), sorted(keys, key=lambda k: (hash(k) % 7, k))):
         d = {}
         for k in order:
-            _inc(d, k, cap=5)
-        out.append(d)
-    assert out[0] == out[1] == out[2] == {f"k{i:02d}": 3 for i in range(5)}
+            _inc(d, k)
+        out.append(top_keys(d, 4))
+    assert out[0] == out[1] == out[2] == {"k00": 1, "k07": 3, "k12": 3, "k19": 5}    # ties: the smaller key
+    assert top_keys({"b": {"n": 2}, "a": {"n": 2}, "c": {"n": 9}}, 2) == {"a": {"n": 2}, "c": {"n": 9}}
+    assert top_keys({"p": {"x": 1, "y": 7}, "q": {"z": 3}}, 1) == {"p": {"x": 1, "y": 7}}  # a map of counts: its max
+    # a payload is bounded on the way out; the builder keeps every count while folding
+    many = {f"f{i:03d}": {"n": 1, "types": {"str": 1}, "fmt": {}} for i in range(80)}
+    many["zz_hot"] = {"n": 50, "types": {"str": 50}, "fmt": {}}
+    pay = {"hosts": {}, "error_fix": {}, "edges": {},
+           "routes": {"r": {"args": many, "mime": {}, "errors": {}, "response": {
+               "kinds": {}, "keys": {}, "items": {}, "ids": {}, "paging": {}}}}}
+    b = bound_payload(pay)
+    assert len(b["routes"]["r"]["args"]) == 60 and "zz_hot" in b["routes"]["r"]["args"]
+    assert len(pay["routes"]["r"]["args"]) == 81                                    # input unchanged
+
+
+def test_other_route_fix_needs_same_api_or_named_followup():
+    from swm2.map.l0 import api_of, names_followup
+    drive, cal = "get_googleapis/drive/v3/files", "get_googleapis/calendar/v3/calendars/{id}/events"
+    assert api_of(drive, "googleapis") != api_of(cal, "googleapis")
+    assert api_of("get_crmapp/v2/objects/Leadz", "crmapp") == api_of("get_crmapp/v2/contacts", "crmapp")
+    assert names_followup("Unknown object; use events", cal, {}) and not names_followup("401 not connected", cal, {})
+    assert names_followup("missing field orderBy", drive, {"params": {"orderBy": "x"}})
+    assert not names_followup("401 No gmail account is connected", "get_salesforce/services/data/v61.0/sobjects/"
+                              "Account/{id}", {})                                  # case-sensitive: prose is not a name
+
+    def tr(err_text):
+        GA = "https://www.googleapis.com"
+        steps = [TraceStep(0, "api_fetch", {"method": "GET", "url": f"{GA}/drive/v3/files"}, False,
+                           json.dumps({"error": {"code": 401, "message": err_text}}), "llm", 0),
+                 TraceStep(1, "api_fetch", {"method": "GET", "url": f"{GA}/calendar/v3/calendars/primary/events"},
+                           True, json.dumps({"items": []}), "llm", 1)]
+        return Trace(f"g/{len(err_text)}", "fakeab", "fake.task_g", "x", steps, {}, "test")
+
+    b = MapBuilder("fakeab")
+    b.observe(tr("No drive account is connected to this workspace"))      # the agent moved on to another app
+    assert b.payloads()["googleapis"]["error_fix"] == {}
+    b.observe(tr("Drive is read-only here, list calendar events instead"))  # the error names the follow-up
+    fx = list(b.payloads()["googleapis"]["error_fix"].values())
+    assert len(fx) == 1 and fx[0]["kind"] == "other_route" and fx[0]["then"] == "get_googleapis/calendar/v3/calendars/primary/events"
+
+
+def test_unknown_hosts_are_refused_and_counted():
+    from swm2.map.l0 import AB_SERVICES
+    assert {"gmail", "salesforce", "slack", "sheets", "googleapis", "zendesk"} <= AB_SERVICES
+    assert "example" not in AB_SERVICES and "crmapp" not in AB_SERVICES
+    b = MapBuilder("fakeab", known_services={"chatapp"})
+    for t in _stream(2):
+        b.observe(t, scope="ab/sales")
+    pays = b.payloads()
+    assert set(pays) == {"chatapp"} and b.stats.refused_hosts == {"crmapp": 2 * 4}
+    # a refused host is never the source of an edge either
+    assert not [e for e in pays["chatapp"]["edges"].values() if e["from_service"] == "crmapp"]
 
 
 # ------------------------------------------------------------------------------------------------ L3 (SkillWeaver port)

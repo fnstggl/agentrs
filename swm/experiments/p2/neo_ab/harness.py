@@ -56,14 +56,15 @@ from neo_ab.baseline import (BaselineCache, executor_id, import_round2,  # noqa:
 from neo_ab.common import (DEFAULT_OUT, FAKE_PREFIX, LIVE_PREFIX, PARTITION, SEED, TRACK, acc,  # noqa: E402
                            append_jsonl, atomic_write, r2, read_jsonl, sha256_file, sha256_obj)
 from neo_ab.components import (BUDGETS, Build, NeoSystem, NotesComponent, PracticeStub,  # noqa: E402
-                               PricedFake, ScriptedNotesWriter, learn_config, make_build, map_factory,
-                               parse_variant, plain_config, test_config)
+                               PricedFake, ScriptedNotesWriter, learn_config, make_build, parse_variant,
+                               plain_config, test_config)
 from neo_ab import guards as G  # noqa: E402
 
 DEFAULT_BUILDS = ("swm_pro_1x", "swm_flash_1x")
 OPTIONAL_BUILDS = ("swm_pro_4x", "notes_flash")
-DEFAULT_VARIANTS = ("swm_pro_1x:kn", "swm_pro_1x:kn+skills", "swm_pro_1x:all", "swm_flash_1x:all")
-OPTIONAL_VARIANTS = ("swm_pro_1x:kn+map", "swm_pro_4x:all", "notes_flash:notes", "ds-pro@swm_pro_1x:all")
+DEFAULT_VARIANTS = ("swm_pro_1x:kn", "swm_pro_1x:kn+map", "swm_pro_1x:kn+skills", "swm_pro_1x:all",
+                    "swm_flash_1x:all")
+OPTIONAL_VARIANTS = ("swm_pro_4x:all", "notes_flash:notes", "ds-pro@swm_pro_1x:all")
 PRIMARY = ("swm_pro_1x:all", "none")
 DRY_OUT = Path("/home/user/swm_ext/neo_ab_dry")  # fake runs: outside the repository
 
@@ -79,14 +80,14 @@ class Ctx:
     cap: float = 0.05
     total_cap: float = 25.0
     builder_thinking: bool = False
-    map_spec: str = ""
+    map_l3: bool = False  # the map's optional L3 summary with the builder LLM (off by default)
     shard: tuple[int, int] = (0, 1)  # (k, n): this process runs units k, k+n, ... (parallel test/baseline processes)
     prereg: dict[str, Any] | None = None
     stream_executor: str = "builder"
     allow_incomplete: str = ""  # reason to test a build whose learning stream stopped early (recorded in runs.jsonl)
     allow_code_diff: str = ""  # reason to reuse cached baseline rows run with other executor-path code (logged)
     baseline_root: Path | None = None  # shared baseline cache (pilot and main run); default <out>/baseline_cache
-    primary: str = PRIMARY[0]  # the PREREG's primary variant (``swm_pro_1x:kn+skills`` while no map is integrated)
+    primary: str = PRIMARY[0]  # the PREREG's primary variant
 
     @property
     def fake(self) -> bool:
@@ -184,12 +185,27 @@ def tree_digest(root: Path) -> str:
     files = []
     for p in sorted(root.rglob("*")):
         rel = p.relative_to(root).as_posix()
-        if p.is_dir() or rel.startswith("knowledge/.git/") or "__pycache__" in rel:
+        if p.is_dir() or rel.startswith(("knowledge/.git/", "map/.git/")) or "__pycache__" in rel:
             continue
         files.append((rel, sha256_file(p)))
     from swm2.knowledge import Repository
     repo = Repository.open(root / "knowledge")
-    return sha256_obj({"files": files, "head": repo.head, "tree": repo.tree_id()})
+    rec = {"files": files, "head": repo.head, "tree": repo.tree_id()}
+    if (root / "map" / "repo.json").exists():
+        mrepo = Repository.open(root / "map")
+        rec["map"] = {"head": mrepo.head, "tree": mrepo.tree_id()}
+    return sha256_obj(rec)
+
+
+def map_record(sw: Any) -> dict[str, Any]:
+    """The software map of a frozen build: head, content digest, services and size (``swm2.map``)."""
+    ms = getattr(sw, "map_store", None)
+    if ms is None:
+        return {"head": None}
+    pl = ms.payloads()
+    return {"head": ms.head, "content_digest": ms.repo.content_digest(), "services": sorted(pl),
+            "routes": sum(len((v or {}).get("routes") or {}) for v in pl.values()),
+            "l3": bool(sw.config.map_l3), "map_tokens": int(sw.config.map_tokens)}
 
 
 def build_dir(ctx: Ctx, name: str) -> Path:
@@ -211,6 +227,7 @@ def freeze(ctx: Ctx, build: Build, sw: NeoSystem, refs: list[str], log: list[dic
                          "kinds": dict(kinds)},
            "skills": {"digest": sw.skills.digest() if hasattr(sw.skills, "digest") else None, "status": status,
                       "counted_as_learned": ev.get("counted")},
+           "map": map_record(sw),
            "extras": sw.extras_digest(), "extras_state": sw.state.get("extras") or {},
            "config": dataclasses.asdict(sw.config), "usage": usage,
            "learning_cost_usd": round(sum(v.get("cost_usd", 0.0) for k, v in usage.items()
@@ -240,16 +257,14 @@ def run_learn(ctx: Ctx, build: Build) -> dict[str, Any]:
     extras: dict[str, Any] = {}
     if build.kind == "notes":
         extras["notes"] = NotesComponent(ctx.llm_for(build.builder, "notes", run_id, st))
-    mf = map_factory(ctx.map_spec, fake=ctx.fake)
-    if build.kind == "swm" and mf is not None:
-        extras["map"] = mf()
     dev = ctx.dev()
     kw = dict(extras=extras, executor_llm=ex, learner_llm=shared if build.kind == "swm" else None,
               l1_llm=l1 if build.kind == "swm" else None, is_read=ctx.is_read())
     if (root / "ckpt" / "state.json").exists():
         sw = NeoSystem.load(root, **kw)
     else:
-        sw = NeoSystem(root, learn_config(build), skills="auto" if build.kind == "swm" else None, **kw)
+        sw = NeoSystem(root, learn_config(build, map_l3=ctx.map_l3, live=not ctx.fake),
+                       skills="auto" if build.kind == "swm" else None, **kw)
     if build.kind == "swm":
         writer = shared if not ctx.fake else ctx.llm_for(build.builder, "skills", run_id, st)
         sw.skills.bind(sw, llm=writer, dev=dev, run_id=f"{run_id}_skills")
@@ -372,12 +387,8 @@ def run_unit(ctx: Ctx, u: dict[str, Any], dev: Any, work: Path, state: dict[str,
             if man["build"]["kind"] != "notes":
                 raise SystemExit(f"variant {u['id']}: notes need a notes build")
             extras["notes"] = NotesComponent(frozen=True)
-        if "map" in comps:
-            mf = map_factory(ctx.map_spec, fake=ctx.fake)
-            if mf is None or "map" not in (man.get("extras") or {}):
-                raise SystemExit(f"variant {u['id']}: no map component in this snapshot (Team MAP's swm2.map is not "
-                                 "integrated; fake runs use the stub)")
-            extras["map"] = mf()
+        if "map" in comps and not (man.get("map") or {}).get("head"):
+            raise SystemExit(f"variant {u['id']}: the snapshot of {u['build']} has no software map")
         if "skills" in comps and (man["skills"]["status"] or {}).get("component") != "swm2.skills":
             raise SystemExit(f"variant {u['id']}: the snapshot was built without the skills component")
         sw = NeoSystem.load(root, config=test_config(stored, comps), extras=extras, executor_llm=ex,
@@ -399,6 +410,8 @@ def run_unit(ctx: Ctx, u: dict[str, Any], dev: Any, work: Path, state: dict[str,
         row = row_from_trace(tr, variant=u["id"], build=u["build"], label=u["label"], executor=u["executor"],
                              comps=list(u["comps"]), rep=u["rep"], run_id=run_id, llm=ctx.llm,
                              briefing_tokens=(kn.get("package") or {}).get("tokens"),
+                             map_card_tokens=(tr.get("map") or {}).get("tokens"),
+                             map_services=len((tr.get("map") or {}).get("services") or []),
                              knowledge_pulls=len(kn.get("pulls", []) or []), seconds=round(time.time() - t0, 1),
                              turns_exact=int((rec.get("summary") or {}).get("turns", 0)), **meta)
         row["turns"] = row.pop("turns_exact") or row["turns"]
@@ -602,6 +615,7 @@ def arm_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {"n": n, "tasks": len(per), "reps_per_task": sorted(set(per.values())),
             "success": m("success"), "score": m("score"), "cost_per_task": m("cost_usd"), "turns": m("turns"),
             "actions": m("actions"), "skill_calls": m("skill_calls"), "skill_actions": m("skill_actions"),
+            "map_card_tokens": m("map_card_tokens"),
             "stopped": {s: sum(1 for r in rows if str(r.get("stopped")) == s)
                         for s in sorted({str(r.get("stopped")) for r in rows})}}
 
@@ -682,18 +696,19 @@ def report_md(a: dict[str, Any]) -> str:
          f"partition `{a['partition_sha256'][:16]}`, env {a['env']}, llm {a['llm']}", "",
          f"Primary: {a['primary']['contrast']}: {fmt_ci(a['primary']['result'], True)} pp "
          f"({(a['primary']['result'] or {}).get('reading', 'no result')})", "",
-         "| arm | executor | tasks | rows | success | score | $/task | turns | skill calls/task | "
+         "| arm | executor | tasks | rows | success | score | $/task | turns | skill calls/task | map card tok | "
          "d success vs none (pp, CI95) | reading | d $/task vs none (CI95) |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for e, b in a["baseline"].items():
         L.append(f"| none (cached) | {e} | {b.get('tasks', 0)} | {b.get('n', 0)} | {b.get('success', 0):.3f} | "
                  f"{b.get('score', 0):.3f} | {b.get('cost_per_task', 0):.4f} | {b.get('turns', 0):.1f} | "
-                 f"{b.get('skill_calls', 0):.2f} | - | - | - |")
+                 f"{b.get('skill_calls', 0):.2f} | {b.get('map_card_tokens', 0):.0f} | - | - | - |")
     for k, v in a["variants"].items():
         vs = v.get("vs_none") or {}
         L.append(f"| {k.split('@', 1)[1]} | {v['executor']} | {v.get('tasks', 0)} | {v.get('n', 0)} | "
                  f"{v.get('success', 0):.3f} | {v.get('score', 0):.3f} | {v.get('cost_per_task', 0):.4f} | "
-                 f"{v.get('turns', 0):.1f} | {v.get('skill_calls', 0):.2f} | {fmt_ci(vs.get('success'), True)} | "
+                 f"{v.get('turns', 0):.1f} | {v.get('skill_calls', 0):.2f} | {v.get('map_card_tokens', 0):.0f} | "
+                 f"{fmt_ci(vs.get('success'), True)} | "
                  f"{(vs.get('success') or {}).get('reading', '-')} | {fmt_ci(vs.get('cost_usd'))} |")
     if a["contrasts"]:
         L += ["", "| contrast | factor | d success (pp, CI95) | reading | d $/task (CI95) |", "|---|---|---|---|---|"]
@@ -776,14 +791,16 @@ def make_ctx(a: argparse.Namespace) -> Ctx:
         part = toy_partition(a.n_learn or 4, a.n_test or 4)
     else:
         part = P.load(Path(a.partition))
-        if a.n_learn or a.n_test:
+        if a.pilot:
+            part = P.pilot(part, a.n_learn or 10, a.n_test or 10)
+        elif a.n_learn or a.n_test:
             part = P.tiny(part, a.n_learn or len(part["learn"]), a.n_test or len(part["test_dev"]))
     date = a.date or dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d")
     if a.llm == "live" and not a.out and not (TRACK / "results").is_dir():
         raise SystemExit("refused: --out is required when running from a frozen snapshot (it has no results/)")
     out = Path(a.out or (DEFAULT_OUT if a.llm == "live" else DRY_OUT))
     return Ctx(env=a.env, llm=a.llm, out=out, part=part, date=date, cap=a.cap, total_cap=a.total_cap,
-               builder_thinking=a.builder_thinking == "on", map_spec=a.map_factory, shard=parse_shard(a.shard),
+               builder_thinking=a.builder_thinking == "on", map_l3=a.map_l3, shard=parse_shard(a.shard),
                primary=a.primary or PRIMARY[0], allow_code_diff=a.allow_code_diff, allow_incomplete=a.allow_incomplete,
                baseline_root=Path(a.baseline_root) if a.baseline_root else None)
 
@@ -798,6 +815,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--partition", default=str(PARTITION))
     ap.add_argument("--n-learn", type=int, default=0, help="dry runs / pilot: first N learn tasks")
     ap.add_argument("--n-test", type=int, default=0, help="dry runs / pilot: N test_dev tasks over domains")
+    ap.add_argument("--pilot", action="store_true", help="pilot partition: first --n-learn (10) learn tasks, "
+                    "--n-test (10) test tasks from the round-2 overlap (baseline imported from round 2)")
     ap.add_argument("--build", action="append", default=[])
     ap.add_argument("--stream-executor", default="builder", help="learning-stream executor: builder or a model")
     ap.add_argument("--variant", action="append", default=[])
@@ -812,7 +831,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cap", type=float, default=0.05, help="USD cap of this command's run id (live)")
     ap.add_argument("--total-cap", type=float, default=25.0, help="USD cap over all p2neo_live_* run ids")
     ap.add_argument("--builder-thinking", default="off", choices=["off", "on"])
-    ap.add_argument("--map-factory", default="", help="module:attr of Team MAP's component factory")
+    ap.add_argument("--map-l3", action="store_true", help="learn: also write the map's L3 summaries (builder LLM)")
     ap.add_argument("--shard", default="0/1", help="K/N: run every N-th pending unit from K (test, baseline); "
                     "start N processes for parallel runs")
     ap.add_argument("--threshold", type=float, default=0.30, help="variance-check: discordant-task share for 2 reps")

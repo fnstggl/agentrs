@@ -288,8 +288,13 @@ class SWLoop:
             if not g.admit:
                 self._event("material_refused", unit=u.unit_id, reason=g.reason)
                 continue
-            got = self._synth(kit, u, tr)
-            r = got.get("out") or propose_synthesized(kit, got["res"], u, tr)
+            try:
+                got = self._synth(kit, u, tr)
+                r = got.get("out") or propose_synthesized(kit, got["res"], u, tr)
+            except BudgetExceeded:
+                raise
+            except Exception as e:  # noqa: BLE001 -- e.g. a proposal refused by the library: reported, not fatal
+                r = {"ok": False, "unit": u.unit_id, "error": f"{type(e).__name__}: {e}"[:300]}
             covered.add(u.key)
             out.append(r)
             self._event("synthesize", unit=u.unit_id, gate=g.reason, ok=r.get("ok"), record=r.get("record_id"),
@@ -420,14 +425,21 @@ class SWLoop:
                 r = ladder(self.library, kit, rec, self.validator, natural=self.natural,
                            natural_instances=self.natural_instances(), mode=self.cfg.mode)
             except BudgetExceeded as e:
+                self.laddered.pop(rec.record_id, None)
                 self._event("budget", phase="ladder", reason=str(e))
                 break
             results.append(r)
             self._event("ladder", record=rec.record_id, status=r.get("status"), lift=r.get("lift"),
                         l2=r.get("l2"), reasons=(r.get("reasons") or [])[:2])
+            l1_failed = any(v != "pass" for _c, v, _r in r.get("l1") or [])
             if self.cfg.repair and r.get("ok") and r.get("status") == "candidate" and \
-                    any(v != "pass" for _c, v, _r in r.get("l1") or []):
+                    (l1_failed or r.get("rejections") or r.get("holds")):
                 self.repair_queue.append(rec.record_id)
+            if r.get("lift") and l1_failed:
+                # an admitted skill whose own L1 case no longer passes: replay it now (maintain.rerun -> suspect)
+                rep = replay_after_update(self.library, self.validator, [rec.record_id], scope="dependents",
+                                          reason="L1 failed during a lift")
+                self._event("regression_replay", changed=[rec.record_id], checked=rep.checked, suspect=rep.suspect)
         self.replay(before)
         return results
 
@@ -579,7 +591,12 @@ class SWLoop:
             for u in rank_units(units):
                 if u.key in covered or not self._budget_ok(builder=True):
                     continue
-                r = self._propose_practice_candidate(u, tr)
+                try:
+                    r = self._propose_practice_candidate(u, tr)
+                except BudgetExceeded:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    r = {"ok": False, "error": f"{type(e).__name__}: {e}"[:300]}
                 covered.add(u.key)
                 if r.get("ok"):
                     row["new_candidates"].append(r["record_id"])
@@ -622,7 +639,10 @@ class SWLoop:
                                         attempts=self.budget.sw_attempts, budget=self.cfg.synth_budget,
                                         retry_budget=self.cfg.synth_retry_budget, mode=self.cfg.mode)
             if new is not None:
-                self.library.propose(new)
+                try:
+                    self.library.propose(new)
+                except Exception as e:  # noqa: BLE001 -- refused (e.g. provenance): reported, not fatal
+                    err, new = f"refused: {type(e).__name__}: {e}"[:300], None
             out.append({"record_id": rid, "new": new.record_id if new else None, "error": err,
                         "attempts": [(a.n, a.status) for a in tried]})
             self._event("sw_refine", **out[-1])
@@ -672,6 +692,8 @@ class SWLoop:
             out["refine"] = self.refine_failures()
             out["repair"] = self.repair_failures()
             out["ladder"] += self.ladder_due()
+        except TaskBudgetExceeded as e:                 # this task's budget: stop building for it, not the run
+            self._event("budget", phase="step", reason=str(e))
         except BudgetExceeded as e:
             self.stopped = self.stopped or str(e)
         if self.clients.guard.tripped:

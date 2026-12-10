@@ -25,9 +25,9 @@ Hosts: api.zoom.us. Seen in 26 episodes (177 calls); scopes: ab/sales (26).
   GET meetings/{id}/recordings .recording_files[].meeting_id: mtg_a_N
   GET meetings/{id}/recordings .uuid: uuid
   GET meetings/{id}/registrants .participants[].meeting_id: mtg_aN, mtg_a_N, mtg_a
-  GET meetings/{id}/registrants .registrants[].id: aNa, r_a, reg_a
+  GET meetings/{id}/registrants .registrants[].id: uuid, aNa, r_a
   GET users/me/meetings .meetings[].host_id: email
-  GET users/me/meetings .meetings[].id: mtg_aN, mtg_a_N, mtg_a
+  GET users/me/meetings .meetings[].id: zoom_a_N, mtg_aN, mtg_a_N
   GET users/me/meetings .meetings[].uuid: uuid
   POST meetings/{id}/registrants .registrant_id: uuid
   POST users/{id}/meetings .host_id: email

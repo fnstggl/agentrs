@@ -361,8 +361,9 @@ def test_skillweaver_synthesizer_flag_retry_loop_and_gate(tmp_path):
     assert calls[0]["messages"][0]["content"] == P.UPDATE_SYSTEM
     rec = _skill(lib, "send_email")
     assert rec.meta["synthesizer"] == "skillweaver" and rec.gate["passed"] and not rec.gate["rejections"]
-    assert [(p["name"], p["type"]) for p in rec.signature["params"]] == [("to", "str"), ("subject", "str"),
-                                                                       ("text", "str")]
+    assert [(p["name"], p["annotation"]) for p in rec.signature["params"]] == [("to", "str"), ("subject", "str"),
+                                                                             ("text", "str")]
+    assert rec.signature["typed_from"] == "annotations" and not rec.signature["untyped"]
     assert rec.status == "admitted_L2" and route(rec).route == "execute" and lib.verify_provenance(rec) == []
 
 
@@ -462,3 +463,29 @@ def test_evidence_log_is_hash_chained(tmp_path):
     from swm2.skills.capture import Trace
     with pytest.raises(EvidenceClassError):
         st.add(Trace("u", "fake_ab", "fab.mail_02", "", [], {}, "test"))      # untagged
+
+
+@needs_sandbox
+def test_readmit_view_relaxes_only_the_noop_L1_transition(tmp_path):
+    from swm2.skills.record import StatusError
+    from swm2.skills.sw_port.lift import _ReadmitView
+    loop, ad, lib, val, cl, oc = make_loop(tmp_path, stream=["fab.chat_01"], pool=[],
+                                           budget=SWBudget(run_cap_usd=1.0, synthetic=0, reattempts=0))
+    loop.run_stream_task("fab.chat_01")
+    loop.synthesize_new()
+    loop.ladder_due()
+    rec = _skill(lib, "post_message")
+    assert rec.status == "admitted_L1"
+    with pytest.raises(StatusError):
+        lib.set_status(rec, "admitted_L1", "direct re-admission is illegal in the library")
+    view = _ReadmitView(lib, rec)
+    view.set_status(rec, "admitted_L1", "re-validated")                   # stored as a save, status unchanged
+    assert view.saved and lib.get(rec.name, rec.version).status == "admitted_L1"
+    rec.holds = ["a hold found while re-gating"]
+    view.save(rec, "would store a hold on an admitted record")
+    assert view.skipped and lib.get(rec.name, rec.version).holds == []    # the stored record is unchanged
+    with pytest.raises(StatusError):
+        view.set_status(rec, "admitted_L2", "promotion with a hold")       # the library's own checks still apply
+    rec.holds = []
+    with pytest.raises(StatusError):
+        view.set_status(rec, "candidate", "illegal transition")            # every other transition passes through

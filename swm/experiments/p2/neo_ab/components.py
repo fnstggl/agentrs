@@ -1,15 +1,17 @@
 """Glue between the NEO harness and SWM v2: switchable test-time components, extra stores, budget presets, fakes.
 
-* ``NeoSystem`` -- ``swm2.core.SWMv2`` plus *extra components* (the optional notes arm; the map store once Team MAP
-  lands) without editing the core: their plugins join the executor's plugin list and an ``after_episode`` hook runs
+* ``NeoSystem`` -- ``swm2.core.SWMv2`` plus *extra components* (the optional notes arm) without editing the core:
+  their plugins join the executor's plugin list and an ``after_episode`` hook runs
   after the scalar feedback is known. Extra components persist under ``<root>/extras/<name>/`` and their digest is
   written into the checkpoint state, so a resumed run picks the version of its checkpoint.
 * ``NotesComponent`` -- the Phase I Markdown-notes condition (``swm.baselines.NotesMemory``; option only): after
   every learning episode one call appends lessons (the Phase I prompt, imported unchanged); the whole file is in the
   executor's briefing. It sees what the SWM learner sees: the agent's actions and observations, the instruction and
   the scalar outcome.
-* ``MapUnavailable`` -- the map slot until Team MAP's ``swm2.map`` exists: a variant that asks for ``map`` is
-  refused for live runs; fake runs may use ``StubMap`` (an empty card, mechanics only).
+* **Map** (Team MAP, ``swm2.map``, round 3): every SWM learning run builds the software map (``map_learn``: L0,
+  LLM-free, its own repository ``<root>/map``, head in the checkpoint); the optional L3 summary (``map_l3``) uses the
+  builder. At test time the ``map`` component is the bounded map card in the briefing (``map_plugin``,
+  ``map_tokens`` 600), so one snapshot serves variants with and without it.
 * ``PracticeStub`` -- Team SW's practice loop slot (practice episodes on ``practice_pool`` tasks). Until that loop
   exists it records that no practice ran; the learning budget already carries the knob.
 * ``BUDGETS`` -- learning-budget presets per task (1x, 2x, 4x of the round-2 learner settings).
@@ -82,16 +84,20 @@ def make_build(name: str, *, stream_executor: str = "builder") -> Build:
     return Build(name, "swm", b, b if stream_executor == "builder" else stream_executor, parts[2])
 
 
-def learn_config(build: Build) -> SWMConfig:
+def learn_config(build: Build, *, map_l3: bool = False, live: bool = False) -> SWMConfig:
     """The learning-stream config: round 2's learned-arm config (E4, L3 every 10, enforced write policy, AB
-    protocol) with the build's budget; the notes build runs the plain executor config with learning off."""
+    protocol) with the build's budget, plus the software map: always built (``map_learn``, L0, no LLM) and served to
+    the stream executor like every other component of the build (``map_plugin``); its L3 summary only on request
+    (``map_l3``; a live builder also needs ``map_l3_live``). The notes build runs the plain executor config with
+    learning off."""
     b = BUDGETS[build.budget]
     if build.kind == "notes":
         return plain_config()
     return SWMConfig(engine="E4", l3_every=10, knowledge_write_policy="enforce",
                      l2_max_turns=b["l2_max_turns"], l2_max_tool_calls=b["l2_max_tool_calls"],
                      l2_max_writes=b["l2_max_writes"], l2_max_tokens=b["l2_max_tokens"],
-                     l1_max_calls=b["l1_max_calls"], l1_max_tokens=b["l1_max_tokens"])
+                     l1_max_calls=b["l1_max_calls"], l1_max_tokens=b["l1_max_tokens"],
+                     map_learn=True, map_plugin=True, map_l3=bool(map_l3), map_l3_live=bool(map_l3 and live))
 
 
 def plain_config() -> SWMConfig:
@@ -127,13 +133,14 @@ def parse_variant(spec: str) -> tuple[str, str, tuple[str, ...]]:
 
 
 def test_config(stored: SWMConfig, comps: tuple[str, ...]) -> SWMConfig:
-    """The frozen test config of one variant: the snapshot's stored config, learning off (L1, L2, L3 and no
-    learner model, as the A task ablation), and only the chosen components switched on."""
+    """The frozen test config of one variant: the snapshot's stored config, learning off (L1, L2, L3, the map's L0
+    and L3, and no learner model, as the A task ablation), and only the chosen components switched on."""
     kn = "knowledge" in comps
     wm = "wm" in comps
     return dataclasses.replace(stored, l1=False, l2=False, l3_every=0, use_knowledge_plugin=kn,
                                procedures="procedures" in comps, use_wm_plugin=wm, wm_predict_tool=wm,
-                               in_task_learning=wm and stored.in_task_learning)
+                               in_task_learning=wm and stored.in_task_learning, map_learn=False, map_l3=False,
+                               map_l3_live=False, map_plugin="map" in comps)
 
 
 # ============================================================================================== extras
@@ -267,45 +274,6 @@ class NotesComponent:
 
     def digest(self) -> str:
         return hashlib.sha256(self.notes.encode()).hexdigest()[:16]
-
-
-class StubMap:
-    """Map slot placeholder for FAKE runs only (mechanics: the switch path, an empty card). Not a map."""
-
-    name = "map"
-    stub = True
-
-    def attach(self, system: SWMv2, directory: Path, state: dict[str, Any] | None) -> None:
-        Path(directory).mkdir(parents=True, exist_ok=True)
-
-    def plugin(self, task: Any) -> Any:
-        return _StubMapPlugin()
-
-    def after_episode(self, system: SWMv2, rec: dict[str, Any], *, learn: bool) -> None:
-        return None
-
-    def state(self) -> dict[str, Any]:
-        return {"stub": True}
-
-    def digest(self) -> str:
-        return "stub-map"
-
-
-class _StubMapPlugin(BasePlugin):
-    name = "map"
-
-    def brief(self, task: Any) -> str:
-        return ""
-
-
-def map_factory(spec: str | None, *, fake: bool) -> Any:
-    """``module:attr`` of a map component factory (Team MAP), else the stub for fake runs. Live runs without a
-    factory get None: a variant that asks for ``map`` is then refused."""
-    if spec:
-        import importlib
-        mod, attr = spec.split(":", 1)
-        return getattr(importlib.import_module(mod), attr)
-    return (lambda: StubMap()) if fake else None
 
 
 class PracticeStub:

@@ -22,9 +22,9 @@ Hosts: api.linkedin.com. Seen in 21 episodes (107 calls); scopes: ab/sales (21).
   GET v2/organizations .companies[].id: li_a_N, a_a_N, li_a_a_N
   GET v2/organizations/{id} .company.id: li_a_N, a_a_N
   GET v2/people .profiles[].current_company_id: li_a_N
-  GET v2/people .profiles[].id: li_a, prof_a, li_a_a
+  GET v2/people .profiles[].id: li_a, urn:a:a:a_a, prof_a
   GET v2/people/{id} .profile.current_company_id: li_a_N
-  GET v2/people/{id} .profile.id: li_a, prof_a, li_a_a
+  GET v2/people/{id} .profile.id: prof_a_a_N, urn:a:a:a_a, li_a
   GET v2/ugcPosts .posts[].author_id: li_a_N
   GET v2/ugcPosts .posts[].id: post_a, post_a_a
   GET v2/me .id: urn:a:a:aN

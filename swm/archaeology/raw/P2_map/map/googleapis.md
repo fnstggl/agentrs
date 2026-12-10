@@ -23,10 +23,11 @@ Hosts: www.googleapis.com. Seen in 81 episodes (111 calls); scopes: ab/sales (81
 
 ## Error -> fix
 
-  fix: GET drive/v3/files "401 No <id> account is connected to this workspace (no credentials configured for this service)." -> then used GET calendars/primary/events (1x)
+  (none)
 
 ## Errors never fixed
 
+  error: GET drive/v3/files "401 No <id> account is connected to this workspace (no credentials configured for this service)." (17x, never fixed)
   error: GET calendars/primary/events "401 No <id> account is connected to this workspace (no credentials configured for this service)." (8x, never fixed)
 
 ## Data flow (value used here came from)

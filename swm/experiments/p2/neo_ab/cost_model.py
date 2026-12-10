@@ -28,6 +28,10 @@ stop reasons. Those runs had a 20-turn / 40-action cap; the plan runs AB_PROTOCO
 * **Briefing.** The act-token curve comes from runs whose executor was briefed with knowledge (A's system arm, E),
   so memory variants are priced on comparable prompts; the plain baseline is slightly overpriced (the knowledge
   record in those traces is about 3.4k characters, mostly cached after turn 0: about $0.0002 per ds-flash episode).
+* **Map card** (Team MAP, ``swm2.map``): every SWM learning stream serves it and the test variants ``kn+map`` and
+  ``all`` do. It adds ``MAP_CARD_TOKENS`` prompt tokens to every executor response of the episode (a miss on the
+  first response, cached after), with the scenario's responses per episode. On an A-sized run (52 episodes) that is
+  about 0.7M prompt tokens, about $0.01 for ds-flash (the map team's estimate).
 * **Thinking.** Every role is priced with thinking off (as live A/E). ``builder_thinking_on`` shows the add-on if
   the builder ran with thinking on: the mean reasoning tokens per call of the 39 real ds-pro rows on the ledger.
 * **Plan.** The shared no-memory baseline (test_dev minus the 19 tasks reusable from round 2's plain arm), each build
@@ -63,8 +67,13 @@ PRICES = {  # USD per 1M tokens, off-peak = half of swm.llm's peak table (checke
     "ds-pro": {"in_miss": 0.66, "in_hit": 0.022, "out": 1.98},
 }
 T_MAX, CAP_T, CAP_A = 50, 20, 40
+MAP_CARD_TOKENS = 600  # swm2.map card cap (SWMConfig.map_tokens); replay cards: median 590, max 600
 ROUND2_OVERLAP = 19
 SCEN = ("low", "central", "high")
+DEFAULT_TEST = ["none", "swm_pro_1x:kn", "swm_pro_1x:kn+map", "swm_pro_1x:kn+skills", "swm_pro_1x:all",
+                "swm_flash_1x:all"]  # harness.DEFAULT_VARIANTS plus the shared baseline
+PILOT_TEST = ["none", "swm_pro_1x:kn", "swm_pro_1x:kn+map", "swm_pro_1x:kn+skills", "swm_pro_1x:all",
+              "swm_flash_1x:all"]  # the 10:00 UTC pilot: 10 round-2-overlap test tasks, baseline from round 2
 
 
 def price_table() -> dict[str, dict[str, float]]:
@@ -305,7 +314,11 @@ def build_model() -> dict[str, Any]:
         think = calls * reason["reasoning_tokens"] * pr["out"] / 1e6
         return {"usd": l2 + l1 + skc, "l2": l2, "l1": l1, "skills": skc, "calls": calls,
                 "thinking_on_addon": think}
+    def map_card(m: str, s: str) -> float:
+        n = ex[m][s]["responses"]
+        return usd(MAP_CARD_TOKENS * n, MAP_CARD_TOKENS * max(0.0, n - 1), 0.0, prices[m])
     return {"prices_off_peak": prices, "curve": curve, "episodes": eps, "hazard": hz, "hazards": hs,
+            "map_card": map_card,
             "executor": ex, "responses_20turn": resp20, "learner": prof, "skills": sk, "pro_reasoning": reason,
             "builder": builder, "notes": notes, "notes_profile": nprof}
 
@@ -326,7 +339,7 @@ def plan(model: dict[str, Any], *, n_learn: int, n_test: int, reps: int, builds:
         row = {"item": f"learn {b} ({n_learn} tasks; stream executor {se}, builder {m})"}
         for s in SCEN:
             per = ex[se][s]["usd"] + (model["notes"](m, s) if kind == "notes"
-                                      else builder(m, int(x[0].rstrip("x")), s)["usd"])
+                                      else builder(m, int(x[0].rstrip("x")), s)["usd"] + model["map_card"](se, s))
             row[s] = n_learn * per
             row[f"{s}_per_task"] = per
         items.append(row)
@@ -335,10 +348,12 @@ def plan(model: dict[str, Any], *, n_learn: int, n_test: int, reps: int, builds:
         if "@" in v:
             e, v = v.split("@", 1)
         n = n_test * reps if v != "none" else max(0, n_test - (overlap if e == "ds-flash" else 0))
-        row = {"item": f"test {e}@{v} ({n} episodes)"}
+        card = v.endswith((":all", "+map")) or ":map" in v
+        row = {"item": f"test {e}@{v} ({n} episodes{', map card' if card else ''})"}
         for s in SCEN:
-            row[s] = n * ex[e][s]["usd"]
-            row[f"{s}_per_task"] = ex[e][s]["usd"]
+            per = ex[e][s]["usd"] + (model["map_card"](e, s) if card else 0.0)
+            row[s] = n * per
+            row[f"{s}_per_task"] = per
         items.append(row)
     for r in items:
         for s in SCEN:
@@ -372,6 +387,9 @@ def summary(model: dict[str, Any]) -> dict[str, Any]:
             "notes_learner_per_task_ds-flash": {s: round(model["notes"]("ds-flash", s), 5) for s in SCEN},
             "builder_thinking_on_addon_per_task": {f"{m}_1x": {s: round(b(m, 1, s)["thinking_on_addon"], 4)
                                                                for s in SCEN} for m in ("ds-pro", "ds-flash")},
+            "map_card_addon_per_episode": {m: {s: round(model["map_card"](m, s), 6) for s in SCEN} for m in ex},
+            "map_card_A_sized_run_52_episodes_ds-flash": {s: {"prompt_tokens": round(52 * MAP_CARD_TOKENS * ex[
+                "ds-flash"][s]["responses"]), "usd": round(52 * model["map_card"]("ds-flash", s), 4)} for s in SCEN},
             "practice_episode_flash_executor": {s: round(ex["ds-flash"][s]["usd"], 5) for s in SCEN}}
     shared = plan(model, n_learn=0, n_test=100, reps=1, builds=[], variants=["none"], overlap=ROUND2_OVERLAP)
     per_build = {bn: {se: plan(model, n_learn=100, n_test=0, reps=1, builds=[bn], variants=[],
@@ -387,12 +405,12 @@ def summary(model: dict[str, Any]) -> dict[str, Any]:
                                                                   variants=["ds-pro@none"])["total"]}
     pilot = plan(model, n_learn=10, n_test=10, reps=1, builds=["swm_pro_1x", "swm_flash_1x"],
                  variants=["none", "swm_pro_1x:all", "swm_flash_1x:all"])
+    pilot_1000 = {se: plan(model, n_learn=10, n_test=10, reps=1, builds=["swm_pro_1x", "swm_flash_1x"],
+                           variants=PILOT_TEST, overlap=10, stream_executor=se) for se in ("builder", "ds-flash")}
     full_default = plan(model, n_learn=100, n_test=100, reps=1, builds=["swm_pro_1x", "swm_flash_1x"],
-                        variants=["none", "swm_pro_1x:kn", "swm_pro_1x:kn+skills", "swm_pro_1x:all",
-                                  "swm_flash_1x:all"], overlap=ROUND2_OVERLAP)
+                        variants=DEFAULT_TEST, overlap=ROUND2_OVERLAP)
     full_default_flash_stream = plan(model, n_learn=100, n_test=100, reps=1, builds=["swm_pro_1x", "swm_flash_1x"],
-                                     variants=["none", "swm_pro_1x:kn", "swm_pro_1x:kn+skills", "swm_pro_1x:all",
-                                               "swm_flash_1x:all"], overlap=ROUND2_OVERLAP,
+                                     variants=DEFAULT_TEST, overlap=ROUND2_OVERLAP,
                                      stream_executor="ds-flash")
     brief_full = plan(model, n_learn=100, n_test=100, reps=2, builds=["swm_pro_1x", "swm_flash_1x"],
                       variants=["none", "none", "swm_pro_1x:all", "swm_flash_1x:all"], overlap=0)
@@ -421,9 +439,10 @@ def summary(model: dict[str, Any]) -> dict[str, Any]:
         o = {s: round(sum(x[s] for x in xs), 2) for s in SCEN}
         o["cap_high_plus_15pct"] = round(o["high"] * 1.15, 2)
         return o
-    round3 = {"pilot + default plan (stream executor = builder)": add(pilot["total"], full_default["total"]),
-              "pilot + default plan (stream executor = ds-flash)": add(pilot_flash["total"],
-                                                                     full_default_flash_stream["total"])}
+    round3 = {"10:00 pilot + default plan (stream executor = builder)": add(pilot_1000["builder"]["total"],
+                                                                            full_default["total"]),
+              "10:00 pilot + default plan (stream executor = ds-flash)": add(pilot_1000["ds-flash"]["total"],
+                                                                           full_default_flash_stream["total"])}
     hz = model["hazard"]
     return {"prices_off_peak_per_1M": model["prices_off_peak"],
             "data": {"act_rows": sum(v["n"] for v in model["curve"]["observed"].values()),
@@ -438,6 +457,7 @@ def summary(model: dict[str, Any]) -> dict[str, Any]:
             "unit": unit, "shared_baseline_ds_flash_100_minus_round2_overlap": shared,
             "per_build_100_learning_tasks": per_build, "per_test_variant_100_tasks": per_variant,
             "pilot_10_10_a_c_d_1rep": pilot, "pilot_10_10_flash_stream": pilot_flash,
+            "pilot_1000utc_round2_overlap_5_variants": pilot_1000,
             "full_default_plan_builder_stream": full_default,
             "full_default_plan_flash_stream": full_default_flash_stream,
             "full_brief_plan_a_c_d_2reps_no_reuse": brief_full, "increments": increments,

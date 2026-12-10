@@ -13,16 +13,16 @@
   },
   "tokens": {
    "max": 600,
-   "mean": 589.6,
-   "median": 590.5,
-   "min": 564,
+   "mean": 591,
+   "median": 591.0,
+   "min": 581,
    "n": 112
   },
   "uncapped_tokens": {
-   "max": 7201,
-   "mean": 5592.2,
-   "median": 5589.0,
-   "min": 3367,
+   "max": 7205,
+   "mean": 5871.5,
+   "median": 5993.0,
+   "min": 2839,
    "n": 112
   }
  },
@@ -30,15 +30,15 @@
   "budget": 600,
   "services": {
    "max": 4,
-   "mean": 3.7,
+   "mean": 3.6,
    "median": 4.0,
    "min": 0,
    "n": 112
   },
   "tokens": {
    "max": 600,
-   "mean": 569.3,
-   "median": 591.0,
+   "mean": 569.8,
+   "median": 590.0,
    "min": 0,
    "n": 112
   }
@@ -46,25 +46,23 @@
  "cost_usd": 0.0,
  "coverage_A_to_E": {
   "e_calls_on_routes_in_A_map": 1281,
-  "e_error_calls": 61,
-  "e_error_calls_with_a_fix_in_A_map": 9,
+  "e_error_calls": 60,
+  "e_error_calls_with_a_fix_in_A_map": 21,
   "e_error_calls_with_template_in_A_map": 45,
-  "e_route_coverage": 0.983,
-  "e_service_calls": 1303,
-  "e_services_not_in_A_map": [
-   "example"
-  ],
+  "e_route_coverage": 0.984,
+  "e_service_calls": 1302,
+  "e_services_not_in_A_map": [],
   "evaluated_on": "E on+off (60 episodes)",
   "map_from": "A (52 episodes)"
  },
  "determinism": {
   "commits": [
-   "f976dbed1c962d20a0221116b7b3754f7bb695e5",
-   "a0cda7dd0f76c5029c5bae3934adbc0b15a53130"
+   "a940a6c19c0c6535d532fa9e90a831992e40316e",
+   "2197c1400491174c2f16746fa3c8c3821c63b97f"
   ],
   "content_digest_equal": true,
-  "content_digest_run1": "79083ef4cd3f5e2c51324851e8a5d1d7ef639bd2f91adb2e842a0665aea78494",
-  "content_digest_run2": "79083ef4cd3f5e2c51324851e8a5d1d7ef639bd2f91adb2e842a0665aea78494",
+  "content_digest_run1": "045f2c3a197f7d5a814fdee4c853be1b71216102826ecff4f73947843cf2c734",
+  "content_digest_run2": "045f2c3a197f7d5a814fdee4c853be1b71216102826ecff4f73947843cf2c734",
   "payloads_equal": true,
   "reverse_order_content_digest_equal": true,
   "reverse_order_counts_equal": true,
@@ -79,7 +77,7 @@
     "googleapis",
     "sheets"
    ],
-   "tokens": 584
+   "tokens": 591
   },
   "example_2": {
    "how": "services slack and sheets, no instruction",
@@ -90,9 +88,9 @@
    "tokens": 592
   }
  },
- "exported_files": 24,
+ "exported_files": 22,
  "inputs": {
-  "build_seconds": 2.36,
+  "build_seconds": 3.34,
   "counts": {
    "files": 112,
    "loaded": 112,
@@ -104,13 +102,17 @@
    "E_on": 30
   },
   "feedback_read": false,
-  "mapped_steps": 2418,
+  "mapped_steps": 2417,
   "read_fields": [
    "ref",
    "scope",
    "instruction",
    "transitions"
   ],
+  "refused_hosts": {
+   "calls": 1,
+   "distinct_services": 1
+  },
   "runs": [
    "results/p2_dev/acceptance/A/ab_live/system",
    "results/p2_dev/acceptance/E/ab_live/system_on",
@@ -135,7 +137,7 @@
    "markdown": 0
   }
  },
- "map_repo_head": "f976dbed1c962d20a0221116b7b3754f7bb695e5",
+ "map_repo_head": "a940a6c19c0c6535d532fa9e90a831992e40316e",
  "per_service": {
   "calendly": {
    "arg_fields": 26,
@@ -169,32 +171,16 @@
    },
    "write_routes": 2
   },
-  "example": {
-   "arg_fields": 0,
-   "calls": 1,
-   "edges": 0,
-   "edges_read_write": 0,
-   "episodes": 1,
-   "error_fix": 0,
-   "error_templates": 1,
-   "json_bytes": 726,
-   "markdown_tokens": 113,
-   "routes": 1,
-   "scopes": {
-    "ab/sales": 1
-   },
-   "write_routes": 0
-  },
   "gmail": {
    "arg_fields": 46,
    "calls": 931,
    "edges": 50,
    "edges_read_write": 30,
    "episodes": 103,
-   "error_fix": 2,
+   "error_fix": 3,
    "error_templates": 5,
-   "json_bytes": 46252,
-   "markdown_tokens": 2594,
+   "json_bytes": 46702,
+   "markdown_tokens": 2620,
    "routes": 18,
    "scopes": {
     "ab/sales": 103
@@ -207,10 +193,10 @@
    "edges": 5,
    "edges_read_write": 3,
    "episodes": 81,
-   "error_fix": 1,
+   "error_fix": 0,
    "error_templates": 2,
-   "json_bytes": 10149,
-   "markdown_tokens": 501,
+   "json_bytes": 9790,
+   "markdown_tokens": 497,
    "routes": 4,
    "scopes": {
     "ab/sales": 81
@@ -225,8 +211,8 @@
    "episodes": 21,
    "error_fix": 1,
    "error_templates": 1,
-   "json_bytes": 20141,
-   "markdown_tokens": 1171,
+   "json_bytes": 20151,
+   "markdown_tokens": 1175,
    "routes": 9,
    "scopes": {
     "ab/sales": 21
@@ -257,8 +243,8 @@
    "episodes": 105,
    "error_fix": 7,
    "error_templates": 8,
-   "json_bytes": 71560,
-   "markdown_tokens": 3828,
+   "json_bytes": 71409,
+   "markdown_tokens": 3826,
    "routes": 22,
    "scopes": {
     "ab/sales": 105
@@ -321,8 +307,8 @@
    "episodes": 26,
    "error_fix": 0,
    "error_templates": 1,
-   "json_bytes": 16724,
-   "markdown_tokens": 1000,
+   "json_bytes": 16727,
+   "markdown_tokens": 1001,
    "routes": 7,
    "scopes": {
     "ab/sales": 26
@@ -332,21 +318,21 @@
  },
  "size": {
   "arg_fields": 309,
-  "calls": 2418,
+  "calls": 2417,
   "edges": 258,
   "edges_cross_service": 123,
   "edges_read_write": 153,
   "error_fix": 19,
   "error_fix_same_route": 10,
-  "error_templates": 31,
+  "error_templates": 30,
   "id_formats": 143,
-  "markdown_tokens": 13435,
+  "markdown_tokens": 13347,
   "paging_markers": 31,
-  "payload_bytes": 235729,
-  "read_routes": 58,
+  "payload_bytes": 234956,
+  "read_routes": 57,
   "response_keys": 409,
-  "routes": 94,
-  "services": 12,
+  "routes": 93,
+  "services": 11,
   "write_routes": 36
  }
 }
