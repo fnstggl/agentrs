@@ -28,7 +28,7 @@ from .admission import (ArgProposer, Validator, admit, l1_case, l2_case_from_pro
 from .equivalence import generated_ids
 from .capture import Trace, TraceStore
 from .discovery import EffectUnit, discover, families, rank_units, recurring_sequences
-from .generalize import anti_unify, apply_bindings, ground_args, infer_bindings
+from .generalize import _get_generic, anti_unify, apply_bindings, ground_args, infer_bindings
 from .llmlog import LLMCallLog
 from .record import RegressionCase, SkillRecord
 from .synthesis import DEFAULT_BUDGET, RETRY_BUDGET, synthesize
@@ -51,7 +51,7 @@ class SkillsKit:
         self.proposer = proposer
         self.practice = list(practice_instances)
         self.mode = mode
-        self.max_l2 = max_l2
+        self.max_l2 = max_l2                       # caps PROPOSER-made L2 cases only; trace-derived cases are all run
         self._units: list[EffectUnit] | None = None
         self.unit_of: dict[str, str] = {}          # skill name -> unit id
         self.synth_failures: list[dict[str, Any]] = []
@@ -238,6 +238,22 @@ class SkillsKit:
     def _bind_args(self, rec: SkillRecord, l1_args: dict[str, Any], src_req: dict[str, Any],
                    other_req: dict[str, Any]) -> dict[str, Any] | None:
         """Partial bindings (review fix 6, LT1): see ``l2_cases``. None if a parameter cannot be derived."""
+        got = self._bind_args_prov(rec, l1_args, src_req, other_req)
+        return got[0] if got is not None else None
+
+    def _bind_args_prov(self, rec: SkillRecord, l1_args: dict[str, Any], src_req: dict[str, Any],
+                        other_req: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]] | None:
+        """(arguments, provenance per argument) for another instance's write, or None if a parameter cannot be
+        derived LLM-free. The rules (review fix 6 LT1, tightened by review 2 fix 1):
+
+        * the signature is read from the source before the gate when the record has none yet (declared loosening
+          against 4bc65de, whose fresh pipeline had an empty signature here, so no default was ever used);
+        * a BOUND parameter (its L1 value is a field of the source request) takes the other request's value. Its
+          declared default is used ONLY when the field is ABSENT from the other request (no leaf at the binding's
+          path); a field that is PRESENT but does not resolve (different prefix, several values, ...) makes the
+          instance underivable -- review 2 N1b;
+        * an UNBOUND parameter keeps an empty L1 value, or an L1 value equal to its declared default (declared
+          loosening: the L2 case runs with the L1 value); anything else is underivable."""
         b = infer_bindings(l1_args, src_req)
         sig = rec.signature or {}
         if not sig:
@@ -248,19 +264,24 @@ class SkillsKit:
                 sig = {}
         defaults = {p["name"]: p.get("default") for p in sig.get("params") or [] if p.get("has_default")}
         args: dict[str, Any] = {}
+        prov: dict[str, str] = {}
         for k, v in l1_args.items():
             if k in b:
                 got = apply_bindings({k: b[k]}, other_req)
                 if got is not None:
                     args[k] = got[k]
-                elif k in defaults:
+                    prov[k] = f"bound from the request at {b[k].path}"
+                elif k in defaults and not _get_generic(other_req, b[k].path):
                     args[k] = defaults[k]
+                    prov[k] = f"declared default: the request has no field at {b[k].path}"
             elif v in ([], {}, None, "") and not isinstance(v, bool):
                 args[k] = v
+                prov[k] = "empty L1 value, not in the request"
             elif k in defaults and json.dumps(defaults[k], sort_keys=True, default=str) == \
                     json.dumps(v, sort_keys=True, default=str):
                 args[k] = v
-        return args if set(args) == set(l1_args) else None
+                prov[k] = "L1 value equal to the declared default, not in the request"
+        return (args, prov) if set(args) == set(l1_args) else None
 
     def _composite_l2(self, rec: SkillRecord, l1: list[RegressionCase], seq_id: str) -> list[RegressionCase]:
         out: list[RegressionCase] = []
@@ -269,7 +290,8 @@ class SkillsKit:
         for o in self.occurrences([u.key for u in occ]):
             if o[0].instance_ref in src_instances or o[0].trace_id == occ[0].trace_id:
                 continue
-            args = self._bind_args(rec, l1[0].args, self._pseudo(occ), self._pseudo(o))
+            got = self._bind_args_prov(rec, l1[0].args, self._pseudo(occ), self._pseudo(o))
+            args = got[0] if got is not None else None
             if args is None:
                 rec.meta.setdefault("l2_unbound", []).append(f"{self.seq_id(o)}: unbound")
                 continue
@@ -284,8 +306,7 @@ class SkillsKit:
             out.append(RegressionCase(f"L2:{self.seq_id(o)}", tr.instance_ref, args, "L2", f"trace:{self.seq_id(o)}",
                                       {k: "bound from the sequence's requests" for k in args}, ref, True, [],
                                       self.adapter.catalogue().fingerprint()))
-            if len(out) >= self.max_l2:
-                break
+            # review 2 fix 1: no cap -- every derivable occurrence is an L2 case (any failure blocks)
         return out
 
     # -------------------------------------------------------------------------------------------- admission
@@ -297,18 +318,19 @@ class SkillsKit:
             return self._composite_l2(rec, l1, unit_id)
         if unit_id and l1:
             u = self.unit(unit_id)
-            b = infer_bindings(l1[0].args, u.request)
             src_instances = {c.instance_ref for c in l1}
             seen = set()
             for o in self.same_key(u.key):
                 if o.instance_ref in src_instances or o.instance_ref in seen:
                     continue
-                # review fix 6 (LT1): partial bindings, the signature first (``_bind_args``). A BOUND parameter (its
-                # L1 value is a field of the compared request) takes the other request's value, or its declared
-                # default when that request lacks the field -- the field is compared, so a wrong default fails. An
-                # UNBOUND parameter keeps an empty L1 value or an L1 value equal to its declared default; anything
-                # else cannot be derived LLM-free and the instance is skipped.
-                args = self._bind_args(rec, l1[0].args, u.request, o.request) or {}
+                # review fix 6 (LT1) + review 2 fix 1: partial bindings, the signature first (``_bind_args_prov``).
+                # A BOUND parameter takes the other request's value, or its declared default only when that
+                # request has NO field at the binding's path (the field is compared, so a wrong default fails); a
+                # present field that does not resolve makes the instance underivable. An UNBOUND parameter keeps an
+                # empty L1 value or an L1 value equal to its declared default; anything else cannot be derived
+                # LLM-free and the instance is skipped.
+                got = self._bind_args_prov(rec, l1[0].args, u.request, o.request)
+                args, how = got if got is not None else ({}, {})
                 if set(args) != set(l1[0].args):
                     missing = sorted(set(l1[0].args) - set(args or {}))
                     rec.meta.setdefault("l2_unbound", []).append(f"{o.unit_id}: unbound {missing}")
@@ -324,12 +346,9 @@ class SkillsKit:
                     continue
                 seen.add(o.instance_ref)
                 out.append(l2_case_from_unit(rec, self.traces.get(o.trace_id), o.write_step, args, self.adapter,
-                                             prov={k: (f"bound from {o.unit_id} request at {b[k].path}" if k in b else
-                                                       "empty / declared default equal to the L1 value (not in "
-                                                       "the request)")
-                                                   for k in args}))
-                if len(out) >= self.max_l2:
-                    break
+                                             prov={k: f"{o.unit_id}: {how[k]}" for k in args}))
+                # review 2 fix 1: no cap -- every derivable instance is an L2 case, so the cap (and the unit order)
+                # cannot decide which instances count; any failing case blocks L2
         if self.proposer is not None and len(out) < 2:
             for inst in self.practice:
                 if inst in {c.instance_ref for c in out + l1}:

@@ -390,6 +390,19 @@ def _norm_label(s: str) -> str:
 _TOKEN_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|[A-Za-z0-9_-]*\d[A-Za-z0-9_-]*")
 
 
+def identifier_like(v: str) -> bool:
+    """An identifier-shaped value (review 2 fix 7): no whitespace, >= 6 characters, and an "@" (an email, an
+    account) or at least 4 digits (a phone number, an id, a date)."""
+    v = v.strip()
+    return len(v) >= 6 and not re.search(r"\s", v) and ("@" in v or len(re.findall(r"\d", v)) >= 4)
+
+
+def instruction_identifiers(text: str) -> set[str]:
+    """Identifier-shaped tokens of a task instruction (emails, phone numbers, ids), lower-cased."""
+    toks = {t.strip(".,;:!?()[]{}<>\"'").lower() for t in _TOKEN_RE.findall(text or "")}
+    return {t for t in toks if identifier_like(t)}
+
+
 def instance_fragment(v: str) -> bool:
     """An observed string specific enough that finding it INSIDE a literal means the literal embeds instance data
     (an email, an id or number: >= 6 chars with "@" or a digit; or a phrase: >= 12 chars with a space); a single
@@ -456,6 +469,7 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
     too (``where`` names the fragment)."""
     traces = list(traces)
     instr = " ".join(t.instruction.lower() for t in traces)
+    instr_ids = set().union(*[instruction_identifiers(t.instruction) for t in traces]) if traces else set()
     labels: set[str] = set()
     search_text = [catalogue_text.lower()]
     timelines = [_timeline(t, labels, search_text) for t in traces]
@@ -502,10 +516,13 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
                 if obs_first:
                     cls, where = "observation", [f"contains observed {v[:60]!r}"] + w[:2]
                     break
-        out.append({"value": lit.value, "cls": cls, "where": where, "context": lit.context})
+        # review 2 fix 7: identifiers copied from the instruction (a login account, its upper-cased alias, a token
+        # claim or label that contains it) are instance data whatever the class above
+        ids = sorted(i for i in instr_ids if i in c)
+        out.append({"value": lit.value, "cls": cls, "where": where, "context": lit.context, "instr_ids": ids})
     return out
 
 
 __all__ = ["ValueOrigin", "EffectUnit", "Family", "RecurringSequence", "leaves", "get_path", "request_values",
            "trace_origin", "backward_slice", "effect_units", "discover", "families", "recurring_sequences",
-           "rank_units", "classify_literals", "instance_fragment"]
+           "rank_units", "classify_literals", "instance_fragment", "identifier_like", "instruction_identifiers"]

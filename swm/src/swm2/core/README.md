@@ -11,7 +11,78 @@ journal into one learning loop:
 See `system.py` (`SWMv2`, `SWMConfig`), `plugins.py`, `skills_slot.py`, `metering.py`, `fakes.py` and `audit.py`.
 The tests are under `swm/tests/swm2/core/`.
 
-This file documents the APIs added in Phase II wave 2 for other teams and runners.
+This file documents the APIs added in Phase II wave 2 for other teams and runners, and the Round-2 changes
+(ARCHITECTURE_V2 §14).
+
+## Protocol change R2.0 (2026-12-10): the executor runs under the benchmark's own budget
+
+This is a harness change, not a learning change. It applies to every condition, including no-learning and plain
+baselines. Results from before and after it are not comparable, and every baseline is re-run under it.
+
+- **Before.** Round-1 acceptance runs on AutomationBench (live A, E, H and the A task-score ablation) gave the
+  executor 20 turns and 40 primitive actions. That was a cost choice. 19 of 52 A episodes hit the turn cap.
+- **Now, on AutomationBench by default.** `ABDev.protocol` = `swm2.envs.ab.AB_PROTOCOL`:
+  - **50 turns.** `automationbench/scripts/eval.py` defaults `--max-steps` to 50 ("model responses per task"), and
+    the sales system prompt says "~50 tool-using turns".
+  - **No action cap.** One turn is one executor response. All parallel tool calls in a response are executed and cost
+    one turn (verifiers `ToolEnv.env_response`; `MultiTurnEnv.max_turns_reached` is `len(trajectory) >= max_turns`).
+  - **The last turn's tool calls are not executed.** The verifiers rollout checks its stop condition before the next
+    `env_response`, so the calls in the 50th response never run. `run_task(..., execute_final_turn=False)` matches
+    this.
+  - Plugin tool calls (`wm`, `wm_predict`, skills) are executor responses too, and they count as turns.
+- **Budget in every observation.** `SWMConfig.show_budget` defaults to True. Every tool result ends with a line like
+  `[budget] 37 of 50 turns left (tool calls in the last turn are not executed); 12 actions used, no action cap.`
+  (`swm2.runtime.budget_line`). It is appended to the message only; the world model's transition record does not
+  contain it.
+- **Configuration.**
+  - `SWMConfig(max_turns=None, max_actions=None, execute_final_turn=None)` takes `dev.protocol`. Explicit values
+    override it, and `max_actions=0` means no cap.
+  - Environments without a protocol keep the generic 30 turns and 200 actions.
+  - `SWMConfig.protocol(dev)` returns what a run gets. Each episode trace records it under `protocol`, and every
+    acceptance `summary.json` records it too.
+  - The acceptance harness takes `--max-turns` and `--max-actions`.
+- **Cost.** About $0.011 per frozen executor task at most, against $0.0063 at 20 turns, extrapolated from live A's
+  ledger (`experiments/p2/r2_cost_estimate.py`, `results/p2_dev/round2/cost_estimate_50turns.json`).
+
+## Learned procedures (R2.1)
+
+- **What a procedure is.** A `procedure` entry is written only by the learner, through the L2 tool
+  `kn_write_procedure` (`swm2/learner/procedure_tools.py`; it joins the L2 tool list through
+  `PostTaskLearner(extra_tools=...)`). It holds:
+  - one-line rule text, the brief;
+  - a payload with `trigger`, an optional `expect` and `k`, all in the DSL of `swm2/runtime/procedures.py`.
+- **The DSL.**
+  - It is parsed with `ast` and evaluated by a whitelist walker, with no `eval`, calls, attributes or subscripts.
+  - Variables are computed from the running action trace: reads and writes, by the environment's `is_read`;
+    errors; repeats; turns used and left; `budget_used`; and values named in the instruction that are still missing
+    from writes.
+- **At run time.**
+  - `SWMv2.procedures_for(scope)` retrieves up to `procedure_k` active procedures by scope.
+  - `ProcedurePlugin` evaluates their triggers after every action, with no LLM call.
+  - When a trigger first fires, it injects the procedure's own text as a note. `k` actions later it logs whether
+    `expect` held.
+  - All of this is recorded in the episode trace under `procedures`: retrieved, fired, compliance, errors.
+- **What the system never does.** It never writes a procedure itself. A repository with no procedures produces no
+  procedure notes, and both properties are tested.
+- **Not in the push catalog.** A procedure is shown only when its trigger fires.
+- **Configuration.** `SWMConfig.procedures` (default True) switches the check off.
+
+## L1 gate and chain scoring (R2.5)
+
+- **No L1 call on a successful read, or on an error whose text already states its cause.** "States its cause" is
+  generic phrasing such as "is required", "not found", "no … account …", "must be" or "already exists"
+  (`swm2.learner.levels.error_states_cause`). Suppressed triggers are counted in `InTaskLearner.gated`.
+- **L1 notes diagnose.**
+  - The prompt asks for the likely cause only.
+  - Sentences that tell the agent to create, update, send, re-run and so on are removed (`diagnostic_only`). They are
+    kept in `note_dropped`.
+- **Chains are scored by outcome.** `outcome` records:
+  - `step_later_ok`: the triggering action key succeeded later;
+  - `next_action_ok`;
+  - `resolved`;
+  - `episode_score`.
+
+  The older `later.changed` field is still recorded.
 
 ## System root
 

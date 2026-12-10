@@ -196,12 +196,36 @@ def ab_is_read(key: str) -> bool:
     return bool(sep and rest) and method in AB_READ_METHODS
 
 
+# R2.0: AutomationBench's own executor protocol, applied to every condition (it is harness, not learning).
+# Source: automationbench/scripts/eval.py (``--max-steps`` default 50: "model responses per task"; the sales system
+# prompt says "~50 tool-using turns"); verifiers ``MultiTurnEnv.max_turns_reached`` is
+# ``len(state["trajectory"]) >= max_turns`` with one trajectory step per model response, ``ToolEnv.env_response``
+# executes every tool call of a response (parallel calls cost one turn, no action cap), and the rollout loop checks
+# the stop condition before the next ``env_response``, so the tool calls of the 50th response are not executed.
+AB_PROTOCOL: dict[str, Any] = {"max_turns": 50, "max_actions": 0, "execute_final_turn": False,
+                               "source": "automationbench scripts/eval.py max_turns=50; verifiers MultiTurnEnv"}
+
+# R2.6: dev tasks with a scored assertion no trajectory can pass. Their ``slack_message_exists`` check passes a
+# channel *name* where upstream compares ``msg.channel_id`` (archaeology/P2_diagnosis_live_AE.md §0). They stay in
+# every stream and probe set (the grader is not modified); reports flag them. Known from the 112 sales episodes of
+# live A/E only; other apps were not checked.
+AB_UNSATISFIABLE_DEV_TASKS = frozenset({
+    "sales.champion_change_alert", "sales.chatgpt_email_sentiment_routing", "sales.full_sales_cycle_orchestrator",
+    "sales.zoom_regional_webinar_coordinator"})
+
+
+def ab_task_flags(ref: str) -> list[str]:
+    """Report flags of a dev task (never a reason to exclude it)."""
+    return ["unsatisfiable_slack_channel_check"] if ref in AB_UNSATISFIABLE_DEV_TASKS else []
+
+
 # ================================================================================================ environment
 class ABDev:
     """AutomationBench development tasks (AB venv only)."""
 
     name = "automationbench"
     obs_limit = 6000
+    protocol = AB_PROTOCOL  # executor budget under the benchmark's own protocol (SWMConfig may override)
 
     def __init__(self, refs: list[str] | None = None) -> None:
         refs = list(refs) if refs is not None else dev_task_names()

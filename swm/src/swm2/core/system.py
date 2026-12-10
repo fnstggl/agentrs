@@ -42,8 +42,10 @@ from swm2.knowledge import Entry, Repository, Scope
 from swm2.learner.engine import LearnBudget
 from swm2.learner.levels import (Consolidator, EpisodeView, InTaskLearner, PostTaskLearner, cluster_surprises,
                                  write_docket)
+from swm2.learner.procedure_tools import procedure_tools
 from swm2.learner.tools import LearnContext
 from swm2.runtime.loop import run_task as runtime_run_task
+from swm2.runtime.procedures import DSLError, Procedure, ProcedurePlugin
 from swm2.wm import EnumerativeProposer, WMPlugin, WorldModel
 
 from .metering import Metered, UsageBook
@@ -73,12 +75,28 @@ class SWMConfig:
     l2_max_tool_calls: int = 16
     l2_max_tokens: int = 3000
     l2_max_writes: int = 8
-    max_turns: int = 30
-    max_actions: int = 200
+    # Executor budget (R2.0). None: the environment's protocol (``dev.protocol``; AutomationBench: 50 turns, no
+    # action cap, last turn's tool calls not executed), else the generic 30 turns / 200 actions. 0 actions = no cap.
+    max_turns: int | None = None
+    max_actions: int | None = None
+    execute_final_turn: bool | None = None
+    show_budget: bool = True  # remaining turns/actions after every tool result, in every condition
+    procedures: bool = True  # L0 checks the triggers of retrieved learned procedures (R2.1); never writes one
+    procedure_k: int = 5  # procedures retrieved per task
     obs_limit: int = 3000
     exec_max_tokens: int = 4096
     l3_margin: float = 0.02
     l3_held_back: int = 200
+
+    def protocol(self, dev: Any = None) -> dict[str, Any]:
+        """The executor budget this config gives on ``dev``: explicit fields win over ``dev.protocol``."""
+        env = dict(getattr(dev, "protocol", None) or {})
+        mt = self.max_turns if self.max_turns is not None else env.get("max_turns", 30)
+        ma = self.max_actions if self.max_actions is not None else env.get("max_actions", 200)
+        fx = self.execute_final_turn if self.execute_final_turn is not None else env.get("execute_final_turn", True)
+        return {"max_turns": int(mt), "max_actions": int(ma or 0), "execute_final_turn": bool(fx),
+                "show_budget": bool(self.show_budget),
+                "source": "config" if self.max_turns is not None else env.get("source", "generic default")}
 
     def l1_enabled(self) -> bool:
         return self.l1 if self.l1 is not None else self.engine == "E4"
@@ -220,7 +238,8 @@ class SWMv2:
                                    budget=LearnBudget(max_turns=cfg.l2_max_turns, max_tool_calls=cfg.l2_max_tool_calls,
                                                       max_tokens=cfg.l2_max_tokens),
                                    max_writes=cfg.l2_max_writes,
-                                   extra_tools=lambda lc: call(self.skills, "learner_tools", lc, default=[]) or [])
+                                   extra_tools=lambda lc: (call(self.skills, "learner_tools", lc, default=[]) or [])
+                                   + procedure_tools(lc))
                    if self.learner_llm is not None else None)
 
     def _find_ckpt(self) -> Path | None:
@@ -271,9 +290,32 @@ class SWMv2:
                                          l1=self.l1 if cfg.in_task_learning else None,
                                          trace=trace.setdefault("wm", {}), predict_tool=cfg.wm_predict_tool,
                                          env_tools=tools))
+        if cfg.procedures:
+            procs = self.procedures_for(scope, trace=trace.setdefault("procedures", {}))
+            if procs:
+                out.append(ProcedurePlugin(procs, is_write=lambda n, a: not self.wm.is_read(keyer(n, a)[0]),
+                                           instruction=task.instruction, trace=trace["procedures"]))
         sp = call(self.skills, "plugin", task)
         if sp is not None:
             out.append(sp)
+        return out
+
+    def procedures_for(self, scope: str, *, trace: dict[str, Any] | None = None) -> list[Procedure]:
+        """Learned procedures that apply at ``scope`` (R2.1), most specific and best evidenced first, at most
+        ``procedure_k``. Read-only: a malformed one is skipped and recorded, never repaired."""
+        trace = trace if trace is not None else {}
+        hits = self.repo.view.recall(scope, kinds=("procedure",), k=self.config.procedure_k,
+                                     statuses=("hypothesis", "confirmed"))
+        out, bad = [], []
+        for h in hits:
+            e = self.repo.view.peek(h.id)
+            try:
+                out.append(Procedure.from_entry(e.id, e.brief, e.payload))
+            except DSLError as ex:
+                bad.append({"id": h.id, "error": str(ex)[:200]})
+        trace["retrieved"] = [p.id for p in out]
+        if bad:
+            trace["malformed"] = bad
         return out
 
     def step(self, dev: Any, ref: str, *, learn: bool = True) -> dict[str, Any]:
@@ -314,8 +356,11 @@ class SWMv2:
         self._journal("task_start", episode=epid, ref=ref, t=t, repo_head=self.repo.head)
         plugins = self.plugins(task2, dev=dev, env=env, trace=trace)
         wm_rt = next((p for p in plugins if isinstance(p, WorldModelRuntime)), None)
-        ep, ctx = runtime_run_task(self.executor_llm, env, task2, plugins, env_name=dev.name, max_turns=cfg.max_turns,
-                                   max_actions=cfg.max_actions,
+        proto = cfg.protocol(dev)
+        trace["protocol"] = proto
+        ep, ctx = runtime_run_task(self.executor_llm, env, task2, plugins, env_name=dev.name,
+                                   max_turns=proto["max_turns"], max_actions=proto["max_actions"] or None,
+                                   execute_final_turn=proto["execute_final_turn"], show_budget=proto["show_budget"],
                                    obs_limit=int(getattr(dev, "obs_limit", cfg.obs_limit) or cfg.obs_limit),
                                    max_tokens=cfg.exec_max_tokens)
         # ---------------------------------------------------------------- evaluator side -> scalar feedback
@@ -327,6 +372,8 @@ class SWMv2:
         if scope not in self.state["scopes"]:
             self.state["scopes"].append(scope)
         fb_events = wm_rt.feedback(task2, fb.reward) if wm_rt is not None else []
+        for ch in trace.get("wm", {}).get("l1", []):  # R2.5: chains scored by outcome
+            ch.setdefault("outcome", {})["episode_score"] = fb.score
         wtrace = trace.get("wm", {})
         surprises = {e["id"]: e for s in wtrace.get("steps", []) for e in s.get("events", [])}
         for e in wtrace.get("replayed_events", []) + fb_events:

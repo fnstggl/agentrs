@@ -25,7 +25,10 @@ import json
 import re
 from typing import Any, Iterable, Mapping
 
-KINDS = ("fact", "rule", "mechanism", "skill", "example", "question", "episode", "contradiction")
+KINDS = ("fact", "rule", "mechanism", "skill", "example", "question", "episode", "contradiction", "procedure")
+# procedure (R2.1, 2026-12-10): a learned rule with a machine-checkable trigger over the action trace; payload
+# {"trigger": <DSL>, "expect": <DSL> | absent, "k": int}, checked by swm2.runtime.procedures. Not in the push catalog:
+# the runtime retrieves procedures by scope and shows one only when its trigger fires.
 KNOWLEDGE_KINDS = ("fact", "rule")
 REFERENCE_KINDS = ("mechanism", "skill")  # opaque payloads owned by other teams
 CATALOG_KINDS = ("fact", "rule", "mechanism", "skill", "example")  # what the push catalog lists by default
@@ -40,7 +43,7 @@ QUESTION_MAX_CHARS = 3000  # hermit maintenance/docket.py:35 CASE_CAP
 ID_MAX_CHARS = 96
 KIND_PREFIX = {
     "fact": "f", "rule": "r", "mechanism": "m", "skill": "s", "example": "x",
-    "question": "q", "episode": "e", "contradiction": "c",
+    "question": "q", "episode": "e", "contradiction": "c", "procedure": "p",
 }
 DEFAULT_OWNER = {"mechanism": "wm", "skill": "skills"}
 
@@ -508,6 +511,9 @@ def validate_entry(e: Entry) -> list[str]:
         v = getattr(e, name)
         if not isinstance(v, str) or "\n" in v or v != v.strip():
             err.append(f"{p} {name} must be one line")
+    if e.kind == "procedure" and not (isinstance(e.payload, dict) and isinstance(e.payload.get("trigger"), str)
+                                      and e.payload["trigger"].strip()):
+        err.append(f"{p} a procedure entry needs payload {{'trigger': <expression>, ...}}")
     if e.kind in REFERENCE_KINDS and e.payload is None:
         err.append(f"{p} a {e.kind} entry needs an opaque payload (and payload_type)")
     if e.payload is not None:

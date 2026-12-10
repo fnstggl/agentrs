@@ -119,18 +119,43 @@ def _header_value(name: str, v: str) -> str:
     return v
 
 
+# RFC 5322 section 3.6 and RFC 2045 headers that may occur at most once in a message
+SINGLETON_HEADERS = frozenset(("date", "from", "sender", "reply-to", "to", "cc", "bcc", "message-id", "in-reply-to",
+                               "references", "subject", "mime-version", "content-type", "content-transfer-encoding",
+                               "content-id", "content-description", "content-disposition"))
+
+
 def parse_mime(text: str) -> dict[str, Any] | None:
     """Recipients, subject, body AND every other header of a plain RFC 2822 message (what equivalence compares;
     read-back compares recipients, subject and body). Review fix 6: with only to/cc/bcc/subject/body compared, a
-    memorised From or Reply-To header and a forced HTML Content-Type were invisible to request equivalence."""
+    memorised From or Reply-To header and a forced HTML Content-Type were invisible to request equivalence.
+
+    Review 2 fix 2: headers are read the way AB's simulator reads them (``email.message_from_bytes`` and
+    ``msg.get``): a folded continuation line (leading space or tab) belongs to the header above it, and a repeated
+    header yields its FIRST occurrence (it was last-wins, so a hidden first ``Cc:`` or ``Content-Type:`` line was
+    what the simulator used while equivalence compared the second: N3, N3b). A message that repeats a header that
+    may occur only once (``SINGLETON_HEADERS``) also carries ``"duplicate_headers"``: the reference requests never
+    do, so such a message is never request-equivalent to one, whichever occurrence a reader picks."""
     if "\n" not in text or ":" not in text.split("\n", 1)[0]:
         return None
     head, _, body = text.replace("\r\n", "\n").partition("\n\n")
     hdr: dict[str, str] = {}
+    counts: dict[str, int] = {}
+    last: str | None = None
     for line in head.split("\n"):
+        if line[:1] in (" ", "\t") and last is not None:
+            if counts[last] == 1:                     # continuation of the first occurrence
+                hdr[last] = (hdr[last] + " " + line.strip()).strip()
+            continue
         if ":" in line:
             k, v = line.split(":", 1)
-            hdr[k.strip().lower()] = v.strip()
+            k = k.strip().lower()
+            counts[k] = counts.get(k, 0) + 1
+            last = k
+            if counts[k] == 1:
+                hdr[k] = v.strip()
+        else:
+            last = None
     if "to" not in hdr and "subject" not in hdr:
         return None
 
@@ -143,8 +168,12 @@ def parse_mime(text: str) -> dict[str, Any] | None:
                 out.append(a)
         return sorted(out)
     other = {k: _header_value(k, v) for k, v in sorted(hdr.items()) if k not in ("to", "cc", "bcc", "subject")}
-    return {"to": addrs(hdr.get("to", "")), "cc": addrs(hdr.get("cc", "")), "bcc": addrs(hdr.get("bcc", "")),
-            "subject": hdr.get("subject", ""), "body": body.strip(), "headers": other}
+    out = {"to": addrs(hdr.get("to", "")), "cc": addrs(hdr.get("cc", "")), "bcc": addrs(hdr.get("bcc", "")),
+           "subject": hdr.get("subject", ""), "body": body.strip(), "headers": other}
+    dup = sorted(k for k, n in counts.items() if n > 1 and k in SINGLETON_HEADERS)
+    if dup:
+        out["duplicate_headers"] = dup
+    return out
 
 
 def _canon(x: Any) -> Any:

@@ -25,6 +25,7 @@ count), else "request-equivalence" (route capped at advise until L3).
 from __future__ import annotations
 
 import dataclasses
+import re
 from typing import Any, Iterable
 
 from .dialect import NAMESPACES, DialectError, extract_effects, post_analysis, unresolved_names, v1_check
@@ -179,6 +180,12 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
                             "or read them at run time" if copied else ""))
         # review fix 4: a zero-parameter skill that writes reproduces its one source instance when its literals
         # come from that instance (task text, the agent's own requests, or what it read)
+        # review 2 fix 7: an identifier copied from the task instruction (an email, an account, a phone number, an
+        # id), or a literal that contains one (an upper-cased alias, a token claim or label), is source-instance data
+        ids = sorted({x["value"] for x in lits if x.get("instr_ids")})
+        checks.append(Check("literals-instruction-id", not ids, "hold",
+                            f"literal(s) that are or contain identifiers from the task instruction {ids[:6]}: make "
+                            "them parameters or read them at run time" if ids else ""))
         if n_params == 0 and any(e.write for e in effects):
             inst = sorted({x["value"] for x in lits
                            if x.get("cls") in ("instruction", "agent-arg", "observation")})
@@ -192,12 +199,26 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
         # ("observation-constant") is not
         from .dialect import extract_literals
         from .discovery import instance_fragment
+        from .discovery import identifier_like
         vv = {str(v).lower() for v in varying_values}
         vv_sub = {v for v in vv if instance_fragment(v)}
+        # review 2 fix 7 (N4): a single varying WORD (a project name) inside a longer literal, as a whole word
+        vv_word = {v for v in vv if len(v) >= 4 and re.fullmatch(r"[^\W\d_][\w-]*", v)}
+        groups = [{str(v).lower() for v in g} for g in getattr(varying_values, "groups", None) or [vv]]
+
+        def inside_varying(lv: str) -> bool:
+            """review 2 fix 7: an identifier-shaped literal contained in SOME values of a varying path but not in
+            all of them (the source account inside its own <access_token:...> label)"""
+            if not identifier_like(lv):
+                return False
+            return any(any(lv in v and lv != v for v in g) and any(lv not in v for v in g) for g in groups)
         memo = sorted({lit.value for lit in extract_literals(code, name)
                        if lit.context not in ("message", "return-key") and
-                       (lit.value.lower() in vv or any(v in lit.value.lower() for v in vv_sub))} |
-                      {x["value"] for x in lits if x.get("cls") == "observation"})
+                       (lit.value.lower() in vv or any(v in lit.value.lower() for v in vv_sub)
+                        or any(re.search(r"(?<![\w-])" + re.escape(v) + r"(?![\w-])", lit.value.lower())
+                               for v in vv_word)
+                        or inside_varying(lit.value.lower()))} |
+                      {x["value"] for x in lits if x.get("cls") == "observation" or x.get("instr_instance")})
         checks.append(Check("literals", not memo, "hold",
                             f"literal(s) that are instance data (vary across instances) {memo}: make them "
                             "parameters or read them at run time" if memo else ""))

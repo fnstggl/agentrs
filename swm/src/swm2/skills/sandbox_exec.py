@@ -157,7 +157,12 @@ def run_sandboxed(sources: dict[str, str], entry: str, args: dict[str, Any], bro
                     break
                 op = msg.get("op") if isinstance(msg, dict) else None
                 if op == "call":
+                    n_log = len(broker.log)
                     reply = broker.handle(msg.get("action"), msg.get("args"))
+                    site = msg.get("site")
+                    if isinstance(site, list) and len(site) == 3:
+                        for entry in broker.log[n_log:]:      # review 2 fix 6: which call site made the request
+                            entry["site"] = [str(site[0]), site[1], site[2]]
                     try:
                         writer.write((json.dumps(reply, default=str) + "\n").encode())
                     except BrokenPipeError:

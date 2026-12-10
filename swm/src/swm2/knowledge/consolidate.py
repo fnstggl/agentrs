@@ -3,7 +3,11 @@ what to merge.
 
 * ``find_near_duplicates`` / ``find_value_conflicts`` / ``merge_candidates`` -- detection (exact prefix-filtered
   Jaccard over content tokens; numbers are compared separately, so "limit 500" vs "limit 1000" is a value
-  conflict, never a duplicate).
+  conflict, never a duplicate). ``method="signature"`` compares normalised claim signatures instead
+  (``hygiene.claim_signature``: identifiers and numbers removed, consistent stems, generic verbs folded; fact and
+  rule compared with each other), which is what the write path uses (R2.2).
+* ``merge_duplicate`` -- write-time merge: a new entry that duplicates an existing one is kept as a retired copy
+  superseded by it, and the existing entry absorbs its evidence, provenance and tags (one commit).
 * ``deduplicate`` -- keep one entry, retire the rest as superseded by it, union their provenance and evidence.
 * ``merge`` -- replace several entries by a more general one; chosen members stay as child *exception* entries
   (links parent/exceptions, and their scopes are carved out of the general entry's scope).
@@ -24,6 +28,7 @@ import re
 from typing import Any, Iterable, Mapping, Sequence
 
 from .docket import close_question, open_question
+from .hygiene import DEDUP_CLASSES, claim_signature
 from .retrieval import Embedder, VectorCache, cosine, tokenize
 from .schema import (ACTIVE_STATUSES, Candidate, ContradictionInfo, Entry, Scope, SettleCase, ValidationError,
                      approx_tokens, common_ancestor, is_within, payload_digest, union)
@@ -44,9 +49,14 @@ def _iter(source: Any, kinds: Sequence[str] | None, statuses: Sequence[str] | No
         yield from source.entries(kinds, statuses)
 
 
-def _content(e: Entry, fields: str = "claim") -> tuple[frozenset[str], frozenset[str]]:
+def _content(e: Entry, fields: str = "claim", method: str = "jaccard") -> tuple[frozenset[str], frozenset[str]]:
     """(content words, numbers). 'claim' compares what the entry asserts (brief, when, not_when, open);
-    'all' adds the body. Record addresses (e0017) are provenance, not content, and are ignored."""
+    'all' adds the body. Record addresses (e0017) are provenance, not content, and are ignored.
+    ``method="signature"``: the normalised claim signature (``hygiene.claim_signature``) of brief/when/not_when."""
+    if method == "signature":
+        return claim_signature(e)
+    if method != "jaccard":
+        raise ValueError(f"unknown similarity method {method!r} (jaccard | signature)")
     parts = [e.brief, e.scope.when, e.scope.not_when, e.open]
     if fields == "all":
         parts.append(e.body)
@@ -82,19 +92,24 @@ def _scopes_compatible(a: Entry, b: Entry, policy: str) -> bool:
     raise ValueError(f"unknown scope policy {policy!r}")
 
 
+def _kind_key(e: Entry, method: str) -> str:
+    return DEDUP_CLASSES.get(e.kind, e.kind) if method == "signature" else e.kind
+
+
 def similar_pairs(source: Any, *, threshold: float = 0.75, kinds: Sequence[str] = DEDUP_KINDS,
                   statuses: Sequence[str] = ACTIVE_STATUSES, scope_policy: str = "same",
-                  embedder: Embedder | None = None, embed_weight: float = 0.0, fields: str = "claim"
-                  ) -> list[tuple[str, str, float, bool]]:
+                  embedder: Embedder | None = None, embed_weight: float = 0.0, fields: str = "claim",
+                  method: str = "jaccard") -> list[tuple[str, str, float, bool]]:
     """All pairs of same-kind entries with content similarity >= ``threshold``: (a, b, sim, same_values), where
     same_values means the same numbers and (for entries with payloads) the same payload.
 
     Exact Jaccard with prefix filtering (tokens ordered by document frequency; two sets with J >= t must share
     a token among the first |A| - ceil(t|A|) + 1 of each) so the scan is far below O(n^2) at thousands of
     entries. With an ``embedder`` and ``embed_weight`` > 0, sim = (1-w) J + w cos (candidates still come
-    from the lexical prefix filter)."""
+    from the lexical prefix filter). ``method="signature"``: Jaccard over claim signatures, and fact / rule are
+    one kind class (an observation written once as a fact and once as a rule is still one claim)."""
     ents = [e for e in _iter(source, kinds, statuses)]
-    feats = {e.id: _content(e, fields) for e in ents}
+    feats = {e.id: _content(e, fields, method) for e in ents}
     df: dict[str, int] = {}
     for w, _ in feats.values():
         for t in w:
@@ -113,7 +128,7 @@ def similar_pairs(source: Any, *, threshold: float = 0.75, kinds: Sequence[str] 
     out = []
     for m, n in sorted(pairs):
         a, b = ents[m], ents[n]
-        if a.kind != b.kind or not _scopes_compatible(a, b, scope_policy):
+        if _kind_key(a, method) != _kind_key(b, method) or not _scopes_compatible(a, b, scope_policy):
             continue
         sim = jaccard(feats[a.id][0], feats[b.id][0])
         if vc is not None:
@@ -173,22 +188,23 @@ def _groups(pairs: Sequence[tuple[str, str, float]], source: Any) -> list[Duplic
 def find_near_duplicates(source: Any, *, threshold: float = 0.75, kinds: Sequence[str] = DEDUP_KINDS,
                          statuses: Sequence[str] = ACTIVE_STATUSES, scope_policy: str = "same",
                          embedder: Embedder | None = None, embed_weight: float = 0.0,
-                         fields: str = "claim") -> list[DuplicateGroup]:
-    """Groups of near-duplicate entries (same kind, compatible scope, same numbers, similarity >= threshold)."""
+                         fields: str = "claim", method: str = "jaccard") -> list[DuplicateGroup]:
+    """Groups of near-duplicate entries (same kind, compatible scope, same numbers, similarity >= threshold).
+    ``method="signature"`` compares normalised claim signatures (fact and rule together); see ``similar_pairs``."""
     pairs = [(a, b, s) for a, b, s, same in similar_pairs(source, threshold=threshold, kinds=kinds,
                                                           statuses=statuses, scope_policy=scope_policy,
                                                           embedder=embedder, embed_weight=embed_weight,
-                                                          fields=fields) if same]
+                                                          fields=fields, method=method) if same]
     return _groups(pairs, source)
 
 
 def find_value_conflicts(source: Any, *, threshold: float = 0.75, kinds: Sequence[str] = ("fact", "rule"),
                          statuses: Sequence[str] = ACTIVE_STATUSES, scope_policy: str = "overlap",
-                         fields: str = "claim") -> list[tuple[str, str, float]]:
+                         fields: str = "claim", method: str = "jaccard") -> list[tuple[str, str, float]]:
     """Pairs that say the same thing with different numbers: candidate contradictions or drift."""
     return [(a, b, s) for a, b, s, same in similar_pairs(source, threshold=threshold, kinds=kinds,
                                                          statuses=statuses, scope_policy=scope_policy,
-                                                         fields=fields) if not same]
+                                                         fields=fields, method=method) if not same]
 
 
 @dataclasses.dataclass
@@ -381,6 +397,44 @@ def deduplicate(tx: Any, ids: Sequence[str], *, keep: str | None = None, t: int 
     rep = compression_report(before, tx, op="deduplicate", ids=ids)
     rep.note = note
     return rep
+
+
+def merge_duplicate(tx: Any, new: Entry, into: str, *, similarity: float | None = None, note: str = "",
+                    t: int | None = None) -> tuple[Entry, Entry]:
+    """Write-time merge (R2.2): ``new`` states the same claim as the existing active entry ``into``.
+
+    ``new`` is added -- so its wording, scope, body and dates stay in the repository and in git -- and at once
+    retired with ``superseded_by = into``; ``into`` absorbs its provenance, confirming and contradicting evidence
+    and tags (``_absorb``), gets ``links.merged_from += new`` and a ``meta.merged_writes`` line (id, brief, t,
+    similarity). Nothing is deleted. Returns (the kept entry, the retired copy)."""
+    if tx.exists(new.id):
+        raise ValidationError([f"[{new.id}] already exists"])
+    _require(tx, [into])
+    k = tx.get(into)
+    if not k.active:
+        raise ValidationError([f"merge_duplicate: [{into}] is retired"])
+    t = tx.t if t is None else t
+    copy_ = new.copy()
+    if copy_.first_seen_t is None:
+        copy_.first_seen_t = t
+    tx.add(copy_)
+    _absorb(k, copy_)
+    k.add_link("merged_from", copy_.id)
+    line = {"id": copy_.id, "brief": copy_.brief[:300], "t": t}
+    if similarity is not None:
+        line["similarity"] = round(float(similarity), 4)
+    k.meta = {**k.meta, "merged_writes": (list(k.meta.get("merged_writes", [])) + [line])[-50:]}
+    tx.put(k)
+    c = tx.get(copy_.id)
+    c.status = "retired"
+    c.superseded_by = into
+    if t is not None and c.valid_to_t is None:
+        c.valid_to_t = max(t, c.valid_from_t) if c.valid_from_t is not None else t
+    c.meta = {**c.meta, "consolidated": "duplicate at write" + (f": {note}" if note else "")}
+    tx.put(c)
+    tx.note(consolidation="merge_at_write", keep=into, merged=copy_.id, similarity=line.get("similarity"),
+            reason=note)
+    return tx.get(into), tx.get(copy_.id)
 
 
 def merge(tx: Any, ids: Sequence[str], general: Entry, *, exceptions: Sequence[str | Entry] = (),

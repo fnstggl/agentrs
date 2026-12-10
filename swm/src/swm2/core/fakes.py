@@ -22,6 +22,7 @@ import re
 from typing import Any
 
 from swm.llm import ChatResult, Usage
+from swm2.runtime.loop import BUDGET_HEADER
 from swm2.wm import classify_obs
 from swm2.wm.features import is_read_action
 
@@ -92,7 +93,8 @@ class ScriptedToyExecutor:
         st = self.convs.setdefault(key, _ToyConv(user))
         names = {t["function"]["name"] for t in tools or []}
         if messages and messages[-1].get("role") == "tool" and st.last is not None:
-            self._handle(st, st.last, str(messages[-1].get("content", "")), names)
+            content = str(messages[-1].get("content", "")).split("\n\n" + BUDGET_HEADER, 1)[0]  # R2.0 budget line
+            self._handle(st, st.last, content, names)
         call = self._next(st, names)
         st.last = call
         prompt = json.dumps(messages[-1:], default=str)

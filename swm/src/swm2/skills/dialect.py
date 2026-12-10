@@ -69,6 +69,7 @@ class ExtractedEffect:
     params_kind: str = "none"
     body_fields: list[str] = dataclasses.field(default_factory=list)
     lineno: int = 0
+    col: int = -1                 # column of the ``call(`` node: (lineno, col) identifies the call site (review 2)
 
 
 @dataclasses.dataclass
@@ -282,7 +283,7 @@ def extract_effects(code: str, name: str | None = None, *, fetch_tool: str = "ap
             unresolved.append(f"line {cs.lineno}: dynamic tool name in {ast.unparse(cs.node)[:100]}")
             continue
         if cs.tool != fetch_tool:
-            effects.append(ExtractedEffect(cs.tool, cs.tool, lineno=cs.lineno))
+            effects.append(ExtractedEffect(cs.tool, cs.tool, lineno=cs.lineno, col=cs.node.col_offset))
             continue
         method = _resolve_str(cs.kwargs.get("method"), assigns)
         url_node = cs.kwargs.get("url")
@@ -294,7 +295,7 @@ def extract_effects(code: str, name: str | None = None, *, fetch_tool: str = "ap
         method = method.upper()
         ek = ExtractedEffect(f"{method} {url}", cs.tool, method, url, body_kind(cs.kwargs.get("body"), assigns),
                              body_kind(cs.kwargs.get("params"), assigns),
-                             _dict_keys(cs.kwargs.get("body"), assigns), cs.lineno)
+                             _dict_keys(cs.kwargs.get("body"), assigns), cs.lineno, cs.node.col_offset)
         effects.append(ek)
         if method == "GET":
             read_lines.append(cs.lineno)
@@ -330,15 +331,57 @@ def _cond_of(call_node: ast.Call) -> ast.expr | None:
     return next((k.value for k in call_node.keywords if k.arg in ("cond", "condition")), None)
 
 
+_PURE_FUNCS = (RUNTIME_NAMES | V1_RUNTIME_NAMES) - {"call", "require", "check"}
+_ID_ARG_RE = re.compile(r"^(id|gid|.*_id|.*Id|.*_gid|.*_ids|.*Ids)$")
+
+
+def _params(fn: ast.FunctionDef) -> set[str]:
+    a = fn.args
+    out = {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs}
+    out |= {x.arg for x in (a.vararg, a.kwarg) if x is not None}
+    return out
+
+
+def _reads_runtime(e: ast.AST, params: set[str], assigned: set[str], assigns: dict[str, ast.expr],
+                   seen: frozenset[str] = frozenset()) -> bool:
+    """Does expression ``e`` depend on anything known only at run time (review 2 fix 5)? A parameter, a name with a
+    non-constant value, ``call(...)``, or a call of anything but a builtin does; a builtin applied to constants
+    (``len("sent")``), a method of a constant (``"x".upper()``) and a name bound once to a constant do not."""
+    funcs = {id(x.func) for x in ast.walk(e) if isinstance(x, ast.Call)}
+    for x in ast.walk(e):
+        if isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id not in _PURE_FUNCS:
+            return True                       # call(...), another skill, a local function: reads the environment
+        if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load) and id(x) not in funcs:
+            if x.id in params:
+                return True
+            if x.id in assigned:
+                v = assigns.get(x.id)
+                if v is None or x.id in seen or _reads_runtime(v, params, assigned, assigns, seen | {x.id}):
+                    return True
+    return False
+
+
 def post_analysis(code: str, name: str | None, is_write_key, *, fetch_tool: str = "api_fetch") -> PostAnalysis:
-    """Classify every ``check`` of a skill. A check is a READ-BACK post only if its condition depends (data flow by
-    assignment, approximated in source order) on the result of a read action -- a GET through the fetch tool, or a
-    tool the environment does not count as a write -- made after a write. A check whose condition contains no name
-    and no call (``check(True)``, ``check(1 == 1)``) is vacuous. ``is_write_key(key)``: does an action key (tool
-    name, or "METHOD host/template") write? Unresolvable calls count as writes."""
+    """Classify every ``check`` of a skill.
+
+    * **vacuous**: the condition reads no run-time value (``check(True)``, ``check(1 == 1)``, and, since review 2
+      fix 5, a call on constants such as ``check(len("sent") > 0)``: calls of builtins are folded).
+    * **read-back** for a write W (review 2 fix 5): the condition contains a comparison one side of which is the
+      result of a READ R of the *written object*, and the other side either a value that went into W's request
+      data (``==`` / ``in`` / ``is``) or a read B of the same object made BEFORE W (``!=`` / ``is not``: the state
+      changed). R reads the written object when its request uses an id W returned, or the same variable as W in an
+      id argument (``order_id=order_id``), or the same URL expression. A read after the write that does not
+      identify the written object, or a check that does not compare it with what was written (``isinstance(got,
+      dict)``, N10b), is not a read-back. Data flow is by assignment (and ``x.append(v)``-style mutation),
+      flow-insensitive; reads and writes are ordered by source line.
+    * **response-only**: any other check.
+
+    ``is_write_key(key)``: does an action key (tool name, or "METHOD host/template") write? Unresolvable calls count
+    as writes."""
     fn = parse_function(code, name)
     consts = _const_strings(fn)
     assigns = _single_assignments(fn)
+    params = _params(fn)
 
     def kind(n: ast.Call) -> str | None:
         if not (isinstance(n.func, ast.Name) and n.func.id == "call"):
@@ -359,58 +402,152 @@ def post_analysis(code: str, name: str | None, is_write_key, *, fetch_tool: str 
         return "write" if is_write_key(f"{method.upper()} {url}") else "read"
 
     calls = [(n.lineno, n.col_offset, n, kind(n)) for n in ast.walk(fn) if isinstance(n, ast.Call)]
-    write_lines = sorted({ln for ln, _, _, k in calls if k == "write"})
-    first_write = write_lines[0] if write_lines else None
-    read_after: dict[int, int] = {}            # id(call node) -> its line, for reads after the first write
-    for ln, _, n, k in calls:
-        if k == "read" and first_write is not None and ln > first_write:
-            read_after[id(n)] = ln
-    taint: dict[str, int] = {}                 # name -> latest read-after-write line its value depends on
+    ckind = {id(n): k for _, _, n, k in calls if k}
+    write_calls = [(ln, n) for ln, _, n, k in calls if k == "write"]
+    read_calls = [(ln, n) for ln, _, n, k in calls if k == "read"]
+    write_lines = sorted({ln for ln, _ in write_calls})
 
-    def dep(e: ast.AST | None) -> int | None:
+    # flow-insensitive dependencies of names: ("call", id(node)) for an environment call's RESULT, ("name", x)
+    stmts: list[tuple[list[str], ast.AST]] = []
+    assigned: set[str] = set()
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Assign):
+            tg, val = [x.id for t in n.targets for x in ast.walk(t) if isinstance(x, ast.Name)], n.value
+        elif isinstance(n, (ast.AnnAssign, ast.AugAssign, ast.NamedExpr)):
+            if n.value is None:
+                continue
+            tg, val = [x.id for x in ast.walk(n.target) if isinstance(x, ast.Name)], n.value
+        elif isinstance(n, (ast.For, ast.comprehension)):
+            tg, val = [x.id for x in ast.walk(n.target) if isinstance(x, ast.Name)], n.iter
+        elif isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Attribute) \
+                and isinstance(n.value.func.value, ast.Name):
+            tg, val = [n.value.func.value.id], n.value          # headers.append(v): headers depends on v
+        else:
+            continue
+        assigned |= set(tg)
+        stmts.append((tg, val))
+    val_deps: dict[str, set] = {}             # value flow: stops at an environment call (its result is a source)
+    data_deps: dict[str, set] = {}            # data flow: also through the arguments of environment calls
+
+    def srcs(e: ast.AST | None, deps: dict[str, set], through_calls: bool) -> set:
+        out: set = set()
         if e is None:
-            return None
-        best = None
-        for x in ast.walk(e):
-            v = read_after.get(id(x)) if isinstance(x, ast.Call) else (
-                taint.get(x.id) if isinstance(x, ast.Name) else None)
-            if v is not None:
-                best = v if best is None else max(best, v)
-        return best
+            return out
+        todo = [e]
+        while todo:
+            x = todo.pop()
+            if isinstance(x, ast.Call) and id(x) in ckind:
+                out.add(("call", id(x)))
+                if not through_calls:
+                    continue
+            if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load):
+                out.add(("name", x.id))
+                out |= deps.get(x.id, set())
+            todo.extend(ast.iter_child_nodes(x))
+        return out
 
-    def targets(t: ast.AST) -> list[str]:
-        return [x.id for x in ast.walk(t) if isinstance(x, ast.Name)]
+    for deps, through in ((val_deps, False), (data_deps, True)):
+        for _ in range(len(stmts) + 1):
+            changed = False
+            for tg, val in stmts:
+                d = srcs(val, deps, through)
+                for t in tg:
+                    old = deps.get(t, set())
+                    if not d <= old:
+                        deps[t] = old | d
+                        changed = True
+            if not changed:
+                break
 
-    stmts = sorted((n for n in ast.walk(fn) if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.For,
-                                                                ast.NamedExpr, ast.comprehension))),
-                   key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0)))
-    for _ in range(2):                         # twice: a value read in a loop body may feed an earlier line
-        for n in stmts:
-            if isinstance(n, ast.Assign):
-                d, tg = dep(n.value), [x for t in n.targets for x in targets(t)]
-            elif isinstance(n, (ast.AnnAssign, ast.AugAssign, ast.NamedExpr)):
-                d, tg = dep(n.value), targets(n.target)
-            else:                              # For / comprehension: the loop variable carries its iterable
-                d, tg = dep(n.iter), targets(n.target)
-            if d is not None:
-                for name_ in tg:
-                    taint[name_] = max(d, taint.get(name_, d))
+    def call_args(n: ast.Call) -> list[ast.expr]:
+        return list(n.args[1:]) + [k.value for k in n.keywords if k.arg != "method"]
+
+    def id_args(n: ast.Call) -> set[str]:
+        out = set()
+        for k in n.keywords:
+            if k.arg and _ID_ARG_RE.match(k.arg):
+                out.add(f"{k.arg}={ast.unparse(k.value)}")
+        return out
+
+    def url_expr(n: ast.Call) -> str:
+        u = next((k.value for k in n.keywords if k.arg == "url"), None)
+        return ast.unparse(u) if u is not None and any(isinstance(x, ast.Name) for x in ast.walk(u)) else ""
+
+    def same_object(r: ast.Call, w: ast.Call) -> bool:
+        """Does read ``r`` identify the object write ``w`` wrote (without using w's response)?"""
+        if id_args(r) & id_args(w):
+            return True
+        ur, uw = url_expr(r), url_expr(w)
+        return bool(ur) and ur == uw
+
+    def data_names(w: ast.Call) -> set[str]:
+        """Names whose values reach w's request DATA (not its id arguments and not its URL)."""
+        out: set[str] = set()
+        for k in w.keywords:
+            if k.arg in ("method", "url") or (k.arg and _ID_ARG_RE.match(k.arg)):
+                continue
+            out |= {s[1] for s in srcs(k.value, data_deps, True) if s[0] == "name"}
+        return out
+
+    readers: dict[int, tuple[set, set, set]] = {}   # id(write) -> (R ids after, B ids before, data names)
+    for wl, w in write_calls:
+        after = set()
+        before = set()
+        for rl, r in read_calls:
+            rsrc = set().union(*[srcs(a, val_deps, False) for a in call_args(r)]) if call_args(r) else set()
+            uses_w = ("call", id(w)) in rsrc
+            if rl > wl and (uses_w or same_object(r, w)):
+                after.add(("call", id(r)))
+            elif rl < wl and same_object(r, w):
+                before.add(("call", id(r)))
+        readers[id(w)] = (after, before, {("name", x) for x in data_names(w)})
+
+    def compares(cond: ast.AST) -> list[tuple[ast.cmpop, ast.expr, ast.expr]]:
+        out = []
+        todo, seen = [cond], set()
+        while todo:
+            e = todo.pop()
+            for x in ast.walk(e):
+                if isinstance(x, ast.Compare):
+                    left = x.left
+                    for op, right in zip(x.ops, x.comparators):
+                        out.append((op, left, right))
+                        left = right
+                elif isinstance(x, ast.Name) and isinstance(x.ctx, ast.Load) and x.id in assigns \
+                        and x.id not in seen:
+                    seen.add(x.id)
+                    todo.append(assigns[x.id])
+        return out
+
     vacuous, readback, resp = [], [], []
-    rb_deps: list[int] = []
+    covered: set[int] = set()
     for ln, _, n, _k in calls:
         if not (isinstance(n.func, ast.Name) and n.func.id == "check"):
             continue
         cond = _cond_of(n)
-        if cond is None or not any(isinstance(x, (ast.Name, ast.Call)) for x in ast.walk(cond)):
+        if cond is None or not _reads_runtime(cond, params, assigned, assigns):
             vacuous.append(ln)
             continue
-        d = dep(cond)
-        if d is not None:
+        cmps = [(op, srcs(a, val_deps, False), srcs(b, val_deps, False)) for op, a, b in compares(cond)]
+
+        def confirms(w: ast.Call) -> bool:
+            after, before, data = readers[id(w)]
+            for op, sa, sb in cmps:
+                for x, y in ((sa, sb), (sb, sa)):
+                    if not x & after:
+                        continue
+                    if isinstance(op, (ast.Eq, ast.In, ast.Is)) and y & data and not y & after:
+                        return True               # the read-back equals what was written
+                    if isinstance(op, (ast.NotEq, ast.IsNot)) and y & before:
+                        return True               # the object changed between a read before and after the write
+            return False
+        hits = [wl for wl, w in write_calls if confirms(w)]
+        if hits:
+            covered.update(hits)
             readback.append(ln)
-            rb_deps.append(d)
         else:
             resp.append(ln)
-    uncovered = [w for w in write_lines if not any(d > w for d in rb_deps)]
+    uncovered = [w for w in write_lines if w not in covered]
     return PostAnalysis(sorted(vacuous), sorted(readback), sorted(resp), write_lines, uncovered)
 
 

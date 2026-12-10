@@ -202,7 +202,8 @@ def _stage(a: dict, status: str) -> str:
         return status
     if a.get("gate_passed") is False:
         return "S"
-    if any(v != "pass" for _, v, _ in a.get("l1") or []) or any("declared write effect" in r for r in reasons):
+    if any(v != "pass" for _, v, _ in a.get("l1") or []) or \
+            any("declared write effect" in r or "write call site(s) not exercised" in r for r in reasons):
         return "L1"
     if any(r.startswith("held at candidate") for r in reasons):
         return "hold"
@@ -375,10 +376,15 @@ def _lib(p, name: str) -> SkillLibrary:
     return SkillLibrary.open(p["tmp"] / name, p["log"], ledger=LEDGER)           # production mode
 
 
-def test_P3_control_real_smoke_call_is_ledger_verified(prov):
+def test_P3_legacy_smoke_call_gets_no_provenance_credit(prov):
+    """Review 2, fix 4 (N7a): the smoke's calls were logged before the hash chain and the nonce existed, so nothing
+    binds their text to the paid response. They are "unverifiable": even the real code under the real id is refused
+    in production mode (this was the accepted control P3 before review 2)."""
     lib = _lib(prov, "lib_ctrl")
-    assert lib.call_verdict(REAL_ID)[0] == "live"
-    lib.propose(_mk(SMOKE_REC["code"], [REAL_ID], "p2dev_skills_smoke"))
+    assert prov["log"].chain()[REAL_ID] == "legacy"
+    assert lib.call_verdict(REAL_ID)[0] == "unverifiable"
+    with pytest.raises(ProvenanceError, match="unverifiable"):
+        lib.propose(_mk(SMOKE_REC["code"], [REAL_ID], "p2dev_skills_smoke"))
 
 
 def test_P1_P2_fake_or_borrowed_ids_refused(prov):
@@ -439,12 +445,20 @@ def test_ledger_verified_live_call_accepted_and_edits_detected(tmp_path):
     cid = log.record(purpose="skill_synthesize", model="ds-flash", messages=msgs, max_tokens=100, text=text,
                      finish="stop", usage={"prompt_tokens": 10, "completion_tokens": 20}, learner_run="p2dev_x",
                      meta=meta, llm_run_id="p2dev_x")
+    from swm.llm import LLMClient
+    digest = LLMClient.response_sha256(ChatResult(text, "", Usage(), {}, []))     # what swm.llm writes (b48e8a8)
+    row = {"ts": "2026-12-10T00:00:00+00:00", "run_id": "p2dev_x", "purpose": "skill_synthesize",
+           "prompt_tokens": 10, "completion_tokens": 20, "response_sha256": digest, "meta": meta}
     ledger = tmp_path / "ledger.jsonl"
-    ledger.write_text(json.dumps({"ts": "2026-12-10T00:00:00+00:00", "run_id": "p2dev_x", "purpose": "skill_synthesize",
-                                  "prompt_tokens": 10, "completion_tokens": 20, "meta": meta}) + "\n")
+    ledger.write_text(json.dumps(row) + "\n")
     rec = SkillRecord("ok_skill", 1, code, provenance=Provenance("p2dev_x", ["trace:t#1"], [cid], "llm", origin="live"))
     lib = SkillLibrary.open(tmp_path / "lib", log, ledger=ledger)
     assert lib.verify_provenance(rec) == []
+    # a ledger row written before swm.llm recorded response digests cannot bind the text: refused
+    old_ledger = tmp_path / "ledger_old.jsonl"
+    old_ledger.write_text(json.dumps({k: v for k, v in row.items() if k != "response_sha256"}) + "\n")
+    assert any("no response_sha256" in e for e in SkillLibrary.open(tmp_path / "lib_old", log, ledger=old_ledger)
+               .verify_provenance(rec))
     fake_rec = SkillRecord("ok_skill", 1, code, provenance=Provenance("p2dev_x", ["trace:t#1"], [cid], "llm",
                                                                        origin="fake"))
     assert any("ledger-verified live" in e for e in lib.verify_provenance(fake_rec))

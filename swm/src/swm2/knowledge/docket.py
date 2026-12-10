@@ -402,6 +402,83 @@ def close_question(tx: Any, qid: str, *, resolution: str, settled_by: Sequence[s
     return tx.put(e)
 
 
+def contradiction_question(tx: Any, entry_ids: Sequence[str], *, supporting: Mapping[str, Sequence[str]],
+                           contradicting: Sequence[str] = (), note: str = "", priority: float = 0.6,
+                           overflow: str | None = "merge", t: int | None = None) -> Entry:
+    """R2.3: contradicting evidence becomes ONE open question linked to both sides.
+
+    ``entry_ids``: the entries in conflict (one entry against bare evidence, or two or more entries);
+    ``supporting``: entry id -> the evidence that supports it; ``contradicting``: evidence against them (for a
+    single entry). If a live contradiction question about exactly these entries exists (``links.questions`` of the
+    first entry, ``meta.contradiction``), it is updated -- evidence lists, provenance and body unioned -- instead
+    of opening another; otherwise a question is opened with one candidate per entry (plus "does not hold" for a
+    single entry), ``about`` = the entries, settle case = an episode where the readings predict different
+    outcomes. The question carries ``meta.contradiction = {"entries", "supporting", "contradicting"}``, which
+    ``hygiene.unresolved_contradictions`` reads. ``overflow`` as in ``open_question`` (default ``"merge"``: a full
+    docket merges or defers instead of refusing the write)."""
+    t = tx.t if t is None else t
+    ids = list(dict.fromkeys(entry_ids))
+    if not ids:
+        raise ValidationError(["contradiction_question needs at least one entry"])
+    ents = [tx.get(i) for i in ids]
+    sup = {i: list(dict.fromkeys(supporting.get(i, []))) for i in ids}
+    con = list(dict.fromkeys(contradicting))
+    evidence = union(*sup.values(), con)
+    line = f"t={t}: " + "; ".join(f"[{i}] supported by {', '.join(v[:4]) or 'nothing cited'}"
+                                  + (f" (+{len(v) - 4})" if len(v) > 4 else "") for i, v in sup.items())
+    if con:
+        line += f"; contradicted by {', '.join(con[:6])}" + (f" (+{len(con) - 6})" if len(con) > 6 else "")
+    if note:
+        line += f" -- {note}"
+    for qid in ents[0].links.get("questions", []):
+        q = tx.peek(qid)
+        info = (q.meta or {}).get("contradiction") if q is not None else None
+        if not info or q.question is None or q.question.state not in LIVE_STATES or \
+                sorted(info.get("entries", [])) != sorted(ids):
+            continue
+        e = tx.get(qid)
+        cur = dict(e.meta["contradiction"])
+        cur["supporting"] = {i: union(cur.get("supporting", {}).get(i, []), sup[i]) for i in ids}
+        cur["contradicting"] = union(cur.get("contradicting", []), con)
+        e.meta = {**e.meta, "contradiction": cur}
+        e.derived_from = union(e.derived_from, evidence)
+        e.body = (e.body + "\n" if e.body else "") + line
+        if len(e.question.question) + len(e.body) + sum(len(s.description) + len(s.probe)
+                                                         for s in e.question.settle) > QUESTION_MAX_CHARS:
+            e.body = e.body[-(QUESTION_MAX_CHARS // 2):]
+        tx.put(e)
+        tx.note(contradiction_question={"action": "update", "id": qid, "entries": ids, "t": t})
+        return tx.get(qid)
+    if len(ids) == 1:
+        e0 = ents[0]
+        question = f"Does [{e0.id}] hold? \"{e0.brief[:200]}\" -- supporting and contradicting evidence disagree"
+        cands = [Candidate(label="holds", statement=e0.brief[:300], entry_id=e0.id),
+                 Candidate(label="fails", statement="it does not hold as stated in this scope (or only in a "
+                                                    "narrower situation)")]
+    else:
+        question = "Which holds: " + " or ".join(f"[{e.id}]" for e in ents) + "?"
+        cands = [Candidate(label=e.id, statement=e.brief[:300], entry_id=e.id) for e in ents]
+    paths = [] if any(e.scope.is_global for e in ents) else union(*[e.scope.paths for e in ents])
+    settle = [SettleCase(description="an episode in this scope where the readings predict different outcomes; "
+                                     "record which one the outcome supports (then close this question)",
+                         scope=paths[0] if len(paths) == 1 else "")]
+    q = open_question(tx, question, scope=paths, settle=settle, candidates=cands, about=ids, priority=priority,
+                      body=line, derived_from=evidence, t=t, overflow=overflow)
+    e = tx.get(q.id)
+    info = {"entries": ids, "supporting": sup, "contradicting": con}
+    if (e.meta or {}).get("contradiction") and sorted(e.meta["contradiction"].get("entries", [])) != sorted(ids):
+        info = {"entries": union(e.meta["contradiction"]["entries"], ids), "supporting": {
+            **e.meta["contradiction"].get("supporting", {}), **sup},
+            "contradicting": union(e.meta["contradiction"].get("contradicting", []), con)}
+    e.meta = {**e.meta, "contradiction": info}
+    tx.put(e)
+    for i in ids:
+        if q.id not in tx.peek(i).links.get("questions", []):
+            tx.link(i, "questions", q.id)
+    tx.note(contradiction_question={"action": "open", "id": q.id, "entries": ids, "t": t})
+    return tx.get(q.id)
+
+
 def as_dicts(items: Sequence[Any]) -> list[dict[str, Any]]:
     """JSON-ready form of docket items or settle matches (for a selector in another process)."""
     return [dataclasses.asdict(x) for x in items]

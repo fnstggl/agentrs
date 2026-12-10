@@ -196,11 +196,51 @@ def stopped(tag: str) -> str | None:
 
 
 def config(s: Setup, **kw: Any) -> SWMConfig:
-    base = {"engine": "E4", "l3_every": 10}
+    base: dict[str, Any] = {"engine": "E4", "l3_every": 10}
     if s.env == "ab":
-        base.update(max_turns=20, max_actions=40, l2_max_tool_calls=12, l2_max_writes=6)
+        # R2.0 (2026-12-10): the executor budget is AutomationBench's own protocol (``ABDev.protocol``: 50 turns,
+        # no action cap, last turn's calls not executed) unless --max-turns / --max-actions override it. Round-1
+        # runs (live A, E, H) used max_turns=20, max_actions=40.
+        base.update(l2_max_tool_calls=12, l2_max_writes=6)
+    if ARGS is not None and getattr(ARGS, "max_turns", None) is not None:
+        base["max_turns"] = ARGS.max_turns
+    if ARGS is not None and getattr(ARGS, "max_actions", None) is not None:
+        base["max_actions"] = ARGS.max_actions
     base.update(kw)
     return SWMConfig(**base)
+
+
+def reps() -> int:
+    return max(1, int(getattr(ARGS, "reps", 1) or 1)) if ARGS is not None else 1
+
+
+def protocol_of(s: Setup) -> dict[str, Any]:
+    if s.env == "ab":
+        from swm2.envs.ab import ABDev
+        return config(s).protocol(ABDev)
+    return config(s).protocol(None)
+
+
+def task_flags(ref: str) -> list[str]:
+    if not str(ref).startswith(("sales.", "hr.", "marketing.", "finance.", "operations.", "support.")):
+        return []
+    from swm2.envs.ab import ab_task_flags
+    return ab_task_flags(ref)
+
+
+def flagged_episodes(root: Path) -> list[dict[str, Any]]:
+    """R2.6: every episode of a flagged task under ``root`` (reported, never excluded)."""
+    out = []
+    for p in sorted(root.glob("**/episodes/*.json")):
+        try:
+            tr = json.loads(p.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        fl = task_flags(tr.get("ref", ""))
+        if fl:
+            out.append({"system": str(p.parent.parent.relative_to(root)), "episode": tr.get("episode"),
+                        "ref": tr.get("ref"), "flags": fl, "score": (tr.get("feedback") or {}).get("score")})
+    return out
 
 
 class Bundle:
@@ -247,7 +287,8 @@ class Bundle:
                "label": MECHANICS if self.s.mechanics else "live LLM run (dev environment)",
                "thresholds": THRESHOLDS[self.crit], "measured": measured,
                "pass": passed, "status": {True: "pass", False: "fail", None: "blocked"}[passed],
-               "notes": notes or [], "needs_live_run": live_needed or [], "seconds": round(time.time() - self.t0, 1)}
+               "notes": notes or [], "needs_live_run": live_needed or [], "seconds": round(time.time() - self.t0, 1),
+               "protocol": protocol_of(self.s), "reps": reps(), "flagged_task_episodes": flagged_episodes(self.dir)}
         g = GUARDS.get(self.crit)
         if g is not None:  # live run: run id, ledger spend, guard state, time window
             out["live"] = {"run_id": g.run_id, "model": "ds-flash (executor and learner, thinking off)",
@@ -272,6 +313,13 @@ def stream(s: Setup, root: Path, refs: list[str], dev: Any, tag: str, **cfg: Any
 
 def traces(swm: SWMv2) -> list[dict[str, Any]]:
     return [json.loads(p.read_text()) for p in sorted((swm.root / "episodes").glob("*.json"))]
+
+
+def cluster_boot_ci(by_task: dict[str, list[float]], n: int = 2000, seed: int = 0) -> dict[str, Any]:
+    """R2.6: average the repetitions within each task, then bootstrap over tasks (the task is the cluster)."""
+    means = [sum(v) / len(v) for _, v in sorted(by_task.items()) if v]
+    return {"ci95": boot_ci(means, n=n, seed=seed), "tasks": len(means),
+            "reps_per_task": sorted({len(v) for v in by_task.values() if v})}
 
 
 def boot_ci(xs: list[float], n: int = 2000, seed: int = 0) -> tuple[float, float, float]:
@@ -336,10 +384,26 @@ def crit_A(s: Setup) -> dict[str, Any]:
     swm, recs = stream(s, b.root(), refs, dev, "A")
     n_train = len(swm.wm.store)
     view = swm.repo.view_at(swm.repo.head)
-    for ref in probes[: (8 if s.env == "toy" else s.probes)]:  # unseen probe tasks; frozen learner (L0 only)
-        if stopped("A"):
-            break
-        swm.step(dev, ref, learn=False)
+    probe_refs = probes[: (8 if s.env == "toy" else s.probes)]
+    probe_scores: dict[str, list[float]] = {}
+    if reps() == 1:
+        for ref in probe_refs:  # unseen probe tasks; frozen learner (L0 only)
+            if stopped("A"):
+                break
+            probe_scores.setdefault(ref, []).append(float(swm.step(dev, ref, learn=False)["feedback"]["score"]))
+    else:  # R2.6: each repetition probes its own copy of the frozen system (probe records do not carry over)
+        swm.save(note="A: stream done, before probes")
+        for k in range(reps()):
+            r = b.root(f"probe_r{k}")
+            shutil.copytree(swm.root, r, ignore=shutil.ignore_patterns("*.git.bundle"))
+            pk = SWMv2.load(r, **make_llms(s, "A"))
+            for ref in probe_refs:
+                if stopped("A"):
+                    break
+                probe_scores.setdefault(ref, []).append(float(pk.step(dev, ref, learn=False)["feedback"]["score"]))
+            if k == 0:  # the predictive ablation reads probe transitions: those of the first repetition
+                gain0 = predictor_gain(pk.wm, view, n_train)
+            pk.close()
     kinds = Counter(view.peek(i).kind for i in view.ids())
     by = authors_by_entry(swm)
     ents = [view.peek(i) for i in view.ids()]
@@ -351,7 +415,7 @@ def crit_A(s: Setup) -> dict[str, Any]:
     # now in the repository; criterion A needs no human-written content. (Repos written before per-writer git
     # identities existed report every commit as 'unattributed': the check then rests on the journal authors above.)
     authorship = authorship_report(swm.repo)
-    gain = predictor_gain(swm.wm, view, n_train)
+    gain = predictor_gain(swm.wm, view, n_train) if reps() == 1 else gain0
     b.export(swm)
     th = THRESHOLDS["A"]
     missing = [k for k in th["kinds_required"] if not kinds.get(k)]
@@ -360,7 +424,9 @@ def crit_A(s: Setup) -> dict[str, Any]:
          "evidence_resolves_share": round(len(ev_ok) / max(1, len(need_ev)), 4), "non_learner_authors": non_learner,
          "authorship": {k: authorship[k] for k in ("commits", "by_class", "content_files", "content_by_class",
                                                    "human_content", "no_human_commits", "no_human_content")},
-         "ablation_predictive": gain, "success_rate": sum(r["feedback"]["success"] for r in recs) / max(1, len(recs))}
+         "ablation_predictive": gain, "success_rate": sum(r["feedback"]["success"] for r in recs) / max(1, len(recs)),
+         "probe_scores": probe_scores,
+         "probe_mean_score": cluster_boot_ci(probe_scores)}
     ok = (not missing and m["learner_provenance_share"] >= th["learner_provenance_share"]
           and m["evidence_resolves_share"] >= th["evidence_resolves_share"] and not non_learner
           and authorship["no_human_content"] and gain["diff_ci95"][1] > th["ablation_ci95_lower_gt"])
@@ -644,22 +710,36 @@ def crit_E(s: Setup) -> dict[str, Any]:
             return SWMv2.load(r, **make_llms(s, tag))
         return SWMv2(r, config(s, **cfg), **make_llms(s, tag))
 
-    on = open_sys("system_on", "E_on")
-    off = open_sys("system_off", "E_off", in_task_learning=False)
+    R = reps()  # R2.6: independent ON/OFF stream pairs (fresh systems each), same task order
+    systems = []
+    for k in range(R):
+        sfx = "" if R == 1 else f"_r{k}"
+        systems.append((sfx, open_sys("system_on" + sfx, "E_on"),
+                        open_sys("system_off" + sfx, "E_off", in_task_learning=False)))
     for pos in range(len(refs)):  # interleaved: task k with in-task learning on, then off (complete pairs)
-        on.run_stream(dev, refs[: pos + 1], stream="E_on")  # no-op for positions already checkpointed
+        for sfx, on, off in systems:
+            on.run_stream(dev, refs[: pos + 1], stream="E_on")  # no-op for positions already checkpointed
+            if stopped("E"):
+                break
+            off.run_stream(dev, refs[: pos + 1], stream="E_off")
+            if stopped("E"):
+                break
         if stopped("E"):
             break
-        off.run_stream(dev, refs[: pos + 1], stream="E_off")
-        if stopped("E"):
-            break
-    # pairs from the completed episode records on disk (a killed, uncheckpointed episode has no record)
-    t_on = {t["ref"]: t for t in traces(on)}
-    t_off = {t["ref"]: t for t in traces(off)}
-    r_on = [t_on[r] for r in refs if r in t_on and r in t_off]
-    r_off = [t_off[r] for r in refs if r in t_on and r in t_off]
+    r_on, r_off, by_task, sby_task = [], [], {}, {}
+    for sfx, on, off in systems:
+        # pairs from the completed episode records on disk (a killed, uncheckpointed episode has no record)
+        t_on = {t["ref"]: t for t in traces(on)}
+        t_off = {t["ref"]: t for t in traces(off)}
+        for r in refs:
+            if r in t_on and r in t_off:
+                r_on.append(t_on[r])
+                r_off.append(t_off[r])
+                by_task.setdefault(r, []).append(float(t_on[r]["feedback"]["score"]) - float(t_off[r]["feedback"]["score"]))
+                sby_task.setdefault(r, []).append(float(t_on[r]["feedback"]["success"])
+                                                  - float(t_off[r]["feedback"]["success"]))
     restarts = []
-    for name, sw in (("system_on", on), ("system_off", off)):
+    for name, sw in [(f"system_on{x}", a) for x, a, _ in systems] + [(f"system_off{x}", c) for x, _, c in systems]:
         j = sw.journal()
         started = [x for x in j if x["kind"] == "task_start"]
         # an episode started again after a resume was not checkpointed before the kill: its first attempt is
@@ -683,25 +763,41 @@ def crit_E(s: Setup) -> dict[str, Any]:
             b.t0 = min(b.t0, dt.datetime.fromisoformat(started[0]["ts"]).timestamp())
     diffs = [float(a["feedback"]["score"]) - float(c["feedback"]["score"]) for a, c in zip(r_on, r_off)]
     sdiffs = [float(a["feedback"]["success"]) - float(c["feedback"]["success"]) for a, c in zip(r_on, r_off)]
-    inst = []
-    for tr in traces(on):
-        steps = {st["step"]: st for st in tr["wm"]["steps"]}
-        for ch in tr["wm"]["l1"]:
-            st = steps.get(ch["step"], {})
-            hyps = sorted(set(ch.get("accepted", [])) | set(ch.get("known", [])) | set(st.get("new_hypotheses", [])))
-            if ch["note_injected"] and hyps and ch["later"]["changed"]:
-                inst.append({"episode": tr["episode"], "chain": ch["chain_id"], "surprise": ch["surprise"],
-                             "hypotheses": hyps[:6], "l1_accepted": ch.get("accepted", []), "note": ch["note"],
-                             "next_action": ch["later"]["next_action"],
-                             "cited_later": ch["later"]["hypothesis_cited_later"][:3]})
-    b.export(on, "system_on")
-    b.export(off, "system_off")
+    inst, outcomes = [], []
+    for sfx, on, _ in systems:
+        for tr in traces(on):
+            steps = {st["step"]: st for st in tr["wm"]["steps"]}
+            for ch in tr["wm"]["l1"]:
+                st = steps.get(ch["step"], {})
+                hyps = sorted(set(ch.get("accepted", [])) | set(ch.get("known", [])) | set(st.get("new_hypotheses", [])))
+                oc = ch.get("outcome") or {}
+                outcomes.append({"note_injected": bool(ch["note_injected"]), "resolved": oc.get("resolved"),
+                                 "episode_score": oc.get("episode_score")})
+                if ch["note_injected"] and hyps and ch["later"]["changed"]:
+                    inst.append({"system": "system_on" + sfx, "episode": tr["episode"], "chain": ch["chain_id"],
+                                 "surprise": ch["surprise"], "hypotheses": hyps[:6],
+                                 "l1_accepted": ch.get("accepted", []), "note": ch["note"],
+                                 "next_action": ch["later"]["next_action"],
+                                 "cited_later": ch["later"]["hypothesis_cited_later"][:3], "outcome": oc})
+    for sfx, on, off in systems:
+        b.export(on, "system_on" + sfx)
+        b.export(off, "system_off" + sfx)
     (b.dir / "chain_instances.json").write_text(json.dumps(inst, indent=1, default=str))
     npair = max(1, len(diffs))
     meas = {"tasks": len(refs), "score_on": round(sum(r["feedback"]["score"] for r in r_on[:npair]) / npair, 4),
             "score_off": round(sum(r["feedback"]["score"] for r in r_off[:npair]) / npair, 4),
             "on_minus_off_ci95": boot_ci(diffs), "pairs": len(diffs),
-            "success_on_minus_off_ci95": boot_ci(sdiffs), "chain_instances": len(inst),
+            "on_minus_off_cluster": cluster_boot_ci(by_task),
+            "success_on_minus_off_ci95": boot_ci(sdiffs), "success_on_minus_off_cluster": cluster_boot_ci(sby_task),
+            "chain_instances": len(inst),
+            # R2.5: chains scored by outcome (the triggering action succeeded later in the episode; episode score)
+            "chain_outcomes": {"injected": sum(1 for o in outcomes if o["note_injected"]),
+                               "injected_resolved": sum(1 for o in outcomes if o["note_injected"] and o["resolved"]),
+                               "instances_resolved": sum(1 for x in inst if (x["outcome"] or {}).get("resolved")),
+                               "mean_episode_score_injected": (round(sum(o["episode_score"] or 0 for o in outcomes
+                                                                         if o["note_injected"])
+                                                                     / max(1, sum(1 for o in outcomes
+                                                                                  if o["note_injected"])), 4))},
             "l1_calls": sum(len(t["wm"]["l1"]) for t in r_on), "restarts": restarts}
     return b.write(meas, len(inst) >= THRESHOLDS["E"]["chain_instances_min"],
                    notes=["instance = surprise -> hypothesis (L1-accepted or the world model's own at that step) "
@@ -1006,6 +1102,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--date", default="", help="run-id date (default: today UTC)")
     ap.add_argument("--resume", action="store_true", help="E: continue a killed run from its checkpoints")
     ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--reps", type=int, default=1, help="R2.6: repetitions per arm (E: stream pairs; A: probe copies)")
+    ap.add_argument("--max-turns", type=int, default=None, help="executor turns (default: the env's protocol)")
+    ap.add_argument("--max-actions", type=int, default=None, help="executor action cap (0: none; default: protocol)")
     ARGS = ap.parse_args(argv)
     if ARGS.llm == "live":
         from swm.llm import DEFAULT_LEDGER

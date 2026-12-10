@@ -41,10 +41,21 @@ def _generic(path: str) -> str:
     return re.sub(r"\[\d+\]", "[*]", path)
 
 
+class VaryingValues(set):
+    """The varying string values (a set, as before) plus ``groups``: the values of each varying generic path, one
+    set per path (review 2 fix 7: a literal contained in SOME values of a path but not in all of them is instance
+    data, e.g. a login account inside one instance's ``<access_token:...>`` label)."""
+
+    def __init__(self, values: Iterable[str] = (), groups: Iterable[Iterable[str]] = ()):
+        super().__init__(values)
+        self.groups: list[frozenset[str]] = [frozenset(g) for g in groups if g]
+
+
 def anti_unify(requests: list[dict[str, Any]]) -> tuple[dict[str, Any], set[str]]:
-    """(constants: generic path -> value equal in every request, varying: the values that differ)."""
+    """(constants: generic path -> value equal in every request, varying: the values that differ, a
+    ``VaryingValues`` set that also carries the per-path groups)."""
     if len(requests) < 2:
-        return {}, set()
+        return {}, VaryingValues()
     per: list[dict[str, set[str]]] = []
     for r in requests:
         d: dict[str, set[str]] = {}
@@ -54,17 +65,21 @@ def anti_unify(requests: list[dict[str, Any]]) -> tuple[dict[str, Any], set[str]
     paths = set().union(*per)
     consts: dict[str, Any] = {}
     varying: set[str] = set()
-    for p in paths:
+    groups: list[set[str]] = []
+    for p in sorted(paths):
         vals = [d.get(p) for d in per]
         if all(v is not None and v == vals[0] for v in vals):
             consts[p] = [json.loads(x) for x in sorted(vals[0])]
         else:
+            g: set[str] = set()
             for v in vals:
                 for x in v or ():
                     y = json.loads(x)
                     if isinstance(y, str) and len(y) >= 3:
                         varying.add(y)
-    return consts, varying
+                        g.add(y)
+            groups.append(g)
+    return consts, VaryingValues(varying, groups)
 
 
 @dataclasses.dataclass

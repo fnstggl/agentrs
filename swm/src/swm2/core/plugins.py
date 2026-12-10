@@ -239,7 +239,8 @@ class WorldModelRuntime(BasePlugin):
                        events=[_ev(e) for e in rep.events], new_hypotheses=list(rep.new_hypotheses)[:20])
             parts = [f"L0: {note0}"] if note0 else []
             if self.l1 is not None:
-                trig = self.l1.trigger(ctx.task.id, rep, key, status)
+                trig = self.l1.trigger(ctx.task.id, rep, key, status, is_read=bool(self.wm.is_read(key)),
+                                       observation=tr.observation)
                 if trig is not None:
                     cid = f"{self.chain_prefix}{ctx.task.id}-L1-{len(self.trace['l1']) + 1}"
                     recent = [{"action": s["key"], "args": s["args"], "obs": s["obs"]} for s in self.trace["steps"]]
@@ -307,6 +308,13 @@ class WorldModelRuntime(BasePlugin):
                                             "ok": nxt["ok"], "source": nxt["source"]} if nxt else None),
                            "repeated_failing_call": repeat, "changed": bool(nxt) and not repeat,
                            "later_steps": len(later), "hypothesis_cited_later": cited[:10]}
+            # R2.5: chains are scored by outcome, not by "the next action differed". step_later_ok: did the action
+            # that triggered the chain (same action key) succeed later in the episode? episode_score is filled in
+            # by SWMv2 after evaluation.
+            same = [s for s in later if src is not None and s["key"] == src["key"]]
+            step_ok = any(s["ok"] for s in same) if same else None
+            ch["outcome"] = {"step_later_ok": step_ok, "next_action_ok": (nxt["ok"] if nxt else None),
+                             "resolved": bool(step_ok or (nxt and nxt["ok"])), "episode_score": None}
 
 
 def _ev(e: Any) -> dict[str, Any]:

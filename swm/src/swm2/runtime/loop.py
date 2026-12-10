@@ -33,6 +33,17 @@ SYSTEM_BASE = (
     "complete (or impossible), reply with a final message and no tool call."
 )
 NOTE_HEADER = "[note from your world model]"
+BUDGET_HEADER = "[budget]"
+
+
+def budget_line(turns_used: int, max_turns: int, actions_used: int, max_actions: int | None, *,
+                final_turn_executes: bool = True) -> str:
+    """The remaining executor budget, as shown after every tool result when ``show_budget`` is on (R2.0)."""
+    left = max(0, max_turns - turns_used)
+    tail = "" if final_turn_executes else " (tool calls in the last turn are not executed)"
+    acts = (f"{actions_used} actions used, no action cap" if not max_actions
+            else f"{max(0, max_actions - actions_used)} of {max_actions} actions left")
+    return f"{BUDGET_HEADER} {left} of {max_turns} turns left{tail}; {acts}."
 
 
 @dataclasses.dataclass
@@ -123,13 +134,14 @@ class RunContext:
     """Per-task state shared by the loop and the plugins."""
 
     def __init__(self, env: ToolEnvironment, task: Task, plugins: list[Plugin], *, env_name: str = "",
-                 obs_limit: int = 3000, max_actions: int = 200) -> None:
+                 obs_limit: int = 3000, max_actions: int | None = 200) -> None:
         self.env = env
         self.task = task
         self.plugins = plugins
         self.env_name = env_name or type(env).__name__
         self.obs_limit = obs_limit
-        self.max_actions = max_actions
+        self.max_actions = max_actions or None  # None or 0: no cap on primitive actions
+        self.max_turns = 0  # set by run_task
         self.transitions: list[Transition] = []
         self.notes: list[NoteEvent] = []
         self.turn = -1
@@ -139,7 +151,7 @@ class RunContext:
 
     def execute(self, action: str, args: dict[str, Any], *, source: str = "llm") -> tuple[bool, str]:
         """Run one primitive environment action, record it and fire the plugin hooks."""
-        if len(self.transitions) >= self.max_actions:
+        if self.max_actions is not None and len(self.transitions) >= self.max_actions:
             return False, f"action budget of {self.max_actions} primitive actions exhausted"
         for p in self.plugins:
             p.before_action(self, action, args)
@@ -208,15 +220,23 @@ class ChatModel(Protocol):
 
 
 def run_task(llm: ChatModel, env: ToolEnvironment, task: Task, plugins: list[Plugin] | None = None, *,
-             env_name: str = "", system: str | None = None, max_turns: int = 30, max_actions: int = 200,
-             obs_limit: int = 3000, max_tokens: int = 4096, call_end_hooks: bool = True) -> tuple[Episode2, RunContext]:
+             env_name: str = "", system: str | None = None, max_turns: int = 30, max_actions: int | None = 200,
+             obs_limit: int = 3000, max_tokens: int = 4096, call_end_hooks: bool = True,
+             execute_final_turn: bool = True, show_budget: bool = False) -> tuple[Episode2, RunContext]:
     """Run one task with the executor LLM. Returns the episode record and the context (for the trace bundle).
 
     Plugin tools are dispatched by name; any other tool name goes to the environment as a primitive action.
+
+    Budget (R2.0): ``max_turns`` counts executor responses (one response may carry several parallel tool calls,
+    all executed); ``max_actions`` caps primitive environment actions (``None`` or 0: no cap).
+    ``execute_final_turn=False`` follows ``verifiers.MultiTurnEnv``: the rollout stops once ``max_turns`` responses
+    exist, so tool calls in the last allowed response are not executed. ``show_budget`` appends the remaining
+    turn and action budget to every tool result (``budget_line``).
     """
     plugins = list(plugins or [])
     t0 = time.time()
     ctx = RunContext(env, task, plugins, env_name=env_name, obs_limit=obs_limit, max_actions=max_actions)
+    ctx.max_turns = max_turns
     sys_txt = system or task.meta.get("system") or SYSTEM_BASE
     briefs = [b for b in (p.brief(task) for p in plugins) if b]
     brief = "\n\n".join(briefs)
@@ -252,6 +272,9 @@ def run_task(llm: ChatModel, env: ToolEnvironment, task: Task, plugins: list[Plu
         if not res.tool_calls:
             final, stopped = res.text, "final"
             break
+        if not execute_final_turn and turn == max_turns - 1:
+            ctx.log("loop", "final_turn_calls_not_executed", n=len(res.tool_calls))
+            break
         msg = res.raw.get("choices", [{}])[0].get("message", {}) if isinstance(res.raw, dict) else {}
         am: dict[str, Any] = {"role": "assistant", "content": msg.get("content") or res.text or "",
                               "tool_calls": res.tool_calls}
@@ -285,6 +308,9 @@ def run_task(llm: ChatModel, env: ToolEnvironment, task: Task, plugins: list[Plu
             notes = ctx.take_notes()
             if notes:
                 content += "\n\n" + notes
+            if show_budget:
+                content += "\n\n" + budget_line(turn + 1, max_turns, len(ctx.transitions), ctx.max_actions,
+                                                  final_turn_executes=execute_final_turn)
             messages.append({"role": "tool", "tool_call_id": tc.get("id", ""), "content": content})
     ep = Episode2(task, ctx.transitions, final, stopped, usage, n_turns, calls, ctx.notes, ctx.events,
                   len(brief), time.time() - t0, messages)

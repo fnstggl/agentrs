@@ -17,10 +17,13 @@ Quick start::
     print(pkg.text)
 """
 from .consolidate import (ConsolidationReport, DuplicateGroup, MergeCandidate, compression_report, deduplicate,
-                          find_near_duplicates, find_value_conflicts, merge, merge_candidates,
+                          find_near_duplicates, find_value_conflicts, merge, merge_candidates, merge_duplicate,
                           record_contradiction, resolve_contradiction, similar_pairs)
-from .docket import (OVERFLOW_POLICIES, DocketItem, SettleMatch, advance, as_dicts, close_question, docket,
-                     open_question, promote_deferred, settleable)
+from .docket import (OVERFLOW_POLICIES, DocketItem, SettleMatch, advance, as_dicts, close_question,
+                     contradiction_question, docket, open_question, promote_deferred, settleable)
+from .hygiene import (POLICY_DEFAULTS, DuplicateCandidate, EpisodeIndex, WritePolicy, claim_signature,
+                      identifier_tokens, outcome_claim, outcome_gate, policy_of, promotion_check, support_episodes,
+                      unresolved_contradictions, widening_check, widens, write_duplicates)
 from .gitstore import AUTHOR_EMAIL_DOMAIN, canonical_author, git_identity
 from .repository import (HAND_EDIT_AUTHOR, CommitResult, LockError, Repository, SnapshotInfo, Transaction,
                          authorship_report, commit_author_class)
@@ -43,4 +46,7 @@ __all__ = [
     "find_near_duplicates", "find_value_conflicts", "merge_candidates", "similar_pairs", "deduplicate", "merge",
     "record_contradiction", "resolve_contradiction", "compression_report", "ConsolidationReport",
     "DuplicateGroup", "MergeCandidate", "BM25Index", "CorpusStats", "HashingEmbedder", "tokenize",
+    "merge_duplicate", "contradiction_question", "POLICY_DEFAULTS", "WritePolicy", "policy_of", "EpisodeIndex",
+    "DuplicateCandidate", "claim_signature", "identifier_tokens", "outcome_claim", "outcome_gate", "promotion_check",
+    "support_episodes", "unresolved_contradictions", "widening_check", "widens", "write_duplicates",
 ]

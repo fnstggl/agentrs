@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping, Sequence
 
 from .gitstore import AUTHOR_EMAIL_DOMAIN, IDENTITY, Git, author_class, canonical_author, git_identity
+from .hygiene import policy_errors
 from .retrieval import Embedder
 from .schema import (KIND_PREFIX, KINDS, DriftEvent, Entry, FormatError, ValidationError, entry_from_files,
                      entry_to_files, norm_path, path_ok, slugify, union, validate_entry)
@@ -353,6 +354,8 @@ class Transaction:
         if cap and n_open > cap and touched_open:
             errs.append(f"docket full: {n_open} open questions (max {cap}) -- close or merge one first "
                         f"(or open it with overflow='merge' / 'defer')")
+        if cfg.get("write_policy") == "enforce":  # R2.2/R2.3 write policy, opt-in per repository (hygiene.py)
+            errs += policy_errors(self)
         return errs
 
     # ------------------------------------------------------------------------------------------ commit

@@ -126,8 +126,10 @@ Task (as the agent sees it): {instruction}
 Its most recent steps (action | arguments | observation):
 {steps}
 The step that triggered this call: {trigger}
-Besides "hypotheses", return a field "note": at most two short sentences for the agent -- what this outcome
-means and what it should do next (a concrete action, check, or alternative). Do not invent facts beyond the cases.
+Besides "hypotheses", return a field "note": at most two short sentences for the agent that DIAGNOSE this outcome:
+what it shows and its most likely cause. Do not prescribe: do not tell the agent to create, update, send, post,
+delete or write anything, and do not choose an entity or value for it; it decides its next action itself.
+Do not invent facts beyond the cases.
 CONTEXT_JSON: {context}"""
 
 
@@ -148,6 +150,7 @@ class L1Result:
     error: str = ""
     programs_proposed: int = 0
     programs_accepted: int = 0
+    note_dropped: list[str] = dataclasses.field(default_factory=list)  # prescriptive sentences removed (R2.5)
 
     def as_dict(self) -> dict[str, Any]:
         d = dataclasses.asdict(self)
@@ -155,10 +158,37 @@ class L1Result:
         return d
 
 
+# R2.5 gate: an error whose text already states its cause needs no L1 call (the agent can read it). Generic
+# phrasings of a stated cause, not environment vocabulary.
+_STATED_CAUSE = re.compile(
+    r"\b(?:is|are) (?:required|missing|invalid|not (?:allowed|supported|connected|found|valid|permitted))\b"
+    r"|\bmissing (?:required )?(?:field|parameter|argument|value)s?\b|\bnot connected\b|\bdoes not exist\b"
+    r"|\b(?:unknown|invalid|unsupported) (?:field|parameter|argument|value|tool|endpoint|route|id)s?\b"
+    r"|\bmust (?:be|have|include|contain|not)\b|\bexpected\b.{1,60}\b(?:got|but|instead)\b"
+    r"|\bpermission denied\b|\balready exists\b|\bno such\b|\bnot found\b"
+    r"|\bno\b.{1,40}\b(?:account|connection|credentials?|access|permission)s?\b", re.I)
+# R2.5: notes diagnose; a sentence that tells the agent to perform a write is dropped from the note
+_PRESCRIBE = re.compile(r"^\s*(?:please |you should |you must |try to |next,? |then |so )?(?:create|update|send|post|"
+                        r"delete|remove|write|patch|put|add|set|change|book|schedule|assign|email|reply|submit|"
+                        r"move|mark|close|cancel|re-?run|retry|call)\b", re.I)
+
+
+def error_states_cause(observation: str) -> bool:
+    """Does an error observation already say why it failed? (then L1 is not called; R2.5)"""
+    return bool(_STATED_CAUSE.search(str(observation or "")[:2000]))
+
+
+def diagnostic_only(note: str) -> tuple[str, list[str]]:
+    """Drop the sentences of an L1 note that prescribe an action; returns (kept text, dropped sentences)."""
+    parts = [x for x in re.split(r"(?<=[.!?])\s+", str(note or "").strip()) if x]
+    keep = [x for x in parts if not _PRESCRIBE.match(x)]
+    return " ".join(keep), [x for x in parts if _PRESCRIBE.match(x)]
+
+
 class InTaskLearner:
     """L1: at most ``max_calls`` small calls per task, each on a trigger: surprise >= ``threshold_bits`` bits, the
     same error class on the same action twice, or ``streak`` errors in a row (any actions). ``llm.chat`` is called
-    once per trigger."""
+    once per trigger. Gate (R2.5): never on a successful read, never on an error whose text states its cause."""
 
     def __init__(self, llm: Any, *, threshold_bits: float = 3.0, max_calls: int = 2, max_tokens: int = 1200,
                  k: int = 3, streak: int = 3) -> None:
@@ -175,14 +205,17 @@ class InTaskLearner:
         self.usage = Usage()
         self.programs_proposed = 0  # program hypotheses from L1 (sandboxed; admitted only if error-free)
         self.programs_accepted = 0
+        self.gated: dict[str, int] = defaultdict(int)  # triggers suppressed by the R2.5 gate, by reason
 
     def reset_task(self, task_id: str) -> None:
         self.calls.pop(task_id, None)
         self.errors_seen.pop(task_id, None)
         self.err_streak.pop(task_id, None)
 
-    def trigger(self, task_id: str, rep: Any, wm_action: str, status: str) -> dict[str, Any] | None:
-        """Decide whether this observation triggers L1. Returns the trigger description or None."""
+    def trigger(self, task_id: str, rep: Any, wm_action: str, status: str, *, is_read: bool | None = None,
+                observation: str | None = None) -> dict[str, Any] | None:
+        """Decide whether this observation triggers L1. Returns the trigger description or None.
+        ``is_read`` / ``observation`` enable the R2.5 gate (callers that omit them get the old behaviour)."""
         rep_events = list(getattr(rep, "events", []) or [])
         if status.startswith("err"):
             self.errors_seen[task_id][f"{wm_action}|{status}"] += 1
@@ -190,6 +223,13 @@ class InTaskLearner:
         else:
             self.err_streak[task_id] = 0
         if self.calls[task_id] >= self.max_calls:
+            return None
+        if is_read and not status.startswith("err"):
+            if any(e.kind == "mispredicted" and e.score >= self.threshold_bits for e in rep_events):
+                self.gated["successful_read"] += 1
+            return None
+        if status.startswith("err") and observation is not None and error_states_cause(observation):
+            self.gated["error_states_cause"] += 1
             return None
         big = [e for e in rep_events if e.kind == "mispredicted" and e.score >= self.threshold_bits]
         if big:
@@ -255,7 +295,9 @@ class InTaskLearner:
             note = data.get("note", "") if isinstance(data, dict) else ""
         except (ValueError, AttributeError):
             note = ""
-        res.note = _short(note, 400) if note else ""
+        kept, dropped = diagnostic_only(note) if note else ("", [])
+        res.note = _short(kept, 400) if kept else ""
+        res.note_dropped = dropped
         self.results.append(res)
         return res
 
@@ -272,6 +314,8 @@ Write what this episode teaches that future episodes need:
 - rule: a policy inferred from feedback (what leads to success or failure);
 - example: a short worked example when the episode shows a reusable procedure;
 - mechanism: a pointer to a world-model hypothesis worth showing to the agent (hypothesis_id from the rules list);
+- procedure (kn_write_procedure): a rule about WHEN to act, stated as a condition on the agent's own action trace
+  (reads, writes, budget used, values named in the task not yet written); the agent sees it when the condition holds;
 - confirm or contradict existing entries with this episode's evidence; supersede an entry whose content changed
   (the old version is kept and linked); open a question when something stays unexplained.
 Check claims against the record: wm_test_hypothesis scores a when/then rule on every recorded transition, and
