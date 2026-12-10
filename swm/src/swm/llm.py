@@ -30,7 +30,7 @@ SWM_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_LEDGER = Path(os.environ.get("SWM_COST_LEDGER", SWM_ROOT / "results" / "cost_ledger.jsonl"))
 
 # Hard caps in USD per provider for the whole research track (mirror of BUDGET.md).
-PROVIDER_CAPS = {"deepseek": 57.35, "openrouter": 6.00}  # user approved 20 -> 26 -> 31 (account held 28.95); Phase II top-up: +$30 on the 27.35 spent (user, 23:42 UTC; LEDGER 23:42)
+PROVIDER_CAPS = {"deepseek": 87.35, "openrouter": 6.00}  # user approved 20 -> 26 -> 31 (account held 28.95); Phase II top-up: +$30 on the 27.35 spent (user, 23:42 UTC; LEDGER 23:42); round 3: +$30 more (user, 12-10 ~04:20 UTC; mostly for new SWM variants, baselines run once and reused)
 
 PROVIDERS = {
     "deepseek": {"base_url": "https://api.deepseek.com", "key_env": "DEEPSEEK_API_KEY"},

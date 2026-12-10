@@ -926,3 +926,11 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - MAP: `swm2/map/` from L0 observations plus SkillWeaver semantic update;
   - NEO: AB protocol harness (learn 100 dev, freeze, test 100 other dev; arms none/notes/SWM-pro-built/SWM-same-model) with a held-out guard.
 - All new files. The skills team keeps its files. The round-2 schedule is unchanged.
+
+## 04:02 UTC (12-10): user approved $30 more DeepSeek (cap 87.35) for round 3
+- User guidance (paraphrased): spend mostly on new SWM approaches; if we already know where plain DeepSeek lands, do not rerun that baseline without a change.
+- Policy adopted:
+  - the no-memory arm runs once per (task set, protocol, executor) and is cached and reused by every SWM variant;
+  - existing no-memory episodes under the same protocol are reused where the task sets overlap;
+  - the remaining spend goes to SWM variants: builder model, map on/off, skills on/off, learning budget per task.
+- The skills team closed the two review-4 contract gaps (37be35f); the review-4 reviewer re-checks them.
