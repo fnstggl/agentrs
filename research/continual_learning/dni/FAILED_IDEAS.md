@@ -78,3 +78,21 @@ team that ran them, with the LOG.jsonl run ids.
 - [F-I2-1] CRL fixes for hidden intermediates and plasticity — coalition helper funding +0.004, two-part parent prior
   −0.022, strict admission neutral, re-entry without new information zero upgrades — a helper cannot be paid for while
   its parents are imperfect; fix the error cascade first — dni/teams/I2/FAILED.md.
+- [F-D-1] Soft (gradient-learned) module structure over a shared library, joint i.i.d. training (Mendez & Eaton
+  soft-ordering style, same radius-1 modules and interface as EGL) — on T2-TAPE calib it does not even acquire the
+  trained depth-2 tasks (≈ 0) and scores ≈ 0 on every held-out group — continuous relaxations do not become the
+  generating discrete structure even when the module class is exactly right (synthesis failure causes F3/F4) — Team
+  D LOG runs `soft_modular_joint`.
+- [F-D-2] Monolithic translation-equivariant conv nets with context FiLM (joint i.i.d., replay, fresh) on
+  T2-TAPE — acquisition of trained depth-2/3 tasks ≈ 0 at 96 tapes per task; held-out ≈ 0 with embedding-only or full
+  fine-tune adaptation — the data budget that suffices for composition is far below what end-to-end learning of the
+  composites needs — Team D LOG runs `conv_*`, `mlp_joint`.
+- [F-D-4] Per-task absolute acceptance thresholds for new mechanisms (EGL v0) — fail under 5 % target noise
+  (held-out h3 0.20), at 32 tapes per task (no module ever accepted) and at V = 8 with 96 tapes (0/11 primitives) — a
+  single task's evidence must pay a module's description length; acceptance must pool evidence across tasks and model
+  noise — Team D LOG runs (noisy, lowdata, big96); FAILED.md D-F4/D-F6/D-F9.
+- [F-D-5] Radius-2 (looser capacity bound) modules — not learnable from one task (held-out 0.56 vs 0.996) — the
+  capacity bound is what makes a mechanism learnable from one task's data — FAILED.md D-F7.
+- [F-D-3] Growth hypotheses that place a NEW module before a frozen suffix, fitted by gradient through the frozen
+  suffix — almost never reach the acceptance bar; only deferral (retry once the primitive is seen in a prefix + new
+  context) rescues these tasks — Team D FAILED.md D-F3.
