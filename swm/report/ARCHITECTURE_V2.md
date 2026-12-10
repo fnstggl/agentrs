@@ -420,3 +420,35 @@ and fakes, and engineering does not wait on budget.
   - correcting the documentation claims (done; see LEDGER 22:26).
 
   These are wave 2's order of work.
+
+## 14. Round 2: changes driven by the live A/E/H diagnoses (added 01:25 UTC, 2026-12-10)
+
+Evidence: `archaeology/P2_diagnosis_live_AE.md`, `results/p2_dev/acceptance/H/RECALL_DIAGNOSIS_live.md`,
+`archaeology/P2_review2_skills.md`.
+
+The diagnosis shows the main bottleneck is not acquisition or retrieval, but **use**:
+- 16 of the 37 failed A tasks had the relevant, correct entry in the briefing and still failed in the same way.
+- The "write early" rule was confirmed at t=4 and pushed in every later briefing, yet reads before the first
+  write stayed at 24–28 across the stream.
+- 20 of 37 failures were never learned. Many failures came from one-off tasks and were not learnable.
+- Retrieval reached 73 of 92 entries at least once.
+
+**Integrity boundary for every change below.**
+- Each change alters *how the system learns or uses what it learned*. None inserts environment-specific content.
+- Anything given to the executor regardless of learning (harness changes) goes to **every** comparison
+  condition, including no-learning. Such a change resets the baselines, and it is never credited to learning.
+
+| # | Change | Kind | Evidence |
+|---|---|---|---|
+| R2.0 | **Protocol fix.** Run the AB executor under the benchmark's own budget: `scripts/eval.py` uses `max_turns=50` and the task prompt says "~50 turns". Our acceptance runs used 20 turns and 40 actions, a cost choice that is a deviation from protocol: 19 of 52 A episodes hit the turn cap. Show the remaining turn and action budget in every observation, for every condition. | harness (all conditions) | diagnosis §1 |
+| R2.1 | **Checkable procedural rules.** The learner may write a `procedure` entry with a machine-checkable trigger over the action trace: counts of reads and writes, elapsed budget, values named in the instruction and absent from writes. At run time, L0 evaluates the triggers of retrieved procedures with no LLM call. When one fires, it injects that *learned* rule as a note and logs whether the next actions complied. The system writes no rule itself; it only checks rules the learner wrote. | learning path (use) | 16/37 retrieved but not used |
+| R2.2 | **Write-time hygiene.** Reject briefs that contain record or episode ids unless the entry is episode-scoped. Merge semantic duplicates through the docket (7 copies of one rule went undetected). | knowledge | 11/30 episode-bound; 5/30 duplicates |
+| R2.3 | **Evidence by episode.** Support counts distinct episodes, not steps. Promotion to confirmed, or to environment-wide scope, needs ≥ 2 supporting episodes and no unresolved contradiction. A contradiction becomes one open question. | knowledge and learner | 93% single-episode; a rule confirmed on 9 steps of 1 episode |
+| R2.4 | **Outcome-gated lessons.** "What is graded" rules and worked-procedure examples may only come from full-score episodes or from a contrast across episodes. Part-scored episodes produce questions, not rules. | learner | wrong rules learned from 0.75 and 0.83 episodes |
+| R2.5 | **L1 gating.** No note on successful reads or on errors whose text already states the cause. Notes diagnose; they do not prescribe writes. Chains are scored by outcome. | L1 | 5 irrelevant, 12 restated and 2 harmful of 25 chains |
+| R2.6 | **Measurement.** E and A probes run ≥ 3 repetitions per arm (SD 0.57 over 30 tasks), with cluster bootstrap over tasks. Four dev tasks whose Slack check compares a channel name with an id can never be fully solved. They stay in the stream, since the grader is not modified, and every report flags them. | measurement | noise floor ±0.2 |
+| R2.7 | **Retrieval.** BM25 statistics are computed within the query's scope (done, 99ae5f3). | knowledge | H misses |
+| R2.8 | **Skills.** Fix the seven blocking defects from review 2, then a third independent review. Item A stays blocked until then. | skills | review 2 |
+
+Round-2 acceptance runs re-run A, B (live AB), E (≥ 3 repetitions), H2 (a fresh app) and the planned I test, all
+under the R2.0 protocol. Their baselines are re-run under the same protocol.
