@@ -80,7 +80,7 @@ def store_refs(R, kind, M, seed, tag=None, checksum=None):
     return ref
 
 
-ITEM_BYTES = {"cifar": 3072, "mnist": 784, "clip": 2048}
+ITEM_BYTES = {"cifar": 3072, "mnist": 784, "mnists": 784, "clip": 2048}
 
 
 def store_only_curve(R, kind, seed):

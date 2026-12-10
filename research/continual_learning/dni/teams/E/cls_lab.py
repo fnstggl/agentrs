@@ -228,6 +228,11 @@ def load_stream(kind: str, seed: int):
     if kind == "cifar":
         tasks = split_cifar100(seed, n_tasks=10)
         n_train_tasks, n_out = 8, 100
+    elif kind == "mnists":   # anti-aliased rotations (Team H control for the nearest-neighbour angle fingerprint)
+        tasks = mnist_shift(seed, n_tasks=20, kind="rot", per_task=1000, val_per_task=200, rot_mode="smooth")
+        for t in tasks:
+            t["rot_mode"] = "smooth"
+        n_train_tasks, n_out = 20, 10
     else:
         tasks = mnist_shift(seed, n_tasks=20, kind="rot", per_task=1000, val_per_task=200)
         n_train_tasks, n_out = 20, 10
@@ -488,13 +493,15 @@ def angle_grid(model_or_fn, tasks, n_train, seed, store=None, n_img=500, mode="p
     sel = np.random.default_rng([seed, 31]).permutation(len(d["y_val"]))[:n_img]
     xv, yv = d["x_val"][sel], torch.from_numpy(d["y_val"][sel])
     trained = np.array([T["transform"][1] for T in tasks[:n_train]])
+    from dni.lab.streams import _rotate_smooth
+    rot = _rotate_smooth if tasks[0].get("rot_mode") == "smooth" else _rotate
     out = []
     fs_cache = None
     if mode != "param":                                   # store features computed once, not once per angle
         raw = mode.endswith("raw")
         fs_cache = store.x[:store.size()].flatten(1) if raw else model_or_fn(store.x[:store.size()])
     for a in range(0, 360, 10):
-        X = to_tensor(_rotate(xv, float(a)), "mnist")
+        X = to_tensor(rot(xv, float(a)), "mnist")
         dist = float(np.min(np.abs((trained - a + 180) % 360 - 180)))
         if mode == "param":
             Z, _ = predict(model_or_fn, X)
@@ -678,7 +685,7 @@ def run_fresh(kind, tasks, n_train, n_out, seed, cfg, log, which=None):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("kind", choices=["cifar", "mnist", "clip"])
+    ap.add_argument("kind", choices=["cifar", "mnist", "mnists", "clip"])
     ap.add_argument("--methods", default="er")
     ap.add_argument("--mem", default="720")
     ap.add_argument("--seed", type=int, default=0)

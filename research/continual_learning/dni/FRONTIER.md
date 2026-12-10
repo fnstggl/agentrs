@@ -134,3 +134,9 @@ exactly the objective it cannot meet.
 - **The first LM signal beyond retrieval** (Team F, in progress, n = 32). Rule ∘ learned fact from weights 0.66 vs a
   self-decomposing retriever 0.34; write-time closure gives latent two-hop 0.46 vs plain LoRA 0.23. Iterative
   retrieval still wins (0.88-1.00).
+- **Decisive Tier-1 negative for RQ-B on CIFAR from scratch** (Team E, E3, 3 seeds, pre-registered card). Learned
+  residual features on a random-2048 base lose to a byte-matched wider random dictionary (0.372 vs 0.417, 0/3). The
+  best variant ties a random dictionary at 1.9x the bytes. The cause is representation forgetting: a full-archive
+  recompute gives 0.452 vs 0.541 with jointly trained features. **On MNIST rotations, learned features win in both
+  rotation modes** (+0.041 / +0.034 vs byte-matched RF-wide, 3/3 each; better on far unseen angles). Where task
+  structure is shared and low-dimensional, learning helps; on diverse class-incremental images it does not yet.

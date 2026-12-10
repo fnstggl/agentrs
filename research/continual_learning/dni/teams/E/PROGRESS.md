@@ -91,3 +91,43 @@ PIDs are recorded in `logs/pids.txt`.
   - the CIFAR 1-epoch acquisition test (H-D6 corollary);
   - SA-CLS + mixup probes;
   - CLIP-tier random-feature control (not meaningful: CLIP features are already fixed).
+
+## E3 (coordinator's follow-up, started 07:45): do learned features ADD to random-2048 + exact head?
+- Hypothesis card written first: `HYPOTHESIS_CARD_E3.md` (H-D7; outcome branches; killer baseline = RF-wide at
+  matched bytes; fixed hyperparameters).
+- Code:
+  - `e3_lab.py`: main = continual learner + all heads; joint; fresh.
+  - `e3_aggregate.py`: tables + records.
+  - `e3_queue.sh`, with job lists `logs/e3_jobs_5{2,3}.txt`. Results go to `res_e3/`.
+- Smoke tests (1 epoch, 3 tasks) passed for MNIST and CIFAR:
+  - transport fit R² ≈ 0.94;
+  - bytes (CIFAR): learned system 35.5 MB vs RF-wide (12 families, 3,072-d) 39.0 MB, so the control gets more bytes.
+- 07:53: real runs launched.
+  - CPU 52: CIFAR main s0 / s1 / s2, then CIFAR joint s2.
+  - CPU 53: CIFAR joint s0, MNIST main / joint / fresh s0-2, CIFAR joint s1, CIFAR fresh s0.
+- 08:20 first E3 numbers, seed 0 (final average over trained tasks, retrieval-off):
+  - **CIFAR:** RF-2048 0.404, RF-wide 0.427, CAT-T 0.369, CAT-T+charge 0.432, CAT-stale 0.302, ψ-ridge 0.316,
+    slow-net head 0.346.
+    - CAT-T+charge leads RF-wide through task 5, but the gap closes by task 7.
+    - JOINT at the new budget: head 0.583 (budget fixed; wave 1 got 0.317), exact CAT ridge 0.542.
+  - **MNIST:** RF-2048 0.867, RF-wide 0.876, CAT-T 0.919, net 0.908.
+  - Added a diagnostic archive-oracle (final ψ, all data recomputed) and saved models, from CIFAR / MNIST s2 on.
+- 08:24: **coordinator request (Team H artifact):** MNIST rotations are re-run with `rot_mode="smooth"` (kind
+  `mnists`) in e3_lab and cls_lab: E3 main / joint / fresh s0-2, the wave-1 DER++ / store M=400 s0-1, and the
+  random-width sweep. Queue on CPU 52 (PID in pids.txt). A card addendum records this before any smooth result.
+- `e3_width_sweep.py`: exact ridge over 2,048 / 3,072 / 4,096 / 6,144 random dims. It answers how many random bytes
+  buy what the learned features buy.
+- 10:00 E3 results (3 seeds per tier; RESULTS_E3.md):
+  - **CIFAR: decisive negative.**
+    - CAT-T 0.372 vs byte-matched RF-wide 0.417 (−0.045, 0/3 seeds). It is below even its RF-2048 base (0.394).
+    - The charge variant reaches 0.430 (+0.013, 3/3) but equals RF-4096 at 1.9× bytes.
+    - Causes: representation forgetting (oracle 0.452 vs joint 0.540) and transport (R² 0.83).
+    - Joint at the new budget: 0.580 (wave 1: 0.317).
+  - **MNIST rotations: positive in both modes.** CAT-T 0.917 / 0.923 vs RF-wide 0.877 / 0.889 (3/3 each). It beats
+    RF-6144 (6× bytes) and far unseen rotations (+0.12 / +0.08).
+  - Wave-1 DER++ on the smooth stream: the gain shrinks (+0.027 / +0.006 vs RF-2048) but stays positive.
+- 10:15 E3 done and recorded: 72 E3 records + 2 smooth DER++ records (ids in `decisions/run_ids_e3.jsonl`,
+  `decisions/run_ids.jsonl`).
+  - RESULTS_E3.md written. Registry and frontier proposals are appended to PROPOSED_REGISTRY_EDITS.md.
+  - Smooth width sweep: RF-6144 0.912 < CAT-T 0.923; s1 ties.
+  - Total E3 wall time ≈ 2 h 30 min. All Team E processes have ended.

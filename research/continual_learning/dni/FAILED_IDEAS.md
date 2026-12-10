@@ -172,3 +172,19 @@ team that ran them, with the LOG.jsonl run ids.
   0.940 — the program-level explanation is the better teacher — dni/teams/D/PROGRESS.md.
 - [F-D-7] Exact-preimage inversion for `newfirst` under perceptual noise — lifts token h3 0.17 → 0.74, but on MNIST
   renders h3 0.14 — inversion must be soft (over hidden tapes) — dni/teams/D/PROGRESS.md.
+- [F-E-3] Continually learned features on top of random-2048 with an exact transported head on Split CIFAR-100 from
+  pixels.
+  - *What happened:* at matched bytes they do not beat a wider random dictionary: CAT-T 0.372 vs RF-3072 0.417. The
+    best variant (with charge) is worth < 2× its bytes in random features.
+  - *What it taught:*
+    - Representation forgetting costs ≈ 0.09. Archive oracle 0.452 vs joint features 0.541.
+    - Linear anchor transport costs 0.02-0.08 (R² ≈ 0.83).
+    - Fixing transport alone cannot win. This is the decisive Tier-1 negative for RQ-B at this scale.
+
+**FRONTIER.md**
+
+- §1 (discovery): learned features beat byte-matched (and up to 6× larger) random dictionaries only on
+  transform-multimodal streams (MNIST rotations, artifact-controlled). On natural-image class-incremental streams,
+  random width + an exact head is the better use of bytes.
+- §3: can representation forgetting be removed? For example, exact statistics at intermediate layers, or freezing
+  consolidated ψ blocks with growth.
