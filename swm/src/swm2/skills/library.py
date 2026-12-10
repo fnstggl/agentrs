@@ -16,7 +16,9 @@ admitted level) only if all of these hold:
   purpose, the call's ``learner_run`` equals the record's, its line is intact in the log's hash chain
   (``LLMCallLog.chain``), and the record's code is (after whitespace / AST normalisation) one of the programs in
   those outputs; AND the call is in the cost ledger of ``swm.llm.LLMClient`` (``LedgerIndex.match``: one row with
-  its nonce, run id, purpose, token counts and prompt digest; no other logged call claims that row) -- review fix 2.
+  its nonce, run id, purpose, token counts, prompt digest and top-level ``response_sha256`` equal to
+  ``LLMClient.response_sha256`` of the logged text; no other logged call, of any status, claims that row) -- review
+  fix 2 and review 2 fix 4. A record written before the hash chain started is "unverifiable": no credit.
   The only exception is mechanics mode (``allow_fake=True``, set by tests and fake-LLM runs): a call AND a record
   that both say ``origin: "fake"`` are accepted without a ledger row; such a skill never counts as learned
   (``component.evidence_report`` counts only ledger-verified "live" records);
@@ -216,8 +218,8 @@ class SkillLibrary:
         claims: dict[int, str] = {}
         self.call_log.refresh()
         for c in self.call_log.all():
-            if c.get("status") != "ok" or c.get("purpose") not in SKILL_PURPOSES:
-                continue
+            # review 2, fix 4 (N7b): calls of EVERY status and purpose claim their row -- a forged "ok" line must not
+            # take over the ledger row of a failed or truncated call that nothing else claimed
             row, _ = self.ledger.match(c)
             if row is not None:
                 claims.setdefault(row["_line"], c["call_id"])
@@ -225,10 +227,18 @@ class SkillLibrary:
         return claims
 
     def call_verdict(self, cid: str) -> tuple[str, str]:
-        """("live", "") for a ledger-verified call; ("fake", why) for a fake-origin call; ("", why) otherwise."""
+        """("live", "") for a ledger-verified call; ("fake", why) for a fake-origin call; ("unverifiable", why) for a
+        record written before the hash chain (no integrity: no provenance credit, review 2 fix 4); ("", why)
+        otherwise."""
         c = self.call_log.get(cid) if self.call_log is not None else None
         if c is None:
             return "", "not in the call log"
+        st = self.call_log.chain().get(cid, "")
+        if st == "legacy":
+            return "unverifiable", ("the record was written before the call log's hash chain: it has no integrity, "
+                                    "so it gets no provenance credit")
+        if st.startswith("broken"):
+            return "", f"the call log is not append-only intact ({st})"
         row, why = self.ledger.match(c)
         if row is not None:
             owner = self._ledger_claims().get(row["_line"])
@@ -276,6 +286,8 @@ class SkillLibrary:
             elif kind == "fake":
                 errs.append(f"llm call {cid} is a fake-model call: accepted only in mechanics mode "
                             f"(allow_fake) with a record marked origin 'fake'")
+            elif kind == "unverifiable":
+                errs.append(f"llm call {cid} is unverifiable: {why}")
             else:
                 errs.append(f"llm call {cid} is not verified by the cost ledger: {why}")
         if not found and not errs:

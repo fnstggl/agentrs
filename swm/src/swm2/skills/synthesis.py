@@ -207,6 +207,7 @@ def call_logged(llm: Any, log: LLMCallLog, messages: list[dict[str, Any]], *, pu
             status = "failed"
         cid = log.record(purpose=purpose, model=getattr(llm, "alias", "?"), messages=messages, max_tokens=mt,
                          text=res.text or "", reasoning=getattr(res, "reasoning", "") or "", finish=fin,
+                         tool_calls=list(getattr(res, "tool_calls", None) or []),
                          usage=(usage.as_dict() if hasattr(usage, "as_dict") else {}), status=status, attempt=attempt,
                          retry_of=prev, learner_run=learner_run, meta=meta, llm_run_id=llm_run_id)
         ids.append(cid)

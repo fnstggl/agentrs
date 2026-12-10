@@ -114,7 +114,23 @@ What the ablations show (V):
 
 **Robustness on other task streams** (`ablate_toyC_seed{1,2,3}.json`):
 
-SEEDTABLE
+Each cell is success over 60 instances, with the paired count against off as (−worse/+better).
+
+| seed | off | on | on_hide_reads | off_noredundant | on_noredundant |
+|---|---|---|---|---|---|
+| 0 (recorded) | 0.4833 | 0.2667 (−14/+1) | 0.4833 (identical) | 0.4833 (identical) | 0.6833 (−3/+15) |
+| 1 | 0.8167 | 0.7667 (−7/+4) | 0.8167 (identical) | 0.8167 (−4/+4) | 0.7667 (−7/+4) |
+| 2 | 0.4333 | 0.4333 (identical) | 0.4333 (identical) | 0.5000 (−4/+8) | 0.5333 (−4/+10) |
+| 3 | 0.4500 | **0.7167 (−2/+18)** | 0.4500 (identical) | 0.6500 (−1/+13) | 0.5833 (−4/+12) |
+
+V:
+* **The skills arm's effect on episode success flips sign across task streams:** −22, −5, 0 and +27 points.
+* **In all four seeds, hiding the skill-internal reads from the world model gives exactly the off outcome on every
+  instance.** The reads are the *only* channel through which skills changed outcomes on the toy; the skill writes
+  themselves are outcome-neutral, because they replicate the executor's own decision.
+* At seed 3, the reads *save* the relational rule: off retires it and on keeps it.
+* At seed 1, the channel is not the L3 "redundant" retirement (`on_noredundant` = on). It is some other effect of
+  the extra transitions on the hypothesis statistics, which I did not dissect (I).
 
 ### 1.3 The cause, with the candidates ruled in or out
 
@@ -137,17 +153,18 @@ SEEDTABLE
 5. The fake executor tries the refund and then escalates: wrong decision, failed episode. This happens mostly on
    instances where no skill was used at all.
 
-**Classification:**
+**Classification:** the anomaly is **not a skills defect**. It is a knife-edge sensitivity of world-model learning
+to extra, legitimate transitions; its sign is random across streams (§1.2).
 * **Trigger:** skills-system integration. The reads a skill makes are world-model training data. This is the
   intended runtime design, not a defect of a skill or of the ladder.
-* **Root defect:** the L3 revision gate in `swm2/learner/levels.py`. A ~65-transition in-sample check with a
-  2-point margin decides whether hundreds of hypotheses retire. A correct rule seen 4 times can be retired as
-  "redundant". This is outside the skills package; I report it to its owner.
+* **Root defect:** WM/L3 instability, outside the skills package. At seed 0 the channel is the L3 revision gate in
+  `swm2/learner/levels.py`: a ~65-transition in-sample check with a 2-point margin decides whether hundreds of
+  hypotheses retire, and a correct rule seen 4 times can be retired as "redundant". I report this to its owner.
 * **Amplifier:** the fake model (executor retry policy).
-* **Measurement:** a harness flaw in C's comparison set. It does not cause the gap.
+* **Measurement:** a harness flaw. C's single-seed with/without comparison on a post-hoc-selected set cannot
+  separate a skills effect from this noise. It does not cause the gap.
 
-I: the toy stream makes this knife-edge visible; a live executor would be affected through the same L3 path
-whenever a skill's reads change the gate sample.
+I: a live executor would be exposed through the same path whenever a skill's reads change what L0/L3 learn.
 
 ### 1.4 Proposed fixes (none applied) and tests
 
@@ -168,8 +185,9 @@ whenever a skill's reads change the gate sample.
    Assert that the next call is the primitive `escalate`, not `skill_*`.
 
    Not applied: it changes the reviewed target's mechanics; I propose applying it after review 2.
-3. **C measurement (harness, `acceptance.py:587-599`).** Compare on all stream instances, paired, as primary:
-   with ≥ without on all 60 and on instances after the first admission. Report the skill-success set only as
+3. **C measurement (harness, `acceptance.py:587-599`).** Compare on all stream instances, paired, over several
+   task streams (seeds). With ≥ without should be judged on the pooled pairs, not on one stream: on the toy,
+   single-seed differences of ±25 points occur with no skills effect at all. Report the skill-success set only as
    secondary. Keep "ok unseen" effect-based (a decision-based count would need the grader) and label it as
    effect-based.
 

@@ -17,12 +17,15 @@ Integrity (review fix 2; the log alone is not evidence -- anyone can append to a
   them into its cost ledger -- and ``response_sha256`` of the returned text;
 * ``LedgerIndex`` reads ``results/cost_ledger.jsonl`` (written by ``swm.llm.LLMClient._record`` after every paid
   response) and ``ledger_match`` pairs a call record with exactly one ledger row: same nonce, run id, purpose,
-  prompt/completion tokens and prompt digest (legacy records: same run id and purpose, timestamp within 2 s, same
-  token counts). ``SkillLibrary`` refuses an LLM-provenance skill whose call has no such row unless the library runs
-  in mechanics mode (``allow_fake``) and both the call and the record say ``origin: "fake"``.
-Residual (reported): the ledger holds no digest of the response text (``swm.llm`` is outside this package), so a
-writer with file access to BOTH the call log and the ledger could still pair hand-written text with a real ledger
-row of identical prompt and token counts; the check reads ``response_sha256`` from the ledger row when present.
+  prompt/completion tokens, prompt digest AND response digest. The response digest is the ledger row's TOP-LEVEL
+  ``response_sha256`` (written by ``swm.llm`` since b48e8a8), compared with ``swm.llm.LLMClient.response_sha256``
+  recomputed from the logged text and tool calls (``response_digest``) -- that field and that function only
+  (review 2, fix 4). A ledger row without the field (written before b48e8a8) cannot bind the logged text to the
+  paid response: no match.
+* Records without a nonce, and records written before the hash chain started ("legacy" in ``chain``), have no
+  integrity: they get NO provenance credit (``SkillLibrary.call_verdict`` -> "unverifiable"), whatever the ledger
+  says (review 2, N7a/N7b). ``SkillLibrary`` refuses an LLM-provenance skill whose call is not ledger-verified unless
+  the library runs in mechanics mode (``allow_fake``) and both the call and the record say ``origin: "fake"``.
 """
 from __future__ import annotations
 
@@ -78,6 +81,17 @@ def finish_reason(res: Any) -> str:
     return str(getattr(res, "finish_reason", "") or "unknown")
 
 
+def response_digest(call: dict[str, Any]) -> str:
+    """The digest ``swm.llm`` writes into the ledger row of the paid response this call record claims to hold:
+    ``LLMClient.response_sha256`` (sha256 of text + NUL + tool-calls JSON), recomputed from the LOGGED text and tool
+    calls. Not the call log's own ``response_sha256`` field (sha256 of the text alone, written by this module)."""
+    from types import SimpleNamespace
+
+    from swm.llm import LLMClient
+    return LLMClient.response_sha256(SimpleNamespace(text=str(call.get("text") or ""),
+                                                     tool_calls=list(call.get("tool_calls") or [])))
+
+
 class LLMCallLog:
     def __init__(self, path: str | Path):
         self.path = Path(path)
@@ -97,7 +111,8 @@ class LLMCallLog:
     def record(self, *, purpose: str, model: str, messages: list[dict[str, Any]], max_tokens: int,
                text: str = "", reasoning: str = "", finish: str = "", usage: dict[str, Any] | None = None,
                status: str = "ok", error: str = "", attempt: int = 1, retry_of: str = "",
-               learner_run: str = "", meta: dict[str, Any] | None = None, llm_run_id: str = "") -> str:
+               learner_run: str = "", meta: dict[str, Any] | None = None, llm_run_id: str = "",
+               tool_calls: list[Any] | None = None) -> str:
         ts = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="microseconds")
         mdig = hashlib.sha256(json.dumps(messages, sort_keys=True, default=str).encode()).hexdigest()[:16]
         meta = dict(meta or {})
@@ -112,6 +127,7 @@ class LLMCallLog:
                        "nonce": str(meta.get("nonce", "")), "origin": str(meta.get("origin", "")),
                        "prompt_chars": sum(len(str(m.get("content", ""))) for m in messages),
                        "messages": messages, "max_tokens": max_tokens, "text": text, "reasoning": reasoning,
+                       "tool_calls": list(tool_calls or []),
                        "response_sha256": hashlib.sha256((text or "").encode()).hexdigest(),
                        "finish_reason": finish, "usage": usage or {}, "status": status, "error": error,
                        "attempt": attempt, "retry_of": retry_of, "meta": meta,
@@ -203,49 +219,35 @@ class LedgerIndex:
         self._stamp = stamp
 
     def match(self, call: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
-        """The one ledger row that records this call, or (None, why not)."""
+        """The one ledger row that records this call, or (None, why not). Review 2, fix 4: a call record without a
+        nonce (written before the ledger cross-check) never matches -- the old timestamp/token heuristic gave legacy
+        records credit they cannot carry -- and a row matches only if its top-level ``response_sha256`` equals
+        ``response_digest(call)``."""
         self._load()
         u = call.get("usage") or {}
         nonce = call.get("nonce") or (call.get("meta") or {}).get("nonce")
-        if nonce:
-            rows = self.by_nonce.get(str(nonce), [])
-            if len(rows) != 1:
-                return None, f"{len(rows)} ledger rows carry nonce {nonce}"
-            r = rows[0]
-            m = r.get("meta") or {}
-            if r.get("run_id") != call.get("llm_run_id"):
-                return None, f"ledger run_id {r.get('run_id')!r} != the call's llm_run_id {call.get('llm_run_id')!r}"
-            if r.get("purpose") != call.get("purpose"):
-                return None, "ledger purpose differs"
-            for k in ("prompt_tokens", "completion_tokens"):
-                if k in u and r.get(k) != u.get(k):
-                    return None, f"ledger {k} differs"
-            if m.get("msgs_sha") != messages_sha(call.get("messages") or []):
-                return None, "the ledger's prompt digest differs from the call's messages"
-            if m.get("response_sha256") and m["response_sha256"] != hashlib.sha256(
-                    (call.get("text") or "").encode()).hexdigest():
-                return None, "the ledger's response digest differs from the call's text"
-            return r, ""
-        # legacy record (before nonces): same run, purpose, second, token counts
-        run = call.get("llm_run_id") or call.get("learner_run") or ""
-        try:
-            ts = _dt.datetime.fromisoformat(str(call["ts"]))
-        except (KeyError, ValueError):
-            return None, "no timestamp"
-        hits = []
-        for r in self.by_run.get(str(run), []):
-            if r.get("purpose") != call.get("purpose"):
-                continue
-            try:
-                dt = abs((_dt.datetime.fromisoformat(str(r["ts"])) - ts).total_seconds())
-            except (KeyError, ValueError):
-                continue
-            if dt <= 2 and all(r.get(k) == u.get(k) for k in ("prompt_tokens", "completion_tokens") if k in u) and \
-                    "completion_tokens" in u:
-                hits.append(r)
-        if len(hits) != 1:
-            return None, f"{len(hits)} ledger rows match (run {run!r}, purpose, time, tokens)"
-        return hits[0], ""
+        if not nonce:
+            return None, "the call record has no nonce (written before the ledger cross-check): unverifiable"
+        rows = self.by_nonce.get(str(nonce), [])
+        if len(rows) != 1:
+            return None, f"{len(rows)} ledger rows carry nonce {nonce}"
+        r = rows[0]
+        m = r.get("meta") or {}
+        if r.get("run_id") != call.get("llm_run_id"):
+            return None, f"ledger run_id {r.get('run_id')!r} != the call's llm_run_id {call.get('llm_run_id')!r}"
+        if r.get("purpose") != call.get("purpose"):
+            return None, "ledger purpose differs"
+        for k in ("prompt_tokens", "completion_tokens"):
+            if k in u and r.get(k) != u.get(k):
+                return None, f"ledger {k} differs"
+        if m.get("msgs_sha") != messages_sha(call.get("messages") or []):
+            return None, "the ledger's prompt digest differs from the call's messages"
+        if not r.get("response_sha256"):
+            return None, ("the ledger row has no response_sha256 (written before swm.llm recorded response digests): "
+                          "the logged text cannot be bound to the paid response")
+        if r["response_sha256"] != response_digest(call):
+            return None, "the ledger's response_sha256 differs from the logged text and tool calls"
+        return r, ""
 
 
-__all__ = ["LLMCallLog", "LedgerIndex", "finish_reason", "base_llm", "origin_of", "messages_sha"]
+__all__ = ["LLMCallLog", "LedgerIndex", "finish_reason", "base_llm", "origin_of", "messages_sha", "response_digest"]
