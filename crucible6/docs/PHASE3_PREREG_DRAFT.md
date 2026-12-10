@@ -1067,7 +1067,7 @@ A results review precedes any Gate 3 statement.
 | 3 | WS-STAT round 5 | WS-STAT | **done** (D6-110) | - |
 | 4 | WS-STAT bank-based bimodal-seed cells (limitation 1) | WS-STAT | **done**: round 6 (c6/stat-1 6a037bd72, in feat) | - |
 | 5 | WS-P3B round 2 and the WS-REV2 code fixes (R2-R8, SysV IPC, overrides, CAM resume state, incomplete runs, confirm mint) | WS-P3B | **done** in rounds 2-4; WS-REV2 closure: CLOSED on the code | - |
-| 6 | **Build round 4 (origin/c6/p3b-1 ae82fbd7b) merged into feat before C**, with a full suite. protocol_sha256 at ae82fbd7b is b0be7383..., not 4dd02b69... (round 3); C takes its own value | lead | **done** (D6-113: merged as b07192a7e with c6/p3-1 and c6/rev-2; full suite 2187 passed + 1 test-isolation failure, fixed in tests/ only and re-run 123/123) | - |
+| 6 | **Build round 4 (origin/c6/p3b-1 ae82fbd7b) merged into feat before C**, with a full suite. protocol_sha256 at ae82fbd7b is b0be7383..., not 4dd02b69... (round 3); C takes its own value | lead | **done** (D6-113: merged as b07192a7e with c6/p3-1 and c6/rev-2; two tests/-only fixes (smoke-root isolation; C6-TEST-2 guard per test); full suite at 5e712267f: 2188 passed, 0 failed) | - |
 | 7 | Disk: E8 and m3-pilots archived; free disk re-measured; the confirmation-branch rule adopted (4.7) | lead | **done** (D6-111; figures in 4.7 and the registry) | - |
 | 8 | DISCOVERY_PROTOCOL amendments written (section 14) | lead | **done** (lead 100b00f99, D6-111) | - |
 | 9 | D6-110, D6-111 (and D6-112) recorded | lead | **done** | - |

@@ -4149,6 +4149,15 @@ lead's `o2_equivalence.py` docstring fix (committed evidence goes under `crucibl
   Phase 3 build, cross-test, O2, obs_engineering and skills_instrument modules in parallel (-n 7, so tests share
   workers): 123/123 passed. The fix touches only `tests/`; the pinned `src` and `experiments` trees are unaffected.
 * The draft's prerequisites checklist (section 7) marks items 6 (round 4 merged) and 17 (docstring) done.
+* Second full suite, with that fix (de8aa5583; 64 min): 2187 passed, 1 FAILED. Worker gw1 aborted inside XLA
+  compilation in `tests/test_phase2_pilot.py::test_wm_dreamer_score_runs_d3_and_in_context_d1_d2`: C6-TEST-2, the
+  memory-map limit, not a product bug. That module passes alone (21/21) but adds about 47,500 maps by itself (its
+  largest test about 8,600) against the host limit of 65,530. The conftest guard cleared caches only after a MODULE,
+  above 30,000 maps, so a worker entering the module below the threshold could cross the limit inside it.
+* Lead fix (5e712267f, `tests/conftest.py` and DEFECTS.md only): the guard runs after every TEST, bounding a worker
+  at about 30,000 + 8,600 maps; no test relies on compiled code carried over from another test.
+* **Third full suite (5e712267f; 24-27,80-83, -n 7, 62 min): 2188 passed, 27 skipped, 8 xfailed, 0 failed, no
+  worker crash.** The pinned `src` and `experiments` trees are identical at 2902f41f2, de8aa5583, 5e712267f and C.
 C is the commit that records this entry (documents only; the pinned `src` and `experiments` trees are unchanged by
 it).
 
