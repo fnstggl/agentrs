@@ -241,6 +241,14 @@ class SkillsKit:
         got = self._bind_args_prov(rec, l1_args, src_req, other_req)
         return got[0] if got is not None else None
 
+    def bind_args(self, rec: SkillRecord, l1_args: dict[str, Any], src_req: dict[str, Any],
+                  other_req: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]] | None:
+        """Public form of ``_bind_args_prov`` (hook for the SkillWeaver port): the arguments of ``rec`` for another
+        instance's write ``other_req``, derived LLM-free from the L1 arguments ``l1_args`` and the source write
+        ``src_req``, with the provenance of each argument; None if a parameter cannot be derived. Same rules as the
+        L2 cases ``l2_cases`` builds (see ``_bind_args_prov``)."""
+        return self._bind_args_prov(rec, l1_args, src_req, other_req)
+
     def _bind_args_prov(self, rec: SkillRecord, l1_args: dict[str, Any], src_req: dict[str, Any],
                         other_req: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]] | None:
         """(arguments, provenance per argument) for another instance's write, or None if a parameter cannot be

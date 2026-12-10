@@ -291,7 +291,7 @@ Test runs on the working tree (2026-12-10, $0): full `swm/tests/swm2`, AB venv: 
 
 ## 11. Review-4 re-check (P2_review4_skills.md §8.5-8.6): the four checker fixes, $0
 
-§10 was committed as 37be35f (re-checked in e805bbe); §11 is in the working tree (the skills team commits nothing).
+§10 was committed as 37be35f (re-checked in e805bbe); §11 was checkpointed by the lead in WIP f3d01df / feea96f (the skills team commits nothing).
 The lead scoped the contract to accidental generalisation errors, not deliberately adversarial programs (LEDGER
 8ddbe2e, C). Tests: `r4c` = `tests/swm2/skills/test_swm2_skills_review4_recheck.py` (new, 7; the reviewer's
 `recheck_probe.py` N1-N5, N9 and `recheck_probe_mime.py` N10, synthetic logs copied), `r4e` =
@@ -322,6 +322,28 @@ Outcomes, with the reviewer's probes run as scratch copies against this tree:
 | N10 | allowed | refused |
 | elem_e2e adversarial | posts to CFACGEN | refused, suspect |
 | elem_e2e honest | execute | execute |
+
+## 12. Hooks for the SkillWeaver port (round 3, Team SW request), $0
+
+In the working tree on top of 4f36c96. None of these changes what `admit` admits: `admit` now delegates to
+`_ladder(lift=False)`, which is its former body with the four early-return `save`s moved into `stop()`.
+
+| Hook | What | Where | Test |
+|---|---|---|---|
+| `admission.lift_l2(library, rec, validator, new_cases, *, traces, mode, namespace, varying_values, reference_traces)` (**F**) | Re-runs the ladder on an `admitted_L1` record when new L2 cases arrive: S, components, every L1 case, unexercised writes, the L1 rules, then ALL the record's L2 cases (stored + new, so the L2 contract covers every passing case), the L2 rules and `L2_MIN_INSTANCES`, all by the same code as `admit`. Differences: the illegal `admitted_L1 -> admitted_L1` step is not taken; a failing S / L1 / rule / hold stores NOTHING (`lift="blocked: ..."`); only this run's L2 passes count (a stale pass of a re-run case that is no longer a pass does not); it runs on a copy and updates `rec` only when something was stored. No new case (a case id the record lacks, on a non-source instance) -> nothing runs (`lift="no new L2 case"`). A record not stored as `admitted_L1` -> `StatusError`. `LadderResult.lift` (new, default "") is in `summary()` only when set. | admission.py 391-519 (`lift_l2` 400-439, `_ladder` 442, `stop` 457, no-op step 506, fresh count 519) | sw_port `test_lift_l2_hook_blocked_lift_stores_nothing_then_lifts` (no new case; drift -> blocked, stored record byte-identical; no drift -> admitted_L2 via `set_status`; candidate/L2 record refused) |
+| `sw_port/lift.py` switched | `ladder` calls `lift_l2` for an `admitted_L1` record; `_ReadmitView` deleted; `out["lift"]` keeps its values ("re-validated" / "blocked: ...") for `practice.py`. | sw_port/lift.py (authorised by the lead) | sw_port tests (all 18) |
+| `SkillsKit.bind_args` | Public wrapper of `_bind_args_prov` (arguments + provenance, or None). `practice.py:392` still calls the private name (Team SW's file, left to them). | learner_tools.py 244-250 | same sw_port test (equal to `_bind_args_prov` on every unit of the key) |
+| `programs_in_output` reads `python_code` (**L**, narrow) | SkillWeaver's field name counts as a proposed program; a skill still verifies only if its normalised code appears in the logged output of its own synthesis call. | library.py 66-79 | sw_port `test_programs_in_output_reads_skillweaver_python_code` |
+
+Test runs after §12 (from /home/user/agentrs, `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=swm/src ... -B -m pytest -q -p
+no:cacheprovider swm/tests/swm2`): AB venv 298 passed / 4 skipped, swm venv 226 passed / 12 skipped, 0 failed
+(`logs/swhooks_full_swm2_{abvenv,swmvenv}.log`; the counts include other teams' new tests). After §11 they were
+278 / 4 and 206 / 12 (`logs/recheck4_full_*`).
+
+Item A resynth (`p2dev_skills_resynth_s0`, snapshot of e805bbe, $0.345691 incl. the aborted attempt 1) and its $0
+recomputation with this tree's checker (`archaeology/raw/P2_skills_int/recompute_admission.py`, output
+`p2dev_skills_resynth_s0_recomputed/`): identical per record (36 records; 9 skills `admitted_L1`/advise, 0 L2).
+
 
 ## 6. Commands
 

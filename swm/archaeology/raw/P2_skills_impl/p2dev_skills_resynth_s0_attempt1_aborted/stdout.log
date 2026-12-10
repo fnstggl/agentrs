@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/user/swm_ext/p2_snapshots/r3resynth_190f6728ca55/archaeology/raw/P2_skills_impl/resynth.py", line 250, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/swm_ext/p2_snapshots/r3resynth_190f6728ca55/archaeology/raw/P2_skills_impl/resynth.py", line 204, in main
+    s = kit.synthesize(u.unit_id)
+  File "/home/user/swm_ext/p2_snapshots/r3resynth_190f6728ca55/src/swm2/skills/learner_tools.py", line 122, in synthesize
+    self.library.propose(rec)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/home/user/swm_ext/p2_snapshots/r3resynth_190f6728ca55/src/swm2/skills/library.py", line 397, in propose
+    raise ProvenanceError(f"{rec.record_id}: refused, provenance does not verify: {'; '.join(errs)}")
+swm2.skills.library.ProvenanceError: s-send-audit-report-email-v1: refused, provenance does not verify: llm call llm-444d274bb03e63c5 is a fake-model call: accepted only in mechanics mode (allow_fake) with a record marked origin 'fake'; the code is not the output of any verified llm call

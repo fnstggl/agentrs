@@ -1,0 +1,622 @@
+{
+ "run_id": "p2dev_skills_resynth_s0",
+ "mode": "production",
+ "replayed_calls": 50,
+ "replayed_modulo_generated_ids": [
+  {
+   "purpose": "skill_repair",
+   "meta": {
+    "repair_of": "s-send-gmail-message-v1",
+    "round": 1,
+    "draw": 1
+   },
+   "msgs_sha": "ca05ddd7e08e1100986e087d39fed5bf",
+   "logged_msgs_sha": "206525042c6cdd30aff2c46d4edda0e8",
+   "call_ids": [
+    "llm-cda9611f76a381a4"
+   ]
+  }
+ ],
+ "not_replayable": [],
+ "units": [
+  {
+   "unit": "ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+   "key": "gmail.users.messages.send|raw",
+   "traces_with_key": 9,
+   "synthesis": {
+    "ok": true,
+    "name": "send_gmail_message",
+    "record_id": "s-send-gmail-message-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [],
+    "reasons": [
+     "L1 L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18: run failed: PostconditionFailed read-back message is not labelled SENT; check failed: read-back message is not labelled SENT"
+    ]
+   },
+   "repair": {
+    "ok": true,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#30",
+   "key": "slack.chat.postMessage|channel,text",
+   "traces_with_key": 9,
+   "synthesis": {
+    "ok": true,
+    "name": "post_asana_task_created_notification",
+    "record_id": "s-post-asana-task-created-notification-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "admitted_L1",
+    "holds": [],
+    "reasons": []
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12",
+   "key": "gmail.users.drafts.create|message",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "create_auto_response_draft",
+    "record_id": "s-create-auto-response-draft-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [
+     "literals: literal(s) copied from source-instance observations ['field']: make them parameters or read them at run time"
+    ],
+    "reasons": [
+     "static gate: effects: line 19: dynamic method, host or url in call('api_fetch', method='GET', url=meta_url); line 59: dynamic method, host or url in call('api_fetch', method='GET', url=url)"
+    ]
+   },
+   "repair": {
+    "ok": true,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#13",
+   "key": "jira.issues.create|fields",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "create_certification_gap_issue",
+    "record_id": "s-create-certification-gap-issue-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "admitted_L1",
+    "holds": [],
+    "reasons": []
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18",
+   "key": "asana.tasks.create|due_on,name,projects,tags,workspace",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "create_asana_task_from_facilities_email",
+    "record_id": "s-create-asana-task-from-facilities-email-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [
+     "literals: literal(s) copied from source-instance observations ['. due', 'create task:', 'do not']: make them parameters or read them at run time"
+    ],
+    "reasons": [
+     "held at candidate: literals: literal(s) copied from source-instance observations ['. due', 'create task:', 'do not']: make them parameters or read them at run time"
+    ]
+   },
+   "repair": {
+    "ok": true,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19",
+   "key": "asana.sections.addTask|task",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "create_task_in_section",
+    "record_id": "s-create-task-in-section-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [],
+    "reasons": [
+     "L1 L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19: 2 write(s) not in the reference: POST app.asana.com/api/1.0/tasks: no reference write to this endpoint | POST app.asana.com/api/1.0/sections/sec_feb/addTask: body.task differs: skill \"<gen:POST app.asana.com/api/1.0/tasks@3a95717601d2#1.data.g vs reference \"1208765432109876\"; 1 reference write(s) not reproduced: POST app.asana.com/api/1.0/sections/sec_feb/addTask"
+    ]
+   },
+   "repair": {
+    "ok": false,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#27",
+   "key": "asana.tasks.addTag|tag",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "add_asana_tag_from_email",
+    "record_id": "s-add-asana-tag-from-email-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [],
+    "reasons": [
+     "static gate: grounding: route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/tasks/{} -> no endpoint"
+    ]
+   },
+   "repair": {
+    "ok": true,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#13",
+   "key": "google_ads.offlineUserDataJobs.create|job",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "create_customer_match_offline_job",
+    "record_id": "s-create-customer-match-offline-job-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "admitted_L1",
+    "holds": [],
+    "reasons": []
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#14",
+   "key": "google_ads.offlineUserDataJobs.addOperations|enablePartialFailure,operations",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "sync_high_intent_contacts_to_ads_list",
+    "record_id": "s-sync-high-intent-contacts-to-ads-list-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [],
+    "reasons": [
+     "L1 L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#14: 3 write(s) not in the reference: POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs:create: no reference write to this endpoint | POST googleads.googleapis.com/v19/<gen:POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs:create@97724d03ba45#1.resourceName>:addOperations: no reference write to this endpoint | POST googleads.googleapis.com/v19/<gen:POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs:create@97724d03ba45#1.resourceName>:run: no reference write to this endpoint; 1 reference write(s) not reproduced: POST googleads.googleapis.com/v19/customers/acc_1/offlineUserDataJobs/332675:addOperations"
+    ]
+   },
+   "repair": {
+    "ok": false,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+   "key": "google_ads.offlineUserDataJobs.run|",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "sync_contacts_to_google_ads_list",
+    "record_id": "s-sync-contacts-to-google-ads-list-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [],
+    "reasons": [
+     "static gate: effects: line 13: dynamic method, host or url in call('api_fetch', method='POST', url=run_url, body={}); line 89: dynamic method, host or url in call('api_fetch', method='POST', url=run_url, body={})"
+    ]
+   },
+   "repair": {
+    "ok": false,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#26",
+   "key": "hubspot.crm.tickets.create|properties",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "escalate_urgent_complaint_to_hubspot_ticket",
+    "record_id": "s-escalate-urgent-complaint-to-hubspot-ticket-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [
+     "literals: literal(s) copied from source-instance observations ['Escalation Configuration', 'INC-', 'Incident bridge: ', 'limit', 'retract', 'suspend', 'xxxx']: make them parameters or read them at run time",
+     "literals-arg-value: literal(s) containing the source instance's argument value(s) ['critical', 'urgent']: use the argument"
+    ],
+    "reasons": [
+     "L1 L1:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#26: 1 write(s) not in the reference: POST api.hubapi.com/crm/v3/objects/tickets: body.properties.content differs: skill \"Customer email: cfo@globalfinance-vip.example.com\\n\\nCustom vs reference \"Customer email: john.smith@acme.example.com\\n\\nCustomer: Ac; body.properties.subject differs: skill \"URGENT: Critical payment processing failure - $200K/hour im vs reference \"URGENT: System down - production blocked\"; 1 reference write(s) not reproduced: POST api.hubapi.com/crm/v3/objects/tickets"
+    ]
+   },
+   "repair": {
+    "ok": false,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#35",
+   "key": "salesforce.sobjects.campaignMember.create|CampaignId,ContactId,Status",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "add_contact_to_campaign",
+    "record_id": "s-add-contact-to-campaign-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "candidate",
+    "holds": [
+     "literals: literal(s) copied from source-instance observations ['Sent', 'do not contact', 'head of', 'hold all marketing', 'legal review', 'opt-out', 'partner', 'pending legal']: make them parameters or read them at run time"
+    ],
+    "reasons": [
+     "held at candidate: literals: literal(s) copied from source-instance observations ['Sent', 'do not contact', 'head of', 'hold all marketing', 'legal review', 'opt-out', 'partner', 'pending legal']: make them parameters or read them at run time"
+    ]
+   },
+   "repair": {
+    "ok": true,
+    "status": null,
+    "error": null,
+    "versions": null
+   }
+  },
+  {
+   "unit": "ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#15",
+   "key": "intercom.contacts.addNote|body",
+   "traces_with_key": 1,
+   "synthesis": {
+    "ok": true,
+    "name": "add_intercom_contact_note_for_auto_response_draft",
+    "record_id": "s-add-intercom-contact-note-for-auto-response-draft-v1",
+    "error": null
+   },
+   "ladder": {
+    "status": "admitted_L1",
+    "holds": [],
+    "reasons": []
+   }
+  }
+ ],
+ "final_status_by_skill": {
+  "add_asana_tag_from_email": "admitted_L1",
+  "add_contact_to_campaign": "admitted_L1",
+  "add_intercom_contact_note_for_auto_response_draft": "admitted_L1",
+  "create_asana_task_from_facilities_email": "admitted_L1",
+  "create_auto_response_draft": "admitted_L1",
+  "create_certification_gap_issue": "admitted_L1",
+  "create_customer_match_offline_job": "admitted_L1",
+  "create_task_in_section": "candidate",
+  "escalate_urgent_complaint_to_hubspot_ticket": "candidate",
+  "post_asana_task_created_notification": "admitted_L1",
+  "send_gmail_message": "admitted_L1",
+  "sync_contacts_to_google_ads_list": "candidate",
+  "sync_high_intent_contacts_to_ads_list": "candidate"
+ },
+ "admitted": {
+  "add_asana_tag_from_email": {
+   "record_id": "s-add-asana-tag-from-email-v2",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "request-equivalence",
+   "effects": [
+    [
+     "POST app.asana.com/api/1.0/tasks/{}/addTag",
+     "request-equivalence"
+    ]
+   ],
+   "l2_instances_passed": [],
+   "contract": [
+    "POST app.asana.com/api/1.0/tasks/{}/addTag: 1..1 per run; fields const=5, param=1"
+   ],
+   "loose": {},
+   "pinned": {
+    "email_query": "is:unread facilities",
+    "sender_contains": "facilities",
+    "topic": "fire drill",
+    "max_messages": 50,
+    "tag_override": null
+   },
+   "readback_downgraded": {},
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-4108b0b07f518eb5"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; some effects cannot be read back (checked by request equivalence only)"
+  },
+  "add_contact_to_campaign": {
+   "record_id": "s-add-contact-to-campaign-v2",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "request-equivalence",
+   "effects": [
+    [
+     "POST yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember",
+     "request-equivalence"
+    ]
+   ],
+   "l2_instances_passed": [],
+   "contract": [
+    "POST yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember: 1..1 per run; fields const=5, param=3"
+   ],
+   "loose": {},
+   "pinned": {
+    "senior_title_keywords": null,
+    "blocked_description_keywords": null
+   },
+   "readback_downgraded": {},
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-7925d02cbb74f98e"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; some effects cannot be read back (checked by request equivalence only)"
+  },
+  "add_intercom_contact_note_for_auto_response_draft": {
+   "record_id": "s-add-intercom-contact-note-for-auto-response-draft-v1",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "request-equivalence",
+   "effects": [
+    [
+     "POST api.intercom.io/contacts/{}/notes",
+     "request-equivalence"
+    ]
+   ],
+   "l2_instances_passed": [],
+   "contract": [
+    "POST api.intercom.io/contacts/{}/notes: 1..1 per run; fields const=2, param=2"
+   ],
+   "loose": {},
+   "pinned": {},
+   "readback_downgraded": {},
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-b4a7238662491f33"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; some effects cannot be read back (checked by request equivalence only)"
+  },
+  "create_asana_task_from_facilities_email": {
+   "record_id": "s-create-asana-task-from-facilities-email-v4",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "request-equivalence",
+   "effects": [
+    [
+     "POST app.asana.com/api/1.0/tasks",
+     "request-equivalence"
+    ]
+   ],
+   "l2_instances_passed": [],
+   "contract": [
+    "POST app.asana.com/api/1.0/tasks: 1..1 per run; fields const=6, param=2"
+   ],
+   "loose": {},
+   "pinned": {
+    "email_query": "is:unread facilities",
+    "policy_worksheet": "ws_email_rules"
+   },
+   "readback_downgraded": {},
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-82ca6dea15907473"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; some effects cannot be read back (checked by request equivalence only)"
+  },
+  "create_auto_response_draft": {
+   "record_id": "s-create-auto-response-draft-v3",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "request-equivalence",
+   "effects": [
+    [
+     "POST gmail.googleapis.com/gmail/v1/users/me/drafts",
+     "request-equivalence"
+    ]
+   ],
+   "l2_instances_passed": [],
+   "contract": [
+    "POST gmail.googleapis.com/gmail/v1/users/me/drafts: 1..1 per run; fields const=10"
+   ],
+   "loose": {},
+   "pinned": {
+    "spreadsheet_name": "ss_templates",
+    "batch_reference_key": "Batch_Reference"
+   },
+   "readback_downgraded": {
+    "POST gmail.googleapis.com/gmail/v1/users/me/drafts": "L1:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12: the run still succeeds when the reads after the write are answered as if the write had had no effect (counterfactual run): its check does not depend on the read-back"
+   },
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-2865eebf2c28224d"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; some effects cannot be read back (checked by request equivalence only)"
+  },
+  "create_certification_gap_issue": {
+   "record_id": "s-create-certification-gap-issue-v1",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "request-equivalence",
+   "effects": [
+    [
+     "POST your-domain.atlassian.net/rest/api/3/issue",
+     "request-equivalence"
+    ]
+   ],
+   "l2_instances_passed": [],
+   "contract": [
+    "POST your-domain.atlassian.net/rest/api/3/issue: 1..1 per run; fields const=9, param=3"
+   ],
+   "loose": {},
+   "pinned": {
+    "issue_type": "Task",
+    "priority": null
+   },
+   "readback_downgraded": {},
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-7bb829b0a8ca5f9a"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; some effects cannot be read back (checked by request equivalence only)"
+  },
+  "create_customer_match_offline_job": {
+   "record_id": "s-create-customer-match-offline-job-v1",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "request-equivalence",
+   "effects": [
+    [
+     "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create",
+     "request-equivalence"
+    ]
+   ],
+   "l2_instances_passed": [],
+   "contract": [
+    "POST googleads.googleapis.com/v19/customers/{}/offlineUserDataJobs:create: 1..1 per run; fields const=4, param=2"
+   ],
+   "loose": {},
+   "pinned": {
+    "list_id": null
+   },
+   "readback_downgraded": {},
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-aa80e61b03ee55f7"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; some effects cannot be read back (checked by request equivalence only)"
+  },
+  "post_asana_task_created_notification": {
+   "record_id": "s-post-asana-task-created-notification-v1",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "request-equivalence",
+   "effects": [
+    [
+     "POST slack.com/api/chat.postMessage",
+     "request-equivalence"
+    ]
+   ],
+   "l2_instances_passed": [],
+   "contract": [
+    "POST slack.com/api/chat.postMessage: 1..1 per run; fields const=3, param=1"
+   ],
+   "loose": {},
+   "pinned": {},
+   "readback_downgraded": {},
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-5adc11a3f7c124f6"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; some effects cannot be read back (checked by request equivalence only)"
+  },
+  "send_gmail_message": {
+   "record_id": "s-send-gmail-message-v2",
+   "status": "admitted_L1",
+   "route": "advise",
+   "post_kind": "readback",
+   "effects": [
+    [
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "readback"
+    ]
+   ],
+   "l2_instances_passed": [
+    "finance.wave_product_catalog",
+    "marketing.analyst_briefing",
+    "support.intercom_sf_opportunity_alerts"
+   ],
+   "contract": [
+    "POST gmail.googleapis.com/gmail/v1/users/me/messages/send: 1..1 per run; fields const=8, param=4"
+   ],
+   "loose": {},
+   "pinned": {
+    "cc": null,
+    "bcc": null
+   },
+   "readback_downgraded": {},
+   "holds": [],
+   "origin": "live",
+   "llm_call_ids": [
+    "llm-cda9611f76a381a4"
+   ],
+   "evidence": "status admitted_L1; replayed on its source instance (1 case(s)) with request equivalence; replayed on 3 other instance(s); effects verified by read-back"
+  }
+ },
+ "admitted_L1": 9,
+ "admitted_L2_or_higher": 0,
+ "routes": {
+  "advise": 9,
+  "skip": 4
+ },
+ "audit_agreement_analyst_only": {
+  "n": 26,
+  "agree": 22,
+  "disagreements": [
+   {
+    "record_id": "s-send-gmail-message-v1",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-create-task-in-section-v1",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-sync-contacts-to-google-ads-list-v2",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+    "verdict": "fail",
+    "harness_consistent": true
+   },
+   {
+    "record_id": "s-sync-contacts-to-google-ads-list-v3",
+    "case_id": "L1:ab_pilot_swm_s0/learn_0005_marketing_google_ads_high_intent_list_from_hubspot#15",
+    "verdict": "fail",
+    "harness_consistent": true
+   }
+  ]
+ },
+ "wall_s": 31.8,
+ "llm_calls_made": 0,
+ "grader": "not used"
+}

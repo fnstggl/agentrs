@@ -155,3 +155,13 @@ The cap is $1.00. DeepSeek had about $1.58 left after the smoke.
    `p2dev_skills_resynth_s0_attempt1_aborted/`. Attempt 2 uses the same command and run id. The cap of $1.00
    covers both attempts (the guard reads the ledger spend of the run id), and the reported spend includes
    attempt 1.
+7. **Recorded after the run (not pre-registered): how the $0 recomputation proposed "the same records".**
+   `archaeology/raw/P2_skills_int/recompute_admission.py` replays the run's own pipeline (synthesize -> admit ->
+   repair) into a fresh production library, with each LLM call answered from the run's logged call whose purpose,
+   learner run and message digest equal the new request (no model call; every record keeps its original call ids
+   and is verified against the cost ledger). Repair prompts quote failure evidence, and for
+   `send_gmail_message` that evidence contains the id the AB environment generates for a sent message, which
+   differs on every run. So 1 of the 50 calls (`llm-cda9611f76a381a4`, the repair that produced
+   `s-send-gmail-message-v2`) was matched modulo 16-hex-digit ids (`masked_sha`; listed in the summary's
+   `replayed_modulo_generated_ids`), and 49 by exact digest. Without that fallback the record cannot be re-proposed
+   at $0, and the recomputation reports `send_gmail_message` as a candidate for that reason alone.

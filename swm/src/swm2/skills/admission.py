@@ -22,6 +22,7 @@ verdict and the harness diff is a reported metric (``AuditLog.agreement``), neve
 from __future__ import annotations
 
 import collections
+import copy
 import dataclasses
 import hashlib
 import json
@@ -36,7 +37,7 @@ from .capture import Trace
 from .envs import release_env
 from .equivalence import Step, compare, generated_ids, normalised_writes
 from .generalize import ground_args
-from .record import (L2_MIN_INSTANCES, EvidenceItem, RegressionCase, SkillRecord)
+from .record import (L2_MIN_INSTANCES, EvidenceItem, RegressionCase, SkillRecord, StatusError)
 from .sandbox_exec import EffectBroker, run_sandboxed
 from .signature import ArgumentError, Signature, coerce_args
 from .static_gate import GateReport, apply_report, static_gate
@@ -374,13 +375,17 @@ class LadderResult:
     l1: list[CaseResult]
     l2: list[CaseResult]
     reasons: list[str]
+    lift: str = ""          # lift_l2 only: "re-validated", "blocked: ..." or "no new L2 case"
 
     def summary(self) -> dict[str, Any]:
-        return {"record_id": self.record_id, "status": self.status, "gate_passed": self.gate.get("passed"),
-                "rejections": self.gate.get("rejections"), "holds": self.gate.get("holds"),
-                "flags": self.gate.get("flags"),
-                "l1": [(c.case_id, c.verdict, c.reasons[:3]) for c in self.l1],
-                "l2": [(c.instance_ref, c.verdict, c.reasons[:3]) for c in self.l2], "reasons": self.reasons}
+        out = {"record_id": self.record_id, "status": self.status, "gate_passed": self.gate.get("passed"),
+               "rejections": self.gate.get("rejections"), "holds": self.gate.get("holds"),
+               "flags": self.gate.get("flags"),
+               "l1": [(c.case_id, c.verdict, c.reasons[:3]) for c in self.l1],
+               "l2": [(c.instance_ref, c.verdict, c.reasons[:3]) for c in self.l2], "reasons": self.reasons}
+        if self.lift:
+            out["lift"] = self.lift
+        return out
 
 
 def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Iterable[Trace] = (),
@@ -388,6 +393,56 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
           varying_values: Iterable[str] = (), reference_traces: dict[str, Trace] | None = None) -> LadderResult:
     """Run S -> L1 -> L2 on a stored candidate and move it up the ladder as far as its evidence allows. The record
     must already be in the library (``propose``). Returns what happened; the library holds the result."""
+    return _ladder(library, rec, validator, traces=traces, mode=mode, namespace=namespace, l2_cases=l2_cases,
+                   varying_values=varying_values, reference_traces=reference_traces, lift=False)
+
+
+def lift_l2(library: Any, rec: SkillRecord, validator: Validator, new_cases: Iterable[RegressionCase], *,
+            traces: Iterable[Trace] = (), mode: str = "swm2", namespace: str = "swm2",
+            varying_values: Iterable[str] = (), reference_traces: dict[str, Trace] | None = None) -> LadderResult:
+    """Re-run admission on an ``admitted_L1`` record when new L2 cases arrive (hook for the SkillWeaver port).
+
+    The ladder is ``admit``'s own code path (``_ladder``) with every check unchanged: the static gate, the
+    components, every L1 case, the unexercised-write check, the contract / parameter / read-back rules at L1, then
+    ALL the record's L2 cases (the stored ones and the new ones, so the L2 contract is built over every passing
+    case) with the L2 rules and ``L2_MIN_INSTANCES``. Only the bookkeeping of an already admitted record differs:
+
+    * the ``admitted_L1 -> admitted_L1`` step (illegal in the library) is not taken;
+    * if S, the components, L1, the unexercised-write check or the L1 rules fail (or a hold appears), nothing is
+      stored: the library keeps the admitted record as it was and the result says ``lift="blocked: ..."`` (the
+      caller decides whether to replay it towards ``suspect``, ``maintain.rerun``);
+    * otherwise the L2 outcome is stored exactly as ``admit`` stores it (``set_status(admitted_L2)`` with its
+      provenance and hold checks, or a ``save`` of the recorded L2 evidence), and ``lift="re-validated"``.
+
+    The ladder runs on a copy; ``rec`` is updated to the stored record only when something was stored. Without a new
+    case (a case id the record does not hold, on an instance other than its L1 source) nothing runs."""
+    stored = library.get(rec.name, rec.version)
+    if stored is None or stored.record_id != rec.record_id:
+        raise StatusError(f"{rec.record_id} is not in the library")
+    if stored.status != "admitted_L1" or rec.status != "admitted_L1":
+        raise StatusError(f"{rec.record_id}: lift_l2 needs an admitted_L1 record (stored: {stored.status}, "
+                          f"given: {rec.status}); a candidate goes through admit")
+    have = {c.case_id for c in rec.regression_cases}
+    source = {c.instance_ref for c in rec.regression_cases if c.level == "L1"}
+    new = [c for c in new_cases if c.case_id not in have and c.instance_ref not in source]
+    new = list({c.case_id: c for c in new}.values())
+    if not new:
+        return LadderResult(rec.record_id, rec.status, dict(rec.gate), [], [], ["lift: no new L2 case"],
+                            lift="no new L2 case")
+    work = copy.deepcopy(rec)
+    cases = [c for c in work.regression_cases if c.level == "L2"] + new
+    res = _ladder(library, work, validator, traces=traces, mode=mode, namespace=namespace, l2_cases=cases,
+                  varying_values=varying_values, reference_traces=reference_traces, lift=True)
+    if not res.lift.startswith("blocked"):
+        for f in dataclasses.fields(rec):
+            setattr(rec, f.name, getattr(work, f.name))
+    return res
+
+
+def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Iterable[Trace],
+            mode: str, namespace: str, l2_cases: Iterable[RegressionCase], varying_values: Iterable[str],
+            reference_traces: dict[str, Trace] | None, lift: bool) -> LadderResult:
+    """``admit`` (``lift=False``) and ``lift_l2`` (``lift=True``, on a copy of an admitted_L1 record)."""
     traces = list(traces)
     refs = dict(reference_traces or {})
     for t in traces:
@@ -398,16 +453,23 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
     reasons: list[str] = []
     l1: list[CaseResult] = []
     l2: list[CaseResult] = []
+
+    def stop(what: str) -> LadderResult:
+        # admit stores the failure on the candidate; a lift stores nothing (the admitted record stays as it was)
+        if lift:
+            return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons,
+                                lift=("blocked: " + "; ".join(reasons))[:400])
+        library.save(rec, f"skill {rec.record_id}: {what}")
+        return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
+
     if not rep.passed:
         reasons.append("static gate: " + "; ".join(rep.rejections))
-        library.save(rec, f"skill {rec.record_id}: static gate rejected")
-        return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
+        return stop("static gate rejected")
     try:
         sources = library.sources_for(rec) if rec.uses else {rec.name: rec.code}
     except Exception as e:  # noqa: BLE001 -- a composite whose component is not admitted
         reasons.append(str(e))
-        library.save(rec, f"skill {rec.record_id}: components not admitted")
-        return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
+        return stop("components not admitted")
     # composition: the components' own regression cases are re-run (stage 11)
     if rec.uses:
         from .compose import revalidate_components
@@ -426,25 +488,23 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
     l1_ok = bool(l1) and all(r.verdict == "pass" for r in l1) and not reasons
     if not l1_ok:
         reasons += [f"L1 {r.case_id}: {'; '.join(r.reasons[:3])}" for r in l1 if r.verdict != "pass"]
-        library.save(rec, f"skill {rec.record_id}: L1 not passed")
-        return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
+        return stop("L1 not passed")
     unexercised = unexercised_writes(rec, l1, validator.adapter)
     if unexercised:
         # review fix 5; review 3 (R2.8b ii): counted by the broker, plus a static call-site pre-filter (G3c, N9)
         reasons.append("L1: write call site(s) not exercised by a passing L1 case: " + ", ".join(unexercised))
         rec.evidence.append(EvidenceItem("L1", "", "fail", reasons[-1:], validator.run_id))
-        library.save(rec, f"skill {rec.record_id}: unexercised declared writes")
-        return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
+        return stop("unexercised declared writes")
     # review 3 (R2.8b i, iii, iv): effect contract, parameter perturbation, log-based read-back
     rule_holds = _apply_rules(rec, l1, validator, sources, namespace=namespace, stage="L1")
     if rule_holds:
         rec.holds = list(rec.holds) + rule_holds
         rec.evidence.append(EvidenceItem("L1", "parameters", "fail", rule_holds[:3], validator.run_id))
     if rec.holds:
-        reasons.append("held at candidate: " + "; ".join(rec.holds))
-        library.save(rec, f"skill {rec.record_id}: L1 passed but held")
-        return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
-    library.set_status(rec, "admitted_L1", f"S and L1 passed on {len(l1)} case(s)")
+        reasons.append(("held at " + rec.status + ": " if lift else "held at candidate: ") + "; ".join(rec.holds))
+        return stop("L1 passed but held")
+    if not lift:
+        library.set_status(rec, "admitted_L1", f"S and L1 passed on {len(l1)} case(s)")
     # ---- L2
     source_instances = {c.instance_ref for c in l1_cases}
     for case in l2_cases:
@@ -455,7 +515,9 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
         r = validator.run_case(rec, case, sources, namespace=namespace, reference_trace=refs.get(case.instance_ref))
         l2.append(r)
         rec.evidence.append(r.evidence(validator.run_id))
-    passed = rec.l2_instances_passed() - source_instances
+    # a lift re-runs every L2 case, so only this run's passes count (no stale pass of a case that no longer passes)
+    passed = (({r.instance_ref for r in l2 if r.verdict == "pass"} if lift else rec.l2_instances_passed())
+              - source_instances)
     failed = sorted({r.instance_ref for r in l2 if r.verdict == "fail"})
     l2_holds: list[str] = []
     if l2 and not failed:
@@ -477,7 +539,8 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
             reasons.append(f"L2: {len(passed)} other instance(s) passed (need {L2_MIN_INSTANCES}): "
                            + "; ".join(f"{r.instance_ref} {r.verdict} {r.reasons[:1]}" for r in l2 if r.verdict != "pass"))
         library.save(rec, f"skill {rec.record_id}: L2 evidence recorded")
-    return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
+    return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons,
+                        lift="re-validated" if lift else "")
 
 
 def _caps(rec: SkillRecord) -> list[str]:
@@ -746,6 +809,7 @@ def l2_case_from_unit(rec: SkillRecord, unit_trace: Trace, unit_step: int, args:
 
 
 __all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Validator", "LadderResult", "admit",
+           "lift_l2",
            "unexercised_writes", "effect_contract", "parameter_rule", "readback_rule", "effect_view", "pinned_schema",
            "l1_case", "reference_writes", "trace_steps", "reexecute", "l2_case_from_proposer", "l2_case_from_unit",
            "ground_args"]

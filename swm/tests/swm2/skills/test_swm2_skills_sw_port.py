@@ -477,26 +477,60 @@ def test_evidence_log_is_hash_chained(tmp_path):
 
 
 @needs_sandbox
-def test_readmit_view_relaxes_only_the_noop_L1_transition(tmp_path):
+def test_lift_l2_hook_blocked_lift_stores_nothing_then_lifts(tmp_path):
+    """The skills team's hooks for the port: ``admission.lift_l2`` (replaces the former ``lift._ReadmitView``
+    workaround) and the public ``SkillsKit.bind_args``."""
+    from swm2.skills.admission import lift_l2
     from swm2.skills.record import StatusError
-    from swm2.skills.sw_port.lift import _ReadmitView
-    loop, ad, lib, val, cl, oc = make_loop(tmp_path, stream=["fab.chat_01"], pool=[],
+    from swm2.skills.sw_port.evidence import check_l2_cases
+    from swm2.skills.sw_port.lift import admit_inputs
+    loop, ad, lib, val, cl, oc = make_loop(tmp_path, stream=["fab.mail_01"],
                                            budget=SWBudget(run_cap_usd=1.0, synthetic=0, reattempts=0))
-    loop.run_stream_task("fab.chat_01")
+    loop.run_stream_task("fab.mail_01")
     loop.synthesize_new()
     loop.ladder_due()
-    rec = _skill(lib, "post_message")
+    rec = _skill(lib, "send_email")
     assert rec.status == "admitted_L1"
     with pytest.raises(StatusError):
-        lib.set_status(rec, "admitted_L1", "direct re-admission is illegal in the library")
-    view = _ReadmitView(lib, rec)
-    view.set_status(rec, "admitted_L1", "re-validated")                   # stored as a save, status unchanged
-    assert view.saved and lib.get(rec.name, rec.version).status == "admitted_L1"
-    rec.holds = ["a hold found while re-gating"]
-    view.save(rec, "would store a hold on an admitted record")
-    assert view.skipped and lib.get(rec.name, rec.version).holds == []    # the stored record is unchanged
+        lib.set_status(rec, "admitted_L1", "direct re-admission is still illegal in the library")
+    res = lift_l2(lib, rec, val, list(rec.regression_cases))                 # nothing new: nothing runs
+    assert res.lift == "no new L2 case" and res.l1 == [] and res.l2 == []
+    # new natural instances arrive (pool episodes)
+    assert loop.run_pool()
+    kit = loop.kit()
+    l2 = check_l2_cases(kit.l2_cases(rec), loop.natural, natural_instances=loop.natural_instances())
+    assert len({c.instance_ref for c in l2}) >= L2_MIN_INSTANCES
+    # bind_args is the public form of the private binding the port used
+    src = kit.unit(kit.unit_of.get(rec.name) or rec.meta.get("unit"))
+    l1_args = next(c.args for c in rec.regression_cases if c.level == "L1")
+    for u in kit.same_key(src.key):
+        assert kit.bind_args(rec, l1_args, src.request, u.request) == kit._bind_args_prov(rec, l1_args, src.request,
+                                                                                          u.request)
+    assert any(kit.bind_args(rec, l1_args, src.request, u.request) for u in kit.same_key(src.key)
+               if u.unit_id != src.unit_id)
+    # blocked: the mail API drifts, the L1 case fails again -> the admitted record is stored unchanged
+    traces, varying = admit_inputs(kit, rec)
+    head = lib.get(rec.name, rec.version).to_payload()
+    F.FakeABWorld.drift = True
+    res = lift_l2(lib, rec, val, l2, traces=traces, varying_values=varying)
+    assert res.lift.startswith("blocked: ") and res.status == "admitted_L1", res.summary()
+    assert any(c.verdict != "pass" for c in res.l1) and res.l2 == []
+    assert lib.get(rec.name, rec.version).to_payload() == head and rec.to_payload() == head
+    # the same lift without drift: every check re-run, promotion through set_status with L2_MIN_INSTANCES
+    F.FakeABWorld.drift = False
+    res = lift_l2(lib, rec, val, l2, traces=traces, varying_values=varying)
+    assert res.lift == "re-validated" and res.status == "admitted_L2", res.summary()
+    assert all(c.verdict == "pass" for c in res.l1) and len({c.instance_ref for c in res.l2}) >= L2_MIN_INSTANCES
+    stored = lib.get(rec.name, rec.version)
+    assert stored.status == rec.status == "admitted_L2" and stored.to_payload() == rec.to_payload()
+    assert stored.meta.get("contract") and len(stored.l2_instances_passed()) >= L2_MIN_INSTANCES
     with pytest.raises(StatusError):
-        view.set_status(rec, "admitted_L2", "promotion with a hold")       # the library's own checks still apply
-    rec.holds = []
-    with pytest.raises(StatusError):
-        view.set_status(rec, "candidate", "illegal transition")            # every other transition passes through
+        lift_l2(lib, rec, val, l2)                                           # only an admitted_L1 record is lifted
+
+
+def test_programs_in_output_reads_skillweaver_python_code():
+    from swm2.skills.library import programs_in_output
+    code = "def f(x):\n    return x\n"
+    assert programs_in_output(json.dumps({"step_by_step_reasoning": "r", "python_code": code})) == [code]
+    assert programs_in_output(json.dumps({"code": code, "notes": {"python_code": code}})) == [code, code]
+    assert programs_in_output(json.dumps({"python_code": 3})) == []

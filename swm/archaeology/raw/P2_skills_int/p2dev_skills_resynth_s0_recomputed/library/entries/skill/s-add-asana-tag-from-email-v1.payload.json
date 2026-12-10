@@ -1,0 +1,721 @@
+{
+ "code": "def add_asana_tag_from_email(task_gid: str, email_query: str = 'is:unread facilities', sender_contains: str = 'facilities', topic: str = 'fire drill', max_messages: int = 50, tag_override: str | None = None) -> dict:\n    require(isinstance(task_gid, str) and task_gid.strip() != '', 'task_gid is required')\n    tag = None\n    if tag_override is None:\n        limit = max(1, min(max_messages, 500))\n        listing = call('api_fetch', method='GET', url='https://gmail.googleapis.com/gmail/v1/users/me/messages', params={'q': email_query, 'maxResults': limit})\n        messages = listing.get('messages') if isinstance(listing, dict) else None\n        require(isinstance(messages, list), 'Unexpected Gmail message list response')\n        candidates = []\n        sender_needle = sender_contains.lower()\n        topic_needle = topic.lower()\n        for entry in messages:\n            if not isinstance(entry, dict):\n                continue\n            message_id = entry.get('id')\n            if not message_id:\n                continue\n            msg = call('api_fetch', method='GET', url=f'https://gmail.googleapis.com/gmail/v1/users/me/messages/{message_id}', params={'format': 'full'})\n            if not isinstance(msg, dict):\n                continue\n            from_value = str(msg.get('from', '')).lower()\n            if sender_needle not in from_value:\n                continue\n            subject = str(msg.get('subject', ''))\n            body = str(msg.get('body_plain') or msg.get('snippet') or '')\n            combined = (subject + chr(10) + body).lower()\n            if topic_needle not in combined:\n                continue\n            if msg.get('is_read') is True:\n                continue\n            candidates.append(msg)\n        require(len(candidates) > 0, f'No unread email from {sender_contains} about {topic} found')\n        latest = candidates[0]\n        latest_ts = latest.get('internal_date') or latest.get('date') or 0\n        for candidate in candidates[1:]:\n            candidate_ts = candidate.get('internal_date') or candidate.get('date') or 0\n            if candidate_ts > latest_ts:\n                latest = candidate\n                latest_ts = candidate_ts\n        body_text = str(latest.get('body_plain') or latest.get('snippet') or '')\n        lower_body = body_text.lower()\n        tag_index = lower_body.find('tag:')\n        require(tag_index != -1, f'Could not find a Tag: value in the {topic} email')\n        remainder = body_text[tag_index + 4:].strip()\n        cut = len(remainder)\n        for separator in [chr(10), chr(13), '.', ';']:\n            position = remainder.find(separator)\n            if position != -1 and position < cut:\n                cut = position\n        tag = remainder[:cut].strip()\n        require(tag != '', f'Could not find a Tag: value in the {topic} email')\n    else:\n        tag = tag_override.strip()\n        require(tag != '', 'tag_override must not be empty')\n    call('api_fetch', method='POST', url=f'https://app.asana.com/api/1.0/tasks/{task_gid}/addTag', body={'tag': tag})\n    read_back = call('api_fetch', method='GET', url=f'https://app.asana.com/api/1.0/tasks/{task_gid}', params={'opt_fields': 'tags'})\n    data = read_back.get('data') if isinstance(read_back, dict) else None\n    if not isinstance(data, dict):\n        data = read_back if isinstance(read_back, dict) else {}\n    tags = data.get('tags')\n    if not isinstance(tags, list):\n        tags = []\n    found = False\n    for existing in tags:\n        if isinstance(existing, dict):\n            if existing.get('name') == tag or existing.get('gid') == tag or existing.get('id') == tag:\n                found = True\n        elif existing == tag:\n            found = True\n    check(found, f'Tag {tag} was not present on task {task_gid} after addTag')\n    return {'task_gid': task_gid, 'tag': tag, 'status': 'tagged'}\n",
+ "created": 1796878887.050419,
+ "doc": "Adds a tag to an existing Asana task using the tag value found in the latest unread facilities email about a given topic (default: fire drill). It lists unread Gmail messages matching a query, filters by sender and topic, picks the most recent matching message, extracts the text after 'Tag:', posts it to asana.tasks.addTag, reads the task back to verify the tag is present, and returns the task GID, tag, and status. Use when the task already exists and the tag should come from the source email rather than being supplied manually.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.list",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.get",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [
+    "tag"
+   ],
+   "catalogue_id": "asana.tasks.addTag",
+   "key": "POST app.asana.com/api/1.0/tasks/{}/addTag",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "app.asana.com/api/1.0/tasks/{}/addTag",
+   "via": "",
+   "write": true
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [
+    "grounding: route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/tasks/{} -> no endpoint"
+   ],
+   "run_id": "p2dev_skills_resynth_s0:recompute",
+   "ts": 1796878887.2637248,
+   "verdict": "fail"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/tasks/{} -> no endpoint",
+    "name": "grounding",
+    "ok": false,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "is:unread facilities",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "facilities",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "fire drill",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "tags",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "tagged",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "tag:",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "messages",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "internal_date",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "date",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/tasks/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/addTag",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/tasks/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "opt_fields",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "tags",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "maxResults",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "is_read",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "internal_date",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "date",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "body_plain",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "key",
+    "instr_ids": [],
+    "value": "snippet",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "format",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "full",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "body_plain",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "key",
+    "instr_ids": [],
+    "value": "snippet",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "from",
+    "where": []
+   }
+  ],
+  "passed": false,
+  "post_kind": "request-equivalence",
+  "rejections": [
+   "grounding: route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/tasks/{} -> no endpoint"
+  ],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "agent-arg",
+   "value": "is:unread facilities",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "facilities",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "fire drill",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "tags",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "tagged",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "tag:",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "messages",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "internal_date",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "date",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/tasks/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/addTag",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/tasks/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "opt_fields",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "tags",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "maxResults",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "is_read",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "internal_date",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "date",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "body_plain",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "snippet",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "format",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "full",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "body_plain",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "snippet",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "from",
+   "where": []
+  }
+ ],
+ "meta": {
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "operations.asana_fire_drill",
+  "origin": "swm2-synthesis",
+  "replay_args_ungrounded": [],
+  "status_reason": "superseded by s-add-asana-tag-from-email-v2",
+  "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#27"
+ },
+ "name": "add_asana_tag_from_email",
+ "post": [
+  "found"
+ ],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "task_gid is required",
+  "Unexpected Gmail message list response",
+  "len(candidates) > 0",
+  "tag_index != -1",
+  "tag != ''",
+  "tag_override must not be empty"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-476e461346e01bc5"
+  ],
+  "origin": "live",
+  "parent": "",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#0",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#2",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#4",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#6",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#27"
+  ],
+  "transform": ""
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "email_query": "step 4 (agent request) (model: step 4 Gmail list query)",
+    "max_messages": "step 0 (observation) (model: step 4 Gmail maxResults of 50)",
+    "sender_contains": "instruction (model: task text ('facilities team') and step 6 email from address)",
+    "task_gid": "step 18 (observation) (model: step 18 asana.tasks.create response data.gid)",
+    "topic": "instruction (model: task text ('fire drill') and step 6 email subject/body)"
+   },
+   "args": {
+    "email_query": "is:unread facilities",
+    "max_messages": 50,
+    "sender_contains": "facilities",
+    "task_gid": "1208765432109876",
+    "topic": "fire drill"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#27",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "tag": "Compliance"
+     },
+     "key": "POST app.asana.com/api/1.0/tasks/1208765432109876/addTag",
+     "method": "POST",
+     "params": {},
+     "url": "app.asana.com/api/1.0/tasks/1208765432109876/addTag"
+    }
+   ],
+   "instance_ref": "operations.asana_fire_drill",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-476e461346e01bc5"
+  }
+ ],
+ "repairs": 0,
+ "route_default": "skip",
+ "signature": {
+  "name": "add_asana_tag_from_email",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "task_gid",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "is:unread facilities",
+    "doc": "",
+    "has_default": true,
+    "name": "email_query",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "facilities",
+    "doc": "",
+    "has_default": true,
+    "name": "sender_contains",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "fire drill",
+    "doc": "",
+    "has_default": true,
+    "name": "topic",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "int",
+    "default": 50,
+    "doc": "",
+    "has_default": true,
+    "name": "max_messages",
+    "required": false,
+    "schema": {
+     "type": "integer"
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "tag_override",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "retired",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "email_query": {
+    "default": "is:unread facilities",
+    "type": "string"
+   },
+   "max_messages": {
+    "default": 50,
+    "type": "integer"
+   },
+   "sender_contains": {
+    "default": "facilities",
+    "type": "string"
+   },
+   "tag_override": {
+    "default": null,
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "task_gid": {
+    "type": "string"
+   },
+   "topic": {
+    "default": "fire drill",
+    "type": "string"
+   }
+  },
+  "required": [
+   "task_gid"
+  ],
+  "type": "object"
+ },
+ "unit_key": "asana.tasks.addTag|tag",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 1
+}

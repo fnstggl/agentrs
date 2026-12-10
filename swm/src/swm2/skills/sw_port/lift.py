@@ -3,16 +3,11 @@
 * ``ladder``: sends a record through ``admission.admit`` with L2 cases built ONLY from natural evidence
   (``SkillsKit.l2_cases`` over the natural store, then ``evidence.check_l2_cases``). The traces and varying values
   are chosen exactly as ``SkillsKit.admit`` chooses them.
-* Lifting an ``admitted_L1`` skill when new natural instances arrive: ``admit`` always moves a record that passes L1
-  to ``admitted_L1`` with ``set_status``, and ``admitted_L1 -> admitted_L1`` is not a legal transition, so ``admit``
-  cannot be re-run on an admitted record (and ``SkillsKit.admit`` refuses anything but a candidate). Without editing
-  ``admission.py`` (owned by the skills team), ``_ReadmitView`` passes the library through and changes exactly two
-  things for an ``admitted_L1`` record: the no-op ``admitted_L1 -> admitted_L1`` step is stored as a ``save`` (status
-  unchanged), and a ``save`` that would store gate rejections or holds on the ADMITTED record is skipped (the stored
-  record stays as it was; the lift is reported as blocked). Every other transition -- in particular
-  ``admitted_L1 -> admitted_L2`` -- goes through ``SkillLibrary.set_status`` unchanged, with its provenance and
-  hold checks. The thresholds and what counts as L2 evidence are untouched. (Hook requested from the skills team:
-  ``admit`` accepting an ``admitted_L1`` record, see archaeology/P2_round3_sw.md.)
+* Lifting an ``admitted_L1`` skill when new natural instances arrive: ``admission.lift_l2`` (the skills team's hook,
+  replacing this module's former ``_ReadmitView`` workaround) re-runs the unchanged ladder -- S, L1, the contract /
+  parameter / read-back rules, every stored and new L2 case, ``L2_MIN_INSTANCES`` -- on the admitted record. A lift
+  whose S / L1 / rules fail stores nothing (``lift="blocked: ..."``); otherwise the L2 outcome is stored as ``admit``
+  stores it (``lift="re-validated"``). The thresholds and what counts as L2 evidence are untouched.
 * ``propose_synthesized``: what ``SkillsKit.synthesize`` does after its synthesis call (version, replay-argument
   grounding, the L1 case, propose), for a ``SynthesisResult`` from another synthesizer (SkillWeaver's).
 """
@@ -20,41 +15,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..admission import Validator, admit, l1_case
+from ..admission import Validator, admit, l1_case, lift_l2
 from ..capture import Trace
 from ..discovery import EffectUnit
 from ..generalize import ground_args
 from ..record import SkillRecord
 from ..synthesis import SynthesisResult
 from .evidence import ClassedStore, check_l2_cases
-
-
-class _ReadmitView:
-    def __init__(self, library: Any, rec: SkillRecord):
-        self._lib = library
-        self._rid = rec.record_id
-        self.skipped: list[str] = []
-        self.saved: list[str] = []
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._lib, name)
-
-    def _stored_status(self, rec: SkillRecord) -> str:
-        cur = self._lib.get(rec.name, rec.version)
-        return cur.status if cur is not None else ""
-
-    def save(self, rec: SkillRecord, message: str, **kw: Any) -> SkillRecord:
-        if rec.record_id == self._rid and self._stored_status(rec) == "admitted_L1" and \
-                (rec.holds or not rec.gate.get("passed", True)):
-            self.skipped.append(message)
-            return rec
-        self.saved.append(message)
-        return self._lib.save(rec, message, **kw)
-
-    def set_status(self, rec: SkillRecord, new: str, reason: str, **kw: Any) -> SkillRecord:
-        if rec.record_id == self._rid and new == "admitted_L1" and self._stored_status(rec) == "admitted_L1":
-            return self.save(rec, f"skill {rec.record_id}: re-validated at admitted_L1 ({reason[:120]}) [sw_port]")
-        return self._lib.set_status(rec, new, reason, **kw)
 
 
 def admit_inputs(kit: Any, rec: SkillRecord) -> tuple[list[Trace], set[str]]:
@@ -84,13 +51,13 @@ def ladder(library: Any, kit: Any, rec: SkillRecord, validator: Validator, *, na
         if not [c for c in l2 if c.case_id not in have]:
             return {"ok": False, "record_id": rec.record_id, "status": rec.status, "lift": "no new natural L2 case"}
     traces, varying = admit_inputs(kit, rec)
-    view = _ReadmitView(library, rec) if rec.status == "admitted_L1" else library
-    res = admit(view, rec, validator, traces=traces, mode=getattr(kit, "mode", mode), l2_cases=l2,
-                varying_values=varying)
-    out = {"ok": True, **res.summary(), "l2_cases": [c.case_id for c in l2]}
-    if isinstance(view, _ReadmitView):
-        out["lift"] = "blocked: " + "; ".join(view.skipped)[:300] if view.skipped else "re-validated"
-    return out
+    if rec.status == "admitted_L1":
+        res = lift_l2(library, rec, validator, l2, traces=traces, mode=getattr(kit, "mode", mode),
+                      varying_values=varying)
+    else:
+        res = admit(library, rec, validator, traces=traces, mode=getattr(kit, "mode", mode), l2_cases=l2,
+                    varying_values=varying)
+    return {"ok": True, **res.summary(), "l2_cases": [c.case_id for c in l2]}
 
 
 def propose_synthesized(kit: Any, res: SynthesisResult, unit: EffectUnit, trace: Trace) -> dict[str, Any]:

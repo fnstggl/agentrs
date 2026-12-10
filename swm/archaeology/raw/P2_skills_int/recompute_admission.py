@@ -9,8 +9,10 @@ run and message digest (``llmlog.messages_sha``) equal the new request, instead 
 called (the client object only names the run id; its ``chat`` raises). Every record therefore carries the
 ORIGINAL call ids and is verified by the library exactly as in the run: the call is in the hash-chained log, the
 code is that call's output, and the call matches one cost-ledger row by nonce, run id and top-level
-``response_sha256``. A request with no logged chain (for example a repair prompt that now differs because the
-checker's failure reasons differ) is reported as "not replayable" and gets no record.
+``response_sha256``. A request with no logged chain of the exact digest is matched, second, modulo the 16-hex-digit
+ids the AB environment generates afresh on each run (``masked_sha``; listed in ``replayed_modulo_generated_ids``);
+one with neither (for example a repair prompt that now differs because the checker's failure reasons differ) is
+reported as "not replayable" and gets no record.
 
     cd /home/user/agentrs/swm && SWM_COST_LEDGER=/home/user/agentrs/swm/results/cost_ledger.jsonl PYTHONPATH=src \\
         /home/user/swm_ext/venvs/automationbench/bin/python archaeology/raw/P2_skills_int/recompute_admission.py \\
@@ -58,9 +60,20 @@ class NoCall:
         raise RuntimeError("recompute_admission: no model call is allowed ($0 replay only)")
 
 
+_GEN_ID = re.compile(r"\b[0-9a-f]{16}\b")
+
+
+def masked_sha(messages: list[dict]) -> str:
+    """Digest of the messages with every 16-hex-digit token masked: the ids the AB environment generates afresh on
+    each run (e.g. a sent Gmail message's id, quoted in a repair prompt's failure evidence). Used ONLY when no logged
+    call has the exact digest; such replays are listed separately (``replayed_modulo_generated_ids``)."""
+    return messages_sha([{**m, "content": _GEN_ID.sub("<id>", str(m.get("content")))} for m in messages])
+
+
 class Replay:
     def __init__(self, log: LLMCallLog):
         self.chains: dict[tuple, list[list[dict]]] = collections.defaultdict(list)
+        self.masked: dict[tuple, list[list[dict]]] = collections.defaultdict(list)
         recs = log.all()
         by_id = {r["call_id"]: r for r in recs}
         for r in recs:
@@ -71,17 +84,33 @@ class Replay:
                     chain.append(nxt[0])
                     nxt = [x for x in recs if x.get("retry_of") == nxt[0]["call_id"]]
                 self.chains[(r["purpose"], r.get("learner_run", ""), r.get("msgs_sha", ""))].append(chain)
+                self.masked[(r["purpose"], r.get("learner_run", ""), masked_sha(r.get("messages") or []))].append(chain)
         self.by_id = by_id
         self.used: list[str] = []
         self.missed: list[dict] = []
+        self.modulo_ids: list[dict] = []
+
+    def _take(self, chain: list[dict]) -> None:
+        for table in (self.chains, self.masked):
+            for v in table.values():
+                if chain in v:
+                    v.remove(chain)
 
     def call_logged(self, llm, log, messages, *, purpose, learner_run, budget=0, retry_budget=0, meta=None,
                     parse=synthesis_mod._parse):
         k = (purpose, learner_run, messages_sha(messages))
-        if not self.chains.get(k):
-            self.missed.append({"purpose": purpose, "meta": dict(meta or {}), "msgs_sha": k[2]})
-            return "failed", None, [], 0.0, "not replayable: no logged call with this purpose and these messages"
-        chain = self.chains[k].pop(0)
+        if self.chains.get(k):
+            chain = self.chains[k][0]
+        else:
+            km = (purpose, learner_run, masked_sha(messages))
+            if not self.masked.get(km):
+                self.missed.append({"purpose": purpose, "meta": dict(meta or {}), "msgs_sha": k[2]})
+                return "failed", None, [], 0.0, "not replayable: no logged call with this purpose and these messages"
+            chain = self.masked[km][0]
+            self.modulo_ids.append({"purpose": purpose, "meta": dict(meta or {}), "msgs_sha": k[2],
+                                    "logged_msgs_sha": chain[0].get("msgs_sha"),
+                                    "call_ids": [r["call_id"] for r in chain]})
+        self._take(chain)
         ids = [r["call_id"] for r in chain]
         self.used.extend(ids)
         last = chain[-1]
@@ -157,7 +186,7 @@ def main() -> None:
     final = {r.name: lib.current(r.name) for r in lib.records()}
     summary = {
         "run_id": args.run_id, "mode": "production", "replayed_calls": len(replay.used),
-        "not_replayable": replay.missed, "units": rows,
+        "replayed_modulo_generated_ids": replay.modulo_ids, "not_replayable": replay.missed, "units": rows,
         "final_status_by_skill": {n: r.status for n, r in final.items()},
         "admitted": {n: evidence(lib, r) for n, r in final.items() if r.status in ("admitted_L1", "admitted_L2",
                                                                                    "trusted")},

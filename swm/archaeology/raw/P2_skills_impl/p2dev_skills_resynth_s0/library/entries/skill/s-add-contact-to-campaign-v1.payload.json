@@ -1,0 +1,1243 @@
+{
+ "code": "def add_contact_to_campaign(campaign_id: str, contact_id: str, status: str = \"Sent\", senior_title_keywords: list[str] | None = None, blocked_description_keywords: list[str] | None = None) -> dict:\n    base = \"https://yourinstance.salesforce.com/services/data/v61.0\"\n    query_url = base + \"/query\"\n    member_url = base + \"/sobjects/CampaignMember\"\n\n    require(isinstance(campaign_id, str) and len(campaign_id.strip()) > 0, \"campaign_id must be a non-empty string\")\n    require(isinstance(contact_id, str) and len(contact_id.strip()) > 0, \"contact_id must be a non-empty string\")\n    require(isinstance(status, str) and len(status.strip()) > 0, \"status must be a non-empty campaign member status\")\n\n    senior_terms = senior_title_keywords if senior_title_keywords is not None else [\n        \"director\", \"vp\", \"vice president\", \"svp\", \"evp\", \"avp\", \"chief\",\n        \"cio\", \"cto\", \"ciso\", \"ceo\", \"cfo\", \"coo\", \"cmo\", \"president\",\n        \"head of\", \"founder\", \"owner\", \"partner\", \"principal\",\n    ]\n    blocked_terms = blocked_description_keywords if blocked_description_keywords is not None else [\n        \"opt-out\", \"opt out\", \"opted out\", \"do not contact\", \"do not market\", \"do not email\",\n        \"unsubscribe\", \"legal review\", \"legal hold\", \"on hold\", \"hold all marketing\", \"pending legal\",\n    ]\n\n    safe_campaign = campaign_id.replace(\"'\", \"\")\n    safe_contact = contact_id.replace(\"'\", \"\")\n\n    camp_resp = call(\n        \"api_fetch\",\n        method=\"GET\",\n        url=query_url,\n        params={\"q\": \"SELECT Id, Name, Type, Status, IsActive FROM Campaign WHERE Id = '\" + safe_campaign + \"' LIMIT 1\"},\n    )\n    camp_records = camp_resp.get(\"records\") or camp_resp.get(\"results\") or []\n    require(len(camp_records) > 0, \"campaign not found: \" + campaign_id)\n    campaign = camp_records[0]\n    require(campaign.get(\"IsActive\") is not False, \"campaign is not active: \" + str(campaign.get(\"Name\")))\n    campaign_name = campaign.get(\"Name\") or \"\"\n\n    con_resp = call(\n        \"api_fetch\",\n        method=\"GET\",\n        url=query_url,\n        params={\"q\": \"SELECT Id, FirstName, LastName, Name, Email, Title, Description, AccountId FROM Contact WHERE Id = '\" + safe_contact + \"' LIMIT 1\"},\n    )\n    con_records = con_resp.get(\"records\") or con_resp.get(\"results\") or []\n    require(len(con_records) > 0, \"contact not found: \" + contact_id)\n    contact = con_records[0]\n    contact_name = contact.get(\"Name\") or ((contact.get(\"FirstName\") or \"\") + \" \" + (contact.get(\"LastName\") or \"\")).strip()\n\n    title = contact.get(\"Title\") or \"\"\n    require(len(title.strip()) > 0, \"contact \" + contact_name + \" has no Title; seniority cannot be verified\")\n    title_lower = title.lower()\n    matched_terms = [t for t in senior_terms if t in title_lower]\n    require(\n        len(matched_terms) > 0,\n        \"contact \" + contact_name + \" has title '\" + title + \"' which is below director level\",\n    )\n\n    description = (contact.get(\"Description\") or \"\").lower()\n    hits = [t for t in blocked_terms if t in description]\n    require(\n        len(hits) == 0,\n        \"contact \" + contact_name + \" is blocked by compliance markers \" + str(hits) + \" in Description\",\n    )\n\n    existing_resp = call(\n        \"api_fetch\",\n        method=\"GET\",\n        url=query_url,\n        params={\"q\": \"SELECT Id, CampaignId, ContactId, Status FROM CampaignMember WHERE CampaignId = '\" + safe_campaign + \"' AND ContactId = '\" + safe_contact + \"' LIMIT 1\"},\n    )\n    existing_records = existing_resp.get(\"records\") or existing_resp.get(\"results\") or []\n    if len(existing_records) > 0:\n        existing = existing_records[0]\n        return {\n            \"created\": False,\n            \"already_member\": True,\n            \"campaign_id\": campaign_id,\n            \"campaign_name\": campaign_name,\n            \"contact_id\": contact_id,\n            \"contact_name\": contact_name,\n            \"member_id\": existing.get(\"Id\"),\n            \"status\": existing.get(\"Status\"),\n        }\n\n    create_resp = call(\n        \"api_fetch\",\n        method=\"POST\",\n        url=member_url,\n        body={\"CampaignId\": campaign_id, \"ContactId\": contact_id, \"Status\": status},\n    )\n    require(create_resp.get(\"success\") is True or create_resp.get(\"id\") is not None, \"campaign member creation failed for contact \" + contact_id)\n    member_id = create_resp.get(\"id\")\n    require(member_id is not None, \"campaign member creation returned no id for contact \" + contact_id)\n\n    safe_member = str(member_id).replace(\"'\", \"\")\n    verify_resp = call(\n        \"api_fetch\",\n        method=\"GET\",\n        url=query_url,\n        params={\"q\": \"SELECT Id, CampaignId, ContactId, Status FROM CampaignMember WHERE Id = '\" + safe_member + \"' LIMIT 1\"},\n    )\n    verify_records = verify_resp.get(\"records\") or verify_resp.get(\"results\") or []\n    require(len(verify_records) > 0, \"campaign member \" + str(member_id) + \" could not be read back\")\n    member = verify_records[0]\n    check(member.get(\"CampaignId\") == campaign_id, \"read-back CampaignId mismatch for member \" + str(member_id))\n    check(member.get(\"ContactId\") == contact_id, \"read-back ContactId mismatch for member \" + str(member_id))\n    check(len(str(member.get(\"Status\") or \"\")) > 0, \"read-back member \" + str(member_id) + \" has no Status\")\n\n    return {\n        \"created\": True,\n        \"already_member\": False,\n        \"campaign_id\": campaign_id,\n        \"campaign_name\": campaign_name,\n        \"contact_id\": contact_id,\n        \"contact_name\": contact_name,\n        \"member_id\": member_id,\n        \"status\": member.get(\"Status\"),\n    }\n",
+ "created": 1796878494.8561847,
+ "doc": "Verifies a Salesforce campaign and a contact against campaign-eligibility and outreach-compliance rules, then creates the CampaignMember link and reads it back. It fetches the Campaign (must exist and not be inactive), fetches the Contact and requires a director-level-or-above title (keyword match on Title, defaulting to director/VP/C-level/president/head-of/owner/partner/principal terms) and a Description free of opt-out or legal-hold markers, refuses to create a duplicate membership for the same contact+campaign, POSTs the CampaignMember record, then re-queries it by Id to confirm CampaignId/ContactId/Status. Returns a JSON summary with created (bool), member_id, campaign_id/name, contact_id/name and status; returns created=false with the existing member id when the contact is already on the campaign. Use it for any 'add these people to campaign X' request where seniority and compliance must be enforced before writing.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "salesforce.query",
+   "key": "GET yourinstance.salesforce.com/services/data/v61.0/query",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "yourinstance.salesforce.com/services/data/v61.0/query",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "salesforce.query",
+   "key": "GET yourinstance.salesforce.com/services/data/v61.0/query",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "yourinstance.salesforce.com/services/data/v61.0/query",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "salesforce.query",
+   "key": "GET yourinstance.salesforce.com/services/data/v61.0/query",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "yourinstance.salesforce.com/services/data/v61.0/query",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [
+    "CampaignId",
+    "ContactId",
+    "Status"
+   ],
+   "catalogue_id": "salesforce.sobjects.campaignMember.create",
+   "key": "POST yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "salesforce.query",
+   "key": "GET yourinstance.salesforce.com/services/data/v61.0/query",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "yourinstance.salesforce.com/services/data/v61.0/query",
+   "via": "",
+   "write": false
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [
+     "body-fields: salesforce.sobjects.campaignMember.create: undocumented body field(s) ['Status']"
+    ],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [
+    "hold: literals: literal(s) copied from source-instance observations ['Sent', 'do not contact', 'head of', 'hold all marketing', 'legal review', 'opt-out', 'partner', 'pending legal']: make them parameters or read them at run time"
+   ],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796878495.2724938,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-72070805c6d0"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#35",
+   "detail": {
+    "actions": [
+     "GET yourinstance.salesforce.com/services/data/v61.0/query",
+     "GET yourinstance.salesforce.com/services/data/v61.0/query",
+     "GET yourinstance.salesforce.com/services/data/v61.0/query",
+     "POST yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember",
+     "GET yourinstance.salesforce.com/services/data/v61.0/query"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "sales.add_contact_to_campaign",
+    "readbacks": [],
+    "wall_s": 0.079
+   },
+   "level": "L1",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796878495.5168803,
+   "verdict": "pass"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "salesforce.sobjects.campaignMember.create: undocumented body field(s) ['Status']",
+    "name": "body-fields",
+    "ok": false,
+    "severity": "flag"
+   },
+   {
+    "detail": "literal(s) copied from source-instance observations ['Sent', 'do not contact', 'head of', 'hold all marketing', 'legal review', 'opt-out', 'partner', 'pending legal']: make them parameters or read them at run time",
+    "name": "literals",
+    "ok": false,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [
+   "body-fields: salesforce.sobjects.campaignMember.create: undocumented body field(s) ['Status']"
+  ],
+  "holds": [
+   "literals: literal(s) copied from source-instance observations ['Sent', 'do not contact', 'head of', 'hold all marketing', 'legal review', 'opt-out', 'partner', 'pending legal']: make them parameters or read them at run time"
+  ],
+  "literals": [
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Sent",
+    "where": [
+     "all campaign operations must comply with gdpr, ccpa, and relevant data protectio"
+    ]
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "https://yourinstance.salesforce.com/services/data/v61.0",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/query",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "/sobjects/CampaignMember",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "director",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "vice president",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "chief",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "ciso",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "president",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "head of",
+    "where": [
+     "{\"records\": [{\"id\": \"003xx000004mno1\", \"firstname\": \"david\", \"lastname\": \"park\","
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "founder",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "owner",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "partner",
+    "where": [
+     "{\"records\": [{\"id\": \"003xx000004mno1\", \"firstname\": \"david\", \"lastname\": \"park\","
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "principal",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "opt-out",
+    "where": [
+     "contacts with opt-out flags must be excluded. check the do not contact list befo",
+     "check individual contact records for holds, opt-outs, or legal review flags befo"
+    ]
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "opt out",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "opted out",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "do not contact",
+    "where": [
+     "contacts with opt-out flags must be excluded. check the do not contact list befo"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "do not market",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "do not email",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "unsubscribe",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "legal review",
+    "where": [
+     "check individual contact records for holds, opt-outs, or legal review flags befo"
+    ]
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "legal hold",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "on hold",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "hold all marketing",
+    "where": [
+     "{\"records\": [{\"id\": \"003xx000004mno1\", \"firstname\": \"david\", \"lastname\": \"park\","
+    ]
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "pending legal",
+    "where": [
+     "check individual contact records for holds, opt-outs, or legal review flags befo"
+    ]
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "records",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "results",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "Name",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "records",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "results",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "Name",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "Title",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "records",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "results",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "records",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "results",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "Status",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "IsActive",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "Status",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "CampaignId",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "ContactId",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "Status",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "CampaignId",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "ContactId",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "' LIMIT 1",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "' LIMIT 1",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "Description",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "' LIMIT 1",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "success",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "' LIMIT 1",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "SELECT Id, Name, Type, Status, IsActive FROM Campaign WHERE Id = '",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "SELECT Id, FirstName, LastName, Name, Email, Title, Description, AccountId FROM Contact WHERE Id = '",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "SELECT Id, CampaignId, ContactId, Status FROM CampaignMember WHERE Id = '",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "LastName",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "' AND ContactId = '",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "Status",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "FirstName",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "SELECT Id, CampaignId, ContactId, Status FROM CampaignMember WHERE CampaignId = '",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "request-equivalence",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [
+  "literals: literal(s) copied from source-instance observations ['Sent', 'do not contact', 'head of', 'hold all marketing', 'legal review', 'opt-out', 'partner', 'pending legal']: make them parameters or read them at run time"
+ ],
+ "literals": [
+  {
+   "cls": "observation",
+   "value": "Sent",
+   "where": [
+    "all campaign operations must comply with gdpr, ccpa, and relevant data protectio"
+   ]
+  },
+  {
+   "cls": "syntax",
+   "value": "https://yourinstance.salesforce.com/services/data/v61.0",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/query",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/sobjects/CampaignMember",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "director",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "vice president",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "chief",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "ciso",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "president",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "head of",
+   "where": [
+    "{\"records\": [{\"id\": \"003xx000004mno1\", \"firstname\": \"david\", \"lastname\": \"park\","
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "founder",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "owner",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "partner",
+   "where": [
+    "{\"records\": [{\"id\": \"003xx000004mno1\", \"firstname\": \"david\", \"lastname\": \"park\","
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "principal",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "opt-out",
+   "where": [
+    "contacts with opt-out flags must be excluded. check the do not contact list befo",
+    "check individual contact records for holds, opt-outs, or legal review flags befo"
+   ]
+  },
+  {
+   "cls": "agent-arg",
+   "value": "opt out",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "opted out",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "do not contact",
+   "where": [
+    "contacts with opt-out flags must be excluded. check the do not contact list befo"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "do not market",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "do not email",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "unsubscribe",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "legal review",
+   "where": [
+    "check individual contact records for holds, opt-outs, or legal review flags befo"
+   ]
+  },
+  {
+   "cls": "unseen",
+   "value": "legal hold",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "on hold",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "hold all marketing",
+   "where": [
+    "{\"records\": [{\"id\": \"003xx000004mno1\", \"firstname\": \"david\", \"lastname\": \"park\","
+   ]
+  },
+  {
+   "cls": "observation",
+   "value": "pending legal",
+   "where": [
+    "check individual contact records for holds, opt-outs, or legal review flags befo"
+   ]
+  },
+  {
+   "cls": "label",
+   "value": "records",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "results",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "Name",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "records",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "results",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "Name",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "Title",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "records",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "results",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "records",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "results",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "Status",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "IsActive",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "Status",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "CampaignId",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "ContactId",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "Status",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "CampaignId",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "ContactId",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "' LIMIT 1",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "' LIMIT 1",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "Description",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "' LIMIT 1",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "success",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "' LIMIT 1",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "SELECT Id, Name, Type, Status, IsActive FROM Campaign WHERE Id = '",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "SELECT Id, FirstName, LastName, Name, Email, Title, Description, AccountId FROM Contact WHERE Id = '",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "SELECT Id, CampaignId, ContactId, Status FROM CampaignMember WHERE Id = '",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "LastName",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "' AND ContactId = '",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "Status",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "FirstName",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "SELECT Id, CampaignId, ContactId, Status FROM CampaignMember WHERE CampaignId = '",
+   "where": []
+  }
+ ],
+ "meta": {
+  "contract": {
+   "cases": [
+    "L1:ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#35"
+   ],
+   "version": 2,
+   "writes": {
+    "POST yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember": {
+     "count_param": "",
+     "fields": {
+      "body.CampaignId": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "campaign_id",
+       "required": true
+      },
+      "body.ContactId": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "contact_id",
+       "required": true
+      },
+      "body.Status": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "status",
+       "required": true
+      },
+      "url[1]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "services"
+       ]
+      },
+      "url[2]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "data"
+       ]
+      },
+      "url[3]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "v61.0"
+       ]
+      },
+      "url[4]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "sobjects"
+       ]
+      },
+      "url[5]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "CampaignMember"
+       ]
+      }
+     },
+     "max": 1,
+     "min": 1
+    }
+   }
+  },
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "sales.add_contact_to_campaign",
+  "origin": "swm2-synthesis",
+  "param_detail": {
+   "blocked_description_keywords": "pinned to its default None: no passing case gave it another value",
+   "campaign_id": "effect confirmed by perturbation ('701xx000001STU1' -> '701xx000001STU1_p')",
+   "contact_id": "effect confirmed by perturbation ('003xx000004MNO1' -> '003xx000004MNO1_p')",
+   "senior_title_keywords": "pinned to its default None: no passing case gave it another value",
+   "status": "pinned to its default 'Sent': no passing case gave it another value"
+  },
+  "params_confirmed": [
+   "campaign_id",
+   "contact_id"
+  ],
+  "pinned_params": {
+   "blocked_description_keywords": null,
+   "senior_title_keywords": null,
+   "status": "Sent"
+  },
+  "readback_downgraded": {},
+  "replay_args_ungrounded": [],
+  "status_reason": "superseded by s-add-contact-to-campaign-v2",
+  "unit": "ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#35"
+ },
+ "name": "add_contact_to_campaign",
+ "post": [
+  "member.get('CampaignId') == campaign_id",
+  "member.get('ContactId') == contact_id",
+  "len(str(member.get('Status') or '')) > 0"
+ ],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "campaign_id must be a non-empty string",
+  "contact_id must be a non-empty string",
+  "status must be a non-empty campaign member status",
+  "len(camp_records) > 0",
+  "campaign.get('IsActive') is not False",
+  "len(con_records) > 0",
+  "len(title.strip()) > 0",
+  "len(matched_terms) > 0",
+  "len(hits) == 0",
+  "create_resp.get('success') is True or create_resp.get('id') is not None",
+  "member_id is not None",
+  "len(verify_records) > 0"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-0a084bd8343027f8"
+  ],
+  "origin": "live",
+  "parent": "",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#0",
+   "trace:ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#4",
+   "trace:ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#7",
+   "trace:ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#10",
+   "trace:ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#35"
+  ],
+  "transform": ""
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "campaign_id": "instruction (model: task text and step 7 (Campaign 701xx000001STU1 'Q1 Product Launch Webinar'))",
+    "contact_id": "step 10 (observation) (model: step 35 body and step 10 (David Park, Director of IT, TechCorp))",
+    "status": "step 1 (observation) (model: step 35 request body (CampaignMember Status 'Sent'))"
+   },
+   "args": {
+    "campaign_id": "701xx000001STU1",
+    "contact_id": "003xx000004MNO1",
+    "status": "Sent"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0009_sales_add_contact_to_campaign#35",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "CampaignId": "701xx000001STU1",
+      "ContactId": "003xx000004MNO1",
+      "Status": "Sent"
+     },
+     "key": "POST yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember",
+     "method": "POST",
+     "params": {},
+     "url": "yourinstance.salesforce.com/services/data/v61.0/sobjects/CampaignMember"
+    }
+   ],
+   "instance_ref": "sales.add_contact_to_campaign",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-0a084bd8343027f8"
+  }
+ ],
+ "repairs": 0,
+ "route_default": "skip",
+ "signature": {
+  "name": "add_contact_to_campaign",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "campaign_id",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "contact_id",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "Sent",
+    "doc": "",
+    "has_default": true,
+    "name": "status",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "senior_title_keywords",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "blocked_description_keywords",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "retired",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "campaign_id": {
+    "type": "string"
+   },
+   "contact_id": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "campaign_id",
+   "contact_id"
+  ],
+  "type": "object"
+ },
+ "unit_key": "salesforce.sobjects.campaignMember.create|CampaignId,ContactId,Status",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 1
+}

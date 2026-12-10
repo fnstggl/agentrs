@@ -64,7 +64,9 @@ def _norm_code(code: str) -> str:
 
 
 def programs_in_output(text: str) -> list[str]:
-    """Every program an LLM output proposes: ``code`` strings anywhere in its JSON, and fenced python blocks."""
+    """Every program an LLM output proposes: ``code`` (or SkillWeaver's ``python_code``) strings anywhere in its
+    JSON, and fenced python blocks. A program still has to appear verbatim (after normalisation) in the logged
+    output to verify."""
     out: list[str] = []
     try:
         data = extract_json(text)
@@ -74,7 +76,7 @@ def programs_in_output(text: str) -> list[str]:
     def walk(x: Any) -> None:
         if isinstance(x, dict):
             for k, v in x.items():
-                if k == "code" and isinstance(v, str):
+                if k in ("code", "python_code") and isinstance(v, str):
                     out.append(v)
                 else:
                     walk(v)
