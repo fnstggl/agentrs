@@ -738,3 +738,14 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - J: D did not fire.
 - Tests: swm2 116 passed, 8 skipped, 1 failed (AppWorld test expects the pre-fix-7 meaning of "readback"); AB venv skills 69 passed.
 - Paid smoke is still blocked pending the second independent review.
+
+## 01:07 UTC (2026-12-10) — toy-H recall regression diagnosed ($0, WM team)
+- The trigger is the WM predictive fix, not the weighting and not calibration on load. Reverting only the predictive change reproduces recall 0.894. The WM is less wrong under ground truth: p = 0.20 vs 0.10 on a certain failure.
+- Mechanism: the surprise fell to 2.33 bits, under L1's fixed 3.0-bit gate. No L1 note was written, the scripted toy executor failed, and the fake L2 promoted 10 wrong carve-out rules (only 7 of 17 promoted reward rules are correct). The promotion rule itself is unchanged: on the same stream, old and new WM yield identical candidates (70/70, 80/80).
+- Recall fell because **BM25 statistics are computed over the whole repository**. 2,700 out-of-scope entries re-rank the in-scope ones; no distractor reaches the catalog. Diagnostic only: scope-local statistics give recall 0.942 (current) and 0.941 (old).
+- Fixes needed outside the WM:
+  - knowledge: lexical statistics computed within scope, and collapsing of rule refinements;
+  - learner: L1 fires on any mispredicted error rather than at a fixed bit gate;
+  - fake L2: no one-counterexample carve-outs.
+  - Any retrieval fix must be validated on a fresh gold set.
+- Scripts copied to `archaeology/raw/P2_wm_Hregression/`.
