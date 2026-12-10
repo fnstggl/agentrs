@@ -299,7 +299,7 @@ contract, so they can be compared on equal budgets.
 
 Every test is an **inspectable end-to-end run** on a real development environment. Synthetic environments may add
 ground-truth instrumentation, but cannot replace the real-environment test. Each test leaves a trace bundle
-`swm/results/p2_acceptance/<test>/`. The bundle holds per-step predictions, surprises, edits as git commits,
+`swm/results/p2_dev/acceptance/<criterion>/` (live runs: `<criterion>/ab_live/`, pre-registration `PREREG_live_*.md` beside them). The bundle holds per-step predictions, surprises, edits as git commits,
 skill runs and sandbox logs. Pass thresholds are set before running. The independent verification team checks
 the bundle and the code paths it exercised.
 
