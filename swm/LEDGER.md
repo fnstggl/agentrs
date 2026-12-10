@@ -845,3 +845,16 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - Off-peak only. Peak is 01–04 and 06–10 UTC on weekdays.
   - Freeze after 0 failures in both venvs; the snapshot is committed before the first paid call.
 - Round 2 has no C/D/J. Skills await the third independent review (running).
+
+## 02:33 UTC (2026-12-10) — third independent skills review: ladder still NOT clean ($0); incident note
+- **Verdict: loosenings remain. Item A and all paid skills runs stay BLOCKED.** Report: `archaeology/P2_review3_skills.md`.
+- All earlier candidates are rejected, except N1b, which stays at admitted_L1 because it has no L2 case.
+- **New candidates at admitted_L2/execute:**
+  - R1 (an aliased `call`) and R2 (a write inside a loop): both send a hidden extra post when run through the real plugin path;
+  - R4 (an always-true read-back);
+  - R8s (a Slack redirect behind an unvalidated parameter).
+- R10: a hand-written skill with forged v1 provenance is accepted in production mode.
+- **Over-tightening:** the `vv_word` rule holds honest controls (C4 Sheets; review 1's G8a control).
+- **Honest positives: zero learned skills are admissible in production mode.** The smoke's calls are pre-chain, so they are "unverifiable". In mechanics mode, gmail and slack reach admitted_L1.
+- **Incident:** during the review, a grep printed about 20 lines of `automationbench/domains/sales/tasks.py` into the *reviewer's* context. That file may include AB_HO_ID sales tasks. The lines were not analysed, stored or committed, and they never reached any learner, executor or knowledge store. No learning-path exposure. Recorded for transparency.
+- The lead's assessment is in ARCHITECTURE_V2 §14 R2.8, revised: per-candidate patching does not converge, so the ladder moves to **runtime-enforced effect contracts**.
