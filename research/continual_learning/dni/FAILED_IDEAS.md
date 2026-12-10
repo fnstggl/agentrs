@@ -23,3 +23,13 @@ team that ran them, with the LOG.jsonl run ids.
   cam_rehab/INTEGRATION_REPORT.md.
 - [F-R-9] Benchmarks whose memory budget never binds — at ≥ 1 MiB replay / kNN held the whole stream on every R5-R7
   family, so "forgetting" barely occurred — benchmarks must bind memory or require feature learning — C-R6-7.
+
+## Session 3 (DNI wave 1)
+
+- [F-J-1] CLE, SkillLearnBench, LifelongAgentBench as Tier-4 benchmarks — rejected: Docker required, missing licences,
+  frontier solver / judge dependence, no held-out split separating memorisation from generalisation, SkillLearnBench
+  evaluates on its seed instance — published agent-learning benchmarks target frontier models and context learners;
+  the lab must build the contextual / parametric separation itself — dni/teams/J/BENCHMARK_AUDIT.md.
+- [F-J-2] (prior art, not our run) Weight training from outcome-only serving feedback without an exploration budget —
+  ServeLearnBench App. D.5: SFT / GRPO at 14-32B could not obtain successful trajectories — give verified retries or
+  demonstrations a cost, and gate on parametric acquisition before comparing to memory — dni/teams/J/DEMO_DESIGN.md.
