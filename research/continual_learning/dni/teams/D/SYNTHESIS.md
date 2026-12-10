@@ -519,3 +519,33 @@ Numbers: PROGRESS.md "Results" and LOG.jsonl (team D).
    - The interface must be *pinned* (C2) for growth to compose: depth-1 tasks pin it here. A primitive first met only
      under a non-injective neighbour still came out right in every seed (hprim ≈ 0.99). That is because permutive
      rules are nearly injective on cyclic tapes, which is a property of this generator, not a general guarantee.
+
+---
+
+## Part 5. Wave-2 lessons (Team D, 2026-12-10)
+
+1. **Every structural decision must be relative to its alternatives.**
+   - Absolute bars broke three separate decisions: explanation, growth and frame alignment (D-F9, D-F10).
+   - Code-length comparisons, with an explicit error model, fixed all three (H-C4).
+   - This is DreamCoder's acceptance rule plus an error model, applied to explanation as well as compression.
+2. **A module should be a cumulative sufficient statistic, not a frozen fit.**
+   - Count tables refined by every later task that ends with the module turned per-task brittleness (low data,
+     V = 8) into near-exact modules.
+   - Without refinement, lowdata h2 is 0.32; with it, 0.91.
+   - This is the lab's "exact cumulative statistics" line (RLS / ridge) used *inside* a compositional learner.
+     There, unlike on fixed features, it learns new mechanisms.
+   - Protection becomes monotone evidence accumulation instead of freezing. Measured forgetting stays ≤ 0.014.
+3. **Compositional structure can teach a perceptual representation without labels.**
+   - The pieces: hard EM against discovered rules, frame alignment by composition, and continued refinement under
+     each context's program.
+   - Together they reach the supervised-label accuracy of the same net (0.942 vs 0.944-0.947). Self-training does
+     not (0.901).
+   - With the same feedback, a frozen pretrained encoder is still the better feature source (CLIP 0.977). The
+     contribution is the *label-free readout learned from composition*, not better features.
+   - This is the first Team-D result that touches representation learning. It is consistent with the lab frontier
+     ("frozen pretrained encoder + exact head is the strongest practical system"), but here the head is trained by
+     the library learner's own structure.
+4. **"Oracle layout" is not a ceiling when the oracle's modules learn worse than the learner's.**
+   - The neural NMN given the programs loses to layout-free EGL v1 at low data (lowdata h2 0.62 vs 0.91).
+   - Benchmarks must report the oracle condition with the *same* module learning rule as the candidate. Otherwise
+     the label hides a weaker learner (compare F-K-3).

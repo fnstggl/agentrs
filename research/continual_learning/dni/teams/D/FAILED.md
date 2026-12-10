@@ -38,3 +38,34 @@
   rejected, the deferral store overflows, 2-3/8 primitives found, held-out h3 0.20 — acceptance must be relative to
   the data's noise ceiling (MDL with an explicit error model, or a margin over the second-best explanation), as
   PROPOSAL_D1 failure mode 4 predicted.
+- [D-F10] (wave 2) Frame alignment of a discovered perception module with an ABSOLUTE gain threshold (≥ 0.4 of one
+  task's raw code length) — on MNIST seed 2 (perception 0.85) the correct relabelling never cleared the bar, the
+  learner fell back to the identity frame and everything downstream was ≈ 0 (run 't2_eglp_pix_mnist_OLDALIGN.json').
+  Replaced by a RELATIVE criterion: the best of the 720 relabellings must beat the runner-up by > 10 % of a task's
+  raw code length. On seed 2 it aligns after the first composable task: 418 vs 50 bits. Same lesson as D-F9:
+  decisions must be relative to the alternatives, not absolute.
+- [D-F11] (wave 2) Perception from k-means alone (no task feedback; pixels PCA-50, best-permutation accuracy 0.76) —
+  too noisy for EGL to align frames or accept modules: ≈ 0 everywhere. Task-feedback hard EM (0.93) is what makes
+  the perceptual front end usable.
+- [D-F12] (wave 2) Self-training a perception net on its own argmax labels, with the same schedule and memory as
+  composition-feedback refinement (run 't2_eglp_pix_selftrain_mnist') — perception 0.901 vs 0.905 without any
+  refinement and 0.942 with program feedback; seed 2 is not rescued (h2 0.12). Representation improvement came only
+  from feedback routed through the composed library.
+- [D-F13] (wave 2) Card prediction "h2, h3 >= 0.7 for learned-pixel EGL-P" — h3 reached 0.63 even with refinement.
+  Perception at 0.94 caps depth-3 outputs at 0.94^7 ≈ 0.65. Only the CLIP front end (0.977) clears 0.7 (h3 0.84).
+  Lesson: compositional depth multiplies perceptual error, so a perceptual front end needs ~0.99 to support depth 3.
+- [D-F14] (wave 2) A single hard-EM run for perception discovery — extending the learned-pixel arm to seeds 3-4
+  exposed EM local optima. Seed 4 converged to 0.767 (two digits merged), the frame never aligned and everything was
+  ≈ 0. Seed 3 reached 0.862. Over 6 restarts on seed 4, the cross-validated code length of the buffered tasks tracks
+  label accuracy monotonically: 9,034 bits ↔ 0.756, 4,738 bits ↔ 0.920. So restarts are now selected by MDL (6
+  restarts, no labels), and every perception arm was re-run with this (tag `_v3`). The 3-seed single-restart records
+  stay in LOG.jsonl as the earlier result; the partial seed-3/4 files are `*_SUPERSEDED.json`.
+- [D-F15] (wave 2) Inversion through TWO known suffix modules by nested preimages (`egl1_inv2`) — the second
+  preimage runs on a partially unknown tape (wildcards), the depth-first search branches V-fold at every unknown
+  position, and one seed did not finish in 11 min. It was stopped and nothing was recorded. A joint search over both
+  hidden tapes (or propagating constraint sets instead of tapes) is needed. As a result, late primitives that appear
+  only as (q, a, b) stay unlearned on newfirst (hlate 0.197).
+- [D-F16] (wave 2) Inversion growth (EGL v1.1) behind a perceptual front end on the critic's newfirst structure
+  (MNIST render, CLIP front end, perception 0.977) — 4/8 primitives, h3 0.14, against 0.74 on clean tokens. The
+  exact-preimage tables are built from noisy perceived windows and do not pass the code-length test. Inversion under
+  noise needs soft preimages (posterior over hidden tapes), not exact DFS.

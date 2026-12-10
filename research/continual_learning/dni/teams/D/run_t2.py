@@ -11,6 +11,7 @@ EGL diagnostics use the generator's PRIVATE tables after the run (never during l
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import os
 import time
@@ -21,11 +22,22 @@ import torch
 from dni.lab.scorecard import scorecard
 from dni.teams.D.learner.egl import EGL, onehot
 from dni.teams.D.learner.geometry import GeometryWrapper
+from dni.teams.D.learner.egl1 import EGL1
+from dni.teams.D.learner.perception import EGLP
 from dni.teams.D.tier2 import t2tape as T2
 from dni.teams.D.tier2.controls import build as build_control
 from dni.teams.D.tier2.harness import GROUPS_HELDOUT, GROUPS_TRAINED, run
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def make_episode(preset, seed):
+    """T2 presets, plus the critic's `newfirst` structure (K-D t2_newfirst, imported read-only; run with
+    PYTHONDONTWRITEBYTECODE=1 so nothing is written into the critic's folder): 'newfirst', 'newfirst_mnist'."""
+    if preset.startswith("newfirst"):
+        from dni.teams.K.D.t2_newfirst import make as make_nf
+        return make_nf(dict(T2.PRESETS["mnist"]) if preset == "newfirst_mnist" else {}, seed)
+    return T2.make(T2.PRESETS[preset], seed)
 
 
 def build(arm, ep, seed):
@@ -42,20 +54,125 @@ def build(arm, ep, seed):
         return EGL(V, L, mem_cap=3072, seed=seed), 1
     if arm == "egl_t05":        # one change: absolute acceptance thresholds 0.9 -> 0.5 (noise / low-data diagnosis)
         return EGL(V, L, tau_explain=0.5, tau_grow=0.5, seed=seed), 1
+    if arm == "egl1":           # v1: MDL decisions + error model + pooled evidence + cumulative count modules
+        return EGL1(V, L, seed=seed), 1
+    if arm == "egl1_inv":       # v1.1: + exact-preimage hypotheses for NEW before a known suffix (critic's objection 3)
+        return EGL1(V, L, invert=True, seed=seed), 1
+    if arm == "egl1_inv2":      # v1.2: inversion through suffixes of 1 or 2 known modules
+        return EGL1(V, L, invert=2, seed=seed), 1
+    if arm == "egl1_nopool":
+        return EGL1(V, L, pooled=False, seed=seed), 1
+    if arm == "egl1_norefine":
+        return EGL1(V, L, refine=False, seed=seed), 1
+    if arm.startswith("eglp_"):  # H-C3: perception discovered as the first module, then EGL v1
+        kind = arm.split("_")[1]
+        em = not arm.endswith("_noem")
+        clip = _clip() if kind == "clip" else None
+        r1 = "_r1" in arm                   # single EM restart (wave-2 runs before the MDL-selected restarts)
+        nc = "_nc" in arm                   # SYMBOLIC perception head (nearest class mean), no network, no gradient
+        inv = arm.endswith("_inv")          # inner EGL v1.1 (inversion hypotheses)
+        base = arm.replace("_r1", "").replace("_nc", "").replace("_inv", "")
+        return EGLP(V, L, feat=kind, em=em, seed=seed, clip=clip,
+                    refine_perc=base.endswith("_refine") or base.endswith("_selftrain"),
+                    refine_mode="self" if base.endswith("_selftrain") else "program",
+                    em_restarts=1 if r1 else 6, head="nc" if nc else "net",
+                    inner=EGL1(V, L, invert=True, seed=seed) if inv else None), 1
+    if arm == "egl1_oracleperc":  # ORACLE perception (true digit labels looked up) + EGL v1: ceiling for H-C3
+        return OraclePerc(V, L, seed), 1
+    if arm.startswith("clip_"):   # frozen CLIP ViT-B/32 end-to-end killer baselines (per-context, perfect memory)
+        from dni.teams.D.tier2.controls import KNNWindow, RFRidgeWindow
+        clip = _clip()
+        n = len(ep.stream)
+        if arm == "clip_knn_r1":
+            return KNNWindow(V, r=1, seed=seed, feat=clip), n
+        if arm == "clip_ridge_r1":
+            return RFRidgeWindow(V, r=1, D=0, seed=seed, feat=clip), n
+        if arm == "clip_rf_r1":
+            return RFRidgeWindow(V, r=1, D=2048, seed=seed, feat=clip), n
     if arm == "eglg":           # EGL + geometry discovery (for the scrambled preset; harmless on calib)
         return GeometryWrapper(EGL(V, L, seed=seed), V), 1
     return build_control(arm, ep, seed)
+
+
+_CLIP = {}
+
+
+def _clip():
+    if "c" not in _CLIP:
+        from dni.teams.D.tier2.clip_cache import ClipLookup
+        _CLIP["c"] = ClipLookup()
+    return _CLIP["c"]
+
+
+class OraclePerc:
+    """ORACLE: true digit class of each image (looked up from the MNIST pool labels) -> EGL v1."""
+
+    def __init__(self, V, L, seed):
+        from dni.lab.data import load
+        d = load("mnist")
+        self.lab = {}
+        for xs, ys in ((d["x_train"], d["y_train"]), (d["x_val"], d["y_val"])):
+            for xi, yi in zip(xs, ys):
+                if yi < V:
+                    self.lab[bytes(xi)] = int(yi)
+        self.inner = EGL1(V, L, seed=seed)
+        self.L = L
+
+    def _tok(self, X):
+        flat = np.asarray(X).reshape(-1, 784)
+        return np.fromiter((self.lab[bytes(r)] for r in flat), np.int64, len(flat)).reshape(len(X), self.L)
+
+    def __deepcopy__(self, memo):
+        import copy as _c
+        new = OraclePerc.__new__(OraclePerc)
+        new.lab, new.L, new.inner = self.lab, self.L, _c.deepcopy(self.inner, memo)
+        return new
+
+    def learn(self, ctx, x, y):
+        self.inner.learn(ctx, self._tok(x), y)
+
+    def adapt(self, ctx, x, y):
+        self.inner.adapt(ctx, self._tok(x), y)
+
+    def predict(self, ctx, x):
+        return self.inner.predict(ctx, self._tok(x))
+
+    def program(self, ctx):
+        return self.inner.program(ctx)
+
+    def stats(self):
+        return {**self.inner.stats(), "condition": "ORACLE-PERCEPTION"}
+
+
+def perception_accuracy(learner, ep):
+    """private diagnostic: accuracy of the (aligned) perception on every held-out TEST image."""
+    if not isinstance(learner, EGLP) or learner.sigma is None:
+        return None
+    acc = [float((learner.sigma[learner.perceive(c.test["x"])] == c.test["tok"]).mean()) for c in ep.heldout()]
+    return float(np.mean(acc))
 
 
 @torch.no_grad()
 def alignment(learner, ep, n=1000):
     """module j vs true primitive k: token accuracy on random tapes (exact interface). Private diagnostics."""
     frame = np.arange(ep.cfg["L"])
+    if isinstance(learner, (EGLP, OraclePerc)):
+        if getattr(learner, "sigma", 0) is None:
+            return None
+        learner = learner.inner
     if isinstance(learner, GeometryWrapper):
         if learner.order is None:
             return None
         frame = ep.private["scramble_perm"][learner.order]     # the learner's frame in original coordinates
         learner = learner.inner
+    if isinstance(learner, EGL1):        # table modules: accuracy over all V^3 windows (uniform measure)
+        V = ep.cfg["V"]
+        W = np.array(list(itertools.product(range(V), repeat=3)))
+        codes = (W[:, 0] * V + W[:, 1]) * V + W[:, 2]
+        tabs = ep.private["tables"]
+        M = np.array([[float((F[codes] == T[W[:, 0], W[:, 1], W[:, 2]]).mean()) for T in tabs] for F in learner.F]) \
+            if learner.F else np.zeros((0, len(tabs)))
+        return _align_summary(M, learner, ep, thr=0.97)
     if not isinstance(learner, EGL):
         return None
     rng = np.random.default_rng(999)
@@ -66,21 +183,29 @@ def alignment(learner, ep, n=1000):
         pj = m(onehot(X[:, frame], ep.cfg["V"])).argmax(1).numpy()
         for k, T in enumerate(tabs):
             M[j, k] = (pj == T2.apply_rule(T, X)[:, frame]).mean()
-    matched = {int(M[j].argmax()) for j in range(len(M)) if M[j].max() >= 0.99}
-    grows = [e for e in learner.events if e[0] in ("grow", "grow-forced")]   # (learner = the EGL core here)
+    return _align_summary(M, learner, ep, thr=0.99)
+
+
+def _align_summary(M, learner, ep, thr):
+    if len(M) == 0:
+        return {"n_modules": 0, "n_true_used": len({p for _, prog in ep.private["sequence"] for p in prog}),
+                "matched_distinct": 0, "recall": 0.0, "growth_precision": 0.0, "n_grow_events": 0,
+                "best_match": [], "best_match_prim": [], "align_thr": thr}
+    matched = {int(M[j].argmax()) for j in range(len(M)) if M[j].max() >= thr}
+    grows = [e for e in learner.events if str(e[0]).startswith("grow")]   # (learner = the EGL core here)
     # growth precision: a growth event whose module matches a true primitive not matched by any EARLIER module
     good, seen = 0, set()
     for j in range(len(M)):
         k = int(M[j].argmax())
-        if M[j].max() >= 0.99 and k not in seen:
+        if M[j].max() >= thr and k not in seen:
             good += 1
-        if M[j].max() >= 0.99:
+        if M[j].max() >= thr:
             seen.add(k)
     used = sorted({p for _, prog in ep.private["sequence"] for p in prog})
     return {"n_modules": len(M), "n_true_used": len(used), "matched_distinct": len(matched),
             "recall": len(matched & set(used)) / len(used), "growth_precision": good / max(1, len(M)),
             "n_grow_events": len(grows), "best_match": [round(float(v), 3) for v in M.max(1)],
-            "best_match_prim": [int(v) for v in M.argmax(1)]}
+            "best_match_prim": [int(v) for v in M.argmax(1)], "align_thr": thr}
 
 
 def main():
@@ -98,7 +223,7 @@ def main():
     t_all = time.process_time()
     per_seed, As = {}, []
     for s in a.seeds:
-        ep = T2.make(T2.PRESETS[a.preset], s)
+        ep = make_episode(a.preset, s)
         learner, ev = build(a.arm, ep, s)
         seq = ep.private["sequence"]
         phase_ends = [i for i in range(len(seq) - 1) if seq[i][0] != seq[i + 1][0]] if a.curve else None
@@ -115,8 +240,11 @@ def main():
                                  "n_macros": st.get("n_macros"),
                                  **{g: float(np.mean(v)) for g, v in gm.items()}}
         diag = alignment(learner, ep)
+        pacc = perception_accuracy(learner, ep)
+        if pacc is not None:
+            r["group_means"]["perception_acc"] = pacc
         if diag is not None:      # held-out program recovery, module ids mapped to their best-matching primitive
-            mp = {j: (k if v >= 0.99 else -1) for j, (k, v) in enumerate(zip(diag["best_match_prim"],
+            mp = {j: (k if v >= diag["align_thr"] else -1) for j, (k, v) in enumerate(zip(diag["best_match_prim"],
                                                                              diag["best_match"]))}
             ok = [float(tuple(mp.get(j, -1) for j in r["heldout"][c.name + ":prog"]) == tuple(c.program))
                   for c in ep.heldout() if c.name + ":prog" in r["heldout"]]
@@ -141,7 +269,7 @@ def main():
         stats = per_seed[a.seeds[0]]["stats"]
         card = scorecard(A, lr, heldout=held, **{k: v for k, v in stats.items() if not isinstance(v, (list, dict))})
     groups = {}
-    for g in GROUPS_TRAINED + GROUPS_HELDOUT + ("heldout_program_recovery",):
+    for g in GROUPS_TRAINED + GROUPS_HELDOUT + ("heldout_program_recovery", "perception_acc"):
         v = [per_seed[s]["group_means"].get(g) for s in a.seeds if per_seed[s]["group_means"].get(g) is not None]
         if v:
             groups[g] = {"mean": float(np.mean(v)), "min": float(np.min(v)), "max": float(np.max(v))}

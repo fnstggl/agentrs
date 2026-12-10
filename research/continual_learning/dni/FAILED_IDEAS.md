@@ -168,3 +168,7 @@ team that ran them, with the LOG.jsonl run ids.
 - [F-G-2] Learning from solved records only (E-G1 ablation) — acquisition vanishes to blind level (N1 0.156 vs 0.089);
   the unsolved, partially labelled failures carry the learning signal (N1 0.53) — keep failed attempts as training
   signal — LOG e4d28cb2b448, 69ca5e467c83.
+- [F-D-6] Self-training perception on the same data instead of retraining from the learner's own programs — 0.897 vs
+  0.940 — the program-level explanation is the better teacher — dni/teams/D/PROGRESS.md.
+- [F-D-7] Exact-preimage inversion for `newfirst` under perceptual noise — lifts token h3 0.17 → 0.74, but on MNIST
+  renders h3 0.14 — inversion must be soft (over hidden tapes) — dni/teams/D/PROGRESS.md.

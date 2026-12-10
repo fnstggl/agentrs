@@ -78,6 +78,8 @@ DEFAULTS = dict(
     rule_kinds="LR",                 # "R" right-permutive only, "L" left only, "LR" mixed (random per primitive)
     order="curriculum",              # "curriculum" | "shuffled" (phases 1-4 interleaved; recurrences still last)
     render="onehot",                 # "onehot" | "mnist"
+    mnist_pool=0,                    # mnist: images per class in a FIXED seed-independent subset (train; val gets 1/3);
+                                     # 0 = the full train / validation splits
     noise=0.0,                       # target-token corruption probability in training / adaptation data
     scramble=False,                  # True: tape positions shown through a fixed secret permutation (geometry hidden)
 )
@@ -89,7 +91,9 @@ PRESETS = {
     "big": dict(V=8, L=16, n_base=8, n_latent=3, n_late=3, n_d2=16, n_d3=12, macro_uses=5, n_h2=8, n_h3=8,
                 n_train=256),
     "big96": dict(V=8, L=16, n_base=8, n_latent=3, n_late=3, n_d2=16, n_d3=12, macro_uses=5, n_h2=8, n_h3=8),
-    "mnist": dict(render="mnist", n_test=100, n_val=50),
+    # mnist: tokens shown as digit images; a fixed pool of 300 train / 100 validation images per class (seed-independent)
+    # keeps frozen-encoder baselines affordable on one CPU (every pool image embedded once)
+    "mnist": dict(render="mnist", n_test=100, n_val=50, mnist_pool=300),
     "lowdata": dict(n_train=32, k_shot=4),
     "scrambled": dict(scramble=True),
     "noisy": dict(noise=0.05),
@@ -306,6 +310,10 @@ def make(config: Optional[dict] = None, seed: int = 0) -> Episode:
     pools = _mnist_pools() if cfg["render"] == "mnist" else None
     if pools is not None:
         by_class = {s: [np.flatnonzero(pools[s][1] == v) for v in range(V)] for s in ("train", "val")}
+        if cfg["mnist_pool"]:
+            rp = np.random.default_rng(20261211)          # fixed: the same pool for every seed
+            by_class = {s: [np.sort(rp.permutation(ix)[:cfg["mnist_pool"] // (1 if s == "train" else 3)])
+                            for ix in by_class[s]] for s in ("train", "val")}
 
     perm = _rng(seed, "scramble").permutation(L) if cfg["scramble"] else np.arange(L)
 

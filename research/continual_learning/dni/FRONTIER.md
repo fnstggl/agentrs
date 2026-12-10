@@ -51,16 +51,28 @@ Last update: 2026-12-10 ~06:30 UTC, mid wave 1 (A, RD, I1, J, KS landed; critics
 
 ## 4. Strongest architecture right now
 
-**None of ours, and on Tier 1 a no-feature-learning baseline is ahead of every feature-learning attempt.** On Split
-CIFAR-100 from scratch (RD's 8-task stream, seed 0), fixed random features declared at t = 0 with an exact cumulative
-head reach **0.4035**. That is the lab's own R1-era construction, exactly joint-equivalent and archive-free. It beats:
-- RD's transported head on a fine-tuned encoder (0.270);
-- immutable learned families (0.321-0.344);
-- replay with 2,000 images (0.316), and replay + transported head (0.357).
+**Leading candidate (discovery, critic pending): Team D's EGL v1 with perception learned from task feedback.** It is a
+neuro-symbolic library learner:
+- a neural perception module trained only from task feedback (no labels): 0.940 vs 0.945 supervised;
+- frozen counting-table / program modules grown by MDL with a noise model;
+- composition by discrete search.
 
-Joint training with unbounded replay reaches 0.459. On the mixed MNIST stream, dense + replay (0.866) beats every
-isolation scheme. The practical strongest system remains a frozen (pretrained or random) encoder + exact head + replay /
-retrieval.
+On MNIST-rendered compositional tapes it solves held-out depth-3 compositions at 0.630 (0.848 with a frozen-CLIP
+perception head). Every retrieval / fixed-feature / perfect-memory baseline scores ≈ 0 there, and it has zero
+forgetting by construction. It is the first system in the lab whose learned component is load-bearing AND which does
+something memory cannot.
+
+Caveats:
+- the primitive class matches the generator;
+- the benchmark was designed by the same team;
+- it is curriculum-dependent (`newfirst` needs inversion, which fails under perceptual noise);
+- critic K-D2 is testing label leakage through feedback, the equal-width random-feature perception control, and a
+  second benchmark.
+
+**Elsewhere:**
+- On class-incremental image streams no learned method beats fixed (random or pretrained) features + an exact head
+  (0.35-0.40 from scratch; 0.77 on CLIP). Versioning ties the joint exact head.
+- On LMs, the only beyond-retrieval signal is Team F's (in progress).
 
 ## 5. Its most important limitation
 

@@ -59,8 +59,9 @@ class KNNWindow:
     k in {1, 3, 9} chosen on an internal 25 % hold-out of the context's own data (by sequence)."""
     name = "knn"
 
-    def __init__(self, V, r=2, ks=(1, 3, 9), seed=0):
+    def __init__(self, V, r=2, ks=(1, 3, 9), seed=0, feat=None):
         self.V, self.r, self.ks, self.rng = V, r, ks, np.random.default_rng(seed)
+        self.feat = feat or (lambda x: token_features(x, V))
         self.mem = {}          # ctx -> (x list, y list)
         self.k = {}
 
@@ -84,7 +85,7 @@ class KNNWindow:
         X, Y = np.concatenate(xs), np.concatenate(ys)
         if len(X) >= 4:
             tr, va = _split(len(X), self.rng)
-            Wtr, Wva = windows(token_features(X[tr], self.V), self.r), windows(token_features(X[va], self.V), self.r)
+            Wtr, Wva = windows(self.feat(X[tr]), self.r), windows(self.feat(X[va]), self.r)
             accs = [(self._knn(Wtr, Y[tr].ravel(), Wva, k) == Y[va].ravel()).mean() for k in self.ks]
             self.k[ctx] = self.ks[int(np.argmax(accs))]
         else:
@@ -94,8 +95,7 @@ class KNNWindow:
 
     def predict(self, ctx, x):
         X, Y = np.concatenate(self.mem[ctx][0]), np.concatenate(self.mem[ctx][1])
-        p = self._knn(windows(token_features(X, self.V), self.r), Y.ravel(), windows(token_features(x, self.V), self.r),
-                      self.k[ctx])
+        p = self._knn(windows(self.feat(X), self.r), Y.ravel(), windows(self.feat(x), self.r), self.k[ctx])
         return p.reshape(x.shape[0], x.shape[1])
 
     def stats(self):
@@ -109,18 +109,21 @@ class RFRidgeWindow:
     lambda in {1e-2, 1e-1, 1, 10} chosen on an internal 25 % hold-out of the context's own data."""
     name = "rf"
 
-    def __init__(self, V, r=2, D=2048, lams=(1e-2, 1e-1, 1.0, 10.0), seed=0):
+    def __init__(self, V, r=2, D=2048, lams=(1e-2, 1e-1, 1.0, 10.0), seed=0, feat=None):
         self.V, self.r, self.D, self.lams = V, r, D, lams
+        self.feat = feat or (lambda x: token_features(x, V))
         self.rng = np.random.default_rng(seed)
         self.G = None
         self.mem, self.W = {}, {}
 
     def _phi(self, x):
-        f = token_features(x, self.V)
+        f = self.feat(x)
         if self.r is None:
             Z = f.reshape(len(f), -1)
         else:
             Z = windows(f, self.r)
+        if self.D == 0:                       # linear exact head on the (frozen) features, with a bias column
+            return np.concatenate([Z, np.ones((len(Z), 1), Z.dtype)], 1).astype(np.float64)
         if self.G is None:
             g = np.random.default_rng(12345)
             self.G = (g.standard_normal((Z.shape[1], self.D)) / np.sqrt(Z.shape[1] / 2.0)).astype(np.float64)

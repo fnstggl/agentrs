@@ -4,10 +4,10 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-G = ["d1", "d2", "d3", "late", "h2", "h3", "hmacro", "hlate", "hprim", "h4macro"]
+G = ["d1", "d2", "d3", "late", "h2", "h3", "hmacro", "hlate", "hprim", "h4macro", "perception_acc"]
 rows = []
 for p in sorted(glob.glob(os.path.join(HERE, "runs", "t2_*.json"))):
-    if "_try" in p or "BUGGY" in p or "OLDSEMANTICS" in p or "_s12" in p:
+    if "_try" in p or "BUGGY" in p or "OLDSEMANTICS" in p or "_s12" in p or "OLDALIGN" in p or "SUPERSEDED" in p:
         continue
     d = json.load(open(p))
     g = d["groups"]
