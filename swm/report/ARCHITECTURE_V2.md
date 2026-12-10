@@ -1,6 +1,6 @@
 # SWM v2: architecture, integration contracts and acceptance tests
 
-Status: **draft 0.4** (2026-12-10; 0.4: §9.1 acceptance status after wave 3; 0.3 2026-12-09: 0.3: all wave-1 reports in, §7 E3 decision, sandbox closed; 0.2: §6 rewritten from the skills diagnosis, audit and environment findings folded in), by the Phase II lead architect. Written while the six wave-1 teams were still
+Status: **draft 0.5** (2026-12-10; 0.5: §15 round 3, port-first recreation of the NeoCognition loop; 0.4: §9.1 acceptance status after wave 3; 0.3 2026-12-09: 0.3: all wave-1 reports in, §7 E3 decision, sandbox closed; 0.2: §6 rewritten from the skills diagnosis, audit and environment findings folded in), by the Phase II lead architect. Written while the six wave-1 teams were still
 running (audit, hermit, skills diagnosis, predictive WM, environments, knowledge repository). As of draft 0.3,
 every wave-1 report is in and every section has been filled in from those reports.
 
@@ -479,3 +479,64 @@ The diagnosis shows the main bottleneck is not acquisition or retrieval, but **u
 
 Round-2 acceptance runs re-run A, B (live AB), E (≥ 3 repetitions), H2 (a fresh app) and the planned I test, all
 under the R2.0 protocol. Their baselines are re-run under the same protocol.
+
+## 15. Round 3: recreating the NeoCognition loop with as much working code as possible (added 05:45 UTC, 2026-12-10)
+
+Trigger: after four reviews, no learned skill could run in production, and the user asked for a port-first
+recreation of the SWM breakthrough from public code. NeoCognition has published no SWM code (archaeology A,
+re-checked by web search on 2026-12-10). The closest working public code:
+- **SkillWeaver** (OSU-NLP, MIT, f2a63d6), the only skills work the blog cites;
+- **CUAWright skill-factory** (MIT, 35dbcf3);
+- **hermit MWM** (Apache-2.0), already the lineage of `swm2.knowledge`.
+
+The system is **inspired by NeoCognition's stated design**: three stores, the work → learn → consolidate → use loop,
+one SWM built by a builder model and used by executors, and their AutomationBench protocol. It is **not** their
+architecture, which is unpublished.
+
+**Root causes named before round 3 (LEDGER 04:00):**
+1. Only one tiny skill-learning run had been done, before the hash-chained call log existed.
+2. Execute needs at least 2 natural other instances, which small runs never supply.
+3. The learner is starved: $0.0055 per task, against roughly $3 per task for NeoCognition's builder.
+4. Advice is not followed (16 of 37 live-A failures), so executable skills and a map are the use channels.
+
+| store or step | round-3 component | ported from | new glue |
+|---|---|---|---|
+| map of the software | `swm2.map`: an L0 map from the agent's own observations (routes, argument schemas, response shapes, error→fix pairs, read→write data-flow edges); an optional L3 summary; `MapPlugin` adds a ≤ 600-token card to the briefing | SkillWeaver `kb_semantic_update` (prompt); our `discovery` (data-flow edges) | schema, frequency-bounded fold, renderer, plugin (`archaeology/P2_round3_map.md`) |
+| business knowledge | `swm2.knowledge` and `swm2.learner` with the round-2 hygiene, procedures and gating | hermit MWM (earlier) | unchanged in round 3 |
+| skills | the `swm2.skills` ladder (S → L1 → L2 → trusted) with the broker-enforced effect contract (`CONTRACT_VERSION` 3), plus `swm2.skills.sw_port`: SkillWeaver's explore → practice → refine loop | SkillWeaver `explore.py`, `knowledge_base.py`, `check_success.py`, templates (verbatim prompts); CUAWright input gate, slot filling, regression replay | three evidence classes (§15.1), builder/executor split, NEO wiring (`archaeology/P2_round3_sw.md`) |
+| learn → consolidate → use protocol | `experiments/p2/neo_ab`: learn online on 100 dev tasks, freeze, test on 100 other dev tasks; builds by a builder model (ds-pro) and by the same model (ds-flash); test-time component variants | NeoCognition's stated AB protocol (design only) | partition, cached shared baseline, guards, held-out lock (`archaeology/P2_round3_neo.md`) |
+
+### 15.1 Skills: the admission bar is unchanged; the evidence supply is new
+
+- L2 (execute) still needs at least 2 natural other dev instances passing request equivalence under the effect
+  contract.
+- SkillWeaver's practice loop supplies those instances by running the executor on further dev tasks from a practice
+  pool that is disjoint from `test_dev` (`natural`, the only class that counts toward L2).
+- SkillWeaver's own LLM-proposed practice with an LLM judge is kept as `practice_judged`. It serves discovery and
+  repair, and **never** counts toward L2.
+- Re-attempts on stream tasks (`reattempt_outcome`) are diagnostic only.
+
+### 15.2 Threat model, scoped (LEDGER 04:15)
+
+- **Admission's job:** catch *accidental* generalisation errors of learned skills: wrong bindings, hard-coded
+  literals, extra or duplicate writes. It is not a proof against deliberately adversarial programs.
+- **The safety boundary is isolation:**
+  - the sandbox;
+  - the broker's capability scope (only contracted writes execute);
+  - the simulated benchmark environment;
+  - per-execution logs;
+  - suspect demotion.
+- **Status of known gaps:** review 4's four checker fixes are in. N1 (position, not identity) is documented. Newly
+  found adversarial classes are documented limitations, not release blockers.
+
+### 15.3 Status at 05:45 UTC
+
+- **Knowledge.** A pre-registered task ablation showed that knowledge learned by ds-flash raises the score on
+  unseen in-scope dev tasks: +0.175, cluster CI95 [+0.081, +0.274]. This is same-model learning, measured under the
+  20-turn budget.
+- **Skills.** 9 learned skills are production-admissible at L1 (advise), with a verified hash chain. 0 are at L2.
+- **NEO pilot.** Mechanics passed. 0 skill candidates came from 10 learning tasks without practice.
+- **Main builds** (`swm_pro_1x`, `swm_flash_1x`) are running. The practice extension (`swm_flash_1x_practice`,
+  `PREREG_neo_ab_practice.md`) has its pilot at 10:00 UTC.
+- **Held out.** `AB_HO_ID` stays locked (`harness.py heldout` always refuses). It is evaluated only under a separate
+  pre-registration, after the dev replication and the A–J acceptance review.
