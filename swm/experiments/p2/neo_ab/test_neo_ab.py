@@ -590,6 +590,10 @@ def test_launcher_refuses_and_runs(tmp_path):
     _git(repo, "init", "-q")
     prereg = repo / rel
     draft = (sn / "experiments/p2/neo_ab/PREREG_neo_ab_dev.md").read_text()
+    if "(DRAFT)" not in draft:  # the committed PREREG is final since 2443057: re-mark it as a draft for this check
+        draft = draft.replace("# Pre-registration:", "# Pre-registration (DRAFT):", 1)
+        (sn / "experiments/p2/neo_ab/PREREG_neo_ab_dev.md").write_text(draft)
+        _reseal(sn)
     prereg.write_text(draft)
     _git(repo, "add", str(rel))
     _git(repo, "commit", "-q", "-m", "draft")

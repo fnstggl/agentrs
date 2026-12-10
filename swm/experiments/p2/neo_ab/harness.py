@@ -56,8 +56,8 @@ from neo_ab.baseline import (BaselineCache, executor_id, import_round2,  # noqa:
 from neo_ab.common import (DEFAULT_OUT, FAKE_PREFIX, LIVE_PREFIX, PARTITION, SEED, TRACK, acc,  # noqa: E402
                            append_jsonl, atomic_write, r2, read_jsonl, sha256_file, sha256_obj)
 from neo_ab.components import (BUDGETS, Build, NeoSystem, NotesComponent, PracticeStub,  # noqa: E402
-                               PricedFake, ScriptedNotesWriter, learn_config, make_build, parse_variant,
-                               plain_config, test_config)
+                               PricedFake, ScriptedNotesWriter, SWPractice, learn_config, make_build, parse_variant,
+                               plain_config, practice_guard, test_config)
 from neo_ab import guards as G  # noqa: E402
 
 DEFAULT_BUILDS = ("swm_pro_1x", "swm_flash_1x")
@@ -164,6 +164,9 @@ def fake_model(role: str, env: str) -> Any:
     if role == "skills":
         from swm2.skills.fakes import TemplateSkillWriter
         return TemplateSkillWriter()
+    if role == "practice":
+        from swm2.skills.sw_port.fakes import ScriptedPracticeBuilder
+        return ScriptedPracticeBuilder()
     raise ValueError(role)
 
 
@@ -243,7 +246,8 @@ def freeze(ctx: Ctx, build: Build, sw: NeoSystem, refs: list[str], log: list[dic
 # ============================================================================================== learn
 def run_learn(ctx: Ctx, build: Build) -> dict[str, Any]:
     """The online stream over ``learn`` with the builder as the L1/L2/L3 learner (and skills synthesizer), the
-    per-task learning budget, a practice slot (Team SW; stub), a final consolidation, then the frozen snapshot."""
+    per-task learning budget, the practice slot (Team SW's loop in ``*_practice`` builds, else the stub), a final
+    consolidation, then the frozen snapshot."""
     bdir = build_dir(ctx, build.name)
     root = bdir / "system"
     refs = list(ctx.part["learn"])
@@ -268,7 +272,14 @@ def run_learn(ctx: Ctx, build: Build) -> dict[str, Any]:
     if build.kind == "swm":
         writer = shared if not ctx.fake else ctx.llm_for(build.builder, "skills", run_id, st)
         sw.skills.bind(sw, llm=writer, dev=dev, run_id=f"{run_id}_skills")
-    practice = PracticeStub()
+    practice: Any = PracticeStub()
+    if b["practice_episodes"] and build.kind == "swm":
+        from neo_ab.protocol_outcome import StreamOutcomeBit
+        practice = SWPractice(sw, dev=dev, part=ctx.part, budget=b, executor=ex,
+                              builder=ctx.llm_for(build.builder, "practice", run_id, st), root=bdir / "practice",
+                              dev_guard=practice_guard(ctx.env, dev, ctx.part),
+                              outcome=StreamOutcomeBit(dev, refs) if b["practice_reattempts"] else None,
+                              cap_usd=ctx.cap if not ctx.fake else 1e9)
     log_p = bdir / "learn_log.jsonl"
     start = int(sw.state["stream"].get("learn", 0))
     for pos in range(start, len(refs)):
@@ -277,6 +288,8 @@ def run_learn(ctx: Ctx, build: Build) -> dict[str, Any]:
         rec = sw.run_stream(dev, refs[: pos + 1], stream="learn")
         prac = practice.run(sw, after_ref=refs[pos], pool=list(ctx.part["practice_pool"]),
                             episodes=b["practice_episodes"]) if b["practice_episodes"] else None
+        if prac is not None:
+            sw.save(note=f"NEO: practice after {refs[pos]}")  # the loop's library updates join the checkpoint
         r = rec[-1] if rec else {}
         row = {"pos": pos, "ref": refs[pos], "episode": r.get("episode"), "success": (r.get("feedback") or {})
                .get("success"), "score": (r.get("feedback") or {}).get("score"), "usage": r.get("usage_delta"),
@@ -289,6 +302,8 @@ def run_learn(ctx: Ctx, build: Build) -> dict[str, Any]:
     if done and int(sw.state.get("since_l3", 0)) > 0 and build.kind == "swm" and not st.get("tripped"):
         sw.consolidate()  # consolidation at the end of the stream
         sw.save(note="NEO: final consolidation")
+    if isinstance(practice, SWPractice):
+        atomic_write(bdir / "practice" / "report.json", json.dumps(practice.report(), indent=1, default=str))
     sw.export_repo_history(bdir)
     man = freeze(ctx, build, sw, refs, read_jsonl(log_p))
     man.update(run_id=run_id, stopped_by_guard=st.get("tripped"), paid_calls=st.get("calls"))
@@ -628,12 +643,13 @@ def arm_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def factors(vid: str) -> dict[str, str] | None:
-    """(builder, budget, preset) of a variant id ``swm_<builder>_<budget>:<preset>``."""
+    """(builder, budget, preset, practice) of a variant id ``swm_<builder>_<budget>[_practice]:<preset>``."""
     b, _, label = vid.partition(":")
     parts = b.split("_")
-    if parts[0] != "swm" or len(parts) != 3:
+    if parts[0] != "swm" or len(parts) not in (3, 4) or (len(parts) == 4 and parts[3] != "practice"):
         return None
-    return {"builder": parts[1], "budget": parts[2], "preset": label}
+    return {"builder": parts[1], "budget": parts[2], "preset": label,
+            "practice": "on" if len(parts) == 4 else "off"}
 
 
 def analyze(ctx: Ctx) -> dict[str, Any]:
@@ -807,7 +823,12 @@ def make_ctx(a: argparse.Namespace) -> Ctx:
     else:
         part = P.load(Path(a.partition))
         if a.pilot:
+            full = part
             part = P.pilot(part, a.n_learn or 10, a.n_test or 10)
+            if a.pilot_pool:  # a practice pilot: the full partition's practice pool (P.pilot empties it)
+                part = {**part, "practice_pool": list(full["practice_pool"]),
+                        "method": part["method"] + " | practice pool of the full partition"}
+                part["sha256"] = P.content_hash(part)
         elif a.n_learn or a.n_test:
             part = P.tiny(part, a.n_learn or len(part["learn"]), a.n_test or len(part["test_dev"]))
     date = a.date or dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d")
@@ -832,6 +853,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--n-test", type=int, default=0, help="dry runs / pilot: N test_dev tasks over domains")
     ap.add_argument("--pilot", action="store_true", help="pilot partition: first --n-learn (10) learn tasks, "
                     "--n-test (10) test tasks from the round-2 overlap (baseline imported from round 2)")
+    ap.add_argument("--pilot-pool", action="store_true", help="with --pilot: keep the full partition's practice "
+                    "pool (for a *_practice build)")
     ap.add_argument("--build", action="append", default=[])
     ap.add_argument("--stream-executor", default="builder", help="learning-stream executor: builder or a model")
     ap.add_argument("--variant", action="append", default=[])

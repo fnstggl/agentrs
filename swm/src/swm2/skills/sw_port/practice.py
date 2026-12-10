@@ -107,6 +107,8 @@ class SWConfig:
     max_actions: int | None = 0
     execute_final_turn: bool = False       # AB_PROTOCOL
     show_budget: bool = True
+    obs_limit: int = 3000                  # runtime.run_task default; a harness passes its stream's value
+    exec_max_tokens: int = 4096            # runtime.run_task default; a harness passes its stream's value
     regression_scope: str = "all"          # regress.replay_after_update
     use_fill_proposer: bool = False        # CUAWright fill / gap ArgProposer for L2 cases on pool instances
     refine: bool = True
@@ -151,6 +153,7 @@ class SWLoop:
         self.practice = ClassedStore(PRACTICE)
         self.reattempt_store = ClassedStore(REATTEMPT)
         self.evlog = SWEvidenceLog(self.root / "sw_evidence.jsonl")
+        self._tseq = len(self.evlog.rows())      # trace ids stay unique when a run resumes on the same root
         self.rng = random.Random(self.cfg.seed)
         self.pool_done: list[str] = []
         self.episodes_task = 0
@@ -164,6 +167,28 @@ class SWLoop:
         self._instr: dict[str, str] = {}
         self.proposer = FillArgProposer(clients.builder, clients.builder_log, learner_run=learner_run) \
             if self.cfg.use_fill_proposer else None
+        self._reload_pool()
+
+    # -------------------------------------------------------------------------------------------- persistence
+    @property
+    def pool_path(self) -> Path:
+        return self.root / "natural_pool.jsonl"
+
+    def _reload_pool(self) -> None:
+        """A resumed run (same ``root``) gets back its natural pool traces: the episodes were paid for and are
+        natural evidence; ``pool_done`` keeps them from being run again. Each passes the development guard again."""
+        if not self.pool_path.exists():
+            return
+        for line in self.pool_path.read_text().splitlines():
+            if not line.strip():
+                continue
+            tr = Trace.from_dict(json.loads(line))
+            self._check_ref(tr.instance_ref)
+            if tr.instance_ref not in self.pool or class_of(tr) != NATURAL or tr.trace_id in self.natural.traces:
+                continue
+            self.natural.add(tr)
+            if tr.instance_ref not in self.pool_done:
+                self.pool_done.append(tr.instance_ref)
 
     # -------------------------------------------------------------------------------------------- guards
     def _check_ref(self, ref: str) -> None:
@@ -212,11 +237,13 @@ class SWLoop:
         self.n_episodes += 1
         ep, _ctx = run_task(self.clients.executor, env, task, list(plugins), env_name=self.adapter.name,
                             max_turns=self.cfg.max_turns, max_actions=self.cfg.max_actions,
-                            execute_final_turn=self.cfg.execute_final_turn, show_budget=self.cfg.show_budget)
+                            execute_final_turn=self.cfg.execute_final_turn, show_budget=self.cfg.show_budget,
+                            obs_limit=self.cfg.obs_limit, max_tokens=self.cfg.exec_max_tokens)
         return env, ep
 
     def _trace(self, ep: Any, kind: str, ref: str, feedback: dict[str, Any] | None = None) -> Trace:
-        tid = f"{self.learner_run}:{kind}:{ref}:{self.n_episodes}"
+        self._tseq += 1
+        tid = f"{self.learner_run}:{kind}:{ref}:{self._tseq}"
         tr = from_episode(ep, env_name=self.adapter.name, feedback=feedback, trace_id=tid)
         tr.meta = {**(tr.meta or {}), "final": str(ep.final or "")[:2000], "sw_kind": kind}
         return tr
@@ -372,6 +399,8 @@ class SWLoop:
                 tr = tag(self._trace(ep, "pool", ref), NATURAL, sw_origin="pool", sw_target=rec.unit_key,
                          sw_score=score)
                 self.natural.add(tr)
+                with self.pool_path.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(tr.to_dict(), default=str) + "\n")
                 keys = [u.key for u in discover([tr], self.adapter)]
                 self.evlog.record(NATURAL, "pool_episode", trace_id=tr.trace_id, instance=ref, target=rec.unit_key,
                                   score=score, units=keys)

@@ -12,9 +12,11 @@
   LLM-free, its own repository ``<root>/map``, head in the checkpoint); the optional L3 summary (``map_l3``) uses the
   builder. At test time the ``map`` component is the bounded map card in the briefing (``map_plugin``,
   ``map_tokens`` 600), so one snapshot serves variants with and without it.
-* ``PracticeStub`` -- Team SW's practice loop slot (practice episodes on ``practice_pool`` tasks). Until that loop
-  exists it records that no practice ran; the learning budget already carries the knob.
-* ``BUDGETS`` -- learning-budget presets per task (1x, 2x, 4x of the round-2 learner settings).
+* ``PracticeStub`` -- the practice slot of every build without practice (``practice_episodes`` 0): never run.
+* ``SWPractice`` -- Team SW's practice loop in the slot (``swm2.skills.sw_port.SWLoop``, round 3): after each
+  learning-stream task, natural practice-pool episodes, stream re-attempts and SkillWeaver practice for that task,
+  on the build's skills component (one library, one call log). Only the ``*_practice`` builds run it.
+* ``BUDGETS`` -- learning-budget presets per task (1x, 2x, 4x of the round-2 learner settings; ``1x_practice``).
 * ``COMPONENTS`` / ``VARIANTS`` -- the test-time switches of one learned snapshot.
 * ``PricedFake`` -- a fake LLM wrapper that books a synthetic cost (fake tokens x the alias's off-peak list price),
   so a dry run exercises the cost columns. Mechanics only: the numbers are not estimates.
@@ -55,6 +57,21 @@ def budget(x: int) -> dict[str, Any]:
 
 BUDGETS = {f"{x}x": budget(x) for x in (1, 2, 4)}
 
+# Team SW's practice loop per learning-stream task (the loop's defaults: 4 natural pool episodes, 1 stream re-attempt,
+# 2 SkillWeaver practice episodes). Builder tokens: the learner keeps its own ``builder_tokens`` ceiling (unchanged,
+# so the practice build's learner is the 1x learner); the practice loop gets ``practice_builder_tokens`` on top, so
+# the builder-token cap per task is raised to builder_tokens + practice_builder_tokens (240k at 1x).
+PRACTICE_BUDGET = {"practice_episodes": 7, "practice_pool_episodes": 4, "practice_reattempts": 1,
+                   "practice_synthetic": 2, "practice_builder_tokens": 120_000}
+
+
+def practice_budget(x: int) -> dict[str, Any]:
+    """The ``x`` budget plus Team SW's practice loop (``PRACTICE_BUDGET``, not scaled)."""
+    return {**budget(x), **PRACTICE_BUDGET, "practice": True}
+
+
+BUDGETS["1x_practice"] = practice_budget(1)
+
 
 # ============================================================================================== builds
 @dataclasses.dataclass(frozen=True)
@@ -71,17 +88,20 @@ class Build:
 
 
 def make_build(name: str, *, stream_executor: str = "builder") -> Build:
-    """``swm_<builder>_<budget>`` (e.g. swm_pro_1x, swm_flash_4x) or ``notes_flash``. The learning stream's
-    executor is the builder (an apprentice that acts and learns) unless ``stream_executor`` names a model."""
+    """``swm_<builder>_<budget>`` (e.g. swm_pro_1x, swm_flash_4x), ``swm_<builder>_1x_practice`` (with Team SW's
+    practice loop) or ``notes_flash``. The learning stream's executor is the builder (an apprentice that acts and
+    learns) unless ``stream_executor`` names a model."""
     parts = name.split("_")
     model = {"pro": "ds-pro", "flash": "ds-flash"}
     if parts[0] == "notes" and len(parts) == 2 and parts[1] in model:
         b = model[parts[1]]
         return Build(name, "notes", b, b if stream_executor == "builder" else stream_executor, "1x")
-    if parts[0] != "swm" or len(parts) != 3 or parts[1] not in model or parts[2] not in BUDGETS:
-        raise ValueError(f"unknown build {name!r} (swm_<pro|flash>_<1x|2x|4x> or notes_<pro|flash>)")
+    bud = "_".join(parts[2:])
+    if parts[0] != "swm" or len(parts) not in (3, 4) or parts[1] not in model or bud not in BUDGETS:
+        raise ValueError(f"unknown build {name!r} (swm_<pro|flash>_<1x|2x|4x>, swm_<pro|flash>_1x_practice or "
+                         f"notes_<pro|flash>)")
     b = model[parts[1]]
-    return Build(name, "swm", b, b if stream_executor == "builder" else stream_executor, parts[2])
+    return Build(name, "swm", b, b if stream_executor == "builder" else stream_executor, bud)
 
 
 def learn_config(build: Build, *, map_l3: bool = False, live: bool = False) -> SWMConfig:
@@ -285,6 +305,107 @@ class PracticeStub:
     def run(self, system: Any, *, after_ref: str, pool: list[str], episodes: int, **kw: Any) -> dict[str, Any]:
         return {"loop": self.name, "requested": int(episodes), "ran": 0,
                 "note": "Team SW's practice loop is not integrated yet: no practice episode was run"}
+
+
+class SWPractice:
+    """Team SW's practice loop in the slot (``swm2.skills.sw_port.SWLoop``). Same ``run`` signature as the stub.
+
+    It works on the build's bound skills component: the same library (skills live in the knowledge repository), the
+    same call log (``llm_calls.jsonl``: every practice builder call is a logged call, so a record's provenance
+    verifies as any other), the same validator and adapter, and the component's learner run id. Its own files (the
+    executor call log, the hash-chained evidence log, the natural pool traces) live in ``root``, outside the
+    snapshot's system directory.
+
+    * builder (``builder``): proposer, synthesis, judge, refine and repair; its usage is booked as
+      ``learner_practice``; per-task ceiling ``practice_builder_tokens`` (a refused call ends practice for that task,
+      not the run); the run cap is ``cap_usd`` (live: the loop's guard also reads the run id's ledger spend);
+    * executor (``executor``): the build's stream executor, booked as ``practice_executor``, under the stream's
+      protocol (turns, actions, final turn, budget line, observation limit, completion tokens);
+    * evidence: after each stream task the loop OBSERVES that task's captured trace with the protocol's outcome bit
+      only (score dropped), then STEPS: natural pool episodes (count toward L2), re-attempts with ``outcome``
+      (diagnostic; ``outcome`` answers for stream refs only), SkillWeaver practice (``practice_judged``: never L2);
+    * guards: every ref passes ``dev_guard`` before it is made or read; the pool must not overlap ``test_dev``
+      (refused), and the pool never includes a stream task.
+    """
+
+    name = "sw_port"
+
+    def __init__(self, system: Any, *, dev: Any, part: dict[str, Any], budget: dict[str, Any], builder: Any,
+                 executor: Any, root: Path, dev_guard: Any, outcome: Any = None, cap_usd: float = 0.05) -> None:
+        from swm2.skills.sw_port import SWBudget, SWConfig, SWLoop, make_clients
+        sk = system.skills
+        if not getattr(sk, "bound", False):
+            raise ValueError("the practice loop needs the build's bound skills component")
+        self.outcome = outcome
+        sb = SWBudget(practice_episodes=int(budget["practice_episodes"]),
+                      pool_episodes=int(budget["practice_pool_episodes"]),
+                      reattempts=int(budget["practice_reattempts"]) if outcome is not None else 0,
+                      synthetic=int(budget["practice_synthetic"]),
+                      builder_tokens_per_task=int(budget["practice_builder_tokens"]), run_cap_usd=float(cap_usd),
+                      refuse_peak=True)
+        clients = make_clients(Metered(builder, system.usage, "learner_practice"),
+                               Metered(executor, system.usage, "practice_executor"), root, learner_run=sk.run_id,
+                               budget=sb, builder_log=sk.log)
+        cfg = system.config
+        proto = cfg.protocol(dev)
+        conf = SWConfig(max_turns=proto["max_turns"], max_actions=proto["max_actions"],
+                        execute_final_turn=proto["execute_final_turn"], show_budget=proto["show_budget"],
+                        obs_limit=int(getattr(dev, "obs_limit", cfg.obs_limit) or cfg.obs_limit),
+                        exec_max_tokens=int(cfg.exec_max_tokens))
+        self.loop = SWLoop(adapter=sk.adapter, library=sk.library, validator=sk.validator, clients=clients,
+                           root=root, learner_run=sk.run_id, stream=list(part["learn"]),
+                           pool=list(part["practice_pool"]), is_dev=dev_guard, test_partition=list(part["test_dev"]),
+                           stream_outcome=outcome, config=conf)
+        self.observed: set[str] = set()
+
+    def _sync(self, system: Any) -> int:
+        """Observe every captured stream trace not yet observed (after a resume: all of them), outcome bit only."""
+        from swm2.skills.capture import Trace
+        n = 0
+        for tr in system.skills.traces.all():
+            if tr.trace_id in self.observed or tr.instance_ref not in self.loop.stream:
+                continue
+            d = tr.to_dict()
+            bit = (tr.outcome or {}).get("success")
+            d["outcome"] = {"success": bool(bit)} if bit is not None else {}
+            self.loop.observe(Trace.from_dict(d))
+            self.observed.add(tr.trace_id)
+            n += 1
+        return n
+
+    def run(self, system: Any, *, after_ref: str, pool: list[str], episodes: int, **kw: Any) -> dict[str, Any]:
+        if set(pool) - set(self.loop.stream) != set(self.loop.pool):
+            raise ValueError("the practice pool passed to the slot is not the loop's pool")
+        observed = self._sync(system)
+        with system.skills._author("learner/L2"):
+            out = self.loop.step(after_ref)
+        lib = system.skills.library
+        recs = lib.records()
+        return {"loop": self.name, "task": after_ref, "requested": int(episodes), "ran": int(out.get("episodes", 0)),
+                "observed": observed, "synthesized": len(out.get("synthesized") or []),
+                "pool": list(out.get("pool") or []),
+                "ladder": [{k: x.get(k) for k in ("record_id", "status", "lift")} for x in out.get("ladder") or []],
+                "reattempts": len(out.get("reattempts") or []), "practice": len(out.get("practice") or []),
+                "refine": len(out.get("refine") or []), "repair": len(out.get("repair") or []),
+                "builder_tokens": out.get("builder_tokens"), "task_budget": out.get("task_budget"),
+                "stopped": out.get("stopped"), "outcome_calls": getattr(self.outcome, "calls", 0),
+                "skills": {s: sum(1 for r in recs if r.status == s)
+                           for s in ("candidate", "admitted_L1", "admitted_L2", "suspect", "retired")}}
+
+    def report(self) -> dict[str, Any]:
+        return {**self.loop.report(), "outcome_calls": getattr(self.outcome, "calls", 0),
+                "outcome_refused": list(getattr(self.outcome, "refused", []))}
+
+
+def practice_guard(env: str, dev: Any, part: dict[str, Any]) -> Any:
+    """The development guard of the practice loop: AB -- ``swm2.envs.ab.is_dev`` (reserved and unknown names
+    refused); toy -- the toy's own task refs; both minus the partition's ``exclude``."""
+    excluded = frozenset(part.get("exclude") or [])
+    if env == "ab":
+        from swm2.envs.ab import is_dev as base
+    else:
+        base = frozenset(dev.task_refs()).__contains__
+    return lambda ref: bool(base(ref)) and ref not in excluded
 
 
 # ============================================================================================== fakes
