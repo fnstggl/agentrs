@@ -894,3 +894,19 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - Controls: C1 admitted_L2/execute; C3, G8a, C4, R11, C2 and C2b admitted_L1, so the over-tightening is resolved.
 - Team-reported tests, 0 failures: AB venv 236 passed; swm venv 167 passed. Declared loosenings are listed in CHANGES §9.
 - Fourth independent review launched. Paid skills runs stay blocked until it passes.
+
+## 03:40 UTC (2026-12-10) — fourth independent skills review: no wrong execute write demonstrated ($0)
+- Report: `archaeology/P2_review4_skills.md`. Through the real plugin and broker, every earlier execute candidate's out-of-contract write is blocked at use or limited to advise:
+  - R2: the hidden second post is refused ("exceeds the validated bound"); the skill goes suspect and cannot recover;
+  - R8s: the redirect parameter is pinned;
+  - R4: limited to advise.
+
+  No broker bypass found (precheck, read-back probes, composites, counterfactual).
+- No new over-tightening. Controls: C1 execute; C2, C2b, C3, C4, C5, R11 and G8a admitted_L1.
+- **Two checker-level gaps** (Verified at checker level; not reachable to execute on current dev data):
+  - an `observed` field is checked for membership, not identity (contract.py:142-153, 287-288);
+  - list element counts are a multiset, not a bijection (contract.py:103-109, 269-274).
+
+  Both must be fixed before any data with lookup-derived targets.
+- **Honest positives:** in mechanics mode, gmail and slack are admitted_L1/advise. **In production, 0**: legacy logs are unverifiable. No learned skill reaches execute.
+- Next: fix the two gaps, with targeted verification by the review-4 reviewer. The paid smoke (≤ $0.50) and item A re-synthesis (≤ $1.00) are then released, so that hash-chained provenance can yield production-admissible skills.
