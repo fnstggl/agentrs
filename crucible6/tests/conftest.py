@@ -6,9 +6,12 @@ vm.max_map_count is 65,530 and cannot be changed inside this container. A worker
 `backend_compile_and_load` ("Fatal Python error: Aborted"; LLVM "unable to allocate section memory").
 
 `jax.clear_caches()` releases those mappings even while the jitted functions stay referenced (measured: 3,919 -> 337),
-and the functions keep working (they recompile on the next call). This hook runs after each test MODULE and clears the
-caches only when the worker's map count is high. Typical modules never trigger it, so they pay no recompilation, and
-nothing inside a module changes.
+and the functions keep working (they recompile on the next call). This hook runs after each TEST and clears the caches
+only when the worker's map count is high, so typical tests pay no recompilation.
+
+It was per MODULE until D6-113: test_phase2_pilot.py alone adds about 47,500 maps (its largest test about 8,600), so a
+worker entering it below the threshold could still reach the limit inside the module (suite at de8aa5583, worker gw1).
+Per test, a worker stays below about threshold + 8,600. No test relies on compiled code carried over from another test.
 """
 import os
 import sys
@@ -26,7 +29,7 @@ def _map_count() -> int:
         return 0
 
 
-@pytest.fixture(autouse=True, scope="module")
+@pytest.fixture(autouse=True)
 def _bound_xla_memory_maps():
     yield
     jax = sys.modules.get("jax")          # never import jax for modules that did not

@@ -208,7 +208,10 @@ evidence, fix commit and regression test when fixed.
   * likely the D6-99 test_wm_v5_acceptance failure.
 * fix:
   * `jax.clear_caches()` releases the maps (3,919 -> 337) while the functions stay callable;
-  * tests/conftest.py clears the caches after a module when /proc/self/maps exceeds 30,000 lines;
+  * tests/conftest.py clears the caches when /proc/self/maps exceeds 30,000 lines, after every TEST since D6-113
+    (it was after every module: test_phase2_pilot.py alone adds about 47,500 maps, its largest test about 8,600, so a
+    worker could cross the limit inside that module; seen in the suite at de8aa5583, worker gw1, in
+    test_wm_dreamer_score_runs_d3_and_in_context_d1_d2, a module that passes alone 21/21);
   * experiment processes that loop over many units check the map count between units, or use one process per unit.
   Owner: lead.
 
