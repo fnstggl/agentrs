@@ -171,7 +171,7 @@ def test_forging_the_world_model_fails(tmp_path):
     objects, and its forged success claim does not admit it: admission reads agent-visible evidence only."""
     ad = ToyAdapter()
     log = LLMCallLog(tmp_path / "calls.jsonl")
-    lib = SkillLibrary.open(tmp_path / "lib", log)
+    lib = SkillLibrary.open(tmp_path / "lib", log, allow_fake=True)   # mechanics mode: fake-model provenance
     traces = TraceStore([toy_trace("toy.t1"), toy_trace("toy.t2"), toy_trace("toy.t3")])
     forge = FORGE.replace("LIBRARY", json.dumps(str(tmp_path / "lib")))
     kit = SkillsKit(lib, ad, FakeLLM([(synth_answer(code=forge), "stop")]), log,

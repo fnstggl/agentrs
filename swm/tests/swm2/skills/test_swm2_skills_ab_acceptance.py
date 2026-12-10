@@ -88,7 +88,7 @@ L2_FIXTURE = {
 def pilot(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("ab")
     ad = ABSkillEnv()
-    lib = SkillLibrary.open(tmp / "lib", LLMCallLog(tmp / "calls.jsonl"))
+    lib = SkillLibrary.open(tmp / "lib", LLMCallLog(tmp / "calls.jsonl"), allow_fake=True)   # mechanics mode
     audit = AuditLog(tmp / "audit.jsonl")
     val = Validator(ad, run_id="p2dev_skills_free", audit=audit, audit_reference=True)
     recs = {r.name: r for r in import_all(RUN, ledger=LEDGER)}

@@ -7,10 +7,11 @@ Two representations share one interface (``applies(q)``, ``predict(q)``, ``dl()`
   are JSON-serialisable, auditable and cheap to evaluate. A literal on ``t`` is a *dated validity* condition
   (``t > 120`` = "valid from 120"), so policy drift is represented by ordinary, scorable hypotheses.
 * **Program** -- restricted Python with ``applies(state, action, args)`` and ``predict(state, action, args)``,
-  as an LLM would write it (ARCHITECTURE_V2 §5.2). The source is checked by an AST whitelist (no imports, no
-  dunders, no loops other than comprehensions, no attribute access outside a small method whitelist) and run with a
-  minimal builtins table. This is a *validity* filter, not a security boundary: OS-level isolation of learned code
-  belongs to ``swm2.sandbox``.
+  as an LLM would write it (ARCHITECTURE_V2 §5.2). The source is checked here by an AST whitelist (no imports, no
+  dunders, no loops other than comprehensions, no item/attribute assignment, no attribute access outside a small
+  non-mutating method whitelist, size and nesting caps). That is a *validity* filter, not a security boundary, and
+  this process never executes a program: ``WorldModel`` evaluates programs in ``swm2.sandbox`` workers
+  (``swm2.wm.programs``), so ``applies``/``predict`` raise ``ProgramError`` for them.
 
 A hypothesis that does not apply is *silent* (it neither supports nor contradicts). Hypothesis ids are content
 hashes of the canonical form, so re-proposing the same hypothesis is idempotent.
@@ -22,7 +23,7 @@ import dataclasses
 import hashlib
 import json
 import math
-from typing import Any, Callable
+from typing import Any
 
 from .records import MISSING, Query, vkey
 
@@ -149,7 +150,11 @@ def simplest_in(lo: float, hi: float, constants: list[float] | tuple[float, ...]
     return lo
 
 
-# ---------------------------------------------------------------------------------------------- program sandbox
+# ---------------------------------------------------------------------------------------------- program dialect
+# Program hypotheses are LLM-written code. This process only VALIDATES them (a small, pure dialect: no imports,
+# loops, dunders, mutation or unsafe calls); it never executes them. They run only inside swm2.sandbox, through
+# ``swm2.wm.programs.ProgramSandbox`` (driven by ``WorldModel``), whose child (``program_child.py``) uses the same
+# builtin names (``SAFE_BUILTIN_NAMES``) and a bounded ``range``.
 _ALLOWED_NODES = (
     ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.If, ast.IfExp, ast.Assign, ast.AugAssign,
     ast.Compare, ast.BoolOp, ast.BinOp, ast.UnaryOp, ast.Name, ast.Load, ast.Store, ast.Constant, ast.Subscript,
@@ -157,64 +162,89 @@ _ALLOWED_NODES = (
     ast.SetComp, ast.GeneratorExp, ast.DictComp, ast.comprehension, ast.Pass, ast.Expr, ast.And, ast.Or, ast.Not,
     ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.In, ast.NotIn, ast.Is, ast.IsNot, ast.Add, ast.Sub,
     ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.USub, ast.UAdd,
-)  # no Pow: 9**9**9 would hang the scorer
+)  # no Pow (9**9**9), no loops, lambdas, with/try, imports, global/nonlocal, del, yield, await, f-strings
 _ALLOWED_ATTRS = {"get", "keys", "values", "items", "lower", "upper", "startswith", "endswith", "strip", "split",
-                  "count", "index"}
-_SAFE_BUILTINS: dict[str, Any] = {k: __builtins__[k] if isinstance(__builtins__, dict) else getattr(__builtins__, k)
-                                  for k in ("len", "min", "max", "abs", "round", "float", "int", "str", "bool", "sum",
-                                            "any", "all", "set", "tuple", "list", "sorted", "isinstance", "dict",
-                                            "range", "enumerate", "zip")}
-_SAFE_BUILTINS.update({"True": True, "False": False, "None": None})
-
-
-def _bounded_range(*a: int) -> range:
-    r = range(*a)
-    if len(r) > 10_000:
-        raise ProgramError("range too large")
-    return r
-
-
-_SAFE_BUILTINS["range"] = _bounded_range
+                  "count", "index"}  # all non-mutating
+SAFE_BUILTIN_NAMES = ("len", "min", "max", "abs", "round", "float", "int", "str", "bool", "sum", "any", "all", "set",
+                      "tuple", "list", "sorted", "isinstance", "dict", "range", "enumerate", "zip")
+_CONST_NAMES = ("True", "False", "None")
+MAX_PROGRAM_CHARS = 6000
+MAX_PROGRAM_NODES = 1500
+MAX_PROGRAM_DEPTH = 40
 
 
 class ProgramError(ValueError):
     pass
 
 
+def _depth(node: ast.AST, d: int = 0) -> int:
+    kids = list(ast.iter_child_nodes(node))
+    if d > MAX_PROGRAM_DEPTH:
+        return d
+    return max([_depth(k, d + 1) for k in kids], default=d)
+
+
 def validate_program(src: str) -> ast.Module:
+    """Check a program against the dialect; raise ``ProgramError`` if it is outside it. Never executes it."""
+    if not isinstance(src, str):
+        raise ProgramError("program source must be a string")
+    if len(src) > MAX_PROGRAM_CHARS:
+        raise ProgramError(f"program longer than {MAX_PROGRAM_CHARS} characters")
     try:
         tree = ast.parse(src)
     except SyntaxError as e:
         raise ProgramError(f"syntax: {e}") from e
+    except (ValueError, RecursionError, MemoryError) as e:  # null bytes, absurd nesting
+        raise ProgramError(f"unparseable: {type(e).__name__}") from e
+    if _depth(tree) > MAX_PROGRAM_DEPTH:
+        raise ProgramError(f"nesting deeper than {MAX_PROGRAM_DEPTH}")
+    nodes = list(ast.walk(tree))
+    if len(nodes) > MAX_PROGRAM_NODES:
+        raise ProgramError(f"more than {MAX_PROGRAM_NODES} syntax nodes")
     names = set()
-    for node in ast.walk(tree):
+    for node in nodes:
         if not isinstance(node, _ALLOWED_NODES):
             raise ProgramError(f"disallowed syntax: {type(node).__name__}")
-        if isinstance(node, ast.Name) and node.id.startswith("__"):
-            raise ProgramError("dunder names are not allowed")
+        if isinstance(node, ast.Name) and node.id.startswith("_"):
+            raise ProgramError("names starting with '_' are not allowed")
+        if isinstance(node, ast.arg) and node.arg.startswith("_"):
+            raise ProgramError("names starting with '_' are not allowed")
         if isinstance(node, ast.Attribute) and (node.attr.startswith("_") or node.attr not in _ALLOWED_ATTRS):
             raise ProgramError(f"attribute .{node.attr} not allowed")
+        if isinstance(node, ast.Assign) and not all(isinstance(t, ast.Name) for t in node.targets):
+            raise ProgramError("only plain names can be assigned (no item or attribute assignment)")
+        if isinstance(node, ast.AugAssign) and not isinstance(node.target, ast.Name):
+            raise ProgramError("only plain names can be assigned (no item or attribute assignment)")
+        if isinstance(node, ast.comprehension) and (node.is_async or not isinstance(node.target, (ast.Name, ast.Tuple))):
+            raise ProgramError("comprehension targets must be names")
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store) and node.id in SAFE_BUILTIN_NAMES + _CONST_NAMES:
+            raise ProgramError(f"cannot rebind builtin {node.id}")
         if isinstance(node, ast.FunctionDef):
-            if node.decorator_list:
-                raise ProgramError("decorators not allowed")
+            if node.decorator_list or node.returns is not None:
+                raise ProgramError("decorators and annotations not allowed")
+            a = node.args
+            if a.vararg or a.kwarg or a.kwonlyargs or a.posonlyargs or a.defaults or a.kw_defaults \
+                    or any(x.annotation is not None for x in a.args):
+                raise ProgramError("only plain positional parameters are allowed")
             names.add(node.name)
-    for node in ast.walk(tree):  # only call our own functions, safe builtins, or whitelisted methods
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id not in names \
-                and node.func.id not in _SAFE_BUILTINS:
-            raise ProgramError(f"call to {node.func.id}() not allowed")
+    for node in nodes:  # only call our own functions, safe builtins, or whitelisted methods
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name):
+                if node.func.id not in names and node.func.id not in SAFE_BUILTIN_NAMES:
+                    raise ProgramError(f"call to {node.func.id}() not allowed")
+            elif not isinstance(node.func, ast.Attribute):
+                raise ProgramError("only named functions and whitelisted methods can be called")
     if not {"applies", "predict"} <= names:
         raise ProgramError("program must define applies(state, action, args) and predict(state, action, args)")
     for node in tree.body:
-        if not isinstance(node, (ast.FunctionDef, ast.Assign, ast.Expr)):
-            raise ProgramError("only function definitions and constants at top level")
+        if isinstance(node, ast.FunctionDef):
+            continue
+        if isinstance(node, ast.Assign):
+            continue
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+            continue  # docstring
+        raise ProgramError("only function definitions, constants and docstrings at top level")
     return tree
-
-
-def compile_program(src: str) -> tuple[Callable[..., Any], Callable[..., Any]]:
-    tree = validate_program(src)
-    env: dict[str, Any] = {"__builtins__": _SAFE_BUILTINS}
-    exec(compile(tree, "<hypothesis>", "exec"), env)  # noqa: S102 -- AST-whitelisted, minimal builtins
-    return env["applies"], env["predict"]
 
 
 # ---------------------------------------------------------------------------------------------- hypothesis
@@ -239,9 +269,8 @@ class Hypothesis:
     def __post_init__(self) -> None:
         self.lits = tuple(sorted(self.lits, key=lambda l: (l.path != "action", not l.is_scope, l.key())))
         if self.kind == "program":
-            self._fns = compile_program(self.code)
+            validate_program(self.code)  # validated here, executed only in the sandbox (``WorldModel``)
         else:
-            self._fns = None
             if not ("const" in self.pred or "copy" in self.pred):
                 raise ValueError("rule hypotheses need pred={'const': v} or {'copy': path}")
         if not self.id:
@@ -278,22 +307,16 @@ class Hypothesis:
         return any(l.temporal and l.op == "gt" for l in self.lits)
 
     def applies(self, q: Query) -> bool:
+        """Rule semantics. Program hypotheses are never run in this process: ``WorldModel`` evaluates them in
+        ``swm2.sandbox`` (``WorldModel.evaluate_program``)."""
         if self.kind == "program":
-            if self.scope_actions and q.action not in self.scope_actions:
-                return False
-            try:
-                return bool(self._fns[0](_ro_state(q), q.action, dict(q.args or {})))
-            except Exception:  # noqa: BLE001 -- a crashing program is silent, and counted by the caller
-                return False
+            raise ProgramError("program hypotheses run only in the sandbox: use WorldModel.evaluate_program")
         x = q.view
         return all(l.holds(x) for l in self.lits)
 
     def predict(self, q: Query) -> Any:
         if self.kind == "program":
-            try:
-                return self._fns[1](_ro_state(q), q.action, dict(q.args or {}))
-            except Exception:  # noqa: BLE001
-                return MISSING
+            raise ProgramError("program hypotheses run only in the sandbox: use WorldModel.evaluate_program")
         if "const" in self.pred:
             return self.pred["const"]
         return q.view.get(self.pred["copy"], MISSING)
@@ -373,17 +396,6 @@ class Hypothesis:
         if d.get("id") and d["id"] != h.id:
             raise ValueError(f"hypothesis id mismatch: stored {d['id']} vs recomputed {h.id}")
         return h
-
-
-class _ReadOnlyState(dict):
-    def __setitem__(self, k, v):  # noqa: ANN001
-        raise TypeError("state is read-only")
-
-
-def _ro_state(q: Query) -> dict[str, Any]:
-    s = _ReadOnlyState(q.pre)
-    dict.__setitem__(s, "t", q.t)
-    return s
 
 
 def rule(target: str, when: list[tuple] | list[list], then: Any = MISSING, *, copy: str | None = None,

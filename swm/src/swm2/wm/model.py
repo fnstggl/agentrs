@@ -35,12 +35,33 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from .baseline import NEW, HPYBaseline
+from .features import is_read_action
 from .hypothesis import Hypothesis, same
+from .programs import ProgramSandbox, query_dict
 from .records import (MISSING, Prediction, Query, SurpriseEvent, TargetPrediction, Transition, bits, unkey,
                       vkey)
 from .store import FeatureStats, TransitionStore, iter_bits_desc, open_text
 
 LIVE = ("candidate", "live", "supported")
+
+
+class ReadClassifier:
+    """Which action keys are reads (no state change). The environment adapter supplies it (``WorldModel(...,
+    is_read=adapter.is_read)``); the default is the action-name prefix rule ``features.is_read_action``, which suits
+    SLB-style tool names but calls every AppWorld ``app.api`` key a write. Shared, not copied, when a model is
+    deep-copied (an adapter's bound method must not drag a copy of the adapter along)."""
+
+    def __init__(self, fn: Callable[[str], bool] | None = None) -> None:
+        if isinstance(fn, ReadClassifier):
+            fn = fn.fn
+        self.fn = fn or is_read_action
+
+    def __call__(self, action: str) -> bool:
+        return bool(self.fn(action))
+
+    def __deepcopy__(self, memo: dict) -> "ReadClassifier":
+        return self
+
 PROPOSAL_LOG_KEEP = 200  # proposal logs kept in a saved model (counts are kept in full)
 
 
@@ -234,7 +255,11 @@ class Calibration:
 
 
 class WorldModel:
-    def __init__(self, proposers: Iterable[Any] | None = None, config: WMConfig | None = None) -> None:
+    def __init__(self, proposers: Iterable[Any] | None = None, config: WMConfig | None = None, *,
+                 programs: ProgramSandbox | None = None, is_read: Callable[[str], bool] | None = None) -> None:
+        """``programs``: the sandbox that evaluates program hypotheses (one is created on first use; programs never
+        run in this process). ``is_read``: the environment's read-vs-write classifier for action keys (default:
+        the name-prefix rule)."""
         from .proposers import EnumerativeProposer  # local import: proposers import model types
 
         self.cfg = config or WMConfig()
@@ -252,6 +277,10 @@ class WorldModel:
         self.proposal_counts = {"calls": 0, "proposed": 0, "accepted": 0}  # over the model's life (survive save/load)
         self.baseline = HPYBaseline(self.cfg.base_discount, self.cfg.base_theta)
         self._event_n = 0
+        self.programs = programs
+        self._prog_cache: dict[str, dict[int, tuple]] = {}  # program id -> stored index -> sandbox result
+        self.program_counts = {"evaluated_on_records": 0, "rejected_for_errors": 0, "retired_for_errors": 0}
+        self.is_read = ReadClassifier(is_read)
 
     # ============================================================== hypotheses
     def _bucket(self, h: Hypothesis) -> list[tuple[str, str]]:
@@ -265,12 +294,90 @@ class WorldModel:
     def _eval(self, h: Hypothesis, i: int) -> tuple[bool, bool, Any]:
         """-> (applies, correct, predicted value) of hypothesis h on stored transition i."""
         q = self.store.queries[i]
+        if h.kind == "program":
+            r = self._prog_result(h, i)
+            if r is None or r[0] != "v":
+                return False, False, MISSING
+            pv = r[1]
+            return True, same(pv, self.store.transitions[i].outcome.get(h.target)), pv
         if not h.applies(q):
             return False, False, MISSING
         pv = h.predict(q)
         if pv is MISSING:
             return False, False, MISSING
         return True, same(pv, self.store.transitions[i].outcome.get(h.target)), pv
+
+    # ============================================================== program hypotheses (sandboxed)
+    def _sandbox(self) -> ProgramSandbox:
+        if self.programs is None:
+            self.programs = ProgramSandbox()
+        return self.programs
+
+    def close(self) -> None:
+        """Stop the program sandbox's worker process, if one was started (it is also stopped when the model is
+        garbage-collected)."""
+        if self.programs is not None:
+            self.programs.close()
+
+    @staticmethod
+    def _prog_in_scope(h: Hypothesis, action: str) -> bool:
+        return not h.scope_actions or action in h.scope_actions
+
+    def _prog_result(self, h: Hypothesis, i: int) -> tuple | None:
+        """Sandbox result of program h on stored transition i (cached; None when out of its action scope)."""
+        if not self._prog_in_scope(h, self.store.transitions[i].action):
+            return None
+        r = self._prog_cache.get(h.id, {}).get(i)
+        if r is None:
+            self._prefetch([(h, [i])], fresh=False)
+            r = self._prog_cache.get(h.id, {}).get(i, ("e", "not evaluated"))
+        return r
+
+    def _prog_error(self, h: Hypothesis, i: int) -> str | None:
+        r = self._prog_cache.get(h.id, {}).get(i) if h.kind == "program" else None
+        return str(r[1]) if r is not None and r[0] == "e" else None
+
+    def _prefetch(self, jobs: Iterable[tuple[Hypothesis, Iterable[int]]], fresh: bool) -> None:
+        """Evaluate program hypotheses on stored transitions in one sandbox pass and cache the results.
+        ``jobs``: (program, stored indices it is to be scored on). Queries go to the worker one at a time in the
+        order the outcomes arrived (lock-step), each with only the programs that need it, so one process serves a
+        whole proposal batch and a program is never shown a transition before an earlier one. ``fresh``: a worker
+        of its own (admission, reload) rather than the persistent one (live scoring)."""
+        per: dict[tuple[int, int], list[str]] = {}
+        progs: dict[str, str] = {}
+        at = self.baseline.at
+        for h, idxs in jobs:
+            cache = self._prog_cache.setdefault(h.id, {})
+            for i in idxs:
+                if i in cache or not self._prog_in_scope(h, self.store.transitions[i].action):
+                    continue
+                ids = per.setdefault((at.get((i, h.target), 1 << 62), i), [])
+                if h.id not in ids:
+                    ids.append(h.id)
+                    progs[h.id] = h.code
+        if not per:
+            return
+        keys = sorted(per)
+        res = self._sandbox().evaluate(progs, ((per[k], query_dict(self.store.queries[k[1]])) for k in keys),
+                                       fresh=fresh)
+        for k, r in zip(keys, res):
+            for hid, x in r.items():
+                self._prog_cache[hid][k[1]] = x
+                self.program_counts["evaluated_on_records"] += 1
+
+    def evaluate_programs(self, q: Query, hyps: Iterable[Hypothesis]) -> dict[str, tuple]:
+        """Evaluate program hypotheses on one (possibly hypothetical) query in the persistent sandbox worker:
+        ``{id: ("v", value) | ("s",) | ("e", reason)}`` (``("s",)``: silent, or out of the program's action scope)."""
+        hs = [h for h in hyps if h.kind == "program"]
+        out = {h.id: ("s",) for h in hs if not self._prog_in_scope(h, q.action)}
+        run = [h for h in hs if h.id not in out]
+        if run:
+            out.update(self._sandbox().evaluate({h.id: h.code for h in run}, [([h.id for h in run],
+                                                                               query_dict(q))])[0])
+        return out
+
+    def evaluate_program(self, h: Hypothesis, q: Query) -> tuple:
+        return self.evaluate_programs(q, [h])[h.id]
 
     def _case_lp(self, st: Stats, i: int, target: str, action: str, pv: Any, correct: bool,
                  vk: str | None = None) -> tuple[float, str | None]:
@@ -306,11 +413,9 @@ class WorldModel:
         at = self.baseline.at
         return sorted(idxs, key=lambda i: (at.get((i, target), 1 << 62), i))
 
-    def _score_full(self, h: Hypothesis, upto: int | None = None) -> Stats:
-        """Score h on every recorded case in its scope, in the order the outcomes arrived (so a hypothesis scored
-        after the fact, or re-scored on load, ends with exactly the statistics it would have had live). With
-        ``upto``, only outcomes that arrived before arrival number ``upto`` count (a retired hypothesis)."""
-        st = Stats()
+    def _scope_order(self, h: Hypothesis, upto: int | None = None) -> list[int]:
+        """Recorded cases in h's scope, in the order their outcomes arrived (with ``upto``: only those that
+        arrived before arrival number ``upto``)."""
         a = h.action
         idxs = self.store.indices(a, h.target) if a is not None else self.store.indices(None, h.target)
         if h.kind == "program" and h.scope_actions and a is None:
@@ -319,11 +424,24 @@ class WorldModel:
         if upto is not None:
             at = self.baseline.at
             order = [i for i in order if at.get((i, h.target), 1 << 62) < upto]
+        return order
+
+    def _score_full(self, h: Hypothesis, upto: int | None = None) -> Stats:
+        """Score h on every recorded case in its scope, in the order the outcomes arrived (so a hypothesis scored
+        after the fact, or re-scored on load, ends with exactly the statistics it would have had live). With
+        ``upto``, only outcomes that arrived before arrival number ``upto`` count (a retired hypothesis). A program
+        is evaluated in a fresh sandbox worker; cases on which it errs are counted in ``Stats.errors``."""
+        st = Stats()
+        order = self._scope_order(h, upto)
+        if h.kind == "program":
+            self._prefetch([(h, order)], fresh=True)
         for i in order:
             ap, ok, pv = self._eval(h, i)
             if ap:
                 tr = self.store.transitions[i]
                 st.add(i, ok, tr.t, *self._case_lp(st, i, h.target, tr.action, pv, ok, h.const_vk))
+            elif h.kind == "program" and self._prog_error(h, i) is not None:
+                st.errors += 1
         return st
 
     def test_hypothesis(self, h: Hypothesis) -> dict[str, Any]:
@@ -341,6 +459,10 @@ class WorldModel:
                "proposed": 0, "duplicate": 0, "rejected": [], "accepted": []}
         scored: list[tuple[tuple, Hypothesis, Stats]] = []
         seen: set[str] = set()
+        hyps = list(hyps)
+        progs = {h.id: h for h in hyps if h.kind == "program" and h.id not in self.hyps}
+        if progs:  # one fresh sandbox worker scores the whole batch, lock-step in arrival order
+            self._prefetch([(h, self._scope_order(h)) for h in progs.values()], fresh=True)
         for h in hyps:
             log["proposed"] += 1
             if h.id in self.hyps or h.id in seen:
@@ -348,6 +470,12 @@ class WorldModel:
                 continue
             seen.add(h.id)
             st = self._score_full(h)
+            if st.errors:  # crashed, timed out, ran out of memory, or the sandbox is unavailable: invalid
+                first = next((str(x[1]) for x in self._prog_cache.get(h.id, {}).values() if x[0] == "e"), "")
+                log["rejected"].append((h.id, f"program evaluation errors on {st.errors} recorded case(s): "
+                                              f"{first}"[:300]))
+                self.program_counts["rejected_for_errors"] += 1
+                continue
             if trigger is not None and not (st.C >> trigger) & 1:
                 log["rejected"].append((h.id, "wrong or silent on the triggering transition"))
                 continue
@@ -373,6 +501,9 @@ class WorldModel:
             log["accepted"].append(h.id)
         for _, h, _ in scored[cap:]:
             log["rejected"].append((h.id, "over per-event cap"))
+        for hid in progs:
+            if hid not in self.hyps:
+                self._prog_cache.pop(hid, None)
         self.proposal_log.append(log)
         self.proposal_counts["calls"] += 1
         self.proposal_counts["proposed"] += log["proposed"]
@@ -405,6 +536,7 @@ class WorldModel:
         for b in self._bucket(h):
             if hid in self.index[b]:
                 self.index[b].remove(hid)
+        self._prog_cache.pop(hid, None)
 
     def _enforce_cap(self, bucket: tuple[str, str]) -> None:
         ids = self.index.get(bucket, [])
@@ -488,19 +620,29 @@ class WorldModel:
                           targets={t: self._predict_target(q, t) for t in targets})
 
     def _applicable(self, q: Query, target: str, include_untested: bool = False) -> list[tuple[str, Any]]:
-        out = []
+        cands = []
         for hid in self._candidates(target, q.action):
             h = self.hyps[hid]
             if h.status not in LIVE:
                 continue
             if not include_untested and self.stats[hid].n < self.cfg.min_support:
                 continue
+            cands.append(h)
+        progs = [h for h in cands if h.kind == "program"]
+        pres = self.evaluate_programs(q, progs) if progs else {}  # one sandbox round trip for all of them
+        out = []
+        for h in cands:
+            if h.kind == "program":
+                r = pres.get(h.id, ("s",))
+                if r[0] == "v":
+                    out.append((h.id, r[1]))
+                continue
             if not h.applies(q):
                 continue
             pv = h.predict(q)
             if pv is MISSING:
                 continue
-            out.append((hid, pv))
+            out.append((h.id, pv))
         return out
 
     def _survivors(self, app: list[tuple[str, Any]], recent: int) -> tuple[list[tuple[str, Any]], dict[str, str]]:
@@ -618,11 +760,20 @@ class WorldModel:
         tr = self.store.transitions[i]
         changes, drifting = [], []
         contradicted: dict[str, list[str]] = defaultdict(list)
+        progs = [self.hyps[hid] for target in targets for hid in self._candidates(target, tr.action)
+                 if self.hyps[hid].kind == "program"]
+        if progs:  # every program in scope, one sandbox round trip
+            self._prefetch([(h, [i]) for h in progs], fresh=False)
+        erring: list[tuple[str, str]] = []
         for target in targets:
             for hid in self._candidates(target, tr.action):
                 h = self.hyps[hid]
                 ap, ok, pv = self._eval(h, i)
                 if not ap:
+                    err = self._prog_error(h, i)
+                    if err is not None:
+                        self.stats[hid].errors += 1
+                        erring.append((hid, err))
                     continue
                 st = self.stats[hid]
                 if not ok and st.n >= 2 and st.c >= self.cfg.accept_acc * st.n:
@@ -635,6 +786,11 @@ class WorldModel:
                         and st.c_before_streak >= self.cfg.drift_min_support
                         and st.c_before_streak / max(1, st.n - st.streak_wrong) >= 0.85):
                     drifting.append(hid)
+        for hid, err in erring:  # a program that crashes or exceeds its limits on a real case is invalid
+            old = self.hyps[hid].status
+            self.retire(hid, f"program evaluation error: {err}"[:300])
+            self.program_counts["retired_for_errors"] += 1
+            changes.append((hid, old, "retired"))
         return changes, drifting, contradicted
 
     def observe(self, tr: Transition, prediction: Prediction | None = None, propose: bool = True) -> ObservationReport:
@@ -933,7 +1089,9 @@ class WorldModel:
         status = Counter(h.status for h in self.hyps.values())
         return {"transitions": len(self.store), "hypotheses": len(self.hyps), "status": dict(status),
                 "events": dict(Counter(e.kind for e in self.events)),
-                "proposals": dict(self.proposal_counts)}
+                "proposals": dict(self.proposal_counts),
+                **({"programs": {**self.program_counts, "sandbox": dict(self.programs.counters),
+                                 "sandbox_unavailable": self.programs.unavailable}} if self.programs else {})}
 
     # ============================================================== persistence
     def to_dict(self) -> dict[str, Any]:
@@ -969,12 +1127,15 @@ class WorldModel:
         return d
 
     @classmethod
-    def load(cls, directory: str | Path, proposers: Iterable[Any] | None = None) -> "WorldModel":
-        """Rebuild from disk and RE-SCORE every hypothesis mechanically; stored stats are checked, not trusted."""
+    def load(cls, directory: str | Path, proposers: Iterable[Any] | None = None, *,
+             programs: ProgramSandbox | None = None, is_read: Callable[[str], bool] | None = None) -> "WorldModel":
+        """Rebuild from disk and RE-SCORE every hypothesis mechanically; stored stats are checked, not trusted.
+        A rule whose re-scored record differs from the stored one is an error; a program (evaluated in a fresh
+        sandbox worker) that no longer reproduces its record is retired instead."""
         d = Path(directory)
         meta = json.loads((d / "meta.json").read_text())
         cfg = WMConfig(**{k: (tuple(v) if isinstance(v, list) else v) for k, v in meta["config"].items()})
-        wm = cls(proposers=proposers, config=cfg)
+        wm = cls(proposers=proposers, config=cfg, programs=programs, is_read=is_read)
         wm.constants = set(meta.get("constants", []))
         for tr in TransitionStore.load_jsonl(d / "transitions.jsonl"):
             i = wm.store.add(tr)
@@ -988,17 +1149,30 @@ class WorldModel:
             wm.baseline.add(i, t, wm.store.transitions[i].action, vkey(outcomes[i][t]))
         with open_text(d / "hypotheses.json") as f:
             hyp_dicts = json.load(f)
-        for hd in hyp_dicts:
-            h = Hypothesis.from_dict(hd)
+        loaded = [(hd, Hypothesis.from_dict(hd)) for hd in hyp_dicts]
+
+        def upto(h: Hypothesis) -> int | None:
             # a retired hypothesis stopped being scored when it was retired: re-score it up to that point (models
             # saved before ``retired_at`` was recorded re-score it on everything and skip the check)
+            return h.retired_at if h.status == "retired" else None
+
+        progs = [(h, wm._scope_order(h, upto(h))) for _, h in loaded if h.kind == "program"]
+        if progs:  # all stored programs re-scored by one fresh sandbox worker
+            wm._prefetch(progs, fresh=True)
+        for hd, h in loaded:
             retired = h.status == "retired"
-            st = wm._score_full(h, upto=h.retired_at if retired else None)
+            st = wm._score_full(h, upto=upto(h))
             stored = hd.get("stats", {})
             check = not retired or h.retired_at is not None
             if stored and check and (stored.get("n"), stored.get("correct")) != (st.n, st.c):
-                raise ValueError(f"re-scoring {h.id} gave {st.c}/{st.n}, stored {stored.get('correct')}/"
-                                 f"{stored.get('n')}")
+                msg = f"re-scoring {h.id} gave {st.c}/{st.n}, stored {stored.get('correct')}/{stored.get('n')}"
+                if h.kind != "program":
+                    raise ValueError(msg)
+                if not retired:  # not reproducible (sandbox unavailable, a limit hit): not trusted
+                    h.status, h.retired_reason, h.retired_at = "retired", f"not reproducible on reload: {msg}", \
+                        wm.baseline.seq
+            if h.kind == "program" and h.status == "retired":
+                wm._prog_cache.pop(h.id, None)
             wm.hyps[h.id] = h
             wm.stats[h.id] = st
             if h.status != "retired":

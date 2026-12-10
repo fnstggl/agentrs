@@ -14,10 +14,10 @@ The plugin duck-types the runtime protocol (``name``, ``brief``, ``tools``, ``be
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Callable
 
-from .features import EpisodeState, classify_obs, is_read_action
-from .model import WorldModel
+from .features import EpisodeState, classify_obs
+from .model import ReadClassifier, WorldModel
 from .records import Prediction, Transition
 
 
@@ -25,8 +25,12 @@ class WMPlugin:
     name = "wm"
 
     def __init__(self, wm: WorldModel | None = None, *, note_bits: float = 2.0, max_note_chars: int = 600,
-                 env: str = "") -> None:
+                 env: str = "", is_read: Callable[[str], bool] | None = None) -> None:
+        """``is_read``: the environment's read-vs-write classifier for action keys (which transitions are writes,
+        so that late feedback and read-revealed effects attach to the right one). Default: the world model's own
+        (``WorldModel(is_read=...)``, itself defaulting to the action-name prefix rule)."""
         self.wm = wm or WorldModel()
+        self.is_read = ReadClassifier(is_read) if is_read is not None else self.wm.is_read
         self.note_bits = note_bits
         self.max_note_chars = max_note_chars
         self.env = env
@@ -37,7 +41,7 @@ class WMPlugin:
 
     # ------------------------------------------------------------------ runtime hooks
     def brief(self, task: Any) -> str:
-        self.states[task.id] = EpisodeState(t=_task_time(task))
+        self.states[task.id] = EpisodeState(t=_task_time(task), is_read=self.is_read)
         return ""
 
     def tools(self, task: Any) -> list[Any]:
@@ -69,7 +73,7 @@ class WMPlugin:
         status, shape, _ = classify_obs(tr.observation)
         outcome: dict[str, Any] = {"status": status, "shape": shape}
         effects = st.observe(tr.action, tr.args, tr.observation)
-        if effects and is_read_action(tr.action) and self.writes.get(tid):
+        if effects and self.is_read(tr.action) and self.writes.get(tid):
             self.wm.amend(self.writes[tid][-1], effects)  # a read revealed what the last write did
         elif effects:
             outcome.update(effects)
@@ -77,7 +81,7 @@ class WMPlugin:
                          args=dict(tr.args or {}), pre=q.pre, outcome=outcome, t=q.t,
                          obs=tr.observation[:2000] if tr.action in self.wm.cfg.doc_actions else tr.observation[:300],
                          env=self.env or tr.env, source={"source": getattr(tr, "source", "")})
-        if not is_read_action(tr.action):
+        if not self.is_read(tr.action):
             self.writes.setdefault(tid, []).append(wtr.id)
         rep = self.wm.observe(wtr, prediction=Prediction(tr.action, tr.args, q.t,
                                                          {k: pred.targets[k] for k in outcome if k in pred.targets}))
@@ -89,7 +93,7 @@ class WMPlugin:
 
     # ------------------------------------------------------------------ API used by the learner / protocol
     def predict(self, task_id: str, action: str, args: dict[str, Any]) -> Prediction:
-        st = self.states.get(task_id) or EpisodeState()
+        st = self.states.get(task_id) or EpisodeState(is_read=self.is_read)
         return self.wm.predict(st.query(action, args))
 
     def feedback(self, task_id: str, reward: float) -> Any:
@@ -102,7 +106,7 @@ class WMPlugin:
     # ------------------------------------------------------------------ helpers
     def _state(self, task: Any) -> EpisodeState:
         if task.id not in self.states:
-            self.states[task.id] = EpisodeState(t=_task_time(task))
+            self.states[task.id] = EpisodeState(t=_task_time(task), is_read=self.is_read)
         return self.states[task.id]
 
     def _note(self, rep: Any) -> str | None:

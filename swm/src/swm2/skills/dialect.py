@@ -441,6 +441,10 @@ def extract_literals(code: str, name: str | None = None, min_len: int = 4) -> li
     if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
         roles[id(body[0].value)] = "docstring"
     for n in ast.walk(fn):
+        if isinstance(n, ast.Return) and isinstance(n.value, ast.Dict):
+            for k in n.value.keys:               # names of the skill's own result fields (not inputs, not effects)
+                if k is not None:
+                    roles.setdefault(id(k), "return-key")
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
             if n.func.id in ("require", "check"):
                 for a in n.args[1:]:

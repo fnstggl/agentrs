@@ -33,6 +33,7 @@ from typing import Any, Callable, Iterable, Protocol
 from swm2.sandbox.skills import SkillLimits
 
 from .capture import Trace
+from .envs import release_env
 from .equivalence import Step, compare, generated_ids, normalised_writes
 from .generalize import ground_args
 from .record import (L2_MIN_INSTANCES, EvidenceItem, RegressionCase, SkillRecord)
@@ -117,6 +118,7 @@ class CaseResult:
     readbacks: list[dict[str, Any]] = dataclasses.field(default_factory=list)
     audit_id: str = ""
     wall_s: float = 0.0
+    writes_done: list[str] = dataclasses.field(default_factory=list)   # action keys of successful writes
 
     def evidence(self, run_id: str) -> EvidenceItem:
         return EvidenceItem(self.level, self.case_id, self.verdict, list(self.reasons), run_id,
@@ -256,10 +258,14 @@ class Validator:
         else:
             verdict = "pass" if not reasons else "fail"
         res = CaseResult(case.case_id, case.level, case.instance_ref, verdict, reasons, run.ok, run.error, keys, eq,
-                         readbacks, wall_s=round(time.time() - t0, 3))
+                         readbacks, wall_s=round(time.time() - t0, 3),
+                         writes_done=sorted({st.key for st in steps if st.write and st.ok}))
         # ---- AUDIT CHANNEL: computed only now, after the verdict is final; never read back by the pipeline
-        if self.audit is not None:
-            res.audit_id = self._audit(rec, case, env, res, reference_trace)
+        try:
+            if self.audit is not None:
+                res.audit_id = self._audit(rec, case, env, res, reference_trace)
+        finally:
+            release_env(ad, env)                          # coordinator item 2: free the fresh instance
         return res
 
     def _audit(self, rec: SkillRecord, case: RegressionCase, env: Any, res: CaseResult,
@@ -267,14 +273,20 @@ class Validator:
         ad = self.adapter
         random.seed(self.seed)
         pristine, _ = ad.make(case.instance_ref)
-        before = ad.audit_snapshot(pristine)
+        try:
+            before = ad.audit_snapshot(pristine)
+        finally:
+            release_env(ad, pristine)
         d_skill = ad.audit_diff(before, ad.audit_snapshot(env))
         row: dict[str, Any] = {"record_id": rec.record_id, "case_id": case.case_id, "level": case.level,
                                "instance": case.instance_ref, "verdict": res.verdict, "skill_diff": d_skill,
                                "harness_consistent": None, "run_id": self.run_id}
         if self.audit_reference and reference_trace is not None:
             ref_env = reexecute(reference_trace, ad, self.seed)
-            d_ref = ad.audit_diff(before, ad.audit_snapshot(ref_env))
+            try:
+                d_ref = ad.audit_diff(before, ad.audit_snapshot(ref_env))
+            finally:
+                release_env(ad, ref_env)
             row["reference_diff"] = d_ref
             row["harness_consistent"] = _subset_added(d_skill, d_ref)
         return self.audit.record(**row)
@@ -371,6 +383,15 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
         reasons += [f"L1 {r.case_id}: {'; '.join(r.reasons[:3])}" for r in l1 if r.verdict != "pass"]
         library.save(rec, f"skill {rec.record_id}: L1 not passed")
         return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
+    unexercised = unexercised_writes(rec, l1)
+    if unexercised:
+        # review fix 5: a declared write that is neither the unit's own write nor exercised by an L1 case is an
+        # effect no evidence covers (an unexercised DELETE in a branch, G3c)
+        reasons.append("L1: declared write effect(s) neither in the unit nor exercised by an L1 case: "
+                       + ", ".join(unexercised))
+        rec.evidence.append(EvidenceItem("L1", "", "fail", reasons[-1:], validator.run_id))
+        library.save(rec, f"skill {rec.record_id}: unexercised declared writes")
+        return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
     if rec.holds:
         reasons.append("held at candidate: " + "; ".join(rec.holds))
         library.save(rec, f"skill {rec.record_id}: L1 passed but held")
@@ -403,6 +424,23 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
     return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
 
 
+def unexercised_writes(rec: SkillRecord, cases: Iterable[CaseResult]) -> list[str]:
+    """Declared write effects of ``rec`` (its own, not a composed skill's: those carry ``via`` and were admitted with
+    their own evidence) that are neither one of the unit's writes (``unit_key``: "<catalogue id>|fields", " > " for a
+    sequence) nor matched by a write executed in a passing case."""
+    from .dialect import capability_matches
+    unit_cids = {k.split("|", 1)[0] for k in (rec.unit_key or "").split(" > ") if k}
+    done = [k for c in cases if c.verdict == "pass" for k in c.writes_done]
+    out = []
+    for e in rec.effects:
+        if not e.write or e.via:
+            continue
+        if (e.catalogue_id and e.catalogue_id in unit_cids) or any(capability_matches(e.key, k) for k in done):
+            continue
+        out.append(e.key)
+    return out
+
+
 def l2_case_from_proposer(rec: SkillRecord, proposer: ArgProposer, adapter: Any, instance_ref: str) -> RegressionCase:
     args, prov, src = proposer.propose(rec, instance_ref, adapter.instruction(instance_ref))
     return RegressionCase(f"L2:{instance_ref}:{src}", instance_ref, args, "L2", src, prov, [], False, [],
@@ -418,5 +456,6 @@ def l2_case_from_unit(rec: SkillRecord, unit_trace: Trace, unit_step: int, args:
 
 
 __all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Validator", "LadderResult", "admit",
+           "unexercised_writes",
            "l1_case", "reference_writes", "trace_steps", "reexecute", "l2_case_from_proposer", "l2_case_from_unit",
            "ground_args"]

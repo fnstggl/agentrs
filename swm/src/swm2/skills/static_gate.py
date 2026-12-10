@@ -195,7 +195,7 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
         vv_sub = {v for v in vv if len(v) >= 6 and (re.search(r"[@\d]", v) or len(v) >= 12)}
         from .dialect import extract_literals
         memo = sorted({lit.value for lit in extract_literals(code, name)
-                       if lit.context not in ("message",) and (lit.value.lower() in vv or
+                       if lit.context not in ("message", "return-key") and (lit.value.lower() in vv or
                                                                any(v in lit.value.lower() for v in vv_sub))} |
                       {x["value"] for x in lits if x.get("cls") == "observation"})
         checks.append(Check("literals", not memo, "hold",

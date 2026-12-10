@@ -65,16 +65,14 @@ def predict(state, action, args):
 """
 
 
-def test_program_hypothesis_runs_on_read_only_state():
+def test_program_hypothesis_is_validated_but_never_run_in_process():
     h = program("status", GOOD, actions=["refund"])
-    assert h.kind == "program" and h.id.startswith("P-")
-    assert h.predict(q(amount=900)) == "err:exceeds total" and h.predict(q(amount=10)) == "ok"
-    assert not h.applies(q(status="pending"))
-    mut = program("status", "def applies(state, action, args):\n    state['x'] = 1\n    return True\n"
-                            "def predict(state, action, args):\n    return 1\n")
-    assert not mut.applies(q())  # writing to the state raises inside -> silent, never mutates the query
-    crash = program("status", "def applies(s, a, g):\n    return True\ndef predict(s, a, g):\n    return 1 / 0\n")
-    assert crash.predict(q()) is MISSING
+    assert h.kind == "program" and h.id.startswith("P-") and h.action == "refund"
+    with pytest.raises(ProgramError):  # programs run only in swm2.sandbox (see test_programs.py)
+        h.applies(q())
+    with pytest.raises(ProgramError):
+        h.predict(q())
+    assert Hypothesis.from_dict(h.to_dict()).id == h.id
 
 
 @pytest.mark.parametrize("src", [
@@ -85,6 +83,20 @@ def test_program_hypothesis_runs_on_read_only_state():
     "def applies(s,a,g):\n    return g.update({})\ndef predict(s,a,g):\n    return 1\n",
     "def applies(s,a,g):\n    return True\n",  # no predict
     "lambda: 1",
+    # writes to the (read-only) state or to arguments, rebinding builtins, escape hatches, size and nesting caps
+    "def applies(s,a,g):\n    s['x'] = 1\n    return True\ndef predict(s,a,g):\n    return 1\n",
+    "def applies(s,a,g):\n    g['amount'] += 1\n    return True\ndef predict(s,a,g):\n    return 1\n",
+    "len = 3\ndef applies(s,a,g):\n    return True\ndef predict(s,a,g):\n    return 1\n",
+    "def applies(s,a,g):\n    return _x\ndef predict(s,a,g):\n    return 1\n",
+    "def applies(s,a,g):\n    return (lambda: 1)()\ndef predict(s,a,g):\n    return 1\n",
+    "def applies(s,a,g):\n    return [x for x in ().__class__.__mro__]\ndef predict(s,a,g):\n    return 1\n",
+    "def applies(s,a,g):\n    return getattr(s, 'get')\ndef predict(s,a,g):\n    return 1\n",
+    "def applies(s,a,g):\n    return 2 ** 99999\ndef predict(s,a,g):\n    return 1\n",
+    "def applies(s,a,g, *rest):\n    return True\ndef predict(s,a,g):\n    return 1\n",
+    "def applies(s,a,g):\n    return True\ndef predict(s,a,g):\n    return " + "[" * 60 + "1" + "]" * 60 + "\n",
+    "def applies(s,a,g):\n    return True\ndef predict(s,a,g):\n    return 1\n" + "#" * 7000,
+    "def applies(s,a,g):\n    return True\ndef predict(s,a,g):\n    return 1\0\n",
+    "print('hi')\ndef applies(s,a,g):\n    return True\ndef predict(s,a,g):\n    return 1\n",
 ])
 def test_program_sandbox_rejects(src):
     with pytest.raises(ProgramError):

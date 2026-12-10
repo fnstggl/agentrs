@@ -41,7 +41,7 @@ pytestmark = pytest.mark.skipif(not _sandbox_ok(), reason="swm2 sandbox unavaila
 def world(tmp_path):
     ad = ToyAdapter()
     log = LLMCallLog(tmp_path / "calls.jsonl")
-    lib = SkillLibrary.open(tmp_path / "lib", log)
+    lib = SkillLibrary.open(tmp_path / "lib", log, allow_fake=True)   # mechanics mode: fake-model provenance
     traces = TraceStore([toy_trace("toy.t1"), toy_trace("toy.t2"), toy_trace("toy.t3"), toy_trace("toy.t4")])
     val = Validator(ad, run_id="p2dev_test", audit=AuditLog(tmp_path / "audit.jsonl"), audit_reference=True)
     return ad, log, lib, traces, val
@@ -104,6 +104,10 @@ def test_library_rejects_hand_written_and_unverified(world):
                         provenance=Provenance("", [], res.record.provenance.llm_call_ids, "llm"))
     with pytest.raises(ProvenanceError, match="no learner_run"):
         lib.propose(other)                                          # no learner run / source transitions
+    assert res.record.provenance.origin == "fake" and log.get(res.call_ids[-1])["origin"] == "fake"
+    prod = SkillLibrary.open(log.path.parent / "lib_prod", log)          # production: no fake provenance
+    with pytest.raises(ProvenanceError, match="fake-model call"):
+        prod.propose(res.record)
     lib.propose(res.record)                                         # the genuine output enters as a candidate
     assert [r.status for r in lib.records()] == ["candidate"] and lib.admitted() == []
     with pytest.raises(StatusError):

@@ -2,11 +2,11 @@
 hypotheses (``applies(state, action, args)`` / ``predict(state, action, args)``) for the parent process
 (``swm2.wm.programs.ProgramSandbox``), one JSON object per line over two inherited pipes:
 
-    parent -> child   {"op": "load", "id": str, "code": str}             compile one program
-                      {"op": "eval", "ids": [str], "q": {pre, action, args, t}}   evaluate on ONE query
-                      {"op": "drop", "ids": [str]}
-    child -> parent   {"ok": true} | {"ok": false, "error": str}         (load, drop)
-                      {"r": [["v", value] | ["s"] | ["e", "Type: msg"], ...]}     (eval; one entry per id)
+    parent -> child   {"op": "load", "id": str, "code": str, "n": seq}             compile one program
+                      {"op": "eval", "ids": [str], "q": {pre, action, args, t}, "n": seq}   ONE query
+                      {"op": "drop", "ids": [str], "n": seq}
+    child -> parent   {"ok": true, "n": seq} | {"ok": false, "error": str, "n": seq}     (load, drop)
+                      {"r": [["v", value] | ["s"] | ["e", "Type: msg"], ...], "n": seq}   (eval; one per id)
 
 Programs never see an outcome: the parent scores what they return. Each applies/predict call runs under a CPU
 timer (``ITIMER_PROF``) and the restricted builtins below. Nothing here is a security boundary -- the parent
@@ -58,7 +58,7 @@ def main():
     safe["range"] = bounded_range
     progs = {}
 
-    def send(msg):
+    def send_raw(msg):
         out.write(json.dumps(msg) + "\n")
 
     def timed(fn, *a):
@@ -72,8 +72,14 @@ def main():
         try:
             msg = json.loads(line)
         except ValueError:
-            send({"ok": False, "error": "malformed request"})
+            send_raw({"ok": False, "error": "malformed request"})
             continue
+        seq = msg.get("n")
+
+        def send(m, _seq=seq):  # every reply echoes its request's sequence number
+            m["n"] = _seq
+            send_raw(m)
+
         op = msg.get("op")
         if op == "load":
             env = {"__builtins__": safe}
@@ -104,7 +110,7 @@ def main():
                     state = ReadOnlyState(q.get("pre") or {})
                     dict.__setitem__(state, "t", q.get("t"))
                     v = timed(fns[1], state, q.get("action"), dict(q.get("args") or {}))
-                    text = json.dumps(v)
+                    text = timed(json.dumps, v)  # serialising a huge value is the program's cost too
                     if len(text) > max_chars:
                         res.append(["e", "ResultTooLarge: %d chars" % len(text)])
                     else:

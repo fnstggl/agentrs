@@ -13,7 +13,13 @@ Provenance (``verify_provenance``) -- a record enters the library (``propose``) 
 admitted level) only if all of these hold:
 * ``learner_run`` and ``source_transitions`` are non-empty;
 * kind ``llm``: every ``llm_call_ids`` entry resolves in the LLM call log, with status ok and a skill-learning
-  purpose, and the record's code is (after whitespace / AST normalisation) one of the programs in those outputs;
+  purpose, the call's ``learner_run`` equals the record's, its line is intact in the log's hash chain
+  (``LLMCallLog.chain``), and the record's code is (after whitespace / AST normalisation) one of the programs in
+  those outputs; AND the call is in the cost ledger of ``swm.llm.LLMClient`` (``LedgerIndex.match``: one row with
+  its nonce, run id, purpose, token counts and prompt digest; no other logged call claims that row) -- review fix 2.
+  The only exception is mechanics mode (``allow_fake=True``, set by tests and fake-LLM runs): a call AND a record
+  that both say ``origin: "fake"`` are accepted without a ledger row; such a skill never counts as learned
+  (``component.evidence_report`` counts only ledger-verified "live" records);
 * kind ``derived``: the parent record is in the library with verified provenance, the transform is a known
   deterministic one, and re-applying it to the parent's code reproduces this code exactly;
 * kind ``v1_artifact`` (the LLM-written skills of the v1 pilot): the v1 store file holds a skill of this name with
@@ -34,7 +40,7 @@ from typing import Any, Callable, Iterable
 from swm.llm import extract_json
 from swm2.knowledge import Entry, Repository, Scope
 
-from .llmlog import LLMCallLog
+from .llmlog import LedgerIndex, LLMCallLog
 from .record import (ADMITTED, ENTRY_STATUS, LEVEL_RANK, PAYLOAD_TYPE, EvidenceItem, SkillRecord, StatusError,
                      check_transition, code_digest, record_id)
 
@@ -86,11 +92,16 @@ TRANSFORMS: dict[str, Callable[[str], str]] = {"dictify_bodies": _dictify}
 
 class SkillLibrary:
     def __init__(self, repo: Repository, call_log: LLMCallLog | None = None, *, author: str = "learner",
-                 v1_ledger: str | Path | None = None):
+                 v1_ledger: str | Path | None = None, ledger: str | Path | LedgerIndex | None = None,
+                 allow_fake: bool = False):
         self.repo = repo
         self.call_log = call_log
         self.author = author
         self.v1_ledger = Path(v1_ledger) if v1_ledger else None
+        self.ledger = ledger if isinstance(ledger, LedgerIndex) else LedgerIndex(ledger)
+        self.allow_fake = bool(allow_fake)
+        self._claims_key: tuple | None = None
+        self._claims: dict[int, str] = {}
 
     @classmethod
     def open(cls, root: str | Path, call_log: str | Path | LLMCallLog | None = None, **kw: Any) -> "SkillLibrary":
@@ -192,6 +203,39 @@ class SkillLibrary:
             errs.append(f"unknown provenance kind {p.kind!r} (a skill must come from a learner LLM call)")
         return errs
 
+    def _ledger_claims(self) -> dict[int, str]:
+        """ledger row -> the FIRST logged skill-learning call it matches (a row backs one call only)."""
+        try:
+            key = (self.call_log.path.stat().st_size, self.ledger.path.stat().st_mtime, self.ledger.path.stat().st_size)
+        except OSError:
+            key = None
+        if key is not None and key == self._claims_key:
+            return self._claims
+        claims: dict[int, str] = {}
+        self.call_log.refresh()
+        for c in self.call_log.all():
+            if c.get("status") != "ok" or c.get("purpose") not in SKILL_PURPOSES:
+                continue
+            row, _ = self.ledger.match(c)
+            if row is not None:
+                claims.setdefault(row["_line"], c["call_id"])
+        self._claims_key, self._claims = key, claims
+        return claims
+
+    def call_verdict(self, cid: str) -> tuple[str, str]:
+        """("live", "") for a ledger-verified call; ("fake", why) for a fake-origin call; ("", why) otherwise."""
+        c = self.call_log.get(cid) if self.call_log is not None else None
+        if c is None:
+            return "", "not in the call log"
+        row, why = self.ledger.match(c)
+        if row is not None:
+            owner = self._ledger_claims().get(row["_line"])
+            if owner not in (None, cid):
+                return "", f"its ledger row already backs call {owner}"
+            return "live", ""
+        origin = c.get("origin") or (c.get("meta") or {}).get("origin") or ""
+        return ("fake" if origin == "fake" else ""), f"no matching cost-ledger row ({why})"
+
     def _verify_llm(self, rec: SkillRecord) -> list[str]:
         p = rec.provenance
         if not p.llm_call_ids:
@@ -201,21 +245,41 @@ class SkillLibrary:
         target = _norm_code(rec.code)
         found = False
         errs = []
+        self.call_log.refresh()                 # another LLMCallLog object may have appended to the same file
+        chain = self.call_log.chain()
         for cid in p.llm_call_ids:
             c = self.call_log.get(cid)
-            if c is None:                       # another LLMCallLog object may have appended to the same file
-                self.call_log.refresh()
-                c = self.call_log.get(cid)
             if c is None:
                 errs.append(f"llm call {cid} not in the call log")
+                continue
+            if chain.get(cid, "").startswith("broken"):
+                errs.append(f"llm call {cid}: the call log is not append-only intact ({chain[cid]})")
                 continue
             if c.get("status") != "ok" or c.get("purpose") not in SKILL_PURPOSES:
                 errs.append(f"llm call {cid} is not a successful skill-learning call")
                 continue
-            if any(_norm_code(code) == target for code in programs_in_output(c.get("text", ""))):
+            if c.get("learner_run", "") != p.learner_run:
+                errs.append(f"llm call {cid} belongs to learner run {c.get('learner_run')!r}, not {p.learner_run!r}")
+                continue
+            if not any(_norm_code(code) == target for code in programs_in_output(c.get("text", ""))):
+                continue
+            kind, why = self.call_verdict(cid)
+            if kind == "live":
+                if p.origin == "fake":
+                    errs.append(f"record says origin 'fake' but call {cid} is a ledger-verified live call")
+                    continue
                 found = True
-        if not found:
+            elif kind == "fake" and self.allow_fake and p.origin == "fake":
+                found = True                    # mechanics mode: never learned evidence
+            elif kind == "fake":
+                errs.append(f"llm call {cid} is a fake-model call: accepted only in mechanics mode "
+                            f"(allow_fake) with a record marked origin 'fake'")
+            else:
+                errs.append(f"llm call {cid} is not verified by the cost ledger: {why}")
+        if not found and not errs:
             errs.append("the code is not the output of any of its llm calls")
+        elif not found:
+            errs.append("the code is not the output of any verified llm call")
         return errs
 
     def _verify_derived(self, rec: SkillRecord, depth: int) -> list[str]:

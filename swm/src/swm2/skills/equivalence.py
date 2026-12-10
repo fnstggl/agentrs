@@ -215,12 +215,12 @@ def field_diff(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
     return out
 
 
-_OPTION_PATH = re.compile(r"^(body|params)\.[^.\[\]]+$")
+_OPTION_PATH = re.compile(r"^(body|params|args)\.[^.\[\]]+$")
 
 
 def _option_only_diff(a: dict[str, Any], b: dict[str, Any]) -> list[str] | None:
     """If skill write ``a`` and reference write ``b`` differ only by boolean/null fields that the reference has and
-    the skill omits, at the top level of ``body`` / ``params`` (API option flags such as ``enablePartialFailure``),
+    the skill omits, at the top level of ``body`` / ``params`` / a plain tool's ``args`` (API option flags such as ``enablePartialFailure``),
     the list of those fields; else None. A field only the skill sends is never tolerated. Boolean fields present on
     both sides must be equal; every string and number must be equal (they carry the effect's data: the same notion
     of a significant value as discovery.request_values)."""

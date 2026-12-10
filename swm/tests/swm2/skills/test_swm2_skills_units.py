@@ -107,7 +107,20 @@ def test_static_gate_toy():
     return call("send_email", to=to, subject=subject, body="x")
 '''
     rep = static_gate(ok, "send", ad)
-    assert rep.passed and rep.post_kind == "readback" and rep.effects[0].catalogue_id == "tool:send_email"
+    # no read-back of its own: request equivalence only (review fix 7), although the environment has a read-back
+    assert rep.passed and rep.post_kind == "request-equivalence" and rep.effects[0].catalogue_id == "tool:send_email"
+    rb = ok.replace('    return call("send_email", to=to, subject=subject, body="x")',
+                    '    r = call("send_email", to=to, subject=subject, body="x")\n'
+                    '    back = call("get_message", id=r["id"])\n'
+                    '    check(back.get("to") == to, "read back")\n    return r')
+    rep = static_gate(rb, "send", ad)
+    assert rep.passed and rep.post_kind == "readback", rep.to_dict()
+    vac = rb.replace('check(back.get("to") == to, "read back")', 'check(True, "sent")')
+    rep = static_gate(vac, "send", ad)
+    assert not rep.passed and any("vacuous" in r for r in rep.rejections)        # review fix 7
+    own = rb.replace('check(back.get("to") == to, "read back")', 'check(r.get("id") is not None, "sent")')
+    rep = static_gate(own, "send", ad)
+    assert rep.passed and rep.post_kind == "request-equivalence"                    # the write's own response
     bad = '''def send(to: str) -> dict:
     t = "send_" + "email"
     call(t, to=to)

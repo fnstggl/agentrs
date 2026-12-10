@@ -234,3 +234,55 @@ def test_novel_action_gets_cross_action_default():
     tp = wm.predict(Transition(id="n", episode="n", step=0, action="brand_new_tool", args={}, pre={},
                                outcome={}, t=30).query(), ["status"])["status"]
     assert tp.value == "ok" and not tp.abstained  # transfer: tools usually work
+
+
+def test_save_load_restores_calibration_and_continues_identically(tmp_path):
+    """Predictions AND calibration are identical after save/load, and stay identical as both models go on
+    observing (the running calibration sums are restored, not reset)."""
+    env = ToyShop(drift_at=50, threshold_after=100)
+    trs = env.stream(70, seed=4)
+    wm = WorldModel()
+    for tr in trs[:100]:
+        wm.observe(tr)
+    before = wm.calib.summary()
+    assert before and any(r["n"] > 0 for r in before.values())
+    wm.save(tmp_path / "m")
+    wm2 = WorldModel.load(tmp_path / "m")
+    assert wm2.calib.summary() == before
+    assert wm2.calib.state() == wm.calib.state()
+    assert wm2.summary() == wm.summary()  # proposal counts and event counts included
+    qs = [env.query(a, s, tot, t=t) for a in (20, 150, 250, 700) for s in ("delivered", "pending")
+          for tot in (100, 1000) for t in (10, 90)]
+    for qq in qs:
+        assert wm.predict(qq).to_dict() == wm2.predict(qq).to_dict()
+    for tr in trs[100:]:  # both continue; every report and the calibration stay identical
+        r1, r2 = wm.observe(tr), wm2.observe(tr)
+        assert r1.prediction.to_dict() == r2.prediction.to_dict()
+        assert [e.to_dict() for e in r1.events] == [e.to_dict() for e in r2.events]
+    assert wm2.calib.summary() == wm.calib.summary() and wm2.calib.state() == wm.calib.state()
+    # a second round trip (of the continued model) is byte-identical in every stored file
+    wm.save(tmp_path / "a")
+    wm2.save(tmp_path / "b")
+    for f in sorted(p.name for p in (tmp_path / "a").iterdir()):
+        assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes(), f
+
+
+def test_read_classifier_is_pluggable_and_defaults_to_prefixes():
+    import copy
+
+    from swm2.wm.features import EpisodeState
+    from swm2.wm.model import ReadClassifier
+
+    wm = WorldModel()
+    assert wm.is_read("get_order") and not wm.is_read("refund")
+    assert not wm.is_read("spotify.show_song")  # the prefix rule calls AppWorld keys writes
+    appworld_like = lambda key: key.split(".", 1)[-1].startswith(("show_", "search_", "get_"))  # noqa: E731
+    wm2 = WorldModel(is_read=appworld_like)
+    assert wm2.is_read("spotify.show_song") and not wm2.is_read("spotify.like_song")
+    assert isinstance(wm2.is_read, ReadClassifier) and copy.deepcopy(wm2).is_read is wm2.is_read  # shared
+    st = EpisodeState(is_read=wm2.is_read)
+    st.observe("spotify.show_song", {}, "Song 12")
+    assert st.scalars == {"ret.spotify.show_song": "Song 12"}
+    st0 = EpisodeState()
+    st0.observe("spotify.show_song", {}, "Song 12")
+    assert st0.scalars == {}  # default (prefix) behaviour unchanged

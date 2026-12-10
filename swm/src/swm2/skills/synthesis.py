@@ -25,7 +25,7 @@ from swm.llm import extract_json
 from .capture import Trace
 from .dialect import RUNTIME_NAMES
 from .discovery import EffectUnit
-from .llmlog import LLMCallLog, finish_reason, origin_of
+from .llmlog import LLMCallLog, base_llm, finish_reason, messages_sha, origin_of
 from .record import Provenance, SkillRecord
 
 PURPOSE = "skill_synthesize"
@@ -33,24 +33,55 @@ OBS_CHARS = 2500
 DEFAULT_BUDGET = 12000
 RETRY_BUDGET = 24000
 
-DIALECT_CONTRACT = f"""SKILL DIALECT (the code is checked statically and then run in a sandbox; violations are rejected)
+_CONTRACT_HEAD = """SKILL DIALECT (the code is checked statically and then run in a sandbox; violations are rejected)
 - Exactly one top-level `def <name>(...)`; no imports, no classes, no `global`, no names starting with `_`, no
   attribute names with `__`.
 - Every parameter has a type annotation: str, int, float, bool, list[str], list[int], dict, `X | None = None`.
-  The tool schema the executor sees is generated from these annotations; defaults are honoured.
-- Environment actions: `call("api_fetch", method="GET"|"POST"|..., url="https://host/path", params={{...}},
+  The tool schema the executor sees is generated from these annotations; defaults are honoured."""
+
+HTTP_ACTION_CONTRACT = """- Environment actions: `call("{fetch}", method="GET"|"POST"|..., url="https://host/path", params={{...}},
   body={{...}})` -- `params` and `body` are DICTS (the environment serialises them). Never build JSON text by string
   concatenation. The method and the host must be string literals; path segments may be built from parameters or
   values read at run time. `call` returns the parsed JSON response and raises ToolError on failure.
-  Other tools: `call("<tool_name>", arg=...)`.
-- `require(cond, "message")` for preconditions (checked before any write when possible);
-  `check(cond, "message")` for postconditions -- after a write, READ IT BACK through a GET when the API has one
-  and check the read-back, otherwise skip the check.
+  Other tools: `call("<tool_name>", arg=...)`."""
+
+TOOL_ACTION_CONTRACT = """- Environment actions: `call("<tool_name>", arg=value, ...)` -- the tool's own arguments as keyword
+  arguments; the tools are: {tools}. `call` returns the tool's response (parsed JSON when it is JSON) and raises
+  ToolError on failure."""
+
+_CONTRACT_TAIL = f"""- `require(cond, "message")` for preconditions (checked before any write when possible);
+  `check(cond, "message")` for postconditions -- after a write, READ IT BACK with a read action when the environment
+  has one and check what the read returned. A check on the write's own response or on a constant is not a read-back
+  (a `check` whose condition reads nothing, e.g. `check(True, ...)`, is rejected); without a read action, skip it.
 - The only names available: {", ".join(sorted(RUNTIME_NAMES))}. Nothing else exists at run time.
 - GENERALISE: every value that is specific to this task instance (ids, names, emails, dates, amounts, free text,
   status words or labels that you saw in observations) must be a parameter or be read at run time from the
   environment. Fix the general logic; never hard-code answers or instance data.
 - Return a small JSON-serialisable summary of what was done (ids created, counts)."""
+
+
+def action_contract(adapter: Any = None) -> str:
+    """The environment's own action contract (``adapter.action_contract``, e.g. AppWorld's per-API tools); else the
+    HTTP form for an adapter with a fetch tool (AutomationBench: ``api_fetch``), else the plain-tools form."""
+    own = getattr(adapter, "action_contract", None) if adapter is not None else None
+    if isinstance(own, str) and own.strip():
+        return own.rstrip()
+    fetch = getattr(adapter, "fetch_tool", "api_fetch") if adapter is not None else "api_fetch"
+    if fetch:
+        return HTTP_ACTION_CONTRACT.format(fetch=fetch)
+    try:
+        tools = ", ".join(sorted(adapter.tool_names()))
+    except Exception:  # noqa: BLE001
+        tools = "see the steps below"
+    return TOOL_ACTION_CONTRACT.format(tools=tools)
+
+
+def dialect_contract(adapter: Any = None) -> str:
+    """The skill dialect, with the environment's action contract (coordinator item 1: no hard-coded api_fetch)."""
+    return f"{_CONTRACT_HEAD}\n{action_contract(adapter)}\n{_CONTRACT_TAIL}"
+
+
+DIALECT_CONTRACT = dialect_contract(None)          # the HTTP / api_fetch form (AutomationBench), for old callers
 
 SYSTEM = ("You write reusable procedures (skills) for a tool-using agent, from one example of the agent doing a "
           "sub-task. Answer with ONE JSON object and nothing else.")
@@ -99,7 +130,7 @@ def build_prompt(unit: EffectUnit, trace: Trace, adapter: Any, *, other_units: I
         other_txt = ("\nThe same kind of write in other tasks (requests only; constants that differ across them "
                      "are instance data):\n" + "\n".join(
                          f"- {u.instance_ref}: {json.dumps(u.request, ensure_ascii=False)[:800]}" for u in others[:3]))
-    user = f"""{DIALECT_CONTRACT}
+    user = f"""{dialect_contract(adapter)}
 
 TASK the agent was solving (instance {trace.instance_ref}):
 {trace.instruction[:3000]}
@@ -154,14 +185,15 @@ def call_logged(llm: Any, log: LLMCallLog, messages: list[dict[str, Any]], *, pu
     cost = 0.0
     prev = ""
     origin = origin_of(llm)
+    llm_run_id = str(getattr(base_llm(llm), "run_id", "") or "")
     for attempt, mt in ((1, budget), (2, retry_budget)):
-        meta = {**(meta or {}), "nonce": uuid.uuid4().hex[:20], "origin": origin}
+        meta = {**(meta or {}), "nonce": uuid.uuid4().hex[:20], "origin": origin, "msgs_sha": messages_sha(messages)}
         try:
             res = llm.chat(messages, purpose=purpose, max_tokens=mt, meta=meta)
         except Exception as e:  # noqa: BLE001 -- a failed call is logged, never hidden
             cid = log.record(purpose=purpose, model=getattr(llm, "alias", "?"), messages=messages, max_tokens=mt,
                              status="failed", error=f"{type(e).__name__}: {e}"[:500], attempt=attempt, retry_of=prev,
-                             learner_run=learner_run, meta=meta)
+                             learner_run=learner_run, meta=meta, llm_run_id=llm_run_id)
             ids.append(cid)
             return "failed", None, ids, cost, f"{type(e).__name__}: {e}"
         usage = getattr(res, "usage", None)
@@ -176,7 +208,7 @@ def call_logged(llm: Any, log: LLMCallLog, messages: list[dict[str, Any]], *, pu
         cid = log.record(purpose=purpose, model=getattr(llm, "alias", "?"), messages=messages, max_tokens=mt,
                          text=res.text or "", reasoning=getattr(res, "reasoning", "") or "", finish=fin,
                          usage=(usage.as_dict() if hasattr(usage, "as_dict") else {}), status=status, attempt=attempt,
-                         retry_of=prev, learner_run=learner_run, meta=meta)
+                         retry_of=prev, learner_run=learner_run, meta=meta, llm_run_id=llm_run_id)
         ids.append(cid)
         if not truncated:
             return "ok", parsed, ids, cost, ""
@@ -252,7 +284,7 @@ def build_composite_prompt(units: list[EffectUnit], trace: Trace, adapter: Any,
             if e.id not in seen:
                 seen.add(e.id)
                 ents.append(e)
-    user = f"""{DIALECT_CONTRACT}
+    user = f"""{dialect_contract(adapter)}
 
 {COMPOSE_CONTRACT}
 
@@ -311,5 +343,5 @@ def synthesize_composite(llm: Any, log: LLMCallLog, units: list[EffectUnit], tra
                            cost_usd=cost)
 
 
-__all__ = ["DIALECT_CONTRACT", "COMPOSE_CONTRACT", "build_prompt", "build_composite_prompt", "synthesize",
+__all__ = ["DIALECT_CONTRACT", "dialect_contract", "action_contract", "HTTP_ACTION_CONTRACT", "COMPOSE_CONTRACT", "build_prompt", "build_composite_prompt", "synthesize",
            "synthesize_composite", "call_logged", "SynthesisResult", "PURPOSE", "touched_entries"]

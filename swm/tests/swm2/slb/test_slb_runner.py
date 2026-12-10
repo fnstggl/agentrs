@@ -130,3 +130,11 @@ def test_resume_without_restore_relearns_from_scratch(R, tmp_path):
     d = tmp_path / "fake_relearn"
     assert [r["block"] for r in _log(d)] == [1, 2]  # re-learned in a fresh memory
     assert len(list(tmp_path.glob("fake_relearn/memory.prev_*"))) == 1
+
+
+def test_paid_run_refused_without_the_track_ledger(R, tmp_path, monkeypatch):
+    """A frozen snapshot must book its spend in the track's cost ledger, not next to the snapshot."""
+    monkeypatch.setattr(R, "DEFAULT_LEDGER", tmp_path / "snapshot" / "results" / "cost_ledger.jsonl")
+    with pytest.raises(SystemExit, match="cost ledger"):
+        R.main(["--run-id", "p2dev_x", "--cap", "0", "--out-root", str(tmp_path)])
+    assert R.LEDGER == TRACK / "results" / "cost_ledger.jsonl" or R.LEDGER.name == "cost_ledger.jsonl"

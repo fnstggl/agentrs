@@ -1,5 +1,8 @@
 """What the skill pipeline needs from an environment (``SkillEnv``), and a generic base.
 
+``release(env)`` frees an instance that ``make`` created (worlds that hold a process or files); adapters that do not
+subclass ``BaseSkillEnv`` may omit it (``release_env`` then falls back to ``env.close()`` when present).
+
 Everything here is agent-visible except the two ``audit_*`` methods: they read privileged harness state and exist
 only for the AUDIT CHANNEL (admission.AuditLog). No admission decision may read them (design rule 3, diagnosis
 §4.0; ARCHITECTURE_V2 principle 2).
@@ -50,6 +53,7 @@ class SkillEnv(Protocol):
     def has_readback(self, catalogue_id: str) -> bool: ...
     def instruction(self, instance_ref: str) -> str: ...
     def tool_names(self) -> list[str]: ...
+    def release(self, env: Any) -> None: ...                            # free an instance made by ``make``
     def audit_snapshot(self, env: Any) -> Any: ...                      # AUDIT ONLY
     def audit_diff(self, before: Any, after: Any) -> dict[str, Any]: ...  # AUDIT ONLY
 
@@ -95,7 +99,18 @@ class BaseSkillEnv:
         return False
 
     def instruction(self, instance_ref: str) -> str:
-        return self.make(instance_ref)[1].instruction  # type: ignore[attr-defined]
+        env, task = self.make(instance_ref)
+        try:
+            return task.instruction  # type: ignore[attr-defined]
+        finally:
+            self.release(env)
+
+    def release(self, env: Any) -> None:
+        """Free an instance made by ``make`` (the Validator calls it after every case, audit and re-execution;
+        AppWorld runs one world per process). Default: ``env.close()`` when the instance has one."""
+        close = getattr(env, "close", None)
+        if callable(close):
+            close()
 
     def tool_names(self) -> list[str]:
         return [e.id.split(":", 1)[1] for e in self.catalogue().entries if e.id.startswith("tool:")]
@@ -107,4 +122,18 @@ class BaseSkillEnv:
         return {}
 
 
-__all__ = ["ReadbackProbe", "SkillEnv", "BaseSkillEnv", "ExecuteFn"]
+def release_env(adapter: Any, env: Any) -> None:
+    """``adapter.release(env)``, or ``env.close()`` for an adapter without the hook; never raises."""
+    try:
+        rel = getattr(adapter, "release", None)
+        if callable(rel):
+            rel(env)
+            return
+        close = getattr(env, "close", None)
+        if callable(close):
+            close()
+    except Exception:  # noqa: BLE001 -- cleanup must not change a verdict
+        pass
+
+
+__all__ = ["ReadbackProbe", "SkillEnv", "BaseSkillEnv", "ExecuteFn", "release_env"]

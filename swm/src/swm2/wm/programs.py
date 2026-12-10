@@ -98,10 +98,15 @@ class _Worker:
         self.loaded: set[str] = set()
         self.dead = False
         self.started = time.time()
+        self.seq = 0
 
     def request(self, msg: dict[str, Any], timeout: float) -> dict[str, Any]:
+        """One request, one reply line. The reply must echo the request's sequence number: a stray or forged line
+        (a program writing to the pipe) desynchronises the stream, and the worker is then killed, not trusted."""
         if self.dead:
             raise WorkerDied("worker already dead")
+        self.seq += 1
+        msg = {**msg, "n": self.seq}
         data = (json.dumps(msg) + "\n").encode()
         try:
             view = memoryview(data)
@@ -134,9 +139,9 @@ class _Worker:
         except ValueError as e:
             self.kill()
             raise WorkerDied("malformed reply") from e
-        if not isinstance(out, dict):
+        if not isinstance(out, dict) or out.get("n") != self.seq or self.buf:
             self.kill()
-            raise WorkerDied("malformed reply")
+            raise WorkerDied("malformed or out-of-sequence reply")
         return out
 
     def stderr_tail(self) -> str:
@@ -228,22 +233,28 @@ class ProgramSandbox:
 
     # ------------------------------------------------------------------ evaluation
     def evaluate(self, programs: dict[str, str], queries: Iterable[tuple[Iterable[str], dict[str, Any]]],
-                 fresh: bool = False) -> list[dict[str, Result]]:
-        """``programs``: id -> source (already validated by the caller). ``queries``: (ids to evaluate, query
-        dict ``{pre, action, args, t}``) in the order they must be shown. Returns one ``{id: result}`` per query.
-        Queries are sent one at a time (lock-step)."""
+                 fresh: bool = False, stop_on_error: bool = True) -> list[dict[str, Result]]:
+        """``programs``: id -> source (validated by the caller; nothing here depends on it). ``queries``: (ids to
+        evaluate, query dict ``{pre, action, args, t}``) in the order they must be shown. Returns one
+        ``{id: result}`` per query. Queries are sent one at a time (lock-step). With ``stop_on_error`` a program
+        that errs is not asked again in this call (an error already makes it invalid)."""
         t0 = time.time()
         worker = self._start() if fresh else self._persistent()
         out: list[dict[str, Result]] = []
         bad = self.quarantine  # programs that failed to load or killed a worker: errors from now on
+        failed: dict[str, str] = {}
         try:
             for ids, q in queries:
                 ids = list(dict.fromkeys(ids))
                 res: dict[str, Result] = {i: ("e", bad[i]) for i in ids if i in bad}
-                todo = [i for i in ids if i not in bad]
+                res.update({i: ("e", "not run after an earlier error: " + failed[i])[:200]
+                            for i in ids if i in failed and i not in res})
+                todo = [i for i in ids if i not in res]
                 if todo:
                     worker, got = self._eval_batch(worker, programs, todo, q, bad, fresh)
                     res.update(got)
+                    if stop_on_error:
+                        failed.update({i: str(r[1]) for i, r in got.items() if r[0] == "e"})
                 out.append(res)
         finally:
             if fresh and worker is not None:

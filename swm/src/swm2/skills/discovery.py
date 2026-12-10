@@ -11,10 +11,16 @@ is a key seen in two or more traces (any outcome; L2 prefers units of successful
 Whole-task candidates are unit-key sequences that recur in two or more traces. Action-key Jaccard is deliberately not
 used (it pairs every AB task that reads sheets and mail; diagnosis §1.5).
 
+The slice follows the request as the agent SENT it as well as the adapter's normalised request: an adapter may
+replace a value by a label (AppWorld: an access token by ``<access_token:ACCOUNT>``), and a labelled value links the
+write to the latest earlier agent step that names the account (its login).
+
 ``classify_literals`` is the over-fitting check for synthesised code: each string literal of a skill is classed by
-where it occurs in the source trace(s) -- "observation" (instance data copied from what the agent read: holds the
-candidate at stage 4 when there is a single instance), "label" (a field name: JSON key, table header or key column),
-"instruction", "agent-arg", "catalogue" (documented vocabulary), "syntax", or "unseen". It ports CUAWright's
+where it FIRST occurs in the source trace(s) (step-aware: instruction, then the earlier of an observation and the
+agent's own arguments) -- "observation" (instance data copied from what the agent read, also when the literal merely
+contains such a fragment: holds the candidate at stage 4 when there is a single instance), "label" (a field name:
+JSON key, table header or key column), "instruction", "agent-arg", "catalogue" (documented vocabulary), "syntax",
+or "unseen". It ports CUAWright's
 ``_memorized_answer`` idea (SF/update.py:311-331, MIT) to tool traces; see NOTICE.
 """
 from __future__ import annotations
@@ -213,6 +219,44 @@ def backward_slice(trace: Trace, pos: int, values: list[tuple[str, Any]], depth:
 
 
 # ----------------------------------------------------------------------------------------------- units
+_LABEL_RE = re.compile(r"^<([A-Za-z_]+):([^<>]+)>$")
+
+
+def _raw_values(st: Any) -> list[tuple[str, Any]]:
+    vs = [(pp, vv) for pp, vv in leaves(st.args, "args") if _significant(vv)]
+    if st.action == "api_fetch":
+        url = str(st.args.get("url", ""))
+        vs += [(f"url[{i}]", x) for i, x in enumerate(re.sub(r"^https?://", "", url).split("?")[0].split("/"))
+               if i > 0 and _significant(x)]
+    return vs
+
+
+def _label_links(trace: Trace, pos: int, vals: list[tuple[str, Any]]) -> tuple[list[int], dict[str, int]]:
+    """Slice steps for labelled values (``<kind:ACCOUNT>``, e.g. an AppWorld access token replaced by the account it
+    authorises): the latest earlier successful agent step whose arguments name the account (the login that produced
+    the token; coordinator item 4), and recursively what supplied that step's values."""
+    steps: set[int] = set()
+    links: dict[str, int] = {}
+    for path, v in vals:
+        m = _LABEL_RE.match(v) if isinstance(v, str) else None
+        if not m:
+            continue
+        acct = m.group(2)
+        cands = [acct] + ([acct.split("+", 1)[1]] if "+" in acct else [])
+        for n in range(pos - 1, -1, -1):
+            st = trace.steps[n]
+            if not st.ok or str(st.source).startswith(("probe", "skill:")):
+                continue
+            txt = json.dumps(st.args, ensure_ascii=False)
+            if any(c and c in txt for c in cands):
+                links[path] = st.i
+                steps.add(st.i)
+                sub, _ = backward_slice(trace, n, _raw_values(st))
+                steps |= set(sub)
+                break
+    return sorted(steps), links
+
+
 def effect_units(trace: Trace, adapter: Any) -> list[EffectUnit]:
     """Every successful write of the trace as an effect unit."""
     cat = adapter.catalogue()
@@ -241,6 +285,13 @@ def effect_units(trace: Trace, adapter: Any) -> list[EffectUnit]:
         key = f"{cid}|{','.join(fields)}"
         vals = request_values(req, tmpl_segments)
         sl, origins = backward_slice(trace, pos, vals)
+        # the request as the agent sent it: an adapter may have replaced a value by a label (AppWorld: an access
+        # token by "<access_token:ACCOUNT>"), which no earlier observation contains
+        raw_sl, _ = backward_slice(trace, pos, _raw_values(st))
+        link_sl, links = _label_links(trace, pos, vals)
+        origins = [ValueOrigin(o.path, o.value, "agent-arg", links[o.path]) if o.path in links and o.origin == "agent"
+                   else o for o in origins]
+        sl = sorted(set(sl) | set(raw_sl) | set(link_sl))
         out.append(EffectUnit(f"{trace.trace_id}#{st.i}", trace.trace_id, trace.instance_ref, st.i, key, cid, ak, req,
                               sl, origins, trace.success, adapter.has_readback(cid)))
     return out
@@ -336,37 +387,97 @@ def _norm_label(s: str) -> str:
     return re.sub(r"[\s_\-]+", " ", s.lower()).strip()
 
 
-def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = None,
-                      catalogue_text: str = "") -> list[dict[str, Any]]:
-    """Class of every string literal of a skill (see module docstring). Returns dicts
-    {value, cls, where, context}. ``catalogue_text``: documentation the agent read (api_search results)."""
-    traces = list(traces)
-    instr = " ".join(t.instruction.lower() for t in traces)
-    labels: set[str] = set()
-    contents: list[str] = []
-    arg_text = []
-    search_text = [catalogue_text.lower()]
-    for t in traces:
-        for s in t.steps:
-            arg_text.append(json.dumps(s.args, ensure_ascii=False).lower())
-            arg_text.extend(str(v).lower() for v in _arg_strings(s.args))      # unescaped text the agent wrote
-            if s.action == "api_search":
-                search_text.append(s.obs.lower())
-                continue
+_TOKEN_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|[A-Za-z0-9_-]*\d[A-Za-z0-9_-]*")
+
+
+def _instance_fragment(v: str) -> bool:
+    """An observed string specific enough that finding it INSIDE a literal means the literal embeds instance data
+    (an email, an id or number, or a long phrase); short vocabulary is not."""
+    v = v.strip()
+    return len(v) >= 6 and (bool(re.search(r"[@\d]", v)) or len(v) >= 12)
+
+
+@dataclasses.dataclass
+class _StepText:
+    t_arg: int
+    t_obs: int
+    args: str                 # lower-cased text the agent itself wrote at this step ("" for skill / probe steps)
+    contents: list[str]       # lower-cased observation strings (labels removed)
+
+
+def _timeline(trace: Trace, labels: set[str], search_text: list[str]) -> list[_StepText]:
+    out = []
+    for n, s in enumerate(trace.steps):
+        agent = not str(s.source).startswith(("probe", "skill:"))
+        args = ""
+        if agent:
+            args = " ".join([json.dumps(s.args, ensure_ascii=False).lower()] +
+                            [str(v).lower() for v in _arg_strings(s.args)])
+        contents: list[str] = []
+        if s.action == "api_search":
+            search_text.append(s.obs.lower())
+        else:
             j = _obs_json(s.obs)
             if j is None:
                 contents.append(s.obs.lower())
-                continue
-            lab: set[str] = set()
-            _label_strings(j, lab)
-            labels |= lab
-            _content_strings(j, lab, contents)
+            else:
+                lab: set[str] = set()
+                _label_strings(j, lab)
+                labels |= lab
+                _content_strings(j, lab, contents)
+        out.append(_StepText(2 * n, 2 * n + 1, args, contents))
+    return out
+
+
+def _first(tl: list[_StepText], c: str) -> tuple[int | None, int | None, list[str]]:
+    """(first time the agent wrote ``c``, first time an observation showed it, the observation strings)."""
+    t_arg = next((x.t_arg for x in tl if c in x.args), None)
+    t_obs, where = None, []
+    for x in tl:
+        hits = [v for v in x.contents if c in v]
+        if hits:
+            t_obs, where = x.t_obs, hits
+            break
+    return t_arg, t_obs, where
+
+
+def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = None,
+                      catalogue_text: str = "") -> list[dict[str, Any]]:
+    """Class of every string literal of a skill (see module docstring). Returns dicts
+    {value, cls, where, context}. ``catalogue_text``: documentation the agent read (api_search results).
+
+    Step-aware (review fix 4; coordinator item 3, AppWorld): the EARLIEST source wins. A value an observation showed
+    before the agent first wrote it is "observation" even though the agent then typed it into a request (on AppWorld
+    every copied value is also typed); "agent-arg" is text the agent wrote before any observation showed it. Across
+    traces, observation wins. Only the agent's own actions count as agent-written (a skill's or a probe's arguments
+    do not). A literal that is not itself observation data but CONTAINS an observed instance fragment (an email, id,
+    number or long phrase, e.g. a recipient inside ``"To: ..."``) that the agent read before writing is "observation"
+    too (``where`` names the fragment)."""
+    traces = list(traces)
+    instr = " ".join(t.instruction.lower() for t in traces)
+    labels: set[str] = set()
+    search_text = [catalogue_text.lower()]
+    timelines = [_timeline(t, labels, search_text) for t in traces]
     labels_n = {_norm_label(x) for x in labels}
-    args_all = " ".join(arg_text)
     search_all = " ".join(search_text)
+
+    def observed_first(c: str) -> tuple[bool, bool, list[str]]:
+        """(observation came first in some trace, the agent wrote it somewhere, where)"""
+        obs_first, wrote, where = False, False, []
+        for tl in timelines:
+            t_arg, t_obs, w = _first(tl, c)
+            wrote = wrote or t_arg is not None
+            if t_obs is not None and (t_arg is None or t_obs < t_arg):
+                obs_first = True
+                where = where or [h[:80] for h in w[:3]]
+        return obs_first, wrote, where
+
+    fragments: list[str] = sorted({v for tl in timelines for x in tl for v in x.contents
+                                   if _instance_fragment(v) and v not in instr and v not in labels},
+                                  key=len, reverse=True)
     out = []
     for lit in extract_literals(code, name):
-        if lit.context in ("message", "url", "method"):
+        if lit.context in ("message", "url", "method", "return-key"):
             continue
         c = lit.value.lower().strip()
         where: list[str] = []
@@ -376,16 +487,20 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
             cls = "instruction"
         elif c in labels or _norm_label(c) in labels_n:
             cls = "label"
-        elif c in args_all:          # text the agent itself wrote (order as in the diagnosis' literal_provenance.py)
-            cls = "agent-arg"
-        elif c in search_all:
-            cls = "catalogue"
-        elif any(c in v for v in contents):
-            hits = [v for v in contents if c in v]
-            where = [h[:80] for h in hits[:3]]
-            cls = "observation"
         else:
-            cls = "unseen"
+            obs_first, wrote, where = observed_first(c)
+            cls = ("observation" if obs_first else "agent-arg" if wrote else
+                   "catalogue" if c in search_all else "unseen")
+        if cls not in ("observation", "syntax", "label"):
+            # instance fragments inside the literal (review fix 4: "To: <recipient>")
+            frag = [v for v in fragments if v in c and v != c]
+            frag += [tok.lower() for tok in _TOKEN_RE.findall(lit.value)
+                     if _instance_fragment(tok) and tok.lower() not in instr and tok.lower() != c]
+            for v in dict.fromkeys(frag):
+                obs_first, _, w = observed_first(v)
+                if obs_first:
+                    cls, where = "observation", [f"contains observed {v[:60]!r}"] + w[:2]
+                    break
         out.append({"value": lit.value, "cls": cls, "where": where, "context": lit.context})
     return out
 

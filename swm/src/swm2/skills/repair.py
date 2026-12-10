@@ -22,7 +22,7 @@ from .admission import CaseResult, LadderResult, Validator, admit
 from .capture import Trace
 from .llmlog import LLMCallLog, origin_of
 from .record import MAX_REPAIRS, LEVEL_RANK, Provenance, RegressionCase, SkillRecord
-from .synthesis import DIALECT_CONTRACT, call_logged
+from .synthesis import call_logged, dialect_contract
 
 PURPOSE = "skill_repair"
 
@@ -39,10 +39,11 @@ def _failure_text(results: Iterable[CaseResult]) -> str:
     return "\n".join(out)
 
 
-def repair_prompt(rec: SkillRecord, failures: str, gate_problems: list[str], cases: list[RegressionCase]) -> list[dict]:
+def repair_prompt(rec: SkillRecord, failures: str, gate_problems: list[str], cases: list[RegressionCase],
+                  adapter: Any = None) -> list[dict]:
     case_txt = "\n".join(f"- {c.case_id} on {c.instance_ref}: args {json.dumps(c.args, ensure_ascii=False)[:600]}"
                          for c in cases[:4])
-    user = f"""{DIALECT_CONTRACT}
+    user = f"""{dialect_contract(adapter)}
 
 This skill failed validation. Fix the GENERAL logic; do NOT hardcode answers, ids or values from the failing cases
 (they are checked on other instances too). Keep the name and keep the parameters unless a parameter is the problem.
@@ -96,7 +97,8 @@ def repair(llm: Any, log: LLMCallLog, library: Any, rec: SkillRecord, failing: l
     for rnd in range(1, rounds + 1):
         best: tuple[int, LadderResult] | None = None
         for draw in range(1, draws + 1):
-            msgs = repair_prompt(current, failures, gate_problems, current.regression_cases)
+            msgs = repair_prompt(current, failures, gate_problems, current.regression_cases,
+                                 getattr(validator, "adapter", None))
             status, d, ids, c, err = call_logged(llm, log, msgs, purpose=PURPOSE, learner_run=learner_run,
                                                  budget=budget, retry_budget=retry_budget,
                                                  meta={"repair_of": current.record_id, "round": rnd, "draw": draw})

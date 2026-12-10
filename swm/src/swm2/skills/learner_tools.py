@@ -121,25 +121,40 @@ class SkillsKit:
         if unit_id and l1:
             u = self.unit(unit_id)
             b = infer_bindings(l1[0].args, u.request)
+            # review fix 6 (LT1): the signature first (a fresh candidate has not been through the gate yet), so the
+            # declared defaults are the skill's own
             sig = rec.signature or {}
+            if not sig:
+                try:
+                    from .signature import signature_from_source
+                    sig = signature_from_source(rec.code, rec.name, require_annotations=False).to_dict()
+                except Exception:  # noqa: BLE001 -- the gate will reject it
+                    sig = {}
             defaults = {p["name"]: p.get("default") for p in sig.get("params") or [] if p.get("has_default")}
             src_instances = {c.instance_ref for c in l1}
             seen = set()
             for o in self.same_key(u.key):
                 if o.instance_ref in src_instances or o.instance_ref in seen:
                     continue
-                args = apply_bindings(b, o.request)
-                if args is not None:
-                    # a parameter the request does not express takes its declared default; an empty value
-                    # (no cc, no options) stays empty; anything else cannot be derived LLM-free
-                    for k, v in l1[0].args.items():
-                        if k in args:
-                            continue
-                        if k in defaults:
+                # Partial bindings. A BOUND parameter (its L1 value is a field of the compared request) takes the
+                # other request's value, or its declared default when that request lacks the field -- the field is
+                # compared, so a wrong default fails. An UNBOUND parameter (not expressed in the request) keeps an
+                # empty L1 value ([], {}, None, "") or an L1 value equal to its declared default; anything else
+                # cannot be derived LLM-free and the instance is skipped.
+                args: dict[str, Any] | None = {}
+                for k, v in l1[0].args.items():
+                    if k in b:
+                        got = apply_bindings({k: b[k]}, o.request)
+                        if got is not None:
+                            args[k] = got[k]
+                        elif k in defaults:
                             args[k] = defaults[k]
-                        elif v in ([], {}, None, ""):
-                            args[k] = v
-                if args is None or set(args) != set(l1[0].args):
+                    elif v in ([], {}, None, "") and not isinstance(v, bool):
+                        args[k] = v
+                    elif k in defaults and json.dumps(defaults[k], sort_keys=True, default=str) == \
+                            json.dumps(v, sort_keys=True, default=str):
+                        args[k] = v
+                if set(args) != set(l1[0].args):
                     missing = sorted(set(l1[0].args) - set(args or {}))
                     rec.meta.setdefault("l2_unbound", []).append(f"{o.unit_id}: unbound {missing}")
                     continue
@@ -155,7 +170,8 @@ class SkillsKit:
                 seen.add(o.instance_ref)
                 out.append(l2_case_from_unit(rec, self.traces.get(o.trace_id), o.write_step, args, self.adapter,
                                              prov={k: (f"bound from {o.unit_id} request at {b[k].path}" if k in b else
-                                                       "declared default / empty (not in the request)")
+                                                       "empty / declared default equal to the L1 value (not in "
+                                                       "the request)")
                                                    for k in args}))
                 if len(out) >= self.max_l2:
                     break

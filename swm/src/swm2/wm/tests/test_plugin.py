@@ -60,3 +60,39 @@ def test_plugin_learns_in_task_and_notes_surprises():
     assert res.ok and out["outcome_dist"] and "rule_ids" in out
     pred = p.predict("task99", "refund", {"order_id": "O-99", "amount": 50})
     assert pred["status"].value == "err:Error: order is not delivered"  # one-shot: learned from one failure
+
+
+def test_plugin_uses_the_environment_read_classifier():
+    """With an adapter-supplied classifier, a dotted read key is not treated as a write: late feedback attaches
+    to the real write, and an effect revealed by the re-read is amended onto it."""
+    from swm2.wm.model import WorldModel
+
+    class DottedShop(Shop):
+        def execute(self, name, args):
+            return super().execute(name.split(".", 1)[1], args)
+
+    def run(plugin, k):
+        env = DottedShop("delivered")
+        task = types.SimpleNamespace(id=f"task{k}", meta={"t": k})
+        ctx = types.SimpleNamespace(task=task)
+        plugin.brief(task)
+        for step, (a, args) in enumerate([("shop.get_order", {"order_id": f"O-{k}"}),
+                                          ("shop.refund", {"order_id": f"O-{k}", "amount": 50}),
+                                          ("shop.get_order", {"order_id": f"O-{k}"})]):
+            plugin.before_action(ctx, a, args)
+            ok, obs = env.execute(a, args)
+            plugin.after_action(ctx, RTransition(env="shop", task_id=task.id, step=step, action=a, args=args,
+                                                 ok=ok, observation=obs, t=k))
+        plugin.feedback(task.id, 1.0)
+
+    is_read = lambda key: key.split(".", 1)[1].startswith("get_")  # noqa: E731
+    for p in (WMPlugin(WorldModel(is_read=is_read), env="shop"), WMPlugin(env="shop", is_read=is_read)):
+        run(p, 1)
+        trs = {t.action + str(t.step): t for t in p.wm.store.transitions}
+        assert trs["shop.refund1"].outcome.get("reward") == 1.0  # feedback on the write
+        assert trs["shop.refund1"].outcome.get("effect:order.status") == "refunded"
+        assert "reward" not in trs["shop.get_order2"].outcome
+    p = WMPlugin(env="shop")  # default prefix rule: every dotted key is a write, feedback goes to the last call
+    run(p, 1)
+    trs = {t.action + str(t.step): t for t in p.wm.store.transitions}
+    assert trs["shop.get_order2"].outcome.get("reward") == 1.0 and "reward" not in trs["shop.refund1"].outcome

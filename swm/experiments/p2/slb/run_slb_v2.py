@@ -33,6 +33,9 @@ from typing import Any
 TRACK = Path(__file__).resolve().parents[3]  # .../swm
 if str(TRACK / "src") not in sys.path and not os.environ.get("PYTHONPATH"):
     sys.path.insert(0, str(TRACK / "src"))
+# swm.llm puts the shared cost ledger next to the imported package; under a frozen snapshot that is the snapshot's
+# directory, so pin it to this track's ledger before swm is imported (an explicit SWM_COST_LEDGER wins)
+LEDGER = Path(os.environ.setdefault("SWM_COST_LEDGER", str(TRACK / "results" / "cost_ledger.jsonl")))
 
 from servelearnbench import llm as slb_llm  # noqa: E402
 from servelearnbench import runner as slb_runner  # noqa: E402
@@ -195,6 +198,9 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     fake = a.fake_executor or a.fake_learner
     if not fake and not a.run_id.startswith("p2"):
         raise SystemExit("refused: paid Phase II run ids start with 'p2' (p2dev_ for development)")
+    if not fake and (DEFAULT_LEDGER != LEDGER or not DEFAULT_LEDGER.is_file()):
+        raise SystemExit(f"refused: the cost ledger {DEFAULT_LEDGER} is not the track's ledger file {LEDGER} or is "
+                         "missing (paid calls would go unbooked)")
     from swm.llm import _deepseek_is_peak
     peak_now = _deepseek_is_peak()
     if a.refuse_peak and peak_now and not fake:

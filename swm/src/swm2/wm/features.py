@@ -21,7 +21,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import re
-from typing import Any
+from typing import Any, Callable
 
 from .records import Query, flatten_args
 
@@ -34,6 +34,9 @@ _HAS_DIGIT = re.compile(r"\d")
 
 
 def is_read_action(action: str) -> bool:
+    """Default read-vs-write rule, by action-name prefix (SLB-style tool names). Environments whose action keys do
+    not follow it (AppWorld ``app.api`` keys) pass their own classifier: ``WorldModel(is_read=...)``,
+    ``WMPlugin(is_read=...)``, ``EpisodeState(is_read=...)``."""
     return action.startswith(READ_PREFIXES) or action in ("read_docs",)
 
 
@@ -170,8 +173,9 @@ def _key_matches(key: str, arg: str) -> bool:
 class EpisodeState:
     """Entity store for one episode, built from observations only."""
 
-    def __init__(self, t: float | None = None) -> None:
+    def __init__(self, t: float | None = None, is_read: Callable[[str], bool] | None = None) -> None:
         self.t = t
+        self.is_read = is_read or is_read_action  # the environment's read-vs-write classifier (default: name prefix)
         self.flat: dict[str, dict[str, dict[str, Any]]] = {}  # type -> id -> flat attrs
         self.raw: dict[str, dict[str, Any]] = {}  # type -> id -> raw JSON object
         self.last: dict[str, str] = {}  # type -> most recently observed id
@@ -224,7 +228,7 @@ class EpisodeState:
             objs = [parsed]
         elif isinstance(parsed, list):
             objs = [o for o in parsed[:50] if isinstance(o, dict)]
-        elif obs is not None and obs.strip() and not obs.strip().startswith(("{", "[")) and is_read_action(action):
+        elif obs is not None and obs.strip() and not obs.strip().startswith(("{", "[")) and self.is_read(action):
             if action != "read_docs" and len(obs.strip()) <= 80:
                 self.scalars[f"ret.{action}"] = obs.strip()
         for obj in objs:

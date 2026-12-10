@@ -7,10 +7,27 @@ attempt number and the call it retries. A truncated output (``finish_reason == "
 retried once with a larger budget (synthesis.py), then logged as ``status: "failed"``. The log is what the
 provenance check of ``SkillLibrary`` resolves ``llm_call_ids`` against: a skill whose code is not in the output of
 one of its recorded calls cannot enter the library.
+
+Integrity (review fix 2; the log alone is not evidence -- anyone can append to a file):
+* every record carries ``prev`` (sha256 of the raw previous line) and ``hash`` (sha256 of its own canonical JSON,
+  ``prev`` included); ``chain_ok(call_id)`` re-walks the file, so an edited, deleted or inserted earlier line breaks
+  every later record (records written before the chain existed are "legacy" and verified by the ledger alone);
+* every record carries ``llm_run_id`` (the ``run_id`` of the ``swm.llm.LLMClient`` that made the call), the
+  ``nonce`` and ``msgs_sha`` that ``synthesis.call_logged`` also sends as ``meta`` to the model -- so the client writes
+  them into its cost ledger -- and ``response_sha256`` of the returned text;
+* ``LedgerIndex`` reads ``results/cost_ledger.jsonl`` (written by ``swm.llm.LLMClient._record`` after every paid
+  response) and ``ledger_match`` pairs a call record with exactly one ledger row: same nonce, run id, purpose,
+  prompt/completion tokens and prompt digest (legacy records: same run id and purpose, timestamp within 2 s, same
+  token counts). ``SkillLibrary`` refuses an LLM-provenance skill whose call has no such row unless the library runs
+  in mechanics mode (``allow_fake``) and both the call and the record say ``origin: "fake"``.
+Residual (reported): the ledger holds no digest of the response text (``swm.llm`` is outside this package), so a
+writer with file access to BOTH the call log and the ledger could still pair hand-written text with a real ledger
+row of identical prompt and token counts; the check reads ``response_sha256`` from the ledger row when present.
 """
 from __future__ import annotations
 
 import datetime as _dt
+import fcntl
 import hashlib
 import json
 import threading
@@ -18,6 +35,19 @@ from pathlib import Path
 from typing import Any
 
 _lock = threading.Lock()
+
+
+def messages_sha(messages: list[dict[str, Any]]) -> str:
+    return hashlib.sha256(json.dumps(messages, sort_keys=True, default=str).encode()).hexdigest()[:32]
+
+
+def _line_sha(line: str) -> str:
+    return hashlib.sha256(line.encode()).hexdigest()
+
+
+def _rec_hash(rec: dict[str, Any]) -> str:
+    body = {k: v for k, v in rec.items() if k != "hash"}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest()
 
 
 def base_llm(llm: Any, depth: int = 8) -> Any:
@@ -67,19 +97,66 @@ class LLMCallLog:
     def record(self, *, purpose: str, model: str, messages: list[dict[str, Any]], max_tokens: int,
                text: str = "", reasoning: str = "", finish: str = "", usage: dict[str, Any] | None = None,
                status: str = "ok", error: str = "", attempt: int = 1, retry_of: str = "",
-               learner_run: str = "", meta: dict[str, Any] | None = None) -> str:
+               learner_run: str = "", meta: dict[str, Any] | None = None, llm_run_id: str = "") -> str:
         ts = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="microseconds")
         mdig = hashlib.sha256(json.dumps(messages, sort_keys=True, default=str).encode()).hexdigest()[:16]
-        call_id = "llm-" + hashlib.sha256(f"{ts}|{mdig}|{attempt}|{len(self._load())}".encode()).hexdigest()[:16]
-        rec = {"call_id": call_id, "ts": ts, "purpose": purpose, "model": model, "learner_run": learner_run,
-               "messages_digest": mdig, "prompt_chars": sum(len(str(m.get("content", ""))) for m in messages),
-               "messages": messages, "max_tokens": max_tokens, "text": text, "reasoning": reasoning,
-               "finish_reason": finish, "usage": usage or {}, "status": status, "error": error, "attempt": attempt,
-               "retry_of": retry_of, "meta": meta or {}}
-        with _lock, self.path.open("a") as f:
-            f.write(json.dumps(rec, default=str) + "\n")
-        self._load()[call_id] = rec
+        meta = dict(meta or {})
+        with _lock, self.path.open("a+") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            try:
+                f.seek(0)
+                lines = [x for x in f.read().splitlines() if x.strip()]
+                call_id = "llm-" + hashlib.sha256(f"{ts}|{mdig}|{attempt}|{len(lines)}".encode()).hexdigest()[:16]
+                rec = {"call_id": call_id, "ts": ts, "purpose": purpose, "model": model, "learner_run": learner_run,
+                       "llm_run_id": llm_run_id, "messages_digest": mdig, "msgs_sha": messages_sha(messages),
+                       "nonce": str(meta.get("nonce", "")), "origin": str(meta.get("origin", "")),
+                       "prompt_chars": sum(len(str(m.get("content", ""))) for m in messages),
+                       "messages": messages, "max_tokens": max_tokens, "text": text, "reasoning": reasoning,
+                       "response_sha256": hashlib.sha256((text or "").encode()).hexdigest(),
+                       "finish_reason": finish, "usage": usage or {}, "status": status, "error": error,
+                       "attempt": attempt, "retry_of": retry_of, "meta": meta,
+                       "prev": _line_sha(lines[-1]) if lines else ""}
+                rec["hash"] = _rec_hash(rec)
+                f.seek(0, 2)
+                f.write(json.dumps(rec, default=str) + "\n")
+                f.flush()
+            finally:
+                fcntl.flock(f, fcntl.LOCK_UN)
+        self._load()[call_id] = json.loads(json.dumps(rec, default=str))
         return call_id
+
+    def chain(self) -> dict[str, str]:
+        """call_id -> "ok" | "legacy" | "broken: <why>", re-walking the file (append-only check). A break at line k
+        (an edited, deleted or inserted line) marks every later record broken."""
+        out: dict[str, str] = {}
+        if not self.path.exists():
+            return out
+        prev_line = None
+        broken = ""
+        for n, line in enumerate(x for x in self.path.read_text().splitlines() if x.strip()):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                broken = broken or f"line {n + 1} is not JSON"
+                prev_line = line
+                continue
+            cid = str(r.get("call_id", ""))
+            if "hash" not in r:
+                if any(v == "ok" for v in out.values()) and not broken:
+                    broken = f"line {n + 1} has no hash after the chain started"
+                out[cid] = f"broken: {broken}" if broken else "legacy"
+                prev_line = line
+                continue
+            want_prev = _line_sha(prev_line) if prev_line is not None else ""
+            if not broken and r.get("prev") != want_prev:
+                broken = f"line {n + 1}: prev does not match line {n}"
+            if not broken and _rec_hash(r) != r.get("hash"):
+                broken = f"line {n + 1}: content does not match its hash"
+            if cid in out and not broken:
+                broken = f"line {n + 1}: duplicate call id {cid}"
+            out[cid] = f"broken: {broken}" if broken else "ok"
+            prev_line = line
+        return out
 
     def get(self, call_id: str) -> dict[str, Any] | None:
         return self._load().get(call_id)
@@ -91,4 +168,84 @@ class LLMCallLog:
         self._cache = None
 
 
-__all__ = ["LLMCallLog", "finish_reason", "base_llm", "origin_of"]
+class LedgerIndex:
+    """The cost ledger of ``swm.llm.LLMClient`` (one JSON row per paid response), indexed by nonce and run id."""
+
+    def __init__(self, path: str | Path | None = None):
+        if path is None:
+            from swm.llm import DEFAULT_LEDGER
+            path = DEFAULT_LEDGER
+        self.path = Path(path)
+        self._stamp: tuple[float, int] | None = None
+        self.by_nonce: dict[str, list[dict[str, Any]]] = {}
+        self.by_run: dict[str, list[dict[str, Any]]] = {}
+
+    def _load(self) -> None:
+        try:
+            st = self.path.stat()
+        except OSError:
+            self.by_nonce, self.by_run, self._stamp = {}, {}, None
+            return
+        stamp = (st.st_mtime, st.st_size)
+        if stamp == self._stamp:
+            return
+        self.by_nonce, self.by_run = {}, {}
+        for n, line in enumerate(self.path.read_text().splitlines()):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            r["_line"] = n
+            nonce = (r.get("meta") or {}).get("nonce") if isinstance(r.get("meta"), dict) else None
+            if nonce:
+                self.by_nonce.setdefault(str(nonce), []).append(r)
+            self.by_run.setdefault(str(r.get("run_id", "")), []).append(r)
+        self._stamp = stamp
+
+    def match(self, call: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+        """The one ledger row that records this call, or (None, why not)."""
+        self._load()
+        u = call.get("usage") or {}
+        nonce = call.get("nonce") or (call.get("meta") or {}).get("nonce")
+        if nonce:
+            rows = self.by_nonce.get(str(nonce), [])
+            if len(rows) != 1:
+                return None, f"{len(rows)} ledger rows carry nonce {nonce}"
+            r = rows[0]
+            m = r.get("meta") or {}
+            if r.get("run_id") != call.get("llm_run_id"):
+                return None, f"ledger run_id {r.get('run_id')!r} != the call's llm_run_id {call.get('llm_run_id')!r}"
+            if r.get("purpose") != call.get("purpose"):
+                return None, "ledger purpose differs"
+            for k in ("prompt_tokens", "completion_tokens"):
+                if k in u and r.get(k) != u.get(k):
+                    return None, f"ledger {k} differs"
+            if m.get("msgs_sha") != messages_sha(call.get("messages") or []):
+                return None, "the ledger's prompt digest differs from the call's messages"
+            if m.get("response_sha256") and m["response_sha256"] != hashlib.sha256(
+                    (call.get("text") or "").encode()).hexdigest():
+                return None, "the ledger's response digest differs from the call's text"
+            return r, ""
+        # legacy record (before nonces): same run, purpose, second, token counts
+        run = call.get("llm_run_id") or call.get("learner_run") or ""
+        try:
+            ts = _dt.datetime.fromisoformat(str(call["ts"]))
+        except (KeyError, ValueError):
+            return None, "no timestamp"
+        hits = []
+        for r in self.by_run.get(str(run), []):
+            if r.get("purpose") != call.get("purpose"):
+                continue
+            try:
+                dt = abs((_dt.datetime.fromisoformat(str(r["ts"])) - ts).total_seconds())
+            except (KeyError, ValueError):
+                continue
+            if dt <= 2 and all(r.get(k) == u.get(k) for k in ("prompt_tokens", "completion_tokens") if k in u) and \
+                    "completion_tokens" in u:
+                hits.append(r)
+        if len(hits) != 1:
+            return None, f"{len(hits)} ledger rows match (run {run!r}, purpose, time, tokens)"
+        return hits[0], ""
+
+
+__all__ = ["LLMCallLog", "LedgerIndex", "finish_reason", "base_llm", "origin_of", "messages_sha"]
