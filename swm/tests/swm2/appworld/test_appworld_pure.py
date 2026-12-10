@@ -121,9 +121,39 @@ def test_skills_adapter_protocol_without_a_world():
     check(bool(r.get("access_token")), "a token was returned")
     return {"logged_in": True}
 '''
+    # skills review fix 7: a check on the write's own response is not a read-back -> request-equivalence
     rep = static_gate(ok, "login_app", ad)
     assert rep.passed, rep.rejections
-    assert [(e.key, e.write, e.post_kind) for e in rep.effects] == [("spotify.login", True, "readback")]
+    assert [(e.key, e.write, e.post_kind) for e in rep.effects] == [("spotify.login", True, "request-equivalence")]
+    # a check that depends on a READ made after the write (the token authorises show_account) is a read-back
+    assert docs.readback_rule("spotify.login").get_key == "spotify.show_account"
+    rb = ok.replace('    check(bool(r.get("access_token")), "a token was returned")\n',
+                    '    me = call("spotify.show_account", access_token=r["access_token"])\n'
+                    '    check(bool(me), "the returned token authorises show_account")\n')
+    rep_rb = static_gate(rb, "login_app", ad)
+    assert rep_rb.passed, rep_rb.rejections
+    assert [(e.key, e.write, e.post_kind) for e in rep_rb.effects] == [("spotify.login", True, "readback"),
+                                                                       ("spotify.show_account", False, "")]
+    assert rep_rb.post_kind == "readback"
+    # known limit of the data-flow approximation: absence after a DELETE checked through a caught ToolError is not
+    # recognised as a read-back (request-equivalence, i.e. capped at advise); a check on a later list read is
+    drop = '''def drop_playlist(playlist_id: int, access_token: str) -> dict:
+    """Delete a playlist (ANALYST FIXTURE)."""
+    call("spotify.delete_playlist", playlist_id=playlist_id, access_token=access_token)
+    gone = False
+    try:
+        call("spotify.show_playlist", playlist_id=playlist_id, access_token=access_token)
+    except ToolError:
+        gone = True
+    check(gone, "the playlist can no longer be read")
+    return {"deleted": playlist_id}
+'''
+    assert static_gate(drop, "drop_playlist", ad).post_kind == "request-equivalence"
+    drop_list = drop.split("    gone = False")[0] + (
+        '    left = call("spotify.show_playlist_library", access_token=access_token)\n'
+        '    check(all(p.get("playlist_id") != playlist_id for p in left), "no longer listed")\n'
+        '    return {"deleted": playlist_id}\n')
+    assert static_gate(drop_list, "drop_playlist", ad).post_kind == "readback"
     blanket = ok.replace('call("spotify.login", username=username, password=password)',
                          'call("call_api", app="spotify", api="login", args={"username": username})')
     assert not static_gate(blanket, "login_app", ad).passed       # no blanket capability through call_api
