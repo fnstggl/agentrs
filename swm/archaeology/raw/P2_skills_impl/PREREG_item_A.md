@@ -28,7 +28,9 @@ SWM_COST_LEDGER=/home/user/agentrs/swm/results/cost_ledger.jsonl PYTHONDONTWRITE
   `archaeology/raw/P2_env`, `results/ab_pilot_swm_s0/trajectories`, `resynth.py`; read-only).
   - `SNAPSHOT.txt`: commit e805bbe6a99909e57c39902ade303ba7b78fa436; tree_src 190f6728ca555d57f08ee12697b62c33c1d5891b;
     tree_tests 4ab63f7b3f722db636bd6053aa0ba66ff6d7c545; resynth.py blob bd353c512af3910d88b3ae9f4a561535304b830c;
-    `files.sha256` (273 files) sha256 827550e57cb24f62c3ed19cf552aef900d45de7d55cb569a264606a54585d982.
+    `files.sha256` (273 files) sha256 827550e57cb24f62c3ed19cf552aef900d45de7d55cb569a264606a54585d982;
+    after deviation 6 (resynth.py amended, blob 5797c51c285d7603c61fd898dd12fc036afd7720):
+    ba54ed93eb522714126afc3bd4d73679add53caa707e3a83a178080f92c1dc07.
   - The manifest is committed with this file as `resynth_s0_snapshot_files.sha256`.
   - Tests on that code (the same `src`/`tests` trees as 37be35f except `PROVIDER_CAPS`): full `tests/swm2`, AB venv
     246 passed, 4 skipped, 0 failed; swm venv 177 passed, 10 skipped, 0 failed (`P2_skills_int/logs/review4_full_*`).
@@ -142,3 +144,14 @@ The cap is $1.00. DeepSeek had about $1.58 left after the smoke.
    production mode); the procedure steps and the success criterion are unchanged.
 4. Added: the $0 recomputation of admission levels with the fixed checker; both results are reported.
 5. Off-peak wording: launched 04:15-05:55 UTC (the 2026-12-09 text said outside 01-04 and 06-10 UTC).
+6. **Attempt 1 aborted, resynth.py amended by one line (04:18 UTC).** Attempt 1 (launched 04:17:31 UTC) made ONE
+   synthesis call ($0.003116, ledger run_id `p2dev_skills_resynth_s0`) and stopped: the production library refused
+   the record ("fake-model call"). `GuardedLLM` kept the client in `.client`, but `llmlog.base_llm` unwraps only
+   `.llm`, so the call was logged with origin "fake" and `llm_run_id` "" and could not match its ledger row. The
+   fix adds `self.llm = client` to `GuardedLLM.__init__` (no other change; checked at $0: `origin_of` -> "live",
+   `llm_run_id` -> the run id, and the attempt-1 call matches its ledger row once the run id is set). The snapshot's
+   resynth.py is replaced by the amended file (the same change is in the repository working tree, for the lead to
+   commit), the manifest is regenerated, and attempt 1's files are kept unchanged as
+   `p2dev_skills_resynth_s0_attempt1_aborted/`. Attempt 2 uses the same command and run id. The cap of $1.00
+   covers both attempts (the guard reads the ledger spend of the run id), and the reported spend includes
+   attempt 1.
