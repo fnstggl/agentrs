@@ -3,6 +3,7 @@
 See ``system.py`` for the API (``SWMv2``, ``SWMConfig``), ``plugins.py`` for the runtime plugins,
 ``skills_slot.py`` for the skills contract, ``metering.py`` for teacher/executor usage separation and
 ``fakes.py`` for the scripted fake LLMs used by free mechanics runs and ``audit.py`` for read-only journal audits.
+README.md documents the APIs other teams use: ``ingest_episodes``, ``push_package``, ``is_read``, ``close`` and ledger pinning.
 """
 from . import audit
 from .metering import Metered, UsageBook

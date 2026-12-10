@@ -3,7 +3,7 @@
  "variants": {
   "off": {
    "variant": "off",
-   "seconds": 16.2,
+   "seconds": 14.8,
    "success_all60": 0.4833,
    "success_recorded_comparison_set": 0.5455,
    "success_by_block_of_10": [
@@ -23,6 +23,54 @@
     "llm": 235
    },
    "skills_by_status": null,
+   "relational_exceeds_total_rule": {
+    "status": "supported",
+    "retirements": [
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 116,
+      "n": 4,
+      "acc": 0.8333
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 228,
+      "n": 8,
+      "acc": 0.9
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 308,
+      "n": 10,
+      "acc": 0.9167
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 375,
+      "n": 10,
+      "acc": 0.9167
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 447,
+      "n": 11,
+      "acc": 0.9231
+     }
+    ]
+   },
+   "l3_wm_revision_applied": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
    "ok_by_ref": {
     "toy-s0-0000": false,
     "toy-s0-0001": false,
@@ -88,7 +136,7 @@
   },
   "on": {
    "variant": "on",
-   "seconds": 42.4,
+   "seconds": 35.9,
    "success_all60": 0.2667,
    "success_recorded_comparison_set": 0.2727,
    "success_by_block_of_10": [
@@ -121,6 +169,33 @@
     "suspect": 1,
     "retired": 0
    },
+   "relational_exceeds_total_rule": {
+    "status": "retired",
+    "retirements": [
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 130,
+      "n": 4,
+      "acc": 0.8333
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision: redundant",
+      "wm_seq": 130,
+      "n": 4,
+      "acc": 0.8333
+     }
+    ]
+   },
+   "l3_wm_revision_applied": [
+    true,
+    true,
+    false,
+    true,
+    true,
+    true
+   ],
    "ok_by_ref": {
     "toy-s0-0000": false,
     "toy-s0-0001": false,
@@ -470,7 +545,7 @@
   },
   "on_hide_reads": {
    "variant": "on_hide_reads",
-   "seconds": 37.2,
+   "seconds": 39.4,
    "success_all60": 0.4833,
    "success_recorded_comparison_set": 0.5455,
    "success_by_block_of_10": [
@@ -502,6 +577,54 @@
     "suspect": 1,
     "retired": 0
    },
+   "relational_exceeds_total_rule": {
+    "status": "supported",
+    "retirements": [
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 116,
+      "n": 4,
+      "acc": 0.8333
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 228,
+      "n": 8,
+      "acc": 0.9
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 308,
+      "n": 10,
+      "acc": 0.9167
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 375,
+      "n": 10,
+      "acc": 0.9167
+     },
+     {
+      "hid": "H-59842a6cf1",
+      "reason": "L3 revision",
+      "wm_seq": 447,
+      "n": 11,
+      "acc": 0.9231
+     }
+    ]
+   },
+   "l3_wm_revision_applied": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
    "ok_by_ref": {
     "toy-s0-0000": false,
     "toy-s0-0001": false,
@@ -664,6 +787,212 @@
     "toy-s0-0058": true,
     "toy-s0-0059": true
    }
+  },
+  "off_noredundant": {
+   "variant": "off_noredundant",
+   "seconds": 15.2,
+   "success_all60": 0.4833,
+   "success_recorded_comparison_set": 0.5455,
+   "success_by_block_of_10": [
+    3,
+    3,
+    5,
+    7,
+    5,
+    6
+   ],
+   "wrong_decisions": {
+    "escalate (expected none)": 26,
+    "none (expected escalate)": 16
+   },
+   "skill_writes": {},
+   "wm_transitions_by_source": {
+    "llm": 235
+   },
+   "skills_by_status": null,
+   "relational_exceeds_total_rule": {
+    "status": "supported",
+    "retirements": []
+   },
+   "l3_wm_revision_applied": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "ok_by_ref": {
+    "toy-s0-0000": false,
+    "toy-s0-0001": false,
+    "toy-s0-0002": false,
+    "toy-s0-0003": true,
+    "toy-s0-0004": false,
+    "toy-s0-0005": false,
+    "toy-s0-0006": true,
+    "toy-s0-0007": false,
+    "toy-s0-0008": false,
+    "toy-s0-0009": true,
+    "toy-s0-0010": false,
+    "toy-s0-0011": false,
+    "toy-s0-0012": false,
+    "toy-s0-0013": false,
+    "toy-s0-0014": true,
+    "toy-s0-0015": true,
+    "toy-s0-0016": false,
+    "toy-s0-0017": false,
+    "toy-s0-0018": true,
+    "toy-s0-0019": false,
+    "toy-s0-0020": false,
+    "toy-s0-0021": true,
+    "toy-s0-0022": false,
+    "toy-s0-0023": false,
+    "toy-s0-0024": false,
+    "toy-s0-0025": true,
+    "toy-s0-0026": true,
+    "toy-s0-0027": true,
+    "toy-s0-0028": false,
+    "toy-s0-0029": true,
+    "toy-s0-0030": false,
+    "toy-s0-0031": true,
+    "toy-s0-0032": false,
+    "toy-s0-0033": true,
+    "toy-s0-0034": true,
+    "toy-s0-0035": true,
+    "toy-s0-0036": true,
+    "toy-s0-0037": false,
+    "toy-s0-0038": true,
+    "toy-s0-0039": true,
+    "toy-s0-0040": true,
+    "toy-s0-0041": true,
+    "toy-s0-0042": false,
+    "toy-s0-0043": true,
+    "toy-s0-0044": true,
+    "toy-s0-0045": false,
+    "toy-s0-0046": true,
+    "toy-s0-0047": false,
+    "toy-s0-0048": false,
+    "toy-s0-0049": false,
+    "toy-s0-0050": true,
+    "toy-s0-0051": false,
+    "toy-s0-0052": true,
+    "toy-s0-0053": false,
+    "toy-s0-0054": true,
+    "toy-s0-0055": true,
+    "toy-s0-0056": true,
+    "toy-s0-0057": false,
+    "toy-s0-0058": false,
+    "toy-s0-0059": true
+   }
+  },
+  "on_noredundant": {
+   "variant": "on_noredundant",
+   "seconds": 38.9,
+   "success_all60": 0.6833,
+   "success_recorded_comparison_set": 0.7273,
+   "success_by_block_of_10": [
+    3,
+    4,
+    7,
+    8,
+    9,
+    10
+   ],
+   "wrong_decisions": {
+    "escalate (expected none)": 24
+   },
+   "skill_writes": {
+    "skill:do_escalate": 21,
+    "skill:do_refund": 24
+   },
+   "wm_transitions_by_source": {
+    "llm": 209,
+    "skill:do_escalate": 63,
+    "probe:skills": 43,
+    "skill:do_refund": 70
+   },
+   "skills_by_status": {
+    "candidate": 0,
+    "admitted_L1": 0,
+    "admitted_L2": 0,
+    "trusted": 2,
+    "suspect": 1,
+    "retired": 0
+   },
+   "relational_exceeds_total_rule": {
+    "status": "supported",
+    "retirements": []
+   },
+   "l3_wm_revision_applied": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "ok_by_ref": {
+    "toy-s0-0000": false,
+    "toy-s0-0001": false,
+    "toy-s0-0002": false,
+    "toy-s0-0003": true,
+    "toy-s0-0004": false,
+    "toy-s0-0005": false,
+    "toy-s0-0006": true,
+    "toy-s0-0007": false,
+    "toy-s0-0008": false,
+    "toy-s0-0009": true,
+    "toy-s0-0010": false,
+    "toy-s0-0011": false,
+    "toy-s0-0012": false,
+    "toy-s0-0013": false,
+    "toy-s0-0014": true,
+    "toy-s0-0015": true,
+    "toy-s0-0016": false,
+    "toy-s0-0017": false,
+    "toy-s0-0018": true,
+    "toy-s0-0019": true,
+    "toy-s0-0020": true,
+    "toy-s0-0021": true,
+    "toy-s0-0022": true,
+    "toy-s0-0023": true,
+    "toy-s0-0024": true,
+    "toy-s0-0025": true,
+    "toy-s0-0026": false,
+    "toy-s0-0027": false,
+    "toy-s0-0028": false,
+    "toy-s0-0029": true,
+    "toy-s0-0030": true,
+    "toy-s0-0031": true,
+    "toy-s0-0032": true,
+    "toy-s0-0033": true,
+    "toy-s0-0034": true,
+    "toy-s0-0035": true,
+    "toy-s0-0036": true,
+    "toy-s0-0037": false,
+    "toy-s0-0038": false,
+    "toy-s0-0039": true,
+    "toy-s0-0040": true,
+    "toy-s0-0041": true,
+    "toy-s0-0042": false,
+    "toy-s0-0043": true,
+    "toy-s0-0044": true,
+    "toy-s0-0045": true,
+    "toy-s0-0046": true,
+    "toy-s0-0047": true,
+    "toy-s0-0048": true,
+    "toy-s0-0049": true,
+    "toy-s0-0050": true,
+    "toy-s0-0051": true,
+    "toy-s0-0052": true,
+    "toy-s0-0053": true,
+    "toy-s0-0054": true,
+    "toy-s0-0055": true,
+    "toy-s0-0056": true,
+    "toy-s0-0057": true,
+    "toy-s0-0058": true,
+    "toy-s0-0059": true
+   }
   }
  },
  "paired_vs_off": {
@@ -698,6 +1027,16 @@
    "(True,True)": 21,
    "(True,False)": 13,
    "(False,True)": 8
+  },
+  "off_noredundant": {
+   "(False,False)": 31,
+   "(True,True)": 29
+  },
+  "on_noredundant": {
+   "(False,False)": 16,
+   "(True,True)": 26,
+   "(True,False)": 15,
+   "(False,True)": 3
   }
  }
 }
