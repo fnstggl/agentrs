@@ -42,6 +42,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from swm2.core import SWMConfig, SWMv2, audit  # noqa: E402
 from swm2.core.fakes import ScriptedABExecutor, ScriptedL1, ScriptedL2, ScriptedToyExecutor  # noqa: E402
+from swm2.core.fixtures import fixture_transaction  # noqa: E402
 from swm2.knowledge import synth  # noqa: E402
 from swm2.knowledge.repository import authorship_report  # noqa: E402
 from swm2.learner.levels import ACTIVE_STATUSES  # noqa: E402
@@ -71,6 +72,7 @@ THRESHOLDS: dict[str, dict[str, Any]] = {
           "stream_completes": True},
     "J": {"mechanisms": list("ABCDEFGHI")},
 }
+THRESHOLDS["H2"] = THRESHOLDS["H"]  # round 2 (PREREG_live_H2.md): the round-1 thresholds, unchanged
 
 
 # ---------------------------------------------------------------------------------------------- set-up
@@ -126,12 +128,23 @@ def ledger_sum(match) -> float:
     return tot
 
 
+RUN_TAG = ""  # round 2: "R2" -> run ids p2acc_live_<crit>R2_<date>; the total cap then covers those ids only
+
+
+def in_total(run_id: str) -> bool:
+    """Run ids the total cap counts: every p2acc_live_* id, or with a run tag only ids of that round."""
+    if not run_id.startswith(LIVE_PREFIX):
+        return False
+    return not RUN_TAG or re.fullmatch(r"[A-Z][0-9]?" + re.escape(RUN_TAG) + r"_\d{8}", run_id[len(LIVE_PREFIX):]) \
+        is not None
+
+
 class GuardState:
     """Per criterion run: run id, caps, and whether a cap has stopped the run (stopping rule)."""
 
     def __init__(self, crit: str) -> None:
         self.crit = crit
-        self.run_id = f"{LIVE_PREFIX}{crit}_{RUN_DATE}"
+        self.run_id = f"{LIVE_PREFIX}{crit}{RUN_TAG}_{RUN_DATE}"
         self.run_cap = ARGS.live_cap
         self.total_cap = ARGS.total_cap
         self.tripped: str | None = None
@@ -157,7 +170,7 @@ class LiveGuard:
             g.tripped = g.tripped or f"peak hour {h:02d} UTC"
         else:
             run = ledger_sum(lambda r: r == g.run_id)
-            tot = ledger_sum(lambda r: r.startswith(LIVE_PREFIX))
+            tot = ledger_sum(in_total)
             if run >= g.run_cap:
                 g.tripped = g.tripped or f"run cap ${g.run_cap:.2f} reached (${run:.4f})"
             elif tot >= g.total_cap:
@@ -216,6 +229,26 @@ def config(s: Setup, **kw: Any) -> SWMConfig:
 
 def reps() -> int:
     return max(1, int(getattr(ARGS, "reps", 1) or 1)) if ARGS is not None else 1
+
+
+def workers() -> int:
+    """Independent units (systems, probe copies) run side by side in threads; 1: in order."""
+    return max(1, int(getattr(ARGS, "workers", 1) or 1)) if ARGS is not None else 1
+
+
+def parallel(units: list[Any], n: int) -> list[Any]:
+    """Run zero-argument callables in ``n`` threads; results in input order; the first exception is raised after
+    every unit has finished (no unit is abandoned mid-episode)."""
+    if n <= 1 or len(units) <= 1:
+        return [u() for u in units]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=n) as ex:
+        futs = [ex.submit(u) for u in units]
+        errs = [f.exception() for f in futs]
+    for e in errs:
+        if e is not None:
+            raise e
+    return [f.result() for f in futs]
 
 
 def protocol_of(s: Setup) -> dict[str, Any]:
@@ -284,6 +317,36 @@ def conform_fixture(tx: Any) -> dict[str, int]:
         if changed:
             tx.put(e)
     return {"confirmed_held_as_hypothesis": held, "episode_scoped_for_identifiers": scoped}
+
+
+def conform_variant(small: SWMv2, fixture: list[Any], root: Path, served: Any, gold: list[list[str]]
+                    ) -> dict[str, Any]:
+    """Secondary H diagnostic ($0): a copy of the small system with ``fixture`` conformed to the enforced write
+    policy (``conform_fixture``) and committed through the ordinary transaction check; recall on the same gold.
+    Without an enforced policy there is nothing to conform: {}."""
+    if str(small.repo.config.get("write_policy", "off")) != "enforce":
+        return {}
+    shutil.copytree(small.root, root, ignore=shutil.ignore_patterns("*.git.bundle"))
+    sw = SWMv2.load(root, executor_llm=None, learner_llm=None, l1_llm=None, is_read=small.is_read)
+    try:
+        with sw.repo.transaction("H (secondary): distractors conformed to the write policy",
+                                 author="fixture:H-conform") as tx:
+            for e in fixture:
+                tx.add(e)
+            adapted = conform_fixture(tx)
+        pk = served(sw)
+        rec = [len(set(g) & set(p.catalog_ids)) / len(g) for g, p in zip(gold, pk) if g]
+        return {"adapted": adapted, "entries": len(sw.repo.view.ids()), "recall": rec,
+                "mean_recall": round(sum(rec) / len(rec), 4) if rec else None}
+    finally:
+        sw.close()
+
+
+def authorship_classes(repo: Any) -> dict[str, Any]:
+    """Commits and current content by author class (``authorship_report``); ``fixture`` is its own class, neither
+    human nor learned content."""
+    a = authorship_report(repo)
+    return {k: a[k] for k in ("by_class", "content_by_class", "human_content", "no_human_content")}
 
 
 def write_refusals(root: Path, sample: int = 12) -> dict[str, Any]:
@@ -521,10 +584,26 @@ def crit_A(s: Setup) -> dict[str, Any]:
 
 # ---------------------------------------------------------------------------------------------- B
 def crit_B(s: Setup) -> dict[str, Any]:
-    import copy
     b = Bundle(s, "B")
     dev, refs, probes = make_dev(s)
     swm, recs = stream(s, b.root(), refs, dev, "B")
+    pre = wm_stream_metrics(swm)
+    # (3) counterfactual queries on unseen states, checked against the real environment
+    cf = counterfactuals(swm, dev, probes[:3])
+    b.export(swm)
+    meas = {"tasks": len(recs), **pre, "counterfactual": cf, "llm_baseline": "not run (needs the live executor LLM)"}
+    pq = meas["prequential"]
+    ok = (pq["wm_accuracy"] > pq["frequency_accuracy"] and pq["wm_logloss_bits"] < pq["frequency_logloss_bits"]
+          and cf["checked"] >= 1 and cf["correct"] >= 1)
+    return b.write(meas, ok, notes=["baseline (ii) 'executor LLM prompted without the WM at equal context' "
+                                    "is not implemented in this wave"],
+                   live_needed=["executor-LLM-without-WM prediction baseline at equal context"])
+
+
+def wm_stream_metrics(swm: SWMv2) -> dict[str, Any]:
+    """B (1) and (2) over a system's own stream: logged pre-action predictions with calibration, and a prequential
+    replay of the world model (own proposers) against a frequency baseline on the same transitions."""
+    import copy
     # (1) logged pre-action predictions of the running system, with calibration
     logged = [(st["prediction"].get("status", {}), st.get("outcome", {}).get("status"))
               for tr in traces(swm) for st in tr["wm"]["steps"] if st.get("outcome")]
@@ -558,23 +637,13 @@ def crit_B(s: Setup) -> dict[str, Any]:
         n += 1
         m.observe(copy.deepcopy(tr))
         cnt[o] += 1
-    # (3) counterfactual queries on unseen states, checked against the real environment
-    cf = counterfactuals(swm, dev, probes[:3])
-    b.export(swm)
-    meas = {"tasks": len(recs), "logged_pre_action": {"n": len(acc_logged),
-                                                     "accuracy": round(sum(acc_logged) / max(1, len(acc_logged)), 4),
-                                                     "calibration": calib},
+    return {"logged_pre_action": {"n": len(acc_logged),
+                                  "accuracy": round(sum(acc_logged) / max(1, len(acc_logged)), 4),
+                                  "calibration": calib},
             "prequential": {"n": n, "wm_accuracy": round(wm_c / max(1, n), 4),
                             "frequency_accuracy": round(fr_c / max(1, n), 4),
                             "wm_logloss_bits": round(wm_ll / max(1, n), 4),
-                            "frequency_logloss_bits": round(fr_ll / max(1, n), 4)},
-            "counterfactual": cf, "llm_baseline": "not run (needs the live executor LLM)"}
-    pq = meas["prequential"]
-    ok = (pq["wm_accuracy"] > pq["frequency_accuracy"] and pq["wm_logloss_bits"] < pq["frequency_logloss_bits"]
-          and cf["checked"] >= 1 and cf["correct"] >= 1)
-    return b.write(meas, ok, notes=["baseline (ii) 'executor LLM prompted without the WM at equal context' "
-                                    "is not implemented in this wave"],
-                   live_needed=["executor-LLM-without-WM prediction baseline at equal context"])
+                            "frequency_logloss_bits": round(fr_ll / max(1, n), 4)}}
 
 
 def counterfactuals(swm: SWMv2, dev: Any, refs: list[str]) -> dict[str, Any]:
@@ -798,16 +867,22 @@ def crit_E(s: Setup) -> dict[str, Any]:
         sfx = "" if R == 1 else f"_r{k}"
         systems.append((sfx, open_sys("system_on" + sfx, "E_on"),
                         open_sys("system_off" + sfx, "E_off", in_task_learning=False)))
-    for pos in range(len(refs)):  # interleaved: task k with in-task learning on, then off (complete pairs)
-        for sfx, on, off in systems:
-            on.run_stream(dev, refs[: pos + 1], stream="E_on")  # no-op for positions already checkpointed
+    def run_pairs(pairs: list[tuple[str, SWMv2, SWMv2]]) -> None:
+        for pos in range(len(refs)):  # interleaved: task k with in-task learning on, then off (complete pairs)
+            for sfx, on, off in pairs:
+                on.run_stream(dev, refs[: pos + 1], stream="E_on")  # no-op for positions already checkpointed
+                if stopped("E"):
+                    break
+                off.run_stream(dev, refs[: pos + 1], stream="E_off")
+                if stopped("E"):
+                    break
             if stopped("E"):
                 break
-            off.run_stream(dev, refs[: pos + 1], stream="E_off")
-            if stopped("E"):
-                break
-        if stopped("E"):
-            break
+
+    if workers() > 1 and len(systems) > 1:  # round 2: the independent stream pairs run side by side (threads)
+        parallel([lambda x=x: run_pairs([x]) for x in systems], workers())
+    else:
+        run_pairs(systems)
     r_on, r_off, by_task, sby_task = [], [], {}, {}
     for sfx, on, off in systems:
         # pairs from the completed episode records on disk (a killed, uncheckpointed episode has no record)
@@ -881,7 +956,9 @@ def crit_E(s: Setup) -> dict[str, Any]:
                                                                      / max(1, sum(1 for o in outcomes
                                                                                   if o["note_injected"])), 4))},
             "l1_calls": sum(len(t["wm"]["l1"]) for t in r_on), "restarts": restarts}
-    return b.write(meas, len(inst) >= THRESHOLDS["E"]["chain_instances_min"],
+    ok_e = (meas["chain_outcomes"]["instances_resolved"] >= 1 if RUN_TAG  # round 2: an instance must resolve
+            else len(inst) >= THRESHOLDS["E"]["chain_instances_min"])
+    return b.write(meas, ok_e,
                    notes=["instance = surprise -> hypothesis (L1-accepted or the world model's own at that step) "
                           "-> note injected -> next action differs from the failing call; see chain_instances.json"])
 
@@ -1003,15 +1080,19 @@ def crit_H(s: Setup) -> dict[str, Any]:
     llms = make_llms(s, "H_large")
     big = SWMv2.load(big_root, **llms)
     syn = synth.generate(seed=7)
-    with big.repo.transaction("H: add synthetic distractor entries (other domains; not learned)", author="harness/H") as tx:
-        for e in syn.entries:  # open questions are left out: the docket is capped (24) and they are not retrieval targets
-            if big.repo.view.peek(e.id) is None and e.kind != "question":
-                tx.add(e)
-        fixture_adapted = conform_fixture(tx)
+    d1 = [e for e in syn.entries if big.repo.view.peek(e.id) is None and e.kind != "question"]
+    # open questions are left out: the docket is capped (24) and they are not retrieval targets. The distractors are
+    # a test fixture, not learner writes: inserted through the repository API with git author fixture:H and their
+    # generated statuses (fixture_transaction suspends an enforced write policy for this one transaction)
+    with fixture_transaction(big.repo, "H: add synthetic distractor entries (other domains; not learned)",
+                             author="fixture:H") as tx:
+        for e in d1:
+            tx.add(e)
     big.save(note="H distractors")
     n_big = len(big.repo.view.ids())
     large = served(big)
     rec = [len(set(g) & set(p.catalog_ids)) / len(g) for g, p in zip(gold, large) if g]
+    conform = conform_variant(swm, d1, b.root("system_large_conform"), served, gold)  # secondary diagnostic, $0
     score_refs = probes[5:5 + (3 if s.env == "toy" else s.probes)]
     small_sys = SWMv2.load(swm.root, **make_llms(s, "H_s"))
     small_rs, big_rs = [], []
@@ -1033,11 +1114,15 @@ def crit_H(s: Setup) -> dict[str, Any]:
             "mean_recall": round(sum(rec) / len(rec), 4) if rec else None, "score_small": sc_s, "score_large": sc_b,
             "score_pairs": len(pair_d), "large_minus_small_ci95": boot_ci(pair_d),
             "small_repo_from": ARGS.from_root or "own stream", "score_refs": [r["ref"] for r in small_rs],
-            "fixture_adapted_to_write_policy": fixture_adapted}
+            "authorship_large": authorship_classes(big.repo), "conform_variant_secondary": conform}
     ok = (n_big >= th["repo_entries_min"] and meas["max_briefing_tokens_large"] <= budget and rec
           and meas["mean_recall"] >= th["recall_min"] and sc_b >= sc_s - th["score_margin"])
-    return b.write(meas, bool(ok), notes=["distractors are swm2.knowledge.synth entries (synthetic domains), "
-                                          "authored 'harness/H' and excluded from learner-provenance counts",
+    return b.write(meas, bool(ok), notes=["distractors are swm2.knowledge.synth entries (synthetic domains), a "
+                                          "test fixture inserted with git author 'fixture:H' and their generated "
+                                          "statuses; authorship counts the class 'fixture' separately (neither "
+                                          "human nor learned content)",
+                                          "conform_variant_secondary: the same distractors conformed to the write "
+                                          "policy (conform_fixture); recall only, a diagnostic",
                                           "gold = non-episode entries the small repository served for each probe task, "
                                           "fixed before the distractors were added"],
                    live_needed=["task score small vs large with an executor that reads the briefing"])
