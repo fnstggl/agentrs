@@ -18,10 +18,8 @@ What one service map holds (``payload`` of a ``swm2.map.service/1`` entry, see `
   observations (top-level keys, keys of list items, identifier formats, pagination markers); ``errors``: masked error
   templates with how often they were later fixed;
 * ``error_fix``: an error observation followed by a successful agent call on the same route (with the argument diff),
-  or, failing that, by a successful call of the same method on another route within ``OTHER_ROUTE_WINDOW`` agent
-  steps (``kind: "other_route"``), which counts only when that call is on the same API (``api_of``: the service, and
-  on a host that serves several apps, such as ``www.googleapis.com`` for Drive and Calendar, the app) or when the error
-  text names the follow-up's resource or one of its fields (``names_followup``);
+  or, failing that, by a successful call of the same method on another route of the same service within
+  ``OTHER_ROUTE_WINDOW`` agent steps (``kind: "other_route"``);
 * ``edges``: dependency edges (from route + observation field -> to route + request path), stored under the service
   where the value was USED;
 * ``episodes``, ``scopes``, ``hosts``: provenance and where the service was seen.
@@ -32,17 +30,10 @@ stored). It never reads the episode outcome, a grader, task files or simulator s
 argument and response VALUES are reduced to types, formats and identifier shapes (``id_shape``), error messages are
 masked (``mask_error``), and an argument diff names fields only.
 
-AutomationBench: only services whose hosts AB documents (``AB_SERVICES``) are mapped; a call to any other host (an
-invented host such as ``*.example.com``) is left out and counted (``BuildStats.refused_hosts``).
-
-Bounded maps and determinism: while folding, counters keep every key (up to ``HARD_KEYS`` per counter, beyond which
-the smallest keys are kept); ``payloads()`` then bounds each map to its ``VIEW_CAPS`` entries by keeping the MOST
-FREQUENT keys, ties broken by the smaller key (``top_keys``). Counts are sums, evidence lists keep the
-``MAX_EVIDENCE`` smallest refs, so a build from the same traces gives byte-identical payloads in ANY order
-(``test_rebuild_is_deterministic`` checks a reversed stream). A builder seeded with stored (bounded) payloads,
-the incremental path, cannot recover counts of keys that were cut, so near a cap it can differ from a rebuild from
-all traces. The order of steps WITHIN a trace does matter, as it should: an error -> fix pair and a dependency edge
-follow the agent's step order.
+Determinism: the same traces give byte-identical payloads in any order. Counts are sums; every bounded list or map
+keeps its smallest keys (evidence refs: the ``MAX_EVIDENCE`` smallest; counters and item maps: ``_admit``), which is
+order-independent (``test_rebuild_is_deterministic`` checks a reversed stream). The order of steps WITHIN a trace
+does matter, as it should: an error -> fix pair and a dependency edge follow the agent's step order.
 """
 from __future__ import annotations
 
@@ -64,22 +55,10 @@ from swm2.skills.discovery import backward_slice, leaves, request_values
 SCHEMA = "swm2.map.service/1"
 TOOLS_SERVICE = "_tools"          # AB's api_search / base64_encode: not an application service, not mapped
 MAX_EVIDENCE = 12                 # evidence refs kept per item (the smallest, so rebuilds are order-independent)
-MAX_KEYS = 60                     # keys kept per counter in a payload (response keys, argument fields, ...)
-HARD_KEYS = 2000                  # keys kept per counter WHILE folding (a safety bound; smallest keys beyond it)
+MAX_KEYS = 60                     # keys kept per counter (response keys, argument fields, ...)
 MAX_DEPTH = 4                     # depth of argument / response paths
 OTHER_ROUTE_WINDOW = 3            # agent steps after an error in which a same-method call on another route counts
 DOC_KEYS = ("search_api",)        # documentation reads: never the source of a dependency edge
-# Service labels (``swm2.envs.ab`` keying of the host) of every host named in AutomationBench's API documentation,
-# automationbench/tools/api/schemas/*.jsonc: the material the agent's own ``api_search`` tool serves. 37 labels from
-# 48 documents. A call to any other host is not mapped (``MapBuilder.for_ab``).
-AB_SERVICES = frozenset({
-    "airtable", "asana", "bamboohr", "basecampapi", "bufferapp", "calendly", "canva", "docusign", "facebook",
-    "freshdesk", "gmail", "googleads", "googleapis", "helpcrunch", "helpscout", "hiverhq", "hubapi", "intercom",
-    "intuit", "linkedin", "mailchimp", "monday", "notion", "openai", "pipefy", "recruitee", "salesforce", "sheets",
-    "slack", "trello", "twilio", "twitter", "waveapps", "xero", "zendesk", "zoho", "zoom"})
-# Hosts that serve several apps under one service label: the first route segment names the app
-# (``www.googleapis.com``: ``drive/v3/...`` is Drive, ``calendar/v3/...`` is Calendar).
-MULTI_APP_SERVICES = frozenset({"googleapis"})
 
 _UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _HEX = re.compile(r"^[0-9a-fA-F]{12,}$")
@@ -94,23 +73,215 @@ _PAGING_KEY = re.compile(r"(?i)^(next_?page_?token|next_?cursor|cursor|has_?more
                          r"page_?token|page_?count|page_?number|page_?size|total_?records|total_?size|total|"
                          r"result_?size_?estimate|offset|done|response_metadata|more)$")
 _ERRCODE_TOKEN = re.compile(r"^[A-Z][A-Z0-9_]{2,}:?$")
-_API_WORD = re.compile(r"[A-Za-z][A-Za-z0-9_.]*")
+_API_WORD = re.compile(r"^[a-z]{1,8}$")
 
 
-def names_followup(error_text: str, key: str, wargs: Mapping[str, Any]) -> bool:
-    """Does an error text name the follow-up call's resource (the last non-identifier segment of its route, e.g.
-    ``events``, ``Leads``, ``chat.postMessage``) or one of its top-level argument fields? Whole words of at least 4
-    characters, CASE-SENSITIVE, so a resource such as Salesforce's ``Account`` is not matched by the English word in
-    "No gmail account is connected"."""
-    words = {w.strip(".") for w in _WORD.findall(str(error_text or ""))}
-    route = key.split("/", 1)[1] if "/" in key else key
-    segs = [x for x in re.split(r"[/:]", route) if x and x != "{id}" and not re.fullmatch(r"v\d+(\.\d+)*", x)]
-    names = {segs[-1]} if segs else set()
-    for part in ("params", "body"):
-        v = wargs.get(part)
-        if isinstance(v, Mapping):
-            names |= {str(k) for k in v}
-    return bool({n for n in names if len(n) >= 4} & words)
+# ================================================================================================ value reduction
+def _is_id_segment(seg: str) -> bool:
+    """A URL path segment (or a dict key) that names a record, by AB's own route rule (``normalise_route``)."""
+    return bool(seg) and bool(normalise_route(f"h.x/{seg}")[1])
+
+
+def _key_is_id(k: str) -> bool:
+    """A JSON key that names a record rather than a field (a dict keyed by ids): a UUID, an email, three or more
+    digits, or a very long key. Field names with underscores (``first_name``) are not ids here, unlike URL segments."""
+    return bool(_UUID.match(k) or _EMAIL.match(k) or sum(c.isdigit() for c in k) >= 3 or len(k) > 40)
+
+
+def norm_key(k: Any) -> str:
+    k = str(k)
+    return "{id}" if _key_is_id(k) else k
+
+
+def collapse(path: str) -> str:
+    """``messages[3].id`` -> ``messages[].id``."""
+    return re.sub(r"\[\d+\]", "[]", path)
+
+
+def type_name(v: Any) -> str:
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "bool"
+    if isinstance(v, int):
+        return "int"
+    if isinstance(v, float):
+        return "float"
+    if isinstance(v, str):
+        return "str"
+    if isinstance(v, list):
+        return "list"
+    if isinstance(v, dict):
+        return "obj"
+    return type(v).__name__
+
+
+def id_shape(s: str) -> str:
+    """The format of an identifier, never its value: ``msg_fac_011`` -> ``msg_a_N`` (letters -> ``a``, digit runs ->
+    ``N``; a short letter prefix before a separator is kept), a UUID -> ``uuid``, ``12345`` -> ``digits(5)``."""
+    s = str(s).strip()
+    if _UUID.match(s):
+        return "uuid"
+    if s.isdigit():
+        return f"digits({len(s)})"
+    if _HEX.match(s) and re.search(r"\d", s) and re.search(r"[a-fA-F]", s):
+        return f"hex({len(s)})"
+    if _EMAIL.match(s):
+        return "email"
+    m = re.match(r"^([A-Za-z]{1,4})([_\-:.])", s)
+    prefix = m.group(0) if m else ""
+    rest = s[len(prefix):]
+    shape = re.sub(r"[A-Za-z]+", "a", rest)
+    shape = re.sub(r"\d+", "N", shape)
+    return (prefix + shape)[:24]
+
+
+def _b64text(s: str) -> str | None:
+    if len(s) < 16 or not _B64.match(s):
+        return None
+    pad = "=" * (-len(s) % 4)
+    for fn in (base64.urlsafe_b64decode, base64.b64decode):
+        try:
+            return fn(s + pad).decode("utf-8")
+        except (binascii.Error, ValueError, UnicodeDecodeError):
+            continue
+    return None
+
+
+def decode_mime(v: Any) -> dict[str, Any] | None:
+    """The MIME message a base64 ``raw`` value encodes (``swm2.skills.ab.parse_mime``), or None."""
+    if not isinstance(v, str):
+        return None
+    txt = _b64text(v.strip())
+    return parse_mime(txt) if txt else None
+
+
+def value_format(v: Any) -> str | None:
+    """A coarse, value-free format of a string: email, datetime, date, numeric-string, url, base64-mime, base64,
+    json-string, id:<shape>; None for free text."""
+    if not isinstance(v, str):
+        return None
+    s = v.strip()
+    if not s:
+        return "empty"
+    if _EMAIL.match(s):
+        return "email"
+    if _DATETIME.match(s):
+        return "datetime"
+    if _DATE.match(s):
+        return "date"
+    if _NUMSTR.match(s):
+        return "numeric-string"
+    if s.startswith(("http://", "https://")):
+        return "url"
+    if len(s) >= 16 and _B64.match(s):
+        if decode_mime(s) is not None:
+            return "base64-mime"
+        if _b64text(s) is not None:
+            return "base64"
+    if s[:1] in "{[":
+        try:
+            json.loads(s)
+            return "json-string"
+        except ValueError:
+            pass
+    if len(s) <= 64 and not re.search(r"\s", s) and re.search(r"[\d@!]", s):
+        return "id:" + id_shape(s)
+    return None  # free text, or a snake_case token (an enum word or a record name: not told apart)
+
+
+def mask_error(text: str, limit: int = 140) -> str:
+    """An error observation as a value-free template: the error code and message with emails, quoted values and
+    identifier-like tokens replaced (``Spreadsheet with id '<value>' not found``)."""
+    s = (text or "").strip()
+    code = ""
+    try:
+        j = json.loads(s) if s[:1] in "{[" else None
+    except ValueError:
+        j = None
+    if isinstance(j, dict):
+        err = j.get("error", j.get("errors", j.get("message", j)))
+        if isinstance(err, dict):
+            code = str(err.get("code") or err.get("status") or "")
+            msg = str(err.get("message") or err.get("error") or err.get("status") or json.dumps(err, sort_keys=True))
+        elif isinstance(err, list) and err:
+            e0 = err[0]
+            msg = str(e0.get("message") or e0) if isinstance(e0, dict) else str(e0)
+            code = str(e0.get("errorCode") or e0.get("code") or "") if isinstance(e0, dict) else ""
+        else:
+            msg = str(err)
+        if not code and isinstance(j.get("code"), (int, str)):
+            code = str(j.get("code"))
+        if j.get("ok") is False and isinstance(j.get("error"), str):
+            msg = str(j["error"])
+    else:
+        msg = s
+    msg = _EMAIL_ANY.sub("<email>", msg)
+    if re.fullmatch(r"[a-z]+(_[a-z]+)*", msg.strip()):       # a bare error code (Slack: "channel_not_found")
+        return ((f"{code} " if code else "") + msg.strip())[:limit]
+
+    def quoted(m: re.Match[str]) -> str:
+        inner = m.group(2)
+        keep = len(inner) <= 30 and re.fullmatch(r"[A-Za-z][A-Za-z .-]*", inner) is not None
+        return f"{m.group(1)}{inner if keep else '<value>'}{m.group(1)}"
+    msg = re.sub(r"(['\"])(.*?)\1", quoted, msg)
+    out = []
+    for tok in re.split(r"(\s+)", msg):
+        core = tok.strip("()[]{},.;:")
+        if not core or tok.isspace() or core in ("<email>", "<value>") or _ERRCODE_TOKEN.match(core):
+            out.append(tok)
+        elif re.search(r"[\d_@!]", core) or len(core) > 30:
+            out.append(tok.replace(core, "<id>"))
+        else:
+            out.append(tok)
+    msg = re.sub(r"\s+", " ", "".join(out)).strip()
+    if code and code.isdigit() is False and not re.fullmatch(r"[A-Z_]+", code):
+        code = ""
+    return (f"{code} {msg}" if code else msg)[:limit]
+
+
+_TOKEN = re.compile(r"[A-Za-z0-9_@!.+:-]+")
+
+
+def value_like_tokens(text: str) -> list[str]:
+    """Tokens of a text that look like record VALUES rather than API vocabulary: emails, UUIDs, hex ids, runs of 5+
+    digits, and tokens joining a digit with ``_``, ``@`` or ``!`` (``msg_fac_011``, ``Sheet1!A1``). Used to check
+    that rendered maps and L3 summaries carry no instance data (route text such as ``v61.0`` or ``{id}`` passes)."""
+    out = []
+    for m in _EMAIL_ANY.finditer(text or ""):
+        out.append(m.group(0))
+    for tok in _TOKEN.findall(text or ""):
+        t = tok.strip(".:-").replace("base64", "")
+        if not t or "@" in t:
+            continue
+        if _UUID.match(t) or (len(t) >= 12 and _HEX.match(t) and re.search(r"\d", t) and re.search(r"[a-fA-F]", t)):
+            out.append(t)
+        elif re.search(r"\d{5,}", t):
+            out.append(t)
+        elif re.search(r"\d", t) and re.search(r"[_!]", t):
+            out.append(t)
+    return list(dict.fromkeys(out))
+
+
+# ================================================================================================ helpers
+def _admit(d: dict[str, Any], k: str, cap: int) -> bool:
+    """Bounded maps keep their ``cap`` SMALLEST keys: a new key larger than all kept ones is dropped, a smaller one
+    evicts the largest. A key among the ``cap`` smallest of the whole input is admitted at its first occurrence and
+    never evicted, so what is kept, and its counts, do not depend on the order of the input."""
+    if k in d:
+        return True
+    if len(d) < cap:
+        return True
+    top = max(d)
+    if k > top:
+        return False
+    del d[top]
+    return True
+
+
+def _inc(d: dict[str, Any], k: str, n: int = 1, cap: int = MAX_KEYS) -> None:
+    if _admit(d, k, cap):
+        d[k] = d.get(k, 0) + n
 
 
 def _add_ev(lst: list[str], ref: str, cap: int = MAX_EVIDENCE) -> list[str]:
@@ -319,7 +490,6 @@ class BuildStats:
     skipped_duplicate: int = 0
     steps: int = 0
     mapped_steps: int = 0
-    refused_hosts: dict[str, int] = dataclasses.field(default_factory=dict)   # service label -> calls left out
 
 
 class MapBuilder:
@@ -328,21 +498,18 @@ class MapBuilder:
     ``keyer``: (action, args) -> (key, world-model args), default AB's ``ab_action_key``; ``is_read``: the key's
     read/write rule; ``service_of``: (key, wargs) -> service; ``skip_services``: services never mapped (AB's
     documentation / encoding tools); ``guard``: called with every trace's instance ref before anything is read
-    (AB: refuses a reserved task, ``for_ab``); ``known_services``: if given, a call on any other service is left out
-    (counted in ``stats.refused_hosts``; AB: ``AB_SERVICES``)."""
+    (AB: refuses a reserved task, ``for_ab``)."""
 
     def __init__(self, env: str, *, keyer: Keyer = ab_action_key, is_read: Callable[[str], bool] = ab_is_read,
                  service_of: Callable[[str, Mapping[str, Any]], str] = ab_service_of,
                  skip_services: Iterable[str] = (TOOLS_SERVICE,), guard: Callable[[str], None] | None = None,
-                 maps: Mapping[str, dict[str, Any]] | None = None,
-                 known_services: Iterable[str] | None = None) -> None:
+                 maps: Mapping[str, dict[str, Any]] | None = None) -> None:
         self.env = env
         self.keyer = keyer
         self.is_read = is_read
         self.service_of = service_of
         self.skip = set(skip_services)
         self.guard = guard
-        self.known = frozenset(known_services) if known_services is not None else None
         self.maps: dict[str, dict[str, Any]] = {s: copy.deepcopy(m) for s, m in (maps or {}).items()}
         self.stats = BuildStats()
 
@@ -353,16 +520,9 @@ class MapBuilder:
             from swm2.envs.ab import ReservedTaskError, is_dev  # noqa: PLC0415
             if not is_dev(ref):
                 raise ReservedTaskError("the map is built from development tasks only")
-        return cls("automationbench", guard=guard, maps=maps, known_services=AB_SERVICES)
+        return cls("automationbench", guard=guard, maps=maps)
 
     # ------------------------------------------------------------------------------------------ public
-    def refused(self, svc: str) -> bool:
-        """A service outside ``known_services`` (never mapped, never an edge source)."""
-        return self.known is not None and svc not in self.skip and svc not in self.known
-
-    def _out(self, svc: str) -> bool:
-        return svc in self.skip or self.refused(svc)
-
     def seen(self, trace_id: str) -> bool:
         return any(trace_id in m.get("episodes", []) for m in self.maps.values())
 
@@ -384,9 +544,6 @@ class MapBuilder:
         touched: set[str] = set()
         # -------------------------------------------------------------------- routes, args, responses, errors
         for st, (key, wargs, svc) in zip(steps, keyed):
-            if self.refused(svc):
-                self.stats.refused_hosts[svc] = self.stats.refused_hosts.get(svc, 0) + 1
-                continue
             if svc in self.skip:
                 continue
             self.stats.mapped_steps += 1
@@ -404,7 +561,7 @@ class MapBuilder:
                 r["err"] += 1
                 tmpl = mask_error(st.obs)
                 e = r["errors"].setdefault(tmpl, {"n": 0, "fixed": 0, "evidence": []}) \
-                    if _admit(r["errors"], tmpl) else None
+                    if _admit(r["errors"], tmpl, 12) else None
                 if e is not None:
                     e["n"] += 1
                     e["evidence"] = _add_ev(e["evidence"], ref_)
@@ -428,9 +585,8 @@ class MapBuilder:
         return touched
 
     def payloads(self) -> dict[str, dict[str, Any]]:
-        """service -> payload, bounded (``bound_payload``: most frequent keys) and canonical (JSON round-tripped,
-        keys sorted on serialisation)."""
-        return {s: json.loads(json.dumps(bound_payload(m), sort_keys=True)) for s, m in sorted(self.maps.items())}
+        """service -> payload (canonical: JSON round-tripped, keys sorted on serialisation)."""
+        return {s: json.loads(json.dumps(m, sort_keys=True)) for s, m in sorted(self.maps.items())}
 
     # ------------------------------------------------------------------------------------------ parts
     def _service(self, svc: str) -> dict[str, Any]:
@@ -471,18 +627,18 @@ class MapBuilder:
             # an id slot that always holds the same short API word ("me") is vocabulary, not a record id
             word = v if isinstance(v, str) and _API_WORD.match(v) else None
             lits = r.setdefault("path_literal_counts", {}).setdefault(i, {})
-            _inc(lits, word or "<value>")
+            _inc(lits, word or "<value>", cap=4)
             r["path_literals"] = {k: next(iter(c)) for k, c in sorted(r["path_literal_counts"].items())
                                   if len(c) == 1 and next(iter(c)) != "<value>" and sum(c.values()) >= 2}
         for p, (ts, fs) in seen.items():
-            if not _admit(r["args"], p):
+            if not _admit(r["args"], p, MAX_KEYS):
                 continue
             a = r["args"].setdefault(p, {"n": 0, "types": {}, "fmt": {}})
             a["n"] += 1
             for t in ts:
-                _inc(a["types"], t)
+                _inc(a["types"], t, cap=8)
             for f in fs:
-                _inc(a["fmt"], f)
+                _inc(a["fmt"], f, cap=6)
 
     def _response(self, r: dict[str, Any], obs: str) -> None:
         resp = r["response"]
@@ -499,17 +655,17 @@ class MapBuilder:
             if j and isinstance(j[0], dict):
                 items = resp["items"].setdefault("[]", {})
                 for k in {norm_key(k) for it in j[:3] if isinstance(it, dict) for k in it}:
-                    _inc(items, k)
+                    _inc(items, k, cap=30)
         if top is not None:
             for k in {norm_key(k) for k in top}:
                 _inc(resp["keys"], k)
             for k, v in top.items():
                 if isinstance(v, list) and v and isinstance(v[0], dict):
-                    if not _admit(resp["items"], norm_key(k)):
+                    if not _admit(resp["items"], norm_key(k), 12):
                         continue
                     items = resp["items"].setdefault(norm_key(k), {})
                     for kk in {norm_key(kk) for it in v[:3] if isinstance(it, dict) for kk in it}:
-                        _inc(items, kk)
+                        _inc(items, kk, cap=30)
         ids: dict[str, set[str]] = {}
         paging: set[str] = set()
         for p, v in _walk(j):
@@ -521,18 +677,18 @@ class MapBuilder:
             if last and _PAGING_KEY.match(last) and depth <= 2:
                 paging.add(p)
         for p, shapes in ids.items():
-            if not _admit(resp["ids"], p):
+            if not _admit(resp["ids"], p, 12):
                 continue
             d = resp["ids"].setdefault(p, {})
             for s in shapes:
-                _inc(d, s)
+                _inc(d, s, cap=4)
         for p in paging:
-            _inc(resp["paging"], p)
+            _inc(resp["paging"], p, cap=8)
 
     def _error_fix(self, trace: Trace, keyed: list[tuple[str, dict[str, Any], str]]) -> set[str]:
         touched: set[str] = set()
         tid = trace.trace_id
-        agent = [n for n, st in enumerate(trace.steps) if _agent(st) and not self._out(keyed[n][2])]
+        agent = [n for n, st in enumerate(trace.steps) if _agent(st) and keyed[n][2] not in self.skip]
         pending: dict[str, dict[str, int]] = {}      # key -> error template -> position of its LAST failing call
         done: set[tuple[str, str]] = set()           # (key, template) pairs resolved in this trace
         for j, n in enumerate(agent):
@@ -546,20 +702,16 @@ class MapBuilder:
                               [f"trace:{tid}#{trace.steps[fpos].i}", f"trace:{tid}#{st.i}"])
                 done.add((key, tmpl))
                 touched.add(svc)
-        # errors never fixed on their own route: a same-method success on another route soon after, on the same API
-        # or named by the error text (otherwise the agent just moved on: not a fix)
+        # errors never fixed on their own route: a same-method success on another route soon after
         for key, by in pending.items():
             for tmpl, fpos in sorted(by.items()):
                 svc = keyed[fpos][2]
                 meth = str(keyed[fpos][1].get("method") or "")
-                api = api_of(key, svc)
                 j0 = agent.index(fpos)
                 for n in agent[j0 + 1:j0 + 1 + OTHER_ROUTE_WINDOW]:
                     k2, w2, s2 = keyed[n]
-                    if k2 == key or str(w2.get("method") or "") != meth \
-                            or is_error(trace.steps[n].ok, trace.steps[n].obs):
-                        continue
-                    if api_of(k2, s2) == api or names_followup(trace.steps[fpos].obs, k2, w2):
+                    if s2 == svc and k2 != key and str(w2.get("method") or "") == meth \
+                            and not is_error(trace.steps[n].ok, trace.steps[n].obs):
                         self._add_fix(svc, key, tmpl, "other_route", None, k2,
                                       [f"trace:{tid}#{trace.steps[fpos].i}", f"trace:{tid}#{trace.steps[n].i}"])
                         done.add((key, tmpl))
@@ -578,7 +730,7 @@ class MapBuilder:
         sig = _sig([key, tmpl, kind, diff, then])
         fx = sm["error_fix"].get(sig)
         if fx is None:
-            if not _admit(sm["error_fix"], sig):
+            if not _admit(sm["error_fix"], sig, 200):
                 return
             fx = sm["error_fix"][sig] = {"route": key, "error": tmpl, "kind": kind, "n": 0, "evidence": []}
             if diff is not None:
@@ -596,7 +748,7 @@ class MapBuilder:
         seen_sig: set[str] = set()
         for n, st in enumerate(trace.steps):
             key, wargs, svc = keyed[n]
-            if self._out(svc) or not _agent(st) or is_error(st.ok, st.obs):
+            if svc in self.skip or not _agent(st) or is_error(st.ok, st.obs):
                 continue
             req, tmpl = request_for(st.action, st.args, wargs)
             vals = request_values(req, tmpl)
@@ -608,7 +760,7 @@ class MapBuilder:
                     continue
                 src = trace.steps[pos_of[o.step]]
                 skey, _, ssvc = keyed[pos_of[o.step]]
-                if skey in DOC_KEYS or self.refused(ssvc) or not _agent(src) or _weak_value(o.value):
+                if skey in DOC_KEYS or not _agent(src) or _weak_value(o.value):
                     continue
                 field = locate(src.obs, o.value)
                 at = _display_at(o.path, req, tmpl)
@@ -617,7 +769,7 @@ class MapBuilder:
                 sm = self._service(svc)
                 e = sm["edges"].get(sig)
                 if e is None:
-                    if not _admit(sm["edges"], sig):
+                    if not _admit(sm["edges"], sig, 300):
                         continue
                     e = sm["edges"][sig] = {"from": skey, "from_service": ssvc, "field": field, "to": key,
                                             "at": at, "kind": kind, "n": 0, "episodes": 0, "evidence": []}
@@ -655,7 +807,6 @@ def map_size(maps: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
             "payload_bytes": sum(len(json.dumps(m, sort_keys=True)) for m in maps.values())}
 
 
-__all__ = ["SCHEMA", "TOOLS_SERVICE", "AB_SERVICES", "VIEW_CAPS", "MapBuilder", "api_of", "bound_payload",
-           "names_followup", "top_keys", "BuildStats", "ab_service_of", "generic_service_of", "arg_diff",
+__all__ = ["SCHEMA", "TOOLS_SERVICE", "MapBuilder", "BuildStats", "ab_service_of", "generic_service_of", "arg_diff",
            "collapse", "decode_mime", "id_shape", "is_error", "locate", "map_size", "mask_error", "request_for",
            "type_name", "value_format", "value_like_tokens"]
