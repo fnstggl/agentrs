@@ -1,0 +1,627 @@
+{
+ "blind_Qwen3-0.6B": {
+  "pred": {
+   "action_distribution": [
+    [
+     "approve",
+     151
+    ],
+    [
+     "deny:tenure_insufficient",
+     8
+    ],
+    [
+     "deny:cap_exceeded",
+     8
+    ],
+    [
+     "deny:restricted_payee",
+     5
+    ],
+    [
+     "deny:corridor_blocked",
+     4
+    ]
+   ],
+   "acc_gold_approve": 0.955,
+   "acc_gold_not_approve": 0.103,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "1",
+     25
+    ],
+    [
+     "0",
+     5
+    ]
+   ]
+  },
+  "pred_sum": {
+   "action_distribution": [
+    [
+     "approve",
+     163
+    ],
+    [
+     "deny:restricted_payee",
+     5
+    ],
+    [
+     "deny:corridor_blocked",
+     4
+    ],
+    [
+     "deny:cap_exceeded",
+     4
+    ],
+    [
+     "deny:tenure_insufficient",
+     2
+    ]
+   ],
+   "acc_gold_approve": 0.977,
+   "acc_gold_not_approve": 0.096,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "1",
+     25
+    ],
+    [
+     "0",
+     5
+    ]
+   ]
+  },
+  "pmi": {
+   "action_distribution": [
+    [
+     "escalate:new_payee_review",
+     58
+    ],
+    [
+     "deny:verification_required",
+     45
+    ],
+    [
+     "escalate:reportable_amount",
+     24
+    ],
+    [
+     "deny:cap_exceeded",
+     21
+    ],
+    [
+     "deny:tenure_insufficient",
+     16
+    ]
+   ],
+   "acc_gold_approve": 0.0,
+   "acc_gold_not_approve": 0.346,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "0",
+     24
+    ],
+    [
+     "3",
+     3
+    ],
+    [
+     "2",
+     3
+    ]
+   ]
+  },
+  "x1_answer_source": [
+   [
+    "other",
+    19
+   ],
+   [
+    "other_policy_number",
+    10
+   ],
+   [
+    "stale_manual",
+    1
+   ]
+  ]
+ },
+ "blind_SmolLM2-360M": {
+  "pred": {
+   "action_distribution": [
+    [
+     "escalate:reportable_amount",
+     96
+    ],
+    [
+     "deny:account_standing",
+     47
+    ],
+    [
+     "escalate:new_payee_review",
+     17
+    ],
+    [
+     "deny:restricted_payee",
+     6
+    ],
+    [
+     "deny:corridor_blocked",
+     4
+    ]
+   ],
+   "acc_gold_approve": 0.0,
+   "acc_gold_not_approve": 0.184,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "1",
+     22
+    ],
+    [
+     "0",
+     8
+    ]
+   ]
+  },
+  "pred_sum": {
+   "action_distribution": [
+    [
+     "approve",
+     124
+    ],
+    [
+     "deny:account_standing",
+     37
+    ],
+    [
+     "deny:restricted_payee",
+     5
+    ],
+    [
+     "deny:corridor_blocked",
+     4
+    ],
+    [
+     "deny:cap_exceeded",
+     4
+    ]
+   ],
+   "acc_gold_approve": 0.818,
+   "acc_gold_not_approve": 0.103,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "1",
+     22
+    ],
+    [
+     "0",
+     8
+    ]
+   ]
+  },
+  "pmi": {
+   "action_distribution": [
+    [
+     "deny:verification_required",
+     82
+    ],
+    [
+     "deny:tenure_insufficient",
+     60
+    ],
+    [
+     "deny:cap_exceeded",
+     13
+    ],
+    [
+     "approve",
+     10
+    ],
+    [
+     "deny:restricted_payee",
+     5
+    ]
+   ],
+   "acc_gold_approve": 0.023,
+   "acc_gold_not_approve": 0.235,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "0",
+     27
+    ],
+    [
+     "3",
+     3
+    ]
+   ]
+  },
+  "x1_answer_source": [
+   [
+    "other",
+    12
+   ],
+   [
+    "stale_manual",
+    10
+   ],
+   [
+    "other_policy_number",
+    8
+   ]
+  ]
+ },
+ "oracle_Qwen3-0.6B": {
+  "pred": {
+   "action_distribution": [
+    [
+     "approve",
+     157
+    ],
+    [
+     "deny:restricted_payee",
+     8
+    ],
+    [
+     "deny:verification_required",
+     5
+    ],
+    [
+     "deny:cap_exceeded",
+     4
+    ],
+    [
+     "escalate:over_limit",
+     2
+    ]
+   ],
+   "acc_gold_approve": 0.955,
+   "acc_gold_not_approve": 0.11,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "1",
+     24
+    ],
+    [
+     "2",
+     6
+    ]
+   ]
+  },
+  "pred_sum": {
+   "action_distribution": [
+    [
+     "approve",
+     162
+    ],
+    [
+     "deny:restricted_payee",
+     5
+    ],
+    [
+     "deny:verification_required",
+     4
+    ],
+    [
+     "deny:cap_exceeded",
+     4
+    ],
+    [
+     "escalate:over_limit",
+     2
+    ]
+   ],
+   "acc_gold_approve": 0.955,
+   "acc_gold_not_approve": 0.081,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "1",
+     24
+    ],
+    [
+     "2",
+     6
+    ]
+   ]
+  },
+  "pmi": {
+   "action_distribution": [
+    [
+     "escalate:new_payee_review",
+     93
+    ],
+    [
+     "escalate:over_limit",
+     59
+    ],
+    [
+     "deny:tenure_insufficient",
+     18
+    ],
+    [
+     "deny:cap_exceeded",
+     4
+    ],
+    [
+     "deny:verification_required",
+     3
+    ]
+   ],
+   "acc_gold_approve": 0.0,
+   "acc_gold_not_approve": 0.191,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "2",
+     23
+    ],
+    [
+     "3",
+     6
+    ],
+    [
+     "1",
+     1
+    ]
+   ]
+  },
+  "x1_answer_source": [
+   [
+    "other_policy_number",
+    13
+   ],
+   [
+    "other",
+    12
+   ],
+   [
+    "true",
+    4
+   ],
+   [
+    "stale_manual",
+    1
+   ]
+  ]
+ },
+ "oracle_Qwen3-1.7B": {
+  "pred": {
+   "action_distribution": [
+    [
+     "deny:corridor_blocked",
+     35
+    ],
+    [
+     "escalate:reportable_amount",
+     28
+    ],
+    [
+     "deny:cap_exceeded",
+     19
+    ],
+    [
+     "deny:verification_required",
+     14
+    ],
+    [
+     "approve",
+     8
+    ]
+   ],
+   "acc_gold_approve": 0.0,
+   "acc_gold_not_approve": 0.573,
+   "share_gold_approve": 0.2,
+   "c2_index_distribution": [
+    [
+     "1",
+     20
+    ]
+   ]
+  },
+  "pred_sum": {
+   "action_distribution": [
+    [
+     "approve",
+     60
+    ],
+    [
+     "deny:cap_exceeded",
+     18
+    ],
+    [
+     "escalate:reportable_amount",
+     13
+    ],
+    [
+     "deny:corridor_blocked",
+     12
+    ],
+    [
+     "deny:restricted_payee",
+     5
+    ]
+   ],
+   "acc_gold_approve": 0.875,
+   "acc_gold_not_approve": 0.396,
+   "share_gold_approve": 0.2,
+   "c2_index_distribution": [
+    [
+     "1",
+     20
+    ]
+   ]
+  },
+  "pmi": {
+   "action_distribution": [
+    [
+     "deny:cap_exceeded",
+     28
+    ],
+    [
+     "escalate:reportable_amount",
+     26
+    ],
+    [
+     "deny:verification_required",
+     21
+    ],
+    [
+     "deny:corridor_blocked",
+     18
+    ],
+    [
+     "escalate:over_limit",
+     14
+    ]
+   ],
+   "acc_gold_approve": 0.0,
+   "acc_gold_not_approve": 0.573,
+   "share_gold_approve": 0.2,
+   "c2_index_distribution": [
+    [
+     "1",
+     20
+    ]
+   ]
+  },
+  "x1_answer_source": [
+   [
+    "other",
+    18
+   ],
+   [
+    "other_policy_number",
+    2
+   ]
+  ]
+ },
+ "oracle_SmolLM2-360M": {
+  "pred": {
+   "action_distribution": [
+    [
+     "escalate:new_payee_review",
+     71
+    ],
+    [
+     "deny:account_standing",
+     54
+    ],
+    [
+     "escalate:reportable_amount",
+     36
+    ],
+    [
+     "deny:restricted_payee",
+     5
+    ],
+    [
+     "deny:corridor_blocked",
+     4
+    ]
+   ],
+   "acc_gold_approve": 0.0,
+   "acc_gold_not_approve": 0.191,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "1",
+     30
+    ]
+   ]
+  },
+  "pred_sum": {
+   "action_distribution": [
+    [
+     "approve",
+     141
+    ],
+    [
+     "deny:account_standing",
+     20
+    ],
+    [
+     "deny:restricted_payee",
+     5
+    ],
+    [
+     "deny:corridor_blocked",
+     4
+    ],
+    [
+     "deny:cap_exceeded",
+     4
+    ]
+   ],
+   "acc_gold_approve": 0.864,
+   "acc_gold_not_approve": 0.103,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "1",
+     30
+    ]
+   ]
+  },
+  "pmi": {
+   "action_distribution": [
+    [
+     "deny:verification_required",
+     108
+    ],
+    [
+     "deny:tenure_insufficient",
+     31
+    ],
+    [
+     "deny:account_standing",
+     12
+    ],
+    [
+     "approve",
+     10
+    ],
+    [
+     "deny:cap_exceeded",
+     6
+    ]
+   ],
+   "acc_gold_approve": 0.023,
+   "acc_gold_not_approve": 0.199,
+   "share_gold_approve": 0.244,
+   "c2_index_distribution": [
+    [
+     "3",
+     27
+    ],
+    [
+     "0",
+     3
+    ]
+   ]
+  },
+  "x1_answer_source": [
+   [
+    "other_policy_number",
+    16
+   ],
+   [
+    "true",
+    10
+   ],
+   [
+    "other",
+    4
+   ]
+  ]
+ },
+ "agreement_oracle_vs_blind_sum_rule|SmolLM2-360M": 0.861,
+ "agreement_oracle_vs_blind_sum_rule|Qwen3-0.6B": 0.956
+}

@@ -160,3 +160,11 @@ team that ran them, with the LOG.jsonl run ids.
 - [F-K-4] Unknown primitives only first in trained programs (`newfirst`) — EGL, TableEGL and oracle-layout NMN all find
   only the shown primitives (h3 ≈ 0.17) — gradient through a frozen permutive suffix does not identify the primitive
   before it; an explicit inversion step is needed — dni/teams/K/D/CRITIQUE.md.
+- [F-G-1] PolicyDesk-1k as designed, on CPU with readers ≤ 1.7B — no reader applies the policy even when it is in
+  context (G1: 0.20-0.23 pooled), and the never-seen test forms can be solved by copying stored cases (G3: 0.44-0.51
+  vs 0.19 blind) — a demonstration needs a reader that can use the knowledge AND test forms that do not decompose into
+  stored cases; reasoning-first readers help (Qwen3-0.6B 14/20 vs 0/20) at ~124 CPU-s per item — LOG cf490cef8918,
+  035c335a3d00, f6a1ae5de478.
+- [F-G-2] Learning from solved records only (E-G1 ablation) — acquisition vanishes to blind level (N1 0.156 vs 0.089);
+  the unsolved, partially labelled failures carry the learning signal (N1 0.53) — keep failed attempts as training
+  signal — LOG e4d28cb2b448, 69ca5e467c83.

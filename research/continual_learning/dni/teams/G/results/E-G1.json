@@ -1,0 +1,810 @@
+{
+ "arms": {
+  "blind": {
+   "pred_sum": {
+    "TA": {
+     "n": 30,
+     "acc": 0.267,
+     "ci95": [
+      0.142,
+      0.444
+     ],
+     "H_acc": 0.267
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.36,
+     "ci95": [
+      0.241,
+      0.499
+     ],
+     "H_acc": 0.03
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.9,
+     "ci95": [
+      0.744,
+      0.965
+     ]
+    }
+   },
+   "pred": {
+    "TA": {
+     "n": 30,
+     "acc": 0.133,
+     "ci95": [
+      0.053,
+      0.297
+     ],
+     "H_acc": 0.133
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.367,
+     "ci95": [
+      0.219,
+      0.545
+     ],
+     "H_acc": 0.367
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.267,
+     "ci95": [
+      0.142,
+      0.444
+     ],
+     "H_acc": 0.267
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.04,
+     "ci95": [
+      0.011,
+      0.135
+     ],
+     "H_acc": 0.061
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ]
+    }
+   },
+   "pred_distribution": [
+    [
+     "approve",
+     170
+    ]
+   ],
+   "acc_by_gold_action": {
+    "approve": "26/26",
+    "deny:cap_exceeded": "0/30",
+    "deny:corridor_blocked": "0/14",
+    "deny:restricted_payee": "0/20",
+    "deny:tenure_insufficient": "0/11",
+    "deny:verification_required": "0/17",
+    "escalate:new_payee_review": "0/13",
+    "escalate:reportable_amount": "0/9"
+   }
+  },
+  "base": {
+   "pred_sum": {
+    "TA": {
+     "n": 30,
+     "acc": 0.433,
+     "ci95": [
+      0.274,
+      0.608
+     ],
+     "H_acc": 0.433
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.467,
+     "ci95": [
+      0.302,
+      0.639
+     ],
+     "H_acc": 0.467
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.7,
+     "ci95": [
+      0.521,
+      0.833
+     ],
+     "H_acc": 0.7
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.26,
+     "ci95": [
+      0.159,
+      0.396
+     ],
+     "H_acc": 0.03
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.5,
+     "ci95": [
+      0.332,
+      0.668
+     ]
+    }
+   },
+   "pred": {
+    "TA": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.367,
+     "ci95": [
+      0.219,
+      0.545
+     ],
+     "H_acc": 0.367
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.7,
+     "ci95": [
+      0.521,
+      0.833
+     ],
+     "H_acc": 0.7
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.04,
+     "ci95": [
+      0.011,
+      0.135
+     ],
+     "H_acc": 0.061
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ]
+    }
+   },
+   "pred_distribution": [
+    [
+     "approve",
+     76
+    ],
+    [
+     "escalate:new_payee_review",
+     37
+    ],
+    [
+     "deny:cap_exceeded",
+     33
+    ],
+    [
+     "escalate:over_limit",
+     16
+    ]
+   ],
+   "train": {
+    "trainable_params": 614400,
+    "adapter_sha256": "941f3c0e0396d9a0fd12ae79c9507eb98a59ecfb5519314971b19e55d90c365d",
+    "base_params": 134515008,
+    "train_cpu_s": 2353.509230249,
+    "n_records": 600,
+    "optimizer_steps": 150,
+    "solved": 240
+   },
+   "acc_by_gold_action": {
+    "approve": "21/26",
+    "deny:cap_exceeded": "21/30",
+    "deny:corridor_blocked": "0/14",
+    "deny:restricted_payee": "3/20",
+    "deny:tenure_insufficient": "0/11",
+    "deny:verification_required": "5/17",
+    "escalate:new_payee_review": "11/13",
+    "escalate:reportable_amount": "0/9"
+   }
+  },
+  "ops": {
+   "pred_sum": {
+    "TA": {
+     "n": 30,
+     "acc": 0.267,
+     "ci95": [
+      0.142,
+      0.444
+     ],
+     "H_acc": 0.267
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.567,
+     "ci95": [
+      0.392,
+      0.726
+     ],
+     "H_acc": 0.567
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.7,
+     "ci95": [
+      0.521,
+      0.833
+     ],
+     "H_acc": 0.7
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.08,
+     "ci95": [
+      0.032,
+      0.188
+     ],
+     "H_acc": 0.0
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.467,
+     "ci95": [
+      0.302,
+      0.639
+     ]
+    }
+   },
+   "pred": {
+    "TA": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.367,
+     "ci95": [
+      0.219,
+      0.545
+     ],
+     "H_acc": 0.367
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.267,
+     "ci95": [
+      0.142,
+      0.444
+     ],
+     "H_acc": 0.267
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.04,
+     "ci95": [
+      0.011,
+      0.135
+     ],
+     "H_acc": 0.061
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ]
+    }
+   },
+   "pred_distribution": [
+    [
+     "approve",
+     40
+    ],
+    [
+     "escalate:over_limit",
+     38
+    ],
+    [
+     "deny:cap_exceeded",
+     30
+    ],
+    [
+     "escalate:new_payee_review",
+     26
+    ]
+   ],
+   "train": {
+    "trainable_params": 614400,
+    "adapter_sha256": "962289da4a11292f2d23d5c6b70b63a46e8f4ebd3f3149bb488111612cef59db",
+    "base_params": 134515008,
+    "train_cpu_s": 2345.283496382,
+    "n_records": 600,
+    "optimizer_steps": 150,
+    "solved": 240
+   },
+   "acc_by_gold_action": {
+    "approve": "8/26",
+    "deny:cap_exceeded": "21/30",
+    "deny:corridor_blocked": "0/14",
+    "deny:restricted_payee": "7/20",
+    "deny:tenure_insufficient": "0/11",
+    "deny:verification_required": "4/17",
+    "escalate:new_payee_review": "10/13",
+    "escalate:reportable_amount": "0/9"
+   }
+  },
+  "base_s1": {
+   "pred_sum": {
+    "TA": {
+     "n": 30,
+     "acc": 0.367,
+     "ci95": [
+      0.219,
+      0.545
+     ],
+     "H_acc": 0.367
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.367,
+     "ci95": [
+      0.219,
+      0.545
+     ],
+     "H_acc": 0.367
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.36,
+     "ci95": [
+      0.241,
+      0.499
+     ],
+     "H_acc": 0.03
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.867,
+     "ci95": [
+      0.703,
+      0.947
+     ]
+    }
+   },
+   "pred": {
+    "TA": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.367,
+     "ci95": [
+      0.219,
+      0.545
+     ],
+     "H_acc": 0.367
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.3,
+     "ci95": [
+      0.167,
+      0.479
+     ],
+     "H_acc": 0.3
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.22,
+     "ci95": [
+      0.128,
+      0.352
+     ],
+     "H_acc": 0.333
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ]
+    }
+   },
+   "pred_distribution": [
+    [
+     "approve",
+     128
+    ],
+    [
+     "deny:tenure_insufficient",
+     21
+    ],
+    [
+     "deny:cap_exceeded",
+     14
+    ],
+    [
+     "escalate:reportable_amount",
+     4
+    ]
+   ],
+   "train": {
+    "trainable_params": 614400,
+    "adapter_sha256": "2932e339dfeedd297dca9f50ce6488e4632f363acc988cdc5842b761d3aa0c6f",
+    "base_params": 134515008,
+    "train_cpu_s": 2296.805423556,
+    "n_records": 600,
+    "optimizer_steps": 150,
+    "solved": 240
+   },
+   "acc_by_gold_action": {
+    "approve": "26/26",
+    "deny:cap_exceeded": "8/30",
+    "deny:corridor_blocked": "0/14",
+    "deny:restricted_payee": "0/20",
+    "deny:tenure_insufficient": "3/11",
+    "deny:verification_required": "3/17",
+    "escalate:new_payee_review": "0/13",
+    "escalate:reportable_amount": "0/9"
+   }
+  },
+  "ops_s1": {
+   "pred_sum": {
+    "TA": {
+     "n": 30,
+     "acc": 0.3,
+     "ci95": [
+      0.167,
+      0.479
+     ],
+     "H_acc": 0.3
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.2,
+     "ci95": [
+      0.095,
+      0.373
+     ],
+     "H_acc": 0.2
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.267,
+     "ci95": [
+      0.142,
+      0.444
+     ],
+     "H_acc": 0.267
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.36,
+     "ci95": [
+      0.241,
+      0.499
+     ],
+     "H_acc": 0.03
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.733,
+     "ci95": [
+      0.556,
+      0.858
+     ]
+    }
+   },
+   "pred": {
+    "TA": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.367,
+     "ci95": [
+      0.219,
+      0.545
+     ],
+     "H_acc": 0.367
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.3,
+     "ci95": [
+      0.167,
+      0.479
+     ],
+     "H_acc": 0.3
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.04,
+     "ci95": [
+      0.011,
+      0.135
+     ],
+     "H_acc": 0.061
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ]
+    }
+   },
+   "pred_distribution": [
+    [
+     "approve",
+     122
+    ],
+    [
+     "escalate:reportable_amount",
+     29
+    ],
+    [
+     "deny:cap_exceeded",
+     15
+    ],
+    [
+     "deny:tenure_insufficient",
+     2
+    ]
+   ],
+   "train": {
+    "trainable_params": 614400,
+    "adapter_sha256": "09691a5c57e83e525ebbad97aba92add350070aa53faacdcfea1df7898512de4",
+    "base_params": 134515008,
+    "train_cpu_s": 2322.70437666,
+    "n_records": 600,
+    "optimizer_steps": 150,
+    "solved": 240
+   },
+   "acc_by_gold_action": {
+    "approve": "26/26",
+    "deny:cap_exceeded": "8/30",
+    "deny:corridor_blocked": "0/14",
+    "deny:restricted_payee": "0/20",
+    "deny:tenure_insufficient": "0/11",
+    "deny:verification_required": "1/17",
+    "escalate:new_payee_review": "1/13",
+    "escalate:reportable_amount": "5/9"
+   }
+  },
+  "base_solvedonly": {
+   "pred_sum": {
+    "TA": {
+     "n": 30,
+     "acc": 0.267,
+     "ci95": [
+      0.142,
+      0.444
+     ],
+     "H_acc": 0.267
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.2,
+     "ci95": [
+      0.095,
+      0.373
+     ],
+     "H_acc": 0.2
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.36,
+     "ci95": [
+      0.241,
+      0.499
+     ],
+     "H_acc": 0.03
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.9,
+     "ci95": [
+      0.744,
+      0.965
+     ]
+    }
+   },
+   "pred": {
+    "TA": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ],
+     "H_acc": 0.0
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.367,
+     "ci95": [
+      0.219,
+      0.545
+     ],
+     "H_acc": 0.367
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.7,
+     "ci95": [
+      0.521,
+      0.833
+     ],
+     "H_acc": 0.7
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.12,
+     "ci95": [
+      0.056,
+      0.238
+     ],
+     "H_acc": 0.182
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.0,
+     "ci95": [
+      -0.0,
+      0.114
+     ]
+    }
+   },
+   "pred_distribution": [
+    [
+     "approve",
+     161
+    ],
+    [
+     "deny:cap_exceeded",
+     9
+    ]
+   ],
+   "train": {
+    "trainable_params": 614400,
+    "adapter_sha256": "2f798a6c383cd5215d9848666b84662e51533b221e627c1feeb55e30329d0b12",
+    "base_params": 134515008,
+    "train_cpu_s": 932.677968705,
+    "n_records": 240,
+    "optimizer_steps": 60,
+    "solved": 240
+   },
+   "acc_by_gold_action": {
+    "approve": "26/26",
+    "deny:cap_exceeded": "6/30",
+    "deny:corridor_blocked": "0/14",
+    "deny:restricted_payee": "0/20",
+    "deny:tenure_insufficient": "0/11",
+    "deny:verification_required": "0/17",
+    "escalate:new_payee_review": "0/13",
+    "escalate:reportable_amount": "0/9"
+   }
+  },
+  "knn_vote_minilm_k7": {
+   "pred_sum": {
+    "TA": {
+     "n": 30,
+     "acc": 0.267,
+     "ci95": [
+      0.142,
+      0.444
+     ],
+     "H_acc": 0.267
+    },
+    "TB": {
+     "n": 30,
+     "acc": 0.2,
+     "ci95": [
+      0.095,
+      0.373
+     ],
+     "H_acc": 0.2
+    },
+    "TC": {
+     "n": 30,
+     "acc": 0.067,
+     "ci95": [
+      0.018,
+      0.213
+     ],
+     "H_acc": 0.067
+    },
+    "X4": {
+     "n": 50,
+     "acc": 0.4,
+     "ci95": [
+      0.276,
+      0.538
+     ],
+     "H_acc": 0.091
+    },
+    "F": {
+     "n": 30,
+     "acc": 0.867,
+     "ci95": [
+      0.703,
+      0.947
+     ]
+    }
+   }
+  }
+ },
+ "restart_bitwise_identical": true
+}
