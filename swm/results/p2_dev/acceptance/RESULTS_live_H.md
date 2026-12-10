@@ -52,6 +52,13 @@ thresholds unchanged. This is the fresh run (`p2acc_live_H_20261210`), started 0
 - Note: L1 stayed on during the probes. `learn=False` turns off L2 and L3 only, so 37 L1 calls are in this run.
 - Note: the usage tables above are cumulative and include A's history, because the small system is a copy of A's.
 
+**Deviation from the pre-registration (found 2026-12-10 ~01:05 UTC during the recall diagnosis).** The pre-registration
+lists recall probes `S[52:57]` and score probes `S[57:69]`; the run used `S[55:60]` and `S[60:72]` (verified from the
+episode traces). Cause: the harness's AB stream length defaults to 3 (`ARGS.n or 3`) and `make_dev` takes probes after
+`offset + n`, so `--offset 52` shifted both slices by 3. Both slices are still unseen by criterion A's repository
+(A used `S[0:52]`); no threshold or metric is affected, but the tasks are not the pre-registered ones. Diagnosis of the
+missed gold entries: `H/RECALL_DIAGNOSIS_live.md`.
+
 **Deviation: the partial H run was discarded.**
 - A first H process (`p2acc_live_H_20261209`) started 00:30:08 and was killed by the container restart at about
   00:31. By then it had made 22 calls ($0.010973) and completed 1 small-probe episode (ep0053
