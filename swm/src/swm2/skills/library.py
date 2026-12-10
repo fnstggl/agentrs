@@ -122,6 +122,8 @@ class SkillLibrary:
             if e.payload_type != PAYLOAD_TYPE:
                 continue
             r = SkillRecord.from_payload(e.payload)
+            if e.id != r.record_id:
+                continue                # a copy made outside the library (e.g. an L3 knowledge merge): not a version
             if st is None or r.status in st:
                 out.append(r)
         return sorted(out, key=lambda r: (r.name, r.version))

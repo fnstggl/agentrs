@@ -16,12 +16,16 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parents[2] / "src"))
+# pin the cost ledger to this track's file before swm is imported (under a frozen snapshot swm.llm would otherwise
+# book to the snapshot's directory); an explicit SWM_COST_LEDGER wins. Paid runs refuse unless it exists (main()).
+LEDGER = Path(os.environ.setdefault("SWM_COST_LEDGER", str(HERE.parents[2] / "results" / "cost_ledger.jsonl")))
 
 from swm.llm import DEFAULT_LEDGER, BudgetExceeded, LLMClient  # noqa: E402
 from swm2.core import SWMConfig, SWMv2  # noqa: E402
@@ -77,6 +81,9 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if not 2 <= len(a.tasks) <= 4:
         raise SystemExit("2-4 tasks")
+    if not a.fake and (DEFAULT_LEDGER != LEDGER or not DEFAULT_LEDGER.is_file()):
+        raise SystemExit(f"refused: swm.llm books to {DEFAULT_LEDGER}, not the track's existing ledger file {LEDGER} "
+                         "(set SWM_COST_LEDGER); paid calls would go unbooked")
     now = dt.datetime.now(dt.timezone.utc)
     if now.hour in PEAK_HOURS:
         raise SystemExit(f"{now:%H:%M} UTC is DeepSeek peak; run off-peak only")
@@ -94,7 +101,8 @@ def main(argv: list[str] | None = None) -> int:
         le = l1 = Guarded(LLMClient(a.model, run_id=rid_learn, run_cap_usd=a.learn_cap, thinking=False), a.total_cap)
     cfg = SWMConfig(engine="E4", l3_every=len(a.tasks), max_turns=a.max_turns, max_actions=40, l2_max_turns=6,
                     l2_max_tool_calls=12, l2_max_tokens=2500, l2_max_writes=6, l1_max_calls=2, exec_max_tokens=3000)
-    swm = SWMv2(root, cfg, executor_llm=ex, learner_llm=le, l1_llm=l1)
+    from swm2.envs.ab import ab_is_read
+    swm = SWMv2(root, cfg, executor_llm=ex, learner_llm=le, l1_llm=l1, is_read=ab_is_read)
     t0 = time.time()
     recs, errors = [], []
     for ref in a.tasks:
@@ -122,6 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     summary["repo_history"] = swm.export_repo_history(root)  # committable bundle; live repo stays in place
     (root / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
     print(json.dumps(summary["spend_usd"]), root)
+    swm.close()  # stop the world model's program sandbox worker, if one was started
     return 0
 
 

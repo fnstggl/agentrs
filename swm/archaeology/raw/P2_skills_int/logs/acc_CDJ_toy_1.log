@@ -1,0 +1,35 @@
+Traceback (most recent call last):
+  File "/home/user/agentrs/swm/experiments/p2/acceptance.py", line 1039, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/user/agentrs/swm/experiments/p2/acceptance.py", line 1025, in main
+    r = RUNNERS[c](s)
+        ^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/experiments/p2/acceptance.py", line 578, in crit_C
+    recs_on = on.run_stream(dev, refs, stream="C")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 290, in run_stream
+    rec = self.step(dev, refs[pos], learn=learn)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 282, in step
+    return self.run_task(env, task, dev=dev, ref=ref, learn=learn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 374, in run_task
+    rec["l3"] = self.consolidate()
+                ^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 480, in consolidate
+    rep = self.consolidator.run(self.repo, self.wm, t=int(self.state["t"]), skills=self.skills, probe=probe)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/learner/levels.py", line 568, in run
+    skills_rep = skills.regress() if skills is not None else None
+                 ^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/skills/component.py", line 205, in regress
+    rep = rerun(self.library, self.validator, reason="L3 regression")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/skills/maintain.py", line 68, in rerun
+    sources = library.sources_for(rec)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/skills/library.py", line 164, in sources_for
+    raise ProvenanceError(f"{rec.name} composes {n!r}, which is not an admitted skill")
+swm2.skills.library.ProvenanceError: seq_escalate_refund composes 'do_refund', which is not an admitted skill
+EXIT 1

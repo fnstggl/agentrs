@@ -64,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
                 f.write(json.dumps({"event": "saved", "pos": pos + 1, "digests": swm.digests()}) + "\n")
         if a.kill_point == "after_save" and a.kill_episode and pos + 1 == a.kill_episode:
             os.kill(os.getpid(), signal.SIGKILL)
+    swm.close()  # stop the world model's program sandbox worker, if one was started
     return 0
 
 

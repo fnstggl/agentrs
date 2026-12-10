@@ -77,3 +77,20 @@ def test_lenient_rule_literals():
     c = hypothesis_from_spec({"target": "status", "when": [{"op": "eq", "feature": "args.service", "value": "hubapi"}],
                               "then": "ok"})
     assert a.lits == b.lits == c.lits and a.pred == b.pred == c.pred
+
+
+def test_ab_is_read_by_http_method_and_wired_into_the_world_model(tmp_path):
+    from swm2.core import SWMConfig, SWMv2
+    from swm2.envs.ab import ABDev, ab_action_key, ab_is_read
+    get = ab_action_key("api_fetch", {"method": "GET", "url": "https://app.asana.com/api/1.0/tasks/123"})[0]
+    post = ab_action_key("api_fetch", {"method": "POST", "url": "https://app.asana.com/api/1.0/tasks"})[0]
+    head = ab_action_key("api_fetch", {"method": "HEAD", "url": "https://api.hubapi.com/crm/v3/objects"})[0]
+    assert ab_is_read(get) and ab_is_read(head) and not ab_is_read(post)
+    assert ab_is_read("search_api") and ab_is_read("get_base64") and not ab_is_read("send_email")
+    assert ABDev.is_read(get) and not ABDev.is_read(post)
+    swm = SWMv2(tmp_path / "s", SWMConfig(l3_every=0), is_read=ab_is_read)
+    assert swm.wm.is_read(head) and not swm.wm.is_read(post)  # default prefix rule would call HEAD a write
+    swm.save()
+    back = SWMv2.load(tmp_path / "s", is_read=ab_is_read)
+    assert back.wm.is_read(head)
+    assert SWMv2.close_all() >= 2

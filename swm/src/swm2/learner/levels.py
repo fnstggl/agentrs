@@ -146,6 +146,8 @@ class L1Result:
     note: str
     usage: Usage
     error: str = ""
+    programs_proposed: int = 0
+    programs_accepted: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         d = dataclasses.asdict(self)
@@ -171,7 +173,8 @@ class InTaskLearner:
         self.errors_seen: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
         self.results: list[L1Result] = []
         self.usage = Usage()
-        self.programs_dropped = 0
+        self.programs_proposed = 0  # program hypotheses from L1 (sandboxed; admitted only if error-free)
+        self.programs_accepted = 0
 
     def reset_task(self, task_id: str) -> None:
         self.calls.pop(task_id, None)
@@ -234,19 +237,19 @@ class InTaskLearner:
         res.usage = out.usage
         self.usage.add(out.usage)
         res.response = (out.text or "")[:4000]
+        # rules and programs both go to the admission gate; programs are evaluated only in the swm2.sandbox worker
+        # and rejected if they err on any recorded transition
         hyps = [h for h in self.proposer.parse(out.text or "", target)]
-        progs = [h for h in hyps if h.kind == "program"]
-        self.programs_dropped += len(progs)
-        hyps = [h for h in hyps if h.kind != "program"]
-        res.hypotheses_proposed = len(hyps) + len(progs)
+        res.hypotheses_proposed = len(hyps)
+        res.programs_proposed = sum(1 for h in hyps if h.kind == "program")
         known = [h.id for h in hyps if h.id in wm.hyps]
         acc = wm.add_hypotheses([h for h in hyps if h.id not in wm.hyps], proposer="learner/L1", trigger=i)
         log = wm.proposal_log[-1] if hyps else {"rejected": []}
         res.accepted, res.known = acc, known
+        res.programs_accepted = sum(1 for h in acc if wm.hyps[h].kind == "program")
+        self.programs_proposed += res.programs_proposed
+        self.programs_accepted += res.programs_accepted
         res.rejected = [list(r) for r in log.get("rejected", [])][:8]
-        if progs:
-            res.rejected.append(["(programs)", f"{len(progs)} program hypotheses dropped: in-process evaluation is "
-                                               "disabled in the integrated system"])
         try:
             data = extract_json(out.text or "")
             note = data.get("note", "") if isinstance(data, dict) else ""

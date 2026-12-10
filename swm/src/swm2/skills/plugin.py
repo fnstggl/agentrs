@@ -48,11 +48,19 @@ class SkillsPlugin(BasePlugin):
 
     # -------------------------------------------------------------------------------------------- visibility
     def _visible(self, task: Any) -> list[SkillRecord]:
-        recs = self.library.admitted()
+        recs = [r for r in self.library.admitted() if self._runnable(r)]
         if len(recs) > self.k:
             ranked = self.library.search(getattr(task, "instruction", "") or "", self.k)
-            recs = ranked or recs[: self.k]
+            recs = [r for r in ranked if self._runnable(r)] or recs[: self.k]
         return recs
+
+    def _runnable(self, rec: SkillRecord) -> bool:
+        """A composite is shown only while every skill it calls is admitted."""
+        try:
+            self.library.sources_for(rec)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
 
     def brief(self, task: Any) -> str:
         recs = self._visible(task)
@@ -100,7 +108,10 @@ class SkillsPlugin(BasePlugin):
             a = coerce_args(Signature.from_dict(rec.signature), args) if rec.signature else dict(args)
         except ArgumentError as e:
             return ToolResult(False, f"bad arguments for {name}: {e}")
-        sources = self.library.sources_for(rec)
+        try:
+            sources = self.library.sources_for(rec)
+        except Exception as e:  # noqa: BLE001 -- a component stopped being admitted since the listing
+            return ToolResult(False, f"skill {name} is not available: {e}")
         src = f"skill:{name}"
 
         def execute(action: str, x: dict) -> tuple[bool, Any]:

@@ -16,6 +16,8 @@ API::
     rec = swm.run_task(env, task, dev=dev)         # the same for an env/task made elsewhere
     swm.plugins(task, dev=dev, env=env)            # the runtime plugins (knowledge, world model, skills)
     swm.learn(record) / swm.consolidate()          # L2 on demand / L3 on demand
+    swm.ingest_episodes([ExternalEpisode(...)], label=...)  # L0 for episodes run outside the loop (e.g. SLB blocks)
+    swm.log(kind, **data)                          # append a line to the run journal (e.g. an external L2 session)
     swm.save(); SWMv2.load(root, ...)              # checkpoint / restart from disk
     swm.digests(probes)                            # briefing, predictions, repo head/tree, skills (criterion I)
 
@@ -23,14 +25,16 @@ The executor and the learner are separate LLM parameters; usage is booked per ro
 """
 from __future__ import annotations
 
+import atexit
 import dataclasses
 import datetime as _dt
 import hashlib
 import json
 import os
 import shutil
+import weakref
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from swm.agent import Task
 from swm2.envs.protocol import Feedback
@@ -58,6 +62,7 @@ class SWMConfig:
     l3_every: int = 10  # K tasks between consolidations (0: never)
     briefing_tokens: int = 1500
     use_knowledge_plugin: bool = True
+    knowledge_push_only: bool = False  # True: briefing without the pull channel (no wm tool, no pull lines)
     use_wm_plugin: bool = True
     wm_predict_tool: bool = True
     note_bits: float = 2.0  # WMPlugin L0 note threshold
@@ -92,10 +97,43 @@ def _atomic_write(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
+_OPEN: "weakref.WeakSet[SWMv2]" = weakref.WeakSet()  # systems of this process, closed at exit (sandbox workers)
+atexit.register(lambda: SWMv2.close_all())
+
+
+@dataclasses.dataclass
+class ExternalEpisode:
+    """An episode run outside ``SWMv2.run_task`` (another runner, a benchmark harness), for ``ingest_episodes``.
+
+    ``evidence_id`` becomes resolvable evidence (``SWMv2.resolve``). Transitions either were observed into
+    ``swm.wm`` by the caller (``transition_ids``, with the surprise events passed to ``ingest_episodes``) or are
+    given as ``swm2.wm.Transition`` objects (``transitions``) and observed here. Only agent-visible material belongs
+    here: instruction, actions/observations, scalar reward."""
+
+    evidence_id: str
+    t: int
+    instruction: str
+    reward: float
+    transition_ids: list[str] = dataclasses.field(default_factory=list)
+    transitions: list[Any] = dataclasses.field(default_factory=list)
+    entry_id: str = ""  # episode entry id (default: e-<evidence id, slugged>)
+    brief: str = ""  # default: "Episode <evidence id>: <instruction> -> reward <r>"
+    scope: str = ""
+    payload: dict[str, Any] | None = None
+    payload_type: str = "swm2.episode.external/1"
+    meta: dict[str, Any] = dataclasses.field(default_factory=dict)
+
+
 class SWMv2:
     def __init__(self, root: str | Path, config: SWMConfig | None = None, *, executor_llm: Any = None,
-                 learner_llm: Any = None, l1_llm: Any = None, skills: Any = "auto") -> None:
+                 learner_llm: Any = None, l1_llm: Any = None, skills: Any = "auto",
+                 is_read: Callable[[str], bool] | None = None) -> None:
+        """``is_read``: the environment's read-vs-write classifier for world-model action keys (the dev adapter's
+        ``is_read``, e.g. ``swm2.envs.ab.ab_is_read``, ``AppWorldDev.is_read``); default: the WM's name-prefix rule.
+        It is code, not state: pass the same one when loading (``SWMv2.load(root, is_read=...)``)."""
         self.root = Path(root)
+        self.is_read = is_read
+        _OPEN.add(self)
         self.root.mkdir(parents=True, exist_ok=True)
         (self.root / "episodes").mkdir(exist_ok=True)
         self.usage = UsageBook()
@@ -113,7 +151,7 @@ class SWMv2:
             stored_cfg = st.get("config") or {}
             self.config = config or SWMConfig(**{k: v for k, v in stored_cfg.items()
                                                  if k in {f.name for f in dataclasses.fields(SWMConfig)}})
-            self.wm = WorldModel.load(ck / "wm", proposers=[EnumerativeProposer()])
+            self.wm = WorldModel.load(ck / "wm", proposers=[EnumerativeProposer()], is_read=is_read)
             call(self.skills, "load", ck / "skills")
             self.usage = UsageBook.from_dict(st.get("usage", {}))
             self.state = {k: v for k, v in st.items() if k not in ("config", "usage", "digests")}
@@ -130,12 +168,36 @@ class SWMv2:
                           repo_head=self.repo.head, repo_restored=restored)
         else:
             self.config = config or SWMConfig()
-            self.wm = WorldModel(proposers=[EnumerativeProposer()])
+            self.wm = WorldModel(proposers=[EnumerativeProposer()], is_read=is_read)
         self.inner_wm = WMPlugin(self.wm, note_bits=self.config.note_bits)
         self._feedback = set(self.state["feedback_ids"])
         self._episodes = set(self.state["episode_ids"])
         self.set_llms(executor_llm=executor_llm, learner_llm=learner_llm, l1_llm=l1_llm)
         self.consolidator = Consolidator(margin=self.config.l3_margin, held_back=self.config.l3_held_back)
+
+    def close(self) -> None:
+        """Release processes the system holds: the world model's program sandbox worker (``WorldModel.close``).
+        Idempotent; the system stays usable (a worker is started again on the next program evaluation)."""
+        self.wm.close()
+
+    @staticmethod
+    def close_all() -> int:
+        """Close every SWMv2 of this process that is still alive (also run at interpreter exit). -> how many."""
+        n = 0
+        for sw in list(_OPEN):
+            try:
+                sw.close()
+                n += 1
+            except Exception:  # noqa: BLE001 -- shutdown path: one failure must not keep other workers alive
+                pass
+        return n
+
+    def __enter__(self) -> "SWMv2":
+        return self
+
+    def __exit__(self, *exc: Any) -> bool:
+        self.close()
+        return False
 
     # ================================================================================== construction helpers
     @classmethod
@@ -181,6 +243,13 @@ class SWMv2:
         with open(self.root / "journal.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(line, default=str, sort_keys=True) + "\n")
 
+    def log(self, kind: str, **data: Any) -> None:
+        """Append one line ``{"ts", "kind", **data}`` to the run journal (public form of what the loop writes; use it
+        for steps a caller runs itself, e.g. an L2 session over externally built material)."""
+        if not kind or not isinstance(kind, str):
+            raise ValueError("journal kind must be a non-empty string")
+        self._journal(kind, **data)
+
     def journal(self) -> list[dict[str, Any]]:
         p = self.root / "journal.jsonl"
         return [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
@@ -194,7 +263,8 @@ class SWMv2:
         out: list[Any] = []
         if cfg.use_knowledge_plugin:
             out.append(KnowledgePlugin(self.repo, scope, budget_tokens=cfg.briefing_tokens,
-                                       now_t=int(self.state["t"]) or None, trace=trace.setdefault("knowledge", {})))
+                                       now_t=int(self.state["t"]) or None, trace=trace.setdefault("knowledge", {}),
+                                       push_only=cfg.knowledge_push_only))
         if cfg.use_wm_plugin:
             tools = [s["function"]["name"] for s in env.tool_schemas()] if env is not None else []
             out.append(WorldModelRuntime(self.inner_wm, keyer, in_task=cfg.in_task_learning,
@@ -317,6 +387,77 @@ class SWMv2:
         if save:
             self.save(note=f"after {epid}")
         return rec
+
+    # ================================================================================== external episodes
+    def ingest_episodes(self, episodes: list[ExternalEpisode], *, label: str, surprises: list[dict[str, Any]] = (),
+                        scope: str | None = None, save: bool = False, note: str = "") -> dict[str, Any]:
+        """L0 for episodes run outside the loop, as one unit (e.g. one SLB block). LLM-free.
+
+        1. ``transitions`` of each episode, if given, are observed into the world model here (their surprise
+           events join ``surprises``); ``transition_ids`` name transitions the caller already observed.
+        2. The episode evidence ids become resolvable; ``state`` advances: ``n_episodes`` and ``since_l3`` by
+           ``len(episodes)``, ``t`` to ``max(t, max episode t)``; scopes are recorded.
+        3. One repository transaction authored ``learner/L0``: one ``episode`` entry per episode, then the docket
+           (``write_docket`` over ``cluster_surprises(surprises)``), as ``run_task`` does after each task.
+        4. A journal line ``ingest`` with the label, episode ids, the L0 commit and the repo head.
+
+        ``scope``: scope of the docket questions (default: the last episode's scope). L2 and L3 stay with the caller
+        (``learn``/``LearnSession`` with ``log`` for the record, ``consolidate``). ``save=True`` checkpoints after.
+        Returns ``{"label", "episodes", "transitions", "l0": {"commit", "docket"}, "n_surprises", "repo_head"}``."""
+        if not episodes:
+            raise ValueError("no episodes to ingest")
+        if not label:
+            raise ValueError("label is required (it names the unit in the journal and the commit message)")
+        ids = [e.evidence_id for e in episodes]
+        if len(set(ids)) != len(ids) or any(i in self._episodes for i in ids):
+            raise ValueError("episode evidence ids must be new and distinct")
+        events = [dict(x) for x in surprises]
+        tr_ids: dict[str, list[str]] = {}
+        for e in episodes:
+            got = list(e.transition_ids)
+            for tr in e.transitions:
+                rep = self.wm.observe(tr)
+                got.append(rep.transition_id)
+                events += [dataclasses.asdict(x) for x in rep.events]
+            unknown = [i for i in got if i not in self.wm.store.by_id]
+            if unknown:
+                raise ValueError(f"{e.evidence_id}: transitions not in the world model: {unknown[:5]}")
+            tr_ids[e.evidence_id] = got
+        for e in episodes:
+            self._episodes.add(e.evidence_id)
+            self.state["episode_ids"].append(e.evidence_id)
+            if e.scope and e.scope not in self.state["scopes"]:
+                self.state["scopes"].append(e.scope)
+        t_max = max(int(e.t) for e in episodes)
+        dscope = scope if scope is not None else episodes[-1].scope
+        with self.repo.transaction(f"L0 ingest {label} ({len(episodes)} episodes)", t=t_max,
+                                   author="learner/L0") as tx:
+            entry_ids = []
+            for e in episodes:
+                eid = e.entry_id or tx.new_id("episode", e.evidence_id)
+                req = " ".join(e.instruction.split())[:200]
+                tx.add(Entry(id=eid, kind="episode", status="confirmed",
+                             scope=Scope(paths=[e.scope] if e.scope else []),
+                             brief=e.brief or f"Episode {e.evidence_id}: {req} -> reward {e.reward:g}",
+                             derived_from=[e.evidence_id] + tr_ids[e.evidence_id][:60], payload_type=e.payload_type,
+                             payload=e.payload if e.payload is not None else
+                             {"evidence_id": e.evidence_id, "t": e.t, "reward": e.reward,
+                              "transitions": tr_ids[e.evidence_id]},
+                             meta={"reward": e.reward, "t": e.t, **e.meta}, first_seen_t=int(e.t)))
+                entry_ids.append(eid)
+            docket_ops = write_docket(tx, self.wm, cluster_surprises(events), scope=dscope,
+                                      episode_ev=episodes[-1].evidence_id)
+            tx.note(provenance={"level": "L0", "ingest": label, "episodes": ids})
+        commit = tx.result.snapshot_id if tx.result else None
+        self.state["n_episodes"] = int(self.state["n_episodes"]) + len(episodes)
+        self.state["since_l3"] = int(self.state["since_l3"]) + len(episodes)
+        self.state["t"] = max(int(self.state["t"]), t_max)
+        self._journal("ingest", label=label, episodes=ids, entries=entry_ids, l0_commit=commit,
+                      n_surprises=len(events), repo_head=self.repo.head)
+        if save:
+            self.save(note=note or f"ingest {label}")
+        return {"label": label, "episodes": ids, "entries": entry_ids, "transitions": tr_ids,
+                "l0": {"commit": commit, "docket": docket_ops}, "n_surprises": len(events), "repo_head": self.repo.head}
 
     # ================================================================================== learning
     def learn(self, view: EpisodeView, *, t: int | None = None) -> dict[str, Any]:

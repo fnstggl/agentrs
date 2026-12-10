@@ -73,15 +73,26 @@ class SkillsKit:
 
     def candidates(self, k: int = 20, key: str | None = None) -> list[dict[str, Any]]:
         fam = {f.key: len(f.traces) for f in families(self.units(), min_traces=1)}
+        have = self._skills_by_key()
         out = []
         for u in rank_units(self.units()):
             if key and u.key != key:
                 continue
             out.append({"unit_id": u.unit_id, "key": u.key, "instance": u.instance_ref, "traces_with_key": fam[u.key],
                         "readback": u.has_readback, "episode_success": u.episode_success,
-                        "slice": u.slice_steps})
+                        "slice": u.slice_steps, "skills": have.get(u.key, [])})
             if len(out) >= k:
                 break
+        return out
+
+    def _skills_by_key(self) -> dict[str, list[str]]:
+        """unit key (" > "-joined for a sequence) -> {record_id, status, source unit} of the library's non-retired
+        skills for it."""
+        out: dict[str, list[dict[str, str]]] = {}
+        for r in self.library.records():
+            if r.status != "retired" and r.unit_key:
+                out.setdefault(r.unit_key, []).append({"record_id": r.record_id, "status": r.status,
+                                                        "unit": str(r.meta.get("unit", ""))})
         return out
 
     # -------------------------------------------------------------------------------------------- synthesis
@@ -172,6 +183,7 @@ class SkillsKit:
             cover = {kk: (self.covering(kk).name if self.covering(kk) else None) for kk in seq.keys}
             out.append({"seq_id": self.seq_id(occ[0]), "keys": list(seq.keys), "traces_with_sequence": len(seq.traces),
                         "covered_by": cover, "ready": all(cover.values()),
+                        "skill": self._skills_by_key().get(" > ".join(seq.keys), []),
                         "occurrences": [self.seq_id(o) for o in occ][:6]})
             if len(out) >= k:
                 break

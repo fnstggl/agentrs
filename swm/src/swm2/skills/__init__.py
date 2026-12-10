@@ -23,11 +23,14 @@ call log (llmlog.LLMCallLog), a verified parent (deterministic transform), or --
 the v1 store file and cost ledger (v1_pilot.py). Status changes only along record.TRANSITIONS.
 
 Environment adapters implement envs.SkillEnv; ab.ABSkillEnv is AutomationBench (development tasks only: reserved
-held-out names are dropped before any task is parsed). Learner tools: learner_tools.SkillsKit(...).tools().
+held-out names are dropped before any task is parsed); adapters.ToyShopSkillEnv is the SWMv2 toy. Learner tools:
+learner_tools.SkillsKit(...).tools(). The SWMv2 slot: component.make_component (dormant until ``bind``); free
+mechanics stand-ins (never evidence): fakes.py.
 """
 from __future__ import annotations
 
 from .admission import AuditLog, CaseResult, FixtureArgProposer, Validator, admit, l1_case
+from .component import SkillsComponent, make_component
 from .capture import Trace, TraceStep, TraceStore, from_episode, from_v1_trajectory
 from .discovery import EffectUnit, classify_literals, discover, families, rank_units, recurring_sequences
 from .library import ProvenanceError, SkillLibrary
@@ -42,4 +45,4 @@ __all__ = ["AuditLog", "CaseResult", "FixtureArgProposer", "Validator", "admit",
            "families", "rank_units", "recurring_sequences", "ProvenanceError", "SkillLibrary", "LLMCallLog",
            "ADMITTED", "STATUSES", "Effect", "EvidenceItem", "Provenance", "RegressionCase", "SkillRecord",
            "StatusError", "route_for", "ArgumentError", "Signature", "coerce_args", "signature_from_source",
-           "GateReport", "static_gate"]
+           "GateReport", "static_gate", "SkillsComponent", "make_component"]

@@ -28,12 +28,38 @@ def fmt_ci(x) -> str:
     return "n/a" if not x else f"{x[0]:+.3f} [{x[1]:+.3f}, {x[2]:+.3f}]"
 
 
+LEDGER = Path(__file__).resolve().parents[2] / "results" / "cost_ledger.jsonl"
+PEAK_HOURS_UTC = (1, 2, 3)  # DeepSeek peak 01:00-04:00 UTC
+
+
+def ledger_totals(run_id: str) -> dict:
+    """All ledger rows of one run id (every process that used it, e.g. a run and its resume)."""
+    rows = [r for r in map(json.loads, LEDGER.read_text().splitlines()) if r.get("run_id") == run_id] \
+        if LEDGER.exists() else []
+    by: dict = {}
+    for r in rows:
+        k = r.get("purpose", "?")
+        c, u = by.get(k, (0, 0.0))
+        by[k] = (c + int(r.get("calls", 1)), u + float(r.get("cost_usd", 0.0)))
+    return {"rows": len(rows), "calls": sum(int(r.get("calls", 1)) for r in rows),
+            "usd": round(sum(float(r.get("cost_usd", 0.0)) for r in rows), 6),
+            "peak_calls": sum(int(r.get("calls", 1)) for r in rows if int(r["ts"][11:13]) in PEAK_HOURS_UTC),
+            "first": rows[0]["ts"] if rows else None, "last": rows[-1]["ts"] if rows else None,
+            "by_purpose": {k: [c, round(u, 6)] for k, u in sorted(((k, v) for k, v in by.items()))
+                           for c, u in [u]}}
+
+
 def head(s: dict) -> list[str]:
     live = s.get("live", {})
+    lt = ledger_totals(live.get("run_id", ""))
     return [f"- status: **{s['status']}** (thresholds as coded at 51b3429: `{json.dumps(s['thresholds'])}`)",
             f"- run id `{live.get('run_id')}`, model {live.get('model')}; spend ${live.get('spend_usd')} "
-            f"(run cap ${live.get('run_cap')}); paid calls {live.get('paid_calls')}, of which in peak hours "
-            f"{live.get('peak_hour_calls')}; stopped by guard: {live.get('stopped_by_guard')}",
+            f"(run cap ${live.get('run_cap')}); paid calls of the process that wrote the bundle "
+            f"{live.get('paid_calls')}, of which in peak hours {live.get('peak_hour_calls')}; stopped by guard: "
+            f"{live.get('stopped_by_guard')}",
+            f"- ledger, all processes of this run id: {lt['calls']} calls, ${lt['usd']}, peak-hour calls "
+            f"{lt['peak_calls']}, first {lt['first']}, last {lt['last']}; by purpose (calls, $): "
+            f"`{json.dumps(lt['by_purpose'])}`",
             f"- time window (UTC): {s.get('time_window_utc')}", f"- code snapshot: `{live.get('snapshot')}`",
             f"- label: {s['label']}", ""]
 

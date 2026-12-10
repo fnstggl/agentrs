@@ -21,7 +21,11 @@ import hashlib
 import json
 from typing import Any, Callable
 
+import re
+
 from swm2.knowledge import TOOL_SPEC, Repository, WMSession
+from swm2.knowledge.schema import approx_tokens
+from swm2.knowledge.serving import BRIEF_SEAM
 from swm2.learner.levels import InTaskLearner
 from swm2.runtime.loop import BasePlugin, ToolResult, ToolSpec
 from swm2.wm import EpisodeState, Prediction, WMPlugin, classify_obs
@@ -47,32 +51,92 @@ def compact_prediction(p: Prediction | None) -> dict[str, Any]:
     return out
 
 
+# ------------------------------------------------------------------------------------------ push-only serving
+# swm2.knowledge.serving.build_package always writes two lines for its pull channel (the ``wm`` tool), even with
+# include_reach=False: the catalog overflow line and the briefing seam. A push-only package (no tool channel, e.g.
+# the SLB Method interface, which offers only text in the system prompt) rewrites both without the pull hint; both
+# replacements are shorter, so the token bound still holds.
+PULL_PHRASES = ("findable via wm search", "wm recall/read for more", "=== Reaching the knowledge repository ===",
+                "One tool, wm(name, args)")
+_OVERFLOW_RE = re.compile(r"\(\+(\d+) more entries in this scope -- still readable by id, findable via wm search\)")
+PUSH_SEAM = "\n[briefing cut to fit the budget]"
+
+
+def push_only_text(text: str) -> str:
+    """The package text without the pull-channel lines (see ``PULL_PHRASES``)."""
+    text = _OVERFLOW_RE.sub(lambda m: f"(+{m.group(1)} more entries not shown)", text)
+    return text.replace(BRIEF_SEAM, PUSH_SEAM)
+
+
+def mentions_pull(text: str) -> bool:
+    """Does the text carry a line the package writes for the pull channel? (Entry briefs are learner-written content
+    and are not inspected.)"""
+    return any(p in text for p in PULL_PHRASES)
+
+
+def package_is_empty(pkg: Any) -> bool:
+    return not pkg.catalog_ids and not pkg.question_ids and not pkg.briefing_scopes
+
+
+def push_package(repo_or_view: Any, *, task: str, scope: str, budget_tokens: int, now_t: int | None = None,
+                 **kw: Any) -> tuple[str, Any]:
+    """(text, package) of a push-only briefing: built with ``include_reach=False``, pull lines rewritten, ``""`` for
+    an empty package; checked (never over budget, never mentions the pull channel). ``repo_or_view``: a
+    ``Repository`` or a ``KnowledgeView`` (e.g. ``repo.view_at(sha)``)."""
+    pkg = repo_or_view.package(task=str(task)[:2000], scope=scope, budget_tokens=budget_tokens, now_t=now_t,
+                               include_reach=False, **kw)
+    if package_is_empty(pkg):
+        return "", pkg
+    text = push_only_text(pkg.text)
+    if approx_tokens(text) > budget_tokens:  # replacements only shorten; checked, not assumed
+        raise AssertionError(f"push briefing over budget: {approx_tokens(text)} > {budget_tokens}")
+    if mentions_pull(text):
+        raise AssertionError("push briefing still carries a pull-channel line")
+    return text, pkg
+
+
 class KnowledgePlugin(BasePlugin):
+    """Serves the knowledge package as the task briefing. ``push_only=False`` (default): the package with its pull
+    channel (the ``wm`` tool, the reach section). ``push_only=True``: ``push_package`` text and no tool."""
+
     name = "knowledge"
 
     def __init__(self, repo: Repository, scope: str, *, budget_tokens: int = 1500, now_t: int | None = None,
-                 trace: dict[str, Any] | None = None) -> None:
+                 trace: dict[str, Any] | None = None, push_only: bool = False) -> None:
         self.repo = repo
         self.scope = scope
         self.budget = budget_tokens
         self.now_t = now_t
         self.trace = trace if trace is not None else {}
         self.session: WMSession | None = None
+        self.push_only = push_only
 
     def package(self, task: Any) -> Any:
         return self.repo.package(task=str(getattr(task, "instruction", ""))[:2000], scope=self.scope,
-                                 budget_tokens=self.budget, now_t=self.now_t)
+                                 budget_tokens=self.budget, now_t=self.now_t, include_reach=not self.push_only)
+
+    def text(self, task: Any) -> tuple[str, Any]:
+        """(briefing text, package) as this plugin serves it."""
+        if self.push_only:
+            return push_package(self.repo, task=str(getattr(task, "instruction", "")), scope=self.scope,
+                                budget_tokens=self.budget, now_t=self.now_t)
+        pkg = self.package(task)
+        return pkg.text, pkg
 
     def brief(self, task: Any) -> str:
-        pkg = self.package(task)
-        self.session = WMSession(self.repo, scope=self.scope)
-        self.trace["package"] = {"tokens": pkg.tokens, "budget": pkg.budget, "catalog_ids": pkg.catalog_ids,
+        text, pkg = self.text(task)
+        self.session = None if self.push_only else WMSession(self.repo, scope=self.scope)
+        self.trace["package"] = {"tokens": approx_tokens(text) if self.push_only else pkg.tokens,
+                                 "budget": pkg.budget, "catalog_ids": pkg.catalog_ids,
                                  "question_ids": pkg.question_ids, "briefing_scopes": pkg.briefing_scopes,
-                                 "omitted": pkg.omitted, "sha256": sha(pkg.text), "repo_head": self.repo.head}
+                                 "omitted": pkg.omitted, "sha256": sha(text), "repo_head": self.repo.head,
+                                 "push_only": self.push_only}
         self.trace.setdefault("pulls", [])
-        return pkg.text
+        return text
 
     def tools(self, task: Any) -> list[ToolSpec]:
+        if self.push_only:
+            return []
         fn = TOOL_SPEC["function"]
 
         def handler(ctx: Any, args: dict[str, Any]) -> ToolResult:
@@ -113,7 +177,7 @@ class WorldModelRuntime(BasePlugin):
     def brief(self, task: Any) -> str:
         self.task = task
         self.inner.brief(task)
-        self.qstate = EpisodeState(t=_t(task))
+        self.qstate = EpisodeState(t=_t(task), is_read=self.wm.is_read)  # the env's read/write rule (adapter)
         self.buffer = []
         if self.l1 is not None:
             self.l1.reset_task(task.id)

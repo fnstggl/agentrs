@@ -25,7 +25,7 @@ from swm2.knowledge import (Candidate, Entry, Repository, Scope, SettleCase, Val
                             learner_index, norm_path, open_question, record_contradiction)
 from swm2.knowledge.schema import BRIEF_MAX_CHARS, path_ok
 from swm2.runtime.loop import ToolResult, ToolSpec
-from swm2.wm import Hypothesis, Lit, WorldModel
+from swm2.wm import Hypothesis, Lit, ProgramError, WorldModel, program
 from swm2.wm.hypothesis import LIT_OPS
 
 WRITE_KINDS = ("fact", "rule", "mechanism", "example")
@@ -73,15 +73,28 @@ def _ids(x: Any) -> list[str]:
 
 
 def hypothesis_from_spec(spec: Any) -> Hypothesis:
-    """``{"target": "status", "when": [[op, path, value], ...], "then": v}`` -> rule Hypothesis."""
+    """``{"target": "status", "when": [[op, path, value], ...], "then": v}`` -> rule Hypothesis;
+    ``{"target": ..., "program": "def applies(state, action, args): ...\ndef predict(state, action, args): ...",
+    "actions": [...]}`` -> program Hypothesis (``swm2.wm.program``). Programs are validated against the WM dialect
+    here (``ProgramError`` -> ValueError) and are only ever run in the ``swm2.sandbox`` worker; the admission gate
+    (``wm.add_hypotheses``) rejects a program that errs on any recorded transition."""
     if not isinstance(spec, dict):
-        raise ValueError("a hypothesis is an object {target, when, then}")
-    if "program" in spec or "code" in spec:
-        raise ValueError("program hypotheses are disabled in the integrated system (they would run in-process); "
-                         "write a when/then rule")
+        raise ValueError("a hypothesis is an object {target, when, then} or {target, program, actions}")
     target = str(spec.get("target", "")).strip()
     if not target:
         raise ValueError("hypothesis needs a target (status, shape, reward, effect:<entity>.<attr>)")
+    code = spec.get("program", spec.get("code"))
+    if code is not None:
+        actions = spec.get("actions") or []
+        if isinstance(actions, str):
+            actions = [actions]
+        if not isinstance(actions, list):
+            raise ValueError("actions must be a list of action keys")
+        try:
+            return program(target, str(code), actions=[str(a) for a in actions], proposer="learner",
+                           rationale=_one_line(spec.get("why", ""), 300))
+        except ProgramError as e:
+            raise ValueError(f"program rejected by the dialect check: {e}") from e
     when = spec.get("when") or []
     if not isinstance(when, list):
         raise ValueError("when must be a list of [op, path, value] literals")
@@ -383,7 +396,7 @@ def world_model_tools(lc: LearnContext) -> list[ToolSpec]:
     def wm_add_hypotheses(s: Any, a: dict[str, Any]) -> ToolResult:
         specs = a.get("hypotheses")
         if not isinstance(specs, list) or not specs:
-            return ToolResult(False, "give hypotheses: [{target, when, then}]")
+            return ToolResult(False, "give hypotheses: [{target, when, then}] or [{target, program, actions}]")
         hyps, errs = [], []
         for sp in specs[:8]:
             try:
@@ -397,19 +410,24 @@ def world_model_tools(lc: LearnContext) -> list[ToolSpec]:
                "parse_errors": errs}
         return ToolResult(bool(acc), json.dumps(out, default=str)[:3000])
 
-    hyp = {"type": "object", "properties": {"target": _S, "when": {"type": "array"}, "then": {}, "why": _S}}
+    hyp = {"type": "object", "properties": {"target": _S, "when": {"type": "array"}, "then": {}, "why": _S,
+                                            "program": _S, "actions": _SL}}
+    prog_doc = ("A hypothesis that no when/then rule can say may instead be a program: {\"target\": ..., "
+                "\"program\": \"def applies(state, action, args):\\n    return ...\\ndef predict(state, action, "
+                "args):\\n    return ...\", \"actions\": [action keys it covers]} (plain expressions only: no "
+                "imports, loops or mutation; it runs in a sandbox and is rejected if it errs on any recorded case).")
     return [
         ToolSpec("wm_retrieve", "World-model hypotheses (id, status, evidence, rule) for an action or target.",
                  _obj({"action": _S, "target": _S, "k": {"type": "integer"}}), wm_retrieve),
-        ToolSpec("wm_test_hypothesis", "Score a when/then rule on every recorded transition without adding it. "
-                 'Example: {"target": "status", "when": [["eq", "action", "post_x/items"], ["gt", "args.body.n", '
-                 '10]], "then": "err:..."}',
-                 _obj({"target": _S, "when": {"type": "array"}, "then": {}}, ["target", "when", "then"]),
-                 wm_test_hypothesis),
+        ToolSpec("wm_test_hypothesis", "Score a when/then rule (or a program) on every recorded transition without "
+                 'adding it. Example: {"target": "status", "when": [["eq", "action", "post_x/items"], '
+                 '["gt", "args.body.n", 10]], "then": "err:..."}. ' + prog_doc,
+                 _obj({"target": _S, "when": {"type": "array"}, "then": {}, "program": _S, "actions": _SL},
+                      ["target"]), wm_test_hypothesis),
         ToolSpec("wm_add_hypotheses", "Propose when/then rules; the world model admits those consistent with the "
                  "record. when = list of [op, feature, value]; ops eq ne le gt (feature vs constant), eqp nep lep gtp "
                  "(feature vs feature), has hasnt (feature present); features: action, args.<field>, <entity>.<attr>; "
-                 "then = the exact outcome value (status class such as ok or err:...).",
+                 "then = the exact outcome value (status class such as ok or err:...). " + prog_doc,
                  _obj({"hypotheses": {"type": "array", "items": hyp}}, ["hypotheses"]), wm_add_hypotheses),
     ]
 

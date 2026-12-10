@@ -370,7 +370,11 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
     # composition: the components' own regression cases are re-run (stage 11)
     if rec.uses:
         from .compose import revalidate_components
-        reasons += revalidate_components(library, rec, validator, namespace=namespace, reference_traces=refs)
+        comp_fail = revalidate_components(library, rec, validator, namespace=namespace, reference_traces=refs)
+        reasons += comp_fail
+        # recorded on the composite so the re-validation is inspectable (criterion D); no effect on the verdict
+        rec.evidence.append(EvidenceItem("L1", "revalidate_components:" + ",".join(rec.uses),
+                                         "fail" if comp_fail else "pass", comp_fail[:3], validator.run_id))
     l1_cases = [c for c in rec.regression_cases if c.level == "L1"]
     if not l1_cases:
         reasons.append("no L1 case (source replay arguments missing)")

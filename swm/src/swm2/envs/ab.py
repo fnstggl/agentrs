@@ -182,6 +182,20 @@ def ab_action_key(name: str, args: dict[str, Any]) -> tuple[str, dict[str, Any]]
     return f"{method}_{route}", wargs
 
 
+AB_READ_METHODS = ("get", "head", "options")  # HTTP methods without side effects
+AB_READ_TOOLS = ("search_api", "get_base64")  # api_search, base64_encode
+
+
+def ab_is_read(key: str) -> bool:
+    """Read-vs-write rule for AB world-model action keys, by HTTP method: ``api_fetch`` keys are
+    ``<method>_<service>/<route>`` and are reads iff the method is GET, HEAD or OPTIONS; ``search_api`` and
+    ``get_base64`` are reads; any other key (an unknown tool name) is a write."""
+    if key in AB_READ_TOOLS:
+        return True
+    method, sep, rest = key.partition("_")
+    return bool(sep and rest) and method in AB_READ_METHODS
+
+
 # ================================================================================================ environment
 class ABDev:
     """AutomationBench development tasks (AB venv only)."""
@@ -230,6 +244,10 @@ class ABDev:
 
     def action_key(self, name: str, args: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         return ab_action_key(name, args)
+
+    @staticmethod
+    def is_read(key: str) -> bool:
+        return ab_is_read(key)
 
     def scope(self, task: Task) -> str:
         return f"ab/{task.domain or 'misc'}"

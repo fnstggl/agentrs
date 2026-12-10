@@ -65,7 +65,13 @@ def rerun(library: Any, validator: Validator, *, endpoints: Iterable[str] | None
         if (only is not None and rec.name not in only) or not _touches(rec, eps):
             continue
         checked.append(rec.record_id)
-        sources = library.sources_for(rec)
+        try:
+            sources = library.sources_for(rec)
+        except Exception as e:  # noqa: BLE001 -- a composite whose component is no longer admitted cannot run
+            details[rec.record_id] = [str(e)]
+            library.set_status(rec, "suspect", f"{reason}: {e}"[:200])
+            suspect.append(rec.record_id)
+            continue
         fails = []
         for case in rec.regression_cases:
             r = validator.run_case(rec, case, sources, namespace=namespace)
@@ -102,7 +108,10 @@ def recover(library: Any, rec: SkillRecord, validator: Validator, *, namespace: 
     """Retest a suspect skill; back to its previous level if every regression case passes."""
     if rec.status != "suspect":
         return rec, []
-    sources = library.sources_for(rec, admitted_only=False)
+    try:
+        sources = library.sources_for(rec)          # a composite recovers only while its components are admitted
+    except Exception as e:  # noqa: BLE001
+        return rec, [str(e)]
     fails = []
     evs = []
     for case in rec.regression_cases:

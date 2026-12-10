@@ -33,9 +33,13 @@ from typing import Any
 HERE = Path(__file__).resolve()
 TRACK = HERE.parents[2]
 sys.path.insert(0, str(Path(os.environ.get("SWM_SRC") or TRACK / "src")))  # frozen snapshot for live runs
+# swm.llm puts the shared cost ledger next to the imported package; under a frozen snapshot (SWM_SRC) that is the
+# snapshot's directory, where no ledger exists. Pin it to this track's ledger before swm is imported (an explicit
+# SWM_COST_LEDGER wins); a live run refuses to start unless swm.llm books to that existing file (main()).
+LEDGER = Path(os.environ.setdefault("SWM_COST_LEDGER", str(TRACK / "results" / "cost_ledger.jsonl")))
 sys.path.insert(0, str(HERE.parent))
 
-from swm2.core import SWMConfig, SWMv2  # noqa: E402
+from swm2.core import SWMConfig, SWMv2, audit  # noqa: E402
 from swm2.core.fakes import ScriptedABExecutor, ScriptedL1, ScriptedL2, ScriptedToyExecutor  # noqa: E402
 from swm2.knowledge import synth  # noqa: E402
 from swm2.knowledge.repository import authorship_report  # noqa: E402
@@ -164,17 +168,26 @@ class LiveGuard:
         return self.llm.chat(messages, **kw)
 
 
+def env_is_read(s: Setup) -> Any:
+    """The env adapter's read-vs-write rule for world-model action keys (toy: the WM's default prefix rule)."""
+    if s.env == "ab":
+        from swm2.envs.ab import ab_is_read
+        return ab_is_read
+    return None
+
+
 def make_llms(s: Setup, tag: str) -> dict[str, Any]:
+    """SWMv2 keyword arguments for one system: the LLMs (fake or live, guarded) and the env's ``is_read``."""
     if s.llm == "fake":
         ex = ScriptedToyExecutor() if s.env == "toy" else ScriptedABExecutor()
-        return {"executor_llm": ex, "learner_llm": ScriptedL2(), "l1_llm": ScriptedL1()}
+        return {"executor_llm": ex, "learner_llm": ScriptedL2(), "l1_llm": ScriptedL1(), "is_read": env_is_read(s)}
     from swm.llm import LLMClient
     crit = tag[0]
     g = GUARDS.setdefault(crit, GuardState(crit))
     # same model on both sides (executor and learner): ds-flash, thinking off; one run id per criterion
     ex = LiveGuard(LLMClient("ds-flash", run_id=g.run_id, run_cap_usd=g.run_cap, thinking=False), g)
     le = LiveGuard(LLMClient("ds-flash", run_id=g.run_id, run_cap_usd=g.run_cap, thinking=False), g)
-    return {"executor_llm": ex, "learner_llm": le, "l1_llm": le}
+    return {"executor_llm": ex, "learner_llm": le, "l1_llm": le, "is_read": env_is_read(s)}
 
 
 def stopped(tag: str) -> str | None:
@@ -271,14 +284,7 @@ def boot_ci(xs: list[float], n: int = 2000, seed: int = 0) -> tuple[float, float
 
 
 def authors_by_entry(swm: SWMv2) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for j in swm.repo.journal():
-        for op in j.get("ops", []):
-            if op.get("op") in ("add", "put", "supersede") and op.get("id") and op["id"] not in out:
-                out[op["id"]] = j.get("author", "")
-            if op.get("op") == "supersede" and op.get("new"):
-                out.setdefault(op["new"], j.get("author", ""))
-    return out
+    return audit.authors_by_entry(swm.repo)  # add / put / supersede_new (the repository's own op names)
 
 
 def predictor_gain(wm: WorldModel, view: Any, n_train: int, targets=("status",)) -> dict[str, Any]:
@@ -461,16 +467,169 @@ def probe_calls(dev: Any, ref: str, swm: SWMv2) -> tuple[list, list]:
 
 
 # ---------------------------------------------------------------------------------------------- C, D
+# Pre-registered in archaeology/raw/P2_skills_int/PREREG.md (2026-12-10, before the first C/D run with the skills
+# component). New keys only; THRESHOLDS above are unchanged.
+SKILLS_PREREG: dict[str, dict[str, Any]] = {
+    "C": {"admitted_levels": ["admitted_L1", "admitted_L2", "trusted"], "use_success": "ok and read-backs held",
+          "unseen": "not an instance of the record's regression cases or source traces",
+          "success_ge_without_skills": True, "evidence_counted_in_mechanics": 0},
+    "D": {"composite_uses_ok_unseen_min": 1, "components_revalidated": True},
+    "toy_env": {"seed": 0, "orders_per_task": [2, 2], "p_pending": 0.0, "n_CD": 60, "n_J": 40, "drift_J": 20},
+}
+
+
+def skills_llms(s: Setup, tag: str) -> dict[str, Any]:
+    """make_llms, with the skills-aware fakes for a mechanics run (executor and L2 learner)."""
+    kw = make_llms(s, tag)
+    if s.llm == "fake" and s.env == "toy":
+        from swm2.skills.fakes import ScriptedSkillLearner, SkillAwareToyExecutor
+        kw.update(executor_llm=SkillAwareToyExecutor(), learner_llm=ScriptedSkillLearner())
+    return kw
+
+
+def bind_skills(swm: SWMv2, s: Setup, dev: Any, tag: str) -> Any:
+    """Bind the slot's swm2.skills component (dormant after make_component). Fake runs: TemplateSkillWriter writes
+    the skills (logged calls, origin "fake", mechanics only)."""
+    if not hasattr(swm.skills, "bind"):
+        raise RuntimeError(f"skills slot holds {type(swm.skills).__name__}, not swm2.skills (make_component failed?)")
+    writer = None
+    if s.llm == "fake":
+        from swm2.skills.fakes import TemplateSkillWriter
+        writer = TemplateSkillWriter()
+    return swm.skills.bind(swm, llm=writer, dev=dev, run_id=f"p2dev_skills_acc_{tag}_{RUN_DATE}")
+
+
+def skills_toy_dev(s: Setup, n: int, drift_at: int | None = None) -> Any:
+    from swm2.envs.toy import ToyShopDev
+    e = SKILLS_PREREG["toy_env"]
+    return ToyShopDev(n_tasks=n, seed=s.seed, orders_per_task=tuple(e["orders_per_task"]), p_pending=e["p_pending"],
+                      drift_at=drift_at)
+
+
+def skill_uses(swm: SWMv2) -> list[dict[str, Any]]:
+    """Every settled skill use of the run (component events.jsonl), in order."""
+    p = swm.root / "skills" / "events.jsonl"
+    ev = [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
+    return [{**u["use"], "record_id": u["record_id"], "status_after": u["status_after"], "episode_ok": e["episode_ok"]}
+            for e in ev if e["kind"] == "settle" for u in e["settled"]]
+
+
+def seen_instances(comp: Any, name: str) -> set[str]:
+    """Instances a skill was built or validated on (every version): regression-case instances and source traces."""
+    out: set[str] = set()
+    for r in comp.library.versions(name):
+        out |= {c.instance_ref for c in r.regression_cases}
+        for st in r.provenance.source_transitions:
+            tid = st[len("trace:"):].split("#", 1)[0] if st.startswith("trace:") else ""
+            try:
+                out.add(comp.traces.get(tid).instance_ref)
+            except Exception:  # noqa: BLE001
+                pass
+    return out
+
+
+def skills_measure(swm: SWMv2, recs: list[dict[str, Any]]) -> dict[str, Any]:
+    comp = swm.skills
+    uses = skill_uses(swm)
+    adm = comp.library.admitted()
+    per = {}
+    for r in adm:
+        seen = seen_instances(comp, r.name)
+        ok_unseen = sorted({u["instance"] for u in uses if u["skill"] == r.name and u["ok"]
+                            and u.get("readbacks_hold") is True and u["instance"] not in seen})
+        per[r.name] = {"record_id": r.record_id, "status": r.status, "route": r.route_default,
+                       "composite": bool(r.uses), "components": list(r.uses),
+                       "uses": sum(1 for u in uses if u["skill"] == r.name),
+                       "uses_ok_unseen": len(ok_unseen), "unseen_instances_ok": ok_unseen,
+                       "uses_failed": sum(1 for u in uses if u["skill"] == r.name and not u["ok"]),
+                       "components_revalidated": [e.verdict for e in r.evidence
+                                                  if str(e.case).startswith("revalidate_components")],
+                       "provenance": {"learner_run": r.provenance.learner_run, "calls": r.provenance.llm_call_ids,
+                                      "origin": r.provenance.origin}}
+    authors = Counter(a for a in audit.authors_by_entry(swm.repo).values()) if hasattr(audit, "authors_by_entry") \
+        else {}
+    return {"admitted": per, "status": comp.status(), "evidence_report": comp.evidence_report(),
+            "n_uses": len(uses), "uses_by_status_after": dict(Counter(u["status_after"] for u in uses)),
+            "tasks": len(recs), "success_rate": round(sum(r["feedback"]["success"] for r in recs) / max(1, len(recs)), 4),
+            "repo_authors": dict(authors)}
+
+
+def skills_trace_bundle(swm: SWMv2, b: Bundle, name: str) -> None:
+    """Copy the component's append-only logs into the bundle (skills_<name>/): events, LLM call log, audit, traces."""
+    src = swm.root / "skills"
+    dst = b.dir / f"skills_{name}"
+    dst.mkdir(exist_ok=True)
+    for f in ("events.jsonl", "llm_calls.jsonl", "audit.jsonl"):
+        if (src / f).exists():
+            shutil.copy(src / f, dst / f)
+
+
 def crit_C(s: Setup) -> dict[str, Any]:
     b = Bundle(s, "C")
-    return b.write({"skills_component": "null"}, None,
-                   notes=["blocked: swm2.skills exposes no component for the slot yet (no make_component); "
-                          "see swm2/core/skills_slot.py for the contract"])
+    if s.env != "toy" or s.llm != "fake":
+        return b.write({"skills_component": "swm2.skills"}, None,
+                       notes=["only the toy mechanics run is wired (--env toy --llm fake); AB dev and live runs need "
+                              "a skills-aware AB executor stand-in / a paid run (blocked until the second review)"])
+    n = SKILLS_PREREG["toy_env"]["n_CD"]
+    dev = skills_toy_dev(s, n)
+    refs = dev.task_refs()
+    on = SWMv2(b.root("system_on"), config(s), **skills_llms(s, "C"))
+    bind_skills(on, s, dev, "C_on")
+    recs_on = on.run_stream(dev, refs, stream="C")
+    off = SWMv2(b.root("system_off"), config(s), **skills_llms(s, "C"))      # component left dormant: NullSkills
+    recs_off = off.run_stream(skills_toy_dev(s, n), refs, stream="C")
+    m = skills_measure(on, recs_on)
+    on_ok = {r["ref"]: bool(r["feedback"]["success"]) for r in recs_on}
+    off_ok = {r["ref"]: bool(r["feedback"]["success"]) for r in recs_off}
+    tok = {r["ref"]: (r.get("usage_delta") or {}).get("executor", {}) for r in recs_on}
+    tok_off = {r["ref"]: (r.get("usage_delta") or {}).get("executor", {}) for r in recs_off}
+    th = THRESHOLDS["C"]
+    qual = [k for k, v in m["admitted"].items() if v["uses_ok_unseen"] >= th["unseen_instances_each_min"]]
+    union = sorted({i for k in qual for i in m["admitted"][k]["unseen_instances_ok"]})
+
+    def rate(d: dict[str, bool]) -> float | None:
+        return round(sum(d[i] for i in union) / len(union), 4) if union else None
+
+    def toks(d: dict[str, dict]) -> int:
+        return int(sum((d[i].get("prompt_tokens", 0) or 0) + (d[i].get("completion_tokens", 0) or 0) for i in union))
+    cmp_ = {"instances": union, "success_with_skills": rate(on_ok), "success_without_skills": rate(off_ok),
+            "executor_tokens_with": toks(tok), "executor_tokens_without": toks(tok_off)}
+    # success >= without skills (equal success at lower cost is a special case of >=; tokens are reported)
+    better = (cmp_["success_with_skills"] is not None and cmp_["success_without_skills"] is not None
+              and cmp_["success_with_skills"] >= cmp_["success_without_skills"])
+    ok = (len(m["admitted"]) >= th["admitted_skills_min"] and len(qual) >= th["admitted_skills_min"] and better
+          and m["evidence_report"]["counted"] == SKILLS_PREREG["C"]["evidence_counted_in_mechanics"])
+    b.export(on, "system_on")
+    b.export(off, "system_off")
+    skills_trace_bundle(on, b, "on")
+    meas = {**m, "qualifying_skills": qual, "comparison": cmp_, "prereg": SKILLS_PREREG["C"],
+            "prereg_file": "archaeology/raw/P2_skills_int/PREREG.md"}
+    return b.write(meas, ok, notes=[MECHANICS, "skills written by TemplateSkillWriter (fake, logged calls): never "
+                                    "counted as learned (evidence_report.counted must be 0)",
+                                    "comparison system: same fakes, skills component dormant (NullSkills)"])
 
 
 def crit_D(s: Setup) -> dict[str, Any]:
     b = Bundle(s, "D")
-    return b.write({"skills_component": "null"}, None, notes=["blocked: needs admitted skills (criterion C)"])
+    if s.env != "toy" or s.llm != "fake":
+        return b.write({"skills_component": "swm2.skills"}, None,
+                       notes=["only the toy mechanics run is wired (--env toy --llm fake)"])
+    n = SKILLS_PREREG["toy_env"]["n_CD"]
+    dev = skills_toy_dev(s, n)
+    swm = SWMv2(b.root("system"), config(s), **skills_llms(s, "D"))
+    bind_skills(swm, s, dev, "D")
+    recs = swm.run_stream(dev, dev.task_refs(), stream="D")
+    m = skills_measure(swm, recs)
+    comps = {k: v for k, v in m["admitted"].items() if v["composite"]}
+    good = [k for k, v in comps.items()
+            if v["uses_ok_unseen"] >= SKILLS_PREREG["D"]["composite_uses_ok_unseen_min"]
+            and v["components_revalidated"] and all(x == "pass" for x in v["components_revalidated"])
+            and all(c in m["admitted"] for c in v["components"])]
+    b.export(swm)
+    skills_trace_bundle(swm, b, "system")
+    ok = len(good) >= THRESHOLDS["D"]["composite_skills_min"]
+    return b.write({**m, "composites": comps, "qualifying_composites": good, "prereg": SKILLS_PREREG["D"]}, ok,
+                   notes=[MECHANICS])
 
 
 # ---------------------------------------------------------------------------------------------- E
@@ -549,6 +708,18 @@ def crit_E(s: Setup) -> dict[str, Any]:
                           "-> note injected -> next action differs from the failing call; see chain_instances.json"])
 
 
+def supersession_records(repo: Any, view: Any) -> list[dict[str, Any]]:
+    """Supersessions in the journal (ops ``supersede_new``/``supersede_old``; see swm2.core.audit), each with
+    whether the old entry is still in the repository and whether the new one links back to it. (Before
+    2026-12-10 this looked for an op ``supersede``, which the repository never writes: it always found 0.)"""
+    out = []
+    for x in audit.supersessions(repo):
+        oe, ne = view.peek(x["old"] or ""), view.peek(x["new"] or "")
+        out.append({**x, "old_kept": oe is not None, "old_status": oe.status if oe else None,
+                    "link": bool(ne and x["old"] in (ne.links or {}).get("supersedes", []))})
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- F
 def crit_F(s: Setup) -> dict[str, Any]:
     b = Bundle(s, "F")
@@ -572,15 +743,7 @@ def crit_F(s: Setup) -> dict[str, Any]:
             rec_at = k
             break
     view = swm.repo.view
-    sup = []
-    for j in swm.repo.journal():
-        for op in j.get("ops", []):
-            if op.get("op") == "supersede":
-                old, new = op.get("id"), op.get("new")
-                oe, ne = view.peek(old or ""), view.peek(new or "")
-                sup.append({"old": old, "new": new, "author": j.get("author"), "t": j.get("t"),
-                            "old_kept": oe is not None, "old_status": oe.status if oe else None,
-                            "link": bool(ne and old in (ne.links or {}).get("supersedes", []))})
+    sup = supersession_records(swm.repo, view)
     contra = [i for i in view.ids() if view.peek(i).status == "contradicted"]
     b.export(swm)
     meas = {"tasks": n, "drift_at_task": d, "pre_drift_accuracy": a0, "recovered_at_task": rec_at,
@@ -685,6 +848,7 @@ def crit_H(s: Setup) -> dict[str, Any]:
     sc_b = sum(r["feedback"]["score"] for r in big_rs) / max(1, len(big_rs))
     pair_d = [float(y["feedback"]["score"]) - float(x["feedback"]["score"]) for x, y in zip(small_rs, big_rs)]
     b.export(big, "system_large")
+    b.export(small_sys, "system_small")  # (with --from-root the copied tree carried the source's stale bundle)
     meas = {"entries_small": len(swm.repo.view.ids()), "entries_large": n_big,
             "max_briefing_tokens_large": max(p.tokens for p in large), "recall": rec,
             "mean_recall": round(sum(rec) / len(rec), 4) if rec else None, "score_small": sc_s, "score_large": sc_b,
@@ -744,16 +908,42 @@ def crit_I(s: Setup) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------------------------- J
+def skills_fired(swm: SWMv2) -> dict[str, Any]:
+    """J entries for C and D from the bound skills component (PREREG P2_skills_int/PREREG.md)."""
+    m = skills_measure(swm, [])
+    ok_unseen = {k: v["uses_ok_unseen"] for k, v in m["admitted"].items()}
+    comps = [k for k, v in m["admitted"].items() if v["composite"]]
+    regress = [json.loads(x) for x in (swm.root / "skills" / "events.jsonl").read_text().splitlines()
+               if x.strip() and json.loads(x)["kind"] == "regress"]
+    return {"C": {"fired": any(v >= 1 for v in ok_unseen.values()), "admitted": len(m["admitted"]),
+                  "uses_ok_unseen": ok_unseen, "evidence_counted": m["evidence_report"]["counted"],
+                  "code": "swm2.skills.component.SkillsComponent (on_episode/learner_tools/plugin/settle)"},
+            "D": {"fired": bool(comps), "composites": comps, "code": "SkillsKit.synthesize_sequence; admit",
+                  "skills_regression_L3": [{k: r.get(k) for k in ("t", "checked", "suspect", "recovered")}
+                                           for r in regress]}}
+
+
 def crit_J(s: Setup) -> dict[str, Any]:
     b = Bundle(s, "J")
     n = max(s.n, 40) if s.env == "toy" else s.n
-    dev, refs, probes = make_dev(s, drift_at=(n // 2 if s.env == "toy" else None), n=n)
+    skills_on = s.env == "toy" and s.llm == "fake"   # skills component bound (PREREG: P2_skills_int/PREREG.md)
+    if skills_on:
+        n = SKILLS_PREREG["toy_env"]["n_J"]
+        dev = skills_toy_dev(s, n, drift_at=SKILLS_PREREG["toy_env"]["drift_J"])
+        refs = dev.task_refs()
+    else:
+        dev, refs, probes = make_dev(s, drift_at=(n // 2 if s.env == "toy" else None), n=n)
+    llms = skills_llms if skills_on else make_llms
     root = b.root()
-    swm = SWMv2(root, config(s, l3_every=10 if s.env == "toy" else max(2, n)), **make_llms(s, "J"))
+    swm = SWMv2(root, config(s, l3_every=10 if s.env == "toy" else max(2, n)), **llms(s, "J"))
+    if skills_on:
+        bind_skills(swm, s, dev, "J")
     half = len(refs) // 2
     swm.run_stream(dev, refs[:half], stream="J")
     d0 = swm.digests()
-    swm = SWMv2.load(root, **make_llms(s, "J2"))  # restart from disk in the middle of the run
+    swm = SWMv2.load(root, **llms(s, "J2"))  # restart from disk in the middle of the run
+    if skills_on:
+        bind_skills(swm, s, dev, "J")
     d1 = swm.digests()
     swm.run_stream(dev, refs, stream="J")
     trs = traces(swm)
@@ -761,7 +951,7 @@ def crit_J(s: Setup) -> dict[str, Any]:
     by = authors_by_entry(swm)
     kinds = Counter(view.peek(i).kind for i in view.ids() if by.get(i, "").startswith("learner/"))
     j = swm.journal()
-    ops = Counter(op.get("op") for x in swm.repo.journal() for op in x.get("ops", []))
+    ops = audit.op_counts(swm.repo)
     chains = [c for t in trs for c in t["wm"]["l1"] if c["note_injected"] and c["later"]["changed"]]
     fired = {
         "A": {"fired": all(kinds.get(k) for k in ("fact", "rule", "mechanism", "example")), "kinds": dict(kinds),
@@ -770,9 +960,10 @@ def crit_J(s: Setup) -> dict[str, Any]:
               and sum(len(t["wm"]["predict_calls"]) for t in trs) > 0,
               "predict_tool_calls": sum(len(t["wm"]["predict_calls"]) for t in trs),
               "code": "swm2.core.plugins.WorldModelRuntime.before_action / wm_predict tool"},
-        "C": {"fired": False, "why": "skills slot empty"}, "D": {"fired": False, "why": "skills slot empty"},
+        **(skills_fired(swm) if skills_on else
+           {"C": {"fired": False, "why": "skills slot empty"}, "D": {"fired": False, "why": "skills slot empty"}}),
         "E": {"fired": bool(chains), "chains": len(chains), "code": "swm2.learner.levels.InTaskLearner.run"},
-        "F": {"fired": bool(ops.get("supersede") or ops.get("contradict")), "supersede": ops.get("supersede", 0),
+        "F": {"fired": bool(ops.get("supersession") or ops.get("contradict")), "supersede": ops.get("supersession", 0),
               "contradict": ops.get("contradict", 0), "code": "learner.tools kn_supersede/kn_contradict; Consolidator"},
         "G": {"fired": any(x["kind"] == "L3" for x in j), "l3_runs": sum(1 for x in j if x["kind"] == "L3"),
               "code": "swm2.learner.levels.Consolidator.run"},
@@ -788,7 +979,8 @@ def crit_J(s: Setup) -> dict[str, Any]:
     meas = {"tasks": len(refs), "mechanisms": fired, "n_commits": len(commits),
             "success_rate": None, "usage": swm.usage.as_dict()}
     return b.write(meas, all(v["fired"] for v in fired.values()),
-                   notes=["C and D cannot fire until the skills component is integrated"])
+                   notes=(["skills component bound (toy mechanics; PREREG P2_skills_int/PREREG.md)"] if skills_on else
+                          ["C and D cannot fire until the skills component is integrated"]))
 
 
 RUNNERS = {k: globals()[f"crit_{k}"] for k in "ABCDEFGHIJ"}
@@ -815,6 +1007,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--resume", action="store_true", help="E: continue a killed run from its checkpoints")
     ap.add_argument("--out", default=str(OUT))
     ARGS = ap.parse_args(argv)
+    if ARGS.llm == "live":
+        from swm.llm import DEFAULT_LEDGER
+        if DEFAULT_LEDGER != LEDGER or not DEFAULT_LEDGER.is_file():
+            raise SystemExit(f"refused: swm.llm books to {DEFAULT_LEDGER}, not the track's existing ledger file "
+                             f"{LEDGER} (set SWM_COST_LEDGER to the live track's results/cost_ledger.jsonl); paid "
+                             "calls would go unbooked and the spend guards would read nothing")
     global RUN_DATE
     RUN_DATE = ARGS.date or dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d")
     crits = list("ABCDEFGHIJ") if ARGS.criteria == ["all"] else [c.upper() for c in ARGS.criteria]
@@ -823,7 +1021,10 @@ def main(argv: list[str] | None = None) -> int:
     results = {}
     for c in crits:
         t0 = time.time()
-        r = RUNNERS[c](s)
+        try:
+            r = RUNNERS[c](s)
+        finally:
+            SWMv2.close_all()  # stop the world models' program sandbox workers of this criterion
         results[c] = r["status"]
         print(f"{c}: {r['status']:7s} ({time.time() - t0:.1f}s) {json.dumps(r['measured'], default=str)[:300]}",
               flush=True)
