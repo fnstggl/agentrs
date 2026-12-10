@@ -7,7 +7,10 @@ The same protocol as ``swm2.skills.ab.ABSkillEnv``, so discovery, the static gat
                                 from the API docs the agent reads through the ``api_docs`` app;
 * ``action_key`` / ``is_write`` / ``normalize_request`` -- ``"<app>.<api>"``; reads/writes from the docs; the
                                 request is the API's own arguments, canonical (``call_api(app, api, args)`` and the
-                                direct alias ``"<app>.<api>"`` normalise identically);
+                                direct alias ``"<app>.<api>"`` normalise identically); access tokens are replaced by
+                                the account they authorise (``token_label``: token text varies with the world's RNG
+                                state). Consequence for discovery: a write's data-flow slice no longer reaches the
+                                login that produced its token (login is discovered as its own unit);
 * ``readback_probes``        -- agent-visible read-backs derived from the docs (``docs.ReadbackRule``): created ids
                                 read with ``show_<x>``, same-path GETs for updates, absence after deletes, membership
                                 for nested collections, token validity after ``login``. Every other write is
@@ -49,6 +52,20 @@ def _obs_json(obs: Any) -> Any:
         return json.loads(obs)
     except (TypeError, ValueError):
         return None
+
+
+def token_label(token: Any) -> str:
+    """A session token as the account it authorises: ``<access_token:<sub>>`` from the JWT payload the agent
+    received (decoded, not verified). Login draws the token's expiry from the world's RNG, so the token text depends
+    on how many random draws happened before (other logins, other APIs); two requests made for the same account are
+    the same request whatever the token text."""
+    import base64
+    try:
+        payload = str(token).split(".")[1]
+        sub = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))["sub"]
+        return f"<access_token:{sub}>"
+    except Exception:  # noqa: BLE001 -- not a JWT
+        return "<access_token>"
 
 
 def _canon(x: Any) -> Any:
@@ -141,7 +158,9 @@ class AppWorldSkillEnv(BaseSkillEnv):
         if c is None:
             return {"key": action, "action": action, "args": _canon(dict(args or {}))}
         key = f"{c[0]}.{c[1]}"
-        return {"key": key, "action": key, "args": _canon(docs.coerce_args(c[0], c[1], c[2]))}
+        a = {k: (token_label(v) if docs.TOKEN_RE.search(str(k)) else v)
+             for k, v in docs.coerce_args(c[0], c[1], c[2]).items()}
+        return {"key": key, "action": key, "args": _canon(a)}
 
     def has_readback(self, catalogue_id: str) -> bool:
         key = catalogue_id.split(":", 1)[1] if catalogue_id.startswith("tool:") else catalogue_id

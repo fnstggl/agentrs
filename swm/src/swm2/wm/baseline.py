@@ -46,6 +46,7 @@ class HPYBaseline:
         self.seq = 0
         self.arrivals: list[tuple[int, str]] = []          # (transition index, target), arrival order
         self.at: dict[tuple[int, str], int] = {}            # (transition index, target) -> arrival number
+        self.vk_at: dict[tuple[int, str], str] = {}         # (transition index, target) -> value key that arrived
         self._n_ta: dict[tuple[str, str], list[int]] = defaultdict(list)        # arrivals of (T, a)
         self._c_tav: dict[tuple[str, str, str], list[int]] = defaultdict(list)  # arrivals of (T, a, v)
         self._tab_ta: dict[tuple[str, str], list[int]] = defaultdict(list)      # first arrival of each v for (T, a)
@@ -63,6 +64,7 @@ class HPYBaseline:
         self.seq += 1
         self.arrivals.append((i, target))
         self.at[(i, target)] = s
+        self.vk_at[(i, target)] = vk
         ta = (target, action)
         self._n_ta[ta].append(s)
         self._c_tav[(target, action, vk)].append(s)

@@ -99,7 +99,13 @@ def test_skills_adapter_protocol_without_a_world():
     r1 = ad.normalize_request("call_api", {"app": "spotify", "api": "show_song_library",
                                            "args": {"page_index": "1", "access_token": "t"}})
     r2 = ad.normalize_request("spotify.show_song_library", {"access_token": "t", "page_index": 1})
-    assert r1 == r2 and r1["key"] == "spotify.show_song_library"
+    assert r1 == r2 and r1["key"] == "spotify.show_song_library" and r1["args"]["access_token"] == "<access_token>"
+    import base64
+    jwt = "x." + base64.urlsafe_b64encode(json.dumps({"sub": "venmo+a@b.c", "exp": 1}).encode()).decode().rstrip("=")
+    jwt2 = "x." + base64.urlsafe_b64encode(json.dumps({"sub": "venmo+a@b.c", "exp": 2}).encode()).decode().rstrip("=")
+    n1 = ad.normalize_request("venmo.show_account", {"access_token": jwt + ".sig1"})
+    assert n1 == ad.normalize_request("venmo.show_account", {"access_token": jwt2 + ".sig2"})
+    assert n1["args"]["access_token"] == "<access_token:venmo+a@b.c>"
     assert "call_api" not in ad.tool_names() and "spotify.login" in ad.tool_names()
     probes = ad.readback_probes("call_api", {"app": "venmo", "api": "create_transaction",
                                              "args": {"receiver_email": "a@b.c", "amount": 5, "access_token": "t"}},

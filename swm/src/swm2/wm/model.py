@@ -87,9 +87,11 @@ class Stats:
     last_right_t: float | None = None
     c_before_streak: int = 0
     errors: int = 0  # program evaluation errors (exception, time or memory limit) on cases in scope
-    # sum over covered transitions of the baseline's log-probability of the *binary* event this hypothesis bet on:
-    # log B_i(v) when it was right, log(1 - B_i(v)) when it was wrong (B_i = baseline when case i arrived)
+    # Baseline side of the Bayes factor (``WorldModel.log_weight``), accumulated case by case in arrival order:
+    # log B_i(v) on a right case; log B_i(y) - log R_i(y) on a wrong one (B_i: baseline when case i arrived,
+    # v: the hypothesis' value, y: what happened, R_i: the hypothesis' error model at that time)
     lb: float = 0.0
+    wv: dict = dataclasses.field(default_factory=dict)  # error model: value key -> times it occurred when wrong
 
     @property
     def w(self) -> int:
@@ -99,10 +101,12 @@ class Stats:
     def acc(self) -> float:
         return (self.c + 1) / (self.n + 2)
 
-    def add(self, i: int, correct: bool, t: float | None, base_lp: float = 0.0) -> None:
+    def add(self, i: int, correct: bool, t: float | None, base_lp: float = 0.0, wrong_vk: str | None = None) -> None:
         self.A |= 1 << i
         self.n += 1
         self.lb += base_lp
+        if not correct and wrong_vk is not None:
+            self.wv[wrong_vk] = self.wv.get(wrong_vk, 0) + 1
         if correct:
             self.C |= 1 << i
             self.c += 1
@@ -268,18 +272,35 @@ class WorldModel:
             return False, False, MISSING
         return True, same(pv, self.store.transitions[i].outcome.get(h.target)), pv
 
-    def _case_lp(self, i: int, target: str, action: str, pv: Any, correct: bool, vk: str | None = None) -> float:
-        """Baseline side of a hypothesis' Bayes factor on case i: log B_i(v) if it was right, log(1 - B_i(v)) if
-        it was wrong, B_i being the baseline when case i's outcome arrived and v the hypothesis' value. A value
-        the baseline had never seen counts as unnamed when wrong (the expert then predicts like the baseline)."""
+    def _case_lp(self, st: Stats, i: int, target: str, action: str, pv: Any, correct: bool,
+                 vk: str | None = None) -> tuple[float, str | None]:
+        """Baseline side of a hypothesis' Bayes factor on case i (see ``log_weight``): ``log B_i(v)`` if it was
+        right; ``log B_i(y) - log R_i(y)`` if it was wrong, where ``B_i`` is the baseline when case i's outcome
+        arrived, ``v`` the hypothesis' value, ``y`` the observed one and ``R_i`` the hypothesis' error model before
+        this case. Returns (term, observed value key when wrong)."""
         vk = vkey(pv) if vk is None else vk
         s = self.baseline.at.get((i, target))
-        b = self.baseline.p(target, action, vk, s)
         if correct:
-            return math.log(max(b, 1e-300))
-        if not self.baseline.seen(target, vk, s):
-            return 0.0
-        return math.log(max(1.0 - b, 1e-300))
+            return math.log(max(self.baseline.p(target, action, vk, s), 1e-300)), None
+        y = self.baseline.vk_at.get((i, target))
+        if y is None:
+            y = vkey(self.store.transitions[i].outcome.get(target))
+        by = self.baseline.p(target, action, y, s)
+        bv = self.baseline.p(target, action, vk, s) if self.baseline.seen(target, vk, s) else 0.0
+        r = self._err_p(st, y, by / max(1.0 - bv, 1e-12))
+        return math.log(max(by, 1e-300)) - math.log(max(r, 1e-300)), y
+
+    def _err_p(self, st: Stats, y: str, bc: float) -> float:
+        """Error model of a hypothesis: P(outcome = y | the hypothesis is wrong), a Pitman-Yor estimate over the
+        values seen on its own wrong cases, backing off to ``bc`` = the baseline given "not the hypothesis' value"
+        (with no wrong case yet this is exactly ``bc``)."""
+        w = st.n - st.c
+        if not w:
+            return bc
+        d, th = self.cfg.base_discount, self.cfg.base_theta
+        k = len(st.wv)
+        own = st.wv.get(y, 0)
+        return ((own - d if own else 0.0) + (th + d * k) * bc) / (w + th)
 
     def _arrival_sorted(self, idxs: Iterable[int], target: str) -> list[int]:
         at = self.baseline.at
@@ -297,7 +318,7 @@ class WorldModel:
             ap, ok, pv = self._eval(h, i)
             if ap:
                 tr = self.store.transitions[i]
-                st.add(i, ok, tr.t, self._case_lp(i, h.target, tr.action, pv, ok, h.const_vk))
+                st.add(i, ok, tr.t, *self._case_lp(st, i, h.target, tr.action, pv, ok, h.const_vk))
         return st
 
     def test_hypothesis(self, h: Hypothesis) -> dict[str, Any]:
@@ -409,19 +430,21 @@ class WorldModel:
 
     def log_weight(self, hid: str) -> float:
         """Log Bayes factor of "this hypothesis on its own cases, the frequency baseline elsewhere" against the
-        baseline alone, minus the description-length prior, for the expert the mixture actually uses ("my value v
-        with probability a, otherwise the baseline's distribution given not v", ``a ~ Beta(1, 1)``). On a case
-        the expert covers, its probability of the outcome over the baseline's is ``a / B_i(v)`` when right and
-        ``(1 - a) / (1 - B_i(v))`` when wrong -- which value occurred instead cancels. Integrating ``a`` out:
+        baseline alone, minus the description-length prior, computed for exactly the expert the mixture uses:
+        "my value v with probability a (``a ~ Beta(1, 1)``); otherwise y with probability R(y)", where the error
+        model R is a Pitman-Yor estimate over the values seen on this hypothesis' own wrong cases, backing off to
+        the baseline given "not v" (``_err_p``). Case by case, in arrival order, the expert's probability of the
+        outcome over the baseline's is ``a / B_i(v)`` when right and ``(1 - a) R_i(y) / B_i(y)`` when wrong.
+        Integrating ``a`` out:
 
-            log BF = log Beta(c + 1, w + 1) - sum_right log B_i(v) - sum_wrong log(1 - B_i(v)) - lam * DL
+            log BF = log Beta(c + 1, w + 1) - sum_right log B_i(v) - sum_wrong [log B_i(y) - log R_i(y)] - lam * DL
 
-        with ``B_i`` the baseline when case i's outcome arrived. A hypothesis earns weight only by predicting its
-        cases better than the baseline did: a rule restating a confident majority gains nothing, a one-case
-        exception the baseline found surprising gains a lot, and a wrong prediction the baseline also made with
-        confidence is not held against the hypothesis more than against the baseline. (The earlier form charged a
-        wrong case a uniform ``1/(K-1)`` while the predictive put only ``unseen_mass`` on new values; the two
-        disagreed, which over-weighted hypotheses exactly where new outcome classes appear.)"""
+        (``Stats.lb`` holds the two sums). A hypothesis earns weight only by predicting its cases better than the
+        baseline did: a rule restating a confident majority gains nothing, a one-case exception the baseline found
+        surprising gains a lot, and a hypothesis whose failures are themselves predictable (always the same other
+        value) is not punished for them as if they were arbitrary. The earlier form charged a wrong case a uniform
+        ``1/(K-1)`` while the predictive spread the error mass uniformly with a fixed ``unseen_mass``; the two
+        disagreed, and the predictive was over-confident where new outcome classes appear (P2 wave 3)."""
         st, h = self.stats[hid], self.hyps[hid]
         ml = math.lgamma(st.c + 1) + math.lgamma(st.w + 1) - math.lgamma(st.n + 2)
         return ml - st.lb - self.cfg.lam * h.dl()
@@ -433,19 +456,21 @@ class WorldModel:
         """Current frequency baseline log-probability of ``value`` for (target, action)."""
         return math.log(max(self.baseline.p(target, action, vkey(value)), 1e-300))
 
-    @staticmethod
-    def _spread(dist: dict[str, float], bdist: dict[str, float], k: str, mass: float) -> None:
-        """Add ``mass`` (an expert's "I am wrong" probability) to ``dist`` as the baseline distributes it given the
-        value is not ``k``."""
+    def _err_dist(self, st: Stats, bdist: dict[str, float], k: str) -> dict[str, float]:
+        """The error model of an expert with value ``k`` as a distribution over the other values (``_err_p``)."""
+        norm = max(1.0 - bdist.get(k, 0.0), 1e-12)
+        keys = [v for v in bdist if v != k] + [v for v in st.wv if v != k and v not in bdist]
+        r = {v: self._err_p(st, v, bdist.get(v, bdist.get(NEW, 0.0) if v not in bdist else 0.0) / norm)
+             for v in keys}
+        z = sum(r.values())
+        return {v: p / z for v, p in r.items()} if z > 0 else {NEW: 1.0}
+
+    def _spread(self, dist: dict[str, float], bdist: dict[str, float], k: str, mass: float, st: Stats) -> None:
+        """Add ``mass`` (an expert's "I am wrong" probability) to ``dist`` as its error model distributes it."""
         if mass <= 0:
             return
-        norm = 1.0 - bdist.get(k, 0.0)
-        if norm <= 1e-12:
-            dist[NEW] += mass
-            return
-        for v, pb in bdist.items():
-            if v != k:
-                dist[v] += mass * pb / norm
+        for v, p in self._err_dist(st, bdist, k).items():
+            dist[v] += mass * p
 
     def _min_override(self, h: Hypothesis) -> int:
         return self.cfg.temporal_min_support if h.open_future else 1
@@ -529,7 +554,7 @@ class WorldModel:
             pi = wts[k] / z
             acc = acc_of[hid]
             dist[k] += pi * acc
-            self._spread(dist, bdist, k, pi * (1 - acc))
+            self._spread(dist, bdist, k, pi * (1 - acc), self.stats[hid])
         for k, pb in bdist.items():
             dist[k] += (wb / z) * pb
         cands = [k for k in dist if k != NEW and dist[k] > 0]
@@ -596,7 +621,7 @@ class WorldModel:
                 st = self.stats[hid]
                 if not ok and st.n >= 2 and st.c >= self.cfg.accept_acc * st.n:
                     contradicted[target].append(hid)
-                st.add(i, ok, tr.t, self._case_lp(i, target, tr.action, pv, ok, h.const_vk))
+                st.add(i, ok, tr.t, *self._case_lp(st, i, target, tr.action, pv, ok, h.const_vk))
                 ch = self._update_status(hid)
                 if ch:
                     changes.append((hid, *ch))
@@ -754,9 +779,10 @@ class WorldModel:
                 acc = self._acc_eff(self.stats[hid], recent, local)
                 others = [v for v in values if v != k]
                 pe = {k: acc if others else 1.0}
-                zo = sum(named.get(o, 0.0) for o in others)
-                for o in others:  # "if not mine, as the baseline says"
-                    pe[o] = (1 - acc) * (named.get(o, 0.0) / zo if zo > 0 else 1.0 / len(others))
+                err = self._err_dist(self.stats[hid], named, k)
+                zo = sum(err.get(o, 0.0) for o in others)
+                for o in others:  # "if not mine, as my error model says"
+                    pe[o] = (1 - acc) * (err.get(o, 0.0) / zo if zo > 0 else 1.0 / len(others))
                 experts.append((math.exp(lw - m), pe))
             zb = sum(named.values())
             if zb > 0:
