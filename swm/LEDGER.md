@@ -655,3 +655,32 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
   - SLB v2 block adapter (push-only, equal learner budgets, F on drift windows; W0 pilot ≤ $1.00);
   - knowledge fixes (per-transaction git author, head-preserving crash recovery, docket overflow policy,
     content digest; $0).
+
+## 00:10 — independent skills review: the 23:38 "admitted_L2" is RETRACTED; the admission ladder has holes
+- `archaeology/P2_review_skills.md`. The reviewer did not write the code; $0 spent.
+  - The reviewer reverted the post-smoke validation changes one at a time and re-ran.
+  - C11 is a genuine bug fix. C9 (literal-origin ranking) and LT1 (default-filling in L2) are **loosenings**.
+  - On the fresh pipeline, the four recorded smoke outputs give `send_gmail_message` → **admitted_L1 only**.
+    Its L2 needed LT1 plus a revalidation shortcut that kept an old signature.
+  - The smoke library also holds an undocumented in-place promotion to L2 (23:28), made while an L2 case was
+    failing.
+  - **The 23:38 entry's "admitted_L2" is retracted.** What holds: the skill reproduces to/cc/bcc/subject/body on
+    3 other dev tasks.
+- **Adversarial results.** The ladder rejects many bad skills: altered body, extra write, never acting, swallowed
+  failures, dynamic host, undeclared writes (the broker refuses them), and fake call ids. It **accepts** these:
+  - a Slack skill that does nothing when the channel is missing reaches **admitted_L2/execute**, because an L2 case
+    with no reference and no writes counts as a pass;
+  - memorized From/Reply-To headers, a forced HTML content type, an extra boolean field, and vacuous
+    `check(True)` posts reach L1/L2;
+  - reversed rows or columns and swapped channels reach L1 (lists are compared sorted);
+  - a hand-written skill with a hand-appended call-log line reaches **admitted_L1**. Provenance is not verified
+    against the cost ledger.
+- **What holds.** The sandbox adapter's isolation is equivalent to `swm2.sandbox`. No admission path reads hidden
+  state. The dev-only rule matches an independent re-implementation on 800 tasks.
+- **Actions.**
+  - Fixes 1–7 go to the skills-integration team, which now owns `swm2/skills`.
+  - Its paid smoke is blocked until the fixes are in and the reviewer's adversarial candidates pass as
+    regression tests on the fresh pipeline.
+  - Admission goes only through the fresh pipeline; paid-run libraries are never mutated.
+  - Skills re-synthesis (item A) stays on hold until a second review of the fixed ladder.
+  - **Criteria C and D have no valid evidence yet.**
