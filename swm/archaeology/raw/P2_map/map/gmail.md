@@ -72,11 +72,11 @@ Hosts: gmail.googleapis.com. Seen in 103 episodes (931 calls); scopes: ab/sales 
 ## Error -> fix
 
   fix: POST me/messages/send "422 Invalid field value: subject: Input should be a valid string" -> changed body.raw, body.raw#mime.body, body.raw#mime.subject (2x)
-  fix: GET users/me/messages "401 No gmail account is connected to this workspace (no credentials configured for this service)." -> then used salesforce:GET sobjects/Account/{id} (1x)
   fix: GET {userId}/labels/APPROVED "404 Label APPROVED not found" -> then used GET {userId}/threads/{id} (1x)
 
 ## Errors never fixed
 
+  error: GET users/me/messages "401 No gmail account is connected to this workspace (no credentials configured for this service)." (20x, never fixed)
   error: POST me/messages/send "400 Invalid <id> encoding in message body" (1x, never fixed)
   error: GET users/me/threads "401 No gmail account is connected to this workspace (no credentials configured for this service)." (1x, never fixed)
 

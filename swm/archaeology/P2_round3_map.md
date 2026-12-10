@@ -8,6 +8,13 @@ AutomationBench task file was read. Nothing was committed; the lead commits.
 
 `swm2/map/` builds, for each app (service), an explicit and compact map from the agent's own dev observations.
 
+Update after review (three $0 quality fixes asked by the lead, in Team MAP files only; §5 and §7 are refreshed):
+* bounded maps now keep their **most frequent** keys, ties broken by the smaller key (was: smallest keys);
+* an `other_route` fix counts only on the **same API**, or when the error text **names** the follow-up's resource or
+  fields; the Drive 401 → Calendar pair is gone;
+* calls to hosts that AutomationBench does not document (such as `example`) are **left out** and counted as
+  `refused_hosts`.
+
 * **L0 (deterministic, no LLM, every action).** `l0.MapBuilder` folds `swm2.skills.capture.Trace`s into one payload
   per service. Each payload holds:
   * routes, keyed by the world model's action key (`ab_action_key`, so `{id}` segments are normalised). Each route
@@ -20,8 +27,13 @@ AutomationBench task file was read. Nothing was committed; the lead commits.
   * error → fix pairs:
     * the main kind (`same_route`) is an error observation followed by a successful call on the same route, stored
       with the argument diff (fields added, removed or changed, plus type changes, or `same_args`);
-    * a weaker kind (`other_route`) is a success with the same method on another route of the same service within 3
-      agent steps;
+    * a weaker kind (`other_route`) is a success with the same method on another route within 3 agent steps. It
+      counts only if the follow-up is on the same API (`l0.api_of`: the service, except that on
+      `www.googleapis.com`, which serves several apps, the first route segment names the app, so Drive and Calendar
+      are different APIs), or if the error text names the follow-up's resource (the last non-id route segment) or one
+      of its top-level argument fields (`l0.names_followup`: whole words of at least 4 characters, case-sensitive, so
+      the English word "account" does not match Salesforce's `Account`). Otherwise the agent just moved on, and no
+      fix is recorded;
     * error templates are masked (ids, emails and quoted values are replaced), and each records how often it was
       later fixed;
   * dependency edges, found with `swm2.skills.discovery`. `request_values` and `backward_slice` (built on
@@ -29,6 +41,17 @@ AutomationBench task file was read. Nothing was committed; the lead commits.
     `.channels[].id` of `GET api/conversations.list`". An edge is stored under the service where the value was used.
     Edges can be read→write (153), read→read and cross-service (123);
   * counts and evidence refs (`<run label>/<episode id>`), with the episodes and scopes each service was seen in.
+  * **Bounds.** While folding, every counter keeps all its keys (a safety bound of 2000 keys per counter, `HARD_KEYS`,
+    keeps the smallest keys beyond that and was never reached). `payloads()` then bounds each map to `VIEW_CAPS` by
+    keeping the **most frequent** keys, ties broken by the smaller key (`l0.top_keys`): argument fields and response
+    keys 60 per route, errors 12 per route, list-item keys 30, id paths 12, id shapes 4, formats 6, types 8, paging
+    markers 8, edges 300 and error→fix 200 per service. The result depends only on the counts, not on the order of
+    the traces.
+  * **Known hosts only (AutomationBench).** `MapBuilder.for_ab` maps only the 37 service labels of the hosts named in
+    AB's API documentation (`l0.AB_SERVICES`, from `automationbench/tools/api/schemas/*.jsonc`, which is what the
+    agent's own `api_search` tool serves; host names only, no task file). A call to any other host is left out: no
+    route, no error, no fix and no edge source. It is counted in `BuildStats.refused_hosts` and, in the replay, as
+    `inputs.refused_hosts` (counts only, because an invented host name could carry task words).
 * **L3 (optional, behind a flag, uses the builder LLM).** `semantic.MapConsolidator` writes one short prose summary
   per service (pitfalls, required ordering) using the ported SkillWeaver semantic-update prompt.
   * Every call goes through `swm2.skills.synthesis.call_logged`, which writes a hash-chained `LLMCallLog` record with
@@ -85,15 +108,15 @@ New (Team MAP):
 | file | lines | what |
 |---|---|---|
 | `swm/src/swm2/map/__init__.py` | 33 | exports |
-| `swm/src/swm2/map/l0.py` | 812 | L0 builder: value reduction (`type_name`, `value_format`, `id_shape`), `mask_error`, `arg_diff`, `MapBuilder`, `map_size` |
+| `swm/src/swm2/map/l0.py` | 936 | L0 builder: value reduction (`type_name`, `value_format`, `id_shape`), `mask_error`, `arg_diff`, bounds (`top_keys`, `bound_payload`), `api_of`, `names_followup`, `AB_SERVICES`, `MapBuilder`, `map_size` |
 | `swm/src/swm2/map/traces.py` | 66 | episode file → `Trace` (development tasks only; feedback never read) |
 | `swm/src/swm2/map/render.py` | 283 | `render_card` (token-capped card), `render_markdown` (entry body) |
 | `swm/src/swm2/map/store.py` | 177 | `MapStore` (knowledge-repo storage), `update_from_traces` |
 | `swm/src/swm2/map/semantic.py` | 211 | L3: ported SkillWeaver prompt, `MapConsolidator`, `check_summary`, `ScriptedMapSummarizer` fake |
 | `swm/src/swm2/map/plugin.py` | 132 | `MapPlugin`, `select_services`, `map_card`, `map_plugin_for` |
-| `swm/src/swm2/map/replay.py` | 196 | `python -m swm2.map.replay`: offline replay of the live A/E dev traces |
+| `swm/src/swm2/map/replay.py` | 202 | `python -m swm2.map.replay`: offline replay of the live A/E dev traces |
 | `swm/src/swm2/map/NOTICE` | 45 | SkillWeaver MIT attribution (repo, commit, paths, licence text) and internal reuse |
-| `swm/tests/swm2/map/test_swm2_map.py` | ~440 | 23 tests (§4) |
+| `swm/tests/swm2/map/test_swm2_map.py` | 476 | 25 tests (§4) |
 | `swm/tests/swm2/map/conftest.py` | 6 | adds `src` to `sys.path`, as `tests/swm2/core/conftest.py` does |
 | `swm/archaeology/raw/P2_map/` | — | replay output: `replay_stats.json`, `cards/example_{1,2}.txt`, `map/<service>.{json,md}` |
 | `swm/archaeology/P2_round3_map.md` | — | this report |
@@ -136,8 +159,8 @@ recorded in `swm2/map/NOTICE` and in the header of `semantic.py`.
 
 **New glue:**
 * the per-service map schema and the L0 fold: value reduction, error masking, argument diff, required-ness, MIME
-  headers, path literals, pagination markers, error→fix pairing, the edge store, and bounded maps that keep their
-  smallest keys;
+  headers, path literals, pagination markers, error→fix pairing (with the same-API / named-follow-up rule), the edge
+  store, bounded maps that keep their most frequent keys, and the AB known-host filter;
 * card and markdown rendering under a hard token cap;
 * scope and retrieval selection;
 * the map store on top of the knowledge writer;
@@ -147,7 +170,7 @@ recorded in `swm2/map/NOTICE` and in the header of `semantic.py`.
 
 ## 4. Tests
 
-* `swm/tests/swm2/map`: **23 passed** in the AB venv and **23 passed** in the swm venv, about 2 s. The tests are:
+* `swm/tests/swm2/map`: **25 passed** in the AB venv and **25 passed** in the swm venv, about 2 s. The tests are:
   * the brief's six:
     * `test_fake_stream_builds_expected_map`
     * `test_error_fix_detected`: same_route with added `body.channel`/`body.mention` and changed `body.text`; also
@@ -167,15 +190,19 @@ recorded in `swm2/map/NOTICE` and in the header of `semantic.py`.
     * scope and retrieval selection;
     * the plugin brief and its trace;
     * store round-trip, versioning and scoping;
-    * bounded counters are order-independent above their cap;
+    * bounded maps keep the most frequent keys (ties: the smaller key), in any input order; a payload is bounded on
+      the way out while the builder keeps every count;
+    * an `other_route` fix needs the same API or a named follow-up: a Drive 401 followed by a Calendar call gives no
+      fix; an error that names `events` does; "account" in prose does not name Salesforce's `Account`;
+    * calls to unknown hosts are refused, counted, and never used as an edge source;
     * the L3 port and its logging, including refusing a leaky summary and skipping an unchanged service;
     * a live model is refused without `allow_live`;
     * `SWMv2` on the toy env learns, serves and checkpoints the map (`map_learn`, `map_plugin`, `map_l3`) and resumes
       to the checkpointed head;
     * a replay smoke test on 8 live A traces.
 * Full AB-venv suite (`PYTHONPATH=swm/src …/automationbench/bin/python -m pytest -q swm/tests/swm2`, run from
-  `/home/user/agentrs`): **269 passed, 4 skipped, 0 failed** in 297 s (the previous baseline was 246 passed and 4 skipped; the 23 new map
-  tests account for all 23 of the extra passes). Also run: `swm/src/swm2/knowledge/tests` in the swm venv, 112 passed.
+  `/home/user/agentrs`): **FULL_SUITE_RESULT** (the previous baseline was 246 passed and 4 skipped; the 25 map tests
+  are new). Also run: `swm/src/swm2/knowledge/tests` in the swm venv, 112 passed.
 
 ## 5. Replay of the live A/E dev traces (offline, $0)
 
@@ -185,51 +212,56 @@ Command: `PYTHONPATH=swm/src /home/user/swm_ext/venvs/swm/bin/python -m swm2.map
 **Inputs.** 112 episode files: A `ab_live/system` (52), E `system_on` (30) and E `system_off` (30), all from
 `results/p2_dev/acceptance/`.
 * 112 were loaded; 0 were refused as non-dev. Every ref was checked with `is_dev` before its transitions were read.
-* 3306 transitions; 2418 were application calls that went into the map.
+* 3306 transitions; 2417 were application calls that went into the map.
+* `refused_hosts`: 1 call to 1 service label that AB does not document (the `*.example.com` host seen before as the
+  pseudo-service `example`) was left out.
 * Fields read: `ref`, `scope`, `instruction`, `transitions`. Feedback and outcome were never read.
 
 **Size of the map (all 112 episodes):**
 
 | services | routes (write/read) | calls | arg fields | response keys | id formats | paging markers | error templates | error→fix (same route) | edges (read→write, cross-service) | payload JSON | rendered markdown |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 12 | 94 (36/58) | 2418 | 309 | 409 | 143 | 31 | 31 | 19 (10) | 258 (153, 123) | 236 kB | about 13.4k tokens |
+| 11 | 93 (36/57) | 2417 | 309 | 409 | 143 | 31 | 30 | 18 (10) | 258 (153, 123) | 235 kB | about 13.3k tokens |
 
 Per service:
 
 | service | episodes | routes | write routes | calls | arg fields | error templates | error→fix | edges | read→write | md tokens |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gmail | 103 | 18 | 6 | 931 | 46 | 5 | 2 | 50 | 30 | 2594 |
-| salesforce | 105 | 22 | 13 | 635 | 94 | 8 | 7 | 94 | 80 | 3828 |
-| zoom | 26 | 7 | 2 | 177 | 25 | 1 | 0 | 15 | 8 | 1000 |
+| gmail | 103 | 18 | 6 | 931 | 46 | 5 | 2 | 50 | 30 | 2611 |
+| salesforce | 105 | 22 | 13 | 635 | 94 | 8 | 7 | 94 | 80 | 3826 |
+| zoom | 26 | 7 | 2 | 177 | 25 | 1 | 0 | 15 | 8 | 1001 |
 | slack | 51 | 13 | 4 | 167 | 27 | 6 | 3 | 15 | 1 | 1246 |
 | sheets | 64 | 5 | 2 | 152 | 18 | 5 | 4 | 22 | 12 | 1106 |
-| googleapis | 81 | 4 | 1 | 111 | 18 | 2 | 1 | 5 | 3 | 501 |
-| linkedin | 21 | 9 | 2 | 107 | 23 | 1 | 1 | 27 | 3 | 1171 |
+| googleapis | 81 | 4 | 1 | 111 | 18 | 2 | 0 | 5 | 3 | 497 |
+| linkedin | 21 | 9 | 2 | 107 | 23 | 1 | 1 | 27 | 3 | 1175 |
 | calendly | 12 | 6 | 2 | 84 | 26 | 1 | 1 | 14 | 6 | 527 |
 | docusign | 11 | 6 | 2 | 44 | 24 | 0 | 0 | 15 | 9 | 990 |
 | openai | 5 | 2 | 2 | 7 | 8 | 0 | 0 | 1 | 1 | 227 |
 | zendesk | 2 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 132 |
-| example | 1 | 1 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 113 |
 
-(`example` is a pseudo-service that comes from one call to a wrong host; see §7.)
+What the three fixes changed: `example` is gone (refused host); googleapis lost its only fix (the Drive 401 →
+Calendar pair), so error→fix went from 19 to 18 (10 same-route, 8 other-route, all on the same API); with frequency
+bounds the cards show the most common keys (e.g. Salesforce query results now list `Id, Name, Description,
+AccountId` instead of the alphabetically first keys). The payload caps cut keys in only 29 maps on this data: id
+shapes 25 maps (142 keys cut), list-item keys 2 maps (124 keys, wide Salesforce records), formats 1 map (9 keys), id
+paths 1 map (2 keys).
 
 **Cards (cap 600):**
 * With the scope known (each of the 112 episodes' own scope and instruction): all 112 used scope mode and showed 4
-  services. Tokens were min 564, median 590.5, max 600. Without the cap the same selection would be a median of 5589
-  tokens, so the cap keeps about 11% of the uncapped text.
-* With the scope unknown (retrieval mode, scope `ab/unseen_scope`): a mean of 3.7 services and a median of 591 tokens.
+  services. Tokens were min 581, median 591, max 600. Without the cap the same selection would be a median of 5993
+  tokens, so the cap keeps about 10% of the uncapped text.
+* With the scope unknown (retrieval mode, scope `ab/unseen_scope`): a mean of 3.6 services and a median of 590 tokens.
   Some instructions match no service, which gives no card (min 0).
 
 **Does the A map cover E?** The map was built from A only (52 episodes) and checked against the 60 E episodes:
-* 98.3% of E's application calls (1281/1303) hit a route that is already in the A map;
-* of 61 E error calls, 45 had a matching masked error template in the A map and 9 had a known fix;
-* the only E service missing from A is `example` (a wrong host).
+* 98.4% of E's application calls (1281/1302) hit a route that is already in the A map;
+* of 60 E error calls, 45 had a matching masked error template in the A map and 9 had a known fix;
+* every E service is in the A map (the one wrong-host call is now refused rather than mapped).
 
 **Determinism:**
-* Two independent builds give equal payloads and the same knowledge-repo `content_digest` (`79083ef4…`).
-* A build over the reversed episode order also gives equal payloads and the same digest.
-* Before this round's last fix, capped counters were first-come and so depended on order. All bounded maps now keep
-  their smallest keys (`l0._admit`), which does not depend on order.
+* Two independent builds give equal payloads and the same knowledge-repo `content_digest` (`6fec5b0a…`).
+* A build over the reversed episode order also gives equal payloads and the same digest: the frequency bounds are
+  applied to full counts when the payload is produced, so they do not depend on order.
 
 **Leak checks (in `replay_stats.json`):**
 * 0 of the 1905 distinct instruction 5-gram shingles appear in the stored markdown, the JSON, the 112 scope cards or
@@ -237,14 +269,14 @@ Per service:
 * 0 value-like tokens (emails, UUIDs, hex ids, digit runs of 5 or more, digit+`_` ids) appear in the markdown or the
   cards.
 
-### Example card 1: scope `ab/sales`, no instruction (services ranked by episodes), 584 tokens
+### Example card 1: scope `ab/sales`, no instruction (services ranked by episodes), 591 tokens
 
 ```
 === Map of the software (from earlier episodes' own observations; may be incomplete) ===
 Routes are METHOD path on the host shown; field! = present in every successful call; flow = where a value came from.
 [salesforce] host yourinstance.salesforce.com; 22 routes; seen in 105 episodes
   PATCH services/data/v61.0/sobjects/Opportunity/{id} body(Description, StageName, NextStep, Amount:int, CloseDate:date) -> {} (19 ep)
-  GET services/data/v61.0/query params(q!) -> {count, done, records[]{Description,AccountId,Amount,CloseDate}, results[]{Description,AccountId,Amount,CloseDate}, totalSize} page:done,totalSize (105 ep, 6/400 calls failed)
+  GET services/data/v61.0/query params(q!) -> {count, done, records[]{Id,Name,Description,AccountId}, results[]{Id,Name,Description,AccountId}, totalSize} page:done,totalSize (105 ep, 6/400 calls failed)
   fix: GET data/v61.0/query "404 Unknown API URL: <id>" -> retried unchanged (1x)
 [gmail] host gmail.googleapis.com; 18 routes; seen in 103 episodes
   POST gmail/v1/users/me/messages/send body(raw!:base64-mime[body,subject,to,from,content-type,mime-version]) -> {id, labelIds, threadId} (26 ep, 3/36 calls failed)
@@ -253,11 +285,12 @@ Routes are METHOD path on the host shown; field! = present in every successful c
 [googleapis] host www.googleapis.com; 4 routes; seen in 81 episodes
   POST calendar/v3/calendars/primary/events body(conferencing:bool, description, location, summary, end.dateTime:datetime) -> {event, success} (1 ep)
   GET drive/v3/files params(pageSize:int, q, orderBy, fields) -> {files[]{alternateLink,id,kind,mimeType}, incompleteSearch, kind} (73 ep, 17/87 calls failed)
-  fix: GET drive/v3/files "401 No <id> account is connected to this workspace (no credentials configured for this service)." -> then used GET calendars/primary/events (1x)
+  flow: gmail:GET {id}/messages/{id} .body_plain~ -> POST calendars/primary/events @body.attendees[].displayName (1 ep)
 [sheets] host sheets.googleapis.com; 5 routes; seen in 64 episodes
   PUT v4/spreadsheets/{id}/values/{id} body(majorDimension!, range!:id, values[][]!:date) params(valueInputOption!) -> {spreadsheetId, updatedCells, updatedColumns, updatedData, updatedRange, updatedRows} (3 ep)
   GET v4/spreadsheets/{id} params(includeGridData:bool) -> {properties, sheets[]{properties}, spreadsheetId, spreadsheetUrl} (52 ep, 8/61 calls failed)
-(+227 more map lines not shown)
+  fix: GET v4/spreadsheets/{id} "Spreadsheet with id '<value>' not found" -> changed path.p0 (2x)
+(+226 more map lines not shown)
 ```
 
 ### Example card 2: services `slack` and `sheets`, no instruction, 592 tokens
@@ -284,8 +317,9 @@ Routes are METHOD path on the host shown; field! = present in every successful c
 (+52 more map lines not shown)
 ```
 
-Both cards name only apps, hosts, routes and field names. They contain no task text and no record values (§5 leak
-checks).
+Card 2 is unchanged by the fixes. Both cards name only apps, hosts, routes and field names. They contain no task
+text and no record values (§5 leak checks). In card 1, `.body_plain~` means the value used was found inside the
+`body_plain` text field of the earlier read; the value itself is not stored.
 
 ## 6. Hooks in other teams' files
 
@@ -300,28 +334,31 @@ skill that writes `POST api/chat.postMessage` without `body.channel`. This needs
 1. **Learner and briefing isolation versus one repository.** The map is in its own repository so that existing
    conditions do not change (§1). If the programme wants it in the main repository, `KnowledgePlugin` serving, the
    `wm` pull tool and `kn_search` need an `owner == "map"` filter first.
-2. **There is only one scope in the dev data.** All 112 traces are `ab/sales`, so scope mode always has all 12
+2. **There is only one scope in the dev data.** All 112 traces are `ab/sales`, so scope mode always has all 11
    services in scope and ranks them by BM25 over the instruction, then by episode count. Selection across several
    scopes is tested only on the fake stream. In retrieval mode, an instruction with no BM25 match gets no card; a
    fallback could show the top services by episode count.
 3. **Edges come from literal value equality only** (via `discovery.backward_slice`, depth 1). A value composed into
    text (for example an email inside a message body) gives no edge. Numbers with fewer than 5 digits are not used as
    edge values, to avoid spurious matches such as `maxResults` against sheet cells.
-4. **`other_route` fixes are a heuristic.** One is visible in card 1: a Drive 401 is followed by a calendar call,
-   which is not a fix. The card marks these as `-> then used …`. Options are to show only `same_route` fixes in
-   cards, or to require the same resource.
-5. **Bounded maps keep their smallest keys, not their most frequent ones** (in lexicographic order). This is what
-   makes rebuilds order-independent, but on a large map a frequent key with a "large" name can be dropped. The caps
-   are: argument fields and response keys 60 per route, errors 12 per route, item keys 30, id paths 12, id shapes 4,
-   formats 6, edges 300 and error→fix 200 per service. On the replay data these caps dropped new keys: id shapes
-   (cap 4) 2554 times, item keys (cap 30, mostly wide Salesforce records) 2132 times, formats (cap 6) 270 times, and
-   a 12-entry cap 9 times. The caps of 60, 200 and 300 were never reached. An alternative is to store everything and
-   cap only at render time.
+4. **`other_route` fixes (fixed in the update, one limit left).** They now need the same API or a follow-up named by
+   the error text; the Drive 401 → Calendar pair is gone, and so is a Gmail 401 → Salesforce `Account` pair that a
+   case-insensitive match would have let in. The 8 that remain are all within one API and are plausible (e.g.
+   `sobjects/Account/describe` 404 → `query`). Limit: "names the follow-up" is a word match; a lowercase resource
+   such as `events` or `messages` can still be matched by ordinary prose in an error text.
+5. **Bounds (fixed in the update, one limit left).** Payload maps now keep the most frequent keys (ties: the smaller
+   key), computed from full counts, so a full build is exact and order-independent. Limit: the incremental path
+   (`SWMv2.map_update`, a builder seeded from the stored, already bounded payloads) cannot recover counts of keys that
+   were cut, so near a cap it can differ from a rebuild from all traces. A rebuild from the episode traces gives the
+   exact map. On this data only 29 maps were cut at all (§5), none of them argument fields, response keys, errors,
+   edges or fixes.
 6. **Observations are taken as stored** in the episode trace (capture's convention), not cut to the executor's
    `obs_limit`. Response keys past the truncation point may enter the map even if the agent never saw them in its
    prompt. They are still agent-environment output, not hidden state.
-7. **Pseudo-services from wrong hosts.** For example, `example` comes from one call to a non-existent host. A minimum
-   episode count for cards would hide it.
+7. **Unknown hosts (fixed in the update).** Calls to hosts that AB does not document are refused and counted
+   (`refused_hosts`: 1 call on the replay data). The list `AB_SERVICES` is static (37 labels from AB's API docs at
+   the current checkout); if AB adds an app, the list must be extended, or that app's calls are refused and show up
+   in `refused_hosts`. Generic (non-AB) envs have no list and map every service.
 8. **Identifiers in snake_case cannot be told apart from enums** (`value_format` needs a digit, `@` or `!` to call a
    value an id). Error masking turns tokens with `_` into `<id>`, so `401 No <id> account` hides a service name such
    as `google_sheets`. This was accepted as the safe side.
@@ -333,15 +370,18 @@ skill that writes `POST api/chat.postMessage` without `body.channel`. This needs
 ## 8. Cost estimate for a live pilot (none was run)
 
 * **L0 and the card:** no LLM, $0.
-* **L3 summaries:** one call per service whose L0 changed, per consolidation. On the replayed map a full pass over 12
-  services is about 14.8k prompt tokens (measured with `build_messages`, len/4) plus at most 12 × 220 output tokens.
+* **L3 summaries:** one call per service whose L0 changed, per consolidation. On the replayed map a full pass over 11
+  services is about 14.3k prompt tokens (measured with `build_messages`, len/4) plus at most 11 × 220 output tokens.
   Using the price table in `swm/src/swm/llm.py`:
   * ds-flash (the A/E model): about $0.004 off-peak, $0.008 at peak;
-  * ds-pro: about $0.015 off-peak, $0.030 at peak;
+  * ds-pro: about $0.014 off-peak, $0.028 at peak;
   * a truncated answer is retried once, which at most doubles these.
 * **The card in the executor prompt:** at most 600 extra system-prompt tokens per executor call. At the scale of the
   live A run (52 episodes, 1194 paid calls, $0.55 on ds-flash), this is at most 0.72M extra prompt tokens. That is
   about $0.11 off-peak and $0.21 at peak if no prompt cache hits, and about $0.01 when the stable prefix is cached.
-* **Suggested pilot:** build the map offline from the A traces ($0), then run an E-style pair on 30 dev episodes with
-  `map_plugin` on and off, `map_l3` on with ds-flash. Expected spend is about $0.61 (the E run's spend), plus at most
-  about $0.11 for the card and less than $0.01 for L3, so about $0.75. A run cap of $1.00 is suggested.
+* **Pilot (lead's decision):** the map pilot is folded into the NEO pilot as a test-time variant (knowledge + map
+  versus knowledge), instead of a separate E-style pair. For that variant the map is built offline from the dev
+  traces ($0) and served with `map_plugin_for(...)` or `SWMConfig(map_plugin=True)`. Its extra cost is only the card
+  in the executor prompt: at most 600 prompt tokens per executor call, which is about $0.11 per 1200 ds-flash calls
+  off-peak without prompt caching, and about $0.01 with it. L3 is not needed for the variant; if turned on, it adds
+  less than $0.01 per consolidation on ds-flash.

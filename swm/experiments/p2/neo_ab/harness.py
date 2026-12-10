@@ -498,7 +498,8 @@ def run_baseline(ctx: Ctx, executor: str, reps: int, *, force: bool = False, rea
         k0 = have.get(ref, 0)
         for rep in range(k0, max(reps, k0 + 1) if force else reps):
             units.append({**spec, "rep": rep, "ref": ref})
-    units = units[ctx.shard[0]::ctx.shard[1]]
+    k, n = ctx.shard  # fixed by the task's position in test_dev and the repetition, whatever is already cached
+    units = [u for u in units if (refs.index(u["ref"]) + u["rep"] * len(refs)) % n == k]
 
     def sink(row: dict[str, Any]) -> None:
         cache.add({**row, "source": "neo_ab", "protocol_hash": cache.phash, "executor": cache.executor})
@@ -526,7 +527,9 @@ def run_test(ctx: Ctx, specs: list[str], reps: int) -> dict[str, Any]:
     units = test_plan(parsed, list(ctx.part["test_dev"]), reps)
     rows_p = ctx.out / "test" / "rows.jsonl"
     done = {unit_key(r) for r in read_jsonl(rows_p)}
-    todo = [u for u in units if unit_key(u) not in done][ctx.shard[0]::ctx.shard[1]]
+    k, n = ctx.shard  # a unit's shard is fixed by its position in the full plan, whatever is already done
+    mine = [u for i, u in enumerate(units) if i % n == k]
+    todo = [u for u in mine if unit_key(u) not in done]
     digests0 = {p["build"]: tree_digest(build_dir(ctx, p["build"]) / "system") for p in parsed}
     out = run_units(ctx, todo, sink=lambda row: append_jsonl(rows_p, row), kind="test",
                     name="+".join(sorted({p["id"] for p in parsed})) if len(parsed) < 3 else f"{len(parsed)}variants")
@@ -535,7 +538,8 @@ def run_test(ctx: Ctx, specs: list[str], reps: int) -> dict[str, Any]:
         man = json.loads((build_dir(ctx, b) / "snapshot.json").read_text())
         d1 = tree_digest(build_dir(ctx, b) / "system")
         ro[b] = {"before": d0 == man["snapshot_sha256"], "after": d1 == man["snapshot_sha256"]}
-    out.update(planned=len(units), already_done=len(units) - len(todo), allow_incomplete=ctx.allow_incomplete or None,
+    out.update(planned=len(units), shard=f"{k}/{n}", shard_units=len(mine), already_done=len(mine) - len(todo),
+               allow_incomplete=ctx.allow_incomplete or None,
                plan_sha256=sha256_obj(
         [_brief(u) for u in units]), snapshot_read_only=ro)
     append_jsonl(ctx.out / "test" / "runs.jsonl", out)
