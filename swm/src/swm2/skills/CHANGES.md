@@ -66,6 +66,21 @@ Every **L** and **F** is listed again in §3 with its justification.
 - **N-1 Storage mapping (record.py:40-45).** Candidates and suspects are stored as Entry status "retired" (it was hypothesis / contradicted), so the knowledge plugin never serves a non-admitted skill. The real status is in the payload and `meta.skill_status`. This does not change admission.
 - **N-2 Plugin use records (plugin.py:35-45, 112-128)** carry `context` (episode id, instance ref) and the args. They are for L3 settle and are not read by the gate.
 
+## 7. Integration (skills slot of SWMv2), after the fixes above
+
+These changes are in the working tree after 84ad46b. None of them loosens the ladder.
+
+| Change | Where | Class |
+|---|---|---|
+| `make_component(root)` / `SkillsComponent`. It is dormant (exactly `NullSkills`) until `bind(system, llm, dev, run_id)`. The library lives in the system's one repository (authors learner/L2 and learner/L3). Logs are append-only in `<sysroot>/skills/`. The hooks are `on_episode` (capture and settle), `plugin`, `learner_tools`, `regress` (L3 re-run and recover), save/load, digest, status and `evidence_report`. `evidence_report` counts ledger-verified live calls only. | component.py | F |
+| `ToyShopSkillEnv` (toy writes refund/escalate; read-back through `get_order`) and `adapter_for(dev)` | adapters.py | N |
+| Fakes for mechanics runs: `TemplateSkillWriter` (skill code only through logged `skill_synthesize` calls, origin fake), `ScriptedSkillLearner`, `SkillAwareToyExecutor` | fakes.py | N (fake-origin; never evidence) |
+| `maintain.rerun`: a composite whose component is no longer admitted becomes suspect, where before it crashed. `recover`: a composite recovers only while its components are admitted (before, `admitted_only=False`). | maintain.py:68-74, 107-114 | T + B |
+| The plugin hides and refuses a composite whose component is not admitted. | plugin.py:51-63, 111-114 | T + B |
+| `admit`: records the component re-validation on the composite as an evidence item `revalidate_components:<names>`. This does not change the verdict; failures were already blocking. | admission.py:371-377 | N |
+| `SkillLibrary.records()` ignores skill entries whose id is not the record's own id, for example a copy made by an L3 knowledge merge (`DEDUP_KINDS` includes "skill"). | library.py:122-124 | T |
+| `skill_candidates` output: each unit and sequence lists the library's non-retired skills for its key (`skills` / `skill`). | learner_tools.py:76-95, 186 | N |
+
 ## 4. Residual risks (known, not fixed)
 
 1. **The ledger holds no response digest.**
@@ -74,8 +89,12 @@ Every **L** and **F** is listed again in §3 with its justification.
 2. **Token-count matching is the only binding between a legacy ledger row and a logged response.**
 3. **Substring-literal checks are conservative.** They may hold honest skills whose message templates happen to contain an observed id-like fragment (seen: none in the smoke). The hold is reported with the fragment ("contains observed ...").
 4. **Request-equivalence-only skills (fix 7) are capped at advise.** `trusted` requires L3 uses, and advice-only uses are not executed uses, so such a skill cannot climb without an executor that chooses to follow the advice (see component.py `settle`).
-5. **Known equivalence blind spot.** A skill that omits a semantic top-level boolean that only the reference sends (`completed: true`) passes with a flag (equivalence.py docstring).
-6. **`tests/swm2/appworld/test_appworld_pure.py:126` (AppWorld team's file; not edited by us) FAILS under fix 7.**
+5. **L3 consolidation also covers skill entries.** `swm2.knowledge.consolidate.DEDUP_KINDS` includes "skill", so the
+   L3 consolidator may deduplicate or merge skill entries outside the ladder. The library ignores merge copies (§7) and
+   keeps its own payload status. The owners of swm2.knowledge / swm2.learner should exclude kind "skill" (owner
+   "skills").
+6. **Known equivalence blind spot.** A skill that omits a semantic top-level boolean that only the reference sends (`completed: true`) passes with a flag (equivalence.py docstring).
+7. **`tests/swm2/appworld/test_appworld_pure.py:126` (AppWorld team's file; not edited by us) FAILS under fix 7.**
    - Its fixture checks only the login's own response (`check(bool(r.get("access_token")))`) and expects post_kind "readback"; under fix 7 that is "request-equivalence".
    - Suggested fixture, verified to give "readback":
      `r = call("spotify.login", ...); me = call("spotify.show_account", access_token=r["access_token"]); check(bool(me), ...)`
