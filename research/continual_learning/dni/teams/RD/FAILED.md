@@ -13,3 +13,4 @@
   caps representation improvement; exact backfill cannot compensate for a weak frozen level.
 - **Zero-padding new feature blocks (iff-*, all seeds so far).** Old/new avg final 0.10 vs linN 0.34 vs oracle 0.44:
   Thm 7.1 damage is large in practice; never use zero-padding for dense new families.
+- **IFF learned families vs random (H-B1/H-B3, seed 0).** At 2048-d, CE / residual families give held-out probe 0.639 / 0.648 vs random 0.609 (init 0.466) and archive-free final 0.321 / 0.344 vs 0.311: most of the 'rising representation' is dimension growth; per-family probes 0.45-0.51 ~ untrained 0.466. Taught: narrow per-task families learn little reusable structure.

@@ -1,6 +1,6 @@
 # DNI frontier (keep this short; the coordinator updates it at every milestone)
 
-Last update: 2026-12-10, start of the DNI workstream (DIRECTIVE Part 7). Audit of the branch at 7910f9640.
+Last update: 2026-12-10 ~06:30 UTC, mid wave 1 (A, RD, I1, J, KS landed; critics K-A, K-I1 done). Section 7 lists the wave-1 findings.
 
 ## 1. Established (with where the evidence lives)
 
@@ -52,12 +52,33 @@ Last update: 2026-12-10, start of the DNI workstream (DIRECTIVE Part 7). Audit o
 ## 4. Strongest architecture right now
 
 **None of ours.** In the regime that matters (features must be learned), the strongest known practical system is a
-literature baseline: a frozen pretrained encoder with an exact head, plus replay / retrieval.
+literature baseline: a frozen pretrained encoder with an exact head, plus replay / retrieval. On the mixed MNIST stream,
+dense + replay (0.866) beats every isolation scheme tried. The most promising lead of ours is RD's **transported analytic
+head**, a cumulative head whose statistics follow a drifting encoder without stored data. It is not yet competitive
+alone (0.270 vs replay's 0.316), but it adds to replay (0.357).
 
 ## 5. Its most important limitation
 
 It does not learn features and does not compound. It stores data instead of developing intelligence, and that is
 exactly the objective it cannot meet.
+
+## 7. Wave-1 findings (discovery mode; see HYPOTHESES.md for evidence)
+
+- **Label-free certified isolation does not beat simple alternatives.**
+  - Team A's CRG-D gives near-zero forgetting where tasks are separable.
+  - But critic K-A showed that a trivial nearest-mean router with fresh columns does as well there and better where
+    tasks overlap (0.759 vs 0.675, reproduced), and dense + replay is better still (0.866).
+  - Theory note kept: any label-free certified region pays ≥ 1 − α − TV.
+- **Fixed feature families are mostly dimension growth.** Equal-size random families recover ~78 % of the held-out probe
+  rise (RD).
+- **Statistics can follow a drifting encoder approximately; exactly only if the change is linear** (RD-1).
+  - Transport error compounds (93 % → 60 % of the gap closed over 7 tasks).
+  - Without data, new features cannot give old tasks backward transfer (RD-4).
+  - Critic review pending.
+- **LIBRA's "compounding" is mostly skill caching** (critic K-I1): a cache-only ablation keeps ~89 % of the gain. The
+  compute-matched evaluation framing is kept for the PolicyDesk demo.
+- **Benchmarks.** Published agent-learning benchmarks mostly cannot separate contextual from parametric learning. Team J's
+  PolicyDesk-1k is designed to, and Team G is running its feasibility gates.
 
 ## 6. Next experiments and why
 

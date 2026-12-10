@@ -1,0 +1,83 @@
+seed 0: rawmem_eq L1 identical between I1 run (m_ret=2) and K run (m_ret=1): True
+seed 1: rawmem_eq L1 identical between I1 run (m_ret=2) and K run (m_ret=1): True
+seed 2: rawmem_eq L1 identical between I1 run (m_ret=2) and K run (m_ret=1): True
+seed 3: rawmem_eq L1 identical between I1 run (m_ret=2) and K run (m_ret=1): True
+seed 4: rawmem_eq L1 identical between I1 run (m_ret=2) and K run (m_ret=1): True
+
+[stream L3] mean over 5 seeds (per-seed list)
+    libra_c        0.775  [0.62, 1.0, 0.81, 0.5, 0.94]
+    libra          0.375  [0.25, 0.88, 0.19, 0.31, 0.25]
+    macro          0.475  [0.62, 1.0, 0.25, 0.5, 0.0]
+    cacheonly      0.713  [0.69, 0.94, 0.81, 0.44, 0.69]
+    rawmem_eq_m2   0.200  [0.31, 0.62, 0.0, 0.06, 0.0]
+    rawmem_eq_m1   0.362  [0.25, 0.62, 0.0, 0.69, 0.25]
+    rawmem_inf_m2  0.650  [0.81, 0.62, 0.12, 0.75, 0.94]
+    paired libra_c - cacheonly: mean +0.062  min -0.062  max +0.250
+    paired rawmem_eq_m1 - rawmem_eq_m2: mean +0.163  min -0.062  max +0.625
+    paired cacheonly - rawmem_eq_m1: mean +0.350  min -0.250  max +0.812
+[stream L2] mean over 5 seeds (per-seed list)
+    libra_c        0.860  [0.9, 0.9, 1.0, 0.7, 0.8]
+    libra          0.730  [0.55, 0.9, 0.55, 0.75, 0.9]
+    macro          0.620  [0.8, 0.85, 0.6, 0.7, 0.15]
+    cacheonly      0.810  [0.8, 0.95, 0.85, 0.7, 0.75]
+    rawmem_eq_m2   0.670  [0.85, 0.9, 0.4, 0.9, 0.3]
+    rawmem_eq_m1   0.540  [0.5, 0.75, 0.15, 0.75, 0.55]
+    rawmem_inf_m2  0.760  [0.85, 0.9, 0.55, 0.9, 0.6]
+    paired libra_c - cacheonly: mean +0.050  min -0.050  max +0.150
+    paired rawmem_eq_m1 - rawmem_eq_m2: mean -0.130  min -0.350  max +0.250
+    paired cacheonly - rawmem_eq_m1: mean +0.270  min -0.050  max +0.700
+[stream L1] mean over 5 seeds (per-seed list)
+    libra_c        0.917  [0.96, 1.0, 0.92, 1.0, 0.71]
+    libra          0.950  [0.96, 1.0, 0.88, 1.0, 0.92]
+    macro          0.858  [0.88, 0.92, 0.83, 1.0, 0.67]
+    cacheonly      0.917  [0.96, 1.0, 0.92, 1.0, 0.71]
+    rawmem_eq_m2   0.950  [0.92, 1.0, 0.92, 1.0, 0.92]
+    rawmem_eq_m1   0.950  [0.92, 1.0, 0.92, 1.0, 0.92]
+    rawmem_inf_m2  0.950  [0.92, 1.0, 0.92, 1.0, 0.92]
+    paired libra_c - cacheonly: mean +0.000  min +0.000  max +0.000
+    paired rawmem_eq_m1 - rawmem_eq_m2: mean +0.000  min +0.000  max +0.000
+    paired cacheonly - rawmem_eq_m1: mean -0.033  min -0.208  max +0.042
+[retention L3] mean over 5 seeds (per-seed list)
+    libra_c        0.900  [1.0, 1.0, 1.0, 0.5, 1.0]
+    libra          0.650  [0.5, 1.0, 0.25, 0.5, 1.0]
+    macro          0.550  [1.0, 1.0, 0.25, 0.5, 0.0]
+    cacheonly      0.850  [1.0, 1.0, 1.0, 0.5, 0.75]
+    rawmem_eq_m2   0.250  [0.5, 0.5, 0.0, 0.25, 0.0]
+    rawmem_eq_m1   0.400  [0.25, 0.5, 0.0, 1.0, 0.25]
+    rawmem_inf_m2  0.750  [1.0, 0.5, 0.25, 1.0, 1.0]
+    paired libra_c - cacheonly: mean +0.050  min +0.000  max +0.250
+    paired rawmem_eq_m1 - rawmem_eq_m2: mean +0.150  min -0.250  max +0.750
+    paired cacheonly - rawmem_eq_m1: mean +0.450  min -0.500  max +1.000
+[novel L3] mean over 5 seeds (per-seed list)
+    libra_c        0.933  [1.0, 1.0, 1.0, 0.67, 1.0]
+    libra          0.733  [1.0, 1.0, 0.0, 0.67, 1.0]
+    macro          0.467  [1.0, 0.33, 0.0, 0.67, 0.33]
+    cacheonly      0.733  [1.0, 0.67, 1.0, 0.67, 0.33]
+    rawmem_eq_m2   0.200  [0.33, 0.33, 0.0, 0.33, 0.0]
+    rawmem_eq_m1   0.333  [0.33, 0.33, 0.0, 0.67, 0.33]
+    rawmem_inf_m2  0.400  [0.33, 0.33, 0.0, 0.67, 0.67]
+    paired libra_c - cacheonly: mean +0.200  min +0.000  max +0.667
+    paired rawmem_eq_m1 - rawmem_eq_m2: mean +0.133  min +0.000  max +0.333
+    paired cacheonly - rawmem_eq_m1: mean +0.400  min +0.000  max +1.000
+[novel L2] mean over 5 seeds (per-seed list)
+    libra_c        0.850  [1.0, 1.0, 1.0, 0.75, 0.5]
+    libra          0.900  [1.0, 1.0, 0.75, 0.75, 1.0]
+    macro          0.750  [0.75, 1.0, 0.5, 0.75, 0.75]
+    cacheonly      0.850  [1.0, 1.0, 1.0, 0.75, 0.5]
+    rawmem_eq_m2   0.800  [1.0, 1.0, 0.0, 1.0, 1.0]
+    rawmem_eq_m1   0.650  [1.0, 0.75, 0.0, 1.0, 0.5]
+    rawmem_inf_m2  0.950  [1.0, 1.0, 0.75, 1.0, 1.0]
+    paired libra_c - cacheonly: mean +0.000  min +0.000  max +0.000
+    paired rawmem_eq_m1 - rawmem_eq_m2: mean -0.150  min -0.500  max +0.000
+    paired cacheonly - rawmem_eq_m1: mean +0.200  min -0.250  max +1.000
+[stream Lall] mean over 5 seeds (per-seed list)
+    libra_c        0.860  [0.85, 0.97, 0.92, 0.77, 0.8]
+    libra          0.723  [0.63, 0.93, 0.58, 0.73, 0.73]
+    macro          0.677  [0.78, 0.92, 0.6, 0.77, 0.32]
+    cacheonly      0.827  [0.83, 0.97, 0.87, 0.75, 0.72]
+    rawmem_eq_m2   0.657  [0.73, 0.87, 0.5, 0.72, 0.47]
+    rawmem_eq_m1   0.657  [0.6, 0.82, 0.42, 0.83, 0.62]
+    rawmem_inf_m2  0.807  [0.87, 0.87, 0.58, 0.9, 0.82]
+    paired libra_c - cacheonly: mean +0.033  min +0.000  max +0.083
+    paired rawmem_eq_m1 - rawmem_eq_m2: mean +0.000  min -0.133  max +0.150
+    paired cacheonly - rawmem_eq_m1: mean +0.170  min -0.083  max +0.450

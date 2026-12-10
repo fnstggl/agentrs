@@ -1,0 +1,27 @@
+## 1. mix-50 CRG-D v2 (df01f60ee9a3) by kind
+  perm: n=25 final=0.8632 acq=0.8656 fresh=0.8756 forg=0.0025 grown=25 gate_open_fit=1.000
+  rot: n=25 final=0.4864 acq=0.4862 fresh=0.8674 forg=0.0014 grown=15 gate_open_fit=0.185
+  all: final=0.6748 forg=0.0019 worst=0.025
+  rot tasks with nearest earlier rotation in [0,10) deg: n=11 acq=0.481 gate_open=0.072 fresh=0.866
+  rot tasks with nearest earlier rotation in [10,30) deg: n=7 acq=0.478 gate_open=0.126 fresh=0.867
+  rot tasks with nearest earlier rotation in [30,180) deg: n=6 acq=0.442 gate_open=0.327 fresh=0.870
+  corr(nearest-angle gap, acq) = 0.28
+
+## 2. effective conformal level of the 'summable' schedule (alpha=0.01, 50 held-out old pts per old task)
+  T=50: tau = max(+1e-6) at EVERY birth: True; implied avg-forgetting bound (1/J) sum_k k/(m_k+1) = 0.0200  vs  nominal (1/J) sum_k k*alpha_k = 0.00056
+  T=100: tau = max(+1e-6) at EVERY birth: True; implied avg-forgetting bound (1/J) sum_k k/(m_k+1) = 0.0200  vs  nominal (1/J) sum_k k*alpha_k = 0.00032
+  v1 (const 0.01): births whose threshold is the max of held-out scores: k = [1, 2, 3]
+
+## 3. perm-100 (equal ACTIVE params): CRG-D v2 vs dense+replay; seed 1
+  CRG-D v2 s0      final=0.8605 acq=0.8626 forg=0.0021/0.025 tot=16.88M act=2.89M epochs=10 rows=[0, 19, 39, 59, 79, 99]
+  CRG-D v2 s1      final=0.8622 acq=0.8634 forg=0.0012/0.015 tot=16.88M act=2.89M epochs=10 rows=[0, 19, 39, 59, 79, 99]
+  dense w1000 s0   final=0.8089 acq=0.8917 forg=0.0845/0.255 tot=1.80M act=1.80M epochs=10 rows=[0, 19, 39, 59, 79, 99]
+  dense w1450 s0   final=0.8105 acq=0.8966 forg=0.0880/0.200 tot=3.26M act=3.26M epochs=10 rows=[0, 19, 39, 59, 79, 99]
+  dense w1000 s1   final=0.8072 acq=0.8907 forg=0.0852/0.235 tot=1.80M act=1.80M epochs=10 rows=[0, 19, 39, 59, 79, 99]
+  er 90k s0        final=0.6913 acq=0.8401 forg=0.1505/0.280 tot=0.09M act=0.09M epochs=10 rows=[0, 19, 39, 59, 79, 99]
+  fresh ORACLE s0 mean=0.8751; CRG final/fresh = 0.9834; per-task final - fresh: mean -0.0146
+  perm-100 tau (max old held-out logit): min -3.14 max -0.67  -> gate fully open on 1.000 of new-task fit inputs
+  protected fraction of old val inputs: mean 0.9922 min 0.955; 1 - mean = 0.0078 (vs avg forgetting 0.0021)
+
+## 4. integrity on v3 (claimed 0.0 in every run)
+  v3 protected fraction: mean 0.578, tasks with protected fraction < 0.5: 23, == 0: 4

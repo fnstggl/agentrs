@@ -1,0 +1,11 @@
+seed=1 kind=curriculum p_noise=0.5 B=50000 wall=16s
+  [stream] solve rate by level L1 L2 L3   | median decision compute by level
+    cacheonly   1.00 0.95 0.94   | 316 1982 1302
+    rawmem_eq   1.00 0.75 0.62   | 992 7730 18076
+  [retention] solve rate by level L1 L2 L3   | median decision compute by level
+    cacheonly   0.83 1.00 1.00   | 14 39 82
+    rawmem_eq   0.83 1.00 0.50   | 722 7525 33595
+  [novel] solve rate by level L2 L3   | median decision compute by level
+    cacheonly   1.00 0.67   | 6769 5634
+    rawmem_eq   0.75 0.33   | 8266 50000
+  lib[cacheonly] size=16 cache=39 offline=150004 retro=2

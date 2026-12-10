@@ -59,3 +59,15 @@ team that ran them, with the LOG.jsonl run ids.
   0.44 oracle — dni/teams/RD/FAILED.md.
 - [F-RD-3] Frozen stem + latent archive (E4) — 0.317-0.335 final, held-out probe 0.556 vs replay 0.642 (not yet logged)
   — dni/teams/RD/FAILED.md.
+- [F-K-1] LIBRA's MDL abstraction as the source of compounding (critic K-I1) — a cache of the learner's own solved
+  programs explains ~89 % of the depth-3 gap (cache-only 0.71 vs 0.78); a third of depth-3 solutions are one stored
+  token — skill caching is not abstraction; compare against a pure skill-library baseline at matched TOTAL compute —
+  dni/teams/K/I1/CRITIQUE.md.
+- [F-RD-4] Frozen feature families as feature learning (H-B1) — equal-size random families recover ~78 % of the
+  held-out probe rise (0.609 vs 0.639-0.648) — dimension growth is not representation learning; always run the
+  equal-size random control — LOG 67b9c9475993.
+- [F-K-2] CRG-D conformal region-gated growth as an architecture (critic K-A, coordinator-reproduced) — on separable
+  streams the certificate is unused (a nearest-mean-image router already routes 99.99 %); on overlapping regimes it is
+  harmful (router + fresh columns 0.759 vs CRG-D 0.675 on mix-50); dense + replay 0.866 beats both — label-free
+  isolation needs a router at least as strong as the trivial one, and loses to shared training where regimes are
+  compatible — dni/teams/K/A/CRITIQUE.md.

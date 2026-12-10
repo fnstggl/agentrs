@@ -6,7 +6,7 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 |---|---|---|---|---|---|
 | R8 | Round 8 engineering (Tier 1) | evalx v1.5 image families E-B13 / E-B14 / E-B15, calibration, expandable arms (Part 7 §16) | 100-102 | 1 | starting |
 | A | Developmental neural networks | RQ-A / Family 1: function-preserving growth with invariants stronger than initialisation | 48-49 | 1 | DONE wave 1: CRG-D (conformal region-gated growth) — wins on separable streams, fails on overlapping regimes / class-incremental CIFAR; next H-A4 |
-| RD | Representation development (Teams B + C + H on RQ-B) | immutable feature families, representation transport, residual-driven features, stable hierarchies | 50-51 | 1 | REPORTED (interim); background runs still on 50-51 (iff-rand control, mono-fd, seed 1) |
+| RD | Representation development (Teams B + C + H on RQ-B) | immutable feature families, representation transport, residual-driven features, stable hierarchies | 50-51 | 1 | DONE wave 1 (transported head works partly; families mostly a dimension artefact); its background runs (mono-fd, seed 1) still finishing on 50-51 |
 | E | Complementary learning systems | RQ-D / Family 2: fast acquisition + slow consolidation that generalises beyond its memory | 52-53 | 1 | starting |
 | D | Compositional intelligence | RQ-C / Family 3 + the Tier-2 benchmark (no given layout) | 54-55 | 1 | starting |
 | F | Continually learning language models | Tier 3 on SmolLM2-135M / 360M; persistent weight learning beyond retrieval | 96-99 | 1 | starting |
@@ -15,6 +15,7 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 | J | Commercially relevant evaluation | the core demonstration (§15); Tier-4 benchmark audit | 103 (light) | 1 | DONE: PolicyDesk-1k demo design (DEMO_DESIGN.md), adopt ServeLearnBench + Continual-ARC protocol (BENCHMARK_AUDIT.md) |
 | KS | Research-skill review | security / usefulness review of ARIS, autoresearch and two skill repos (§4) | 103 (light) | 1 | DONE: adapt ideas, install none; folded into the skill as PROTOCOLS.md |
 | G | Experiential intelligence | experience → training signals; implements PolicyDesk-1k Stage 0 gates (J's design) | 103 | 2 | starting |
-| B | Learned cumulative learning operators | Family 4 (meta-learned update rules) | – | 2 | after RD |
 | H | Mathematical retention guarantees | RQ-E table across mechanisms | – | 2 | after A / RD |
 | K | Independent critics | attack every wave-1 proposal | – | 2 | when proposals land |
+| K-A, K-RD, K-I1 | Independent critics (same-family) | attack A, RD, I1 | 103 (≤ 2-min runs) | 2 | K-A DONE (drop CRG-D), K-I1 DONE (reject LIBRA as DNI architecture), K-RD running |
+| B | Learned cumulative learning operators | Family 4 | 49 | 2 | running |

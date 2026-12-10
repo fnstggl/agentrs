@@ -31,3 +31,4 @@ Hypotheses: H-B1 (immutable families + exact heads), H-B2 (statistic transport),
   record_e1.py <key> <head> <hyp> <decision> "<reason>"; decisive H-B1/H-B3 check = iff-ce/iff-res probe vs iff-rand
   at equal dim (kill test K1 in PROPOSAL_RD1). E4 (FMH-LA) s0: full latent archive 0.335, 6.16MB 0.317, probe 0.55
   (< mono-rep 0.642): frozen task-0 stem is the bottleneck -> not recorded yet (runs/e4_*.json).
+- iff-rand_s0 / iff-ce_s0 recorded. Learned families add only +0.03-0.04 probe over random at equal dim.
