@@ -314,6 +314,106 @@ def extract_effects(code: str, name: str | None = None, *, fetch_tool: str = "ap
     return Extraction(effects, unresolved, sorted(called), requires, checks, sorted(check_lines), sorted(read_lines))
 
 
+@dataclasses.dataclass
+class PostAnalysis:
+    """What the skill's own ``check(...)`` post-conditions verify (review fix 7)."""
+    vacuous: list[int]                    # lines of checks whose condition reads nothing (constants only)
+    readback: list[int]                   # lines of checks that depend on a READ action made after a write
+    response_only: list[int]              # other checks (e.g. on the write's own response)
+    writes: list[int]                     # lines of write calls
+    uncovered_writes: list[int]           # writes no read-back check follows (by line order)
+
+
+def _cond_of(call_node: ast.Call) -> ast.expr | None:
+    if call_node.args:
+        return call_node.args[0]
+    return next((k.value for k in call_node.keywords if k.arg in ("cond", "condition")), None)
+
+
+def post_analysis(code: str, name: str | None, is_write_key, *, fetch_tool: str = "api_fetch") -> PostAnalysis:
+    """Classify every ``check`` of a skill. A check is a READ-BACK post only if its condition depends (data flow by
+    assignment, approximated in source order) on the result of a read action -- a GET through the fetch tool, or a
+    tool the environment does not count as a write -- made after a write. A check whose condition contains no name
+    and no call (``check(True)``, ``check(1 == 1)``) is vacuous. ``is_write_key(key)``: does an action key (tool
+    name, or "METHOD host/template") write? Unresolvable calls count as writes."""
+    fn = parse_function(code, name)
+    consts = _const_strings(fn)
+    assigns = _single_assignments(fn)
+
+    def kind(n: ast.Call) -> str | None:
+        if not (isinstance(n.func, ast.Name) and n.func.id == "call"):
+            return None
+        tool = n.args[0].value if (n.args and isinstance(n.args[0], ast.Constant) and
+                                   isinstance(n.args[0].value, str)) else None
+        if tool is None:
+            return "write"
+        kw = {k.arg: k.value for k in n.keywords if k.arg}
+        if tool != fetch_tool:
+            return "write" if is_write_key(tool) else "read"
+        method = _resolve_str(kw.get("method"), assigns)
+        url = norm_url_template(fold_template(kw["url"], consts)) if kw.get("url") is not None else None
+        if method is None or url is None:
+            return "write"
+        if method.upper() == "GET":
+            return "read"
+        return "write" if is_write_key(f"{method.upper()} {url}") else "read"
+
+    calls = [(n.lineno, n.col_offset, n, kind(n)) for n in ast.walk(fn) if isinstance(n, ast.Call)]
+    write_lines = sorted({ln for ln, _, _, k in calls if k == "write"})
+    first_write = write_lines[0] if write_lines else None
+    read_after: dict[int, int] = {}            # id(call node) -> its line, for reads after the first write
+    for ln, _, n, k in calls:
+        if k == "read" and first_write is not None and ln > first_write:
+            read_after[id(n)] = ln
+    taint: dict[str, int] = {}                 # name -> latest read-after-write line its value depends on
+
+    def dep(e: ast.AST | None) -> int | None:
+        if e is None:
+            return None
+        best = None
+        for x in ast.walk(e):
+            v = read_after.get(id(x)) if isinstance(x, ast.Call) else (
+                taint.get(x.id) if isinstance(x, ast.Name) else None)
+            if v is not None:
+                best = v if best is None else max(best, v)
+        return best
+
+    def targets(t: ast.AST) -> list[str]:
+        return [x.id for x in ast.walk(t) if isinstance(x, ast.Name)]
+
+    stmts = sorted((n for n in ast.walk(fn) if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.For,
+                                                                ast.NamedExpr, ast.comprehension))),
+                   key=lambda n: (getattr(n, "lineno", 0), getattr(n, "col_offset", 0)))
+    for _ in range(2):                         # twice: a value read in a loop body may feed an earlier line
+        for n in stmts:
+            if isinstance(n, ast.Assign):
+                d, tg = dep(n.value), [x for t in n.targets for x in targets(t)]
+            elif isinstance(n, (ast.AnnAssign, ast.AugAssign, ast.NamedExpr)):
+                d, tg = dep(n.value), targets(n.target)
+            else:                              # For / comprehension: the loop variable carries its iterable
+                d, tg = dep(n.iter), targets(n.target)
+            if d is not None:
+                for name_ in tg:
+                    taint[name_] = max(d, taint.get(name_, d))
+    vacuous, readback, resp = [], [], []
+    rb_deps: list[int] = []
+    for ln, _, n, _k in calls:
+        if not (isinstance(n.func, ast.Name) and n.func.id == "check"):
+            continue
+        cond = _cond_of(n)
+        if cond is None or not any(isinstance(x, (ast.Name, ast.Call)) for x in ast.walk(cond)):
+            vacuous.append(ln)
+            continue
+        d = dep(cond)
+        if d is not None:
+            readback.append(ln)
+            rb_deps.append(d)
+        else:
+            resp.append(ln)
+    uncovered = [w for w in write_lines if not any(d > w for d in rb_deps)]
+    return PostAnalysis(sorted(vacuous), sorted(readback), sorted(resp), write_lines, uncovered)
+
+
 def capability_matches(capability: str, key: str) -> bool:
     """Does an actual action key ("METHOD host/path" or tool name) fall under a declared capability?"""
     if " " not in capability:
@@ -511,7 +611,7 @@ def dictify_bodies(code: str, *, fetch_tool: str = "api_fetch") -> tuple[str, li
     return ast.unparse(tree) + "\n", done, left
 
 
-__all__ = ["RUNTIME_NAMES", "V1_RUNTIME_NAMES", "NAMESPACES", "SWM2_BUILTINS", "DIALECT_HELPERS", "DialectError",
+__all__ = ["PostAnalysis", "post_analysis", "RUNTIME_NAMES", "V1_RUNTIME_NAMES", "NAMESPACES", "SWM2_BUILTINS", "DIALECT_HELPERS", "DialectError",
            "Extraction", "ExtractedEffect", "Literal", "parse_function", "v1_check", "bound_names",
            "unresolved_names", "call_sites", "fold_template", "norm_url_template", "template_regex", "url_key",
            "body_kind", "extract_effects", "capability_matches", "extract_literals", "dictify_bodies",

@@ -14,10 +14,12 @@ window index (it ignores ``phase``/``window``), so it has to detect drift from i
 Per boundary b (window w starts at serving position b), with N_PRE = 24 serving episodes before b:
 
 1. **Revision** (repository journal + final entries): a *drift revision* is a ``kn_supersede`` (journal op
-   ``supersede_new``) committed while learning window w (transaction t in [b, b_next)), whose old version is kept
-   (still on disk, status ``retired``, ``superseded_by`` = the new id), whose new version links it
-   (``links.supersedes``), and which cites at least one evidence id from a position >= b. Also counted: entries
-   contradicted (``contradict`` ops) with post-b evidence, and supersessions without post-b evidence.
+   ``supersede_new``) committed within the recovery horizon of the boundary (transaction t in [b, b + M] and before
+   the next boundary; t of a block's commits is the block's last stream position, so this is the four blocks after
+   b), whose old version is kept (still on disk, status ``retired``, ``superseded_by`` = the new id), whose new
+   version links it (``links.supersedes``), and which cites at least one evidence id from a position >= b. Also
+   reported: all supersessions committed while learning window w (t in [b, b_next)), and entries contradicted
+   (``contradict`` ops) in the window with post-b evidence.
 2. **World-model surprise change** (L0 slots, prequential predictions): per target (reward, status, shape) the
    surprise rate (= 1 - accuracy; no prediction counts as wrong) and the mean surprise bits over the N_PRE episodes
    before b and the N_POST = 24 after; ``delta = post - pre``; plus ``drift_suspected`` events in [b, b + N_POST).
@@ -202,8 +204,9 @@ def measure(memory: str | Path, rows: list[dict[str, Any]], *, kdir: str | Path 
         rec_srv = recovery(served, b, n_pre=P["n_pre"], win=P["recovery_window"], M=P["recover_within_M"],
                            tol=P["tolerance"], t_end=t_end)
         in_w = [x for x in sup if x["t"] is not None and b <= int(x["t"]) < b_next]
-        drift_rev = [x for x in in_w if x["old_kept"] and x["old_status"] == "retired"
-                     and x["old_superseded_by"] == x["new"] and x["link"] and any(t >= b for t in x["evidence_t"])]
+        drift_rev = [x for x in in_w if int(x["t"]) <= b + P["recover_within_M"] and x["old_kept"]
+                     and x["old_status"] == "retired" and x["old_superseded_by"] == x["new"] and x["link"]
+                     and any(t >= b for t in x["evidence_t"])]
         con_w = [x for x in con if x["t"] is not None and b <= int(x["t"]) < b_next and any(t >= b for t in x["evidence_t"])]
         w = dp["window"]
         tw, tp = tests.get(w), tests.get(w - 1)

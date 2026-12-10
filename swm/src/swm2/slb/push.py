@@ -27,7 +27,7 @@ from swm2.knowledge.schema import approx_tokens
 from swm2.knowledge.serving import BRIEF_SEAM
 
 # max context_tokens over v1 SWM's equal-budget runs (results/slb/slb_b{1,2}eq_swm_s{0,1,2}/memory/learning_log.jsonl;
-# verified by tests/swm2/slb/test_budget.py against those logs when they are present)
+# verified by tests/swm2/slb/test_slb_budget.py against those logs when they are present)
 V1_EQ_RUNS = {"banking_l1": ("slb_b1eq_swm_s0", "slb_b1eq_swm_s1", "slb_b1eq_swm_s2"),
               "banking_l2": ("slb_b2eq_swm_s0", "slb_b2eq_swm_s1", "slb_b2eq_swm_s2")}
 V1_MAX_CONTEXT_TOKENS = {"banking_l1": 1939, "banking_l2": 2497}

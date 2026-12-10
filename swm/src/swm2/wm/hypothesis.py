@@ -233,6 +233,7 @@ class Hypothesis:
     created_t: float | None = None
     status: str = "candidate"  # candidate | live | supported | refuted | retired
     retired_reason: str = ""
+    retired_at: int | None = None  # outcome arrivals scored before retirement (a reloaded model re-scores up to it)
     id: str = ""
 
     def __post_init__(self) -> None:
@@ -353,6 +354,8 @@ class Hypothesis:
         d = {"id": self.id, "target": self.target, "kind": self.kind, "status": self.status,
              "proposer": self.proposer, "rationale": self.rationale, "parents": list(self.parents),
              "created_n": self.created_n, "created_t": self.created_t, "retired_reason": self.retired_reason}
+        if self.retired_at is not None:
+            d["retired_at"] = self.retired_at
         if self.kind == "program":
             d.update(code=self.code, scope_actions=list(self.scope_actions))
         else:
@@ -366,7 +369,7 @@ class Hypothesis:
                 scope_actions=tuple(d.get("scope_actions", ())), proposer=d.get("proposer", ""),
                 rationale=d.get("rationale", ""), parents=tuple(d.get("parents", ())),
                 created_n=d.get("created_n", 0), created_t=d.get("created_t"), status=d.get("status", "candidate"),
-                retired_reason=d.get("retired_reason", ""))
+                retired_reason=d.get("retired_reason", ""), retired_at=d.get("retired_at"))
         if d.get("id") and d["id"] != h.id:
             raise ValueError(f"hypothesis id mismatch: stored {d['id']} vs recomputed {h.id}")
         return h

@@ -306,15 +306,20 @@ class WorldModel:
         at = self.baseline.at
         return sorted(idxs, key=lambda i: (at.get((i, target), 1 << 62), i))
 
-    def _score_full(self, h: Hypothesis) -> Stats:
+    def _score_full(self, h: Hypothesis, upto: int | None = None) -> Stats:
         """Score h on every recorded case in its scope, in the order the outcomes arrived (so a hypothesis scored
-        after the fact, or re-scored on load, ends with exactly the statistics it would have had live)."""
+        after the fact, or re-scored on load, ends with exactly the statistics it would have had live). With
+        ``upto``, only outcomes that arrived before arrival number ``upto`` count (a retired hypothesis)."""
         st = Stats()
         a = h.action
         idxs = self.store.indices(a, h.target) if a is not None else self.store.indices(None, h.target)
         if h.kind == "program" and h.scope_actions and a is None:
             idxs = [i for act in h.scope_actions for i in self.store.indices(act, h.target)]
-        for i in self._arrival_sorted(idxs, h.target):
+        order = self._arrival_sorted(idxs, h.target)
+        if upto is not None:
+            at = self.baseline.at
+            order = [i for i in order if at.get((i, h.target), 1 << 62) < upto]
+        for i in order:
             ap, ok, pv = self._eval(h, i)
             if ap:
                 tr = self.store.transitions[i]
@@ -396,6 +401,7 @@ class WorldModel:
         h = self.hyps[hid]
         h.status = "retired"
         h.retired_reason = reason
+        h.retired_at = self.baseline.seq  # it has been scored on every outcome that arrived so far, no more
         for b in self._bucket(h):
             if hid in self.index[b]:
                 self.index[b].remove(hid)
@@ -984,10 +990,13 @@ class WorldModel:
             hyp_dicts = json.load(f)
         for hd in hyp_dicts:
             h = Hypothesis.from_dict(hd)
-            st = wm._score_full(h)
+            # a retired hypothesis stopped being scored when it was retired: re-score it up to that point (models
+            # saved before ``retired_at`` was recorded re-score it on everything and skip the check)
+            retired = h.status == "retired"
+            st = wm._score_full(h, upto=h.retired_at if retired else None)
             stored = hd.get("stats", {})
-            # retired hypotheses stop being scored when retired; re-scoring brings them up to date instead
-            if stored and h.status != "retired" and (stored.get("n"), stored.get("correct")) != (st.n, st.c):
+            check = not retired or h.retired_at is not None
+            if stored and check and (stored.get("n"), stored.get("correct")) != (st.n, st.c):
                 raise ValueError(f"re-scoring {h.id} gave {st.c}/{st.n}, stored {stored.get('correct')}/"
                                  f"{stored.get('n')}")
             wm.hyps[h.id] = h

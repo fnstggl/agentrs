@@ -12,19 +12,23 @@ Checks, with the severity that a failure carries:
 | grounding | reject | every fetch template addresses exactly one agent-visible catalogue endpoint |
 | bodies | reject (swm2) / flag (v1 import) | bodies and query params are dicts, not JSON built from strings (P1) |
 | body-fields | flag | dict body keys are documented fields of the endpoint |
-| literals | hold | no literal copied from the source instance's observations (1 instance), or equal to a value that varies across instances (>= 2 instances, anti-unification) |
+| literals | hold | no literal copied from the source instance's observations (1 instance; step-aware: observed before the agent wrote it), or equal to -- or containing -- a value that varies across instances (>= 2 instances, anti-unification); a zero-parameter skill with writes holds on any instance literal (1 instance) |
 | composition | reject | composed skills are admitted; the record's effects are the union of its own and theirs |
+| post | reject | no vacuous ``check`` (a condition that reads nothing, e.g. ``check(True)``) |
 
 A "hold" lets the candidate run L1 for diagnosis but blocks admission (stage 4: "the candidate is held at
 candidate"). Every write effect gets ``post_kind``: "readback" when the environment adapter has an agent-visible
-read-back probe for that endpoint, else "request-equivalence" (route capped at advise until L3).
+read-back probe for that endpoint AND the skill itself follows the write with a check that depends on a READ action
+made after it (dialect.post_analysis; review fix 7: a ``check`` on the write's own response or a constant does not
+count), else "request-equivalence" (route capped at advise until L3).
 """
 from __future__ import annotations
 
 import dataclasses
+import re
 from typing import Any, Iterable
 
-from .dialect import NAMESPACES, DialectError, extract_effects, unresolved_names, v1_check
+from .dialect import NAMESPACES, DialectError, extract_effects, post_analysis, unresolved_names, v1_check
 from .record import Effect, SkillRecord
 from .signature import Signature, SignatureError, signature_from_source
 
@@ -49,6 +53,7 @@ class GateReport:
     pre: list[str] = dataclasses.field(default_factory=list)
     post: list[str] = dataclasses.field(default_factory=list)
     post_kind: str = "none"
+    post_analysis: dict[str, Any] = dataclasses.field(default_factory=dict)
 
     @property
     def passed(self) -> bool:
@@ -75,18 +80,21 @@ class GateReport:
                 "post_kind": self.post_kind, "literals": self.literals}
 
 
-def _effects(ext_effects: list, adapter: Any, catalogue: Any) -> tuple[list[Effect], list[str], list[str], list[str]]:
+def _effects(ext_effects: list, adapter: Any, catalogue: Any, uncovered: Iterable[int] = ()
+             ) -> tuple[list[Effect], list[str], list[str], list[str]]:
+    """``uncovered``: lines of writes that no read-back check of the skill follows (dialect.post_analysis)."""
     effects, ungrounded, unknown_tools, body_field_flags = [], [], [], []
     tools = set(adapter.tool_names())
+    unc = set(uncovered)
     for x in ext_effects:
         if not x.method:                                    # a plain tool
             if x.tool not in tools:
                 unknown_tools.append(x.tool)
                 continue
             write = bool(adapter.is_write(x.tool, {}))
+            rb = adapter.has_readback(f"tool:{x.tool}") and x.lineno not in unc
             effects.append(Effect(key=x.key, catalogue_id=f"tool:{x.tool}", write=write,
-                                  post_kind=("readback" if adapter.has_readback(f"tool:{x.tool}") else
-                                             "request-equivalence") if write else ""))
+                                  post_kind=("readback" if rb else "request-equivalence") if write else ""))
             continue
         ids = catalogue.ground(x.key)
         if len(ids) != 1:
@@ -98,10 +106,10 @@ def _effects(ext_effects: list, adapter: Any, catalogue: Any) -> tuple[list[Effe
             extra = [f for f in x.body_fields if f not in entry.body_fields]
             if extra:
                 body_field_flags.append(f"{entry.id}: undocumented body field(s) {extra}")
+        rb = adapter.has_readback(entry.id) and x.lineno not in unc
         effects.append(Effect(key=x.key, method=x.method, url_template=x.url_template, catalogue_id=entry.id,
                               body_fields=list(x.body_fields), write=write,
-                              post_kind=("readback" if adapter.has_readback(entry.id) else "request-equivalence")
-                              if write else ""))
+                              post_kind=("readback" if rb else "request-equivalence") if write else ""))
     return effects, ungrounded, unknown_tools, body_field_flags
 
 
@@ -137,7 +145,18 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
     rep.pre, rep.post = ext.requires, ext.checks
     checks.append(Check("effects", not ext.unresolved, "reject", "; ".join(ext.unresolved)))
     catalogue = adapter.catalogue()
-    effects, ungrounded, unknown_tools, bf = _effects(ext.effects, adapter, catalogue)
+
+    def is_write_key(key: str) -> bool:
+        if " " not in key:
+            return bool(adapter.is_write(key, {}))
+        ids = catalogue.ground(key)
+        return not (len(ids) == 1 and catalogue.by_id[ids[0]].is_read)
+    pa = post_analysis(code, name, is_write_key, fetch_tool=adapter.fetch_tool or "\0")
+    rep.post_analysis = dataclasses.asdict(pa)
+    checks.append(Check("post", not pa.vacuous, "reject",
+                        f"vacuous check(s) at line(s) {pa.vacuous}: a post-condition must test what the skill read"
+                        if pa.vacuous else ""))
+    effects, ungrounded, unknown_tools, bf = _effects(ext.effects, adapter, catalogue, pa.uncovered_writes)
     checks.append(Check("tools", not unknown_tools, "reject",
                         f"unknown tool(s) {sorted(set(unknown_tools))}" if unknown_tools else ""))
     checks.append(Check("grounding", not ungrounded, "reject",
@@ -153,19 +172,31 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
     # literals (stage 4 / 5e)
     lits = list(literals or [])
     rep.literals = lits
+    n_params = len(rep.signature.params) if rep.signature is not None else None
     if n_instances <= 1:
         copied = sorted({x["value"] for x in lits if x.get("cls") == "observation"})
         checks.append(Check("literals", not copied, "hold",
                             f"literal(s) copied from source-instance observations {copied}: make them parameters "
                             "or read them at run time" if copied else ""))
+        # review fix 4: a zero-parameter skill that writes reproduces its one source instance when its literals
+        # come from that instance (task text, the agent's own requests, or what it read)
+        if n_params == 0 and any(e.write for e in effects):
+            inst = sorted({x["value"] for x in lits
+                           if x.get("cls") in ("instruction", "agent-arg", "observation")})
+            checks.append(Check("literals-zero-param", not inst, "hold",
+                                f"zero-parameter skill whose literals are source-instance data {inst[:6]}: it "
+                                "can only reproduce its source instance" if inst else ""))
     else:
-        # anti-unification: a literal equal to a request value that differs across instances, or copied from the
-        # observations of some instances but absent from others (the caller marks those "observation"), is
-        # instance data; vocabulary seen in every instance ("observation-constant") is not
+        # anti-unification: a literal equal to -- or containing (review fix 4: a recipient inside "To: ...") -- a
+        # request value that differs across instances, or copied from the observations of some instances but absent
+        # from others (the caller marks those "observation"), is instance data; vocabulary seen in every instance
+        # ("observation-constant") is not
         vv = {str(v).lower() for v in varying_values}
+        vv_sub = {v for v in vv if len(v) >= 6 and (re.search(r"[@\d]", v) or len(v) >= 12)}
         from .dialect import extract_literals
         memo = sorted({lit.value for lit in extract_literals(code, name)
-                       if lit.context not in ("message",) and lit.value.lower() in vv} |
+                       if lit.context not in ("message",) and (lit.value.lower() in vv or
+                                                               any(v in lit.value.lower() for v in vv_sub))} |
                       {x["value"] for x in lits if x.get("cls") == "observation"})
         checks.append(Check("literals", not memo, "hold",
                             f"literal(s) that are instance data (vary across instances) {memo}: make them "

@@ -5,7 +5,7 @@
 (same scenario, executor alias, untruncated, status "ok"; rows paired per test task; groups keyed
 ``<method>@<learner>`` and ``<method>`` for DeepSeek-Flash learners) and additionally drops pilots, partial-window runs
 (``windows`` set) and $0 fake runs, then calls ``slb_stats.paired`` / ``between_run_sd`` unchanged. On v1 rows alone
-it reproduces ``slb_stats.load_runs`` exactly (checked in ``tests/swm2/slb/test_stats_v2.py``).
+it reproduces ``slb_stats.load_runs`` exactly (checked in ``tests/swm2/slb/test_slb_stats.py``).
 
 Usage (any Python 3.11+):
   python swm/experiments/p2/slb/slb_stats_v2.py --scenario banking_l1 --pairs swm2:swm swm2:notes_consolidated \

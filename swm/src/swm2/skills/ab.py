@@ -13,7 +13,8 @@ Hold-out discipline (P2 brief; archaeology/raw/P2_env/ab_reservation.json and ab
 * ``ABSkillEnv.make`` refuses any instance that is not a development task.
 
 Agent-visible pieces: the endpoint catalogue (``api_search`` schemas), request normalisation (Gmail ``raw`` MIME is
-decoded to recipients / subject / body so equivalence compares content, not base64), and read-back probes for the
+decoded to recipients / subject / body / every other header so equivalence compares content, not base64), and
+read-back probes for the
 effect types where the agent's own API can read the effect back (diagnosis §2.4: Gmail drafts, Gmail sent messages,
 Slack messages). Privileged pieces (``audit_snapshot`` / ``audit_diff``: canonical world records, as in
 replay_gate.py) are for the audit channel only.
@@ -111,8 +112,17 @@ def _b64decode(s: str) -> str | None:
     return None
 
 
+def _header_value(name: str, v: str) -> str:
+    v = " ".join(v.split())
+    if name == "content-type":                     # case-insensitive token; quoting of parameters is optional
+        v = re.sub(r"\s*([;=])\s*", r"\1", v.lower()).replace('"', "")
+    return v
+
+
 def parse_mime(text: str) -> dict[str, Any] | None:
-    """Recipients, subject and body of a plain RFC 2822 message (what equivalence and read-back compare)."""
+    """Recipients, subject, body AND every other header of a plain RFC 2822 message (what equivalence compares;
+    read-back compares recipients, subject and body). Review fix 6: with only to/cc/bcc/subject/body compared, a
+    memorised From or Reply-To header and a forced HTML Content-Type were invisible to request equivalence."""
     if "\n" not in text or ":" not in text.split("\n", 1)[0]:
         return None
     head, _, body = text.replace("\r\n", "\n").partition("\n\n")
@@ -132,8 +142,9 @@ def parse_mime(text: str) -> dict[str, Any] | None:
             if a:
                 out.append(a)
         return sorted(out)
+    other = {k: _header_value(k, v) for k, v in sorted(hdr.items()) if k not in ("to", "cc", "bcc", "subject")}
     return {"to": addrs(hdr.get("to", "")), "cc": addrs(hdr.get("cc", "")), "bcc": addrs(hdr.get("bcc", "")),
-            "subject": hdr.get("subject", ""), "body": body.strip()}
+            "subject": hdr.get("subject", ""), "body": body.strip(), "headers": other}
 
 
 def _canon(x: Any) -> Any:

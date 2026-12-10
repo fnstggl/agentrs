@@ -258,6 +258,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         status = f"stopped: {e}"
         print(f"[{a.run_id}] {status}", flush=True)
     finally:
+        slb_llm._record_usage = orig
         meter.flush()
         summ = summarize(a, out_dir, rows_path, method, meter, learn_fn, status, time.time() - t0, truncated, fake)
         (out_dir / "summary.json").write_text(json.dumps(summ, indent=1, default=str))
