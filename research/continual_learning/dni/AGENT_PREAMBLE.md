@@ -71,6 +71,9 @@ operator's full directive is `DIRECTIVE.md` Part 7 (the last part of the file). 
   5. `record(...)` from `dni/lab/record.py` with decision keep / discard / iterate and a one-line reason.
 
   Every discarded idea also gets a line in `dni/teams/<TEAM>/FAILED.md` saying what it taught.
+- **Killer baseline for any feature-learning claim (added 2026-12-10 after critic K-RD):** fixed random features of equal width,
+  declared at t = 0, with an exact cumulative (ridge) head. It reached 0.4035 on Split CIFAR and beat every
+  archive-free feature-learning method so far.
 - **Always compare against the strong simple baseline for your question:** fine-tune, replay with the same memory,
   a fresh learner, joint training as a reference, retrieval / kNN given the same experience, and an equally large
   conventional model when you grow capacity. Report total and active parameters.

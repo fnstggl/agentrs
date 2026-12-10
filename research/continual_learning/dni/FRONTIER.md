@@ -51,16 +51,38 @@ Last update: 2026-12-10 ~06:30 UTC, mid wave 1 (A, RD, I1, J, KS landed; critics
 
 ## 4. Strongest architecture right now
 
-**None of ours.** In the regime that matters (features must be learned), the strongest known practical system is a
-literature baseline: a frozen pretrained encoder with an exact head, plus replay / retrieval. On the mixed MNIST stream,
-dense + replay (0.866) beats every isolation scheme tried. The most promising lead of ours is RD's **transported analytic
-head**, a cumulative head whose statistics follow a drifting encoder without stored data. It is not yet competitive
-alone (0.270 vs replay's 0.316), but it adds to replay (0.357).
+**None of ours, and on Tier 1 a no-feature-learning baseline is ahead of every feature-learning attempt.** On Split
+CIFAR-100 from scratch (RD's 8-task stream, seed 0), fixed random features declared at t = 0 with an exact cumulative
+head reach **0.4035**. That is the lab's own R1-era construction, exactly joint-equivalent and archive-free. It beats:
+- RD's transported head on a fine-tuned encoder (0.270);
+- immutable learned families (0.321-0.344);
+- replay with 2,000 images (0.316), and replay + transported head (0.357).
+
+Joint training with unbounded replay reaches 0.459. On the mixed MNIST stream, dense + replay (0.866) beats every
+isolation scheme. The practical strongest system remains a frozen (pretrained or random) encoder + exact head + replay /
+retrieval.
 
 ## 5. Its most important limitation
 
+The bar every feature-learning claim must now clear: **learned features must beat equal-width random features with an
+exact cumulative head**, not just fine-tuning or small-buffer replay.
+
 It does not learn features and does not compound. It stores data instead of developing intelligence, and that is
 exactly the objective it cannot meet.
+
+## 6. Next experiments and why
+
+1. **Tier-1 calibration (R8-ENG).** Make Split CIFAR-100 and 1,000-task MNIST bind (joint ≫ replay ≫ fine-tune) so
+   that feature-learning claims can be tested at all.
+2. **Wave-1 discovery prototypes (dev data only):**
+   - developmental growth with a protected-region invariant (Team A);
+   - immutable feature families plus representation transport (Team RD);
+   - fast / slow consolidation that must generalise beyond its memory (Team E);
+   - continual knowledge and skill injection into SmolLM2-135M (Team F);
+   - mechanism discovery and composition without a layout (Team D).
+
+   Why: each is the first direct test of a question in §3, and their outcomes decide which families get more
+   resources.
 
 ## 7. Wave-1 findings (discovery mode; see HYPOTHESES.md for evidence)
 
@@ -79,17 +101,3 @@ exactly the objective it cannot meet.
   compute-matched evaluation framing is kept for the PolicyDesk demo.
 - **Benchmarks.** Published agent-learning benchmarks mostly cannot separate contextual from parametric learning. Team J's
   PolicyDesk-1k is designed to, and Team G is running its feasibility gates.
-
-## 6. Next experiments and why
-
-1. **Tier-1 calibration (R8-ENG).** Make Split CIFAR-100 and 1,000-task MNIST bind (joint ≫ replay ≫ fine-tune) so
-   that feature-learning claims can be tested at all.
-2. **Wave-1 discovery prototypes (dev data only):**
-   - developmental growth with a protected-region invariant (Team A);
-   - immutable feature families plus representation transport (Team RD);
-   - fast / slow consolidation that must generalise beyond its memory (Team E);
-   - continual knowledge and skill injection into SmolLM2-135M (Team F);
-   - mechanism discovery and composition without a layout (Team D).
-
-   Why: each is the first direct test of a question in §3, and their outcomes decide which families get more
-   resources.

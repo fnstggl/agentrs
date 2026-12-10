@@ -71,3 +71,7 @@ team that ran them, with the LOG.jsonl run ids.
   harmful (router + fresh columns 0.759 vs CRG-D 0.675 on mix-50); dense + replay 0.866 beats both — label-free
   isolation needs a router at least as strong as the trivial one, and loses to shared training where regimes are
   compatible — dni/teams/K/A/CRITIQUE.md.
+- [F-K-3] Archive-free feature learning on Split CIFAR from scratch (RD's transported head, immutable learned families) —
+  every variant (0.270-0.344) loses to NOT learning features: random features declared at t = 0 + exact cumulative head
+  0.4035 (critic K-RD; RD's own iff-rand 'oracle', mislabelled) — the killer baseline for any Tier-1 feature-learning
+  claim is an equal-width random-feature exact head; an 'oracle' label can hide the strongest baseline — dni/teams/K/RD/CRITIQUE.md.

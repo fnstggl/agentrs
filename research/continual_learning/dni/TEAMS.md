@@ -17,5 +17,5 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 | G | Experiential intelligence | experience → training signals; implements PolicyDesk-1k Stage 0 gates (J's design) | 103 | 2 | starting |
 | H | Mathematical retention guarantees | RQ-E table across mechanisms | – | 2 | after A / RD |
 | K | Independent critics | attack every wave-1 proposal | – | 2 | when proposals land |
-| K-A, K-RD, K-I1 | Independent critics (same-family) | attack A, RD, I1 | 103 (≤ 2-min runs) | 2 | K-A DONE (drop CRG-D), K-I1 DONE (reject LIBRA as DNI architecture), K-RD running |
+| K-A, K-RD, K-I1 | Independent critics (same-family) | attack A, RD, I1 | 103 (≤ 2-min runs) | 2 | all DONE: K-A drop CRG-D; K-I1 reject LIBRA as DNI architecture; K-RD random features + exact head 0.4035 beat every archive-free feature learner (new killer baseline) |
 | B | Learned cumulative learning operators | Family 4 | 49 | 2 | running |
