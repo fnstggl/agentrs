@@ -984,3 +984,27 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 - Tests: AB-venv swm2 suite 297 passed, 4 skipped, 0 failed; map tests 25.
 - Note: WIP commit 03a5b25 holds a broken `l0.py`. 07ef587 and later are good.
 - The map pilot is folded into the NEO pilot as a test-time variant (knowledge+map vs knowledge).
+
+## 04:49 UTC (12-10): Teams NEO and SW done; NEO pilot learning launched off-peak
+- Team NEO ($0):
+  - Built `experiments/p2/neo_ab/`: a seeded, stratified partition (learn 100, test_dev 100, practice_pool 240, exclude 4; sha `6498ad8f…`).
+  - The shared no-memory baseline runs once and is cached; round 2's plain episodes are imported.
+  - Builds `swm_pro_1x` and `swm_flash_1x` always include the L0 map. Test variants: kn, kn+map, kn+skills, all.
+  - Guards: pinned ledger, off-peak only, committed final PREREG hash, held-out always refused.
+  - Report: `archaeology/P2_round3_neo.md`.
+- Team SW ($0):
+  - Built `swm2/skills/sw_port/`, the SkillWeaver explore → practice → refine loop (MIT f2a63d6, prompts verbatim), with CUAWright's input gate, slot filling and regression replay (MIT 35dbcf3).
+  - Three evidence classes: only natural instances count toward L2; `practice_judged` never does.
+  - Builder and executor are split, with hash-chained logs. 17 tests.
+  - Hooks requested from the skills team: `lift_l2` and a public `bind_args`.
+  - Report: `archaeology/P2_round3_sw.md`.
+- `PREREG_neo_ab_dev.md` finalised and committed (2443057, sha `cfed7cac…`). Lead decisions:
+  - stream executor = the builder model;
+  - map L3 off;
+  - no optional arms at commitment;
+  - 30% variance threshold.
+- Snapshot `/home/user/swm_ext/p2_snapshots/neo/r2_806963498841`, with `swm2/skills` taken from HEAD.
+- Snapshot test check: 118 passed, 46 skipped, 3 failed, 2 errors. Every failure comes from the snapshot's location (fixtures under `archaeology/raw`, the ledger under `results/`), not from the code. Note: `results/p2_dev/neo_ab_pilot/snapshot_tests_note.md`.
+- 04:48:44: pilot learning launched, `swm_pro_1x` (cap $1.10) and `swm_flash_1x` (cap $0.30), total cap $2.00.
+  - If the 06:00 peak guard stops them, they resume from checkpoint at 10:00.
+  - Tests start only after both builds are complete, off-peak.
