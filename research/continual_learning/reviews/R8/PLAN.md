@@ -192,3 +192,10 @@ defines the mission. Changes:
 
 Engineering and calibration are delegated to team R8 (`dni/teams/R8/`). Registration of R8 manifests and predictions
 waits for calibration and for the wave-1 candidates.
+
+## 12. Calibration notes from team R8 (2026-12-10; dni/teams/R8/CALIBRATION.md)
+
+- E-B13 replay arms need the replay batch / iterations as a tuned knob: at replay batch 10 ER is flat between 4 and
+  16 MiB (0.129 / 0.128); at 50 it is budget-sensitive (0.144 / 0.269).
+- E-B15 (frozen CLIP ViT-B/32 + exact head) 0.765 vs from-scratch joint 0.446: the "freeze" answer dominates Split
+  CIFAR-100; a linear head fine-tuned on the same frozen features forgets to 0.048 (task-IL 0.926).

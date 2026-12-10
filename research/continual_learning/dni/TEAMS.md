@@ -14,7 +14,7 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 | I2 | Radical independent architecture (vantage: complex adaptive systems) | Family 5 | 103 (light) | 1 | DONE: CRL (clonal recombination library; 0.947 vs frozen library + memory 0.851 at K=128; starves at K=32) |
 | J | Commercially relevant evaluation | the core demonstration (§15); Tier-4 benchmark audit | 103 (light) | 1 | DONE: PolicyDesk-1k demo design (DEMO_DESIGN.md), adopt ServeLearnBench + Continual-ARC protocol (BENCHMARK_AUDIT.md) |
 | KS | Research-skill review | security / usefulness review of ARIS, autoresearch and two skill repos (§4) | 103 (light) | 1 | DONE: adapt ideas, install none; folded into the skill as PROTOCOLS.md |
-| G | Experiential intelligence | experience → training signals; implements PolicyDesk-1k Stage 0 gates (J's design) | 103 | 2 | starting |
+| G | Experiential intelligence | experience → training signals; implements PolicyDesk-1k Stage 0 gates (J's design) | 100-103 | 2 | running |
 | H | Mathematical retention guarantees | RQ-E table; theorems; corrected RD statements; wave 2: close versioned growth's label-free selection gap | 48-49 | 2 | wave 1 DONE (growth trilemma H-T3; rotation artifact); wave 2 running |
 | K | Independent critics | attack every wave-1 proposal | – | 2 | when proposals land |
 | K-A, K-RD, K-I1 | Independent critics (same-family) | attack A, RD, I1 | 103 (≤ 2-min runs) | 2 | all DONE: K-A drop CRG-D; K-I1 reject LIBRA as DNI architecture; K-RD random features + exact head 0.4035 beat every archive-free feature learner (new killer baseline) |
