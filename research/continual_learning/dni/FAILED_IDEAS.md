@@ -96,3 +96,10 @@ team that ran them, with the LOG.jsonl run ids.
 - [F-D-3] Growth hypotheses that place a NEW module before a frozen suffix, fitted by gradient through the frozen
   suffix — almost never reach the acceptance bar; only deferral (retry once the primitive is seen in a prefix + new
   context) rescues these tasks — Team D FAILED.md D-F3.
+- [F-E-1] "Beats kNN over the same store" as evidence of intelligence beyond retrieval — item-matched gains of +0.10 to
+  +0.45 shrink to ≈ 0 at matched persistent bytes, and exemplar-free exact learners in a fixed space beat every
+  consolidated learner (CLIP SLDA 0.769; CIFAR random-2048 ridge 0.404 vs ≤ 0.353) — RQ-D comparators must include a
+  store-only learner, a bytes-matched store, exact all-data statistics and a wide random dictionary with an exact head
+  — dni/teams/E/FAILED.md FE-1.
+- [F-E-2] Stream anchoring (SA-CLS) on top of CLS-ER — +0.002 to +0.016 — once a slow EMA exists, a memory-free anchor
+  adds almost nothing — dni/teams/E/FAILED.md FE-2.

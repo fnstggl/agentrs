@@ -1,0 +1,25 @@
+PID_A=115423
+PID_B=115426
+# killed 115423 115426 (+children) at 04:49 to re-pin grep; relaunch below
+PID_A=116364
+PID_B=116367
+WATCH_C=125906 (waits on PID_A 116364, then queue C on cpu 52)
+WATCH_D=125909 (waits on PID_B 116367, then queue D on cpu 53)
+PID_CLIP=165643 (cpu 53, CLIP tier queue)
+# exact_posthoc runs below (short, foreground-in-background via nohup)
+PID_EXACT=175620
+PID_EXACT2=180151
+# 05:52 jobs_d trimmed (dropped cifar s1 M180) to save time
+# 05:59 jobs_c trimmed (generous: er,sacls,store only)
+PID_RANDFEAT=238382 (cpu 52)
+PID_RANDFEAT_MNIST=238986 (cpu 53)
+# watcher: kill 239445 (mnist 100,2000,20000 job) once mnist_store_M2000_s0.json exists (skip redundant non-ins1 M=20000)
+# watcher: kill 239445 (mnist 100,2000,20000 job) once mnist_store_M2000_s0.json exists (skip redundant non-ins1 M=20000)
+WATCH_KILL=243011
+# 06:38 jobs_d rewritten (MNIST seed 1 M=400 first; dropped CIFAR e1 + sacls-mix after the random-feature result)
+PID_RANDFEAT_MNIST1=248725 (cpu 53)
+killed 239445 at 07:05:09
+# 07:07 killed queue-C shell 125906 (WATCH_C) so the CIFAR seed-1 job never starts; its running python 244812 (generous job) continues
+# 07:31 killed queue D (125909, python 290915, grep 290916): MNIST generous analysis too slow (angle-grid recomputed store features per angle; fixed in cls_lab). Relaunched lean jobs below.
+PID_E=303832 (cpu 52: mnist generous store, erema)
+PID_F=303835 (cpu 53: mnist generous derpp)
