@@ -152,3 +152,11 @@ team that ran them, with the LOG.jsonl run ids.
   best (0.211) but acquire at 0.25 of fresh; ER + continual backprop combine partially (0.65). Fine-tune with SGD
   momentum 0.9 collapses (0.40 of fresh late), with plain SGD it declines gradually (0.93): the regime must be fixed
   before registering.
+- [F-H-4] Label-free versioned growth on class-incremental streams (Team H wave 2) — 15 archive-free selectors; best
+  ties the single joint exact head only by using it as the selector (CLIP 0.7765 vs 0.7744; from scratch 0.391 vs
+  0.393; smooth rotations 0.855 vs 0.8685) — versioned accuracy ≤ selector task-ID accuracy (Prop. W2-1); ~87 % of the
+  oracle gap is task-IL vs class-IL difficulty; versioning pays only with legitimate context or separable tasks — LOG
+  22fe7ffb2057, a0b7e0d255c2, bd32fd80b9d5.
+- [F-K-4] Unknown primitives only first in trained programs (`newfirst`) — EGL, TableEGL and oracle-layout NMN all find
+  only the shown primitives (h3 ≈ 0.17) — gradient through a frozen permutive suffix does not identify the primitive
+  before it; an explicit inversion step is needed — dni/teams/K/D/CRITIQUE.md.

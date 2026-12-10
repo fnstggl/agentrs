@@ -25,3 +25,25 @@
   - Taught: archive-free growth with a shared exact head pays the trilemma (H-T3(a)), and on a strong frozen
     representation feature learning does not recover it.
   - Runs: LOG 6491c3e75650, 1e17c3afa276, 4b6df4f7edca.
+
+## Wave 2 (label-free selection for versioned growth)
+
+- **H-F5. Own-space selectors** (calibrated energy, own-space Gaussian typicality).
+  - What happened: these selectors compare the versions' readout or density scores, each calibrated on a held-out
+    slice of that version's own task. Their final selection accuracy:
+    - CLIP: 0.62-0.64 (class-IL accuracy 0.62-0.63, against 0.777 for the joint exact head);
+    - from scratch: 0.20-0.33;
+    - smooth rotations: 0.20-0.40.
+  - What it taught: a block that never saw other tasks cannot tell "my task" from "a confusable other task". Its
+    confidence is calibrated only on its own inputs, which is task-ID as one-class OOD detection, the weak form.
+  - Runs: LOG 22fe7ffb2057, a0b7e0d255c2, bd32fd80b9d5.
+- **H-F6. Exact selector head trained on synthetic samples from stored Gaussians** (CLIP).
+  - What happened: 0.675, below the plain shared-space Gaussian selectors (0.72-0.75) and the joint head (0.777).
+  - What it taught: Gaussian pseudo-samples of CLIP features are too crude to calibrate version-level scores across
+    tasks.
+- **H-F7. Soft product-of-experts** (joint class score + the class's version score; CLIP).
+  - What happened: 0.759 against the joint head's 0.777. The uncalibrated version scores push their own classes.
+- **H-F8. The representation-matched task-ID witness on scratch** (MLP on raw 2048-d random-family features).
+  - What happened: error 0.68, worse than the ridge selector's 0.54.
+  - Diagnosis: an optimisation failure on unstandardised features, not an information statement. It is not used as a
+    bound.

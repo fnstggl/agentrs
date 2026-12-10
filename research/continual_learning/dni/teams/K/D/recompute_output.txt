@@ -1,0 +1,45 @@
+== 1. EGL calib held-out h3 (headline 0.977), per seed and mean
+   per seed [0.971, 0.972, 0.964, 0.997, 0.982]  mean 0.9769  min 0.964   [dni/teams/D/runs/t2_egl_calib.json]
+   h2       mean 0.986 min 0.976
+   h3       mean 0.977 min 0.964
+   hmacro   mean 0.972 min 0.948
+   hlate    mean 0.971 min 0.943
+   h4macro  mean 0.952 min 0.916
+   hprim    mean 0.995 min 0.992
+
+== 2. Best NON-oracle control per held-out group (claim: every control <= 0.01 on composites)
+   h2       +0.006  t2_conv_joint_ftall_calib.json
+   h3       +0.003  t2_conv_replay_calib.json
+   hmacro   +0.003  t2_rf_global_calib.json
+   hlate    +0.003  t2_knn_r3_calib.json
+   h4macro  +0.004  t2_conv_fresh_calib.json
+   hprim    +0.297  t2_knn_r1_calib.json
+   (also per-seed MAX over controls on composites:)
+   max single-seed composite score of any control: +0.015 (t2_rf_r2_calib.json:hlate)
+
+== 3. Trained-task fit of the monolithic / soft-modular controls (can they fit what they were trained on?)
+   t2_conv_joint_calib.json           d1 0.385 d2 0.033 d3 0.005 seeds [0, 1, 2]
+   t2_conv_fresh_calib.json           d1 0.591 d2 0.048 d3 0.003 seeds [0, 1, 2]
+   t2_conv_replay_calib.json          d1 0.252 d2 0.011 d3 0.002 seeds [0, 1, 2]
+   t2_mlp_joint_calib.json            d1 0.002 d2 -0.001 d3 -0.002 seeds [0, 1, 2, 3, 4]
+   t2_soft_modular_joint_calib.json   d1 0.133 d2 0.002 d3 0.002 seeds [0, 1, 2]
+   t2_knn_r1_calib.json               d1 0.998 d2 0.010 d3 0.001 seeds [0, 1, 2, 3, 4]
+   t2_rf_r1_calib.json                d1 0.998 d2 0.012 d3 -0.001 seeds [0, 1, 2, 3, 4]
+
+== 4. Which growth path EGL actually used (calib, all seeds): position of the NEW module in accepted programs
+   accepted growth events with NEW module LAST (prefix+NEW, exact-table screen level 0): 40/40 [dni/teams/D/runs/t2_egl_calib.json]
+   t2_egl_scrambled.json          0/0
+   t2_eglg_scrambled.json         0/0
+   t2_egl_shuffled.json           39/39
+   t2_egl_mem3k_shuffled.json     42/42
+
+== 5. Data and hypothesis-space accounting (calib, from D's generator defaults)
+   stream: 32 tasks, 3072 tapes, 36864 labelled tokens
+   held-out adaptation: 8 tapes = 96 labelled tokens = 248 bits
+   explain hypothesis space with |Sigma|=8: 584 programs = 9.2 bits
+   explain hypothesis space with |Sigma|=9: 819 programs = 9.7 bits
+   explain hypothesis space with |Sigma|=10: 1110 programs = 10.1 bits
+   depth-3 composite as a radius-3 table: 279936 input patterns; one radius-1 primitive: 216 entries (558 bits)
+
+== 6. LOG.jsonl record of the headline run
+   187d308d241c T2-TAPE calib egl decision=keep seeds=[0, 1, 2, 3, 4] heldout={'h2': 0.9858500000000001, 'h3': 0.9769333333333334, 'hmacro': 0.9715333333333334, 'hlate': 0.9709, 'hprim': 0.99515, 'h4macro': 0.9517}

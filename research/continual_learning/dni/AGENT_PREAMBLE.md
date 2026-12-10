@@ -74,6 +74,14 @@ operator's full directive is `DIRECTIVE.md` Part 7 (the last part of the file). 
 - **Killer baseline for any feature-learning claim (added 2026-12-10 after critic K-RD):** fixed random features of equal width,
   declared at t = 0, with an exact cumulative (ridge) head. It reached 0.4035 on Split CIFAR and beat every
   archive-free feature-learning method so far.
+- **Standing controls for Tier-2 (compositional) claims (critic K-D):**
+  - a no-gradient table version of the learner;
+  - held-out score vs number of shots k;
+  - the `newfirst` preset;
+  - a meta-trained in-context transformer, reporting trained-task fit next to held-out.
+- **Standing controls for growth / routing claims:**
+  - the trivial nearest-centroid router (`dni/teams/K/A/nc_route_control.py`);
+  - the single joint exact head over the same features (Team H wave 2).
 - **Always compare against the strong simple baseline for your question:** fine-tune, replay with the same memory,
   a fresh learner, joint training as a reference, retrieval / kNN given the same experience, and an equally large
   conventional model when you grow capacity. Report total and active parameters.

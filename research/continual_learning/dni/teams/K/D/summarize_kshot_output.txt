@@ -1,0 +1,15 @@
+source: runs/kshot_calib.json  seeds ['0', '1', '2', '3', '4']
+egl        harness: d1=0.997 d2=0.989 d3=0.971 late=0.978 h2=0.985 h3=0.975 hmacro=0.965 hlate=0.969 hprim=0.995 h4macro=0.943 | aligned 8.0/8 | cpu/seed 75s
+           min    : d1=0.996 d2=0.983 d3=0.950 late=0.962 h2=0.975 h3=0.955 hmacro=0.928 hlate=0.931 hprim=0.991 h4macro=0.914
+           k=1    : h2=0.985 h3=0.975 hmacro=0.899 hlate=0.969 hprim=0.995 h4macro=0.884
+           k=2    : h2=0.985 h3=0.975 hmacro=0.965 hlate=0.969 hprim=0.995 h4macro=0.943
+           k=4    : h2=0.985 h3=0.975 hmacro=0.965 hlate=0.969 hprim=0.995 h4macro=0.943
+           k=8    : h2=0.985 h3=0.975 hmacro=0.965 hlate=0.969 hprim=0.995 h4macro=0.943
+table_egl  harness: d1=0.998 d2=0.990 d3=0.976 late=0.980 h2=0.987 h3=0.979 hmacro=0.968 hlate=0.974 hprim=0.995 h4macro=0.931 | aligned 8.0/8 | cpu/seed 18s
+           min    : d1=0.996 d2=0.988 d3=0.968 late=0.971 h2=0.979 h3=0.969 hmacro=0.951 hlate=0.963 hprim=0.994 h4macro=0.911
+           k=1    : h2=0.987 h3=0.979 hmacro=0.968 hlate=0.974 hprim=0.995 h4macro=0.564
+           k=2    : h2=0.987 h3=0.979 hmacro=0.968 hlate=0.974 hprim=0.995 h4macro=0.873
+           k=4    : h2=0.987 h3=0.979 hmacro=0.968 hlate=0.974 hprim=0.995 h4macro=0.931
+           k=8    : h2=0.987 h3=0.979 hmacro=0.968 hlate=0.974 hprim=0.995 h4macro=0.931
+true-table k=1: h2=1.000 h3=1.000 hmacro=1.000 hlate=1.000 hprim=1.000 h4macro=1.000 mean_programs_tied_at_best=1.000
+true-table k=8: h2=1.000 h3=1.000 hmacro=1.000 hlate=1.000 hprim=1.000 h4macro=1.000 mean_programs_tied_at_best=1.000

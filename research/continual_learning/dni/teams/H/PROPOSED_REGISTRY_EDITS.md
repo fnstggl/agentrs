@@ -182,3 +182,34 @@ RD-5 is correct (K-RD). It is neither implemented in `rdlib` nor tested. The tes
     loss is exactly the selection error: 0.176 on CLIP Split CIFAR.
   - Prop. 3's information price does not explain any lab failure so far. Gates fail through representation and
     calibration budget.
+
+---
+
+## 5. Wave 2 (label-free selection for versioned growth): proposed registry edits
+
+**HYPOTHESES.md: new rows.**
+
+| id | RQ | hypothesis | test | status | owner | evidence |
+|---|---|---|---|---|---|---|
+| H-H4 | E / F | An archive-free selector built from stored statistics closes ≥ 50 % of versioned growth's label-free gap on CLIP Split CIFAR | 14 selectors, 3 seeds | **refuted** (discovery): best 0.7765 vs oracle 0.955. An all-data 100-way MLP reaches only 0.80, so ≈ 87 % of the gap is task-IL vs class-IL difficulty, not selection | H | LOG 22fe7ffb2057, a36284287a21, d94fc7f5ce8b |
+| H-H5 | E / F | Versioned growth + the best selector beats the single joint exact head on class-IL | paired over seeds | **refuted; kill criterion met:** +0.002 on CLIP (only with the joint head itself as selector), −0.002 from scratch. Proposition W2-1: versioned acc ≤ selector task-ID acc, and every other selector's task-ID acc (≤ 0.765) is below the joint head's class acc (0.774) | H | same + a0b7e0d255c2, 606fde918468 |
+| H-H6 | E / B | From scratch, versions with learned frozen blocks + an archive-free selector beat the random-feature exact head and equal-byte replay | RD's 8-task stream | **refuted** (2 seeds): 0.391 vs 0.393 (killer) / 0.3915 (replay, seed 0). Selection accuracy 0.46, while a CLIP witness on the same images reaches 0.82: the gap is representational | H | a0b7e0d255c2, 606fde918468 |
+| H-H7 | E | On smooth-rotation mnist_shift (domain-IL), versioned + label-free selection ≥ the global exact head and equal-byte replay | 20 tasks | **refuted** (1 seed): 0.855 vs 0.8685 (global head) and 0.862 (replay); oracle 0.8965 | H | bd32fd80b9d5 |
+
+**FAILED_IDEAS.md: proposed entry.**
+- **[F-H-4] Label-free versioned growth on class-incremental streams.**
+  - What happened: on CLIP Split CIFAR (3 seeds), from-scratch Split CIFAR (2 seeds) and smooth rotations (1 seed), no
+    archive-free selector beats the single joint exact head over the shared features. The tests covered own-space
+    calibrated energy and typicality, shared-space Gaussian mixtures (LDA / QDA / per-class), a synthetic-sample selector
+    head, product-of-experts and NC-route. The best result is the joint head used as the selector (+0.002).
+  - What it taught:
+    - Selection caps class-IL accuracy, and the joint head is already the best archive-free selector (Proposition
+      W2-1).
+    - Versioning's oracle number is task-IL, not reachable label-free: an all-data MLP gets 0.80 on CLIP.
+    - Versioning pays only with legitimate task context or separable tasks.
+  - Evidence: dni/teams/H/RESULTS_W2.md.
+
+**FRONTIER.md: proposed note.** Versioned growth keeps zero forgetting and fresh plasticity, but label-free class-IL
+accuracy never exceeds one joint exact head (Team H W2). The developmental family's remaining class-IL headroom lies in
+shared representation or nonlinear joint training (≤ 0.025 on CLIP; large from scratch, where the learner's task
+identification is 0.46 against 0.82 achievable from the images), not in selection.

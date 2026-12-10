@@ -112,3 +112,13 @@ exactly the objective it cannot meet.
   them are re-labelled, and `rot_mode="smooth"` now exists.
 - **Growth triggers for isolation all lose on mixed streams** (A: ITG 0.746, separability trigger 0.816 vs dense +
   replay 0.856). On separable streams, isolated experts with a trivial router win (0.865).
+- **Versioned growth adds nothing on class-incremental streams** (Team H wave 2). Its best label-free selector only ties
+  the single joint exact head (CLIP 0.777 vs 0.774; from scratch 0.391 vs 0.393). It keeps zero version forgetting
+  and fresh-level plasticity, which pay only with legitimate task context or separable tasks.
+- **Compositional discovery is real but symbolic** (critic K-D). EGL's Tier-2 result reproduces, but a no-gradient
+  lookup-table version matches it. Gradient learners (including an in-context transformer) score ≈ 0, because
+  balanced permutive rules give zero first-order gradient. This is a property of the benchmark's rules as much as of
+  the learners.
+- **The first LM signal beyond retrieval** (Team F, in progress, n = 32). Rule ∘ learned fact from weights 0.66 vs a
+  self-decomposing retriever 0.34; write-time closure gives latent two-hop 0.46 vs plain LoRA 0.23. Iterative
+  retrieval still wins (0.88-1.00).
