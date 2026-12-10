@@ -759,3 +759,10 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 ## 01:13 UTC (2026-12-10) — AppWorld test updated for skills fix 7 ($0)
 - The fix 7 meaning of "readback" is confirmed correct for AppWorld. Only the test was changed: AppWorld venv 22 passed; swm venv 8 passed, 2 skipped.
 - Limitation: a delete verified only by a failing read counts as request-equivalence (capped at advise). A later list read counts as readback. This affects 24 AppWorld "gone after delete" writes, to be handled when AppWorld skills learning starts.
+
+## 01:18 UTC (2026-12-10) — retrieval fix: scope-local BM25 statistics ($0)
+- IDF, document count and average length are now computed over the entries eligible for the query's scope, cached per scope and invalidated on commit. `bm25_stats="global"` is kept for comparison only.
+- Adding 200 or 2,000 out-of-scope entries leaves the in-scope ranking identical. The knowledge suite passes, 96 tests (verified by lead).
+- Benchmark, scoped P@1: 2.7k entries 0.620 → 0.6575; 9.7k entries 0.657 → 0.663. Job-level queries at 2.7k fell 0.579 → 0.540, while leaf queries rose 0.630 → 0.685. Warm search p50 0.38 ms at 10.3k entries.
+- Toy-fake H recall: 0.9418 (global 0.6275); mechanics only. **The live H verdict stays FAIL at 0.743.**
+- Draft `PREREG_live_H2.md`: AB dev app hr (no overlap with held-out, checked by lead), gold labelled and committed before distractors, cap $1.00. Not run.

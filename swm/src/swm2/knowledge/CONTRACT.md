@@ -139,6 +139,11 @@ a restore commit that brings back older content is not its author), `human_conte
 `recall(scope, kinds, k, context)` → `[Hit]` (everything applying at or below a scope, most specific first) ·
 `read(id)` → entry rendered for an agent (scope incl. where NOT, evidence extent, validity, links, body).
 Default statuses exclude `retired`; pass `statuses=None` to see everything.
+With `scope_mode="filter"` and a scope, BM25 statistics (IDF, document count, average length) come from
+`eligible_ids(scope)`, the entries a filtered search may return at that scope (same, ancestor, global or below,
+not excluded). They are cached per scope (`scope_stats`) and dropped on every commit, so entries in other scopes
+cannot change the ranking inside one. `search(..., bm25_stats="global")` or `config["bm25_stats"]="global"`
+restores the old whole-repository statistics, for comparison only (2026-12-10).
 
 Scope semantics: an entry applies at query scope `q` if one of its paths is `q` or an ancestor of `q` (or it is
 global) and no `excludes` path contains `q`; entries below `q` are also returned (an agent at job level sees the
