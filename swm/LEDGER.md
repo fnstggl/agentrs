@@ -934,3 +934,16 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - existing no-memory episodes under the same protocol are reused where the task sets overlap;
   - the remaining spend goes to SWM variants: builder model, map on/off, skills on/off, learning budget per task.
 - The skills team closed the two review-4 contract gaps (37be35f); the review-4 reviewer re-checks them.
+
+## 04:14 UTC (12-10): review-4 re-check verdict and lead decision
+- The reviewer (§8 of `archaeology/P2_review4_skills.md`, e805bbe) says: do not release execute.
+  - Each gap fix closes its own probe but not its class.
+  - A hand-written adversarial skill (it posts to the last channel when given more than 2) reaches admitted_L2 and execute and posts end to end. Other probes (N2–N5, N10) also reach execute at checker level.
+  - Four fixes are suggested.
+  - Old candidates, controls and honest positives are unchanged, and nothing is over-tightened.
+- Decision 1: the item-A resynth is released now, off-peak, from a frozen snapshot, with the PREREG updated and committed first. Reason: it runs no live episodes and no production routing, and its admission is $0 and re-runnable.
+- Decision 2: the skills team implements the four fixes ($0). The paid smoke waits for them and a narrow re-check.
+- Decision 3: threat model scoped.
+  - Admission catches accidental generalisation errors of learned skills; it is not a proof against deliberately adversarial programs.
+  - The safety boundary is isolation: sandbox, broker capability scope, the simulated benchmark env, per-execution logs, suspect demotion.
+  - After one narrow re-check, newly found adversarial classes are documented limitations, not release blockers.
