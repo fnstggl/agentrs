@@ -206,45 +206,46 @@ def render_card(payloads: Sequence[Mapping[str, Any]], budget_tokens: int = 600,
     limit = 4 * budget_tokens + 3                 # approx_tokens(t) = len(t) // 4 <= budget
     reserve = len("\n(+99999 more map lines not shown)")
     cur = len(header)
-    chosen: dict[str, list[str]] = {s: [] for s, _ in per}
-    stopped: set[str] = set()
-    n_heads = {s: (2 if len(seq) > 1 and seq[1].startswith("  notes:") else 1) for s, seq in per}
-    for s, seq in per:                            # round 0: headers (and notes)
-        for line in seq[:n_heads[s]]:
+    chosen: list[list[str]] = [[] for _ in per]
+    stopped: set[int] = set()
+    n_heads = [2 if len(seq) > 1 and seq[1].startswith("  notes:") else 1 for _, seq in per]
+    for j, (_, seq) in enumerate(per):            # round 0: headers (and notes)
+        for line in seq[:n_heads[j]]:
             if cur + 1 + len(line) + reserve <= limit:
-                chosen[s].append(line)
+                chosen[j].append(line)
                 cur += 1 + len(line)
             else:
-                stopped.add(s)
+                stopped.add(j)
                 break
-    pos = dict(n_heads)
+    pos = list(n_heads)
     while True:
         added = False
-        for s, seq in per:
-            if s in stopped or not chosen[s] or pos[s] >= len(seq):
+        for j, (_, seq) in enumerate(per):
+            if j in stopped or not chosen[j] or pos[j] >= len(seq):
                 continue
-            line = seq[pos[s]]
+            line = seq[pos[j]]
             if cur + 1 + len(line) + reserve <= limit:
-                chosen[s].append(line)
+                chosen[j].append(line)
                 cur += 1 + len(line)
-                pos[s] += 1
+                pos[j] += 1
                 added = True
             else:
-                stopped.add(s)
+                stopped.add(j)
         if not added:
             break
-    shown = [s for s, _ in per if chosen[s]]
-    if not shown:
+    shown_idx = [j for j in range(len(per)) if chosen[j]]
+    if not shown_idx:
         return "", info
-    left = {s: len(seq) - len(chosen[s]) for s, seq in per}
-    n_left = sum(left.values())
-    blocks = [header] + ["\n".join(chosen[s]) for s in shown]
+    n_left = sum(len(seq) - len(chosen[j]) for j, (_, seq) in enumerate(per))
+    blocks = [header] + ["\n".join(chosen[j]) for j in shown_idx]
     if n_left:
         blocks.append(f"(+{n_left} more map lines not shown)")
     text = "\n".join(blocks)
     if approx_tokens(text) > budget_tokens:       # the reserve covers the footer; checked, not assumed
         raise AssertionError(f"map card over budget: {approx_tokens(text)} > {budget_tokens}")
-    info.update(services=shown, shown={s: len(chosen[s]) for s in shown}, left_out=left)
+    shown = [per[j][0] for j in shown_idx]
+    left = {per[j][0]: len(per[j][1]) - len(chosen[j]) for j in range(len(per))}
+    info.update(services=shown, shown={per[j][0]: len(chosen[j]) for j in shown_idx}, left_out=left)
     return text, info
 
 

@@ -8,6 +8,9 @@ a *result* for a task set (``result``) is keyed by the partition hash and split 
   final-turn rule, budget line; which plugins are on; executor token limit; the env and its observation limit).
   The code of the executor path (runtime loop, AB env and adapter, system, plugins, agent types) is recorded as file
   digests beside it; an import from another snapshot must match them.
+* The cache records the executor-path code digests when it is created; opening it from other code (another
+  snapshot) is refused unless a reason is given (logged), so a pilot and the main run share cached rows only when
+  they run the same executor code.
 * ``BaselineCache.missing``: the tasks of a set with fewer than ``reps`` rows. The harness runs only those; a full
   rerun of cached tasks is refused unless forced with a reason, which is logged (``log.jsonl``).
 * ``import_round2``: round 2's plain arm (``round2.run_A``, probes ``S[52:87]`` x 3, PREREG_round2.md) is the same
@@ -70,7 +73,8 @@ def row_from_trace(tr: dict[str, Any], **extra: Any) -> dict[str, Any]:
             "completion_tokens": int(ex.get("completion_tokens") or 0), "calls": int(ex.get("calls") or 0),
             "turns": turns_of(tr), "actions": len(acts),
             "skill_actions": sum(1 for a in acts if str(a.get("source", "")).startswith("skill:")),
-            "skill_calls": sum(1 for c in tr.get("tool_calls", []) or [] if str(c.get("name", "")).startswith("skill_")),
+            "skill_calls": sum(1 for c in tr.get("tool_calls", []) or []
+                               if str(c.get("name", "")).startswith("skill_")),
             "stopped": tr.get("stopped"), **extra}
 
 
@@ -78,7 +82,8 @@ class BaselineCache:
     """``<root>/<protocol hash[:16]>__<executor slug>__<fake|live>/``: protocol.json, rows.jsonl, log.jsonl,
     results/. Fake (mechanics) rows and live rows never share a cache."""
 
-    def __init__(self, root: Path, prec: dict[str, Any], executor: str, mode: str) -> None:
+    def __init__(self, root: Path, prec: dict[str, Any], executor: str, mode: str, *, code_root: Path = TRACK,
+                 allow_code_diff: str = "") -> None:
         if mode not in ("fake", "live"):
             raise ValueError(f"mode must be fake or live, not {mode!r}")
         self.prec, self.executor, self.mode = prec, executor, mode
@@ -88,13 +93,21 @@ class BaselineCache:
         self.dir.mkdir(parents=True, exist_ok=True)
         pj = self.dir / "protocol.json"
         doc = {"protocol_hash": self.phash, "protocol": prec, "executor": executor, "mode": mode}
+        code = code_digests(Path(code_root))
         if pj.exists():
             have = json.loads(pj.read_text())
             if have.get("protocol_hash") != self.phash or have.get("executor") != executor \
                     or have.get("mode") != mode:
                 raise ValueError(f"{pj} belongs to another protocol or executor")
+            diff = sorted(k for k in code if (have.get("code") or {}).get(k) != code[k])
+            if diff:
+                # cached rows were produced by other executor-path code (another snapshot): reuse only with a reason
+                if not allow_code_diff.strip():
+                    raise SystemExit(f"refused: the cached baseline in {self.dir.name} was run with other "
+                                     f"executor-path code ({diff}); reuse needs --allow-code-diff '<reason>'")
+                self.log("code_diff_allowed", differs=diff, reason=allow_code_diff)
         else:
-            atomic_write(pj, json.dumps({**doc, "code": code_digests()}, indent=1, sort_keys=True))
+            atomic_write(pj, json.dumps({**doc, "code": code}, indent=1, sort_keys=True))
 
     def rows(self, refs: list[str] | None = None) -> list[dict[str, Any]]:
         rs = read_jsonl(self.dir / "rows.jsonl")

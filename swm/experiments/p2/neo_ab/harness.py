@@ -50,11 +50,11 @@ if str(HERE.parent) not in sys.path:
     sys.path.insert(0, str(HERE.parent))
 
 from neo_ab import partition as P  # noqa: E402
-from neo_ab.baseline import (BaselineCache, executor_id, import_round2, protocol_hash,  # noqa: E402
+from neo_ab.baseline import (BaselineCache, executor_id, import_round2,  # noqa: E402
                              protocol_record, row_from_trace)
-from neo_ab.common import (DEFAULT_OUT, FAKE_PREFIX, LIVE_PREFIX, PARTITION, SEED, acc, append_jsonl,  # noqa: E402
-                           atomic_write, r2, read_jsonl, sha256_file, sha256_obj)
-from neo_ab.components import (BUDGETS, VARIANTS, Build, NeoSystem, NotesComponent, PracticeStub,  # noqa: E402
+from neo_ab.common import (DEFAULT_OUT, FAKE_PREFIX, LIVE_PREFIX, PARTITION, SEED, TRACK, acc,  # noqa: E402
+                           append_jsonl, atomic_write, r2, read_jsonl, sha256_file, sha256_obj)
+from neo_ab.components import (BUDGETS, Build, NeoSystem, NotesComponent, PracticeStub,  # noqa: E402
                                PricedFake, ScriptedNotesWriter, learn_config, make_build, map_factory,
                                parse_variant, plain_config, test_config)
 from neo_ab import guards as G  # noqa: E402
@@ -82,6 +82,10 @@ class Ctx:
     workers: int = 1
     prereg: dict[str, Any] | None = None
     stream_executor: str = "builder"
+    allow_incomplete: str = ""  # reason to test a build whose learning stream stopped early (recorded in runs.jsonl)
+    allow_code_diff: str = ""  # reason to reuse cached baseline rows run with other executor-path code (logged)
+    baseline_root: Path | None = None  # shared baseline cache (pilot and main run); default <out>/baseline_cache
+    primary: str = PRIMARY[0]  # the PREREG's primary variant (``swm_pro_1x:kn+skills`` while no map is integrated)
 
     @property
     def fake(self) -> bool:
@@ -321,7 +325,8 @@ def none_prec(ctx: Ctx) -> dict[str, Any]:
 def baseline_cache(ctx: Ctx, executor: str, mode: str | None = None) -> BaselineCache:
     """The cache of no-memory rows for this protocol and executor; fake and live rows never share a cache."""
     mode = mode or ctx.llm
-    return BaselineCache(ctx.out / "baseline_cache", none_prec(ctx), executor_id(executor), mode)
+    return BaselineCache(ctx.baseline_root or (ctx.out / "baseline_cache"), none_prec(ctx), executor_id(executor),
+                         mode, allow_code_diff=ctx.allow_code_diff)
 
 
 def hide_skill_entries(sw: NeoSystem) -> int:
@@ -477,8 +482,16 @@ def run_test(ctx: Ctx, specs: list[str], reps: int) -> dict[str, Any]:
     if any(p["build"] is None for p in parsed):
         raise SystemExit("the no-memory arm runs once through `baseline` (cached), not through `test`")
     for p in parsed:
-        if not (build_dir(ctx, p["build"]) / "snapshot.json").exists():
+        sj = build_dir(ctx, p["build"]) / "snapshot.json"
+        if not sj.exists():
             raise SystemExit(f"no frozen snapshot for build {p['build']} (run `learn --build {p['build']}` first)")
+        man = json.loads(sj.read_text())
+        if man.get("partition_sha256") != ctx.part["sha256"]:
+            raise SystemExit(f"refused: build {p['build']} was learned on partition "
+                             f"{str(man.get('partition_sha256'))[:16]}, not this one ({ctx.part['sha256'][:16]})")
+        if not man.get("complete") and not ctx.allow_incomplete.strip():
+            raise SystemExit(f"refused: build {p['build']} stopped after {man.get('tasks_done')} learning tasks "
+                             f"({man.get('stopped_by_guard')}); test it only with --allow-incomplete '<reason>'")
     units = test_plan(parsed, list(ctx.part["test_dev"]), reps)
     rows_p = ctx.out / "test" / "rows.jsonl"
     done = {unit_key(r) for r in read_jsonl(rows_p)}
@@ -491,7 +504,8 @@ def run_test(ctx: Ctx, specs: list[str], reps: int) -> dict[str, Any]:
         man = json.loads((build_dir(ctx, b) / "snapshot.json").read_text())
         d1 = tree_digest(build_dir(ctx, b) / "system")
         ro[b] = {"before": d0 == man["snapshot_sha256"], "after": d1 == man["snapshot_sha256"]}
-    out.update(planned=len(units), already_done=len(units) - len(todo), plan_sha256=sha256_obj(
+    out.update(planned=len(units), already_done=len(units) - len(todo), allow_incomplete=ctx.allow_incomplete or None,
+               plan_sha256=sha256_obj(
         [_brief(u) for u in units]), snapshot_read_only=ro)
     append_jsonl(ctx.out / "test" / "runs.jsonl", out)
     return out
@@ -589,8 +603,8 @@ def analyze(ctx: Ctx) -> dict[str, Any]:
                                           "kinds": m["knowledge"]["kinds"], "stopped_by_guard":
                                               m.get("stopped_by_guard")}
     out["builds"] = learn_cost
-    out["primary"] = {"contrast": f"ds-flash@{PRIMARY[0]} - none (success, paired by task)",
-                      "result": (out["variants"].get(f"ds-flash@{PRIMARY[0]}") or {}).get("vs_none", {})
+    out["primary"] = {"contrast": f"ds-flash@{ctx.primary} - none (success, paired by task)",
+                      "result": (out["variants"].get(f"ds-flash@{ctx.primary}") or {}).get("vs_none", {})
                       .get("success")}
     return out
 
@@ -608,6 +622,8 @@ def fmt_ci(d: dict[str, Any] | None, pct: bool = False) -> str:
 def report_md(a: dict[str, Any]) -> str:
     L = [f"# NEO AB dev replication: {a['label']}", "",
          f"partition `{a['partition_sha256'][:16]}`, env {a['env']}, llm {a['llm']}", "",
+         f"Primary: {a['primary']['contrast']}: {fmt_ci(a['primary']['result'], True)} pp "
+         f"({(a['primary']['result'] or {}).get('reading', 'no result')})", "",
          "| arm | executor | tasks | rows | success | score | $/task | turns | skill calls/task | "
          "d success vs none (pp, CI95) | reading | d $/task vs none (CI95) |",
          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -697,9 +713,13 @@ def make_ctx(a: argparse.Namespace) -> Ctx:
         if a.n_learn or a.n_test:
             part = P.tiny(part, a.n_learn or len(part["learn"]), a.n_test or len(part["test_dev"]))
     date = a.date or dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d")
+    if a.llm == "live" and not a.out and not (TRACK / "results").is_dir():
+        raise SystemExit("refused: --out is required when running from a frozen snapshot (it has no results/)")
     out = Path(a.out or (DEFAULT_OUT if a.llm == "live" else DRY_OUT))
     return Ctx(env=a.env, llm=a.llm, out=out, part=part, date=date, cap=a.cap, total_cap=a.total_cap,
-               builder_thinking=a.builder_thinking == "on", map_spec=a.map_factory, workers=a.workers)
+               builder_thinking=a.builder_thinking == "on", map_spec=a.map_factory, workers=a.workers,
+               primary=a.primary or PRIMARY[0], allow_code_diff=a.allow_code_diff, allow_incomplete=a.allow_incomplete,
+               baseline_root=Path(a.baseline_root) if a.baseline_root else None)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -721,12 +741,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--reason", default="")
     ap.add_argument("--bundle", default="")
     ap.add_argument("--snapshot", default="")
-    ap.add_argument("--allow-code-diff", default="", help="reason to import despite executor-path code differences")
+    ap.add_argument("--allow-code-diff", default="", help="reason to import or reuse baseline rows despite "
+                    "executor-path code differences (logged)")
     ap.add_argument("--cap", type=float, default=0.05, help="USD cap of this command's run id (live)")
     ap.add_argument("--total-cap", type=float, default=25.0, help="USD cap over all p2neo_live_* run ids")
     ap.add_argument("--builder-thinking", default="off", choices=["off", "on"])
     ap.add_argument("--map-factory", default="", help="module:attr of Team MAP's component factory")
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--allow-incomplete", default="", help="reason to test a build stopped early (recorded)")
+    ap.add_argument("--baseline-root", default="", help="baseline cache directory (default <out>/baseline_cache); "
+                    "the pilot and the main run share one")
+    ap.add_argument("--primary", default="", help=f"primary variant for the report (default {PRIMARY[0]})")
     ap.add_argument("--prereg", default="")
     ap.add_argument("--prereg-sha256", default="")
     ap.add_argument("--date", default="")

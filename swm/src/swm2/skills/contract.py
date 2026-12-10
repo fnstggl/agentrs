@@ -39,6 +39,16 @@ the number of DISTINCT elements of q (duplicates do not raise it), and ``finish`
 run reports success) reports an element never written. Validation must show the same: ``elem`` is inferred only
 when no validated run used an element twice, ``count_param`` only when the count equalled the distinct elements.
 
+Review 4 re-check (P2_review4_skills.md §8.5-8.6; four fixes). (1) A list-element field is bound to the validated
+POSITION: without a ``count_param``, the k-th write of a run must use the element the k-th write used on every
+validated run (``index`` {k: i}); with one, each write's element fields share one position not used before
+(``index`` "each"); where validation fixes neither, the field is LOOSE (advise). (2) All element fields of one
+write share that position, so zipped list arguments stay paired. (3) A looked-up value of any length is
+``observed`` or ``unbound``, never ``free``, and lookup matching is case-folded as the AB normaliser folds e-mail
+addresses. (4) A run's own writes are never lookup sources, and a value the run itself wrote is never "looked up"
+when read back. Not changed: a ``pos`` slot binds a list position, not the item's identity (N1); the lead scoped the
+contract to accidental generalisation errors, not deliberately adversarial programs (LEDGER 8ddbe2e).
+
 At execution, ``ContractChecker`` (owned by ``sandbox_exec.EffectBroker``) refuses, BEFORE it reaches the
 environment, any write that is outside the contract: a capability never validated, one write more than the bound, a
 field never seen, a missing field that was always present, or a field that breaks its rule (a different constant, a
@@ -60,7 +70,7 @@ from typing import Any, Callable, Iterable
 from .dialect import capability_matches
 from .equivalence import Step, _tokenise, generated_ids, norm_value
 
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 _MAX_DEPTH = 3                 # lookups bound through lookups (write <- lookup <- lookup <- lookup)
 _GEN_SUFFIX = re.compile(r"@[0-9a-f]{12}#\d+")
 
@@ -194,16 +204,60 @@ def _num(x: float) -> str:
 
 
 def _eligible(x: Any) -> bool:
-    """A value that can have been looked up: a non-bool scalar, three characters or more as text."""
+    """A value that can have been looked up: a non-bool, non-empty scalar of any length (review-4 re-check N2: short
+    ids and small ints are bound by equality like any other; substring matches need three characters)."""
     if isinstance(x, bool) or x is None or isinstance(x, (dict, list)):
         return False
-    return len(x if isinstance(x, str) else _num(float(x))) >= 3
+    return (x if isinstance(x, str) else _num(float(x))) != ""
 
 
-def _seen_in(vals: list[Any], texts: list[str]) -> bool:
-    """Review-3 membership (kept only to recognise an ``unbound`` field): every value occurs in earlier text."""
-    seen = "\n".join(texts)
-    return bool(vals) and all(_eligible(x) and (x if isinstance(x, str) else _num(float(x))) in seen for x in vals)
+def _text(x: Any) -> str:
+    return x if isinstance(x, str) else _num(float(x))
+
+
+def _fold_eq(a: Any, b: Any) -> bool:
+    """Equal after normalisation, strings case-folded (the AB normaliser lowercases e-mail addresses, ab.py; N10)."""
+    if a == b:
+        return True
+    return isinstance(a, str) and isinstance(b, str) and a.casefold() == b.casefold()
+
+
+def _scalars(x: Any) -> Iterable[Any]:
+    for _p, v in _walk(x):
+        if v is not None and not isinstance(v, bool):
+            yield v
+
+
+def _written(run: "_Run", upto: int, x: Any) -> bool:
+    """``x`` was sent in an earlier WRITE of this run (a field equal to it, or -- three characters or more -- holding
+    it): a value the run wrote cannot be "looked up" by reading it back (review-4 re-check N5)."""
+    s = _text(x).casefold()
+    for j in range(upto):
+        if not run.steps[j].write:
+            continue
+        for vals in run.reqs[j].values():
+            for v in vals:
+                if isinstance(v, bool) or v is None:
+                    continue
+                if _fold_eq(v, x) or (len(s) >= 3 and isinstance(v, str) and s in v.casefold()):
+                    return True
+    return False
+
+
+def _seen(vals: list[Any], run: "_Run", upto: int) -> bool:
+    """Every value was in an earlier response of the run: equal to a field of it (case-folded), or -- three
+    characters or more -- inside its text. Such a value is a looked-up value: ``observed`` if one lookup slot binds
+    it, else ``unbound``, never ``free`` (review-4 re-check N2, N10)."""
+    if not vals:
+        return False
+    for x in vals:
+        if not _eligible(x):
+            return False
+        s = _text(x).casefold()
+        if not any(any(_fold_eq(norm_value(v), x) for v in _scalars(run.res[j]))
+                   or (len(s) >= 3 and s in run.texts[j].casefold()) for j in range(upto)):
+            return False
+    return True
 
 
 # ------------------------------------------------------------------------------------------- lookups (review 4)
@@ -238,13 +292,14 @@ def _slot(path: tuple, star: Iterable[int] = ()) -> str:
 
 
 def _hit(leaf: Any, x: Any) -> str:
-    """'eq' if the response leaf is the value, 'in' if the value is inside it (text), else ''."""
+    """'eq' if the response leaf is the value (strings case-folded, as the AB normaliser folds e-mail addresses),
+    'in' if the value -- three characters or more -- is inside it (text), else ''."""
     if leaf is None or isinstance(leaf, (bool, dict, list)):
         return ""
-    if norm_value(leaf) == x:
+    if _fold_eq(norm_value(leaf), x):
         return "eq"
-    s = x if isinstance(x, str) else _num(float(x))
-    return "in" if isinstance(leaf, str) and len(s) >= 3 and s in leaf else ""
+    s = _text(x)
+    return "in" if isinstance(leaf, str) and len(s) >= 3 and s.casefold() in leaf.casefold() else ""
 
 
 def _argval(v: Any) -> Any:
@@ -296,7 +351,11 @@ def _head(req: dict[str, Any], key: str) -> str:
 
 
 def _strict(r: dict[str, Any]) -> bool:
-    return r["kind"] in ("const", "param") or (r["kind"] == "observed" and bool(r.get("strict")))
+    """A lookup-role field that selects one lookup: a constant, an argument (not "some element of a list argument":
+    that is not index-bound in a role) or a strictly bound looked-up value."""
+    if r["kind"] == "param":
+        return r["mode"] != "elem"
+    return r["kind"] == "const" or (r["kind"] == "observed" and bool(r.get("strict")))
 
 
 class _Run:
@@ -347,9 +406,9 @@ def _infer(samples: list[tuple], params: list[str], depth: int, once: bool) -> d
     ob = _observed_rule(samples, params, depth)
     if ob is not None:
         return ob
-    if all(_seen_in(v, run.texts[:i]) for v, _a, run, i in samples):
+    if all(_seen(v, run, i) for v, _a, run, i in samples):
         return {"kind": "unbound", "why": "read earlier in each validated run, but no single lookup slot explains "
-                                          "every validated value"}
+                                          "every validated value (or the run had written it itself)"}
     if once:
         for q in params:
             if all(_match_param({"kind": "param", "param": q, "mode": "elem"}, v, a) for v, a, *_ in samples):
@@ -367,11 +426,11 @@ def _observed_rule(samples: list[tuple], params: list[str], depth: int) -> dict[
         if not vals:
             return None
         for x in vals:
-            if not _eligible(x):
+            if not _eligible(x) or _written(run, i, x):
                 return None
             here: dict[tuple, list] = collections.defaultdict(list)
             for j in range(i):
-                if run.steps[j].ok:
+                if run.steps[j].ok and not run.steps[j].write:          # a write is never a lookup (N5)
                     for sel in _selectors(run.res[j], x, a):
                         here[(run.heads[j], sel)].append((run, j, a))
             common = dict(here) if common is None else {k: common[k] + here[k] for k in common if k in here}
@@ -419,7 +478,7 @@ def build_contract(cases: Iterable[tuple[str, dict[str, Any], list[dict[str, Any
     per_cap: dict[str, dict[str, Any]] = {}
     case_ids: list[str] = []
     case_counts: list[tuple[collections.Counter, dict[str, Any]]] = []
-    writes: dict[str, list[tuple[dict[str, list[Any]], dict[str, Any], _Run, int]]] = collections.defaultdict(list)
+    writes: dict[str, list[tuple[dict[str, list[Any]], dict[str, Any], _Run, int, int]]] = collections.defaultdict(list)
     params: set[str] = set()
     for cid, args, log in cases:
         case_ids.append(cid)
@@ -431,7 +490,7 @@ def build_contract(cases: Iterable[tuple[str, dict[str, Any], list[dict[str, Any
                 continue
             if e.get("write"):
                 cap = capability_of(e["key"], capabilities)
-                writes[cap].append((run.fields(e["action"], e["args"], e["key"]), args, run, len(run.steps)))
+                writes[cap].append((run.fields(e["action"], e["args"], e["key"]), args, run, len(run.steps), n[cap]))
                 n[cap] += 1
             run.add(e["action"], e["args"], e.get("ok"), e.get("obs", ""), e.get("write"), e["key"])
         case_counts.append((n, args))
@@ -447,22 +506,79 @@ def build_contract(cases: Iterable[tuple[str, dict[str, Any], list[dict[str, Any
         fields: dict[str, dict[str, Any]] = {}
         ws = writes[cap]
         for p in sorted(set().union(*[set(f) for f, *_ in ws])):
-            samples = [(f[p], a, run, i) for f, a, run, i in ws if p in f]
+            samples = [(f[p], a, run, i) for f, a, run, i, _k in ws if p in f]
             r = _infer(samples, ps, 0, once=True)
             r["required"] = len(samples) == len(ws)
             fields[p] = r
+        _bind_elements(fields, ws, rule["count_param"])
         rule["fields"] = fields
         per_cap[cap] = rule
     return {"version": CONTRACT_VERSION, "cases": case_ids, "writes": per_cap}
 
 
+def _elem_rules(fields: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    return {p: r for p, r in fields.items() if r.get("kind") == "param" and r.get("mode") == "elem"}
+
+
+def _element_indexes(f: dict[str, list[Any]], args: dict[str, Any], rules: dict[str, dict[str, Any]]) -> set[int]:
+    """The list positions ONE write's element fields share: each present field holds exactly one value, and that
+    value is element i of its list argument for every field (i >= 0, and i - len as an index from the end)."""
+    out: set[int] | None = None
+    for p, r in rules.items():
+        if p not in f:
+            continue
+        lst = args.get(r["param"])
+        if len(f[p]) != 1 or not isinstance(lst, list):
+            return set()
+        n = len(lst)
+        ix = {i for i, x in enumerate(lst) if _fold_eq(norm_value(x), f[p][0])}
+        ix |= {i - n for i in ix}
+        out = ix if out is None else out & ix
+    return out or set()
+
+
+def _bind_elements(fields: dict[str, dict[str, Any]], ws: list[tuple], count_param: str) -> None:
+    """Review-4 re-check fixes 1 and 2: which list element a write uses, shared by all its element fields.
+    * With a ``count_param`` (one write per element): every validated write's element fields share one position
+      (zipped lists stay paired), ``index`` = "each": at use the fields of one write share an unused position.
+    * Otherwise the k-th write of the capability in a run used the same position on every validated run
+      (``index`` = {k: i}; a position from the start is preferred to one from the end).
+    Where validation shows neither, the element fields are LOOSE (membership only; admission keeps the write at
+    advise)."""
+    rules = _elem_rules(fields)
+    if not rules:
+        return
+    shared = [(_element_indexes(f, a, rules), k) for f, a, _run, _i, k in ws]
+    why = ""
+    if count_param:
+        if all(any(i >= 0 for i in ix) for ix, _k in shared):
+            index: Any = "each"
+        else:
+            why = "the element fields of a validated write did not share one list position"
+    else:
+        per: dict[int, set[int]] = {}
+        for ix, k in shared:
+            per[k] = set(ix) if k not in per else per[k] & ix
+        if all(per.values()):
+            index = {str(k): (min(i for i in ix if i >= 0) if any(i >= 0 for i in ix) else max(ix))
+                     for k, ix in sorted(per.items())}
+        else:
+            why = "the validated writes did not use one list position (per write of the run)"
+    for r in rules.values():
+        if why:
+            r["loose"] = why
+        else:
+            r["index"] = index
+
+
 def loose_fields(contract: dict[str, Any]) -> dict[str, list[str]]:
-    """Write capability -> its fields bound more loosely than identity (``unbound``, or ``observed`` without a
-    strict slot and role). Admission keeps such a write at route advise."""
+    """Write capability -> its fields bound more loosely than identity (``unbound``, ``observed`` without a strict
+    slot and role, or a list element whose position validation did not fix). Admission keeps such a write at route
+    advise."""
     out: dict[str, list[str]] = {}
     for cap, r in sorted((contract or {}).get("writes", {}).items()):
         ps = [p for p, x in sorted((r.get("fields") or {}).items())
-              if x["kind"] == "unbound" or (x["kind"] == "observed" and not x.get("strict"))]
+              if x["kind"] == "unbound" or (x["kind"] == "observed" and not x.get("strict")) or x.get("loose")]
         if ps:
             out[cap] = ps
     return out
@@ -512,11 +628,11 @@ def _sourced(r: dict[str, Any], vals: list[Any], args: dict[str, Any], run: _Run
         return False
     srcs = [(s, {tuple(t) for t in s["slots"]}) for s in r.get("sources") or []]
     for x in vals:
-        if not _eligible(x):
+        if not _eligible(x) or _written(run, upto, x):
             return False
         found = False
         for j in range(upto):
-            if not run.steps[j].ok:
+            if not run.steps[j].ok or run.steps[j].write:
                 continue
             sels = None
             for s, slots in srcs:
@@ -549,6 +665,7 @@ class ContractChecker:
         self.run = _Run(normalize)
         self.counts: collections.Counter = collections.Counter()
         self.used: dict[tuple[str, str], set[str]] = collections.defaultdict(set)
+        self.used_pos: dict[str, set[int]] = collections.defaultdict(set)
 
     def _rule(self, cap: str) -> dict[str, Any] | None:
         return (self.contract.get("writes") or {}).get(cap)
@@ -574,7 +691,8 @@ class ContractChecker:
                 return f"{cap}: field {p} was never sent in a validated write"
             kind = r["kind"]
             if _rule_ok(r, vals, self.args, self.run, upto, 0):
-                if kind == "param" and r["mode"] == "elem":
+                if kind == "param" and r["mode"] == "elem" and (r["param"] == q or r.get("loose")
+                                                                or "index" not in r):
                     ks = [_key(x) for x in vals]
                     if len(set(ks)) < len(ks) or self.used[(cap, p)] & set(ks):
                         return (f"{cap}: field {p} = {str(vals)[:80]} reuses an element of {r['param']} that an "
@@ -592,6 +710,20 @@ class ContractChecker:
         for p, r in fields.items():
             if r.get("required") and p not in f and not _missing_ok(r, self.args):
                 return f"{cap}: field {p}, sent in every validated write, is missing"
+        er = {p: r for p, r in _elem_rules(fields).items() if p in f and not r.get("loose") and "index" in r}
+        if er:
+            ix = _element_indexes(f, self.args, er)
+            index = next(iter(er.values()))["index"]
+            names = sorted({r["param"] for r in er.values()})
+            if index == "each":
+                if not {i for i in ix if i >= 0} - self.used_pos[cap]:
+                    return (f"{cap}: element field(s) {sorted(er)} do not share one unused position of {names} "
+                            "(validated: one write per element, list arguments kept paired)")
+            else:
+                want = index.get(str(self.counts[cap])) if isinstance(index, dict) else None
+                if want is None or want not in ix:
+                    return (f"{cap}: write #{n} uses position(s) {sorted(i for i in ix if i >= 0)} of {names}; "
+                            f"validated: position {want}")
         return ""
 
     def record(self, action: str, args: dict[str, Any], ok: bool, obs: Any, write: bool, key: str) -> None:
@@ -599,9 +731,14 @@ class ContractChecker:
             cap = capability_of(key, self.capabilities)
             self.counts[cap] += 1
             f = self.run.fields(action, args, key)
-            for p, r in ((self._rule(cap) or {}).get("fields") or {}).items():
+            fields = (self._rule(cap) or {}).get("fields") or {}
+            for p, r in fields.items():
                 if r.get("kind") == "param" and r.get("mode") == "elem" and p in f:
                     self.used[(cap, p)].update(_key(x) for x in f[p])
+            er = {p: r for p, r in _elem_rules(fields).items() if p in f and r.get("index") == "each"}
+            free = sorted({i for i in _element_indexes(f, self.args, er) if i >= 0} - self.used_pos[cap]) if er else []
+            if free:
+                self.used_pos[cap].add(free[0])
         self.run.add(action, args, ok, obs, write, key)
 
     def finish(self) -> list[str]:

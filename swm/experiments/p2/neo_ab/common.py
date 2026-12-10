@@ -24,7 +24,7 @@ if str(P2) not in sys.path:
     sys.path.insert(0, str(P2))
 
 import acceptance as acc  # noqa: E402  (pins SWM_COST_LEDGER and SWM_SRC before swm is imported)
-import round2 as r2  # noqa: E402  (read-only reuse: paired, reading, copy_system, plain_config pattern)
+import round2 as r2  # noqa: E402,F401  (read-only reuse: paired, reading, copy_system, plain_config pattern)
 
 LEDGER = acc.LEDGER
 PARTITION = HERE / "partition.json"

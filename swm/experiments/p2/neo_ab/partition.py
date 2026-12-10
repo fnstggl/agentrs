@@ -45,7 +45,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE.parent) not in sys.path:
     sys.path.insert(0, str(HERE.parent))
 
-from neo_ab.common import DEV_APPS, PARTITION, SEED, atomic_write, canonical, domain_of, sha256_obj  # noqa: E402
+from neo_ab.common import DEV_APPS, PARTITION, SEED, atomic_write, domain_of, sha256_obj  # noqa: E402
 
 METHOD = ("neo_ab.partition/1: exclude unsatisfiable; domain strata with largest-remainder quotas; inside a domain "
           "systematic sampling over (primary app = rarest app, sha256(seed:name)) with a seeded start; test_dev "

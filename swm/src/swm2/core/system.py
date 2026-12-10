@@ -83,6 +83,16 @@ class SWMConfig:
     show_budget: bool = True  # remaining turns/actions after every tool result, in every condition
     procedures: bool = True  # L0 checks the triggers of retrieved learned procedures (R2.1); never writes one
     procedure_k: int = 5  # procedures retrieved per task
+    # Software map (round 3, swm2.map), all off by default. map_learn: L0 (LLM-free) folds every learning episode's
+    # own actions and observations into the per-service map, kept in its own knowledge repository <root>/map and
+    # checkpointed with the system. map_plugin: the bounded map card (map_tokens) joins the briefing. map_l3: L3
+    # also writes the optional per-service summary with the learner LLM (swm2.map.semantic; a live model is refused
+    # unless map_l3_live).
+    map_learn: bool = False
+    map_plugin: bool = False
+    map_tokens: int = 600
+    map_l3: bool = False
+    map_l3_live: bool = False
     # Knowledge write policy (R2.2-R2.4, knowledge/hygiene.py), fixed when the repository is created: "enforce"
     # makes every transaction (L0, L2, L3) pass the promotion and identifier checks; "off" leaves them to the
     # learner tools only (they always apply them); None: the repository default ("off").
@@ -200,6 +210,7 @@ class SWMv2:
         if want is not None and want != have:
             raise ValueError(f"{kdir} was created with write_policy {have!r}; this config asks for {want!r} "
                              "(the policy is fixed when the repository is created)")
+        self.map_store = self._open_map(self.state.get("map_head"))
         self.inner_wm = WMPlugin(self.wm, note_bits=self.config.note_bits)
         self._feedback = set(self.state["feedback_ids"])
         self._episodes = set(self.state["episode_ids"])
@@ -255,6 +266,20 @@ class SWMv2:
                                    + procedure_tools(lc))
                    if self.learner_llm is not None else None)
 
+    def _open_map(self, head: str | None) -> Any:
+        """The software map's own knowledge repository (``<root>/map``, ``swm2.map.store.MapStore``) when the config
+        uses the map or one exists; on resume it is moved back to the checkpointed head like the knowledge
+        repository. None otherwise."""
+        mdir = self.root / "map"
+        cfg = self.config
+        if not (cfg.map_learn or cfg.map_plugin or cfg.map_l3 or (mdir / "repo.json").exists()):
+            return None
+        from swm2.map.store import MapStore  # noqa: PLC0415
+        store = MapStore.open(mdir, create=True)
+        if head and store.repo.head != head:
+            store.repo.restore(head, message=f"resume: restore map checkpoint {head[:12]}", mode="reset")
+        return store
+
     def _find_ckpt(self) -> Path | None:
         for name in ("ckpt", "ckpt.new", "ckpt.old"):  # a crash between the two renames of save() leaves one of these
             p = self.root / name
@@ -306,6 +331,10 @@ class SWMv2:
             out.append(KnowledgePlugin(self.repo, scope, budget_tokens=cfg.briefing_tokens,
                                        now_t=int(self.state["t"]) or None, trace=trace.setdefault("knowledge", {}),
                                        push_only=cfg.knowledge_push_only, context=ctx))
+        if cfg.map_plugin and self.map_store is not None:
+            from swm2.map.plugin import MapPlugin  # noqa: PLC0415
+            out.append(MapPlugin(self.map_store, scope, env=dev.name if dev is not None else None,
+                                 budget_tokens=cfg.map_tokens, trace=trace.setdefault("map", {})))
         if cfg.use_wm_plugin:
             tools = [s["function"]["name"] for s in env.tool_schemas()] if env is not None else []
             out.append(WorldModelRuntime(self.inner_wm, keyer, in_task=cfg.in_task_learning,
@@ -422,6 +451,8 @@ class SWMv2:
         rec: dict[str, Any] = {"episode": epid, "ref": ref, "t": t, "scope": scope, "feedback": fb.as_dict(),
                                "feedback_id": fb_id, "summary": ep.summary(), "l0": {"commit": l0_commit,
                                                                                     "docket": docket_ops}}
+        if learn and cfg.map_learn and self.map_store is not None:  # the episode's own observations, no outcome
+            rec["map_l0"] = trace["map_l0"] = self.map_update(ep, dev=dev, ref=ref, scope=scope, evidence=ep_ev, t=t)
         trace.update(transitions=[x.as_dict() for x in ep.transitions], final=ep.final, stopped=ep.stopped,
                      notes=[dataclasses.asdict(x) for x in ep.notes], tool_calls=ep.tool_calls,
                      feedback={**fb.as_dict(), "id": fb_id}, feedback_events=fb_events,
@@ -546,9 +577,45 @@ class SWMv2:
                       ok_calls=rep.ok_calls, commits=[c["sha"] for c in lc.commits], usage=rep.usage.as_dict())
         return out
 
+    def map_update(self, ep: Any, *, dev: Any, ref: str, scope: str, evidence: str,
+                   t: int | None = None) -> dict[str, Any]:
+        """L0 of the software map for one episode (``swm2.map``, LLM-free): its actions, arguments and observations
+        only (no outcome), one commit in the map repository. AutomationBench: AB keys, development tasks only."""
+        from swm2.map.l0 import MapBuilder, generic_service_of  # noqa: PLC0415
+        from swm2.map.store import update_from_traces  # noqa: PLC0415
+        from swm2.map.traces import trace_from_episode2  # noqa: PLC0415
+        env = str(dev.name)
+        tr = trace_from_episode2(ep, env_name=env, trace_id=evidence)
+        builder = self.map_store.builder(env) if env == "automationbench" else \
+            MapBuilder(env, keyer=dev.action_key, is_read=self.wm.is_read, service_of=generic_service_of(env),
+                       skip_services=(), maps=self.map_store.payloads(env))
+        rep = update_from_traces(self.map_store, env, [(tr, ref, scope)], message=f"L0 map {evidence} ({ref})", t=t,
+                                 builder=builder)
+        self._journal("map_l0", episode=evidence, commit=rep["commit"], services=rep["services"])
+        return rep
+
+    def map_consolidate(self) -> dict[str, Any]:
+        """L3 of the software map: one logged learner-LLM call per service whose map changed (``swm2.map.semantic``;
+        calls in ``<root>/map_llm_calls.jsonl``, usage booked as ``learner_L3``)."""
+        from swm2.map.semantic import MapConsolidator  # noqa: PLC0415
+        from swm2.skills.llmlog import LLMCallLog  # noqa: PLC0415
+        if self.map_store is None or self.learner_llm is None:
+            return {"status": "no map or no learner"}
+        llm = Metered(self.learner_llm.llm, self.usage, "learner_L3")
+        cons = MapConsolidator(llm, LLMCallLog(self.root / "map_llm_calls.jsonl"),
+                               learner_run=f"map-L3-{int(self.state['l3_runs']) + 1}",
+                               allow_live=self.config.map_l3_live)
+        rep = cons.run(self.map_store, t=int(self.state["t"]))
+        self._journal("map_l3", commit=rep["commit"], calls=rep["calls"],
+                      services={k: v.get("status") for k, v in rep["services"].items()})
+        return rep
+
     def consolidate(self, probe: Any = None) -> dict[str, Any]:
-        """L3: knowledge consolidation, world-model revision, skills regression, regenerated briefings."""
+        """L3: knowledge consolidation, world-model revision, skills regression, regenerated briefings (and, with
+        ``map_l3``, the software map's summaries)."""
         rep = self.consolidator.run(self.repo, self.wm, t=int(self.state["t"]), skills=self.skills, probe=probe)
+        if self.config.map_l3:
+            rep["map_l3"] = self.map_consolidate()
         self.state["l3_runs"] = int(self.state["l3_runs"]) + 1
         self.state["since_l3"] = 0
         d = self.root / "l3"
@@ -571,6 +638,8 @@ class SWMv2:
         st = dict(self.state)
         st.update(format=FORMAT, config=dataclasses.asdict(self.config), usage=self.usage.as_dict(),
                   repo_head=self.repo.head, repo_tree=self.repo.tree_id(), saved=_now())
+        if self.map_store is not None:
+            st["map_head"] = self.map_store.head
         (new / "state.json").write_text(json.dumps(st, default=str, indent=1, sort_keys=True))
         shutil.rmtree(old, ignore_errors=True)
         if cur.exists():

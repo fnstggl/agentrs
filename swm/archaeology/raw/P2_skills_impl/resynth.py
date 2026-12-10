@@ -56,6 +56,7 @@ class GuardedLLM:
 
     def __init__(self, client: LLMClient, cap: float):
         self.client = client
+        self.llm = client     # pass-through convention (llmlog.base_llm): origin "live", llm_run_id
         self.cap = cap
         self.alias = client.alias
 

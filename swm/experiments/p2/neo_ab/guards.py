@@ -68,11 +68,17 @@ def in_total(run_id: str) -> bool:
 
 
 def require_pinned_ledger() -> Path:
+    """swm.llm must book to the pinned ledger, an existing ``results/cost_ledger.jsonl``: this track's own when the
+    code runs from the working tree; under a frozen snapshot (which has no ledger) the one SWM_COST_LEDGER names."""
     from swm.llm import DEFAULT_LEDGER
-    if Path(DEFAULT_LEDGER) != Path(LEDGER) or not Path(DEFAULT_LEDGER).is_file() \
-            or Path(LEDGER).resolve() != (TRACK / "results" / "cost_ledger.jsonl").resolve():
-        raise GuardRefused(f"swm.llm books to {DEFAULT_LEDGER}, not the track's existing ledger "
-                           f"{TRACK / 'results' / 'cost_ledger.jsonl'} (set SWM_COST_LEDGER); paid calls would go "
+    led, own = Path(LEDGER), TRACK / "results" / "cost_ledger.jsonl"
+    ok = Path(DEFAULT_LEDGER) == led and led.is_file() and led.name == "cost_ledger.jsonl" \
+        and led.parent.name == "results"
+    if own.is_file():
+        ok = ok and led.resolve() == own.resolve()
+    if not ok:
+        raise GuardRefused(f"swm.llm books to {DEFAULT_LEDGER}, not the track's existing ledger {led} (set "
+                           "SWM_COST_LEDGER to the live track's results/cost_ledger.jsonl); paid calls would go "
                            "unbooked and the spend guards would read nothing")
     return Path(DEFAULT_LEDGER)
 

@@ -30,8 +30,10 @@ stored). It never reads the episode outcome, a grader, task files or simulator s
 argument and response VALUES are reduced to types, formats and identifier shapes (``id_shape``), error messages are
 masked (``mask_error``), and an argument diff names fields only.
 
-Determinism: the same traces in the same order give byte-identical payloads; counts are order-independent and
-evidence lists keep the ``MAX_EVIDENCE`` smallest refs, so most of the map is order-independent too.
+Determinism: the same traces give byte-identical payloads in any order. Counts are sums; every bounded list or map
+keeps its smallest keys (evidence refs: the ``MAX_EVIDENCE`` smallest; counters and item maps: ``_admit``), which is
+order-independent (``test_rebuild_is_deterministic`` checks a reversed stream). The order of steps WITHIN a trace
+does matter, as it should: an error -> fix pair and a dependency edge follow the agent's step order.
 """
 from __future__ import annotations
 
@@ -115,7 +117,8 @@ def type_name(v: Any) -> str:
 
 
 def id_shape(s: str) -> str:
-    """The format of an identifier, never its value: ``msg_fac_011`` -> ``msg_a_9``, a UUID -> ``uuid``."""
+    """The format of an identifier, never its value: ``msg_fac_011`` -> ``msg_a_N`` (letters -> ``a``, digit runs ->
+    ``N``; a short letter prefix before a separator is kept), a UUID -> ``uuid``, ``12345`` -> ``digits(5)``."""
     s = str(s).strip()
     if _UUID.match(s):
         return "uuid"
@@ -128,7 +131,8 @@ def id_shape(s: str) -> str:
     m = re.match(r"^([A-Za-z]{1,4})([_\-:.])", s)
     prefix = m.group(0) if m else ""
     rest = s[len(prefix):]
-    shape = re.sub(r"[A-Za-z]+", "a", re.sub(r"\d+", "9", rest))
+    shape = re.sub(r"[A-Za-z]+", "a", rest)
+    shape = re.sub(r"\d+", "N", shape)
     return (prefix + shape)[:24]
 
 
@@ -213,6 +217,8 @@ def mask_error(text: str, limit: int = 140) -> str:
     else:
         msg = s
     msg = _EMAIL_ANY.sub("<email>", msg)
+    if re.fullmatch(r"[a-z]+(_[a-z]+)*", msg.strip()):       # a bare error code (Slack: "channel_not_found")
+        return ((f"{code} " if code else "") + msg.strip())[:limit]
 
     def quoted(m: re.Match[str]) -> str:
         inner = m.group(2)
@@ -245,7 +251,7 @@ def value_like_tokens(text: str) -> list[str]:
     for m in _EMAIL_ANY.finditer(text or ""):
         out.append(m.group(0))
     for tok in _TOKEN.findall(text or ""):
-        t = tok.strip(".:-")
+        t = tok.strip(".:-").replace("base64", "")
         if not t or "@" in t:
             continue
         if _UUID.match(t) or (len(t) >= 12 and _HEX.match(t) and re.search(r"\d", t) and re.search(r"[a-fA-F]", t)):
@@ -258,8 +264,23 @@ def value_like_tokens(text: str) -> list[str]:
 
 
 # ================================================================================================ helpers
+def _admit(d: dict[str, Any], k: str, cap: int) -> bool:
+    """Bounded maps keep their ``cap`` SMALLEST keys: a new key larger than all kept ones is dropped, a smaller one
+    evicts the largest. A key among the ``cap`` smallest of the whole input is admitted at its first occurrence and
+    never evicted, so what is kept, and its counts, do not depend on the order of the input."""
+    if k in d:
+        return True
+    if len(d) < cap:
+        return True
+    top = max(d)
+    if k > top:
+        return False
+    del d[top]
+    return True
+
+
 def _inc(d: dict[str, Any], k: str, n: int = 1, cap: int = MAX_KEYS) -> None:
-    if k in d or len(d) < cap:
+    if _admit(d, k, cap):
         d[k] = d.get(k, 0) + n
 
 
@@ -291,7 +312,9 @@ def _walk(x: Any, path: str = "", depth: int = 0) -> Iterable[tuple[str, Any]]:
 
 
 def _sig(x: Any) -> str:
-    return hashlib.sha1(json.dumps(x, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    """A stable item key (letters only, so it never looks like a record value)."""
+    h = hashlib.sha1(json.dumps(x, sort_keys=True, default=str).encode()).hexdigest()[:16]
+    return h.translate(str.maketrans("0123456789", "ghijklmnop"))
 
 
 def _weak_value(v: Any) -> bool:
@@ -538,7 +561,7 @@ class MapBuilder:
                 r["err"] += 1
                 tmpl = mask_error(st.obs)
                 e = r["errors"].setdefault(tmpl, {"n": 0, "fixed": 0, "evidence": []}) \
-                    if (tmpl in r["errors"] or len(r["errors"]) < 12) else None
+                    if _admit(r["errors"], tmpl, 12) else None
                 if e is not None:
                     e["n"] += 1
                     e["evidence"] = _add_ev(e["evidence"], ref_)
@@ -608,7 +631,7 @@ class MapBuilder:
             r["path_literals"] = {k: next(iter(c)) for k, c in sorted(r["path_literal_counts"].items())
                                   if len(c) == 1 and next(iter(c)) != "<value>" and sum(c.values()) >= 2}
         for p, (ts, fs) in seen.items():
-            if p not in r["args"] and len(r["args"]) >= MAX_KEYS:
+            if not _admit(r["args"], p, MAX_KEYS):
                 continue
             a = r["args"].setdefault(p, {"n": 0, "types": {}, "fmt": {}})
             a["n"] += 1
@@ -638,7 +661,7 @@ class MapBuilder:
                 _inc(resp["keys"], k)
             for k, v in top.items():
                 if isinstance(v, list) and v and isinstance(v[0], dict):
-                    if norm_key(k) not in resp["items"] and len(resp["items"]) >= 12:
+                    if not _admit(resp["items"], norm_key(k), 12):
                         continue
                     items = resp["items"].setdefault(norm_key(k), {})
                     for kk in {norm_key(kk) for it in v[:3] if isinstance(it, dict) for kk in it}:
@@ -654,7 +677,7 @@ class MapBuilder:
             if last and _PAGING_KEY.match(last) and depth <= 2:
                 paging.add(p)
         for p, shapes in ids.items():
-            if p not in resp["ids"] and len(resp["ids"]) >= 12:
+            if not _admit(resp["ids"], p, 12):
                 continue
             d = resp["ids"].setdefault(p, {})
             for s in shapes:
@@ -707,7 +730,7 @@ class MapBuilder:
         sig = _sig([key, tmpl, kind, diff, then])
         fx = sm["error_fix"].get(sig)
         if fx is None:
-            if len(sm["error_fix"]) >= 200:
+            if not _admit(sm["error_fix"], sig, 200):
                 return
             fx = sm["error_fix"][sig] = {"route": key, "error": tmpl, "kind": kind, "n": 0, "evidence": []}
             if diff is not None:
@@ -746,7 +769,7 @@ class MapBuilder:
                 sm = self._service(svc)
                 e = sm["edges"].get(sig)
                 if e is None:
-                    if len(sm["edges"]) >= 300:
+                    if not _admit(sm["edges"], sig, 300):
                         continue
                     e = sm["edges"][sig] = {"from": skey, "from_service": ssvc, "field": field, "to": key,
                                             "at": at, "kind": kind, "n": 0, "episodes": 0, "evidence": []}
