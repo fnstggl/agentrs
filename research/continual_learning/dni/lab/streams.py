@@ -47,7 +47,12 @@ def split_cifar100(seed: int = 0, n_tasks: int = 20, train_per_class: Optional[i
 
 
 def _rotate(x: np.ndarray, deg: float) -> np.ndarray:
-    """Nearest-neighbour rotation of 28x28 uint8 images about the centre (pure numpy, deterministic)."""
+    """Nearest-neighbour rotation of 28x28 uint8 images about the centre (pure numpy, deterministic).
+
+    KNOWN ARTIFACT (Team H, 2026-12-10, LOG 8ddf0cd0eb70): nearest-neighbour resampling leaves an angle-specific pixel
+    fingerprint, so tasks only 5 degrees apart are separable from ONE image (TV >= 0.95 vs 0.41 with anti-aliased
+    rotation). Results on rot_mode="nearest" streams overstate how separable rotation regimes are. Use
+    rot_mode="smooth" for any claim about overlapping / compatible regimes."""
     n = len(x)
     img = x.reshape(n, 28, 28)
     th = np.deg2rad(deg)
@@ -62,8 +67,27 @@ def _rotate(x: np.ndarray, deg: float) -> np.ndarray:
     return out.reshape(n, 784)
 
 
+def _rotate_smooth(x: np.ndarray, deg: float, bs: int = 4000) -> np.ndarray:
+    """Anti-aliased rotation (4x bilinear upsample, bilinear rotate, 4x4 average-pool back to 28x28), uint8 output
+    (Team H's control, dni/teams/H/rot_smooth.py). Deterministic on CPU with one thread."""
+    import math
+    import torch
+    import torch.nn.functional as F
+    th = math.radians(deg)
+    c, s = math.cos(th), math.sin(th)
+    A = torch.tensor([[c, -s, 0.0], [s, c, 0.0]]).unsqueeze(0)
+    out = []
+    for i in range(0, len(x), bs):
+        t = torch.as_tensor(x[i:i + bs].reshape(-1, 1, 28, 28).astype(np.float32) / 255)
+        t = F.interpolate(t, scale_factor=4, mode="bilinear", align_corners=False)
+        g = F.affine_grid(A.expand(len(t), 2, 3), t.shape, align_corners=False)
+        t = F.grid_sample(t, g, mode="bilinear", padding_mode="zeros", align_corners=False)
+        out.append(np.clip(np.rint(F.avg_pool2d(t, 4).reshape(len(t), -1).numpy() * 255), 0, 255).astype(np.uint8))
+    return np.concatenate(out) if out else np.zeros((0, 784), np.uint8)
+
+
 def mnist_shift(seed: int = 0, n_tasks: int = 100, kind: str = "mix", per_task: int = 1000, val_per_task: int = 200,
-                recur_prob: float = 0.0, recur_after: int = 50) -> list:
+                recur_prob: float = 0.0, recur_after: int = 50, rot_mode: str = "nearest") -> list:
     """Task t applies transform tau_t to a fresh sample of MNIST train (val: of MNIST validation). With recur_prob > 0
     a task after `recur_after` re-uses an earlier transform with that probability (recurrence / savings)."""
     d = _data("mnist")
@@ -80,8 +104,10 @@ def mnist_shift(seed: int = 0, n_tasks: int = 100, kind: str = "mix", per_task: 
         itr = rng.choice(len(d["y_train"]), per_task, replace=False)
         iva = rng.choice(len(d["y_val"]), val_per_task, replace=False)
 
-        def apply(x, tr=tr):
-            return x[:, tr[1]] if tr[0] == "perm" else _rotate(x, tr[1])
+        rot = _rotate if rot_mode == "nearest" else _rotate_smooth
+
+        def apply(x, tr=tr, rot=rot):
+            return x[:, tr[1]] if tr[0] == "perm" else rot(x, tr[1])
         tasks.append({"id": t, "classes": list(range(10)), "transform": (tr[0], None if tr[0] == "perm" else tr[1]),
                       "transform_id": next(i for i, u in enumerate(transforms) if u is tr),
                       "x_train": apply(d["x_train"][itr]), "y_train": d["y_train"][itr],

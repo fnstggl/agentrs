@@ -94,3 +94,59 @@ At 200 examples per task on 30 mnist_shift tasks:
   - The trunk always fits the current task, so the trigger never fires; forgetting comes later (0.055).
   - Lesson: trigger growth on measured interference, not on immediate gain.
   - Run a15f2b9f5e0e.
+
+## Wave 1b (after commit 80fde32fd and the K/A critique)
+
+### dni/HYPOTHESES.md
+
+**H-A4 → refuted (discovery).** Pre-registered card: HYPOTHESIS_CARD_HA4.md. On the 100-task mix, seed 0:
+
+| arm | final | run |
+|---|---|---|
+| ITG | 0.746 | fa5783412c41 |
+| dense 1.8M + equal-byte replay | 0.856 | 8fc485452cd9 |
+| NC-route | 0.773 | cfeeda65db5a |
+
+The interference trigger isolates rotations (29 of 46), not permutations (10 of 54).
+
+**New H-A5 (proposed id), refuted (discovery):**
+
+> A separability trigger sends separable tasks to certified columns and the rest to the replay trunk; this beats both
+> killers.
+
+- Result: 0.816 (597d19959eec).
+- The split is right (53/54 permutations, 45/46 rotations), but permutation columns capture 0.29 of the trunk-served
+  inputs: trunk alone 0.879 vs model 0.758.
+- Card: HYPOTHESIS_CARD_HA5.md.
+
+**H-F1, equal-total control (perm-100, seed 0):**
+
+| arm | final | forgetting | run |
+|---|---|---|---|
+| dense width 3730 (16.9M = CRG-D total) + equal-byte replay | 0.824 | 0.079 | f5160f9b9726 (114 CPU-min) |
+| dense 1.8M / 3.3M + same replay | 0.809 / 0.811 | | |
+| CRG-D | 0.861 | | |
+| NC-route | 0.865 | | |
+
+- Proposed status for H-F1: **supported (discovery) on a separable, capacity-binding stream, for isolated per-task
+  experts with input routing.** The credit goes to isolation plus near-perfect routing (NC-route equals or beats
+  CRG-D), not to the certificate.
+- **Refuted** on the mixed streams.
+
+**NC-route on perm-100** (harness runs, recorded):
+
+| seed | final | forgetting | state | run |
+|---|---|---|---|---|
+| 0 | 0.865 | 0 | 0.31 MB | b2b9e20246d7 |
+| 1 | 0.866 | 0 | 0.31 MB | 39899cfb5ad4 |
+
+CRG-D scores 0.861 / 0.862. This confirms objection 1 of the critique end to end.
+
+### dni/FAILED_IDEAS.md
+
+- **[F-A-6]** Interference-triggered isolation (ITG). Interference marks overlap, which is exactly where isolation
+  behind a certified gate fails. A per-update interference bound of 0.02 still accumulated to 0.109 forgetting.
+  Run fa5783412c41.
+- **[F-A-7]** A chain of past-certified one-sided gates (CRG / ITG / STG). Each gate is exactly 0 on *old* regions
+  but arbitrary on *future* regimes. Later trunk-served inputs were captured 29 % of the time. Label-free routing
+  needs a global comparison at test time, which gives up the exact-zero certificate. Run 597d19959eec.

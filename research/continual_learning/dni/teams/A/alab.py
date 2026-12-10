@@ -475,6 +475,12 @@ class Disc(nn.Module):
         return self.net(x).squeeze(1)
 
 
+def effective_alpha(alpha: float, m: int) -> float:
+    """Level actually certified by conformal_upper with m held-out scores: when alpha < 1/(m+1) the threshold falls
+    back to max(scores) (+eps), which certifies 1/(m+1), not alpha (critique K/A V1)."""
+    return max(alpha, 1.0 / (m + 1))
+
+
 def conformal_upper(scores: torch.Tensor, alpha: float) -> float:
     s = np.sort(scores.numpy())
     m = len(s)
@@ -518,13 +524,20 @@ class CRGD(CRG):
         need = set(range(K))
         for j in range(K):
             need |= set(self.cols[j]["parents"])
+        need = {j for j in need if self.cols[j]["net"] is not None}
         H1 = self._h1_cache(x, need)
         p = self._base(x)
+        zt = None
         weights = []
         for j in range(K):
             c = self.cols[j]
             g = self.col_gate(c, x, weights)
-            z = c["net"].head(H1[j], [H1[q] for q in c["parents"]]) + c["mask"]
+            if c["net"] is None:      # trunk pointer (ITG): a gated route back to the plastic trunk
+                if zt is None:
+                    zt = self.trunk.predict(x)
+                z = zt
+            else:
+                z = c["net"].head(H1[j], [H1[q] for q in c["parents"]]) + c["mask"]
             p = (1 - g)[:, None] * p + g[:, None] * F.softmax(z, 1)
             weights = [w * (1 - g) for w in weights] + [g]
         if return_info:
@@ -559,9 +572,13 @@ class CRGD(CRG):
         order = np.argsort(-W.mean(0).numpy())
         return [int(j) for j in order[:self.n_par]]
 
-    def _train_disc(self, x_new, seed):
-        old_tr = torch.cat(self.buf_tr)
-        old_cal = torch.cat(self.buf_cal)
+    def _train_disc(self, x_new, seed, idx=None):
+        if getattr(self, "_pre_disc", None) is not None:      # STG: reuse the discriminator trained for the trigger
+            d, self._pre_disc = self._pre_disc, None
+            return d
+        idx = list(range(len(self.buf_tr))) if idx is None else idx
+        old_tr = torch.cat([self.buf_tr[i] for i in idx])
+        old_cal = torch.cat([self.buf_cal[i] for i in idx])
         d = Disc(self.kind, self.disc_h)
         opt = torch.optim.AdamW(d.parameters(), lr=1e-3, weight_decay=self.disc_wd)
         gen = torch.Generator().manual_seed(seed)
@@ -584,13 +601,14 @@ class CRGD(CRG):
             a_t = self.alpha * 6.0 / (math.pi ** 2 * self.n_disc ** 2)
         with torch.no_grad():
             tau = conformal_upper(d(old_cal), a_t)
+        self.alpha_eff = getattr(self, "alpha_eff", []) + [effective_alpha(a_t, len(old_cal))]
         return d, tau
 
     def learn_task(self, task, epochs, lr=1e-3, bs=64, seed=0):
         t0 = time.time()
         self.seen = sorted(set(self.seen) | set(task["classes"]))
         x_fit, y_fit, x_cal, y_cal = task["x_fit"], task["y_fit"], task["x_cal"], task["y_cal"]
-        if self.trunk is not None:
+        if self.trunk is not None and not getattr(self, "_skip_trunk", False):
             self._train_trunk({**task, "x": x_fit, "y": y_fit}, epochs, seed)
         parents = self._choose_parents(x_fit)
         K0 = len(self.cols)
@@ -720,7 +738,8 @@ class CRGD(CRG):
         return colB
 
     def total_params(self):
-        return sum(n_params(c["net"]) + (n_params(c["disc"]) if c["disc"] is not None else 0) for c in self.cols)
+        return sum((n_params(c["net"]) if c["net"] is not None else 0) +
+                   (n_params(c["disc"]) if c["disc"] is not None else 0) for c in self.cols)
 
     def state_bytes(self):
         per = int(np.prod(self.buf_tr[0].shape[1:])) + 1 if self.buf_tr else 0   # uint8 pixels + 1 label byte
@@ -735,15 +754,190 @@ class CRGD(CRG):
         _, _, W = self.probs(x, return_info=True)
         K = len(self.cols)
         gates, _ = self.gates_all(x)
-        h1p = [n_params(c["net"].l1) if self.kind != "cifar" else n_params(c["net"].b1) for c in self.cols]
+        npar = lambda m: n_params(m) if m is not None else 0
+        h1p = [0 if c["net"] is None else (n_params(c["net"].l1) if self.kind != "cifar" else n_params(c["net"].b1))
+               for c in self.cols]
         dp = [n_params(c["disc"]) if c["disc"] is not None else 0 for c in self.cols]
         tot = 0.0
         for i in range(len(x)):
             act = set(np.flatnonzero(W[i].numpy() > 0).tolist())
-            full = sum(n_params(self.cols[j]["net"]) for j in act)
+            full = sum(npar(self.cols[j]["net"]) for j in act)
             extra = sum(h1p[q] for q in set(sum((self.cols[j]["parents"] for j in act), [])) - act)
             open_idx = [j for j in range(K) if gates[i, j] >= 1]
             lowest = max(open_idx) if open_idx else 0
             gate_cost = sum(dp[lowest:])
             tot += full + extra + gate_cost
         return tot / len(x)
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# ITG (H-A4): interference-triggered growth. A plastic dense trunk (replay of trunk-served tasks' buffer-train halves)
+# is the base p_0 of the CRG-D mixture. At each task a candidate trunk update is measured on the HELD-OUT buffer halves
+# of trunk-served old tasks; if the mean held-out accuracy drop exceeds delta, the update is reverted and the task is
+# learned by a certified CRG-D column instead (gate exactly 0 on a conformal region of all old inputs).
+# ----------------------------------------------------------------------------------------------------------------
+class ITG(CRGD):
+    def __init__(self, *args, trunk_h: int = 1000, delta: float = 0.02, seed: int = 0, **kw):
+        kw.setdefault("grow_min_gain", -1e9)
+        super().__init__(*args, **kw)
+        self.delta = delta
+        self.attach_trunk(trunk_h, seed=seed)
+        self.served = {}            # task id -> "trunk" | "col"
+        self.task_ids = []          # buffer index -> task id
+
+    def _trunk_heldout_acc(self, idx):
+        if not idx:
+            return []
+        with torch.no_grad():
+            return [accuracy(self.predict, self.buf_cal[i], self.buf_y_cal[i]) for i in idx]
+
+    def learn_task(self, task, epochs, lr=1e-3, bs=64, seed=0):
+        import copy
+        t0 = time.time()
+        self.seen = sorted(set(self.seen) | set(task["classes"]))
+        nb = min(self.buf_per_task, len(task["x_cal"]))
+        x_cal, y_cal = task["x_cal"], task["y_cal"]
+        keep = torch.ones(len(task["y"]), dtype=torch.bool)
+        keep[nb // 2:nb] = False                    # the 50 held-out buffer points are never trained on
+        trunk_task = {**task, "x": task["x"][keep], "y": task["y"][keep]}
+        tr_idx = [i for i, tid in enumerate(self.task_ids) if self.served[tid] == "trunk"]
+        before = self._trunk_heldout_acc(tr_idx)
+        backup = copy.deepcopy(self.trunk)
+        self.trunk.bx = list(torch.cat([self.buf_tr[i] for i in tr_idx])) if tr_idx else []
+        self.trunk.by = torch.cat([self.buf_y_tr[i] for i in tr_idx]).tolist() if tr_idx else []
+        self.trunk.learn_task(trunk_task, epochs, seed=seed)
+        after = self._trunk_heldout_acc(tr_idx)
+        interference = float(np.mean(np.array(before) - np.array(after))) if tr_idx else 0.0
+        ev = {"task": task["id"], "interference": interference, "n_trunk_tasks": len(tr_idx)}
+        if interference > self.delta:
+            self.trunk = backup                      # revert: the trunk never learns this task
+            self._skip_trunk = True
+            ev_col = CRGD.learn_task(self, task, epochs, lr=lr, bs=bs, seed=seed)   # certified column
+            self._skip_trunk = False
+            self.events.pop()
+            self.served[task["id"]] = "col"
+            ev.update({k: ev_col[k] for k in ("frac_fit_gate_open", "tau", "acc_new_cal")})
+        else:
+            self.served[task["id"]] = "trunk"
+            if self.buf_tr:   # gate back to the trunk on this task's inputs (exactly 0 on the old conformal region)
+                disc, tau = self._train_disc(task["x_fit"], seed * 1000 + task["id"])
+                self.cols.append({"net": None, "trunk_ptr": True, "parents": [], "mask": torch.zeros(self.nout),
+                                  "task": task["id"], "disc": disc, "tau": tau, "n_reg": 0, "task_region": None})
+                with torch.no_grad():
+                    ev["frac_fit_gate_open"] = float((self.col_gate(self.cols[-1], task["x_fit"]) >= 1).float().mean())
+                ev["tau"] = tau
+            self.buf_tr.append(x_cal[:nb // 2].clone())
+            self.buf_cal.append(x_cal[nb // 2:nb].clone())
+            self.buf_y_tr.append(y_cal[:nb // 2].clone())
+            self.buf_y_cal.append(y_cal[nb // 2:nb].clone())
+        self.task_ids.append(task["id"])
+        ev.update({"served": self.served[task["id"]], "grown": self.served[task["id"]] == "col",
+                   "parents": [], "acc_old_cal": float("nan"), "acc_new_cal": ev.get("acc_new_cal", float("nan")),
+                   "frac_fit_gate_open": ev.get("frac_fit_gate_open", float("nan")), "tau": ev.get("tau"),
+                   "sec": round(time.time() - t0, 2)})
+        self.events.append(ev)
+        return ev
+
+
+
+class NCRoute:
+    """Critic's simplest-explanation baseline (dni/teams/K/A/nc_route_control.py) inside the Team A harness: one fresh
+    MLPColumn per task trained on x_fit; router = nearest (L2, pixel) stored centroid, one mean image per task of its
+    100 buffer images (x_cal[:100]). No task id at test."""
+
+    def __init__(self, h=100, nout=10):
+        self.h, self.nout, self.cols, self.cents = h, nout, [], []
+
+    def learn_task(self, task, epochs, seed=0):
+        torch.manual_seed(seed * 1000 + task["id"])
+        net = MLPColumn(784, self.h, self.nout, 0)
+        opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+        gen = torch.Generator().manual_seed(seed * 1000 + task["id"])
+        for _ in range(epochs):
+            for b in batches(len(task["y_fit"]), 64, gen):
+                loss = F.cross_entropy(net.head(net.h1(task["x_fit"][b]), []), task["y_fit"][b])
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+        net.eval()
+        self.cols.append(net)
+        self.cents.append(task["x_cal"][:100].flatten(1).mean(0))
+
+    @torch.no_grad()
+    def route(self, x):
+        return torch.cdist(x.flatten(1), torch.stack(self.cents)).argmin(1)
+
+    @torch.no_grad()
+    def predict(self, x):
+        r = self.route(x)
+        out = torch.zeros(len(x), self.nout)
+        for j in r.unique().tolist():
+            m = r == j
+            out[m] = self.cols[j].head(self.cols[j].h1(x[m]), [])
+        return out
+
+
+
+class STG(ITG):
+    """H-A5: separability-triggered growth. Train the new-vs-old discriminator first; if its certified gate is fully
+    open on >= theta of the new task's training inputs, learn the task in a certified column (trunk untouched);
+    otherwise update the replay trunk and add a gated trunk pointer."""
+
+    def __init__(self, *args, theta: float = 0.9, pointer_vs: str = "col", **kw):
+        super().__init__(*args, **kw)
+        self.theta, self.pointer_vs = theta, pointer_vs
+
+    def learn_task(self, task, epochs, lr=1e-3, bs=64, seed=0):
+        t0 = time.time()
+        self.seen = sorted(set(self.seen) | set(task["classes"]))
+        nb = min(self.buf_per_task, len(task["x_cal"]))
+        x_cal, y_cal = task["x_cal"], task["y_cal"]
+        sep = 0.0
+        if self.buf_tr:
+            disc, tau = self._train_disc(task["x_fit"], seed * 1000 + task["id"])
+            with torch.no_grad():
+                sep = float((torch.clamp((disc(task["x_fit"]) - tau) / self.band_logit, 0, 1) >= 1).float().mean())
+        ev = {"task": task["id"], "separability": sep, "interference": float("nan"),
+              "n_trunk_tasks": sum(v == "trunk" for v in self.served.values())}
+        if self.buf_tr and sep >= self.theta:
+            self._pre_disc = (disc, tau)
+            self._skip_trunk = True
+            ev_col = CRGD.learn_task(self, task, epochs, lr=lr, bs=bs, seed=seed)
+            self._skip_trunk = False
+            self.events.pop()
+            self.served[task["id"]] = "col"
+            ev.update({k: ev_col[k] for k in ("frac_fit_gate_open", "tau", "acc_new_cal")})
+        else:
+            keep = torch.ones(len(task["y"]), dtype=torch.bool)
+            keep[nb // 2:nb] = False
+            tr_idx = [i for i, tid in enumerate(self.task_ids) if self.served[tid] == "trunk"]
+            self.trunk.bx = list(torch.cat([self.buf_tr[i] for i in tr_idx])) if tr_idx else []
+            self.trunk.by = torch.cat([self.buf_y_tr[i] for i in tr_idx]).tolist() if tr_idx else []
+            self.trunk.learn_task({**task, "x": task["x"][keep], "y": task["y"][keep]}, epochs, seed=seed)
+            self.served[task["id"]] = "trunk"
+            col_idx = [i for i, tid in enumerate(self.task_ids) if self.served[tid] == "col"]
+            if col_idx and self.pointer_vs == "col":
+                # pointer v2: back to the trunk unless the input lies in a CERTIFIED column region: discriminator new
+                # task vs column-served buffers only, conformal on their held-out halves (gate exactly 0 there)
+                pd, ptau = self._train_disc(task["x_fit"], seed * 1000 + task["id"] + 555, idx=col_idx)
+            elif self.buf_tr and self.pointer_vs == "all":
+                pd, ptau = disc, tau
+            else:
+                pd, ptau = None, None
+            if self.buf_tr:
+                self.cols.append({"net": None, "trunk_ptr": True, "parents": [], "mask": torch.zeros(self.nout),
+                                  "task": task["id"], "disc": pd, "tau": ptau, "n_reg": 0, "task_region": None})
+                with torch.no_grad():
+                    ev["frac_fit_gate_open"] = float((self.col_gate(self.cols[-1], task["x_fit"]) >= 1).float().mean())
+                ev["tau"] = ptau
+            self.buf_tr.append(x_cal[:nb // 2].clone())
+            self.buf_cal.append(x_cal[nb // 2:nb].clone())
+            self.buf_y_tr.append(y_cal[:nb // 2].clone())
+            self.buf_y_cal.append(y_cal[nb // 2:nb].clone())
+        self.task_ids.append(task["id"])
+        ev.update({"served": self.served[task["id"]], "grown": self.served[task["id"]] == "col", "parents": [],
+                   "acc_old_cal": float("nan"), "acc_new_cal": ev.get("acc_new_cal", float("nan")),
+                   "frac_fit_gate_open": ev.get("frac_fit_gate_open", float("nan")), "tau": ev.get("tau"),
+                   "sec": round(time.time() - t0, 2)})
+        self.events.append(ev)
+        return ev

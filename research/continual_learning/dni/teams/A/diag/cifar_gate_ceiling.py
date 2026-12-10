@@ -6,8 +6,8 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import alab, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 from dni.lab import streams
-T = alab.prep_tasks(streams.split_cifar100(seed=0, n_tasks=20)[:2], "cifar")
-old, new = T[0], T[1]
+PAIRS = [(0, 1)] if len(sys.argv) < 2 else [tuple(map(int, a.split(","))) for a in sys.argv[1:]]
+ALL = streams.split_cifar100(seed=0, n_tasks=20)
 def disc(kind):
     if kind == "small":
         return alab.Disc("cifar", 64)
@@ -23,7 +23,12 @@ def train(d, xo, xn, epochs, wd):
                                                       torch.cat([torch.ones(len(b)), torch.zeros(len(b))]))
             opt.zero_grad(); loss.backward(); opt.step()
     return d.eval()
-for nold, kind, ep in ((50, "small", 10), (1800, "small", 10), (1800, "big", 10)):
+CONFIGS = ((50, "small", 10), (1800, "small", 10)) if len(sys.argv) > 1 else ((50, "small", 10), (1800, "small", 10), (1800, "big", 10))
+for (i_old, i_new) in PAIRS:
+  T = alab.prep_tasks([ALL[i_old], ALL[i_new]], "cifar")
+  old, new = T[0], T[1]
+  print(f"pair old={i_old} new={i_new}")
+  for nold, kind, ep in CONFIGS:
     torch.manual_seed(0)
     d = train(disc(kind), old["x_fit"][:nold], new["x_fit"], ep, 0.1 if kind == "small" else 1e-4)
     with torch.no_grad():

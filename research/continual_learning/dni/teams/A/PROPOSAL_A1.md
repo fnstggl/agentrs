@@ -3,6 +3,40 @@
 Team A, DNI wave 1, discovery mode. Code: `dni/teams/A/alab.py` (classes `CRG` = v0, `CRGD` = v1-v3), runner
 `dni/teams/A/run.py`. Results: §7 and `dni/lab/LOG.jsonl` (team A).
 
+## 0. Errata after the independent critique (dni/teams/K/A/CRITIQUE.md; registry: H-A1 refuted as an architecture line)
+
+- **E1. α accounting was wrong.**
+  - The "summable" schedule never took effect: α_k < 1/(m_k+1) at every birth (m_k = 50 held-out points per old
+    task).
+  - So `conformal_upper` fell back to the maximum held-out score, which certifies 1/(m_k+1) per birth, not α_k.
+  - The union bound actually delivered is ≈ 0.020 on mix-50 and perm-100, not 0.01.
+  - The measured forgetting numbers stand (0.002 / 0.025). The statements "Σα ≤ 0.01" and "K2 passed at 0.01" do
+    not.
+  - Code now records `alpha_eff` per gate (`alab.effective_alpha`) and reports its sum.
+- **E2. Dominated by a simpler label-free baseline.** The critic's NC-route is one mean image per task as a
+  nearest-centroid router, plus one fresh column per task.
+  - mix-50: **0.759 vs CRG-D v2's 0.675** (rotations 0.653 vs 0.486), with 1/25 of the state.
+  - perm-100: it routes 99.99 % of inputs correctly. On separable streams the conformal certificate is idle: every
+    τ is a negative logit.
+- **E3. Prior art I failed to cite.** The mechanism (OOD-gated per-task experts with label-free routing) is:
+  - Expert Gate (arXiv:1611.06194);
+  - CN-DPM (arXiv:2001.00689);
+  - task-id prediction ≡ OOD detection (Kim et al., arXiv:2211.02633);
+  - buffer-based task-id prediction (TPL, arXiv:2309.15048);
+  - single-image task inference on PermutedMNIST (SupSup, arXiv:2006.14769).
+
+  The only delta is the split-conformal, exactly-zero gate with its averaged-forgetting bound.
+- **E4. K1 (integrity) is an implementation test of Prop. 1, not a kill test.** "0.0 in all runs" was also
+  contradicted by the hybrid (0.999 on uncertified trunk-served inputs).
+- **E5. "The price is exactly the information bound" is overstated.**
+  - Prop. 3 is an inequality, and no TV was estimated.
+  - The label-free centroid router recovers rotations to 0.653.
+  - So the rotation lockout came from the max-score threshold plus a weak discriminator, not from information.
+- **E6. Tuning asymmetry.** CRG-D's settings were chosen on mix-50 seed 0, the stream reported; replay ran at
+  defaults.
+- **E7. Overlapping streams.** perm-100 seed 0's first 50 tasks equal perm-50 seed 0. PNN's parameter count is
+  16.7M, not 12.6M.
+
 ## 1. Idea in one paragraph
 
 The network grows by adding **columns** (small sub-networks) that may **read** every older column's features but never
@@ -283,6 +317,34 @@ all inputs with closed later gates.
 | K6 class-IL natural images | acquisition ≥ 0.5 × fresh with forgetting ≤ 0.05 | **failed** (§7.3): certified acquisition 0.042; loosened 0.288 with forgetting 0.21; replay wins (0.144 final vs 0.040 / 0.091) |
 | K8 capacity-binding separable stream at equal active compute | final > dense + replay at the same active params | **passed** (§7.5): 0.861 vs 0.809 (1.8M) and 0.811 (3.3M ≥ CRG active); seed 1 0.862 vs 0.807; equal TOTAL params (16.9M) not run |
 | K7 forward transfer from laterals | acquisition > fresh in the low-data regime | **failed** (§7.4): laterals add nothing inside CRG (0.553 vs 0.562 without); PNN with an ORACLE label only +0.010 over fresh |
+
+## 9a. Wave 1b outcome (after the critique): both growth triggers refuted on the 100-task mix
+
+Two triggers were tested on the 100-task mix, seed 0, each with a pre-registered card. The mandatory arms were:
+
+| arm | final | run |
+|---|---|---|
+| dense + equal-byte replay, 1.8M | 0.856 | 8fc485452cd9 |
+| NC-route | 0.773 | cfeeda65db5a |
+
+Results:
+- **ITG** (interference trigger): 0.746 (fa5783412c41). It isolated rotations, the wrong regime.
+- **STG** (separability trigger): 0.816 (597d19959eec). The split was right, but older permutation columns captured
+  0.29 of the trunk-served inputs.
+
+Structural lesson: a chain of gates, each certified only against the *past*, is not future-proof. Label-free routing
+must compare against all regimes at test time, and then the "exactly zero on old regions" certificate is gone.
+
+H-F1's equal-total control (perm-100, seed 0) is a dense 16.9M model + equal-byte replay (run f5160f9b9726):
+
+| arm | final |
+|---|---|
+| dense 16.9M + replay | 0.824 |
+| CRG-D | 0.861 |
+| NC-route | 0.865 |
+
+Isolated experts beat dense + replay at equal total parameters on the separable stream. The certificate adds nothing
+there: the critic's NC-route matches CRG-D.
 
 ## 9. What to do next (if CRG survives)
 

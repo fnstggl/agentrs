@@ -32,3 +32,26 @@
   fires (2 columns in 50 tasks) because the trunk fits every current task; forgetting arrives later (0.055); the hybrid
   is just replay (0.840 vs 0.866 for the 8M dense model). Taught: growth must be triggered by measured future
   interference / saturation, not by immediate gain. — run a15f2b9f5e0e.
+- [A-F8] **ITG: interference-triggered growth (H-A4)**, pre-registered (HYPOTHESIS_CARD_HA4.md). Design: trunk 1000 +
+  replay; a certified column when the held-out interference of a candidate trunk update exceeds 0.02. Result:
+  - 100-task mix, seed 0: final 0.746 (perm 0.795, rot 0.689); 39 columns; 10.3M total / 5.3M active.
+  - The trigger isolates the wrong regime: 29 of 46 rotations went to columns, only 10 of 54 permutations.
+    Rotations interfere inside the trunk (shared inputs, conflicting features); permutations do not.
+  - The isolated rotations then hit the certified-gate lockout (column-served certified fraction 0.33).
+  - Per-update interference ≤ 0.02 still accumulates to 0.109 forgetting on trunk-served tasks over 60 updates.
+  - What it taught: measured interference tells you *where sharing hurts*, but isolating exactly there is wrong when
+    the inputs overlap. Isolation needs separability; interference marks overlap. A per-update interference bound
+    does not bound cumulative forgetting.
+  - Run fa5783412c41; early stop by coordinator rule 4.
+- [A-F9] **STG: separability-triggered growth (H-A5)**, card HYPOTHESIS_CARD_HA5.md. A task goes to a certified column
+  if the new-vs-old gate opens on ≥ 0.9 of its inputs; otherwise it goes to the replay trunk plus a gated pointer.
+  - 100-task mix, seed 0: final 0.816 (perm 0.865, rot 0.758). Killers: D-1000 0.856, NC-route 0.773.
+  - The trigger split exactly as intended: 53 of 54 permutations to columns, 45 of 46 rotations to the trunk.
+  - But trunk-served inputs put 0.29 of their weight on perm columns. The trunk alone scores 0.879 on them, the
+    model only 0.758.
+  - What it taught: a *chain* of one-sided gates, each certified only against the past, is not future-proof. A
+    column's gate is arbitrary on inputs of regimes that appear after it, and a pointer cannot veto it reliably.
+  - Label-free routing has to compare against all regimes at test time (a global argmax, like NC-route), which
+    gives up the "exactly zero on old regions" certificate.
+  - Even the capture-free counterfactual (≈ 0.871, inferred, not run) would only tie dense + replay at 1.8M.
+  - Run 597d19959eec. The first attempt with ITG pointers was stopped at task 29 and not saved.

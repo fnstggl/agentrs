@@ -256,6 +256,22 @@ Columns:
 - Q10: ImageNet-R/A, VTAB, CIFAR-100 with a ViT.
 - Q11: representation learning is outsourced to a frozen pretrained model; the router is unprotected.
 
+### 1.5 Correction after the independent critique (dni/teams/K/A/CRITIQUE.md)
+
+The closest prior art to our CRG is **not** LMC / SEMA. It is:
+- **Expert Gate** (Aljundi et al., CVPR 2017, arXiv:1611.06194): one expert per task, label-free per-sample routing
+  by per-task autoencoder OOD scores, new expert initialised from the most related old one;
+- **CN-DPM** (arXiv:2001.00689): task-free expert growth with a generative gate;
+- **Kim et al. 2022** (arXiv:2211.02633): task-id prediction ≡ OOD detection;
+- **TPL** (arXiv:2309.15048): task-id prediction with the replay buffer;
+- **SupSup** (arXiv:2006.14769): single-image task inference over 2,500 PermutedMNIST tasks.
+
+I did not read or cite these in wave 1.
+
+A nearest-centroid router (one mean image per task) with one fresh column per task beats CRG-D on mix-50:
+**0.759 vs 0.675**. On the 100-task mix the same baseline gives 0.773 (§5). Where our certificate binds, it costs
+accuracy that the input alone could recover. Where it does not bind, it is idle.
+
 ### 1.4 Continual NAS (summary)
 
 LTG and MNTDP above are the instances read in full. RCL (Xu & Zhu 2018, RL controller over per-task width) and
@@ -406,6 +422,8 @@ On 50-task mnist_shift (25 permutations, 25 rotations, one shared 10-way head, n
 
 What this says about the combinations in §3:
 
+0. **Correction (critique):** the stated budget Σα ≤ 0.01 was really ≈ 0.020 (max-score fallback). Statements
+   below about "the information bound" are upper-bound arguments only: no TV was estimated.
 1. **(a) + (b) work exactly as the theory says.**
    - Read-only closures plus output gates give bitwise-preserved old behaviour on a region, with no label.
    - Measured average forgetting on *unseen* old inputs is 0.002, below the conformal budget of 0.01.

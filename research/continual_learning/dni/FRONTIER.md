@@ -101,3 +101,14 @@ exactly the objective it cannot meet.
   compute-matched evaluation framing is kept for the PolicyDesk demo.
 - **Benchmarks.** Published agent-learning benchmarks mostly cannot separate contextual from parametric learning. Team J's
   PolicyDesk-1k is designed to, and Team G is running its feasibility gates.
+- **Retention theory (Team H).**
+  - The impossibilities that bind EXPANDABLE designs are about selection (information), backward transfer without an
+    archive (statistical completeness: at most two of {exact head over all past data, grown features, old heads using
+    them}) and depth in immutable libraries (error budget). None is about capacity.
+  - Versioned growth with exact per-version statistics retains every version bitwise and acquires at a fresh
+    learner's level. Its label-free loss is exactly the selection error: 0.176 on CLIP Split CIFAR (oracle 0.956 vs
+    0.780). The open problem for this family is task / version selection, not forgetting.
+- **Lab data artifact.** mnist_shift rotations were separable from a resampling fingerprint. Overlap conclusions from
+  them are re-labelled, and `rot_mode="smooth"` now exists.
+- **Growth triggers for isolation all lose on mixed streams** (A: ITG 0.746, separability trigger 0.816 vs dense +
+  replay 0.856). On separable streams, isolated experts with a trivial router win (0.865).

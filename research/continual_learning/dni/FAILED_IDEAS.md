@@ -125,3 +125,18 @@ team that ran them, with the LOG.jsonl run ids.
   - ANML's learned neuromodulation is not causal: removing it gives 67.6 vs 67.0 (Frati et al. 2023); the head reset
     is what matters.
   - Corrections to the beaulieu2020anml and javed2019oml rows in `kb/papers_D.jsonl`: SYNTHESIS.md §5.
+- [F-H-1] (LAB DATA ARTIFACT) mnist_shift rotation tasks as "overlapping regimes" — the shared stream's nearest-neighbour
+  `_rotate` leaves an angle-specific pixel fingerprint: a 5°-apart pair has TV ≥ 0.95 (AUC 1.00) vs 0.41 (AUC 0.81)
+  with anti-aliased rotation — every wave-1 "overlap" conclusion drawn from these rotations is really about weak gates
+  (F-A-1, F-A-4, F-K-2 rotations, H-A4); coordinator added `rot_mode="smooth"` to dni/lab/streams.py (default kept
+  for reproducibility) — LOG 8ddf0cd0eb70.
+- [F-H-2] Archive-free linear transport of grown feature blocks (frozen CLIP base) — −0.15 (random) / −0.18 (learned)
+  vs pre-declared random features or a latent archive at equal width; zero-padding 0.149 — the growth trilemma (H-T3)
+  costs more than feature learning gains (+0.004 with complete statistics) — LOG 1e17c3afa276, 4b6df4f7edca.
+- [F-H-3] Naive dependent re-binding after supersession in immutable libraries — child error 0 → 0.52; 10 % of
+  dependents worse at K = 12 — version instead, validate pointer moves on fresh data — LOG e4f4c7fe2d81.
+- [F-A-6] Interference-triggered isolation (ITG) — interference marks overlap, exactly where certified isolation fails;
+  per-update bound 0.02 still accumulated 0.109 forgetting — LOG fa5783412c41.
+- [F-A-7] A chain of past-certified one-sided gates (CRG / ITG / STG) — each gate is exactly 0 on old regions but
+  arbitrary on future ones; later inputs were captured 29 % of the time — label-free routing needs a global
+  comparison at test time, which gives up the exact-zero certificate — LOG 597d19959eec.
