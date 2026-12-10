@@ -220,6 +220,19 @@ def call_logged(llm: Any, log: LLMCallLog, messages: list[dict[str, Any]], *, pu
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,60}$")
 
 
+def _record_name(d: dict[str, Any]) -> str:
+    """The record's name. The code's top-level function name wins over the JSON ``name`` field when they differ
+    (round 3 fix: a mismatch made ``parse_function(code, rec.name)`` raise inside the admission ladder); the
+    JSON name is the fallback when the code defines no valid function name."""
+    name = str(d.get("name", "")).strip()
+    m = re.search(r"^def\s+([A-Za-z_]\w*)\s*\(", str(d.get("code", "")), re.M) or \
+        re.search(r"def\s+([A-Za-z_]\w*)\s*\(", str(d.get("code", "")))
+    fn = m.group(1) if m else ""
+    if fn and _NAME_RE.match(fn):
+        return fn
+    return name
+
+
 def synthesize(llm: Any, log: LLMCallLog, unit: EffectUnit, trace: Trace, adapter: Any, *, learner_run: str,
                other_units: Iterable[EffectUnit] = (), budget: int = DEFAULT_BUDGET,
                retry_budget: int = RETRY_BUDGET, version: int = 1) -> SynthesisResult:
@@ -228,10 +241,7 @@ def synthesize(llm: Any, log: LLMCallLog, unit: EffectUnit, trace: Trace, adapte
                                             retry_budget=retry_budget, meta={"unit": unit.unit_id, "key": unit.key})
     if status != "ok" or d is None:
         return SynthesisResult(unit.unit_id, "failed", ids, error=err, cost_usd=cost)
-    name = str(d.get("name", "")).strip()
-    if not _NAME_RE.match(name):
-        m = re.search(r"def\s+([A-Za-z_]\w*)\s*\(", d["code"])
-        name = m.group(1) if m else name
+    name = _record_name(d)
     others = list(other_units)
     prov = Provenance(learner_run=learner_run,
                       source_transitions=[f"trace:{trace.trace_id}#{i}" for i in
@@ -325,10 +335,7 @@ def synthesize_composite(llm: Any, log: LLMCallLog, units: list[EffectUnit], tra
                                                   "components": [r.record_id for r, _ in components]})
     if status != "ok" or d is None:
         return SynthesisResult(seq_id, "failed", ids, error=err, cost_usd=cost)
-    name = str(d.get("name", "")).strip()
-    if not _NAME_RE.match(name):
-        m = re.search(r"def\s+([A-Za-z_]\w*)\s*\(", d["code"])
-        name = m.group(1) if m else name
+    name = _record_name(d)
     steps = sorted(set().union(*[set(u.slice_steps) | {u.write_step} for u in units]))
     prov = Provenance(learner_run=learner_run,
                       source_transitions=[f"trace:{trace.trace_id}#{i}" for i in steps]

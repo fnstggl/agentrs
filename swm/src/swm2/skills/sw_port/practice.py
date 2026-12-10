@@ -459,6 +459,12 @@ class SWLoop:
                 self.laddered.pop(rec.record_id, None)
                 self._event("budget", phase="ladder", reason=str(e))
                 break
+            except Exception as e:  # noqa: BLE001 -- round 3 fix: one bad record must not end the build
+                r = {"ok": False, "record_id": rec.record_id, "status": rec.status,
+                     "error": f"ladder error: {type(e).__name__}: {str(e)[:300]}"}
+                self._event("ladder_error", record=rec.record_id, error=r["error"])
+                results.append(r)
+                continue
             results.append(r)
             self._event("ladder", record=rec.record_id, status=r.get("status"), lift=r.get("lift"),
                         l2=r.get("l2"), reasons=(r.get("reasons") or [])[:2])

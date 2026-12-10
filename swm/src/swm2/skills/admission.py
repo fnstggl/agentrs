@@ -34,6 +34,7 @@ from typing import Any, Callable, Iterable, Protocol
 from swm2.sandbox.skills import SkillLimits
 
 from .capture import Trace
+from .dialect import DialectError
 from .envs import release_env
 from .equivalence import Step, compare, generated_ids, normalised_writes
 from .generalize import ground_args
@@ -198,7 +199,12 @@ class Validator:
         from .discovery import classify_literals
         traces = list(traces)
         vocab = self.adapter.catalogue().vocabulary() if hasattr(self.adapter.catalogue(), "vocabulary") else ()
-        lits = classify_literals(rec.code, traces, name=rec.name, vocab=vocab) if traces else []
+        try:
+            lits = classify_literals(rec.code, traces, name=rec.name, vocab=vocab) if traces else []
+        except DialectError:
+            # round 3 fix: unparsable code, or a function name that is not the record's, is the static gate's
+            # "dialect" rejection below, not an exception out of the ladder
+            lits, traces = [], []
         if len({t.instance_ref for t in traces}) > 1:
             # per-instance classes: observation-copied text present in only some instances is instance data
             per_full = [{x["value"]: x for x in classify_literals(rec.code, [t], name=rec.name, vocab=vocab)}

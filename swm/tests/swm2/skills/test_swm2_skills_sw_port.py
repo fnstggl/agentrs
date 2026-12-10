@@ -534,3 +534,46 @@ def test_programs_in_output_reads_skillweaver_python_code():
     assert programs_in_output(json.dumps({"step_by_step_reasoning": "r", "python_code": code})) == [code]
     assert programs_in_output(json.dumps({"code": code, "notes": {"python_code": code}})) == [code, code]
     assert programs_in_output(json.dumps({"python_code": 3})) == []
+
+
+# ----------------------------------------------------------------------------------------------- round 3 fix
+# The 10:00 practice pilot ended on its 4th task: a native-synthesis record named by the JSON ``name`` field
+# ("..._from_sheet") whose code defined another function made ``parse_function(code, rec.name)`` raise inside the
+# admission ladder. Fixed in three places; each is tested here.
+def test_record_name_follows_the_code():
+    from swm2.skills.synthesis import _record_name
+    assert _record_name({"name": "post_message_from_sheet", "code": "def post_message(a):\n    return a\n"}) == \
+        "post_message"
+    assert _record_name({"name": "post_message", "code": "x = 1\n"}) == "post_message"     # no def: JSON name kept
+    assert _record_name({"name": "post_message", "code": "def Bad(a):\n    return a\n"}) == "post_message"
+
+
+@needs_sandbox
+def test_name_mismatch_is_a_gate_rejection_not_an_exception(tmp_path):
+    import dataclasses
+    loop, ad, lib, val, cl, oc = make_loop(tmp_path, stream=["fab.chat_01"],
+                                           budget=SWBudget(run_cap_usd=1.0, synthetic=0, reattempts=0))
+    tr = loop.run_stream_task("fab.chat_01")
+    loop.synthesize_new()
+    rec = _skill(lib, "post_message")
+    bad = dataclasses.replace(rec, code=rec.code.replace("def post_message(", "def post_msg(", 1))
+    assert bad.code != rec.code
+    rep = val.gate(bad, traces=[tr])
+    assert not rep.passed
+    assert any(c.name == "dialect" and not c.ok and "expected" in c.detail for c in rep.checks)
+
+
+@needs_sandbox
+def test_ladder_error_on_one_record_does_not_end_the_loop(tmp_path, monkeypatch):
+    import swm2.skills.sw_port.practice as PR
+    loop, ad, lib, val, cl, oc = make_loop(tmp_path, stream=["fab.chat_01"],
+                                           budget=SWBudget(run_cap_usd=1.0, synthetic=0, reattempts=0))
+    loop.run_stream_task("fab.chat_01")
+    loop.synthesize_new()
+
+    def boom(*a, **k):
+        raise RuntimeError("synthetic ladder failure")
+    monkeypatch.setattr(PR, "ladder", boom)
+    res = loop.ladder_due()
+    assert res and all(not r["ok"] and r["error"].startswith("ladder error: RuntimeError") for r in res)
+    assert any(e["kind"] == "ladder_error" for e in loop.events)
