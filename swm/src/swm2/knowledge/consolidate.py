@@ -462,10 +462,12 @@ def merge(tx: Any, ids: Sequence[str], general: Entry, *, exceptions: Sequence[s
 def record_contradiction(tx: Any, entries: Sequence[str], *, evidence: Mapping[str, Sequence[str]] | None = None,
                          brief: str | None = None, note: str = "", id: str | None = None,
                          demote: Sequence[str] = (), settle: Sequence[SettleCase] | None = None,
-                         priority: float = 0.6, t: int | None = None) -> Entry:
+                         priority: float = 0.6, t: int | None = None, overflow: str | None = None) -> Entry:
     """Record that ``entries`` cannot all hold. ``evidence`` maps each entry to the records supporting it.
     Each entry gets links.conflicts -> the record; ``demote`` entries get status 'contradicted'. With
-    ``settle`` a docket question is opened (candidates = the entries) and linked to the record."""
+    ``settle`` a docket question is opened (candidates = the entries) and linked to the record; ``overflow``
+    ('error' | 'defer' | 'merge', see ``docket``) says what happens when the docket is full -- with 'merge' the
+    record links to the existing question about the same entries."""
     _require(tx, entries)
     ents = [tx.get(i) for i in dict.fromkeys(entries)]
     if len(ents) < 2:
@@ -483,7 +485,7 @@ def record_contradiction(tx: Any, entries: Sequence[str], *, evidence: Mapping[s
         qe = open_question(tx, f"Which holds: {' or '.join(e.id for e in ents)}?", scope=paths, settle=settle,
                            candidates=[Candidate(label=e.id, statement=e.brief, entry_id=e.id) for e in ents],
                            about=[e.id for e in ents], priority=priority, t=t,
-                           derived_from=union(*ev.values()) if ev else ())
+                           derived_from=union(*ev.values()) if ev else (), overflow=overflow)
         qid = qe.id
     c = Entry(id=cid, kind="contradiction", brief=brief, body=note, scope=Scope(paths=paths), status="confirmed",
               first_seen_t=t, derived_from=union(*ev.values()) if ev else [],
@@ -544,6 +546,6 @@ def resolve_contradiction(tx: Any, cid: str, *, resolution: str, winner: str | N
     tx.put(c)
     if ci.question and tx.exists(ci.question):
         q = tx.peek(ci.question)
-        if q.question is not None and q.question.state == "open":
+        if q.question is not None and q.question.state in ("open", "deferred"):
             close_question(tx, ci.question, resolution=resolution, settled_by=evidence, t=t)
     return tx.get(cid)

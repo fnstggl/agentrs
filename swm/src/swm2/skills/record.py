@@ -37,9 +37,12 @@ TRANSITIONS: dict[str, frozenset[str]] = {
     "retired": frozenset(),
 }
 
-# knowledge-repository Entry.status for each skill status (the repo's vocabulary is fixed)
-ENTRY_STATUS = {"candidate": "hypothesis", "admitted_L1": "confirmed", "admitted_L2": "confirmed",
-                "trusted": "confirmed", "suspect": "contradicted", "retired": "retired"}
+# knowledge-repository Entry.status for each skill status (the repo's vocabulary is fixed). Candidates and suspects
+# are stored as "retired" so that the knowledge plugin's catalogue and pull tool never serve them to the executor
+# (the repository serves hypothesis / confirmed / contradicted entries); the real status is the record's own
+# ``status`` (payload) and ``Entry.meta["skill_status"]``. Only admitted versions are served (as "confirmed").
+ENTRY_STATUS = {"candidate": "retired", "admitted_L1": "confirmed", "admitted_L2": "confirmed",
+                "trusted": "confirmed", "suspect": "retired", "retired": "retired"}
 
 ROUTES = ("skip", "advise", "execute")
 L3_USES_FOR_TRUSTED = 3          # pre-registered k (diagnosis §4.4)
@@ -114,6 +117,8 @@ class Provenance:
     parent: str = ""              # record id of the parent version (derived / repaired)
     transform: str = ""           # e.g. "dictify_bodies", "anti_unify", "repair"
     artifact: str = ""            # v1_artifact: path of the v1 store file holding the code
+    origin: str = ""              # "live" (the call went to a real swm.llm.LLMClient) | "fake" (a scripted stand-in:
+                                  # mechanics only, never evidence) | "" (unknown: treated as not evidence)
 
 
 @dataclasses.dataclass

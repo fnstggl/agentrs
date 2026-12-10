@@ -242,10 +242,14 @@ class AppWorldEnv:
     def __exit__(self, *exc: Any) -> None:
         self.close()
 
-    def __del__(self) -> None:  # pragma: no cover - best effort
+    def __del__(self) -> None:  # pragma: no cover - best effort (validators may drop instances unclosed)
         try:
             if self._proc is not None:
                 self._proc.proc.kill()
+                self._proc._log.close()
+                self._proc = None
+            if not self.keep_outputs:
+                shutil.rmtree(RUN_ROOT / "experiments" / "outputs" / self.experiment, ignore_errors=True)
         except Exception:  # noqa: BLE001
             pass
 

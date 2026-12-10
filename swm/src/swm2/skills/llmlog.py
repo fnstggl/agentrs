@@ -20,6 +20,25 @@ from typing import Any
 _lock = threading.Lock()
 
 
+def base_llm(llm: Any, depth: int = 8) -> Any:
+    """The innermost model object behind pass-through wrappers (``Metered``, acceptance ``LiveGuard``, ...): every
+    wrapper here keeps the wrapped model in ``.llm``."""
+    while depth > 0 and getattr(llm, "llm", None) is not None and hasattr(llm, "chat"):
+        llm = llm.llm
+        depth -= 1
+    return llm
+
+
+def origin_of(llm: Any) -> str:
+    """"live" if the calls go to a real ``swm.llm.LLMClient`` (they are then in its cost ledger), else "fake".
+    A fake-written skill is mechanics only: it can never count as learned evidence (component.evidence_report)."""
+    try:
+        from swm.llm import LLMClient
+    except Exception:  # noqa: BLE001
+        return "fake"
+    return "live" if isinstance(base_llm(llm), LLMClient) else "fake"
+
+
 def finish_reason(res: Any) -> str:
     raw = getattr(res, "raw", None)
     if isinstance(raw, dict):
@@ -72,4 +91,4 @@ class LLMCallLog:
         self._cache = None
 
 
-__all__ = ["LLMCallLog", "finish_reason"]
+__all__ = ["LLMCallLog", "finish_reason", "base_llm", "origin_of"]

@@ -32,7 +32,8 @@ class SkillsPlugin(BasePlugin):
     name = "skills"
 
     def __init__(self, library: Any, adapter: Any, *, limits: SkillLimits | None = None, max_actions: int = 40,
-                 k: int = 8, precheck: bool = True, show_advice: bool = True, run_id: str = ""):
+                 k: int = 8, precheck: bool = True, show_advice: bool = True, run_id: str = "",
+                 context: dict[str, Any] | None = None):
         self.library = library
         self.adapter = adapter
         self.limits = limits or SkillLimits(wall_s=30, cpu_s=10)
@@ -41,6 +42,7 @@ class SkillsPlugin(BasePlugin):
         self.precheck = precheck
         self.show_advice = show_advice
         self.run_id = run_id
+        self.context = dict(context or {})       # copied into every use record (e.g. episode id, instance ref)
         self.uses: list[dict[str, Any]] = []
         self._listed: dict[str, tuple[int, str]] = {}
 
@@ -107,7 +109,8 @@ class SkillsPlugin(BasePlugin):
         if self.precheck and rec.pre:
             pc = pre_holds(rec, sources, a, self.adapter, execute, limits=self.limits)
             if not pc.holds:
-                use = {"skill": name, "version": rec.version, "ok": False, "pre": False, "reason": pc.reason}
+                use = {"skill": name, "version": rec.version, "ok": False, "pre": False, "reason": pc.reason,
+                       **self.context}
                 self.uses.append(use)
                 ctx.log(self.name, "skill_pre_failed", skill=name, reason=pc.reason)
                 return ToolResult(False, f"skill {name} does not apply here (precondition): {pc.reason}. "
@@ -122,7 +125,8 @@ class SkillsPlugin(BasePlugin):
                     readbacks.append(p.run(lambda act, y: ctx.execute(act, y, source="probe:skills")))
         rb_hold = None if not readbacks else all(r["holds"] for r in readbacks)
         use = {"skill": name, "version": rec.version, "ok": run.ok, "pre": True, "readbacks_hold": rb_hold,
-               "error": run.error[:300], "violations": run.violations[:5], "n_actions": len(broker.log)}
+               "error": run.error[:300], "violations": run.violations[:5], "n_actions": len(broker.log),
+               "args": a, **self.context}
         self.uses.append(use)
         ctx.log(self.name, "skill_use", **use)
         obs = {"ok": run.ok, "result": run.result, "error": run.error[:500] or None,

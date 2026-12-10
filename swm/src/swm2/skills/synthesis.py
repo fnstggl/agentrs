@@ -17,6 +17,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import re
+import uuid
 from typing import Any, Iterable
 
 from swm.llm import extract_json
@@ -24,7 +25,7 @@ from swm.llm import extract_json
 from .capture import Trace
 from .dialect import RUNTIME_NAMES
 from .discovery import EffectUnit
-from .llmlog import LLMCallLog, finish_reason
+from .llmlog import LLMCallLog, finish_reason, origin_of
 from .record import Provenance, SkillRecord
 
 PURPOSE = "skill_synthesize"
@@ -144,13 +145,19 @@ def _parse(text: str) -> dict[str, Any] | None:
 def call_logged(llm: Any, log: LLMCallLog, messages: list[dict[str, Any]], *, purpose: str, learner_run: str,
                 budget: int = DEFAULT_BUDGET, retry_budget: int = RETRY_BUDGET, meta: dict[str, Any] | None = None,
                 parse=_parse) -> tuple[str, dict[str, Any] | None, list[str], float, str]:
-    """One logged call with the truncation policy. Returns (status, parsed, call_ids, cost, error)."""
+    """One logged call with the truncation policy. Returns (status, parsed, call_ids, cost, error).
+
+    Every attempt carries a fresh ``nonce`` and the model's ``origin`` ("live" | "fake", llmlog.origin_of) in its meta:
+    the same meta goes to the model (``swm.llm.LLMClient`` writes it into the cost ledger) and into the call log, so
+    a live call can be matched to its ledger line (component.evidence_report)."""
     ids: list[str] = []
     cost = 0.0
     prev = ""
+    origin = origin_of(llm)
     for attempt, mt in ((1, budget), (2, retry_budget)):
+        meta = {**(meta or {}), "nonce": uuid.uuid4().hex[:20], "origin": origin}
         try:
-            res = llm.chat(messages, purpose=purpose, max_tokens=mt, meta=meta or {})
+            res = llm.chat(messages, purpose=purpose, max_tokens=mt, meta=meta)
         except Exception as e:  # noqa: BLE001 -- a failed call is logged, never hidden
             cid = log.record(purpose=purpose, model=getattr(llm, "alias", "?"), messages=messages, max_tokens=mt,
                              status="failed", error=f"{type(e).__name__}: {e}"[:500], attempt=attempt, retry_of=prev,
@@ -197,7 +204,7 @@ def synthesize(llm: Any, log: LLMCallLog, unit: EffectUnit, trace: Trace, adapte
                       source_transitions=[f"trace:{trace.trace_id}#{i}" for i in
                                           sorted(set(unit.slice_steps) | {unit.write_step})]
                       + [f"trace:{u.unit_id}" for u in others if u.unit_id != unit.unit_id][:5],
-                      llm_call_ids=[ids[-1]], kind="llm")
+                      llm_call_ids=[ids[-1]], kind="llm", origin=origin_of(llm))
     rec = SkillRecord(name=name, version=version, code=d["code"].strip() + "\n", doc=str(d.get("doc", ""))[:2000],
                       unit_key=unit.key, provenance=prov,
                       meta={"origin": "swm2-synthesis", "unit": unit.unit_id, "instance": unit.instance_ref})
@@ -207,5 +214,102 @@ def synthesize(llm: Any, log: LLMCallLog, unit: EffectUnit, trace: Trace, adapte
                            cost_usd=cost)
 
 
-__all__ = ["DIALECT_CONTRACT", "build_prompt", "synthesize", "call_logged", "SynthesisResult", "PURPOSE",
-           "touched_entries"]
+# ----------------------------------------------------------------------------------------------- composition
+COMPOSE_CONTRACT = """COMPOSITION: the ADMITTED skills listed below are available inside your skill as plain functions,
+called by name with keyword arguments, e.g. `r = some_skill(param=value)`. They run in the same sandbox, do their own
+writes and checks, and return their summary. Call them for the writes they cover instead of re-writing their steps;
+only skills listed here exist."""
+
+
+def build_composite_prompt(units: list[EffectUnit], trace: Trace, adapter: Any,
+                           components: list[tuple[SkillRecord, dict[str, Any]]], *,
+                           other_occurrences: Iterable[list[EffectUnit]] = (), name_hint: str = "") -> list[dict[str, str]]:
+    """Prompt for a composite skill over a recurring sequence of writes (discovery.recurring_sequences). ``components``:
+    for each unit, the admitted skill covering its key and the arguments that reproduce that write (bindings of the
+    component's own L1 case applied to this write's request; LLM-free)."""
+    from .signature import Signature
+    idx = {s.i: s for s in trace.steps}
+    slice_ids = sorted(set().union(*[set(u.slice_steps) | {u.write_step} for u in units]))
+    steps = "\n".join(_step_text(idx[i]) for i in slice_ids if i in idx)
+    comp_lines, comp_json = [], []
+    for u, (rec, args) in zip(units, components):
+        sig = Signature.from_dict(rec.signature).render() if rec.signature else rec.name
+        comp_lines.append(f"- {sig}\n  {' '.join(rec.doc.split())[:400]}\n  evidence: {rec.evidence_summary()}\n"
+                          f"  reproduces the write at step {u.write_step} of this task with arguments "
+                          f"{json.dumps(args, ensure_ascii=False)[:600]}")
+        comp_json.append({"skill": rec.name, "step": u.write_step, "key": u.key,
+                          "params": [p["name"] for p in (rec.signature or {}).get("params") or []], "args": args})
+    other_txt = ""
+    occ = [o for o in other_occurrences if o and o[0].trace_id != units[0].trace_id]
+    if occ:
+        other_txt = ("\nThe same sequence of writes in other tasks (requests only; constants that differ across them "
+                     "are instance data):\n" + "\n".join(
+                         f"- {o[0].instance_ref}: " + " THEN ".join(json.dumps(u.request, ensure_ascii=False)[:400]
+                                                                     for u in o) for o in occ[:3]))
+    seen, ents = set(), []
+    for u in units:
+        for e in touched_entries(u, trace, adapter):
+            if e.id not in seen:
+                seen.add(e.id)
+                ents.append(e)
+    user = f"""{DIALECT_CONTRACT}
+
+{COMPOSE_CONTRACT}
+
+TASK the agent was solving (instance {trace.instance_ref}):
+{trace.instruction[:3000]}
+
+SEQUENCE to turn into one skill: the writes at steps {', '.join(str(u.write_step) for u in units)} (in this order) and
+the steps that supplied their values. The skill must perform these writes, in this order, by calling the admitted
+skills below.
+{steps}
+
+ADMITTED SKILLS covering these writes:
+{chr(10).join(comp_lines)}
+COMPONENTS_JSON: {json.dumps(comp_json, ensure_ascii=False)}
+{other_txt}
+
+DOCUMENTED ENDPOINTS (agent-visible API catalogue):
+{_catalogue_text(ents)}
+
+Answer with one JSON object:
+{{"name": "{name_hint or 'snake_case_verb_object'}", "doc": "one paragraph: what it does, when to use it, what it returns",
+ "code": "def ...", "replay_args": {{"<param>": <value that reproduces these writes on this instance>}},
+ "arg_provenance": {{"<param>": "where the value is in the steps above (step number) or the task text"}}}}"""
+    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
+
+
+def synthesize_composite(llm: Any, log: LLMCallLog, units: list[EffectUnit], trace: Trace, adapter: Any,
+                         components: list[tuple[SkillRecord, dict[str, Any]]], *, learner_run: str, seq_id: str,
+                         other_occurrences: Iterable[list[EffectUnit]] = (), budget: int = DEFAULT_BUDGET,
+                         retry_budget: int = RETRY_BUDGET, version: int = 1) -> SynthesisResult:
+    others = [o for o in other_occurrences if o and o[0].trace_id != units[0].trace_id]
+    msgs = build_composite_prompt(units, trace, adapter, components, other_occurrences=others)
+    keys = [u.key for u in units]
+    status, d, ids, cost, err = call_logged(llm, log, msgs, purpose=PURPOSE, learner_run=learner_run, budget=budget,
+                                            retry_budget=retry_budget,
+                                            meta={"unit": seq_id, "sequence": keys,
+                                                  "components": [r.record_id for r, _ in components]})
+    if status != "ok" or d is None:
+        return SynthesisResult(seq_id, "failed", ids, error=err, cost_usd=cost)
+    name = str(d.get("name", "")).strip()
+    if not _NAME_RE.match(name):
+        m = re.search(r"def\s+([A-Za-z_]\w*)\s*\(", d["code"])
+        name = m.group(1) if m else name
+    steps = sorted(set().union(*[set(u.slice_steps) | {u.write_step} for u in units]))
+    prov = Provenance(learner_run=learner_run,
+                      source_transitions=[f"trace:{trace.trace_id}#{i}" for i in steps]
+                      + [f"trace:{u.unit_id}" for o in others for u in o][:6],
+                      llm_call_ids=[ids[-1]], kind="llm", origin=origin_of(llm))
+    rec = SkillRecord(name=name, version=version, code=d["code"].strip() + "\n", doc=str(d.get("doc", ""))[:2000],
+                      unit_key=" > ".join(keys), provenance=prov,
+                      meta={"origin": "swm2-synthesis", "unit": seq_id, "sequence": keys, "composite": True,
+                            "instance": trace.instance_ref, "components": [r.record_id for r, _ in components]})
+    ra = d.get("replay_args") if isinstance(d.get("replay_args"), dict) else {}
+    ap = d.get("arg_provenance") if isinstance(d.get("arg_provenance"), dict) else {}
+    return SynthesisResult(seq_id, "ok", ids, rec, dict(ra), {str(k): str(v) for k, v in ap.items()},
+                           cost_usd=cost)
+
+
+__all__ = ["DIALECT_CONTRACT", "COMPOSE_CONTRACT", "build_prompt", "build_composite_prompt", "synthesize",
+           "synthesize_composite", "call_logged", "SynthesisResult", "PURPOSE", "touched_entries"]

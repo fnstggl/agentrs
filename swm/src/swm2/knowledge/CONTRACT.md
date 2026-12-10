@@ -39,7 +39,7 @@ mechanism or skill is found through its brief and scope, then its payload is fet
 | `open` | one unsettled reading + the case that would settle it (served as an open question) |
 | `tags`, `links: {rel: [ids]}` | relations: `parent`, `exceptions`, `merged_from`, `supersedes`, `conflicts`, `questions`, `examples`, `related`, ... (targets must exist) |
 | `owner`, `payload_type`, `payload` | opaque payload and its owner (`wm` / `skills` default for mechanism / skill) |
-| `question: Question` | kind `question` only: question, `settle: [SettleCase]` (required while open), candidates, working default, priority, state |
+| `question: Question` | kind `question` only: question, `settle: [SettleCase]` (required while open or deferred), candidates, working default, priority, state (`open` / `deferred` / `settled` / `dropped`) |
 | `contradiction: ContradictionInfo` | kind `contradiction` only: entries, evidence per entry, state, resolution, winner |
 | `meta` | free JSON (e.g. skills: `{"signature": ..., "repairs": 0, "runs": 12, "ok": 11}`; episodes: `{"reward": 1, "t": 17}`) |
 
@@ -47,7 +47,8 @@ mechanism or skill is found through its brief and scope, then its payload is fet
 
 On disk: `entries/<kind>/<id>.md` = header lines `key: value` (strings raw or JSON-quoted, structured values JSON),
 a blank line, the body. Hand edits are possible (`repo.commit_working_tree(msg)` validates and adopts them, or
-resets the tree on error); anything else written to the tree without a transaction is discarded.
+resets the tree on error; such commits are always authored `human:hand-edit`, see Authorship); anything else
+written to the tree without a transaction is discarded.
 
 ## Writing: transactions (`repository.py`)
 
@@ -77,7 +78,58 @@ Readers in other processes always read committed git objects, never a half-writt
 
 Snapshots: `repo.head`, `repo.history()`, `repo.view_at(sid)` (read-only view of any past state, e.g. per-window
 test replay), `repo.restore(sid)` (new commit whose tree equals `sid` exactly), `repo.rollback(n)`,
-`repo.diff(a, b)`, `repo.journal()` (one JSON line per transaction: parent, t, author, message, ops).
+`repo.diff(a, b)`, `repo.journal()` (one JSON line per transaction: parent, t, author, git_author, message, ops;
+hand edits also `claimed_author`).
+
+### Crash recovery and resuming from a checkpoint
+
+* **Recovery never moves HEAD and never commits.** A writer killed between writing and committing leaves a dirty
+  tree, an uncommitted journal line and possibly git's own lock files (`.git/index.lock`, when git itself was
+  killed). The next `Repository.open` (or transaction) that holds the writer lock removes git's lock files and
+  resets index and working tree to HEAD: head sha, tree, content and journal are exactly the last committed ones.
+  `repo.recovered` is True and `repo.recovery = {"head", "discarded_paths", "n_discarded_paths",
+  "stale_git_locks"}` says what was thrown away. Git commands run with `GIT_OPTIONAL_LOCKS=0`, so readers never
+  hold `index.lock`.
+* **`repo.restore(sid, *, message=None, mode="commit", author="system:restore") -> head`.**
+  `mode="commit"` (default, unchanged): a new commit whose tree equals `sid`'s (none if HEAD's tree already
+  equals it). `mode="reset"`: if `sid` is an ancestor of HEAD -- the case of resuming from a checkpoint after a
+  task committed and was then killed -- the branch moves back to `sid`, so the head **sha** is the checkpoint's own
+  and no commit is added; the abandoned head stays in git under `refs/swm2/discarded/<sha>`
+  (`repo.discarded_heads()`), nothing is deleted. The committed journal is `sid`'s, so it stays consistent with
+  the chain. A `sid` that is not an ancestor of HEAD falls back to a restore commit. `repo.last_restore` =
+  `{"mode", "from", "to", "head", "new_commit", "discarded_ref"[, "fallback"]}`.
+  `repo.rollback(n, *, mode="commit")` likewise.
+
+### Content digest
+
+`repo.content_digest(sid=None) -> str` (64 hex chars): SHA-256 of a snapshot's knowledge content, equal across
+runs, processes and hash seeds whenever the knowledge is equal. It covers every tracked file (entries, payload
+sidecars, briefings, `repo.json`, `KNOWLEDGE.md`, ...) **except `journal.jsonl`**, the only tracked file that
+depends on wall-clock time (its lines carry parent commit ids, which hash commit dates). Commit metadata (dates,
+authors, messages, parents) is not in a tree at all; ticks (`t`, `first_seen_t`, ...) are logical time and are
+content. So head and tree ids differ between two runs that write the same knowledge, the content digest does not.
+Read from committed objects (never the working tree), cached per tree id. Recipe (version
+`swm2.knowledge.content/1`): `sha256("swm2.knowledge.content/1\n" + concat over files sorted by path of
+"<path>\0<sha256 hex of its bytes>\n")`.
+
+### Authorship (criterion A)
+
+Every commit's git author **and** committer name its writer: `<class>:<detail>` with the synthetic address
+`<class>.<detail>@swm2-knowledge.invalid` (`AUTHOR_EMAIL_DOMAIN`). `repo.transaction(msg, author=...)` maps the
+author string with `git_identity(author)`: the class is the part before the first `:` or `/`, so `learner/L2` ->
+`learner:L2`, `learner:E4` stays, `reviewer:x`, `consolidation:L3`. The journal keeps the author string as given
+(`author`) and adds `git_author`. Fixed writers: `system:init` (init commit), `system:restore` (restore commits),
+and `human:hand-edit` (`HAND_EDIT_AUTHOR`) for **every** `commit_working_tree` commit -- files edited outside a
+transaction cannot be attributed, so a hand edit can never look like a learner write whatever `author=` claims
+(the claim is kept as the journal's `claimed_author`; the journal's `author` is `human:hand-edit`).
+
+`authorship_report(repo, rev="HEAD") -> dict`: `commits`, `by_class`, `by_author`, `shas_by_class` (newest
+first), `human_commits` (class `human`, or `external` = made outside this package, e.g. by a person running git),
+`unattributed_commits` (legacy fixed identity `swm2-knowledge <knowledge@swm2.invalid>` of repositories written
+before this change: writer unknown, reported apart), `committer_mismatch`, `content_files`, `content_by_class`
+(entry and briefing files at `rev`, by the class of the oldest commit that wrote that exact content at that path;
+a restore commit that brings back older content is not its author), `human_content`, `no_human_commits`,
+`no_human_content`. Criterion A holds when `no_human_content` (and, strictly, `no_human_commits`).
 
 ## Reading (`view.py`): `repo.view` is a `KnowledgeView` of HEAD
 
@@ -129,6 +181,23 @@ optionally `open:` lines), highest priority first; `settleable(view, scope, cont
 case, score, scope_fit, satisfied, unknown)]`: which open questions the current situation could settle
 (score = priority × scope fit × share of constraints known to hold). `as_dicts(items)` for JSON transport.
 Caps: `docket_max_open` (repo.json, default 24) open questions; 3,000 characters per question.
+
+**Overflow policy** (`open_question(..., overflow=None)`, `record_contradiction(..., overflow=None)`; `None` uses
+`docket_overflow` from repo.json, default `"error"`). Applies only when the docket is at capacity:
+
+| policy | effect at capacity |
+|---|---|
+| `"error"` (default; the original behaviour) | the commit fails validation ("docket full") |
+| `"defer"` | rank the open questions plus the newcomer by priority (higher first), then age (older first; an existing question keeps its slot on a tie with the newcomer), then id. The top `cap` stay open; the rest -- the newcomer or the lowest-ranked open question -- become `deferred` |
+| `"merge"` | merge the newcomer into the existing question about the same entries (its `about` ids overlap the newcomer's) or with the same text, preferring the largest overlap, then an open one: candidates, `about`, settle cases, provenance and scope paths are unioned, priority = max, the merged text is appended to the body and to `meta.merged_questions`; the existing question is returned (for a contradiction, the record links to it). A deferred target that now outranks the lowest-ranked open question swaps with it. No target, or a merge over 3,000 characters: ranked as under `"defer"` |
+
+`deferred` questions are **kept, not served**: status `hypothesis`, `meta.deferred = {t, reason, times
+[, promoted_t]}`, not counted against the cap, not in `docket(...)`, `settleable(...)` or the push package (a
+contradiction whose question is deferred is not served either); still readable by id, in the learner index, and
+listed by `docket(view, include_deferred=True)` (`DocketItem.state`). They can be advanced and closed like open
+ones (`resolve_contradiction` closes a deferred linked question too). `promote_deferred(tx, *, k=None, t=None) ->
+[ids]` reopens the best-ranked deferred questions while there is room; call it after closing questions. Nothing
+is dropped silently: every merge, deferral and promotion is a `docket_overflow` note in the journal.
 
 ## Not provided
 

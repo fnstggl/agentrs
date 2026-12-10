@@ -397,6 +397,62 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
     return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
 
 
+def extend_l2(library: Any, rec: SkillRecord, validator: Validator, *, l2_cases: Iterable[RegressionCase] = (),
+              namespace: str = "swm2", reference_traces: dict[str, Trace] | None = None) -> LadderResult:
+    """L2 for a version already at admitted_L1, once other instances of its unit exist (``admit`` runs L2 only in
+    the same call as L1, when the traces may not yet hold two other instances). Nothing is relaxed: the version's L1
+    cases are re-run first on fresh instances (any non-pass stops here and is recorded), composites re-validate their
+    components, then the L2 rule of ``admit`` applies unchanged -- every new L2 case is run, any failing case blocks
+    promotion, and at least ``L2_MIN_INSTANCES`` other instances must pass."""
+    refs = dict(reference_traces or {})
+    reasons: list[str] = []
+    l1: list[CaseResult] = []
+    l2: list[CaseResult] = []
+    if rec.status != "admitted_L1":
+        return LadderResult(rec.record_id, rec.status, rec.gate, l1, l2, [f"{rec.record_id} is {rec.status}, "
+                                                                          "not admitted_L1"])
+    try:
+        sources = library.sources_for(rec) if rec.uses else {rec.name: rec.code}
+    except Exception as e:  # noqa: BLE001 -- a component is no longer admitted
+        return LadderResult(rec.record_id, rec.status, rec.gate, l1, l2, [str(e)])
+    if rec.uses:
+        from .compose import revalidate_components
+        reasons += revalidate_components(library, rec, validator, namespace=namespace, reference_traces=refs)
+    l1_cases = [c for c in rec.regression_cases if c.level == "L1"]
+    for case in l1_cases:
+        r = validator.run_case(rec, case, sources, namespace=namespace, reference_trace=refs.get(case.instance_ref))
+        l1.append(r)
+        rec.evidence.append(r.evidence(validator.run_id))
+    if not l1 or any(r.verdict != "pass" for r in l1) or reasons:
+        reasons += [f"L1 re-run {r.case_id}: {r.verdict} {'; '.join(r.reasons[:3])}" for r in l1 if r.verdict != "pass"]
+        if not l1:
+            reasons.append("no L1 case")
+        library.save(rec, f"skill {rec.record_id}: L1 re-run before L2 not passed")
+        return LadderResult(rec.record_id, rec.status, rec.gate, l1, l2, reasons)
+    source_instances = {c.instance_ref for c in l1_cases}
+    known = {c.case_id for c in rec.regression_cases}
+    for case in l2_cases:
+        if case.instance_ref in source_instances or case.case_id in known:
+            continue
+        rec.regression_cases.append(case)
+        r = validator.run_case(rec, case, sources, namespace=namespace, reference_trace=refs.get(case.instance_ref))
+        l2.append(r)
+        rec.evidence.append(r.evidence(validator.run_id))
+    l2_results = [e for e in rec.evidence if e.level == "L2"]
+    by_case = {c.case_id: c for c in rec.regression_cases}
+    failed = sorted({by_case[e.case].instance_ref for e in l2_results if e.verdict == "fail" and e.case in by_case})
+    passed = rec.l2_instances_passed() - source_instances
+    if failed:
+        reasons.append(f"L2 blocked: failed on {failed}; passed on {sorted(passed)}")
+        library.save(rec, f"skill {rec.record_id}: L2 failure recorded")
+    elif len(passed) >= L2_MIN_INSTANCES:
+        library.set_status(rec, "admitted_L2", f"L2 passed on {len(passed)} other instance(s): {sorted(passed)}")
+    else:
+        reasons.append(f"L2: {len(passed)} other instance(s) passed (need {L2_MIN_INSTANCES})")
+        library.save(rec, f"skill {rec.record_id}: L2 evidence recorded")
+    return LadderResult(rec.record_id, rec.status, rec.gate, l1, l2, reasons)
+
+
 def l2_case_from_proposer(rec: SkillRecord, proposer: ArgProposer, adapter: Any, instance_ref: str) -> RegressionCase:
     args, prov, src = proposer.propose(rec, instance_ref, adapter.instruction(instance_ref))
     return RegressionCase(f"L2:{instance_ref}:{src}", instance_ref, args, "L2", src, prov, [], False, [],
@@ -411,6 +467,6 @@ def l2_case_from_unit(rec: SkillRecord, unit_trace: Trace, unit_step: int, args:
                           adapter.catalogue().fingerprint())
 
 
-__all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Validator", "LadderResult", "admit",
+__all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Validator", "LadderResult", "admit", "extend_l2",
            "l1_case", "reference_writes", "trace_steps", "reexecute", "l2_case_from_proposer", "l2_case_from_unit",
            "ground_args"]

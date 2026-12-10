@@ -20,7 +20,7 @@ from typing import Any, Iterable
 
 from .admission import CaseResult, LadderResult, Validator, admit
 from .capture import Trace
-from .llmlog import LLMCallLog
+from .llmlog import LLMCallLog, origin_of
 from .record import MAX_REPAIRS, LEVEL_RANK, Provenance, RegressionCase, SkillRecord
 from .synthesis import DIALECT_CONTRACT, call_logged
 
@@ -109,7 +109,7 @@ def repair(llm: Any, log: LLMCallLog, library: Any, rec: SkillRecord, failing: l
                               provenance=Provenance(learner_run=learner_run,
                                                     source_transitions=list(rec.provenance.source_transitions),
                                                     llm_call_ids=[ids[-1]], kind="llm", parent=current.record_id,
-                                                    transform="repair"),
+                                                    transform="repair", origin=origin_of(llm)),
                               regression_cases=[dataclasses.replace(x) for x in rec.regression_cases
                                                 if x.level == "L1"],
                               repairs=repairs, meta={**rec.meta, "repair_diagnosis": str(d.get("diagnosis", ""))[:300]})

@@ -10,11 +10,14 @@ Layout of a repository directory::
     briefings/_global.md       curated briefing for the global scope
     briefings/<a>/<b>.md       curated briefing for scope a/b
     journal.jsonl              one line per transaction: parent snapshot, tick, author, message, operations
-    .git/                      every commit is one transaction; snapshot id = commit sha
+    .git/                      every commit is one transaction; snapshot id = commit sha; the commit's git author
+                               and committer name its writer (``learner:L2``, ``human:hand-edit``, ``system:init``)
+    .git/refs/swm2/discarded/  heads left behind by ``restore(..., mode="reset")`` (kept, never deleted)
 
 A transaction stages edits in memory, validates the post-state, writes the files and commits; any failure
 before the commit restores the working tree to HEAD, so the on-disk state is always a committed snapshot.
-A process that dies between writing and committing leaves a dirty tree, which ``Repository.open`` resets.
+A process that dies between writing and committing leaves a dirty tree (and, if git itself was killed, git lock
+files), which ``Repository.open`` resets: HEAD is never moved and no commit is added by crash recovery.
 hermit's Trainer also commits the adapter once per learning step (I_hermit.md §2.11); here the unit of
 commit is the learner's transaction and validation happens before, not after, the write.
 """
@@ -22,12 +25,13 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import hashlib
 import json
 import os
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping, Sequence
 
-from .gitstore import Git
+from .gitstore import AUTHOR_EMAIL_DOMAIN, IDENTITY, Git, author_class, canonical_author, git_identity
 from .retrieval import Embedder
 from .schema import (KIND_PREFIX, KINDS, DriftEvent, Entry, FormatError, ValidationError, entry_from_files,
                      entry_to_files, norm_path, path_ok, slugify, union, validate_entry)
@@ -60,6 +64,15 @@ Schema adapted from hermit's MWM memory entries (Apache-2.0; see swm2/knowledge/
 """
 
 
+HAND_EDIT_AUTHOR = "human:hand-edit"  # git author of every commit_working_tree commit, whoever claims the edit
+INIT_AUTHOR = "system:init"
+RESTORE_AUTHOR = "system:restore"
+HUMAN_CLASSES = ("human", "external")  # author classes that count as human-authored (criterion A)
+DISCARDED_REFS = "refs/swm2/discarded/"
+CONTENT_DIGEST_VERSION = "swm2.knowledge.content/1"
+CONTENT_DIGEST_EXCLUDES = ("journal.jsonl",)  # the only tracked file whose bytes depend on commit times
+
+
 class LockError(RuntimeError):
     pass
 
@@ -90,6 +103,8 @@ class Transaction:
         self.message = message
         self.t = t
         self.author = author
+        self.git_author = canonical_author(author)  # git author + committer name of this transaction's commit
+        self.claimed_author: str | None = None  # commit_working_tree: who the caller says made the hand edit
         self.base = repo.view
         self._staged: dict[str, Entry] = {}
         self._briefings: dict[str, str | None] = {}
@@ -336,7 +351,8 @@ class Transaction:
         touched_open = any(e.kind == "question" and e.question is not None and e.question.state == "open"
                            for e in self._staged.values())
         if cap and n_open > cap and touched_open:
-            errs.append(f"docket full: {n_open} open questions (max {cap}) -- close or merge one first")
+            errs.append(f"docket full: {n_open} open questions (max {cap}) -- close or merge one first "
+                        f"(or open it with overflow='merge' / 'defer')")
         return errs
 
     # ------------------------------------------------------------------------------------------ commit
@@ -398,6 +414,9 @@ class Repository:
         self._tx: Transaction | None = None
         self._lock_fd: int | None = None
         self.recovered = False
+        self.recovery: dict[str, Any] | None = None  # what the last crash recovery discarded (head never moves)
+        self.last_restore: dict[str, Any] | None = None
+        self._digests: dict[str, str] = {}  # tree id -> content digest
         if _create:
             self._create(config)
         if not (self.root / "repo.json").is_file() or not (self.root / ".git").exists():
@@ -405,7 +424,8 @@ class Repository:
         self.config: dict[str, Any] = {**DEFAULT_CONFIG, **json.loads((self.root / "repo.json").read_text())}
         if self.config.get("format") != FORMAT:
             raise FormatError(f"unsupported repository format {self.config.get('format')!r}")
-        if self.git.is_dirty():  # an interrupted commit: reset, but only if no live writer holds the lock
+        if self.git.is_dirty() or self.git.stale_locks():  # an interrupted commit: reset, but only if no live
+            # writer holds the lock
             try:
                 self._acquire()
             except LockError:
@@ -448,14 +468,21 @@ class Repository:
             (d / ".keep").write_text("")
         (self.root / "briefings").mkdir(exist_ok=True)
         (self.root / "briefings" / ".keep").write_text("")
-        self.git.commit_all("init knowledge repository")
+        with self.git.identity(*git_identity(INIT_AUTHOR)):
+            self.git.commit_all("init knowledge repository")
 
     def _recover(self) -> None:
-        """Bring the working tree back to HEAD (an interrupted or failed commit leaves it dirty). Call only while
-        holding the lock."""
-        if self.git.is_dirty():
+        """Bring the working tree back to HEAD (an interrupted or failed commit leaves it dirty, and a killed git
+        leaves its lock files). HEAD is never moved and no commit is made: the committed state is already the last
+        consistent one, journal included, so only the working tree and index are reset. Call only while holding
+        the lock."""
+        locks = self.git.clear_stale_locks()
+        if locks or self.git.is_dirty():
+            paths = self.git.dirty_paths()
             self.git.reset_hard()
             self.recovered = True
+            self.recovery = {"head": self.git.head(), "discarded_paths": paths[:200],
+                             "n_discarded_paths": len(paths), "stale_git_locks": locks}
 
     @property
     def head(self) -> str:
@@ -533,7 +560,11 @@ class Repository:
     def commit_working_tree(self, message: str, *, t: int | None = None, author: str = "coding-agent") -> CommitResult:
         """Adopt hand edits made directly to the files (hermit-style coding-agent learner): parse the working tree,
         stage every changed entry and briefing in one transaction, validate, commit. Deleting an entry file is
-        refused (retire it instead). On any error the working tree is reset to HEAD and the error raised."""
+        refused (retire it instead). On any error the working tree is reset to HEAD and the error raised.
+
+        Files edited outside a transaction cannot be attributed, so the commit's git author and committer -- and
+        the journal's ``author`` -- are always ``human:hand-edit`` (``HAND_EDIT_AUTHOR``); ``author`` is kept only
+        as the journal's ``claimed_author``. A hand edit can therefore never pass for a learner write."""
         if self._tx is not None:
             raise LockError("a transaction is already open on this repository")
         self._acquire()
@@ -550,7 +581,8 @@ class Repository:
                 raise ValidationError([f"[{i}] entry file deleted -- retire entries instead" for i in removed])
             # back to HEAD; the transaction rewrites the parsed content canonically (stray files are dropped)
             self.git.reset_hard()
-            tx = Transaction(self, message, t, author)
+            tx = Transaction(self, message, t, HAND_EDIT_AUTHOR)
+            tx.claimed_author = author
             self._tx = tx
         except BaseException:
             self._release()
@@ -598,13 +630,18 @@ class Repository:
                 _atomic_write(bp, text)
             elif bp.exists():
                 bp.unlink()
-        line = {"parent": self.view.snapshot_id, "t": tx.t, "author": tx.author, "message": tx.message,
-                "changed": sorted(changed), "briefings": sorted(briefings), "ops": tx.ops}
+        line = {"parent": self.view.snapshot_id, "t": tx.t, "author": tx.author, "git_author": tx.git_author,
+                "message": tx.message, "changed": sorted(changed), "briefings": sorted(briefings), "ops": tx.ops}
+        if tx.claimed_author is not None:
+            line["claimed_author"] = tx.claimed_author
         with open(self.root / "journal.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(line, ensure_ascii=False, sort_keys=True, default=str) + "\n")
         msg = f"{tx.message}\n\nt: {tx.t}\nauthor: {tx.author}\nchanged: {len(changed)} entries, " \
               f"{len(briefings)} briefings"
-        sid = self.git.commit_all(msg)
+        if tx.claimed_author is not None:
+            msg += f"\nclaimed author: {tx.claimed_author}"
+        with self.git.identity(*git_identity(tx.git_author)):
+            sid = self.git.commit_all(msg)
         return sid, self.git.tree_of(sid)
 
     def _after_commit(self, sid: str, changed: dict[str, Entry], briefings: dict[str, str | None]) -> None:
@@ -627,31 +664,86 @@ class Repository:
         ents, briefs = parse_files(texts)
         return KnowledgeView(ents, briefs, self.config, snapshot_id=sha, embedder=self.embedder)
 
-    def restore(self, snapshot_id: str, *, message: str | None = None) -> str:
-        """Make HEAD's content exactly equal to ``snapshot_id`` (a new commit; history is kept). Returns the new
-        snapshot id (or the current one if nothing differs)."""
+    def restore(self, snapshot_id: str, *, message: str | None = None, mode: str = "commit",
+                author: str = RESTORE_AUTHOR) -> str:
+        """Make HEAD's content exactly equal to ``snapshot_id``. Returns the resulting head.
+
+        ``mode="commit"`` (default): a new commit (git author ``author``) whose tree equals the snapshot's; history
+        is kept on the branch. Nothing is committed when HEAD's tree already equals it.
+        ``mode="reset"``: when ``snapshot_id`` is an ancestor of HEAD (resuming from a checkpoint after a task was
+        killed), the branch is moved back to it, so the head sha is the snapshot's own and no commit is added; the
+        abandoned head is kept under ``refs/swm2/discarded/<sha>`` (``discarded_heads()``), nothing is deleted.
+        The committed journal is the snapshot's, so it stays consistent with the commit chain. If the snapshot is
+        not an ancestor of HEAD, this falls back to ``"commit"``. ``last_restore`` records what was done."""
+        if mode not in ("commit", "reset"):
+            raise ValueError(f"restore mode must be 'commit' or 'reset', not {mode!r}")
         if self._tx is not None:
             raise LockError("cannot restore while a transaction is open")
         sha = self.git.resolve(snapshot_id)
         self._acquire()
         try:
             self._recover()
-            if self.git.tree_of(sha) != self.git.tree_of("HEAD"):
+            old = self.head
+            info: dict[str, Any] = {"mode": mode, "from": old, "to": sha, "new_commit": False, "discarded_ref": None}
+            if sha == old:
+                pass
+            elif mode == "reset" and self.git.is_ancestor(sha, old):
+                ref = DISCARDED_REFS + old
+                try:
+                    self.git.update_ref(ref, old)  # keep the abandoned line reachable before moving the branch
+                    self.git.reset_to(sha)
+                except BaseException:
+                    self._recover()
+                    raise
+                info["discarded_ref"] = ref
+            elif self.git.tree_of(sha) != self.git.tree_of("HEAD"):
+                if mode == "reset":
+                    info["fallback"] = "snapshot is not an ancestor of HEAD: restore commit"
                 try:
                     self.git.read_tree_reset(sha)
-                    self.git.commit_all(message or f"restore snapshot {sha[:12]}")
+                    with self.git.identity(*git_identity(author)):
+                        self.git.commit_all(message or f"restore snapshot {sha[:12]}")
                 except BaseException:
                     self.git.run("read-tree", "--reset", "-u", "HEAD", check=False)
                     self._recover()
                     raise
+                info["new_commit"] = True
             self.view = self._load_head()
+            info["head"] = self.head
+            self.last_restore = info
         finally:
             self._release()
         return self.head
 
-    def rollback(self, steps: int = 1) -> str:
-        """Restore the state ``steps`` commits back."""
-        return self.restore(self.git.resolve(f"HEAD~{int(steps)}"), message=f"rollback {steps} commit(s)")
+    def rollback(self, steps: int = 1, *, mode: str = "commit") -> str:
+        """Restore the state ``steps`` commits back (``mode`` as in ``restore``)."""
+        return self.restore(self.git.resolve(f"HEAD~{int(steps)}"), message=f"rollback {steps} commit(s)", mode=mode)
+
+    def discarded_heads(self) -> list[str]:
+        """Heads abandoned by ``restore(..., mode="reset")`` (still in git under ``refs/swm2/discarded/``)."""
+        return sorted(sha for _ref, sha in self.git.refs(DISCARDED_REFS))
+
+    def content_digest(self, snapshot_id: str | None = None) -> str:
+        """SHA-256 of a snapshot's knowledge content (default HEAD), stable across runs and processes.
+
+        Covers every tracked file (entries, payload sidecars, briefings, repo.json, KNOWLEDGE.md, ...) except
+        ``journal.jsonl``. The journal is the only tracked file that depends on wall-clock time: its lines carry
+        parent commit ids, which hash commit dates. Commit metadata (dates, authors, messages, parents) is not in
+        a tree at all. Ticks (``t``, ``first_seen_t``, ...) are logical time and are content. So two runs that
+        write the same knowledge get the same digest even though their head and tree ids differ. Read from the
+        committed objects, never the working tree. Recipe: sha256 over ``swm2.knowledge.content/1\n`` then, per
+        file sorted by path, ``<path>\0<sha256 of its bytes>\n``."""
+        sha = self.git.resolve(snapshot_id or "HEAD")
+        tree = self.git.tree_of(sha)
+        if tree in self._digests:
+            return self._digests[tree]
+        files = sorted((p, b) for p, b in self.git.ls_tree(sha) if p not in CONTENT_DIGEST_EXCLUDES)
+        blobs = self.git.cat_blobs(sorted({b for _, b in files}))
+        h = hashlib.sha256((CONTENT_DIGEST_VERSION + "\n").encode())
+        for path, b in files:
+            h.update(path.encode("utf-8") + b"\0" + hashlib.sha256(blobs[b]).hexdigest().encode() + b"\n")
+        self._digests[tree] = h.hexdigest()
+        return self._digests[tree]
 
     def diff(self, a: str, b: str = "HEAD") -> dict[str, list[str]]:
         """Entry ids added / modified / removed between two snapshots."""
@@ -699,6 +791,66 @@ class Repository:
 
     def stats(self) -> dict[str, Any]:
         return self.view.stats()
+
+
+# ================================================================================================ authorship
+def commit_author_class(name: str, email: str) -> str:
+    """Author class of one commit: the ``<class>`` of a ``<class>:<detail>`` name written by this package
+    (synthetic domain), ``unattributed`` for the legacy fixed identity, ``external`` for anything else (a commit
+    made outside this package, e.g. by a person running git directly)."""
+    if email.endswith("@" + AUTHOR_EMAIL_DOMAIN):
+        return author_class(name)
+    if (name, email) == IDENTITY:
+        return "unattributed"
+    return "external"
+
+
+def authorship_report(repo: "Repository", rev: str = "HEAD") -> dict[str, Any]:
+    """Commits reachable from ``rev`` by author class, and the current content by the class of its writer.
+
+    * ``commits``, ``by_class`` / ``by_author`` (counts), ``shas_by_class`` (newest first);
+    * ``human_commits``: commits of class ``human`` (hand edits) or ``external`` (made outside this package);
+    * ``unattributed_commits``: legacy commits under the old fixed identity (writer unknown);
+    * ``committer_mismatch``: commits whose committer differs from the author;
+    * ``content_by_class``: entry and briefing files at ``rev`` (``*.md``, ``*.payload.json``) counted by the class
+      of the oldest commit that wrote that exact file content at that path (a restore commit that brings back
+      older content does not become its author); ``human_content``: those paths written by a human class;
+    * ``no_human_commits`` / ``no_human_content``: the criterion-A checks.
+    """
+    git = repo.git
+    sha = git.resolve(rev)
+    commits = git.log_identities(sha)
+    by_class: dict[str, int] = {}
+    by_author: dict[str, int] = {}
+    shas: dict[str, list[str]] = {}
+    cls_of: dict[str, str] = {}
+    mismatch = []
+    for c in commits:
+        k = commit_author_class(c["author"], c["email"])
+        cls_of[c["sha"]] = k
+        by_class[k] = by_class.get(k, 0) + 1
+        by_author[c["author"]] = by_author.get(c["author"], 0) + 1
+        shas.setdefault(k, []).append(c["sha"])
+        if (c["committer"], c["committer_email"]) != (c["author"], c["email"]):
+            mismatch.append(c["sha"])
+    first = git.first_writers(sha, "entries", "briefings")
+    content: dict[str, int] = {}
+    human_paths = []
+    n_files = 0
+    for path, blob in git.ls_tree(sha, "entries", "briefings"):
+        if not (path.endswith(".md") or path.endswith(".payload.json")):
+            continue
+        n_files += 1
+        k = cls_of.get(first.get((path, blob), ""), "unknown")
+        content[k] = content.get(k, 0) + 1
+        if k in HUMAN_CLASSES:
+            human_paths.append(path)
+    human = [c["sha"] for c in commits if cls_of[c["sha"]] in HUMAN_CLASSES]
+    return {"rev": sha, "commits": len(commits), "by_class": dict(sorted(by_class.items())),
+            "by_author": dict(sorted(by_author.items())), "shas_by_class": dict(sorted(shas.items())),
+            "human_commits": human, "unattributed_commits": by_class.get("unattributed", 0),
+            "committer_mismatch": mismatch, "content_files": n_files, "content_by_class": dict(sorted(content.items())),
+            "human_content": sorted(human_paths), "no_human_commits": not human, "no_human_content": not human_paths}
 
 
 # ================================================================================================ files

@@ -1,6 +1,7 @@
 """Stage 2, discovery: LLM-free segmentation of traces into effect units (diagnosis §4.2 stage 2, §2.5).
 
-An **effect unit** is one successful write (2xx) plus the backward data-flow slice of the steps whose observations
+An **effect unit** is one successful write (2xx) made by the agent itself (not by a skill it called, not by a
+read-back probe) plus the backward data-flow slice of the steps whose observations
 supplied values that appear in its request (the ``literal_provenance.py`` primitive of the diagnosis, reversed).
 Every value of the write request carries its *literal provenance*: the task instruction, an earlier observation
 (step index), text the agent wrote in an earlier action, or text composed at the write itself.
@@ -217,7 +218,8 @@ def effect_units(trace: Trace, adapter: Any) -> list[EffectUnit]:
     cat = adapter.catalogue()
     out = []
     for pos, st in enumerate(trace.steps):
-        if not st.ok or st.source.startswith("probe") or not adapter.is_write(st.action, st.args):
+        # a unit is what the AGENT did: probe reads and writes made by a skill (source "skill:<name>") are not units
+        if not st.ok or st.source.startswith(("probe", "skill:")) or not adapter.is_write(st.action, st.args):
             continue
         req = adapter.normalize_request(st.action, st.args)
         ak = adapter.action_key(st.action, st.args)

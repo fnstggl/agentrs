@@ -31,7 +31,7 @@ REFERENCE_KINDS = ("mechanism", "skill")  # opaque payloads owned by other teams
 CATALOG_KINDS = ("fact", "rule", "mechanism", "skill", "example")  # what the push catalog lists by default
 STATUSES = ("hypothesis", "confirmed", "contradicted", "retired")
 ACTIVE_STATUSES = ("hypothesis", "confirmed", "contradicted")
-QUESTION_STATES = ("open", "settled", "dropped")
+QUESTION_STATES = ("open", "deferred", "settled", "dropped")  # deferred: over the docket cap, kept, not served
 CANDIDATE_STATES = ("open", "excluded", "confirmed")
 CONTRADICTION_STATES = ("open", "resolved")
 
@@ -271,7 +271,7 @@ class Question:
     working_default: str = ""
     about: list[str] = dataclasses.field(default_factory=list)  # entry ids the question concerns
     priority: float = 0.5
-    state: str = "open"  # open / settled / dropped
+    state: str = "open"  # open / deferred (over the docket cap: kept, not served) / settled / dropped
     opened_t: int | None = None
     closed_t: int | None = None
     resolution: str = ""
@@ -525,11 +525,12 @@ def validate_entry(e: Entry) -> list[str]:
         else:
             if q.state not in QUESTION_STATES:
                 err.append(f"{p} question.state must be one of {QUESTION_STATES}")
-            if q.state == "open" and not q.settle:
+            live = q.state in ("open", "deferred")
+            if live and not q.settle:
                 err.append(f"{p} an open question must name the case that would settle it (settle=[SettleCase])")
-            if q.state == "open" and e.status == "retired":
+            if live and e.status == "retired":
                 err.append(f"{p} an open question cannot be retired")
-            if q.state != "open" and e.status != "retired":
+            if not live and q.state in QUESTION_STATES and e.status != "retired":
                 err.append(f"{p} a closed question must have status 'retired'")
             if not isinstance(q.priority, (int, float)) or not 0.0 <= float(q.priority) <= 1.0:
                 err.append(f"{p} question.priority must be in [0, 1]")

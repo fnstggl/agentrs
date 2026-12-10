@@ -19,9 +19,11 @@ Quick start::
 from .consolidate import (ConsolidationReport, DuplicateGroup, MergeCandidate, compression_report, deduplicate,
                           find_near_duplicates, find_value_conflicts, merge, merge_candidates,
                           record_contradiction, resolve_contradiction, similar_pairs)
-from .docket import (DocketItem, SettleMatch, advance, as_dicts, close_question, docket, open_question,
-                     settleable)
-from .repository import CommitResult, LockError, Repository, SnapshotInfo, Transaction
+from .docket import (OVERFLOW_POLICIES, DocketItem, SettleMatch, advance, as_dicts, close_question, docket,
+                     open_question, promote_deferred, settleable)
+from .gitstore import AUTHOR_EMAIL_DOMAIN, canonical_author, git_identity
+from .repository import (HAND_EDIT_AUTHOR, CommitResult, LockError, Repository, SnapshotInfo, Transaction,
+                         authorship_report, commit_author_class)
 from .retrieval import BM25Index, HashingEmbedder, tokenize
 from .schema import (ACTIVE_STATUSES, BRIEF_MAX_CHARS, CATALOG_KINDS, KINDS, KNOWLEDGE_KINDS, STATUSES, Candidate,
                      ContradictionInfo, DriftEvent, Entry, FormatError, Question, Scope, SettleCase,
@@ -36,6 +38,8 @@ __all__ = [
     "ValidationError", "FormatError", "validate_entry", "norm_path", "scope_relation", "approx_tokens",
     "build_package", "Package", "WMSession", "TOOL_SPEC", "parse_tool_call", "render_entry", "learner_index",
     "docket", "settleable", "open_question", "advance", "close_question", "DocketItem", "SettleMatch", "as_dicts",
+    "promote_deferred", "OVERFLOW_POLICIES", "authorship_report", "commit_author_class", "HAND_EDIT_AUTHOR",
+    "AUTHOR_EMAIL_DOMAIN", "git_identity", "canonical_author",
     "find_near_duplicates", "find_value_conflicts", "merge_candidates", "similar_pairs", "deduplicate", "merge",
     "record_contradiction", "resolve_contradiction", "compression_report", "ConsolidationReport",
     "DuplicateGroup", "MergeCandidate", "BM25Index", "HashingEmbedder", "tokenize",

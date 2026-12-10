@@ -297,6 +297,15 @@ class Hypothesis:
             return self.pred["const"]
         return q.view.get(self.pred["copy"], MISSING)
 
+    @property
+    def const_vk(self) -> str | None:
+        """Value key of a constant prediction (cached; None for copy rules and programs)."""
+        vk = self.__dict__.get("_const_vk", MISSING)
+        if vk is MISSING:
+            vk = vkey(self.pred["const"]) if self.kind == "rule" and "const" in self.pred else None
+            self.__dict__["_const_vk"] = vk
+        return vk
+
     def dl(self) -> float:
         """Description length (prior cost): literal costs, or AST size for programs."""
         if self.kind == "program":

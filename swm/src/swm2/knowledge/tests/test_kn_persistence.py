@@ -3,6 +3,7 @@ whatever its hash seed."""
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import os
 import subprocess
@@ -107,3 +108,62 @@ def test_restore_then_fresh_process(built, tmp_path):
     old = c.view_at(first)
     assert after["catalog"] == [f"[{i}] {old.peek(i).brief}" for i in old.ids()]
     assert c.tree_id() == c.tree_id(first)
+
+
+# ------------------------------------------------------------------------------------------ content digest
+BUILD = r"""
+import sys
+from swm2.knowledge import Repository, SettleCase, record_contradiction
+from swm2.knowledge.synth import generate
+root, label = sys.argv[1], sys.argv[2]
+syn = generate(5, n_domains=2, n_episodes=20, n_examples=10, n_mechanisms=4, n_skills=4, n_questions=3)
+r = Repository.init(root)
+# same knowledge, different transaction messages and authors -> different journal, commit and tree ids
+with r.transaction(f"{label}: bulk", t=0, author=f"learner:{label}") as tx:
+    for e in syn.entries:
+        tx.put(e)
+    tx.set_briefing("", "Global briefing.")
+with r.transaction(f"{label}: questions", t=5, author=f"consolidation:{label}") as tx:
+    a, b = sorted(e.id for e in tx.entries(kinds=("rule",)))[:2]
+    record_contradiction(tx, [a, b], evidence={a: ["e1"]}, settle=[SettleCase(description="a case")])
+print(r.head)
+"""
+
+DIGEST = r"""
+import json, sys
+from swm2.knowledge import Repository
+print(json.dumps({p: [Repository.open(p).content_digest(), Repository.open(p).tree_id()] for p in sys.argv[1:]}))
+"""
+
+
+def _py(code: str, args: list[str], hashseed: str) -> str:
+    env = {"PYTHONPATH": str(SRC), "PATH": os.environ.get("PATH", "/usr/bin:/bin"), "PYTHONHASHSEED": hashseed}
+    p = subprocess.run([sys.executable, "-c", code, *args], capture_output=True, text=True, env=env, timeout=300)
+    assert p.returncode == 0, p.stderr[-2000:]
+    return p.stdout.strip()
+
+
+def test_content_digest_is_stable_across_runs_and_processes(tmp_path):
+    a, b = str(tmp_path / "run_a"), str(tmp_path / "run_b")
+    _py(BUILD, [a, "run-a"], "1")  # two runs writing the same knowledge, in different processes and hash seeds
+    _py(BUILD, [b, "run-b"], "987654")
+    d1 = json.loads(_py(DIGEST, [a, b], "3"))
+    d2 = json.loads(_py(DIGEST, [b, a], "424242"))
+    assert d1 == d2  # every process computes the same digests
+    assert d1[a][0] == d1[b][0]  # same content ...
+    assert d1[a][1] != d1[b][1]  # ... although the trees differ (the journals differ)
+    ra = Repository.open(a)
+    assert ra.content_digest() == d1[a][0] and len(ra.content_digest()) == 64
+    # the documented recipe, recomputed from the checked-out files
+    files = subprocess.run(["git", "-C", a, "ls-files", "-z"], capture_output=True, check=True).stdout.split(b"\0")
+    h = hashlib.sha256(b"swm2.knowledge.content/1\n")
+    for f in sorted(x.decode() for x in files if x and x != b"journal.jsonl"):
+        h.update(f.encode() + b"\0" + hashlib.sha256((Path(a) / f).read_bytes()).hexdigest().encode() + b"\n")
+    assert h.hexdigest() == d1[a][0]
+    # content changes change it; a restore brings back the snapshot's digest under a new head
+    first = ra.head
+    with ra.transaction("one more", t=9) as tx:
+        tx.set_briefing("", "Global briefing, revised.")
+    assert ra.content_digest() != d1[a][0] and ra.content_digest(first) == d1[a][0]
+    ra.restore(first)
+    assert ra.head != first and ra.content_digest() == d1[a][0]

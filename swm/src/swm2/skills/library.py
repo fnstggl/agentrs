@@ -3,8 +3,9 @@ provenance check that keeps hand-written skills out (ARCHITECTURE_V2 §6.9; diag
 
 Storage: one knowledge ``Entry(kind="skill", payload=record.to_payload(), payload_type="skills.record/1")`` per skill
 *version*, id ``s-<name>-v<version>``; every write is one git commit through ``repo.transaction`` (author
-"learner"). The entry's ``status`` mirrors the skill status in the repository's vocabulary (candidate -> hypothesis,
-admitted_* / trusted -> confirmed, suspect -> contradicted, retired -> retired); ``brief`` is the catalogue line the
+"learner"). The entry's ``status`` mirrors the skill status in the repository's vocabulary (admitted_* / trusted ->
+confirmed; candidate, suspect and retired -> retired, so the knowledge plugin never serves a skill that is not
+admitted; the real status is in the payload and ``meta.skill_status``); ``brief`` is the catalogue line the
 runtime retrieves by; ``derived_from`` lists the source transitions; ``evidence_for`` / ``evidence_against`` hold
 evidence ids. A superseded version is retired with ``superseded_by`` (nothing is deleted).
 
