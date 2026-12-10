@@ -960,3 +960,15 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - Development data only, one domain (sales), and a 20-turn cap (about half the episodes hit it).
   - A-R2 re-measures under the 50-turn protocol.
 - Committed: summary, rows, logs, and traces as a tar.gz (the traces directory is git-ignored).
+
+## 04:33 UTC (12-10): I-R2 passed live (round 2)
+- Run: marketing M[0:10] from the frozen snapshot, under the R2.0 protocol with the write policy enforced.
+- Restart test: the stream was SIGKILLed inside ep0005's L2 session, then resumed from the checkpoint at position 4 and completed 10 of 10.
+  - All 7 digests are equal at restart.
+  - The uncommitted partial L2 work was reset and kept at a discard ref.
+- Spend: $0.1011 (224 calls), 0 peak calls.
+- Write policy: 2 of 39 learner writes refused.
+  - 1 [outcome] refusal, as designed.
+  - 1 [ids] refusal, a likely false positive: "RFC-2822" was read as a record id. Reported to the knowledge-quality team, not tuned.
+- Bundle: `results/p2_dev/acceptance/round2/I/ab_live/`, with `system/` archived as tar.gz.
+- Next: A-R2, E-R2 and H2-learn at 10:00 UTC.
