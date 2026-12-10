@@ -86,17 +86,30 @@ class BM25Index:
                 if not p:
                     del self.postings[t]
 
-    def scores(self, query_tokens: Sequence[str], allowed: set[str] | None = None) -> dict[str, float]:
-        n = len(self.doc_terms)
+    def stats_over(self, members: Iterable[str]) -> "CorpusStats":
+        """Corpus statistics (document count, average length, lazily document frequencies) over ``members``
+        only: the documents a scoped query is allowed to see. Ids not in the index are ignored."""
+        ids = frozenset(d for d in members if d in self.doc_terms)
+        return CorpusStats(ids, sum(self.doc_len[d] for d in ids))
+
+    def scores(self, query_tokens: Sequence[str], allowed: set[str] | frozenset[str] | None = None,
+               stats: "CorpusStats | None" = None) -> dict[str, float]:
+        """BM25 scores of the documents in ``allowed`` (all if None). ``stats``: compute IDF, the document count
+        and the average document length over that sub-corpus (``stats_over``) instead of the whole index, so
+        documents outside it cannot change the ranking inside it."""
+        n = len(self.doc_terms) if stats is None else stats.n
         if n == 0:
             return {}
-        avgdl = self.total_len / n if self.total_len > 0 else 1.0
+        total = self.total_len if stats is None else stats.total_len
+        avgdl = total / n if total > 0 else 1.0
         out: dict[str, float] = {}
         for t in dict.fromkeys(query_tokens):  # unique, order kept
             post = self.postings.get(t)
             if not post:
                 continue
-            df = len(post)
+            df = len(post) if stats is None else stats.df(t, post)
+            if df == 0:  # the term occurs only outside the sub-corpus: nothing in it can match
+                continue
             idf = math.log(1.0 + (n - df + 0.5) / (df + 0.5))
             k1, b = self.k1, self.b
             for d, tf in post.items():
@@ -105,6 +118,31 @@ class BM25Index:
                 dl = self.doc_len[d]
                 out[d] = out.get(d, 0.0) + idf * tf * (k1 + 1.0) / (tf + k1 * (1.0 - b + b * dl / avgdl))
         return out
+
+
+class CorpusStats:
+    """BM25 statistics of a sub-corpus (e.g. the entries eligible at one scope). Document frequencies are
+    counted on first use and cached; the object is immutable otherwise, so a holder invalidates it by dropping
+    it when the index changes."""
+
+    __slots__ = ("members", "n", "total_len", "_df")
+
+    def __init__(self, members: frozenset[str], total_len: float):
+        self.members = members
+        self.n = len(members)
+        self.total_len = float(total_len)
+        self._df: dict[str, int] = {}
+
+    def df(self, term: str, postings: dict[str, float]) -> int:
+        v = self._df.get(term)
+        if v is None:
+            m = self.members
+            if len(postings) <= len(m):
+                v = sum(1 for d in postings if d in m)
+            else:
+                v = sum(1 for d in m if d in postings)
+            self._df[term] = v
+        return v
 
 
 # --------------------------------------------------------------------------------------------- embeddings

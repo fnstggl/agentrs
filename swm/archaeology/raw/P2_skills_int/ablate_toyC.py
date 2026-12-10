@@ -93,7 +93,8 @@ def _after(self, ctx, tr):
         self.inner.pending.pop(ctx.task.id, None)
         self.trace["steps"].append({"step": tr.step, "turn": tr.turn, "source": tr.source, "action": tr.action,
                                     "key": tr.action, "args": dict(tr.args or {}), "ok": tr.ok,
-                                    "obs": tr.observation[:300], "hidden_from_wm": True, "note": None})
+                                    "obs": tr.observation[:300], "hidden_from_wm": True, "note": None,
+                                    "id": f"{self.inner.env or tr.env}:{ctx.task.id}:{tr.step}"})
         return None
     return _ORIG_AFTER(self, ctx, tr)
 

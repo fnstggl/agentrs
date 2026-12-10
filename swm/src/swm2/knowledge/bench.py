@@ -33,9 +33,10 @@ def _pct(xs: Sequence[float], p: float) -> float:
 
 
 def evaluate(view: KnowledgeView, queries: Sequence[Query], *, mode: str, kinds: Sequence[str] = ("fact", "rule"),
-             ks: Sequence[int] = (1, 3, 5, 10)) -> dict[str, Any]:
+             ks: Sequence[int] = (1, 3, 5, 10), bm25_stats: str | None = None) -> dict[str, Any]:
     """mode: 'scoped' (query + scope filter), 'unscoped' (query text only), 'scope_words' (query text plus the
-    scope's words, no scope filter: a lexical baseline that knows the scope as text)."""
+    scope's words, no scope filter: a lexical baseline that knows the scope as text). ``bm25_stats``: passed to
+    ``search`` for scoped queries ('scope' default, 'global' = the old whole-repository statistics)."""
     kmax = max(ks)
     prec = {k: [] for k in ks}
     rec = {k: [] for k in ks}
@@ -47,7 +48,7 @@ def evaluate(view: KnowledgeView, queries: Sequence[Query], *, mode: str, kinds:
             continue
         t0 = time.perf_counter()
         if mode == "scoped":
-            hits = view.search(q.text, scope=q.scope, kinds=kinds, k=kmax)
+            hits = view.search(q.text, scope=q.scope, kinds=kinds, k=kmax, bm25_stats=bm25_stats)
         elif mode == "unscoped":
             hits = view.search(q.text, kinds=kinds, k=kmax, scope_mode="off")
         elif mode == "scope_words":
@@ -161,6 +162,7 @@ def run(out: str | None = None, scale_domains: int = 32, seed: int = 7) -> dict[
         res["fresh_process_load"] = fresh_process_load(Path(tmp) / "kr")
         qs = syn.queries
         res["retrieval"] = {m: evaluate(v, qs, mode=m) for m in ("scoped", "unscoped", "scope_words")}
+        res["retrieval"]["scoped_global_stats"] = evaluate(v, qs, mode="scoped", bm25_stats="global")
         res["retrieval_leaf_queries"] = evaluate(v, [q for q in qs if q.scope.count("/") == 2], mode="scoped")
         res["retrieval_job_queries"] = evaluate(v, [q for q in qs if q.scope.count("/") == 1], mode="scoped")
         hv = KnowledgeView({i: v.peek(i) for i in v.ids()}, v.briefings(), v.config, embedder=HashingEmbedder())
@@ -184,6 +186,8 @@ def run(out: str | None = None, scale_domains: int = 32, seed: int = 7) -> dict[
             res["scale"] = {"entries": len(v), "bulk_commit_s": round(load_s, 3),
                             "fresh_process_load": fresh_process_load(Path(tmp) / "kr"),
                             "retrieval_scoped": evaluate(v, big.queries[:300], mode="scoped"),
+                            "retrieval_scoped_global_stats": evaluate(v, big.queries[:300], mode="scoped",
+                                                                      bm25_stats="global"),
                             "retrieval_unscoped": evaluate(v, big.queries[:300], mode="unscoped"),
                             "package_1500": package_stats(v, big.queries[:100], 1500)}
             t0 = time.perf_counter()

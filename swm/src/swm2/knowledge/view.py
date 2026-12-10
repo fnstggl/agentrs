@@ -10,13 +10,20 @@ import copy
 import dataclasses
 from typing import Any, Iterable, Iterator, Mapping, Sequence
 
-from .retrieval import BM25Index, Embedder, VectorCache, cosine, tokenize
+from .retrieval import BM25Index, CorpusStats, Embedder, VectorCache, cosine, tokenize
 from .schema import (ACTIVE_STATUSES, Entry, ancestors, approx_tokens, norm_path, scope_closeness,
                      scope_relation, situation_match)
 
 STATUS_PRIOR = {"confirmed": 1.0, "hypothesis": 0.5, "contradicted": 0.2, "retired": 0.0}
 READ_OUT_CHARS = 24000  # hermit mwm_core/wm_tools.py:52 MEMORY_OUT_CHARS
 W_SCOPE, W_STATUS, W_EVIDENCE = 0.25, 0.05, 0.02
+# Where a scoped search takes its BM25 corpus statistics (IDF, document count, average document length):
+#   'scope'  -- over the entries eligible at the query scope (the default), so entries in other scopes cannot
+#               change the ranking inside it;
+#   'global' -- over the whole repository (the behaviour before 2026-12-10; kept for comparison only).
+# Override per view with config["bm25_stats"] or per call with ``search(..., bm25_stats=...)``.
+BM25_STATS_MODES = ("scope", "global")
+BM25_STATS_DEFAULT = "scope"
 
 
 @dataclasses.dataclass
@@ -56,6 +63,7 @@ class KnowledgeView:
         self.snapshot_id = snapshot_id
         self._index: BM25Index | None = None
         self._scopes: dict[str, set[str]] | None = None
+        self._scope_stats: dict[str, CorpusStats] = {}  # query scope -> BM25 stats; dropped on every write
         self._vectors = VectorCache(embedder) if embedder else None
 
     # ------------------------------------------------------------------------------------------ accessors
@@ -124,6 +132,8 @@ class KnowledgeView:
 
     def _apply_changes(self, changed: Mapping[str, Entry], briefings: Mapping[str, str | None]) -> None:
         """Used by the Repository after a commit: update entries and indexes incrementally."""
+        if changed:
+            self._scope_stats.clear()
         for i, e in changed.items():
             old = self._entries.get(i)
             if self._scopes is not None and old is not None:
@@ -160,20 +170,53 @@ class KnowledgeView:
                 out |= ids
         return out
 
+    def eligible_ids(self, scope: str) -> frozenset[str]:
+        """Ids a filtered search at ``scope`` may return, by scope alone: the entry applies at the scope (same
+        scope, an ancestor, global) or lies below it, and the scope is not excluded. ``where`` constraints,
+        kinds and statuses are per query and not applied here."""
+        q = norm_path(scope)
+        if q == "":
+            return frozenset(self._entries)
+        return frozenset(i for i in self.in_scope_ids(q)
+                         if scope_relation(self._entries[i].scope, q) not in (None, "excluded"))
+
+    def scope_stats(self, scope: str) -> CorpusStats:
+        """BM25 corpus statistics over ``eligible_ids(scope)``, cached per scope until the next write."""
+        q = norm_path(scope)
+        st = self._scope_stats.get(q)
+        if st is None:
+            st = self.index.stats_over(self.eligible_ids(q))
+            self._scope_stats[q] = st
+        return st
+
+    def _bm25_mode(self, override: str | None) -> str:
+        mode = override or self.config.get("bm25_stats") or BM25_STATS_DEFAULT
+        if mode not in BM25_STATS_MODES:
+            raise ValueError(f"bm25_stats must be one of {BM25_STATS_MODES}, not {mode!r}")
+        return mode
+
     # ------------------------------------------------------------------------------------------ pull: search
     def search(self, query: str, scope: str | None = None, kinds: Sequence[str] | None = None, k: int = 10, *,
                statuses: Sequence[str] = ACTIVE_STATUSES, context: Mapping[str, Any] | None = None,
-               scope_mode: str = "filter", alpha: float = 0.5, exclude: Iterable[str] = ()) -> list[Hit]:
+               scope_mode: str = "filter", alpha: float = 0.5, exclude: Iterable[str] = (),
+               bm25_stats: str | None = None) -> list[Hit]:
         """Rank entries for ``query``. ``scope_mode``: 'filter' drops entries whose scope is disjoint from or
         excludes ``scope``; 'boost' keeps them with no scope bonus; 'off' ignores scope. ``context`` (the
-        agent's situation, field -> value) drops entries whose ``where``/``where_not`` it violates."""
+        agent's situation, field -> value) drops entries whose ``where``/``where_not`` it violates.
+        ``bm25_stats`` ('scope' default, or 'global' for comparison): with a filtered scope, BM25 statistics
+        come from the entries eligible at that scope, not from the whole repository."""
         q = norm_path(scope)
         skip = set(exclude)
-        allowed: set[str] | None = None
+        allowed: set[str] | frozenset[str] | None = None
+        stats: CorpusStats | None = None
         if q and scope_mode == "filter":
-            allowed = self.in_scope_ids(q)
+            if self._bm25_mode(bm25_stats) == "scope":
+                stats = self.scope_stats(q)
+                allowed = stats.members
+            else:
+                allowed = self.in_scope_ids(q)
         toks = tokenize(query)
-        lex = self.index.scores(toks, allowed) if toks else {}
+        lex = self.index.scores(toks, allowed, stats) if toks else {}
         cands: Iterable[str]
         if self._vectors is not None and toks:
             cands = allowed if allowed is not None else self._entries.keys()

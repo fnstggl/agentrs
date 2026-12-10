@@ -27,7 +27,7 @@ from swm2.envs.ab import ABDev, is_dev  # noqa: E402
 from swm.adapters.automationbench import ABEnv  # noqa: E402
 from automationbench.rubric import partial_credit  # noqa: E402
 
-ID_KEY = re.compile(r"(^|_)(id|uuid|ts|url)$|Id$|^channel$|^thread_ts$", re.I)
+ID_KEY = re.compile(r"(^|_)(id|uuid|ts|url|uri)$|Id$|^channel$|^thread_ts$", re.I)
 
 
 def _walk(a, b, key, out):

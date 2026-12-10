@@ -24,7 +24,7 @@ from .docket import (OVERFLOW_POLICIES, DocketItem, SettleMatch, advance, as_dic
 from .gitstore import AUTHOR_EMAIL_DOMAIN, canonical_author, git_identity
 from .repository import (HAND_EDIT_AUTHOR, CommitResult, LockError, Repository, SnapshotInfo, Transaction,
                          authorship_report, commit_author_class)
-from .retrieval import BM25Index, HashingEmbedder, tokenize
+from .retrieval import BM25Index, CorpusStats, HashingEmbedder, tokenize
 from .schema import (ACTIVE_STATUSES, BRIEF_MAX_CHARS, CATALOG_KINDS, KINDS, KNOWLEDGE_KINDS, STATUSES, Candidate,
                      ContradictionInfo, DriftEvent, Entry, FormatError, Question, Scope, SettleCase,
                      ValidationError, approx_tokens, norm_path, scope_relation, validate_entry)
@@ -42,5 +42,5 @@ __all__ = [
     "AUTHOR_EMAIL_DOMAIN", "git_identity", "canonical_author",
     "find_near_duplicates", "find_value_conflicts", "merge_candidates", "similar_pairs", "deduplicate", "merge",
     "record_contradiction", "resolve_contradiction", "compression_report", "ConsolidationReport",
-    "DuplicateGroup", "MergeCandidate", "BM25Index", "HashingEmbedder", "tokenize",
+    "DuplicateGroup", "MergeCandidate", "BM25Index", "CorpusStats", "HashingEmbedder", "tokenize",
 ]
