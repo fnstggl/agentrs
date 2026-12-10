@@ -282,14 +282,22 @@ class ScriptedL2:
         calls: list[tuple[str, dict[str, Any]]] = []
         trs, fb = mat.get("transitions", []), mat.get("feedback", {})
         tids = {t["id"] for t in trs}
-        if trs and "kn_add" in names:
-            acts = list(dict.fromkeys(t["action"] for t in trs if not is_read_action(t["action"])))
-            outs = list(dict.fromkeys(("ok" if t["ok"] else "error") for t in trs if not is_read_action(t["action"])))
+        acts = list(dict.fromkeys(t["action"] for t in trs if not is_read_action(t["action"])))
+        outs = list(dict.fromkeys(("ok" if t["ok"] else "error") for t in trs if not is_read_action(t["action"])))
+        full = float(fb.get("score", 1.0 if fb.get("success") else 0.0) or 0.0) >= 1.0
+        if trs and full and "kn_add" in names:
             brief = (f"Worked example: {' then '.join(acts) or 'reads only'} with outcomes {', '.join(outs) or '-'}; "
                      f"reviewer verdict {'success' if fb.get('success') else 'failure'}")
             calls.append(("kn_add", {"kind": "example", "brief": brief, "evidence": [fb["id"]] + [t["id"] for t in trs][:4],
                                      "body": " | ".join(f"{t['action']} {json.dumps(t['args'], sort_keys=True)} -> "
                                                         f"{t['obs'][:80]}" for t in trs)[:1500]}))
+        elif trs and not full and "kn_open_question" in names:
+            # R2.4: a part-scored or failed episode supports a question, not a worked example
+            calls.append(("kn_open_question", {
+                "question": f"Why did {' then '.join(acts) or 'a reads-only attempt'} score "
+                            f"{float(fb.get('score', 0.0) or 0.0):.2f}?",
+                "settle": "a full-score episode on the same scope, compared with this one",
+                "evidence": [fb["id"]] + [t["id"] for t in trs][:4], "priority": 0.5}))
         rules = {r["id"]: r for r in mat.get("rules", [])}
         entries = mat.get("entries", [])
         referenced = {e["wm_hypothesis"] for e in entries}

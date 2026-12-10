@@ -814,3 +814,23 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - Date, MIME-Version and Content-Type are left strict;
   - an unmatched memorised word is not held.
 - Next: a third independent review before item A or any paid skills run.
+
+## 02:04 UTC (2026-12-10) — Round 2 knowledge hygiene R2.2–R2.4 done ($0)
+- `knowledge/hygiene.py` adds:
+  - an identifier check on briefs;
+  - evidence counted by episode;
+  - promotion that needs ≥ 2 episodes and 0 unresolved contradictions;
+  - write-time duplicate detection by claim signature;
+  - an outcome gate: "what is graded" and worked examples only from full-score episodes or a contrast across episodes.
+
+  A contradiction becomes one linked question. The policy is **opt-in per repository (`write_policy: "enforce"`)**, so round-2 runs must enable it. Tests: knowledge 112, core 49, write policy 11.
+- **Replaying A's 90 writes (diagnostic):** 20 refused by the outcome gate, 9 for identifiers, 0 merged; the 7 budget-rule copies were refused, not merged (similarity 0.08–0.41).
+- **Over-tightening risk:** the refusals include 2 of the 3 entries the diagnosis graded wrong, but also 7 entries it graded correct. The outcome detector misreads domain words such as "scoring" and "rubric".
+- **Still open:**
+  - semantic duplicate detection (embedder hook untested at $0);
+  - identifier recall 10% vs the diagnosis's 55%;
+  - envs need task-family scopes;
+  - retrieval should receive the episode;
+  - L3 should use `method="signature"`;
+  - the L2 prompt should explain the refusal tags.
+- ARCHITECTURE_V2 §14: the "confirmed on 9 steps of 1 episode" evidence is marked disputed.
