@@ -119,3 +119,27 @@ They reuse the main file's shared baseline and its `swm_flash_1x:all` rows.
 
 **Stopping for cause:** as in the main file, plus any guard log showing a reserved or `test_dev` task touched by
 practice. In that case the extension stops, and none of its results are reported as evidence.
+
+## Amendment P2 (2026-12-10, about 10:29 UTC; committed before any paid call it covers)
+
+1. **What happened.** The pilot (run id date `20261210q`, snapshot `neo_a2`) ended at 10:20:53 UTC with rc 1
+   during its 4th learning task, after 3 complete tasks and $0.1772 (ledger rows of
+   `p2neo_live_learn_swm-flash-1x-practice_20261210q*`).
+   - Cause: a native-synthesis skill record took the model's JSON `name` while its code defined a differently named
+     function. `Validator.gate` → `classify_literals` → `parse_function(code, rec.name)` raised `DialectError`, and
+     the sw_port admission ladder, which runs outside the learner engine's tool-error wrapper, let it end the build.
+   - The main builds are not affected: their native learner calls admission as a tool, and the engine turns a tool
+     exception into an error shown to the learner (`swm2/learner/engine.py`).
+   - Practice touched only practice-pool and learning-stream tasks: 0 `test_dev`, 0 reserved, all on the dev list.
+   - The failed attempt's logs and rows are kept and reported. Its spend counts against the $25.00 total cap.
+2. **Fix** (commit 7147da9; 3 regression tests; skills, map and NEO suites 227 passed):
+   - synthesis names the record after the code's top-level function;
+   - the gate turns a dialect error into the static gate's "dialect" rejection instead of raising;
+   - the practice ladder logs a per-record `ladder_error` event and goes on.
+   No admission criterion, evidence class, budget or guard changed.
+3. **Code.** The pilot rerun and the full build use snapshot `/home/user/swm_ext/p2_snapshots/neo_a3/r2_5c9586a49701`
+   (src tree `5c9586a49701781cd15f38931d966972d874fae8`). Relative to `neo_a2` its `src` differs only by the fix.
+4. **Pilot rerun.** From scratch, not resumed (the failed attempt ran other code): run id date `20261210r`, output
+   `results/p2_dev/neo_ab_practice_pilot2/`, cap $1.50, the same go/no-go as §4. The failed attempt's output stays in
+   `results/p2_dev/neo_ab_practice_pilot/`.
+5. Everything else in this file is unchanged.
