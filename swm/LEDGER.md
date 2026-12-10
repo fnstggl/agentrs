@@ -766,3 +766,32 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 - Benchmark, scoped P@1: 2.7k entries 0.620 → 0.6575; 9.7k entries 0.657 → 0.663. Job-level queries at 2.7k fell 0.579 → 0.540, while leaf queries rose 0.630 → 0.685. Warm search p50 0.38 ms at 10.3k entries.
 - Toy-fake H recall: 0.9418 (global 0.6275); mechanics only. **The live H verdict stays FAIL at 0.743.**
 - Draft `PREREG_live_H2.md`: AB dev app hr (no overlap with held-out, checked by lead), gold labelled and committed before distractors, cap $1.00. Not run.
+
+## 01:22 UTC (2026-12-10) — second independent skills review: ladder NOT clean ($0)
+- **Verdict: the ladder still has known loosenings. Item A (paid re-synthesis) stays BLOCKED.** Report: `archaeology/P2_review2_skills.md`.
+- All 25 first-review adversarial candidates are now rejected at their intended stage.
+- New candidates that still pass:
+  - admitted_L2:
+    - N1b, an ignored parameter (via L-1);
+    - N3, a hidden Cc header;
+    - N3b, a shadowed Content-Type;
+    - N9, an unexercised extra send;
+    - N10a, a vacuous `check(len("sent")>0)`;
+    - N10b, a pointless read after the send (route execute);
+  - admitted_L1:
+    - N2, an id-ordinal swap;
+    - N4, a memorised substring;
+  - accepted provenance forgeries: N6b, N7a, N7b.
+- **The honest positives shrink:** on the strict reading, gmail and slack are both admitted_L1 only. Gmail's L2 is an artefact of L-1 and the L2 slot cap; it fails 3 of the 6 derivable instances (Date, MIME-Version, Content-Type).
+- Blocking defects, owned by the skills team:
+  - L-1 default-fill (learner_tools.py:252-257);
+  - `parse_mime` keeps the last copy of a duplicate header (ab.py:133);
+  - id tokens depend on creation order (equivalence.py:136-143);
+  - provenance:
+    - llmlog reads `meta.response_sha256` but the ledger writes a top-level field with another formula, so the check never runs;
+    - pre-chain records have no integrity;
+    - ledger claims are counted only for successful calls;
+  - vacuous checks wrapped in a call, and any read after a write counting as read-back (dialect.py);
+  - the declared-write exemption is per catalogue id, not per call site (admission.py:436-441);
+  - literals inside varying values and identifiers taken from the instruction are not held (static_gate.py and discovery.py).
+- **Criterion C has no valid evidence.** A third review is required after these fixes.
