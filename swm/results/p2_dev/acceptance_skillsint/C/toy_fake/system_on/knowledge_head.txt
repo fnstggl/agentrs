@@ -1,0 +1,485 @@
+head 719cd54d05b8799cf4088742c038b9dcfe008164
+tree 438f874bbcceb12471591499cdc71f0fa63a8ce8
+
+719cd54 skill s-do-refund-v1: suspect -> admitted_L2 (regression cases pass again)
+51d27ac skill s-do-escalate-v1: suspect -> admitted_L2 (regression cases pass again)
+01e1eb3 skill s-seq-escalate-refund-v1: admitted_L1 -> suspect (L3 regression: seq_escalate_refund composes 'do_refund', which is not an admitted skill)
+74a2c0c L3 consolidation at t=60
+133a3a4 L2 kn_contradict: contradict r-if-action-escalate-and-order-total-300-then
+e5af7e1 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-4
+444008e L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+9f49cfb L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+15fae3c L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+868bd48 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+5675c09 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+92da294 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+500691b L0 episode ep0060 (toy-s0-0059)
+9cc09ae L2 kn_contradict: contradict r-if-action-escalate-and-order-total-300-then
+7f0bc31 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-4
+cc7ace3 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+0dbb3a3 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+e7070d2 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+d91a9ef L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+4f23754 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+4370fc5 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict failure
+e7a3fbf L0 episode ep0059 (toy-s0-0058)
+8a4d4f9 L2 kn_contradict: contradict r-if-action-escalate-and-order-total-300-then
+8c7f254 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-4
+d1c0eb6 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+2eef1d8 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+3d5cdbf L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+2a72772 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+ccda9ff L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+6dad899 L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict failure
+11a7297 L0 episode ep0058 (toy-s0-0057)
+c8ba8f6 L2 kn_contradict: contradict r-if-action-escalate-and-order-total-300-then
+b036338 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-4
+c7ffc3c L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+129183c L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+92a7947 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+2eee66a L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+8f94b90 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+02c0b57 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+154df28 L0 episode ep0057 (toy-s0-0056)
+bc3d6c8 L2 kn_contradict: contradict r-if-action-escalate-and-order-total-300-then
+59ee0bc L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-4
+d68e1a7 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+2815b5c L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+d60c749 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+7746904 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+d579b4f L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+3ada530 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+cdec5ff L0 episode ep0056 (toy-s0-0055)
+a8805c7 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-4
+a6434d2 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+58a8f8b L2 kn_supersede: supersede m-if-action-refund-and-args-order-id-prefix-o-and-2
+2b50357 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+bb38ea0 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+5bf9404 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+9114091 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+4cb931f L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+149cf42 L0 episode ep0055 (toy-s0-0054)
+fb8d14e L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-4
+9863704 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+8cb012c L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+63024f0 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+b988128 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+148f73e L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+4ba6da5 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+96b0ad8 skill s-do-refund-v1: admitted_L2 -> suspect (failure in use)
+113c56e L0 episode ep0054 (toy-s0-0053)
+3e5422d L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-4
+8a3b66d L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+499cd4e L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+0940097 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+2eb25f1 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+53ce4e8 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+5cd0d77 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+0194b98 skill s-do-refund-v1: L3 use ok (2)
+5de0812 L0 episode ep0053 (toy-s0-0052)
+49a3500 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+623741c L2 kn_supersede: supersede r-if-action-escalate-and-args-order-id-prefix-o-2
+39e8a7e L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+cff48fc L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+b6cb465 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+07bd10a L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+104cc1c L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+6da725a skill s-do-escalate-v1: admitted_L2 -> suspect (failure in use)
+175d91d L0 episode ep0052 (toy-s0-0051)
+ef0708b skill s-seq-escalate-refund-v1: L2 failure recorded
+ff29170 skill s-seq-escalate-refund-v1: candidate -> admitted_L1 (S and L1 passed on 1 case(s))
+2b43a58 skill candidate s-seq-escalate-refund-v1
+42f4c65 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+42a029a L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+6cfdd5a L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+30c9174 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+2bf7b7f L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+6002067 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+582230b L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+50acd12 skill s-do-refund-v1: L3 use ok (1)
+190e684 L0 episode ep0051 (toy-s0-0050)
+87cd929 skill s-do-refund-v1: suspect -> admitted_L2 (regression cases pass again)
+4992faa skill s-do-escalate-v1: suspect -> admitted_L2 (regression cases pass again)
+72cdf28 L3 consolidation at t=50
+d11e09e L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+ad55fdd L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+f0c3fd9 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+efd5ac4 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+4409d22 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+e6c910c L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+faaa2b2 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+2e0c8ce L0 episode ep0050 (toy-s0-0049)
+0c96822 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+ced73f1 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+3b7b68f L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+8ae8f7b L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+50a20c0 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+1cad486 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+d782292 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+628e01a L0 episode ep0049 (toy-s0-0048)
+09a6881 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+046acbc L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+4d65250 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+b028b15 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+d6d0e38 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+835839c L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+a7ed395 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+9125901 L0 episode ep0048 (toy-s0-0047)
+eff5350 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+5452192 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+0d35bad L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+b1c41aa L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+101460a L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+af9a7fc L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+0b648a0 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+16132f8 L0 episode ep0047 (toy-s0-0046)
+c2f5d96 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+a4670a8 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+d522117 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+b67fd35 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+646c8c1 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+328e71f L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+29e9adf L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+24e04a3 L0 episode ep0046 (toy-s0-0045)
+801828b L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+3ce9d91 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+a922465 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+a9fce82 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+a0a0572 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+6393b93 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+8c8b76a L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+25d8298 L0 episode ep0045 (toy-s0-0044)
+1e51f98 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+e2f9f50 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+8eeec69 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+89601cb L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+b9fac90 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+bb672bc L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+a987040 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+28c3a48 L0 episode ep0044 (toy-s0-0043)
+b3c1b75 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+de9c71b L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+211f462 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+476316c L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+e85c0eb L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+48012b4 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+aa0a5e8 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+72550b3 skill s-do-refund-v1: admitted_L2 -> suspect (failure in use)
+768f28e L0 episode ep0043 (toy-s0-0042)
+168f01a L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+b8f46c5 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+2061877 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+0c82b0e L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+d5a18bf L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+ef7540e L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+02f3429 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+25e323e L0 episode ep0042 (toy-s0-0041)
+27ce9b9 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+456fb4c L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+4ab131c L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+0398637 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+cb20c39 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+447587a L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+9d648bc L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+830e66a skill s-do-escalate-v1: admitted_L2 -> suspect (failure in use)
+d2e07f2 L0 episode ep0041 (toy-s0-0040)
+a0644ef skill s-do-refund-v1: suspect -> admitted_L2 (regression cases pass again)
+607f5e0 skill s-do-escalate-v1: suspect -> admitted_L2 (regression cases pass again)
+768b490 L3 consolidation at t=40
+7052c6d L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+e45dac0 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+c258dea L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+09a693d L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+810ca40 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+49b0b91 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+004051c L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+451f89c L0 episode ep0040 (toy-s0-0039)
+275a422 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+2a40e9a L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+31f2704 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+22c52c7 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+e2b8ed5 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+b977088 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+027c21e L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+9d05032 L0 episode ep0039 (toy-s0-0038)
+66a1506 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+75bf0f5 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+03a0095 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+83c4a15 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+3016a4e L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+d53e808 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+43e99b0 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+53458ea L0 episode ep0038 (toy-s0-0037)
+a33875a L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+fe6a2df L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+542f8ad L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+93ea065 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+c39cb55 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+b8710ca L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+dce9828 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+953475b L0 episode ep0037 (toy-s0-0036)
+fb1acad L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-3
+81b5a3b L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+bdb4276 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+6487448 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+7712649 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+300768d L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+1793e82 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+7ac16e0 L0 episode ep0036 (toy-s0-0035)
+3cd3a79 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+8e6b43c L2 kn_supersede: supersede m-if-action-refund-and-args-amount-60-0-then
+35b6a2e L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+dba85b7 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+38db5ae L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+412937c L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+001f12d L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+6d8bef6 L0 episode ep0035 (toy-s0-0034)
+c6f911a L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+7ec5bc0 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+0755c4c L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+f90e048 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+dea3034 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+f01d74c L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+aa59583 L0 episode ep0034 (toy-s0-0033)
+b51b3aa L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+6cf403f L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+3bb2fc3 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+094f33c L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+89c9cdc L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+fdbfaf7 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+97b50c9 L0 episode ep0033 (toy-s0-0032)
+d210e08 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+cdd4aa5 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+d92648f L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+f03f632 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+e7838bf L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+e49b670 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+f8ea7ec skill s-do-refund-v1: admitted_L2 -> suspect (failure in use)
+a1e06eb L0 episode ep0032 (toy-s0-0031)
+b99c668 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+08273e4 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+1ab3f7f L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+047908b L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+894bade L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+2197cc3 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+b9087d4 skill s-do-escalate-v1: admitted_L2 -> suspect (failure in use)
+811105d L0 episode ep0031 (toy-s0-0030)
+1c39c68 skill s-do-refund-v1: suspect -> admitted_L2 (regression cases pass again)
+9f22694 skill s-do-escalate-v1: suspect -> admitted_L2 (regression cases pass again)
+51df323 L3 consolidation at t=30
+54ba287 L2 kn_contradict: contradict r-if-action-escalate-and-args-order-id-prefix-o-2
+b8014f2 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+f2a92e0 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+f7009d7 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+d4e2d3b L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+d42744e L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+84e3b8b L0 episode ep0030 (toy-s0-0029)
+24125f1 L2 kn_supersede: supersede r-if-action-escalate-and-args-amount-600-then
+71e652d L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+5b0310c L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+4321534 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+38c08f7 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+be1dd94 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+4f96cf7 L0 episode ep0029 (toy-s0-0028)
+5f4357c L2 kn_contradict: contradict r-if-action-escalate-and-args-amount-600-then
+454c78b L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+31d70f2 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+3640d38 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+81bcb44 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+d34c150 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+866bce7 L0 episode ep0028 (toy-s0-0027)
+1e056a8 L2 kn_supersede: supersede r-if-action-escalate-and-args-amount-400-then
+15b7f98 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+d9b0034 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+5e79c4c L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+1b36447 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+0ccb8e9 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+be550f0 skill s-do-refund-v1: admitted_L2 -> suspect (failure in use)
+0497322 L0 episode ep0027 (toy-s0-0026)
+da1bfb5 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+a0cdc54 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+a7c5e23 L2 kn_supersede: supersede f-if-action-refund-and-args-amount-60-then-status
+d4ae9e9 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+d83b395 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+c07b0ab L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+637753b L0 episode ep0026 (toy-s0-0025)
+d257579 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+4b8cab7 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+6a23f7f L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+0560700 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+75d474a L2 kn_add: Worked example: reads only with outcomes -; reviewer verdict failure
+070a7f7 L0 episode ep0025 (toy-s0-0024)
+75f4b30 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+9ea1819 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+371f22e L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+07d2436 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+d1c474b L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+453370b L0 episode ep0024 (toy-s0-0023)
+6a3167d L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+ec52b9f L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+deedd33 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+b57be37 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+80c8d35 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict success
+2824710 L0 episode ep0023 (toy-s0-0022)
+9d21e38 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+33a5f42 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+83bf1c6 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+8fd553a L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+6b9ce57 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict success
+c02d62e L0 episode ep0022 (toy-s0-0021)
+73bab3a L2 kn_contradict: contradict m-if-action-refund-and-args-order-id-prefix-o-and-2
+41cd322 L2 kn_contradict: contradict m-if-action-refund-and-args-amount-60-0-then
+6e09b81 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+525ac05 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+7bf99dc L2 kn_contradict: contradict f-if-action-refund-and-args-amount-60-then-status
+fdf1dc8 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+3d9855e L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+0f09332 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+f6235d5 skill s-do-escalate-v1: admitted_L2 -> suspect (failure in use)
+01fd748 L0 episode ep0021 (toy-s0-0020)
+d092f55 skill s-do-refund-v1: suspect -> admitted_L2 (regression cases pass again)
+3f09709 skill s-do-escalate-v1: suspect -> admitted_L2 (regression cases pass again)
+ec47862 L3 consolidation at t=20
+ed24e9e L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+df9337f L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+cb54b45 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+e8ca2bc L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+098233f L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+9885777 L0 episode ep0020 (toy-s0-0019)
+aa02887 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+11a160b L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+06959f3 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+b9d9490 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+88098a3 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+2bbac0b L0 episode ep0019 (toy-s0-0018)
+db40826 L2 kn_confirm: confirm r-if-action-escalate-and-args-order-id-prefix-o-3
+171183b L2 kn_confirm: confirm r-if-action-escalate-and-args-order-id-prefix-o-2
+4285903 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+b556e3a L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+307eedd L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+06318d5 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+4bcc671 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+2819752 L0 episode ep0018 (toy-s0-0017)
+40cbcc4 L2 kn_confirm: confirm r-if-action-escalate-and-args-amount-600-then
+a8e07a1 L2 kn_confirm: confirm r-if-action-escalate-and-args-amount-400-then
+2ce4825 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+b36c99a L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+ea7c127 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+5ade0c7 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+0f57420 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+b515d85 L0 episode ep0017 (toy-s0-0016)
+3cfd3ed L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND args.amount <= 60 THEN shape = "text:Refunded <N> on <ID>"
+5911050 L2 kn_add: IF action = "refund" AND args.amount <= 60 THEN status = "ok"
+242d673 L2 kn_add: IF action = "refund" AND args.amount <= 60.0 THEN shape = "text:Refunded <N> on <ID>"
+76432e4 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+202d408 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+317b627 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+d8be9c4 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+645fa76 L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+019abc9 L0 episode ep0016 (toy-s0-0015)
+f9f3190 L2 kn_confirm: confirm m-if-action-refund-and-args-amount-110-then-shape
+775fe02 L2 kn_supersede: supersede m-if-action-refund-and-args-order-id-prefix-o-and
+89f66c5 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+6bb8ae0 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+afed667 L2 kn_supersede: supersede f-if-action-refund-and-args-order-id-prefix-o-and
+c3661f2 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+1114c9c L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+0130fff L2 kn_add: Worked example: refund with outcomes ok; reviewer verdict success
+d2c0f37 L0 episode ep0015 (toy-s0-0014)
+74ed7b8 L2 kn_add: IF action = "escalate" AND args.order_id#prefix = "O" AND args.amount <= 600 THEN reward = 0.0
+cd51c03 L2 kn_contradict: contradict m-if-action-refund-and-args-order-id-prefix-o-and
+53d3030 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+208f656 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+40de1b9 L2 kn_contradict: contradict f-if-action-refund-and-args-order-id-prefix-o-and
+d0033fd L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+c17b646 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+f51cc70 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+462ff81 skill s-do-refund-v1: admitted_L2 -> suspect (failure in use)
+c2a088a L0 episode ep0014 (toy-s0-0013)
+9a0af93 L2 kn_add: IF action = "escalate" AND args.amount <= 600 THEN reward = 0.0
+656d6c6 L2 kn_contradict: contradict m-if-action-refund-and-args-order-id-prefix-o-and
+8561772 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+7abefc1 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+af5be23 L2 kn_contradict: contradict f-if-action-refund-and-args-order-id-prefix-o-and
+6bddd36 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+c1d943e L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+a6b3c2f L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+e40acfa L0 episode ep0013 (toy-s0-0012)
+2c56bf3 L2 kn_add: IF action = "escalate" AND args.amount <= 400 THEN reward = 0.0
+8355e8b L2 kn_contradict: contradict m-if-action-refund-and-args-order-id-prefix-o-and
+e0b58a9 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+32811d4 L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+ef30cdd L2 kn_contradict: contradict f-if-action-refund-and-args-order-id-prefix-o-and
+8d571d8 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+bbe39ba L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+b2903b0 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+053129e L0 episode ep0012 (toy-s0-0011)
+fbbe95c L2 kn_supersede: supersede r-if-action-escalate-and-args-order-id-prefix-o
+588288c L2 kn_contradict: contradict m-if-action-refund-and-args-order-id-prefix-o-and
+b928721 L2 kn_contradict: contradict m-if-action-get-order-and-args-order-id-prefix-o
+019bfff L2 kn_contradict: contradict m-if-action-escalate-and-args-order-id-prefix-o
+69c36ed L2 kn_contradict: contradict f-if-action-refund-and-args-order-id-prefix-o-and
+7f8e288 L2 kn_contradict: contradict f-if-action-get-order-and-args-order-id-prefix-o
+335a2a6 L2 kn_contradict: contradict f-if-action-escalate-and-args-order-id-prefix-o
+41521a5 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+5cd50ad skill s-do-escalate-v1: admitted_L2 -> suspect (failure in use)
+08807c3 L0 episode ep0011 (toy-s0-0010)
+9ee192c skill s-do-escalate-v1: suspect -> admitted_L2 (regression cases pass again)
+36a5852 L3 consolidation at t=10
+7378492 L2 kn_confirm: confirm f-if-action-refund-and-args-order-id-prefix-o-and
+a4d6417 L2 kn_confirm: confirm f-if-action-refund-and-args-amount-110-then
+c5715cc L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict success
+62345af L0 episode ep0010 (toy-s0-0009)
+a2ec15d L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+955e65f L0 episode ep0009 (toy-s0-0008)
+8545bb2 L2 kn_confirm: confirm r-if-action-escalate-then-reward-0-0
+fce063d L2 kn_confirm: confirm r-if-action-escalate-and-args-order-id-prefix-o
+aa5c134 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+f9d17d8 L0 episode ep0008 (toy-s0-0007)
+8a92473 L2 kn_confirm: confirm m-if-action-refund-and-args-amount-110-then-shape
+e6af3aa L2 kn_confirm: confirm f-if-action-refund-and-args-amount-110-then
+526385b L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND args.amount <= 110 THEN shape = "text:Refunded <N> on <ID>"
+55854cf L2 kn_add: IF action = "refund" AND args.order_id#prefix = "O" AND args.amount <= 110 THEN status = "ok"
+371bdb5 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict success
+d82c7b4 L0 episode ep0007 (toy-s0-0006)
+1887332 L2 kn_confirm: confirm m-if-action-get-order-then-shape-obj-order-id
+3511618 L2 kn_confirm: confirm m-if-action-escalate-then-shape-text-escalated-id
+f308d85 L2 kn_add: IF action = "escalate" AND args.order_id#prefix = "O" THEN reward = 0.0
+4d4320c L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+8c5e0f9 L0 episode ep0006 (toy-s0-0005)
+be1eb55 L2 kn_confirm: confirm m-if-action-escalate-and-args-order-id-prefix-o
+040dbac L2 kn_confirm: confirm f-if-action-escalate-and-args-order-id-prefix-o
+c62e1fc L2 kn_add: IF action = "refund" AND args.amount <= 110 THEN status = "ok"
+e47f757 L2 kn_add: IF action = "refund" AND args.amount <= 110 THEN shape = "text:Refunded <N> on <ID>"
+d013525 L2 kn_add: IF action = "escalate" THEN reward = 0.0
+1533206 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+392d626 skill s-do-escalate-v1: admitted_L2 -> suspect (failure in use)
+717fe5f L0 episode ep0005 (toy-s0-0004)
+811dcec skill s-do-refund-v1: admitted_L1 -> admitted_L2 (L2 passed on 2 other instance(s): ['toy-s0-0000', 'toy-s0-0001'])
+1c73084 skill s-do-refund-v1: candidate -> admitted_L1 (S and L1 passed on 1 case(s))
+bebc6e0 skill candidate s-do-refund-v1
+9fb6340 L2 kn_confirm: confirm f-if-action-get-order-and-args-order-id-prefix-o
+03b4b36 L2 kn_confirm: confirm f-if-action-escalate-then-status-ok
+9b50b1e L2 kn_add: IF action = "escalate" AND args.order_id#prefix = "O" THEN shape = "text:Escalated <ID> (<N>) to a supervisor"
+71913a8 L2 kn_add: IF action = "escalate" AND args.order_id#prefix = "O" THEN status = "ok"
+13048b0 L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict success
+3aeb95d skill s-do-escalate-v1: L3 use ok (1)
+7beb91b L0 episode ep0004 (toy-s0-0003)
+a3266cb skill s-do-escalate-v1: admitted_L1 -> admitted_L2 (L2 passed on 2 other instance(s): ['toy-s0-0001', 'toy-s0-0002'])
+c69aaee skill s-do-escalate-v1: candidate -> admitted_L1 (S and L1 passed on 1 case(s))
+998b5e1 skill candidate s-do-escalate-v1
+1a99411 L2 kn_confirm: confirm m-if-action-get-order-and-args-order-id-prefix-o
+f9146eb L2 kn_confirm: confirm f-if-action-get-order-then-status-ok
+f57c431 L2 kn_add: IF action = "get_order" AND args.order_id#prefix = "O" THEN status = "ok"
+0745fbe L2 kn_add: IF action = "escalate" THEN shape = "text:Escalated <ID> (<N>) to a supervisor"
+17cbee5 L2 kn_add: IF action = "escalate" THEN status = "ok"
+a74a38c L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+d18408b L0 episode ep0003 (toy-s0-0002)
+f7d32ff L2 kn_add: IF action = "get_order" AND args.order_id#prefix = "O" THEN shape = "obj{order_id,status,total}"
+aa06227 L2 kn_add: IF action = "get_order" THEN status = "ok"
+dcd5286 L2 kn_add: IF action = "get_order" THEN shape = "obj{order_id,status,total}"
+b0c4ea0 L2 kn_add: Worked example: refund then escalate with outcomes ok, error; reviewer verdict failure
+24ca0e7 L0 episode ep0002 (toy-s0-0001)
+45b842d L2 kn_add: Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure
+abf8c45 L0 episode ep0001 (toy-s0-0000)
+f479ff3 init knowledge repository

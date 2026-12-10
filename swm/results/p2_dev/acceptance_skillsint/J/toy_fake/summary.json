@@ -1,0 +1,178 @@
+{
+ "criterion": "J",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "mechanisms": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G",
+   "H",
+   "I"
+  ]
+ },
+ "measured": {
+  "tasks": 40,
+  "mechanisms": {
+   "A": {
+    "fired": true,
+    "kinds": {
+     "contradiction": 6,
+     "episode": 40,
+     "fact": 8,
+     "mechanism": 9,
+     "question": 11,
+     "rule": 6,
+     "skill": 2,
+     "example": 40
+    },
+    "code": "swm2.learner.tools.knowledge_tools/_Writer.commit"
+   },
+   "B": {
+    "fired": true,
+    "predict_tool_calls": 107,
+    "code": "swm2.core.plugins.WorldModelRuntime.before_action / wm_predict tool"
+   },
+   "C": {
+    "fired": true,
+    "admitted": 1,
+    "uses_ok_unseen": {
+     "do_escalate": 5
+    },
+    "evidence_counted": 0,
+    "code": "swm2.skills.component.SkillsComponent (on_episode/learner_tools/plugin/settle)"
+   },
+   "D": {
+    "fired": false,
+    "composites": [],
+    "code": "SkillsKit.synthesize_sequence; admit",
+    "skills_regression_L3": [
+     {
+      "t": 10,
+      "checked": [
+       "s-do-refund-v1"
+      ],
+      "suspect": [],
+      "recovered": [
+       "s-do-escalate-v1"
+      ]
+     },
+     {
+      "t": 20,
+      "checked": [],
+      "suspect": [],
+      "recovered": [
+       "s-do-escalate-v1"
+      ]
+     },
+     {
+      "t": 30,
+      "checked": [],
+      "suspect": [],
+      "recovered": [
+       "s-do-escalate-v1"
+      ]
+     },
+     {
+      "t": 40,
+      "checked": [],
+      "suspect": [],
+      "recovered": [
+       "s-do-escalate-v1"
+      ]
+     }
+    ]
+   },
+   "E": {
+    "fired": true,
+    "chains": 13,
+    "code": "swm2.learner.levels.InTaskLearner.run"
+   },
+   "F": {
+    "fired": true,
+    "supersede": 3,
+    "contradict": 131,
+    "code": "learner.tools kn_supersede/kn_contradict; Consolidator"
+   },
+   "G": {
+    "fired": true,
+    "l3_runs": 4,
+    "code": "swm2.learner.levels.Consolidator.run"
+   },
+   "H": {
+    "fired": true,
+    "note": "bounded briefing served every task (scale is criterion H's own run)",
+    "code": "swm2.core.plugins.KnowledgePlugin.brief"
+   },
+   "I": {
+    "fired": true,
+    "code": "swm2.core.system.SWMv2.save/__init__ (resume)"
+   }
+  },
+  "n_commits": 277,
+  "success_rate": null,
+  "usage": {
+   "executor": {
+    "prompt_tokens": 29495,
+    "cached_tokens": 0,
+    "completion_tokens": 4468,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 322,
+    "latency_s": 0.0
+   },
+   "learner_L1": {
+    "prompt_tokens": 24379,
+    "cached_tokens": 0,
+    "completion_tokens": 1442,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 13,
+    "latency_s": 0.0
+   },
+   "learner_L2": {
+    "prompt_tokens": 44,
+    "cached_tokens": 0,
+    "completion_tokens": 21967,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 84,
+    "latency_s": 0.0
+   },
+   "learner_L3": {
+    "prompt_tokens": 0,
+    "cached_tokens": 0,
+    "completion_tokens": 0,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 0,
+    "latency_s": 0.0
+   },
+   "learner_total": {
+    "prompt_tokens": 24423,
+    "cached_tokens": 0,
+    "completion_tokens": 23409,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 97,
+    "latency_s": 0.0
+   }
+  }
+ },
+ "pass": false,
+ "status": "fail",
+ "notes": [
+  "skills component bound (toy mechanics; PREREG P2_skills_int/PREREG.md)"
+ ],
+ "needs_live_run": [],
+ "seconds": 17.9,
+ "time_window_utc": [
+  "2026-12-10T00:58:37+00:00",
+  "2026-12-10T00:58:54+00:00"
+ ]
+}

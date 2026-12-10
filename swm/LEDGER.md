@@ -725,3 +725,16 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 - Toy F re-check: the old toy-F journal holds 0 supersede ops, so its "no supersede" finding stands. It was **not** caused by the counter bug (which is now fixed). This corrects the 00:46 note that called the finding void.
 - Open: toy-fake H recall falls from 0.894 to 0.628 with the current WM code (b1cded8), traced to more promoted rules (17 vs 4). The live H run used the snapshot.
 - H raw system dirs (~90 MB) are committed as `*.tar.gz`; the raw dirs are git-ignored.
+
+## 01:01 UTC (2026-12-10) — skills integration wave 3 done ($0)
+- Review fixes 1–7 and AppWorld protocol items 1–4 are implemented. The reviewer's adversarial candidates are now regression tests. `swm2/skills/CHANGES.md` maps each change to file:line, a test and a label.
+- **One change is flagged as a loosening (L-1):** an L2 argument whose field is missing takes its declared default, though the field is still compared. Three smaller changes are also flagged. All need the second review.
+- Fresh-library replay of the recorded smoke, production mode: `send_gmail_message` reaches admitted_L2 (advise), and only because of L-1. `notify_slack_of_asana_task` reaches admitted_L1 (advise). **Not a claim of acquired skills** until the second review rules on L-1.
+- `make_component` wires skills into SWMv2. It stays dormant (= NullSkills) until `bind()`. Skills live in the single knowledge repository; logs are append-only.
+- **Toy C/D/J (fake LLMs, mechanics only, pre-registered): all FAIL.**
+  - C: 2 skills reached execute, 3 are required.
+  - **Toy episode success on unseen instances was 0.27 with skills vs 0.55 without (unexplained).**
+  - D: the composite was admitted, then suspended when a component went suspect.
+  - J: D did not fire.
+- Tests: swm2 116 passed, 8 skipped, 1 failed (AppWorld test expects the pre-fix-7 meaning of "readback"); AB venv skills 69 passed.
+- Paid smoke is still blocked pending the second independent review.

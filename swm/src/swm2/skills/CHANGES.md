@@ -134,6 +134,19 @@ First review's candidates, fresh pipeline (`SkillsKit.synthesize` with a fake mo
 | `send_gmail_message` (llm-b7847735f1b4c70b) | live | admitted_L2, route advise (post_kind request-equivalence). L1 pass. L2 pass on finance.wave_product_catalog, marketing.analyst_briefing and support.intercom_sf_opportunity_alerts. |
 | `notify_slack_of_asana_task` (llm-334eb6acd9ef815b) | live | admitted_L1, route advise. No L2 case is derivable LLM-free: six parameters unbound on every other instance. |
 
+**Integrated loop, toy mechanics.** This is not evidence. Pre-registration:
+`archaeology/raw/P2_skills_int/PREREG.md`. Bundles: `results/p2_dev/acceptance_skillsint/{C,D,J}/toy_fake/`.
+
+- **C: FAIL.**
+  - 2 skills admitted_L2 with route execute (`do_escalate`, `do_refund`), short of the 3 required.
+  - Successful uses on unseen instances: 7 for `do_escalate`, 4 for `do_refund`.
+  - On those instances, episode success was 0.27 with skills against 0.55 without.
+  - `evidence_report.counted` = 0.
+- **D: FAIL.** The composite `seq_escalate_refund` was admitted late, then suspended when a component became suspect.
+- **J: FAIL.** D did not fire; every other mechanism, C included, fired.
+
+`maintain.record_use` counts a use as failed when the EPISODE fails, even if the skill's own write was right. With two orders per task, this makes the skills churn between suspect and recovered at every L3.
+
 ## 6. Commands
 
     cd /home/user/agentrs

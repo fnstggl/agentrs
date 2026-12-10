@@ -1,0 +1,1313 @@
+{
+ "episode": "ep0012",
+ "evidence_id": "toyshop:ep0012",
+ "ref": "toy-s0-0011",
+ "t": 11,
+ "scope": "shop/refunds",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": true,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "knowledge_push_only": false,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 16,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 8,
+  "max_turns": 30,
+  "max_actions": 200,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Handle these customer refund requests with the tools (get_order, refund, escalate):\n- order O-86539: the customer asks for a refund of $250\n- order O-80318: the customer asks for a refund of $400\nReply 'done' when every request is handled.",
+ "knowledge": {
+  "package": {
+   "tokens": 1474,
+   "budget": 1500,
+   "catalog_ids": [
+    "r-if-action-escalate-and-args-order-id-prefix-o-2",
+    "r-if-action-escalate-and-args-amount-400-then",
+    "x-worked-example-escalate-then-refund-with",
+    "x-worked-example-refund-then-escalate-with",
+    "f-if-action-get-order-and-args-order-id-prefix-o",
+    "m-if-action-get-order-and-args-order-id-prefix-o",
+    "f-if-action-escalate-and-args-order-id-prefix-o",
+    "r-if-action-escalate-and-args-order-id-prefix-o",
+    "m-if-action-escalate-and-args-order-id-prefix-o",
+    "m-if-action-get-order-then-shape-obj-order-id",
+    "f-if-action-get-order-then-status-ok",
+    "f-if-action-refund-and-args-order-id-prefix-o-and",
+    "m-if-action-refund-and-args-order-id-prefix-o-and",
+    "f-if-action-escalate-then-status-ok",
+    "r-if-action-escalate-then-reward-0-0",
+    "m-if-action-escalate-then-shape-text-escalated-id",
+    "r-if-action-escalate-and-args-amount-600-then",
+    "f-if-action-refund-and-args-amount-110-then"
+   ],
+   "question_ids": [
+    "q-why-does-escalate-give-reward-num-1-surprise-s",
+    "q-which-holds-f-if-action-escalate-and-args-order",
+    "q-why-does-refund-give-status-err-error-refund"
+   ],
+   "briefing_scopes": [
+    "shop/refunds"
+   ],
+   "omitted": {
+    "open_questions": 3,
+    "catalog": 1
+   },
+   "sha256": "982aecf3bff33b81c2a27314a16b26b1a635cb1157b4646925d82ef711d3ae1f",
+   "repo_head": "6e1e206d0cd82bbd1dd85993867d8ddeb2c41ef0",
+   "push_only": false
+  },
+  "pulls": []
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 0,
+    "source": "llm",
+    "action": "get_order",
+    "key": "get_order",
+    "args": {
+     "order_id": "O-86539"
+    },
+    "ok": true,
+    "obs": "{\"order_id\": \"O-86539\", \"status\": \"delivered\", \"total\": 1000.0}",
+    "obs_sha": "6a0bd523b69f9949",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{order_id,status,total}",
+      "p": 0.9591,
+      "abstained": false,
+      "hyps": [
+       "H-508231716d",
+       "H-9f2be08b7c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9758,
+      "abstained": false,
+      "hyps": [
+       "H-df645433cf",
+       "H-d828871ce5",
+       "H-d16ccadfa9"
+      ]
+     }
+    },
+    "id": "toyshop:ep0012:0",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{order_id,status,total}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 1,
+    "turn": 2,
+    "source": "llm",
+    "action": "get_order",
+    "key": "get_order",
+    "args": {
+     "order_id": "O-80318"
+    },
+    "ok": true,
+    "obs": "{\"order_id\": \"O-80318\", \"status\": \"delivered\", \"total\": 50.0}",
+    "obs_sha": "8fd36e0f9528cf2f",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{order_id,status,total}",
+      "p": 0.9608,
+      "abstained": false,
+      "hyps": [
+       "H-508231716d",
+       "H-9f2be08b7c"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9768,
+      "abstained": false,
+      "hyps": [
+       "H-df645433cf",
+       "H-d828871ce5",
+       "H-d16ccadfa9"
+      ]
+     }
+    },
+    "id": "toyshop:ep0012:1",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{order_id,status,total}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 2,
+    "turn": 4,
+    "source": "llm",
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-86539",
+     "amount": 250.0
+    },
+    "ok": false,
+    "obs": "Error: refund exceeds the approval limit",
+    "obs_sha": "7b66cbd60a55aa9d",
+    "status": "err:Error: refund exceeds the approval limit",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.5619,
+      "abstained": false,
+      "hyps": [
+       "H-618d16a0a2",
+       "H-dd7926bf4b",
+       "H-12d5553a96"
+      ]
+     },
+     "shape": {
+      "value": "text:Error: amount exceeds the order total",
+      "p": 0.4718,
+      "abstained": true,
+      "hyps": [
+       "H-759d337d46",
+       "H-7686ad2689",
+       "H-ae954b3f07"
+      ]
+     },
+     "status": {
+      "value": "err:Error: amount exceeds the order total",
+      "p": 0.4718,
+      "abstained": true,
+      "hyps": [
+       "H-5b6aed8aba",
+       "H-47f63b6eef",
+       "H-da7c59e830"
+      ]
+     }
+    },
+    "id": "toyshop:ep0012:2",
+    "outcome": {
+     "status": "err:Error: refund exceeds the approval limit",
+     "shape": "text:Error: refund exceeds the approval limit"
+    },
+    "events": [
+     {
+      "id": "S00192",
+      "kind": "mispredicted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: refund exceeds the approval limit",
+      "predicted": "err:Error: amount exceeds the order total",
+      "p_observed": 0.2709,
+      "score": 1.884,
+      "hypothesis_ids": [
+       "H-5b6aed8aba",
+       "H-47f63b6eef",
+       "H-da7c59e830",
+       "H-5687ad9353",
+       "H-2713b85350"
+      ],
+      "new_hypothesis_ids": [
+       "H-c564c1924f",
+       "H-5d5d9dec48",
+       "H-ce022bab50",
+       "H-51f2cb032e"
+      ]
+     },
+     {
+      "id": "S00193",
+      "kind": "mispredicted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Error: refund exceeds the approval limit",
+      "predicted": "text:Error: amount exceeds the order total",
+      "p_observed": 0.2709,
+      "score": 1.884,
+      "hypothesis_ids": [
+       "H-759d337d46",
+       "H-7686ad2689",
+       "H-ae954b3f07",
+       "H-862b4552d8",
+       "H-581aa7b813"
+      ],
+      "new_hypothesis_ids": [
+       "H-c0d8d7aafb",
+       "H-12eae3634b",
+       "H-7b0a38fa7a",
+       "H-d58dc5782a"
+      ]
+     },
+     {
+      "id": "S00194",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-5b6aed8aba"
+      ],
+      "new_hypothesis_ids": [
+       "H-0d9304d091",
+       "H-403276f318",
+       "H-afd28c0ea7",
+       "H-e53074e2dd"
+      ]
+     },
+     {
+      "id": "S00195",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-47f63b6eef"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00196",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-da7c59e830"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00197",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-5687ad9353"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00198",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-2713b85350"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00199",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-7d7aa1a460"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00200",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-759d337d46"
+      ],
+      "new_hypothesis_ids": [
+       "H-797f3c38fc",
+       "H-f1c2c222d8",
+       "H-04cbcee0ad",
+       "H-d593b41c05",
+       "H-4b4c146563"
+      ]
+     },
+     {
+      "id": "S00201",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-7686ad2689"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00202",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-ae954b3f07"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00203",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-862b4552d8"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00204",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-581aa7b813"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S00205",
+      "kind": "hypothesis_refuted",
+      "transition_id": "toyshop:ep0012:2",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Error: refund exceeds the approval limit",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-f786b7b166"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [
+     "H-c564c1924f",
+     "H-5d5d9dec48",
+     "H-ce022bab50",
+     "H-51f2cb032e",
+     "H-c0d8d7aafb",
+     "H-12eae3634b",
+     "H-7b0a38fa7a",
+     "H-d58dc5782a",
+     "H-0d9304d091",
+     "H-403276f318",
+     "H-afd28c0ea7",
+     "H-e53074e2dd",
+     "H-797f3c38fc",
+     "H-f1c2c222d8",
+     "H-04cbcee0ad",
+     "H-d593b41c05",
+     "H-4b4c146563",
+     "H-5b3fc96992"
+    ],
+    "note": null
+   },
+   {
+    "step": 3,
+    "turn": 5,
+    "source": "llm",
+    "action": "escalate",
+    "key": "escalate",
+    "args": {
+     "order_id": "O-86539",
+     "amount": 250.0
+    },
+    "ok": true,
+    "obs": "Escalated O-86539 (250) to a supervisor",
+    "obs_sha": "5f1b4a511a0e4b6c",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.8194,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-3db505ac98",
+       "H-ef7f3710ed"
+      ]
+     },
+     "shape": {
+      "value": "text:Escalated <ID> (<N>) to a supervisor",
+      "p": 0.9412,
+      "abstained": false,
+      "hyps": [
+       "H-e667780a89",
+       "H-d7ae4b0a68"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9648,
+      "abstained": false,
+      "hyps": [
+       "H-33f7e86cf1",
+       "H-65ee915890",
+       "H-d16ccadfa9"
+      ]
+     }
+    },
+    "id": "toyshop:ep0012:3",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:Escalated <ID> (<N>) to a supervisor"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 4,
+    "turn": 6,
+    "source": "llm",
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-80318",
+     "amount": 400.0
+    },
+    "ok": false,
+    "obs": "Error: amount exceeds the order total",
+    "obs_sha": "f16f862d080d276c",
+    "status": "err:Error: amount exceeds the order total",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.5619,
+      "abstained": false,
+      "hyps": [
+       "H-618d16a0a2",
+       "H-dd7926bf4b",
+       "H-12d5553a96"
+      ]
+     },
+     "shape": {
+      "value": "text:Error: refund exceeds the approval limit",
+      "p": 0.5194,
+      "abstained": false,
+      "hyps": [
+       "H-7972ad983c",
+       "H-bded8dda1c",
+       "H-a359355669"
+      ]
+     },
+     "status": {
+      "value": "err:Error: refund exceeds the approval limit",
+      "p": 0.5194,
+      "abstained": false,
+      "hyps": [
+       "H-899c13519e",
+       "H-e02ffb8b98",
+       "H-ec9eee71ee"
+      ]
+     }
+    },
+    "id": "toyshop:ep0012:4",
+    "outcome": {
+     "status": "err:Error: amount exceeds the order total",
+     "shape": "text:Error: amount exceeds the order total"
+    },
+    "events": [
+     {
+      "id": "S00206",
+      "kind": "mispredicted",
+      "transition_id": "toyshop:ep0012:4",
+      "target": "status",
+      "action": "refund",
+      "observed": "err:Error: amount exceeds the order total",
+      "predicted": "err:Error: refund exceeds the approval limit",
+      "p_observed": 0.2967,
+      "score": 1.753,
+      "hypothesis_ids": [
+       "H-899c13519e",
+       "H-e02ffb8b98",
+       "H-ec9eee71ee",
+       "H-8542d01e42",
+       "H-f87092fbaf"
+      ],
+      "new_hypothesis_ids": [
+       "H-0f8cfb5088",
+       "H-dc46db6ad3",
+       "H-00bb84101e",
+       "H-82788c3202",
+       "H-11e5e6119a"
+      ]
+     },
+     {
+      "id": "S00207",
+      "kind": "mispredicted",
+      "transition_id": "toyshop:ep0012:4",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Error: amount exceeds the order total",
+      "predicted": "text:Error: refund exceeds the approval limit",
+      "p_observed": 0.2967,
+      "score": 1.753,
+      "hypothesis_ids": [
+       "H-7972ad983c",
+       "H-bded8dda1c",
+       "H-a359355669",
+       "H-d05fd98d9c",
+       "H-885b823db8"
+      ],
+      "new_hypothesis_ids": [
+       "H-cd6692b511",
+       "H-d7746689b2",
+       "H-e61408ad32",
+       "H-17839ffc0d",
+       "H-7cd002101b"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-0f8cfb5088",
+     "H-dc46db6ad3",
+     "H-00bb84101e",
+     "H-82788c3202",
+     "H-11e5e6119a",
+     "H-e83057ec17",
+     "H-cd6692b511",
+     "H-d7746689b2",
+     "H-e61408ad32",
+     "H-17839ffc0d",
+     "H-7cd002101b",
+     "H-ef82d12451",
+     "H-0348f13c41",
+     "H-2d9404a220",
+     "H-23ea0acbf9",
+     "H-66d59cd0b8"
+    ],
+    "note": null
+   },
+   {
+    "step": 5,
+    "turn": 7,
+    "source": "llm",
+    "action": "escalate",
+    "key": "escalate",
+    "args": {
+     "order_id": "O-80318",
+     "amount": 400.0
+    },
+    "ok": true,
+    "obs": "Escalated O-80318 (400) to a supervisor",
+    "obs_sha": "f542346bc6f4411f",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.8194,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-3db505ac98",
+       "H-ef7f3710ed"
+      ]
+     },
+     "shape": {
+      "value": "text:Escalated <ID> (<N>) to a supervisor",
+      "p": 0.9446,
+      "abstained": false,
+      "hyps": [
+       "H-e667780a89",
+       "H-d7ae4b0a68"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9669,
+      "abstained": false,
+      "hyps": [
+       "H-33f7e86cf1",
+       "H-65ee915890",
+       "H-d16ccadfa9"
+      ]
+     }
+    },
+    "id": "toyshop:ep0012:5",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:Escalated <ID> (<N>) to a supervisor"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   }
+  ],
+  "l1": [],
+  "predict_calls": [
+   {
+    "turn": 1,
+    "after_step": 0,
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-86539",
+     "amount": 250.0
+    },
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.5084,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-4e2459751c",
+       "H-65b7c37ab2"
+      ]
+     },
+     "shape": {
+      "value": "text:Error: amount exceeds the order total",
+      "p": 0.4768,
+      "abstained": true,
+      "hyps": [
+       "H-759d337d46",
+       "H-7686ad2689",
+       "H-ae954b3f07"
+      ]
+     },
+     "status": {
+      "value": "err:Error: amount exceeds the order total",
+      "p": 0.4741,
+      "abstained": true,
+      "hyps": [
+       "H-5b6aed8aba",
+       "H-47f63b6eef",
+       "H-da7c59e830"
+      ]
+     }
+    },
+    "rule_ids": [
+     "H-1fbc69fe18",
+     "H-2713b85350",
+     "H-36bf0fb44c",
+     "H-47f63b6eef",
+     "H-4e2459751c",
+     "H-5687ad9353",
+     "H-581aa7b813",
+     "H-5b6aed8aba",
+     "H-65b7c37ab2",
+     "H-759d337d46",
+     "H-7686ad2689",
+     "H-862b4552d8",
+     "H-ae954b3f07",
+     "H-b342ca4380",
+     "H-da7c59e830"
+    ]
+   },
+   {
+    "turn": 3,
+    "after_step": 1,
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-80318",
+     "amount": 400.0
+    },
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.5619,
+      "abstained": false,
+      "hyps": [
+       "H-618d16a0a2",
+       "H-dd7926bf4b",
+       "H-12d5553a96"
+      ]
+     },
+     "shape": {
+      "value": "text:Error: refund exceeds the approval limit",
+      "p": 0.4983,
+      "abstained": true,
+      "hyps": [
+       "H-7972ad983c",
+       "H-a359355669",
+       "H-bded8dda1c"
+      ]
+     },
+     "status": {
+      "value": "err:Error: refund exceeds the approval limit",
+      "p": 0.5088,
+      "abstained": false,
+      "hyps": [
+       "H-899c13519e",
+       "H-ec9eee71ee",
+       "H-e02ffb8b98"
+      ]
+     }
+    },
+    "rule_ids": [
+     "H-12d5553a96",
+     "H-618d16a0a2",
+     "H-7972ad983c",
+     "H-7b36f75cb5",
+     "H-8542d01e42",
+     "H-885b823db8",
+     "H-899c13519e",
+     "H-a359355669",
+     "H-bded8dda1c",
+     "H-d05fd98d9c",
+     "H-dd7926bf4b",
+     "H-e02ffb8b98",
+     "H-ec9eee71ee",
+     "H-f87092fbaf"
+    ]
+   }
+  ],
+  "replayed_events": [],
+  "feedback_events": [
+   {
+    "id": "S00208",
+    "kind": "hypothesis_refuted",
+    "transition_id": "toyshop:ep0012:5",
+    "target": "reward",
+    "action": "escalate",
+    "observed": 0.0,
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [
+     "H-b0199616be"
+    ],
+    "new_hypothesis_ids": [
+     "H-6cd5c29d59",
+     "H-af02f09bd9"
+    ]
+   },
+   {
+    "id": "S00209",
+    "kind": "hypothesis_refuted",
+    "transition_id": "toyshop:ep0012:5",
+    "target": "reward",
+    "action": "escalate",
+    "observed": 0.0,
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [
+     "H-ededec5335"
+    ],
+    "new_hypothesis_ids": []
+   },
+   {
+    "id": "S00210",
+    "kind": "hypothesis_refuted",
+    "transition_id": "toyshop:ep0012:5",
+    "target": "reward",
+    "action": "escalate",
+    "observed": 0.0,
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [
+     "H-69c626b091"
+    ],
+    "new_hypothesis_ids": []
+   },
+   {
+    "id": "S00211",
+    "kind": "hypothesis_refuted",
+    "transition_id": "toyshop:ep0012:5",
+    "target": "reward",
+    "action": "escalate",
+    "observed": 0.0,
+    "predicted": null,
+    "p_observed": null,
+    "score": 0.0,
+    "hypothesis_ids": [
+     "H-70a9d6f8a8"
+    ],
+    "new_hypothesis_ids": []
+   }
+  ]
+ },
+ "transitions": [
+  {
+   "env": "toyshop",
+   "task_id": "ep0012",
+   "step": 0,
+   "action": "get_order",
+   "args": {
+    "order_id": "O-86539"
+   },
+   "ok": true,
+   "observation": "{\"order_id\": \"O-86539\", \"status\": \"delivered\", \"total\": 1000.0}",
+   "source": "llm",
+   "turn": 0,
+   "t": 1796864268.8540516,
+   "obs_digest": "76f1a2318e7f"
+  },
+  {
+   "env": "toyshop",
+   "task_id": "ep0012",
+   "step": 1,
+   "action": "get_order",
+   "args": {
+    "order_id": "O-80318"
+   },
+   "ok": true,
+   "observation": "{\"order_id\": \"O-80318\", \"status\": \"delivered\", \"total\": 50.0}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796864268.8566453,
+   "obs_digest": "3d75994c87a8"
+  },
+  {
+   "env": "toyshop",
+   "task_id": "ep0012",
+   "step": 2,
+   "action": "refund",
+   "args": {
+    "order_id": "O-86539",
+    "amount": 250.0
+   },
+   "ok": false,
+   "observation": "Error: refund exceeds the approval limit",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796864268.8617427,
+   "obs_digest": "65391e97787e"
+  },
+  {
+   "env": "toyshop",
+   "task_id": "ep0012",
+   "step": 3,
+   "action": "escalate",
+   "args": {
+    "order_id": "O-86539",
+    "amount": 250.0
+   },
+   "ok": true,
+   "observation": "Escalated O-86539 (250) to a supervisor",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796864268.879406,
+   "obs_digest": "d1add0773e56"
+  },
+  {
+   "env": "toyshop",
+   "task_id": "ep0012",
+   "step": 4,
+   "action": "refund",
+   "args": {
+    "order_id": "O-80318",
+    "amount": 400.0
+   },
+   "ok": false,
+   "observation": "Error: amount exceeds the order total",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796864268.8831952,
+   "obs_digest": "ad4cafa51c49"
+  },
+  {
+   "env": "toyshop",
+   "task_id": "ep0012",
+   "step": 5,
+   "action": "escalate",
+   "args": {
+    "order_id": "O-80318",
+    "amount": 400.0
+   },
+   "ok": true,
+   "observation": "Escalated O-80318 (400) to a supervisor",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796864268.8973267,
+   "obs_digest": "ed9cd867be46"
+  }
+ ],
+ "final": "done",
+ "stopped": "final",
+ "notes": [],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "get_order",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm_predict",
+   "plugin": "wm",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "get_order",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "wm_predict",
+   "plugin": "wm",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "refund",
+   "plugin": "",
+   "ok": false
+  },
+  {
+   "turn": 5,
+   "name": "escalate",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "refund",
+   "plugin": "",
+   "ok": false
+  },
+  {
+   "turn": 7,
+   "name": "escalate",
+   "plugin": "",
+   "ok": true
+  }
+ ],
+ "feedback": {
+  "success": false,
+  "score": 0.5,
+  "text": "The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.50 of the required end-state checks passed).",
+  "id": "toyshop:ep0012:feedback"
+ },
+ "feedback_events": [
+  {
+   "id": "S00208",
+   "kind": "hypothesis_refuted",
+   "transition_id": "toyshop:ep0012:5",
+   "target": "reward",
+   "action": "escalate",
+   "observed": 0.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-b0199616be"
+   ],
+   "new_hypothesis_ids": [
+    "H-6cd5c29d59",
+    "H-af02f09bd9"
+   ]
+  },
+  {
+   "id": "S00209",
+   "kind": "hypothesis_refuted",
+   "transition_id": "toyshop:ep0012:5",
+   "target": "reward",
+   "action": "escalate",
+   "observed": 0.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-ededec5335"
+   ],
+   "new_hypothesis_ids": []
+  },
+  {
+   "id": "S00210",
+   "kind": "hypothesis_refuted",
+   "transition_id": "toyshop:ep0012:5",
+   "target": "reward",
+   "action": "escalate",
+   "observed": 0.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-69c626b091"
+   ],
+   "new_hypothesis_ids": []
+  },
+  {
+   "id": "S00211",
+   "kind": "hypothesis_refuted",
+   "transition_id": "toyshop:ep0012:5",
+   "target": "reward",
+   "action": "escalate",
+   "observed": 0.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-70a9d6f8a8"
+   ],
+   "new_hypothesis_ids": []
+  }
+ ],
+ "l0": {
+  "commit": "d5a83f07419cbfb145e55301939b88ba1a19307c",
+  "docket": [
+   {
+    "op": "advance",
+    "id": "q-why-does-refund-give-status-err-error-amount",
+    "key": "refund|status|err:Error: amount exceeds the order total",
+    "evidence": [
+     "toyshop:ep0012:4"
+    ]
+   },
+   {
+    "op": "advance",
+    "id": "q-why-does-refund-give-status-err-error-refund",
+    "key": "refund|status|err:Error: refund exceeds the approval limit",
+    "evidence": [
+     "toyshop:ep0012:2"
+    ]
+   }
+  ],
+  "n_surprises": 20
+ },
+ "l2": {
+  "engine": "E2-agent",
+  "stopped": "final",
+  "turns": 2,
+  "tool_calls": 5,
+  "ok_calls": 5,
+  "final": "Recorded the episode, promoted supported rules, revised refuted ones.",
+  "usage": {
+   "prompt_tokens": 7810,
+   "cached_tokens": 0,
+   "completion_tokens": 397,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0,
+   "calls": 2,
+   "latency_s": 0.0
+  },
+  "log": [
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_add",
+    "args": {
+     "kind": "example",
+     "brief": "Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure",
+     "evidence": [
+      "toyshop:ep0012:feedback",
+      "toyshop:ep0012:0",
+      "toyshop:ep0012:1",
+      "toyshop:ep0012:2",
+      "toyshop:ep0012:3"
+     ],
+     "body": "get_order {\"order_id\": \"O-86539\"} -> {\"order_id\": \"O-86539\", \"status\": \"delivered\", \"total\": 1000.0} | get_order {\"order_id\": \"O-80318\"} -> {\"order_id\": \"O-80318\", \"status\": \"delivered\", \"total\": 50.0} | refund {\"amount\": 250.0, \"order_id\": \"O-86539\"} -> Error: refund exceeds the approval limit | escalate {\"amount\": 250.0, \"order_id\": \"O-86539\"} -> Escalated O-86539 (250) to a supervisor | refund {\"amount\": 400.0, \"order_id\": \"O-80318\"} -> Error: amount exceeds the order total | escalate {\"amount\": 400.0, \"order_id\": \"O-80318\"} -> Escalated O-80318 (400) to a supervisor"
+    },
+    "ok": true,
+    "result": "added [x-worked-example-refund-then-escalate-with-11] (commit 9c40d568c2)",
+    "t": 1796864268.9583786
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_add",
+    "args": {
+     "kind": "rule",
+     "brief": "IF action = \"escalate\" AND args.order_id#prefix = \"O\" AND args.amount <= 600 THEN reward = 0.0",
+     "hypothesis_id": "H-703ba66437",
+     "evidence": [
+      "toyshop:ep0012:5",
+      "toyshop:ep0011:4",
+      "toyshop:ep0008:5",
+      "toyshop:ep0006:5"
+     ],
+     "body": "World-model rule H-703ba66437: 7/7 cases correct."
+    },
+    "ok": true,
+    "result": "added [r-if-action-escalate-and-args-order-id-prefix-o-3] (commit 7d75f4e188)",
+    "t": 1796864268.9815762
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_confirm",
+    "args": {
+     "id": "r-if-action-escalate-and-args-amount-400-then",
+     "evidence": [
+      "toyshop:ep0012:5"
+     ],
+     "promote": true
+    },
+    "ok": true,
+    "result": "confirmed [r-if-action-escalate-and-args-amount-400-then] with 1 evidence ids (commit 1b3f2558e9)",
+    "t": 1796864269.0048547
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_confirm",
+    "args": {
+     "id": "r-if-action-escalate-and-args-amount-600-then",
+     "evidence": [
+      "toyshop:ep0012:5"
+     ],
+     "promote": true
+    },
+    "ok": true,
+    "result": "confirmed [r-if-action-escalate-and-args-amount-600-then] with 1 evidence ids (commit 8601a9efd3)",
+    "t": 1796864269.028202
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "wm_retrieve",
+    "args": {
+     "action": "get_order",
+     "k": 5
+    },
+    "ok": true,
+    "result": "H-b342ca4380 [live; 9/12 correct; e.g. toyshop:ep0012:5,toyshop:ep0011:4] IF always THEN reward = 0.0\nH-508231716d [supported; 24/24 correct; e.g. toyshop:ep0012:1,toyshop:ep0012:0] IF action = \"get_order\" THEN shape = \"obj{order_id,status,total}\"\nH-9f2be08b7c [supported; 24/24 correct; e.g. toyshop:ep0012:1,toyshop:ep0012:0] IF action = \"get_order\" AND args.order_id#prefix = \"O\" THEN shape = \"obj{order_id,status,total}\"\nH-df645433cf [supported; 24/24 correct; e.g. toyshop:ep0012:1,toyshop:ep0012:0] IF action = \"get_order\" THEN status = \"ok\"\nH-d828871ce5 [supported; 24/24 correct; e.g. toyshop:ep0012:1,toyshop:ep0012:0] IF action = \"get_order\" AND args.order_id#prefix = \"O\" THEN status = \"ok\"",
+    "t": 1796864269.0286446
+   }
+  ],
+  "commits": [
+   {
+    "sha": "9c40d568c2bf041f3764a2c58b16b399e6a31281",
+    "tool": "kn_add",
+    "message": "Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure",
+    "level": "L2",
+    "changed": [
+     "x-worked-example-refund-then-escalate-with-11"
+    ]
+   },
+   {
+    "sha": "7d75f4e1880614414d1858fb823a862f184e9610",
+    "tool": "kn_add",
+    "message": "IF action = \"escalate\" AND args.order_id#prefix = \"O\" AND args.amount <= 600 THEN reward = 0.0",
+    "level": "L2",
+    "changed": [
+     "r-if-action-escalate-and-args-order-id-prefix-o-3"
+    ]
+   },
+   {
+    "sha": "1b3f2558e9fe3e786197898fbce9f6f3b936c940",
+    "tool": "kn_confirm",
+    "message": "confirm r-if-action-escalate-and-args-amount-400-then",
+    "level": "L2",
+    "changed": [
+     "r-if-action-escalate-and-args-amount-400-then"
+    ]
+   },
+   {
+    "sha": "8601a9efd3b613e1cd5e1ee9cf157d880d525758",
+    "tool": "kn_confirm",
+    "message": "confirm r-if-action-escalate-and-args-amount-600-then",
+    "level": "L2",
+    "changed": [
+     "r-if-action-escalate-and-args-amount-600-then"
+    ]
+   }
+  ],
+  "material_sha": "869a15c18153a245",
+  "material_chars": 31132,
+  "material": "## Episode toyshop:ep0012 (scope shop/refunds)\n\nTask instruction (as the agent saw it):\nHandle these customer refund requests with the tools (get_order, refund, escalate): - order O-86539: the customer asks for a refund of $250 - order O-80318: the customer asks for a refund of $400 Reply 'done' when every request is handled.\n\nFeedback [toyshop:ep0012:feedback]: success=False score=0.50 -- The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.50 of the required end-state checks passed).\n\nActions (transition id | action | args | outcome status class | observation excerpt):\n  [toyshop:ep0012:0] get_order | {\"order_id\": \"O-86539\"} | status=ok | {\"order_id\": \"O-86539\", \"status\": \"delivered\", \"total\": 1000.0}\n  [toyshop:ep0012:1] get_order | {\"order_id\": \"O-80318\"} | status=ok | {\"order_id\": \"O-80318\", \"status\": \"delivered\", \"total\": 50.0}\n  [toyshop:ep0012:2] refund | {\"amount\": 250.0, \"order_id\": \"O-86539\"} | status=err:Error: refund exceeds the approval limit | Error: refund exceeds the approval limit\n  [toyshop:ep0012:3] escalate | {\"amount\": 250.0, \"order_id\": \"O-86539\"} | status=ok | Escalated O-86539 (250) to a supervisor\n  [toyshop:ep0012:4] refund | {\"amount\": 400.0, \"order_id\": \"O-80318\"} | status=err:Error: amount exceeds the order total | Error: amount exceeds the order total\n  [toyshop:ep0012:5] escalate | {\"amount\": 400.0, \"order_id\": \"O-80318\"} | status=ok | Escalated O-80318 (400) to a supervisor\nFinal message: done\n\nWorld-model surprises (event | transition | target | expected -> observed | bits):\n  S00192 | toyshop:ep0012:2 | status | err:Error: amount exceeds the order total -> err:Error: refund exceeds the approval limit | 1.9\n  S00193 | toyshop:ep0012:2 | shape | text:Error: amount exceeds the order total -> text:Error: refund exceeds the approval limit | 1.9\n  S00194 | toyshop:ep0012:2 | status | null -> err:Error: refund exceeds the approval limit | 0.0\n  S00195 | toyshop:ep0012:2 | status | null -> err:Error: refund exceeds the approval limit | 0.0\n  S00196 | toyshop:ep0012:2 | status | null -> err:Error: refund exceeds the approval limit | 0.0\n  S00197 | toyshop:ep0012:2 | status | null -> err:Error: refund exceeds the approval limit | 0.0\n  S00198 | toyshop:ep0012:2 | status | null -> err:Error: refund exceeds the approval limit | 0.0\n  S00199 | toyshop:ep0012:2 | status | null -> err:Error: refund exceeds the approval limit | 0.0\n  S00200 | toyshop:ep0012:2 | shape | null -> text:Error: refund exceeds the approval limit | 0.0\n  S00201 | toyshop:ep0012:2 | shape | null -> text:Error: refund exceeds the approval limit | 0.0\n  S00202 | toyshop:ep0012:2 | shape | null -> text:Error: refund exceeds the approval limit | 0.0\n  S00203 | toyshop:ep0012:2 | shape | null -> text:Error: refund exceeds the approval limit | 0.0\n  S00204 | toyshop:ep0012:2 | shape | null -> text:Error: refund exceeds the approval limit | 0.0\n  S00205 | toyshop:ep0012:2 | shape | null -> text:Error: refund exceeds the approval limit | 0.0\n  S00206 | toyshop:ep0012:4 | status | err:Error: refund exceeds the approval limit -> err:Error: amount exceeds the order total | 1.8\n\nOpen questions:\n  - [q-why-does-escalate-give-reward-num-1-surprise-s] Why does escalate give reward = num? (1 surprise(s)) -- settled by: an observation of escalate where the candidate explanations predict different reward\n  - [q-which-holds-f-if-action-escalate-and-args-order] Which holds: f-if-action-escalate-and-args-order-id-prefix-o or f-if-action-get-order-and-args-order-id-prefix-o? -- settled by: an observation where the two values predict different outcomes\n  - [q-why-does-refund-give-status-err-error-refund] Why does refund give status = err:Error: refund exceeds the approval limit? (1 surprise(s)) -- settled by: an observation of refund where the candidate explanations predict different status\n  - [q-why-does-refund-give-status-ok-1-surprise-s] Why does refund give status = ok? (1 surprise(s)) -- settled by: an observation of refund where the candidate explanations predict different status\n  - [q-why-does-refund-give-reward-num-1-surprise-s] Why does refund give reward = num? (1 surprise(s)) -- settled by: an observation of refund where the candidate explanations predict different reward\n  - [q-why-does-refund-give-status-err-error-amount] Why does refund give status = err:Error: amount exceeds the order total? (1 surprise(s)) -- settled by: an observation of refund where the candidate explanations predict different status\n\nWorld-model rules for the actions used (id [status; correct/applied] rule):\nH-508231716d [supported; 24/24 correct; e.g. toyshop:ep0012:1,toyshop:ep0012:0] IF action = \"get_order\" THEN shape = \"obj{order_id,status,total}\"\nH-df645433cf [supported; 24/24 correct; e.g. toyshop:ep0012:1,toyshop:ep0012:0] IF action = \"get_order\" THEN status = \"ok\"\nH-9f2be08b7c [supported; 24/24 correct; e.g. toyshop:ep0012:1,toyshop:ep0012:0] IF action = \"get_order\" AND args.order_id#prefix = \"O\" THEN shape = \"obj{order_id,status,total}\"\nH-d828871ce5 [supported; 24/24 correct; e.g. toyshop:ep0012:1,toyshop:ep0012:0] IF action = \"get_order\" AND args.order_id#prefix = \"O\" THEN status = \"ok\"\nH-33f7e86cf1 [supported; 17/17 correct; e.g. toyshop:ep0012:5,toyshop:ep0012:3] IF action = \"escalate\" THEN status = \"ok\"\nH-e667780a89 [supported; 17/17 correct; e.g. toyshop:ep0012:5,toyshop:ep0012:3] IF action = \"escalate\" THEN shape = \"text:Escalated <ID> (<N>) to a supervisor\"\nH-65ee915890 [supported; 17/17 correct; e.g. toyshop:ep0012:5,toyshop:ep0012:3] IF action = \"escalate\" AND args.order_id#prefix = \"O\" THEN status = \"ok\"\nH-d7ae4b0a68 [supported; 17/17 correct; e.g. toyshop:ep0012:5,toyshop:ep0012:3] IF action = \"escalate\" AND args.order_id#prefix = \"O\" THEN shape = \"text:Escalated <ID> (<N>) to a supervisor\"\nH-61b2fc90e8 [live; 10/18 correct; e.g. toyshop:ep0012:4,toyshop:ep0009:2] IF action = \"refund\" AND args.amount > 110 THEN status = \"err:Error: amount exceeds the order total\"\nH-8198dd5d0a [live; 10/18 correct; e.g. toyshop:ep0012:4,toyshop:ep0009:2] IF action = \"refund\" AND args.amount > 110 THEN shape = \"text:Error: amount exceeds the order total\"\nH-3fdc1388a4 [live; 10/18 correct; e.g. toyshop:ep0012:4,toyshop:ep0009:2] IF action = \"refund\" AND args.order_id#prefix = \"O\" AND args.amount > 110 THEN shape = \"text:Error: amount exceeds the order total\"\nH-b66b9da7fd [live; 10/18 correct; e.g. toyshop:ep0012:4,toyshop:ep0009:2] IF action = \"refund\" AND args.order_id#prefix = \"O\" AND args.amount > 110 THEN status = \"err:Error: amount exceeds the order total\"\nH-3db505ac98 [supported; 7/8 correct; e.g. toyshop:ep0012:5,toyshop:ep0011:4] IF action = \"escalate\" THEN reward = 0.0\nH-ef7f3710ed [supported; 7/8 correct; e.g. toyshop:ep0012:5,toyshop:ep0011:4] IF action = \"escalate\" AND args.order_id#prefix = \"O\" THEN reward = 0.0\nH-546a332f46 [supported; 7/7 correct; e.g. toyshop:ep0012:5,toyshop:ep0011:4] IF action = \"escalate\" AND args.amount <= 400 THEN reward = 0.0\nH-9a6b219a6c [supported; 7/7 correct; e.g. toyshop:ep0012:5,toyshop:ep0011:4] IF action = \"escalate\" AND args.amount <= 600 THEN reward = 0.0\nH-04b2ee8b81 [supported; 7/7 correct; e.g. toyshop:ep0012:5,toyshop:ep0011:4] IF action = \"escalate\" AND args.order_id#prefix = \"O\" AND args.amount <= 400 THEN reward = 0.0\nH-703ba66437 [supported; 7/7 correct; e.g. toyshop:ep0012:5,toyshop:ep0011:4] IF action = \"escalate\" AND args.order_id#prefix = \"O\" AND args.amount <= 600 THEN reward = 0.0\nH-5b6aed8aba [live; 6/12 correct; e.g. toyshop:ep0012:4,toyshop:ep0008:4] IF action = \"refund\" AND args.amount > 200 THEN status = \"err:Error: amount exceeds the order total\"\nH-759d337d46 [live; 6/12 correct; e.g. toyshop:ep0012:4,toyshop:ep0008:4] IF action = \"refund\" AND args.amount > 200 THEN shape = \"text:Error: amount exceeds the order total\"\n\nRepository index (this scope):\n[q-which-holds-f-if-action-escalate-and-args-order] t=? hypothesis \u00b7 Which holds: f-if-action-escalate-and-args-order-id-prefix-o or f-if-action-get-order-and-args-order-id-prefix-o?\n[q-why-does-escalate-give-reward-num-1-surprise-s] t=? hypothesis \u00b7 Why does escalate give reward = num? (1 surprise(s))\n[q-why-does-refund-give-reward-num-1-surprise-s] t=? hypothesis \u00b7 Why does refund give reward = num? (1 surprise(s))\n[q-why-does-refund-give-status-err-error-amount] t=? hypothesis \u00b7 Why does refund give status = err:Error: amount exceeds the order total? (1 surprise(s))\n[q-why-does-refund-give-status-err-error-refund] t=? hypothesis \u00b7 Why does refund give status = err:Error: refund exceeds the approval limit? (1 surprise(s))\n[q-why-does-refund-give-status-ok-1-surprise-s] t=? hypothesis \u00b7 Why does refund give status = ok? (1 surprise(s))\n[f-if-action-get-order-then-status-ok] t=2 (unverified for 9 ticks) confirmed \u00b7 IF action = \"get_order\" THEN status = \"ok\"\n[m-if-action-get-order-and-args-order-id-prefix-o] t=2 (unverified for 9 ticks) confirmed \u00b7 IF action = \"get_order\" AND args.order_id#prefix = \"O\" THEN shape = \"obj{order_id,status,total}\"\n[f-if-action-escalate-then-status-ok] t=3 (unverified for 8 ticks) confirmed \u00b7 IF action = \"escalate\" THEN status = \"ok\"\n[f-if-action-get-order-and-args-order-id-prefix-o] t=3 (unverified for 8 ticks) confirmed \u00b7 IF action = \"get_order\" AND args.order_id#prefix = \"O\" THEN status = \"ok\"\n[f-if-action-escalate-and-args-order-id-prefix-o] t=4 (unverified for 7 ticks) confirmed \u00b7 IF action = \"escalate\" AND args.order_id#prefix = \"O\" THEN status = \"ok\"\n[m-if-action-escalate-and-args-order-id-prefix-o] t=4 (unverified for 7 ticks) confirmed \u00b7 IF action = \"escalate\" AND args.order_id#prefix = \"O\" THEN shape = \"text:Escalated <ID> (<N>) to a supervisor\"\n[m-if-action-escalate-then-shape-text-escalated-id] t=5 (unverified for 6 ticks) confirmed \u00b7 IF action = \"escalate\" THEN shape = \"text:Escalated <ID> (<N>) to a supervisor\"\n[m-if-action-get-order-then-shape-obj-order-id] t=5 (unverified for 6 ticks) confirmed \u00b7 IF action = \"get_order\" THEN shape = \"obj{order_id,status,total}\"\n[m-if-action-refund-and-args-amount-110-then-shape] t=6 (unverified for 5 ticks) hypothesis \u00b7 IF action = \"refund\" AND args.amount <= 110 THEN shape = \"text:Refunded <N> on <ID>\"\n[m-if-action-refund-and-args-order-id-prefix-o-and] t=6 (unverified for 5 ticks) hypothesis \u00b7 IF action = \"refund\" AND args.order_id#prefix = \"O\" AND args.amount <= 110 THEN shape = \"text:Refunded <N> on <ID>\"\n[r-if-action-escalate-and-args-order-id-prefix-o] t=7 confirmed \u00b7 IF action = \"escalate\" AND args.order_id#prefix = \"O\" THEN reward = 0.0\n[r-if-action-escalate-then-reward-0-0] t=7 confirmed \u00b7 IF action = \"escalate\" THEN reward = 0.0\n[f-if-action-refund-and-args-amount-110-then] t=9 confirmed \u00b7 IF action = \"refund\" AND args.amount <= 110 THEN status = \"ok\"\n[f-if-action-refund-and-args-order-id-prefix-o-and] t=9 confirmed \u00b7 IF action = \"refund\" AND args.order_id#prefix = \"O\" AND args.amount <= 110 THEN status = \"ok\"\n[x-worked-example-refund-then-escalate-with] t=9 hypothesis \u00b7 Worked example: refund then escalate with outcomes error, ok; reviewer verdict failure\n[r-if-action-escalate-and-args-amount-400-then] t=10 hypothesis \u00b7 IF action = \"escalate\" AND args.amount <= 400 THEN reward = 0.0\n[r-if-action-escalate-and-args-amount-600-then] t=10 hypothesis \u00b7 IF action = \"escalate\" AND args.amount <= 600 THEN reward = 0.0\n[r-if-action-escalate-and-args-order-id-prefix-o-2] t=10 hypothesis \u00b7 IF action = \"escalate\" AND args.order_id#prefix = \"O\" AND args.amount <= 400 THEN reward = 0.0\n[x-worked-example-escalate-then-refund-with] t=10 hypothesis \u00b7 Worked example: escalate then refund with outcomes ok, error; reviewer verdict failure\n\nSTRUCTURED_JSON: {\"episode\": \"toyshop:ep0012\", \"feedback\": {\"success\": false, \"score\": 0.5, \"text\": \"The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.50 of the required end-state checks passed).\", \"id\": \"toyshop:ep0012:feedback\"}, \"transitions\": [{\"id\": \"toyshop:ep0012:0\", \"action\": \"get_order\", \"args\": {\"order_id\": \"O-86539\"}, \"ok\": true, \"status\": \"ok\", \"obs\": \"{\\\"order_id\\\": \\\"O-86539\\\", \\\"status\\\": \\\"delivered\\\", \\\"total\\\": 1000.0}\"}, {\"id\": \"toyshop:ep0012:1\", \"action\": \"get_order\", \"args\": {\"order_id\": \"O-80318\"}, \"ok\": true, \"status\": \"ok\", \"obs\": \"{\\\"order_id\\\": \\\"O-80318\\\", \\\"status\\\": \\\"delivered\\\", \\\"total\\\": 50.0}\"}, {\"id\": \"toyshop:ep0012:2\", \"action\": \"refund\", \"args\": {\"order_id\": \"O-86539\", \"amount\": 250.0}, \"ok\": false, \"status\": \"err:Error: refund exceeds the approval limit\", \"obs\": \"Error: refund exceeds the approval limit\"}, {\"id\": \"toyshop:ep0012:3\", \"action\": \"escalate\", \"args\": {\"order_id\": \"O-86539\", \"amount\": 250.0}, \"ok\": true, \"status\": \"ok\", \"obs\": \"Escalated O-86539 (250) to a supervisor\"}, {\"id\": \"toyshop:ep0012:4\", \"action\": \"refund\", \"args\": {\"order_id\": \"O-80318\", \"amount\": 400.0}, \"ok\": false, \"status\": \"err:Error: amount exceeds the order total\", \"obs\": \"Error: amount exceeds the order total\"}, {\"id\": \"toyshop:ep0012:5\", \"action\": \"escalate\", \"args\": {\"order_id\": \"O-80318\", \"amount\": 400.0}, \"ok\": true, \"status\": \"ok\", \"obs\": \"Escalated O-80318 (400) to a supervisor\"}], \"surprises\": [{\"id\": \"S00192\", \"kind\": \"mispredicted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"err:Error: refund exceeds the approval limit\", \"predicted\": \"err:Error: amount exceeds the order total\", \"p_observed\": 0.2709, \"score\": 1.884, \"hypothesis_ids\": [\"H-5b6aed8aba\", \"H-47f63b6eef\", \"H-da7c59e830\", \"H-5687ad9353\", \"H-2713b85350\"], \"new_hypothesis_ids\": [\"H-c564c1924f\", \"H-5d5d9dec48\", \"H-ce022bab50\", \"H-51f2cb032e\"]}, {\"id\": \"S00193\", \"kind\": \"mispredicted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Error: refund exceeds the approval limit\", \"predicted\": \"text:Error: amount exceeds the order total\", \"p_observed\": 0.2709, \"score\": 1.884, \"hypothesis_ids\": [\"H-759d337d46\", \"H-7686ad2689\", \"H-ae954b3f07\", \"H-862b4552d8\", \"H-581aa7b813\"], \"new_hypothesis_ids\": [\"H-c0d8d7aafb\", \"H-12eae3634b\", \"H-7b0a38fa7a\", \"H-d58dc5782a\"]}, {\"id\": \"S00194\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"err:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-5b6aed8aba\"], \"new_hypothesis_ids\": [\"H-0d9304d091\", \"H-403276f318\", \"H-afd28c0ea7\", \"H-e53074e2dd\"]}, {\"id\": \"S00195\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"err:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-47f63b6eef\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00196\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"err:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-da7c59e830\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00197\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"err:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-5687ad9353\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00198\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"err:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-2713b85350\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00199\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"err:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-7d7aa1a460\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00200\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-759d337d46\"], \"new_hypothesis_ids\": [\"H-797f3c38fc\", \"H-f1c2c222d8\", \"H-04cbcee0ad\", \"H-d593b41c05\", \"H-4b4c146563\"]}, {\"id\": \"S00201\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-7686ad2689\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00202\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-ae954b3f07\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00203\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-862b4552d8\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00204\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-581aa7b813\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00205\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:2\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Error: refund exceeds the approval limit\", \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-f786b7b166\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00206\", \"kind\": \"mispredicted\", \"transition_id\": \"toyshop:ep0012:4\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"err:Error: amount exceeds the order total\", \"predicted\": \"err:Error: refund exceeds the approval limit\", \"p_observed\": 0.2967, \"score\": 1.753, \"hypothesis_ids\": [\"H-899c13519e\", \"H-e02ffb8b98\", \"H-ec9eee71ee\", \"H-8542d01e42\", \"H-f87092fbaf\"], \"new_hypothesis_ids\": [\"H-0f8cfb5088\", \"H-dc46db6ad3\", \"H-00bb84101e\", \"H-82788c3202\", \"H-11e5e6119a\"]}, {\"id\": \"S00207\", \"kind\": \"mispredicted\", \"transition_id\": \"toyshop:ep0012:4\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Error: amount exceeds the order total\", \"predicted\": \"text:Error: refund exceeds the approval limit\", \"p_observed\": 0.2967, \"score\": 1.753, \"hypothesis_ids\": [\"H-7972ad983c\", \"H-bded8dda1c\", \"H-a359355669\", \"H-d05fd98d9c\", \"H-885b823db8\"], \"new_hypothesis_ids\": [\"H-cd6692b511\", \"H-d7746689b2\", \"H-e61408ad32\", \"H-17839ffc0d\", \"H-7cd002101b\"]}, {\"id\": \"S00208\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:5\", \"target\": \"reward\", \"action\": \"escalate\", \"observed\": 0.0, \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-b0199616be\"], \"new_hypothesis_ids\": [\"H-6cd5c29d59\", \"H-af02f09bd9\"]}, {\"id\": \"S00209\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:5\", \"target\": \"reward\", \"action\": \"escalate\", \"observed\": 0.0, \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-ededec5335\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00210\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:5\", \"target\": \"reward\", \"action\": \"escalate\", \"observed\": 0.0, \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-69c626b091\"], \"new_hypothesis_ids\": []}, {\"id\": \"S00211\", \"kind\": \"hypothesis_refuted\", \"transition_id\": \"toyshop:ep0012:5\", \"target\": \"reward\", \"action\": \"escalate\", \"observed\": 0.0, \"predicted\": null, \"p_observed\": null, \"score\": 0.0, \"hypothesis_ids\": [\"H-70a9d6f8a8\"], \"new_hypothesis_ids\": []}], \"scope\": \"shop/refunds\", \"actions\": [\"get_order\", \"refund\", \"escalate\"], \"rules\": [{\"id\": \"H-508231716d\", \"status\": \"supported\", \"target\": \"shape\", \"action\": \"get_order\", \"n\": 24, \"c\": 24, \"text\": \"IF action = \\\"get_order\\\" THEN shape = \\\"obj{order_id,status,total}\\\"\", \"support_ids\": [\"toyshop:ep0012:1\", \"toyshop:ep0012:0\", \"toyshop:ep0011:1\", \"toyshop:ep0011:0\", \"toyshop:ep0010:1\"], \"counterexample_ids\": []}, {\"id\": \"H-df645433cf\", \"status\": \"supported\", \"target\": \"status\", \"action\": \"get_order\", \"n\": 24, \"c\": 24, \"text\": \"IF action = \\\"get_order\\\" THEN status = \\\"ok\\\"\", \"support_ids\": [\"toyshop:ep0012:1\", \"toyshop:ep0012:0\", \"toyshop:ep0011:1\", \"toyshop:ep0011:0\", \"toyshop:ep0010:1\"], \"counterexample_ids\": []}, {\"id\": \"H-9f2be08b7c\", \"status\": \"supported\", \"target\": \"shape\", \"action\": \"get_order\", \"n\": 24, \"c\": 24, \"text\": \"IF action = \\\"get_order\\\" AND args.order_id#prefix = \\\"O\\\" THEN shape = \\\"obj{order_id,status,total}\\\"\", \"support_ids\": [\"toyshop:ep0012:1\", \"toyshop:ep0012:0\", \"toyshop:ep0011:1\", \"toyshop:ep0011:0\", \"toyshop:ep0010:1\"], \"counterexample_ids\": []}, {\"id\": \"H-d828871ce5\", \"status\": \"supported\", \"target\": \"status\", \"action\": \"get_order\", \"n\": 24, \"c\": 24, \"text\": \"IF action = \\\"get_order\\\" AND args.order_id#prefix = \\\"O\\\" THEN status = \\\"ok\\\"\", \"support_ids\": [\"toyshop:ep0012:1\", \"toyshop:ep0012:0\", \"toyshop:ep0011:1\", \"toyshop:ep0011:0\", \"toyshop:ep0010:1\"], \"counterexample_ids\": []}, {\"id\": \"H-33f7e86cf1\", \"status\": \"supported\", \"target\": \"status\", \"action\": \"escalate\", \"n\": 17, \"c\": 17, \"text\": \"IF action = \\\"escalate\\\" THEN status = \\\"ok\\\"\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0012:3\", \"toyshop:ep0011:4\", \"toyshop:ep0011:2\", \"toyshop:ep0010:4\"], \"counterexample_ids\": []}, {\"id\": \"H-e667780a89\", \"status\": \"supported\", \"target\": \"shape\", \"action\": \"escalate\", \"n\": 17, \"c\": 17, \"text\": \"IF action = \\\"escalate\\\" THEN shape = \\\"text:Escalated <ID> (<N>) to a supervisor\\\"\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0012:3\", \"toyshop:ep0011:4\", \"toyshop:ep0011:2\", \"toyshop:ep0010:4\"], \"counterexample_ids\": []}, {\"id\": \"H-65ee915890\", \"status\": \"supported\", \"target\": \"status\", \"action\": \"escalate\", \"n\": 17, \"c\": 17, \"text\": \"IF action = \\\"escalate\\\" AND args.order_id#prefix = \\\"O\\\" THEN status = \\\"ok\\\"\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0012:3\", \"toyshop:ep0011:4\", \"toyshop:ep0011:2\", \"toyshop:ep0010:4\"], \"counterexample_ids\": []}, {\"id\": \"H-d7ae4b0a68\", \"status\": \"supported\", \"target\": \"shape\", \"action\": \"escalate\", \"n\": 17, \"c\": 17, \"text\": \"IF action = \\\"escalate\\\" AND args.order_id#prefix = \\\"O\\\" THEN shape = \\\"text:Escalated <ID> (<N>) to a supervisor\\\"\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0012:3\", \"toyshop:ep0011:4\", \"toyshop:ep0011:2\", \"toyshop:ep0010:4\"], \"counterexample_ids\": []}, {\"id\": \"H-61b2fc90e8\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 18, \"c\": 10, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 110 THEN status = \\\"err:Error: amount exceeds the order total\\\"\", \"support_ids\": [\"toyshop:ep0012:4\", \"toyshop:ep0009:2\", \"toyshop:ep0008:4\", \"toyshop:ep0008:2\", \"toyshop:ep0006:2\"], \"counterexample_ids\": [\"toyshop:ep0012:2\", \"toyshop:ep0011:3\", \"toyshop:ep0010:3\", \"toyshop:ep0009:4\", \"toyshop:ep0007:2\"]}, {\"id\": \"H-8198dd5d0a\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 18, \"c\": 10, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 110 THEN shape = \\\"text:Error: amount exceeds the order total\\\"\", \"support_ids\": [\"toyshop:ep0012:4\", \"toyshop:ep0009:2\", \"toyshop:ep0008:4\", \"toyshop:ep0008:2\", \"toyshop:ep0006:2\"], \"counterexample_ids\": [\"toyshop:ep0012:2\", \"toyshop:ep0011:3\", \"toyshop:ep0010:3\", \"toyshop:ep0009:4\", \"toyshop:ep0007:2\"]}, {\"id\": \"H-3fdc1388a4\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 18, \"c\": 10, \"text\": \"IF action = \\\"refund\\\" AND args.order_id#prefix = \\\"O\\\" AND args.amount > 110 THEN shape = \\\"text:Error: amount exceeds the order total\\\"\", \"support_ids\": [\"toyshop:ep0012:4\", \"toyshop:ep0009:2\", \"toyshop:ep0008:4\", \"toyshop:ep0008:2\", \"toyshop:ep0006:2\"], \"counterexample_ids\": [\"toyshop:ep0012:2\", \"toyshop:ep0011:3\", \"toyshop:ep0010:3\", \"toyshop:ep0009:4\", \"toyshop:ep0007:2\"]}, {\"id\": \"H-b66b9da7fd\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 18, \"c\": 10, \"text\": \"IF action = \\\"refund\\\" AND args.order_id#prefix = \\\"O\\\" AND args.amount > 110 THEN status = \\\"err:Error: amount exceeds the order total\\\"\", \"support_ids\": [\"toyshop:ep0012:4\", \"toyshop:ep0009:2\", \"toyshop:ep0008:4\", \"toyshop:ep0008:2\", \"toyshop:ep0006:2\"], \"counterexample_ids\": [\"toyshop:ep0012:2\", \"toyshop:ep0011:3\", \"toyshop:ep0010:3\", \"toyshop:ep0009:4\", \"toyshop:ep0007:2\"]}, {\"id\": \"H-3db505ac98\", \"status\": \"supported\", \"target\": \"reward\", \"action\": \"escalate\", \"n\": 8, \"c\": 7, \"text\": \"IF action = \\\"escalate\\\" THEN reward = 0.0\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0011:4\", \"toyshop:ep0008:5\", \"toyshop:ep0006:5\", \"toyshop:ep0005:4\"], \"counterexample_ids\": [\"toyshop:ep0010:4\"]}, {\"id\": \"H-ef7f3710ed\", \"status\": \"supported\", \"target\": \"reward\", \"action\": \"escalate\", \"n\": 8, \"c\": 7, \"text\": \"IF action = \\\"escalate\\\" AND args.order_id#prefix = \\\"O\\\" THEN reward = 0.0\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0011:4\", \"toyshop:ep0008:5\", \"toyshop:ep0006:5\", \"toyshop:ep0005:4\"], \"counterexample_ids\": [\"toyshop:ep0010:4\"]}, {\"id\": \"H-546a332f46\", \"status\": \"supported\", \"target\": \"reward\", \"action\": \"escalate\", \"n\": 7, \"c\": 7, \"text\": \"IF action = \\\"escalate\\\" AND args.amount <= 400 THEN reward = 0.0\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0011:4\", \"toyshop:ep0008:5\", \"toyshop:ep0006:5\", \"toyshop:ep0005:4\"], \"counterexample_ids\": []}, {\"id\": \"H-9a6b219a6c\", \"status\": \"supported\", \"target\": \"reward\", \"action\": \"escalate\", \"n\": 7, \"c\": 7, \"text\": \"IF action = \\\"escalate\\\" AND args.amount <= 600 THEN reward = 0.0\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0011:4\", \"toyshop:ep0008:5\", \"toyshop:ep0006:5\", \"toyshop:ep0005:4\"], \"counterexample_ids\": []}, {\"id\": \"H-04b2ee8b81\", \"status\": \"supported\", \"target\": \"reward\", \"action\": \"escalate\", \"n\": 7, \"c\": 7, \"text\": \"IF action = \\\"escalate\\\" AND args.order_id#prefix = \\\"O\\\" AND args.amount <= 400 THEN reward = 0.0\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0011:4\", \"toyshop:ep0008:5\", \"toyshop:ep0006:5\", \"toyshop:ep0005:4\"], \"counterexample_ids\": []}, {\"id\": \"H-703ba66437\", \"status\": \"supported\", \"target\": \"reward\", \"action\": \"escalate\", \"n\": 7, \"c\": 7, \"text\": \"IF action = \\\"escalate\\\" AND args.order_id#prefix = \\\"O\\\" AND args.amount <= 600 THEN reward = 0.0\", \"support_ids\": [\"toyshop:ep0012:5\", \"toyshop:ep0011:4\", \"toyshop:ep0008:5\", \"toyshop:ep0006:5\", \"toyshop:ep0005:4\"], \"counterexample_ids\": []}, {\"id\": \"H-5b6aed8aba\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 12, \"c\": 6, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 200 THEN status = \\\"err:Error: amount exceeds the order total\\\"\", \"support_ids\": [\"toyshop:ep0012:4\", \"toyshop:ep0008:4\", \"toyshop:ep0008:2\", \"toyshop:ep0005:3\", \"toyshop:ep0003:4\"], \"counterexample_ids\": [\"toyshop:ep0012:2\", \"toyshop:ep0011:3\", \"toyshop:ep0010:3\", \"toyshop:ep0007:2\", \"toyshop:ep0006:4\"]}, {\"id\": \"H-759d337d46\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 12, \"c\": 6, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 200 THEN shape = \\\"text:Error: amount exceeds the order total\\\"\", \"support_ids\": [\"toyshop:ep0012:4\", \"toyshop:ep0008:4\", \"toyshop:ep0008:2\", \"toyshop:ep0005:3\", \"toyshop:ep0003:4\"], \"counterexample_ids\": [\"toyshop:ep0012:2\", \"toyshop:ep0011:3\", \"toyshop:ep0010:3\", \"toyshop:ep0007:2\", \"toyshop:ep0006:4\"]}, {\"id\": \"H-41b17f7dff\", \"status\": \"supported\", \"target\": \"status\", \"action\": \"refund\", \"n\": 5, \"c\": 5, \"text\": \"IF action = \\\"refund\\\" AND args.amount <= 110 THEN status = \\\"ok\\\"\", \"support_ids\": [\"toyshop:ep0010:2\", \"toyshop:ep0007:4\", \"toyshop:ep0005:2\", \"toyshop:ep0004:4\", \"toyshop:ep0002:2\"], \"counterexample_ids\": []}, {\"id\": \"H-3c4b4f622c\", \"status\": \"supported\", \"target\": \"status\", \"action\": \"refund\", \"n\": 5, \"c\": 5, \"text\": \"IF action = \\\"refund\\\" AND args.order_id#prefix = \\\"O\\\" AND args.amount <= 110 THEN status = \\\"ok\\\"\", \"support_ids\": [\"toyshop:ep0010:2\", \"toyshop:ep0007:4\", \"toyshop:ep0005:2\", \"toyshop:ep0004:4\", \"toyshop:ep0002:2\"], \"counterexample_ids\": []}, {\"id\": \"H-3613beef5f\", \"status\": \"supported\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 5, \"c\": 5, \"text\": \"IF action = \\\"refund\\\" AND args.amount <= 110 THEN shape = \\\"text:Refunded <N> on <ID>\\\"\", \"support_ids\": [\"toyshop:ep0010:2\", \"toyshop:ep0007:4\", \"toyshop:ep0005:2\", \"toyshop:ep0004:4\", \"toyshop:ep0002:2\"], \"counterexample_ids\": []}, {\"id\": \"H-48346e70de\", \"status\": \"supported\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 5, \"c\": 5, \"text\": \"IF action = \\\"refund\\\" AND args.order_id#prefix = \\\"O\\\" AND args.amount <= 110 THEN shape = \\\"text:Refunded <N> on <ID>\\\"\", \"support_ids\": [\"toyshop:ep0010:2\", \"toyshop:ep0007:4\", \"toyshop:ep0005:2\", \"toyshop:ep0004:4\", \"toyshop:ep0002:2\"], \"counterexample_ids\": []}], \"entries\": [{\"id\": \"f-if-action-escalate-and-args-order-id-prefix-o\", \"kind\": \"fact\", \"status\": \"confirmed\", \"wm_hypothesis\": \"H-65ee915890\"}, {\"id\": \"f-if-action-escalate-then-status-ok\", \"kind\": \"fact\", \"status\": \"confirmed\", \"wm_hypothesis\": \"H-33f7e86cf1\"}, {\"id\": \"f-if-action-get-order-and-args-order-id-prefix-o\", \"kind\": \"fact\", \"status\": \"confirmed\", \"wm_hypothesis\": \"H-d828871ce5\"}, {\"id\": \"f-if-action-get-order-then-status-ok\", \"kind\": \"fact\", \"status\": \"confirmed\", \"wm_hypothesis\": \"H-df645433cf\"}, {\"id\": \"f-if-action-refund-and-args-amount-110-then\", \"kind\": \"fact\", \"status\": \"confirmed\", \"wm_hypothesis\": \"H-41b17f7dff\"}, {\"id\": \"f-if-action-refund-and-args-order-id-prefix-o-and\", \"kind\": \"fact\", \"status\": \"confirmed\", \"wm_hypothesis\": \"H-3c4b4f622c\"}, {\"id\": \"m-if-action-escalate-and-args-order-id-prefix-o\", \"kind\": \"mechanism\", \"status\": \"confirmed\", \"wm_hypothesis\": \"H-d7ae4b0a68\"}, {\"id\": \"m-if-action-escalate-then-shape-text-escalated-id\", \"kind\": \"mechanism\", \"status\": \"confirmed\", \"wm_hypothesis\": \"H-e667780a89\"}, {\"id\": \"m-if-action-get-order-and-args-order-id-prefix-o\", \"ki"
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.0,
+   "calls": 9,
+   "prompt_tokens": 598,
+   "completion_tokens": 119
+  },
+  "learner_L1": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L2": {
+   "cost_usd": 0.0,
+   "calls": 2,
+   "prompt_tokens": 7810,
+   "completion_tokens": 397
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.0,
+   "calls": 2,
+   "prompt_tokens": 7810,
+   "completion_tokens": 397
+  }
+ }
+}
