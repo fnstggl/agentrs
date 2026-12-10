@@ -108,6 +108,10 @@ def recover(library: Any, rec: SkillRecord, validator: Validator, *, namespace: 
     """Retest a suspect skill; back to its previous level if every regression case passes."""
     if rec.status != "suspect":
         return rec, []
+    if rec.meta.get("contract_violation"):
+        # review 3: a write outside the runtime effect contract was attempted at use; re-running the cases that never
+        # took that path does not clear it (a new version must be validated)
+        return rec, ["suspect after a runtime effect-contract violation: not recoverable by re-running its cases"]
     try:
         sources = library.sources_for(rec)          # a composite recovers only while its components are admitted
     except Exception as e:  # noqa: BLE001

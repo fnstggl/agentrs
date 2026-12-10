@@ -29,7 +29,8 @@ import dataclasses
 import re
 from typing import Any, Iterable
 
-from .dialect import NAMESPACES, DialectError, extract_effects, post_analysis, unresolved_names, v1_check
+from .dialect import (NAMESPACES, DialectError, extract_effects, helper_misuse, post_analysis, unresolved_names,
+                      v1_check)
 from .record import Effect, SkillRecord
 from .signature import Signature, SignatureError, signature_from_source
 
@@ -136,6 +137,10 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
     checks.append(Check("names", not missing, "reject",
                         "; ".join(f"name {n!r} (line {ln}) is not defined in the {namespace} skill runtime"
                                   for n, ln in missing)))
+    # review 3 (R1, R3): a helper alias or a frame walk hides requests from static extraction (pre-filter only;
+    # the broker's runtime contract is what bounds the writes)
+    misuse = helper_misuse(code, name)
+    checks.append(Check("helpers", not misuse, "reject", "; ".join(misuse[:4])))
     try:
         sig = signature_from_source(code, name, param_docs=param_docs, require_annotations=(mode == "swm2"))
         rep.signature = sig
@@ -202,11 +207,15 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
         from .dialect import extract_literals
         from .discovery import instance_fragment
         from .discovery import identifier_like
-        vv = {str(v).lower() for v in varying_values}
+        # review 3: the documented URL vocabulary of the catalogue is never instance data (C4, G8a, R11 were held on
+        # "values" / "spreadsheets"; generalize.anti_unify no longer pools URL segments either)
+        vocab = catalogue.vocabulary() if hasattr(catalogue, "vocabulary") else frozenset()
+        vv = {str(v).lower() for v in varying_values} - vocab
         vv_sub = {v for v in vv if instance_fragment(v)}
         # review 2 fix 7 (N4): a single varying WORD (a project name) inside a longer literal, as a whole word
         vv_word = {v for v in vv if len(v) >= 4 and re.fullmatch(r"[^\W\d_][\w-]*", v)}
-        groups = [{str(v).lower() for v in g} for g in getattr(varying_values, "groups", None) or [vv]]
+        groups = [{str(v).lower() for v in g} - vocab
+                  for g in getattr(varying_values, "groups", None) or [vv]]
 
         def inside_varying(lv: str) -> bool:
             """review 2 fix 7: an identifier-shaped literal contained in SOME values of a varying path but not in
@@ -232,8 +241,16 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
         _fn = _pf(code, name)
         _defaults = {(d.value, d.lineno) for d in list(_fn.args.defaults) + [x for x in _fn.args.kw_defaults if x]
                      if isinstance(d, ast.Constant) and isinstance(d.value, str)}
+        # review 3 (R11): the allowed values of an enum check inside require(p in ("ROWS", "COLUMNS")) are not
+        # memorised argument values
+        _enums = {(e.value, e.lineno) for c in ast.walk(_fn) if isinstance(c, ast.Call)
+                  and isinstance(c.func, ast.Name) and c.func.id == "require"
+                  for cmp in ast.walk(c) if isinstance(cmp, ast.Compare)
+                  and all(isinstance(o, (ast.In, ast.NotIn)) for o in cmp.ops)
+                  for coll in cmp.comparators if isinstance(coll, (ast.Tuple, ast.List, ast.Set))
+                  for e in coll.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)}
         _body = [x for x in _lits(code, name) if x.context not in ("message", "return-key")
-                 and (x.value, x.lineno) not in _defaults]
+                 and (x.value, x.lineno) not in _defaults and (x.value, x.lineno) not in _enums]
     except Exception:  # noqa: BLE001 -- unparsable code is rejected above
         _body = []
     avs = sorted({str(v).strip().lower() for v in arg_values if isinstance(v, str) and len(str(v).strip()) >= 4})

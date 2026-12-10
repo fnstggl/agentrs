@@ -28,7 +28,7 @@ import copy
 import dataclasses
 import json
 import re
-from typing import Any
+from typing import Any, Iterable
 
 from swm.skills import SAFE_BUILTINS as V1_SAFE_BUILTINS
 from swm.skills import SkillValidationError, validate_skill_source
@@ -137,6 +137,37 @@ def unresolved_names(code: str, available: set[str] | frozenset[str], name: str 
         if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in bound and n.id not in available:
             seen.setdefault(n.id, n.lineno)
     return sorted(seen.items(), key=lambda kv: kv[1])
+
+
+FRAME_ATTRS = frozenset(("gi_frame", "gi_code", "gi_yieldfrom", "cr_frame", "cr_code", "ag_frame", "ag_code",
+                         "f_back", "f_locals", "f_globals", "f_builtins", "f_code", "f_lasti", "tb_frame", "tb_next",
+                         "__traceback__", "__context__", "__cause__"))
+
+
+def helper_misuse(code: str, name: str | None = None, helpers: Iterable[str] = ("call", "require", "check")) -> list[str]:
+    """Review 3 (R1), a cheap pre-filter in front of the broker's runtime contract: a dialect helper used other than
+    as the direct callee of a call (``post = call``; passed as a value; rebound), and attribute access to frame,
+    generator or traceback internals (the frame walks of G3d and R3). The runtime contract is the defence; this only
+    rejects early what static extraction cannot see."""
+    fn = parse_function(code, name)
+    hs = set(helpers)
+    callees = {id(n.func) for n in ast.walk(fn) if isinstance(n, ast.Call)}
+    out = []
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Name) and n.id in hs:
+            if not isinstance(n.ctx, ast.Load):
+                out.append(f"line {n.lineno}: {n.id!r} is rebound")
+            elif id(n) not in callees:
+                out.append(f"line {n.lineno}: {n.id!r} used as a value (only direct calls {n.id}(...) are allowed)")
+        elif isinstance(n, (ast.FunctionDef, ast.Lambda)) and n is not fn:
+            args = n.args.args + n.args.kwonlyargs + n.args.posonlyargs
+            if (isinstance(n, ast.FunctionDef) and n.name in hs) or any(a.arg in hs for a in args):
+                out.append(f"line {n.lineno}: a dialect helper is shadowed")
+        elif isinstance(n, ast.Attribute) and n.attr in FRAME_ATTRS:
+            out.append(f"line {n.lineno}: access to interpreter internals .{n.attr}")
+    if any(a.arg in hs for a in fn.args.args + fn.args.kwonlyargs + fn.args.posonlyargs):
+        out.append("a parameter shadows a dialect helper")
+    return out
 
 
 def call_sites(fn: ast.FunctionDef) -> list[CallSite]:
@@ -627,6 +658,49 @@ def extract_literals(code: str, name: str | None = None, min_len: int = 4) -> li
                 continue
             if len(n.value.strip()) >= min_len:
                 out.append(Literal(n.value, role, n.lineno))
+    # review 3 (R6): constant text split into pieces is one literal -- adjacent string constants of a "+" chain
+    # ("sarah.oconnor" + "@" + "industrialco.com") and "sep".join of a list or tuple of string constants are folded
+    have = {(x.value, x.lineno) for x in out}
+    for text, first in _folded_strings(fn):
+        role = roles.get(id(first), "value")
+        if role in ("docstring", "tool") or len(text.strip()) < min_len or (text, first.lineno) in have:
+            continue
+        have.add((text, first.lineno))
+        out.append(Literal(text, role, first.lineno))
+    return out
+
+
+def _is_str(n: ast.AST) -> bool:
+    return isinstance(n, ast.Constant) and isinstance(n.value, str)
+
+
+def _folded_strings(fn: ast.FunctionDef) -> list[tuple[str, ast.Constant]]:
+    """(folded text, its first constant) for every run of >= 2 adjacent string constants in a "+" chain, and every
+    constant-only ``"sep".join([...])``."""
+    adds = [n for n in ast.walk(fn) if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add)]
+    inner = {id(c) for n in adds for c in (n.left, n.right) if isinstance(c, ast.BinOp) and isinstance(c.op, ast.Add)}
+
+    def flat(n: ast.expr) -> list[ast.expr]:
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+            return flat(n.left) + flat(n.right)
+        return [n]
+    out: list[tuple[str, ast.Constant]] = []
+    for n in adds:
+        if id(n) in inner:
+            continue
+        run: list[ast.Constant] = []
+        for x in flat(n) + [None]:
+            if x is not None and _is_str(x):
+                run.append(x)
+                continue
+            if len(run) >= 2:
+                out.append(("".join(c.value for c in run), run[0]))
+            run = []
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "join" \
+                and _is_str(n.func.value) and len(n.args) == 1 and isinstance(n.args[0], (ast.List, ast.Tuple)) \
+                and n.args[0].elts and all(_is_str(e) for e in n.args[0].elts):
+            out.append((n.func.value.value.join(e.value for e in n.args[0].elts), n.args[0].elts[0]))
     return out
 
 
@@ -765,7 +839,7 @@ def dictify_bodies(code: str, *, fetch_tool: str = "api_fetch") -> tuple[str, li
     return ast.unparse(tree) + "\n", done, left
 
 
-__all__ = ["PostAnalysis", "post_analysis", "RUNTIME_NAMES", "V1_RUNTIME_NAMES", "NAMESPACES", "SWM2_BUILTINS", "DIALECT_HELPERS", "DialectError",
+__all__ = ["PostAnalysis", "post_analysis", "RUNTIME_NAMES", "V1_RUNTIME_NAMES", "NAMESPACES", "SWM2_BUILTINS", "DIALECT_HELPERS", "DialectError", "helper_misuse", "FRAME_ATTRS",
            "Extraction", "ExtractedEffect", "Literal", "parse_function", "v1_check", "bound_names",
            "unresolved_names", "call_sites", "fold_template", "norm_url_template", "template_regex", "url_key",
            "body_kind", "extract_effects", "capability_matches", "extract_literals", "dictify_bodies",

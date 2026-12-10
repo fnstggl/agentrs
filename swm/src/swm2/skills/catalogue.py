@@ -101,6 +101,19 @@ class Catalogue:
     def __len__(self) -> int:
         return len(self.entries)
 
+    def vocabulary(self) -> frozenset[str]:
+        """Lower-cased literal words of the documented URL templates (hosts, path segments and their dotted /
+        dashed parts; never a ``{param}`` slot): API vocabulary, never instance data (review 3: "values" and
+        "spreadsheets" were held as memorised words)."""
+        out: set[str] = set()
+        for e in self.entries:
+            for seg in e.url.split("/"):
+                if "{" in seg or not seg:
+                    continue
+                out.add(seg.lower())
+                out |= {t.lower() for t in re.split(r"[.\-_:]+", seg) if t}
+        return frozenset(out)
+
     def fingerprint(self) -> str:
         """Digest of what the agent can read about the endpoints (drift trigger for re-grounding, stage 13)."""
         h = hashlib.sha256()

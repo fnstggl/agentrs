@@ -60,7 +60,10 @@ def anti_unify(requests: list[dict[str, Any]]) -> tuple[dict[str, Any], set[str]
     for r in requests:
         d: dict[str, set[str]] = {}
         for p, v in _req_leaves(r):
-            d.setdefault(_generic(p), set()).add(json.dumps(norm_value(v), sort_keys=True, default=str))
+            # review 3: URL segments keep their position (pooled as url[*], the documented vocabulary "values",
+            # "spreadsheets" became varying values whenever an id in another segment varied: C4, G8a, R11)
+            d.setdefault(p if p.startswith("url[") else _generic(p), set()).add(
+                json.dumps(norm_value(v), sort_keys=True, default=str))
         per.append(d)
     paths = set().union(*per)
     consts: dict[str, Any] = {}

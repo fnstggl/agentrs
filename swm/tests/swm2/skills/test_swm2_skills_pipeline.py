@@ -189,7 +189,9 @@ def test_plugin_exposes_only_admitted_and_routes_through_ctx(world):
     env = ToyEnv("toy.t4")
     ep, ctx = run_task(Exec(), env, task, [plugin], env_name="toy")
     sources = [t.source for t in ep.transitions]
-    assert sources.count("skill:email_contact") >= 2 and "probe:skills" in sources   # brokered via ctx.execute
+    assert sources.count("skill:email_contact") >= 2                                 # brokered via ctx.execute
+    # review 3 (R2.8b iv): the skill's own read, as the broker logged it, confirms the write -- no extra probe needed
+    assert "probe:skills" not in sources
     assert list(env.sent.values())[0]["to"] == "ed@e.example"
     assert plugin.uses[-1]["ok"] and plugin.uses[-1]["readbacks_hold"]
     # L3: three successful uses promote to trusted; a failure in use makes it suspect; regression passes -> back

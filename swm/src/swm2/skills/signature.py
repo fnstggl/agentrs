@@ -21,7 +21,7 @@ import ast
 import dataclasses
 import json
 import re
-from typing import Any
+from typing import Any, Iterable
 
 SCALARS = {"str": {"type": "string"}, "int": {"type": "integer"}, "float": {"type": "number"},
            "bool": {"type": "boolean"}, "dict": {"type": "object"}, "list": {"type": "array"},
@@ -63,9 +63,12 @@ class Signature:
         return {"type": "object", "properties": props, "required": [p.name for p in self.params if p.required],
                 "additionalProperties": False}
 
-    def render(self) -> str:
+    def render(self, omit: Iterable[str] = ()) -> str:
         parts = []
+        omit = set(omit)
         for p in self.params:
+            if p.name in omit:
+                continue
             t = f": {p.annotation}" if p.annotation else ""
             d = f" = {p.default!r}" if p.has_default else ""
             parts.append(f"{p.name}{t}{d}")

@@ -29,6 +29,7 @@ import functools
 import json
 import os
 import re
+import secrets
 import sys
 from pathlib import Path
 from typing import Any
@@ -119,6 +120,9 @@ def _header_value(name: str, v: str) -> str:
     return v
 
 
+# RFC 5322 section 2.2: a header field is a field name (printable US-ASCII except the colon), then a colon
+FIELD_LINE = re.compile(r"^[!-9;-~]+:")
+
 # RFC 5322 section 3.6 and RFC 2045 headers that may occur at most once in a message
 SINGLETON_HEADERS = frozenset(("date", "from", "sender", "reply-to", "to", "cc", "bcc", "message-id", "in-reply-to",
                                "references", "subject", "mime-version", "content-type", "content-transfer-encoding",
@@ -135,26 +139,37 @@ def parse_mime(text: str) -> dict[str, Any] | None:
     header yields its FIRST occurrence (it was last-wins, so a hidden first ``Cc:`` or ``Content-Type:`` line was
     what the simulator used while equivalence compared the second: N3, N3b). A message that repeats a header that
     may occur only once (``SINGLETON_HEADERS``) also carries ``"duplicate_headers"``: the reference requests never
-    do, so such a message is never request-equivalent to one, whichever occurrence a reader picks."""
+    do, so such a message is never request-equivalent to one, whichever occurrence a reader picks.
+
+    Review 3 (R2.8b v, R9): conservative, not a copy of the simulator's parser (which is not imported). A header
+    line that is not ``field-name ":" ...`` (RFC 5322 §2.2: e.g. a space before the colon), a continuation with no
+    header above it, or a repeated singleton header makes the message carry ``"refused"`` with a random nonce, so
+    it is never request-equivalent to any message -- whatever a reader would make of the ambiguous block."""
     if "\n" not in text or ":" not in text.split("\n", 1)[0]:
         return None
     head, _, body = text.replace("\r\n", "\n").partition("\n\n")
     hdr: dict[str, str] = {}
     counts: dict[str, int] = {}
     last: str | None = None
+    malformed: list[str] = []
     for line in head.split("\n"):
-        if line[:1] in (" ", "\t") and last is not None:
-            if counts[last] == 1:                     # continuation of the first occurrence
+        if line[:1] in (" ", "\t"):
+            if last is None:
+                malformed.append(line[:60])          # a continuation with no header above it
+            elif counts[last] == 1:                   # continuation of the first occurrence
                 hdr[last] = (hdr[last] + " " + line.strip()).strip()
             continue
-        if ":" in line:
+        if FIELD_LINE.match(line):
             k, v = line.split(":", 1)
-            k = k.strip().lower()
+            k = k.lower()
             counts[k] = counts.get(k, 0) + 1
             last = k
             if counts[k] == 1:
                 hdr[k] = v.strip()
         else:
+            # review 3 (R9): "Content-Type : x" (space before the colon), a line with no colon, ... is not an RFC 5322
+            # header line; readers disagree on it (the simulator ends the header block there), so it is refused
+            malformed.append(line[:60])
             last = None
     if "to" not in hdr and "subject" not in hdr:
         return None
@@ -173,6 +188,11 @@ def parse_mime(text: str) -> dict[str, Any] | None:
     dup = sorted(k for k, n in counts.items() if n > 1 and k in SINGLETON_HEADERS)
     if dup:
         out["duplicate_headers"] = dup
+    if dup or malformed:
+        # review 3 (R2.8b v): an ambiguous header block is never request-equivalent to anything, itself included
+        out["refused"] = f"ambiguous or malformed header block ({len(malformed)} malformed line(s), duplicates " \
+                         f"{dup}): {secrets.token_hex(8)}"
+        out["malformed_lines"] = malformed[:5]
     return out
 
 

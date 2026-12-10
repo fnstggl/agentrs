@@ -24,8 +24,11 @@ admitted level) only if all of these hold:
   (``component.evidence_report`` counts only ledger-verified "live" records);
 * kind ``derived``: the parent record is in the library with verified provenance, the transform is a known
   deterministic one, and re-applying it to the parent's code reproduces this code exactly;
-* kind ``v1_artifact`` (the LLM-written skills of the v1 pilot): the v1 store file holds a skill of this name with
-  this exact code, and the v1 cost ledger holds that run's ``learn_skills`` call at the skill's creation second.
+* kind ``v1_artifact`` (the LLM-written skills of the v1 pilot): UNVERIFIABLE in production (review 3, R10: the
+  store and ledger paths are named by the record itself, so a forged store and ledger line passed). Only in
+  mechanics mode (``allow_fake=True``) is it accepted, never as learned: the v1 store file holds a skill of this
+  name with this exact code, and the v1 cost ledger holds that run's ``learn_skills`` call at the skill's creation
+  second. The other kinds are verified only against the library's own call log and cost ledger (fixed at open).
 A record with any other provenance -- in particular none -- is refused with ``ProvenanceError``.
 
 Admission is protocol-enforced as in hermit's capabilities.py (only admitted tools are discoverable; invoke re-checks
@@ -312,6 +315,12 @@ class SkillLibrary:
 
     def _verify_v1(self, rec: SkillRecord) -> list[str]:
         p = rec.provenance
+        if not self.allow_fake:
+            # review 3 (R10): the store file and the ledger lines this check reads are paths the RECORD names; a
+            # forged store and ledger line passed it. Only the library's own call log and cost ledger are trusted,
+            # so v1 records are unverifiable in production (mechanics mode only, never counted as learned).
+            return ["v1 artefact provenance is unverifiable: its store and ledger paths are chosen by the record, not "
+                    "fixed by the library (review 3, R10); accepted only in mechanics mode (allow_fake)"]
         errs = []
         try:
             store = json.loads(Path(p.artifact).read_text())

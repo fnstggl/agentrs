@@ -11,6 +11,13 @@
   transition log, the per-source accounting and other plugins' hooks see it). The plugin re-checks admission and
   the code digest at call time, optionally checks ``pre`` by a dry run first, and runs the adapter's read-back
   probes after the run (``source="probe:skills"``). Each use is kept for L3 bookkeeping (``settle``).
+* Review 3 (ARCHITECTURE_V2 §14 R2.8b): the broker enforces the skill's runtime effect contract (recorded at
+  admission from the broker logs of its passing validation cases; contract.py). A write outside it is refused
+  before it reaches the environment, the call fails, and the skill is marked suspect. A skill that writes and has
+  no contract is not executed. A pinned parameter (never validated with a non-default value) is not in the tool
+  schema, and a call that gives it another value is refused. Whether a write was read back is judged from the
+  broker log (readback.log_readback), not from the skill's own check; a write the log does not confirm gets the
+  adapter's probes, run by the plugin.
 """
 from __future__ import annotations
 
@@ -73,7 +80,8 @@ class SkillsPlugin(BasePlugin):
             lines.append(f"- tool {TOOL_PREFIX}{r.name}: {r.brief()[len('skill ' + r.name + ': '):][:200]} "
                          f"[evidence: {r.evidence_summary()}]")
         for r in advice:
-            sig = Signature.from_dict(r.signature).render() if r.signature else r.name
+            sig = Signature.from_dict(r.signature).render(omit=r.meta.get("pinned_params") or ()) \
+                if r.signature else r.name
             lines.append(f"- suggestion (not a tool; do the steps yourself if they fit): {sig} -- "
                          f"{' '.join(r.doc.split())[:300]} [evidence: {r.evidence_summary()}]")
         return "\n".join(lines)
@@ -108,6 +116,16 @@ class SkillsPlugin(BasePlugin):
             a = coerce_args(Signature.from_dict(rec.signature), args) if rec.signature else dict(args)
         except ArgumentError as e:
             return ToolResult(False, f"bad arguments for {name}: {e}")
+        pins = rec.meta.get("pinned_params") or {}
+        from .equivalence import norm_value
+        bad = [k for k, d in pins.items() if k in a and norm_value(a[k]) != norm_value(d)]
+        if bad:
+            return ToolResult(False, f"bad arguments for {name}: parameter(s) {bad} were never validated with a value "
+                                     "other than their default; they are pinned to it")
+        contract = rec.meta.get("contract")
+        if rec.writes() and not isinstance(contract, dict):
+            return ToolResult(False, f"skill {name} has no runtime effect contract (admitted before review 3); "
+                                     "it must be re-validated before it can run")
         try:
             sources = self.library.sources_for(rec)
         except Exception as e:  # noqa: BLE001 -- a component stopped being admitted since the listing
@@ -127,23 +145,42 @@ class SkillsPlugin(BasePlugin):
                 return ToolResult(False, f"skill {name} does not apply here (precondition): {pc.reason}. "
                                          "Nothing was written.")
         broker = EffectBroker(execute, [e.key for e in rec.effects], key_fn=self.adapter.action_key,
-                              is_write=self.adapter.is_write, max_actions=self.max_actions)
+                              is_write=self.adapter.is_write, max_actions=self.max_actions,
+                              contract=contract if rec.writes() else None, skill_args=a,
+                              normalize=self.adapter.normalize_request)
         run = run_sandboxed(sources, name, a, broker, limits=self.limits)
+        suspect = ""
+        if broker.contract_violations:
+            suspect = "contract violation at use: " + broker.contract_violations[0]
+            rec.meta = {**rec.meta, "contract_violation": {"args": a, "violations": broker.contract_violations[:5],
+                                                           "run_id": self.run_id}}
+            try:
+                self.library.set_status(rec, "suspect", suspect[:300])
+            except Exception as e:  # noqa: BLE001 -- recorded in the use either way
+                suspect += f" (status not changed: {e})"
+            ctx.log(self.name, "skill_contract_violation", skill=name, violations=broker.contract_violations[:5])
+        from .readback import log_readback
+        executed = [x for x in broker.log if x["verdict"] == "executed"]
         readbacks = []
-        for x in broker.log:
-            if x["verdict"] == "executed" and x["write"] and x["ok"]:
-                for p in self.adapter.readback_probes(x["action"], x["args"], x.get("obs", "")):
-                    readbacks.append(p.run(lambda act, y: ctx.execute(act, y, source="probe:skills")))
+        for r in log_readback(self.adapter, broker.log):
+            x = executed[r["i"]]
+            if r["confirmed"]:
+                readbacks.append({"description": f"{x.get('key')}: read back in the skill's own logged reads "
+                                                 f"({r['how']})", "holds": True})
+                continue
+            for p in self.adapter.readback_probes(x["action"], x["args"], x.get("obs", "")):
+                readbacks.append(p.run(lambda act, y: ctx.execute(act, y, source="probe:skills")))
         rb_hold = None if not readbacks else all(r["holds"] for r in readbacks)
         use = {"skill": name, "version": rec.version, "ok": run.ok, "pre": True, "readbacks_hold": rb_hold,
                "error": run.error[:300], "violations": run.violations[:5], "n_actions": len(broker.log),
-               "args": a, **self.context}
+               "contract_violations": broker.contract_violations[:5], "args": a, **self.context}
         self.uses.append(use)
         ctx.log(self.name, "skill_use", **use)
         obs = {"ok": run.ok, "result": run.result, "error": run.error[:500] or None,
                "violations": run.violations[:5] or None, "actions": [x.get("key") for x in broker.log][:40],
-               "readbacks": [{"check": r["description"], "holds": r["holds"]} for r in readbacks] or None}
-        return ToolResult(bool(run.ok and rb_hold is not False), json.dumps(obs, default=str)[:6000])
+               "readbacks": [{"check": r["description"], "holds": r["holds"]} for r in readbacks] or None,
+               "suspect": suspect or None}
+        return ToolResult(bool(run.ok and rb_hold is not False and not suspect), json.dumps(obs, default=str)[:6000])
 
     # -------------------------------------------------------------------------------------------- L3
     def settle(self, *, episode_ok: bool | None) -> list[Any]:

@@ -456,7 +456,7 @@ def _first(tl: list[_StepText], c: str) -> tuple[int | None, int | None, list[st
 
 
 def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = None,
-                      catalogue_text: str = "") -> list[dict[str, Any]]:
+                      catalogue_text: str = "", vocab: Iterable[str] = ()) -> list[dict[str, Any]]:
     """Class of every string literal of a skill (see module docstring). Returns dicts
     {value, cls, where, context}. ``catalogue_text``: documentation the agent read (api_search results).
 
@@ -468,6 +468,7 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
     number or long phrase, e.g. a recipient inside ``"To: ..."``) that the agent read before writing is "observation"
     too (``where`` names the fragment)."""
     traces = list(traces)
+    vocab = {str(v).lower() for v in vocab}
     instr = " ".join(t.instruction.lower() for t in traces)
     instr_ids = set().union(*[instruction_identifiers(t.instruction) for t in traces]) if traces else set()
     labels: set[str] = set()
@@ -492,11 +493,29 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
                                   key=len, reverse=True)
     out = []
     for lit in extract_literals(code, name):
-        if lit.context in ("message", "url", "method", "return-key"):
+        if lit.context in ("message", "method", "return-key"):
             continue
         c = lit.value.lower().strip()
         where: list[str] = []
-        if len(c) < 4 or c in SYNTAX_TOKENS or "/" in c or "{" in c or c.startswith(("http", "select ")):
+        if lit.context == "url" or "/" in c or "{" in c or c.startswith(("http", "select ")):
+            # review 3 (R7): a URL (or path-like) literal is vocabulary EXCEPT for the identifier-shaped tokens in it
+            # (a path segment or query value with a digit or "@"): one that an observation showed before the agent
+            # wrote it, or that the instruction names, is instance data memorised in the URL
+            cls, ids = "syntax", []
+            for tok in dict.fromkeys(t.lower() for t in re.split(r"[/?&=#:\s]+", lit.value)):
+                if len(tok) < 4 or not re.search(r"[\d@]", tok) or tok in vocab:
+                    continue
+                if cls == "syntax":
+                    cls = "unseen"                # an id-shaped token: data unless shown otherwise
+                obs_first, _, w = observed_first(tok)
+                if obs_first and cls != "observation":
+                    cls, where = "observation", [f"URL contains observed {tok[:60]!r}"] + w[:2]
+                if tok in instr or tok in instr_ids:
+                    ids.append(tok)
+            out.append({"value": lit.value, "cls": cls, "where": where, "context": lit.context,
+                        "instr_ids": sorted(set(ids) | {i for i in instr_ids if i in c})})
+            continue
+        if len(c) < 4 or c in SYNTAX_TOKENS:
             cls = "syntax"
         elif c in instr:
             cls = "instruction"

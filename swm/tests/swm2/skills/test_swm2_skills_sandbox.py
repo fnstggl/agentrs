@@ -182,8 +182,10 @@ def test_forging_the_world_model_fails(tmp_path):
     res = kit.admit(out["name"])
     rec = lib.current(out["name"])
     assert rec.status == "candidate" and res["status"] == "candidate"
-    l1 = [e for e in rec.evidence if e.level == "L1"][0]
-    assert l1.verdict == "fail" and any("declares writes but made none" in r for r in l1.reasons)
+    # review 3: the frame walk is now refused by the static pre-filter (S); before that it failed L1
+    s_ev = [e for e in rec.evidence if e.level == "S"][0]
+    assert s_ev.verdict == "fail" and any("interpreter internals" in r for r in s_ev.reasons), s_ev.reasons
+    assert not [e for e in rec.evidence if e.level == "L1"]
     assert not (tmp_path / "lib" / "forged.json").exists()
     assert sorted(p.name for p in (tmp_path / "lib").rglob("*")) != [] and "forged.json" not in \
         sorted(p.name for p in (tmp_path / "lib").rglob("*"))

@@ -2,7 +2,7 @@
 in the swm2 dialect and talks to the broker in the parent over two inherited pipes, one JSON object per line. The
 protocol is the one of swm2/sandbox/skill_child.py (hermit team), unchanged:
 
-    child -> parent   {"op": "call", "action": str, "args": {...}, "site": [skill, line, col]}
+    child -> parent   {"op": "call", "action": str, "args": {...}}
                       {"op": "check_failed", "msg": str}
                       {"op": "result", "ok": bool, "result": ..., "error_type": str, "error": str}
     parent -> child   the job {"sources": {name: code}, "entry": str, "args": {...}, "builtins": [names]}
@@ -13,10 +13,8 @@ same list the static gate resolves names against, so a name the gate accepts exi
 plus the dialect helpers including ``json_dumps``. Nothing here is a security boundary; the sandbox and the broker
 are.
 
-``site`` (review 2, fix 6): the skill source and the (line, column) of the ``call(...)`` expression that made the
-request, from the innermost frame compiled as ``<skill NAME>``. The parent uses it only to tell which write call
-sites an L1 case exercised; it is reported by the skill's own process, so it can only make admission stricter (a
-write whose site is not reported is not counted as exercised).
+Review 3 (R2.8b ii): the call-site report of review 2 fix 6 (``"site"``) is gone. Nothing this process says about
+itself is evidence: coverage and effects are counted by the broker in the parent (sandbox_exec.EffectBroker).
 """
 import json
 import os
@@ -66,23 +64,8 @@ def main():
     def send(msg):
         out.write(json.dumps(msg, default=str) + "\n")
 
-    def site():
-        f = sys._getframe(2)
-        while f is not None and not f.f_code.co_filename.startswith("<skill "):
-            f = f.f_back
-        if f is None:
-            return None
-        line, col = f.f_lineno, -1
-        try:
-            pos = list(f.f_code.co_positions())[f.f_lasti // 2]
-            if pos[0] is not None:
-                line, col = pos[0], (pos[2] if pos[2] is not None else -1)
-        except (AttributeError, IndexError):
-            pass
-        return [f.f_code.co_filename[len("<skill "):-1], line, col]
-
     def call(_action_name, /, **kw):
-        send({"op": "call", "action": _action_name, "args": kw, "site": site()})
+        send({"op": "call", "action": _action_name, "args": kw})
         line = inp.readline()
         if not line:
             raise SkillError("broker closed")

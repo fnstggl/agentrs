@@ -194,8 +194,14 @@ def test_state_machine_and_routes():
 @needs_pilot
 def test_v1_artifact_provenance(tmp_path):
     """The six pilot skills (LLM-written by the pilot's learner; fixtures taken from the pilot's stored artefacts)
-    enter as candidates through v1-artefact provenance; an edited copy, or one claiming another time, is refused."""
-    lib = SkillLibrary.open(tmp_path / "lib", LLMCallLog(tmp_path / "c.jsonl"))
+    are UNVERIFIABLE in production (review 3, R10: the store and ledger paths are chosen by the record). In
+    mechanics mode they enter as candidates; an edited copy, or one claiming another time, is refused."""
+    prod = SkillLibrary.open(tmp_path / "prod", LLMCallLog(tmp_path / "p.jsonl"))
+    rec = import_v1_skill(PILOT, "create_verified_gmail_draft", ledger=LEDGER)
+    assert any("unverifiable" in e for e in prod.verify_provenance(rec))
+    with pytest.raises(ProvenanceError, match="unverifiable"):
+        prod.propose(rec)
+    lib = SkillLibrary.open(tmp_path / "lib", LLMCallLog(tmp_path / "c.jsonl"), allow_fake=True)
     recs = import_all(PILOT, ledger=LEDGER)
     assert len(recs) == 6
     for r in recs:

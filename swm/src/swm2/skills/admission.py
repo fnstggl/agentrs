@@ -119,8 +119,10 @@ class CaseResult:
     audit_id: str = ""
     wall_s: float = 0.0
     writes_done: list[str] = dataclasses.field(default_factory=list)   # action keys of successful writes
-    # review 2 fix 6: call sites [skill, line, col] of the successful writes (reported by the sandboxed child)
-    write_sites: list[list] = dataclasses.field(default_factory=list)
+    # review 3 (R2.8b): what the BROKER logged for this case and the coerced arguments it ran with (kept in memory
+    # for the effect contract, coverage, parameter and read-back rules; not part of the stored evidence)
+    args: dict[str, Any] = dataclasses.field(default_factory=dict)
+    log: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
     def evidence(self, run_id: str) -> EvidenceItem:
         return EvidenceItem(self.level, self.case_id, self.verdict, list(self.reasons), run_id,
@@ -194,10 +196,12 @@ class Validator:
              n_instances: int | None = None) -> GateReport:
         from .discovery import classify_literals
         traces = list(traces)
-        lits = classify_literals(rec.code, traces, name=rec.name) if traces else []
+        vocab = self.adapter.catalogue().vocabulary() if hasattr(self.adapter.catalogue(), "vocabulary") else ()
+        lits = classify_literals(rec.code, traces, name=rec.name, vocab=vocab) if traces else []
         if len({t.instance_ref for t in traces}) > 1:
             # per-instance classes: observation-copied text present in only some instances is instance data
-            per_full = [{x["value"]: x for x in classify_literals(rec.code, [t], name=rec.name)} for t in traces]
+            per_full = [{x["value"]: x for x in classify_literals(rec.code, [t], name=rec.name, vocab=vocab)}
+                        for t in traces]
             per = [{v: x["cls"] for v, x in p.items()} for p in per_full]
             for x in lits:
                 cls = [p.get(x["value"], "unseen") for p in per]
@@ -220,6 +224,21 @@ class Validator:
         return rep
 
     # ------------------------------------------------------------------------------------------ one case
+    def run_raw(self, rec: SkillRecord, instance_ref: str, args: dict[str, Any], sources: dict[str, str], *,
+                namespace: str = "swm2", obs_filter: Callable | None = None) -> tuple[Any, list[dict[str, Any]]]:
+        """One sandboxed, brokered run on a fresh instance, nothing judged: (SkillRun, broker log). Used by the
+        perturbation and mutation runs (review 3, R2.8b iii / iv); the instance is released."""
+        ad = self.adapter
+        random.seed(self.seed)
+        env, _task = ad.make(instance_ref)
+        try:
+            broker = EffectBroker(env.execute, [e.key for e in rec.effects], key_fn=ad.action_key,
+                                  is_write=ad.is_write, max_actions=self.max_actions, obs_filter=obs_filter)
+            run = run_sandboxed(sources, rec.name, args, broker, namespace=namespace, limits=self.limits)
+            return run, list(broker.log)
+        finally:
+            release_env(ad, env)
+
     def run_case(self, rec: SkillRecord, case: RegressionCase, sources: dict[str, str], *, namespace: str = "swm2",
                  reference_trace: Trace | None = None, execute_wrapper: Callable | None = None) -> CaseResult:
         ad = self.adapter
@@ -281,10 +300,7 @@ class Validator:
         res = CaseResult(case.case_id, case.level, case.instance_ref, verdict, reasons, run.ok, run.error, keys, eq,
                          readbacks, wall_s=round(time.time() - t0, 3),
                          writes_done=sorted({st.key for st in steps if st.write and st.ok}),
-                         write_sites=sorted({tuple(a["site"]) for a in executed
-                                             if a.get("write") and a.get("ok") and a.get("site")},
-                                            key=lambda t: (str(t[0]), int(t[1] or 0), int(t[2] or 0))))
-        res.write_sites = [list(t) for t in res.write_sites]
+                         args=dict(args), log=list(broker.log))
         # ---- AUDIT CHANNEL: computed only now, after the verdict is final; never read back by the pipeline
         try:
             if self.audit is not None:
@@ -414,12 +430,16 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
         return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
     unexercised = unexercised_writes(rec, l1, validator.adapter)
     if unexercised:
-        # review fix 5, made per call site by review 2 fix 6: a write call site that no passing L1 case executed is
-        # an effect no evidence covers (an unexercised DELETE in a branch, G3c; a second send in a branch, N9)
+        # review fix 5; review 3 (R2.8b ii): counted by the broker, plus a static call-site pre-filter (G3c, N9)
         reasons.append("L1: write call site(s) not exercised by a passing L1 case: " + ", ".join(unexercised))
         rec.evidence.append(EvidenceItem("L1", "", "fail", reasons[-1:], validator.run_id))
         library.save(rec, f"skill {rec.record_id}: unexercised declared writes")
         return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
+    # review 3 (R2.8b i, iii, iv): effect contract, parameter perturbation, log-based read-back
+    rule_holds = _apply_rules(rec, l1, validator, sources, namespace=namespace, stage="L1")
+    if rule_holds:
+        rec.holds = list(rec.holds) + rule_holds
+        rec.evidence.append(EvidenceItem("L1", "parameters", "fail", rule_holds[:3], validator.run_id))
     if rec.holds:
         reasons.append("held at candidate: " + "; ".join(rec.holds))
         library.save(rec, f"skill {rec.record_id}: L1 passed but held")
@@ -437,11 +457,19 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
         rec.evidence.append(r.evidence(validator.run_id))
     passed = rec.l2_instances_passed() - source_instances
     failed = sorted({r.instance_ref for r in l2 if r.verdict == "fail"})
+    l2_holds: list[str] = []
+    if l2 and not failed:
+        # review 3: the contract, the parameter rule and the read-back rule over every passing case (L1 + L2)
+        l2_holds = _apply_rules(rec, l1 + l2, validator, sources, namespace=namespace, stage="L2")
     if failed:
         # a known failing regression case blocks promotion (maintain.rerun would mark the skill suspect anyway)
         reasons.append(f"L2 blocked: failed on {failed}; passed on {sorted(passed)}: "
                        + "; ".join(f"{r.instance_ref} {r.reasons[:1]}" for r in l2 if r.verdict == "fail"))
         library.save(rec, f"skill {rec.record_id}: L2 failure recorded")
+    elif l2_holds:
+        reasons.append("L2 not granted: " + "; ".join(l2_holds))
+        rec.evidence.append(EvidenceItem("L2", "parameters", "fail", l2_holds[:3], validator.run_id))
+        library.save(rec, f"skill {rec.record_id}: L2 evidence recorded, parameter rule not met")
     elif len(passed) >= L2_MIN_INSTANCES:
         library.set_status(rec, "admitted_L2", f"L2 passed on {len(passed)} other instance(s): {sorted(passed)}")
     else:
@@ -452,37 +480,237 @@ def admit(library: Any, rec: SkillRecord, validator: Validator, *, traces: Itera
     return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons)
 
 
-def unexercised_writes(rec: SkillRecord, cases: Iterable[CaseResult], adapter: Any = None) -> list[str]:
-    """Write call sites of ``rec``'s own code that no passing case executed successfully (review 2, fix 6: the
-    exemption is per call site, not per catalogue id). A composed skill's effects (``via``) are exempt: they were
-    admitted with their own evidence. Every other write call site, including one whose catalogue id is the unit's
-    own write, must have been executed by a passing case, otherwise the record is refused: an unexercised branch
-    that writes is an effect no evidence covers (G3c, N9).
+def _caps(rec: SkillRecord) -> list[str]:
+    return [e.key for e in rec.effects]
 
-    Without an adapter (old callers), falls back to per effect key: a declared write matched by no write executed
-    in a passing case."""
-    from .dialect import capability_matches, extract_effects
+
+def _executed_writes(c: CaseResult) -> list[dict[str, Any]]:
+    return [e for e in c.log if e.get("verdict") == "executed" and e.get("write")]
+
+
+def unexercised_writes(rec: SkillRecord, cases: Iterable[CaseResult], adapter: Any = None) -> list[str]:
+    """Declared own writes that no passing case made, counted by the BROKER (review 3, R2.8b ii: the child's call-site
+    report of review 2 fix 6 is gone from the trust path). A composed skill's effects (``via``) are exempt: they were
+    admitted with their own evidence.
+
+    With an adapter, a cheap static pre-filter is added: a write capability with more call sites in the skill's own
+    code than the broker ever saw writes of it in one passing run (or distinct request shapes of it across the
+    passing runs) has a call site no case ran (G3c, N9). Static extraction can be evaded (R1, R2); the runtime
+    effect contract (contract.py) is what bounds the writes at execution, this only rejects early."""
+    from collections import Counter
+
+    from .contract import capability_of, request_fields
+    from .dialect import extract_effects
     passing = [c for c in cases if c.verdict == "pass"]
-    own_writes = {e.key for e in rec.effects if e.write and not e.via}
-    if not own_writes:
+    own = [e.key for e in rec.effects if e.write and not e.via]
+    if not own:
         return []
+    caps = _caps(rec)
+    per_run = [Counter(capability_of(e["key"], caps) for e in _executed_writes(c) if e.get("ok")) for c in passing]
+    out = [f"{k} (no passing case made it)" for k in own if not any(r[k] for r in per_run)]
     if adapter is None:
-        done = [k for c in passing for k in c.writes_done]
-        return [k for k in sorted(own_writes) if not any(capability_matches(k, d) for d in done)]
+        return out
     try:
         ext = extract_effects(rec.code, rec.name, fetch_tool=getattr(adapter, "fetch_tool", None) or "\0",
                               skill_names=set(rec.uses or []))
     except Exception as exc:  # noqa: BLE001 -- the gate parsed it before; anything else is a refusal
-        return [f"(call sites not extractable: {type(exc).__name__})"]
-    done = {(str(s[0]), int(s[1]), int(s[2])) for c in passing for s in c.write_sites}
-    out = []
-    for x in ext.effects:
-        if x.key not in own_writes:
-            continue
-        if (rec.name, x.lineno, x.col) in done:
-            continue
-        out.append(f"{x.key} (line {x.lineno})")
+        return out + [f"(call sites not extractable: {type(exc).__name__})"]
+    sites = Counter(x.key for x in ext.effects if x.key in own)
+    for k, n in sorted(sites.items()):
+        shapes = set()
+        for c in passing:
+            for e in _executed_writes(c):
+                if e.get("ok") and capability_of(e["key"], caps) == k:
+                    try:
+                        shapes.add(frozenset(request_fields(adapter.normalize_request(e["action"], e["args"]))))
+                    except Exception:  # noqa: BLE001
+                        shapes.add(frozenset())
+        seen = max([r[k] for r in per_run] + [len(shapes)])
+        if 0 < seen < n:
+            lines = sorted(x.lineno for x in ext.effects if x.key == k)
+            out.append(f"{k}: {n} write call sites (lines {lines}) but at most {seen} exercised (broker-counted)")
     return out
+
+
+# ----------------------------------------------------------------------------------------------- review 3 (R2.8b)
+def effect_contract(rec: SkillRecord, cases: Iterable[CaseResult], adapter: Any) -> dict[str, Any]:
+    """The runtime effect contract from the broker logs of the passing cases (contract.py)."""
+    from .contract import build_contract
+    return build_contract([(c.case_id, c.args, c.log) for c in cases if c.verdict == "pass"], _caps(rec),
+                          adapter.normalize_request)
+
+
+def _empty(v: Any) -> bool:
+    return v is None or v == "" or v == [] or v == {}
+
+
+def _perturb(v: Any) -> Any:
+    """A distinct value of the same type (None: none)."""
+    if isinstance(v, bool):
+        return not v
+    if isinstance(v, int):
+        return v + 1
+    if isinstance(v, float):
+        return v + 1.0
+    if isinstance(v, str):
+        return v + "_p" if v.strip() else None
+    if isinstance(v, list) and v:
+        x = _perturb(v[0])
+        return None if x is None else [x] + list(v[1:])
+    if isinstance(v, dict):
+        for k, x in v.items():
+            px = _perturb(x)
+            if px is not None:
+                return {**v, k: px}
+    return None
+
+
+def effect_view(adapter: Any, rec: SkillRecord, log: list[dict[str, Any]]) -> list[Any]:
+    """What a run did, as the broker logged it: every request (reads and writes; normalised, ids generated in the
+    run tokenised), whether it succeeded, and every refusal."""
+    from .contract import _Run, capability_of
+    caps = _caps(rec)
+    run = _Run(adapter.normalize_request)
+    out: list[Any] = []
+    for e in log:
+        if e.get("verdict") != "executed":
+            out.append(("refused", e.get("key") or e.get("action")))
+            continue
+        f = run.fields(e["action"], e["args"], e["key"])
+        out.append((bool(e.get("write")), bool(e.get("ok")), capability_of(e["key"], caps),
+                    json.dumps(f, sort_keys=True, default=str)))
+        run.add(e["action"], e["args"], e.get("ok"), e.get("obs", ""), e.get("write"), e["key"])
+    return out
+
+
+def parameter_rule(rec: SkillRecord, cases: Iterable[CaseResult], validator: "Validator", sources: dict[str, str], *,
+                   namespace: str = "swm2", confirmed: set[str] | None = None
+                   ) -> tuple[dict[str, Any], list[str], dict[str, str]]:
+    """Review 3, R2.8b (iii). Every parameter must take a distinct, non-default value on at least one passing
+    validation case, and the effect the broker logs must change with it (a perturbation run on that case's
+    instance: the value of another passing case, else a synthetic distinct value of the same type).
+
+    -> (pinned, holds, detail). A parameter never validated with a non-default value is PINNED when it has a default:
+    dropped from the tool schema and the advice signature, and a call with another value is refused (plugin.py), so
+    the code it would steer never runs (R8, R8s). Without a default it is a hold. A parameter whose perturbation
+    changes nothing the broker logs is a hold (N1b)."""
+    confirmed = confirmed if confirmed is not None else set()
+    sig = Signature.from_dict(rec.signature) if rec.signature else None
+    if sig is None:
+        return {}, [], {}
+    from .equivalence import norm_value
+    ad = validator.adapter
+    passing = [c for c in cases if c.verdict == "pass"]
+    pinned: dict[str, Any] = {}
+    holds: list[str] = []
+    detail: dict[str, str] = {}
+    base_views: dict[str, list[Any]] = {}
+    for p in sig.params:
+        vals = [(c, c.args.get(p.name)) for c in passing]
+        dflt = (lambda v, p=p: p.has_default and norm_value(v) == norm_value(p.default))
+        ex = [(c, v) for c, v in vals if not _empty(v) and not dflt(v)]
+        if not ex:
+            if p.has_default:
+                pinned[p.name] = p.default
+                detail[p.name] = f"pinned to its default {p.default!r}: no passing case gave it another value"
+            else:
+                holds.append(f"parameter {p.name} never took a non-empty value in a passing validation case")
+            continue
+        if p.name in confirmed:
+            detail[p.name] = "effect confirmed by perturbation"
+            continue
+        c, v = ex[0]
+        cands = [x for _, x in vals if not _empty(x) and norm_value(x) != norm_value(v)][:1] + [_perturb(v)]
+        if c.case_id not in base_views:
+            _, blog = validator.run_raw(rec, c.instance_ref, c.args, sources, namespace=namespace)
+            base_views[c.case_id] = effect_view(ad, rec, blog)
+        changed = None
+        for pv in cands:
+            if pv is None:
+                continue
+            try:
+                a = coerce_args(sig, {**c.args, p.name: pv})
+            except ArgumentError:
+                continue
+            _, log = validator.run_raw(rec, c.instance_ref, a, sources, namespace=namespace)
+            if effect_view(ad, rec, log) != base_views[c.case_id]:
+                changed = pv
+                break
+        if changed is None:
+            holds.append(f"parameter {p.name}: changing it ({str(v)[:40]!r} -> "
+                         f"{[str(x)[:40] for x in cands if x is not None]}) does not change what the skill does "
+                         "(requests and refusals as the broker logged them)")
+        else:
+            confirmed.add(p.name)
+            detail[p.name] = f"effect confirmed by perturbation ({str(v)[:40]!r} -> {str(changed)[:40]!r})"
+    return pinned, holds, detail
+
+
+def readback_rule(rec: SkillRecord, cases: Iterable[CaseResult], validator: "Validator", sources: dict[str, str], *,
+                  namespace: str = "swm2", mutate: bool = True) -> dict[str, str]:
+    """Review 3, R2.8b (iv). A write keeps post_kind "readback" (from the static pre-filter) only if, in every
+    passing case, a later read IN THE BROKER LOG shows it (readback.log_readback), and -- once, on the first passing
+    case -- the skill's run fails when every read after that write has the written values replaced (the mutation
+    run: a check that holds anyway, R4, is not a read-back). -> capability -> why it was downgraded."""
+    from .contract import capability_of
+    from .readback import log_readback, mutate_reads
+    ad = validator.adapter
+    caps = _caps(rec)
+    passing = [c for c in cases if c.verdict == "pass"]
+    down: dict[str, str] = {}
+    rb = [e for e in rec.effects if e.write and e.post_kind == "readback"]
+    if not rb:
+        return down
+    for c in passing:
+        for r in log_readback(ad, c.log):
+            cap = capability_of(r["key"] or "", caps)
+            if not r["confirmed"]:
+                down.setdefault(cap, f"{c.case_id}: no later read in the broker log shows the write")
+    if mutate and passing:
+        c = passing[0]
+        for e in rb:
+            if e.key in down or not any(capability_of(x["key"], caps) == e.key for x in _executed_writes(c)):
+                continue
+            run, _ = validator.run_raw(rec, c.instance_ref, c.args, sources, namespace=namespace,
+                                       obs_filter=mutate_reads(ad, only=lambda k, cap=e.key: capability_of(k, caps) == cap))
+            if run.claimed_ok and not any(v.startswith("check failed") for v in run.violations):
+                down[e.key] = (f"{c.case_id}: the run still succeeds when the reads after the write no longer show "
+                               "the written values (mutation run): its check does not depend on the read-back")
+    for e in rec.effects:
+        if e.write and e.post_kind == "readback" and e.key in down:
+            e.post_kind = "request-equivalence"
+    kinds = {e.post_kind for e in rec.writes()}
+    rec.post_kind = "none" if not kinds else ("readback" if kinds == {"readback"} else
+                                              "request-equivalence" if kinds == {"request-equivalence"} else "mixed")
+    return down
+
+
+def pinned_schema(rec: SkillRecord) -> dict[str, Any]:
+    """The tool schema without the pinned parameters."""
+    pins = rec.meta.get("pinned_params") or {}
+    sch = json.loads(json.dumps(rec.tool_schema or {}))
+    if pins and isinstance(sch.get("properties"), dict):
+        for k in pins:
+            sch["properties"].pop(k, None)
+        if isinstance(sch.get("required"), list):
+            sch["required"] = [k for k in sch["required"] if k not in pins]
+    return sch
+
+
+def _apply_rules(rec: SkillRecord, cases: list[CaseResult], validator: "Validator", sources: dict[str, str], *,
+                 namespace: str, stage: str) -> list[str]:
+    """Contract, parameter and read-back rules over the passing cases so far; returns the new holds."""
+    meta = dict(rec.meta)
+    confirmed = set(meta.get("params_confirmed") or [])
+    pinned, holds, detail = parameter_rule(rec, cases, validator, sources, namespace=namespace, confirmed=confirmed)
+    down = readback_rule(rec, cases, validator, sources, namespace=namespace, mutate=(stage == "L1"))
+    contract = effect_contract(rec, cases, validator.adapter)
+    meta.update({"contract": contract, "pinned_params": pinned, "params_confirmed": sorted(confirmed),
+                 "param_detail": detail,
+                 "readback_downgraded": {**(meta.get("readback_downgraded") or {}), **down}})
+    rec.meta = meta
+    rec.tool_schema = pinned_schema(rec)
+    return holds
 
 
 def l2_case_from_proposer(rec: SkillRecord, proposer: ArgProposer, adapter: Any, instance_ref: str) -> RegressionCase:
@@ -500,6 +728,6 @@ def l2_case_from_unit(rec: SkillRecord, unit_trace: Trace, unit_step: int, args:
 
 
 __all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Validator", "LadderResult", "admit",
-           "unexercised_writes",
+           "unexercised_writes", "effect_contract", "parameter_rule", "readback_rule", "effect_view", "pinned_schema",
            "l1_case", "reference_writes", "trace_steps", "reexecute", "l2_case_from_proposer", "l2_case_from_unit",
            "ground_args"]
