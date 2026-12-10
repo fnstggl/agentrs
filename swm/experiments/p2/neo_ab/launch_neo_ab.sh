@@ -5,7 +5,8 @@
 # It refuses (exit 2, logged) unless:
 #   1. the snapshot's files hash equals the one in its SNAPSHOT.txt, and the snapshot holds the neo_ab harness;
 #   2. the pre-registration's working copy, its HEAD copy and the snapshot's copy all hash to PREREG_SHA256;
-#   3. the pre-registration names the snapshot's partition sha256.
+#   3. the pre-registration is final (no "[LEAD", "(DRAFT)" or blank "__________" left) and names the snapshot's
+#      partition sha256.
 # The harness then checks again on every live command: pinned ledger, off-peak hours, require_prereg; and while
 # running it enforces the per-command cap (CAP_USD) and the total cap over all p2neo_live_* run ids.
 #
@@ -55,7 +56,8 @@ snap=$( [ -f "$H/PREREG_neo_ab_dev.md" ] && sha256sum "$H/PREREG_neo_ab_dev.md" 
 [ "$head" = "$WANT" ] || refuse "the committed pre-registration (HEAD) hashes to $head, not $WANT"
 [ "$snap" = "$WANT" ] || refuse "the snapshot's pre-registration hashes to ${snap:-nothing}, not $WANT"
 
-# 3. the pre-registration names the snapshot's partition
+# 3. it is final (no unresolved [LEAD] item or blank) and names the snapshot's partition
+if grep -qF -e '[LEAD' -e '__________' -e '(DRAFT)' "$PREREG"; then refuse "the pre-registration is still a draft"; fi
 psha=$("$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["sha256"])' "$H/partition.json") \
   || refuse "cannot read the snapshot's partition"
 grep -qF "$psha" "$PREREG" || refuse "the pre-registration does not name the partition sha256 $psha"

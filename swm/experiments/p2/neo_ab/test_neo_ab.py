@@ -227,6 +227,12 @@ def test_require_prereg_and_heldout_guard(tmp_path):
     f.write_text(f.read_text() + "edited after commit\n")
     with pytest.raises(G.GuardRefused, match="differs from its committed version"):
         G.require_prereg(f, _sha(f), partition_sha256=psha)
+    d = repo / "DRAFT.md"
+    d.write_text(f"# PREREG (DRAFT)\npartition {psha}\nChosen: __________ **[LEAD]**\n")
+    _git(repo, "add", "DRAFT.md")
+    _git(repo, "commit", "-q", "-m", "draft")
+    with pytest.raises(G.GuardRefused, match="still a draft"):
+        G.require_prereg(d, _sha(d), partition_sha256=psha)
     g = repo / "NOMARK.md"
     g.write_text(f"partition {psha}\n")
     _git(repo, "add", "NOMARK.md")
@@ -539,16 +545,20 @@ def test_cost_model_scenarios_are_ordered():
 
 
 # ============================================================================================== launcher
+def _reseal(sn: Path) -> None:
+    cmd = ("find src experiments tests archaeology -type f -not -path '*/__pycache__/*' 2>/dev/null | LC_ALL=C sort "
+           "| xargs sha256sum | sha256sum | cut -d' ' -f1")
+    h = subprocess.run(["bash", "-c", cmd], cwd=sn, capture_output=True, text=True, check=True).stdout.strip()
+    (sn / "SNAPSHOT.txt").write_text(f"files_sha256 {h}\n")
+
+
 def _snapshot(root: Path) -> Path:
     sn = root / "snap"
     ign = shutil.ignore_patterns("__pycache__", "*.pyc")
     shutil.copytree(TRACK / "src", sn / "src", ignore=ign)
     shutil.copytree(P2, sn / "experiments" / "p2", ignore=ign)
     shutil.copytree(TRACK / "archaeology" / "raw" / "P2_env", sn / "archaeology" / "raw" / "P2_env", ignore=ign)
-    cmd = ("find src experiments tests archaeology -type f -not -path '*/__pycache__/*' 2>/dev/null | LC_ALL=C sort "
-           "| xargs sha256sum | sha256sum | cut -d' ' -f1")
-    h = subprocess.run(["bash", "-c", cmd], cwd=sn, capture_output=True, text=True, check=True).stdout.strip()
-    (sn / "SNAPSHOT.txt").write_text(f"files_sha256 {h}\n")
+    _reseal(sn)
     return sn
 
 
@@ -568,10 +578,19 @@ def test_launcher_refuses_and_runs(tmp_path):
     (repo / rel).parent.mkdir(parents=True)
     _git(repo, "init", "-q")
     prereg = repo / rel
-    shutil.copy(sn / "experiments/p2/neo_ab/PREREG_neo_ab_dev.md", prereg)
+    draft = (sn / "experiments/p2/neo_ab/PREREG_neo_ab_dev.md").read_text()
+    prereg.write_text(draft)
+    _git(repo, "add", str(rel))
+    _git(repo, "commit", "-q", "-m", "draft")
+    r = _launch(sn, _sha(prereg), "plan", repo=repo, out=out)
+    assert r.returncode == 2 and "still a draft" in r.stderr  # the draft itself never launches
+    final = draft.replace("[LEAD", "[decided").replace("__________", "decided").replace("(DRAFT)", "(final)")
+    (sn / "experiments/p2/neo_ab/PREREG_neo_ab_dev.md").write_text(final)  # the lead's final text, frozen
+    _reseal(sn)
+    prereg.write_text(final)
     sha = _sha(prereg)
     r = _launch(sn, sha, "plan", repo=repo, out=out)
-    assert r.returncode == 2 and "not committed" in r.stderr
+    assert r.returncode == 2 and "hashes to" in r.stderr  # not committed yet: HEAD holds the draft
     _git(repo, "add", str(rel))
     _git(repo, "commit", "-q", "-m", "prereg")
     r = _launch(sn, "0" * 64, "plan", repo=repo, out=out)
@@ -585,9 +604,9 @@ def test_launcher_refuses_and_runs(tmp_path):
     prereg.write_text(prereg.read_text() + "\nedited\n")
     r = _launch(sn, sha, "plan", repo=repo, out=out)
     assert r.returncode == 2 and "hashes to" in r.stderr
-    prereg.write_text((sn / "experiments/p2/neo_ab/PREREG_neo_ab_dev.md").read_text())
+    prereg.write_text(final)
     (sn / "src" / "swm2" / "__init__.py").write_text("# tampered\n")
     r = _launch(sn, sha, "plan", repo=repo, out=out)
     assert r.returncode == 2 and "snapshot files changed" in r.stderr
     launch_log = (out / "logs" / "launch.log").read_text()
-    assert launch_log.count("refused") == 5 and "start plan" in launch_log
+    assert launch_log.count("refused") == 6 and "start plan" in launch_log

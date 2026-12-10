@@ -972,3 +972,15 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - 1 [ids] refusal, a likely false positive: "RFC-2822" was read as a record id. Reported to the knowledge-quality team, not tuned.
 - Bundle: `results/p2_dev/acceptance/round2/I/ab_live/`, with `system/` archived as tar.gz.
 - Next: A-R2, E-R2 and H2-learn at 10:00 UTC.
+
+## 04:41 UTC (12-10): Team MAP done (round 3, $0)
+- Built `swm2/map/`: an L0 map from the agent's own dev observations, plus an optional L3 summary ported from SkillWeaver `kb_semantic_update` (MIT, f2a63d6). `MapPlugin` and the `SWMConfig` map flags are off by default.
+- Quality fixes applied: keys bounded by frequency, other-route fixes accepted only within the same API, unknown hosts refused.
+- Replay over 112 dev episodes:
+  - 11 services, 93 routes, 18 error→fix pairs, 258 data-flow edges;
+  - card median 590 tokens at the 600 cap;
+  - 98.4% of E's routes covered by the A map;
+  - leak check 0.
+- Tests: AB-venv swm2 suite 297 passed, 4 skipped, 0 failed; map tests 25.
+- Note: WIP commit 03a5b25 holds a broken `l0.py`. 07ef587 and later are good.
+- The map pilot is folded into the NEO pilot as a test-time variant (knowledge+map vs knowledge).

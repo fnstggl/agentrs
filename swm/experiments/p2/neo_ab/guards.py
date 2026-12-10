@@ -167,6 +167,9 @@ def committed_sha256(path: Path) -> str | None:
     return hashlib.sha256(r.stdout).hexdigest() if r.returncode == 0 else None
 
 
+DRAFT_MARKERS = ("[LEAD", "__________", "(DRAFT)")  # a pre-registration that still holds one of these is a draft
+
+
 def require_prereg(path: Path | str | None, sha256: str | None, *, partition_sha256: str | None = None,
                    marker: str | None = None) -> dict[str, Any]:
     """Refuse unless the pre-registration at ``path`` hashes to ``sha256`` and is committed unchanged."""
@@ -184,6 +187,10 @@ def require_prereg(path: Path | str | None, sha256: str | None, *, partition_sha
     if head != have:
         raise GuardRefused(f"pre-registration {p.name} differs from its committed version (HEAD {head[:12]})")
     text = p.read_text()
+    left = [m for m in DRAFT_MARKERS if m in text]
+    if left:
+        raise GuardRefused(f"pre-registration {p.name} is still a draft (unresolved {left}): the lead resolves every "
+                           "[LEAD] item and blank before a live run")
     if partition_sha256 and partition_sha256 not in text:
         raise GuardRefused(f"pre-registration {p.name} does not name the partition sha256 {partition_sha256}")
     if marker and marker not in text:

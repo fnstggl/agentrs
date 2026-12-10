@@ -96,10 +96,14 @@ always refuses in round 3 (`guards.heldout_guard`). No reserved task is opened, 
 - **Round-2 reuse.** After round 2's A criterion has run, `harness.py import-round2 --bundle
   results/p2_dev/acceptance/round2/A/ab_live --snapshot /home/user/swm_ext/p2_snapshots/r2_940c21a3f880` imports its
   plain-arm episodes for the 19 overlapping `test_dev` tasks (3 repetitions each).
-  - The import checks the protocol hash of each episode, that the executor is ds-flash with thinking off, and that
-    round 2's executor-path code equals ours.
-  - If the executor-path code differs, the 19 tasks are run fresh instead (about $0.16) **[LEAD: or import with a
-    logged `--allow-code-diff` reason]**.
+  - The import checks, for each episode, its protocol hash and that the executor is ds-flash with thinking off. It
+    also checks that round 2's executor-path code equals ours. Episodes that ended in an API error are skipped,
+    exactly as in our own runs.
+  - **Known code difference.** `src/swm2/core/system.py` differs, because of Team MAP's wiring. The diff against
+    `r2_940c21a3f880` was checked on 2026-12-10: it only adds code behind the `map_*` flags, plus one docstring.
+    Every `map_*` flag is off in the plain config, and the other five executor-path files are identical. The import
+    therefore runs with `--allow-code-diff "system.py: Team MAP's additive map wiring only (map flags off in the
+    plain config)"`, which is logged. If any other file differs, the 19 tasks are run fresh instead (about $0.16).
 - **Repetitions.** The remaining 81 tasks run once (1 repetition), unless the variance check (§8) says otherwise.
 - **Per-task value.** A task's baseline value is the mean over its available repetitions: 3 for the round-2 tasks,
   1 for the rest.
@@ -279,20 +283,21 @@ from its checkpoint under the same run id, within its cap.
 
 ## 11. Caps and stopping rules
 
-Estimates are off-peak list prices, from the live A/E ledger rows and traces (`cost_model.py`). The high scenario
-assumes every capped episode runs all 50 turns.
+Estimates are off-peak list prices, from the live A/E ledger rows and traces (`cost_model.py`, run 2026-12-10 about
+04:40 UTC; rerunning it moves the cents as the ledger grows). The high scenario assumes every capped episode runs all
+50 turns.
 
 | item | central | high | cap (`--cap`) |
 |---|---|---|---|
 | pilot at 10:00 UTC, ds-pro stream (§9) | $1.21 | $1.77 | $2.04 (total cap $2.00) |
 | shared baseline, 81 tasks x 1 | $0.70 | $0.99 | $1.15 |
-| learn `swm_pro_1x` (ds-pro stream) | $6.30 | $9.38 | $10.80 |
-| learn `swm_pro_1x` (ds-flash stream) | $3.29 | $5.02 | $5.80 |
-| learn `swm_flash_1x` | $1.46 | $2.17 | $2.50 |
+| learn `swm_pro_1x` (ds-pro stream) | $6.30 | $9.40 | $10.80 |
+| learn `swm_pro_1x` (ds-flash stream) | $3.29 | $5.04 | $5.80 |
+| learn `swm_flash_1x` | $1.46 | $2.18 | $2.50 |
 | each test variant, 100 x 1 (map card included where on) | $0.88 | $1.24 | $1.45 |
-| default plan (2 builds, 5 variants, baseline), ds-pro stream | $12.81 | $18.71 | |
-| pilot + default plan, ds-pro stream | $14.02 | $20.48 | |
-| pilot + default plan, ds-flash stream | $10.71 | $15.70 | |
+| default plan (2 builds, 5 variants, baseline), ds-pro stream | $12.81 | $18.74 | |
+| pilot + default plan, ds-pro stream | $14.02 | $20.51 | |
+| pilot + default plan, ds-flash stream | $10.71 | $15.73 | |
 
 - **Total cap.** $25.00 over every `p2neo_live_*` run id, pilot included (`--total-cap 25`).
 - **Per-command caps.** As in the table; a command stops when its cap is reached.
