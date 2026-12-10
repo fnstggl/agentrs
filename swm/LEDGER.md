@@ -947,3 +947,16 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - Admission catches accidental generalisation errors of learned skills; it is not a proof against deliberately adversarial programs.
   - The safety boundary is isolation: sandbox, broker capability scope, the simulated benchmark env, per-execution logs, suspect demotion.
   - After one narrow re-check, newly found adversarial classes are documented limitations, not release blockers.
+
+## 04:25 UTC (12-10): A task ablation result (pre-registered; `results/p2_dev/acceptance/RESULTS_live_A_taskablation.md`)
+- Design: 35 unseen in-scope sales dev probes × 3 reps. The learned arm used the repository that live A built with ds-flash, which was both learner and executor; the fresh arm used an empty repository. Run under the round-1 budget of 20 turns.
+- Primary result: learned − fresh score **+0.1748, cluster CI95 [+0.0813, +0.2736]**.
+- Secondary: success +0.152 [+0.038, +0.286] (0.371 vs 0.219). Pair-bootstrap sensitivity: +0.1748 [+0.089, +0.258].
+- Completeness: 105 of 105 pairs, 0 API errors, 0 stopped by the cap. Spend $1.3009 (3,688 calls), 0 peak calls.
+- Reading:
+  - The knowledge A acquired raises task scores on unseen in-scope dev tasks. It is same-model learning: no stronger model built it.
+  - Criterion A's FAIL verdict (predictive ablation and authorship) stands, because this is a separate analysis.
+- Caveats:
+  - Development data only, one domain (sales), and a 20-turn cap (about half the episodes hit it).
+  - A-R2 re-measures under the 50-turn protocol.
+- Committed: summary, rows, logs, and traces as a tar.gz (the traces directory is git-ignored).
