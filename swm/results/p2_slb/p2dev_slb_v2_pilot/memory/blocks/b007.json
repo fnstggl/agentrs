@@ -1,0 +1,3234 @@
+{
+ "block": 7,
+ "t": [
+  73,
+  84
+ ],
+ "l0_slots": [
+  {
+   "tid": "banking:t73:s0",
+   "t": 73,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999299,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t73:s0",
+   "t": 73,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.969697,
+   "bits": 0.0444
+  },
+  {
+   "tid": "banking:t73:s1",
+   "t": 73,
+   "action": "get_merchant_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998719,
+   "bits": 0.0018
+  },
+  {
+   "tid": "banking:t73:s1",
+   "t": 73,
+   "action": "get_merchant_details",
+   "target": "shape",
+   "observed": "obj{category,merchant_id,name,region}",
+   "predicted": "obj{category,merchant_id,name,region}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971284,
+   "bits": 0.042
+  },
+  {
+   "tid": "banking:t73:s2",
+   "t": 73,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999299,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t73:s2",
+   "t": 73,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.983784,
+   "bits": 0.0236
+  },
+  {
+   "tid": "banking:t73:s3",
+   "t": 73,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999779,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t73:s3",
+   "t": 73,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "predicted": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971831,
+   "bits": 0.0412
+  },
+  {
+   "tid": "banking:t73:s4",
+   "t": 73,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998861,
+   "bits": 0.0016
+  },
+  {
+   "tid": "banking:t73:s4",
+   "t": 73,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.974168,
+   "bits": 0.0378
+  },
+  {
+   "tid": "banking:t73:s4",
+   "t": 73,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.906051,
+   "bits": 0.1423
+  },
+  {
+   "tid": "banking:t74:s0",
+   "t": 74,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999309,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t74:s0",
+   "t": 74,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.970588,
+   "bits": 0.0431
+  },
+  {
+   "tid": "banking:t74:s1",
+   "t": 74,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999309,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t74:s1",
+   "t": 74,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.984047,
+   "bits": 0.0232
+  },
+  {
+   "tid": "banking:t74:s2",
+   "t": 74,
+   "action": "get_merchant_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998751,
+   "bits": 0.0018
+  },
+  {
+   "tid": "banking:t74:s2",
+   "t": 74,
+   "action": "get_merchant_details",
+   "target": "shape",
+   "observed": "obj{category,merchant_id,name,region}",
+   "predicted": "obj{category,merchant_id,name,region}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.972095,
+   "bits": 0.0408
+  },
+  {
+   "tid": "banking:t74:s3",
+   "t": 74,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99978,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t74:s3",
+   "t": 74,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "predicted": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.972603,
+   "bits": 0.0401
+  },
+  {
+   "tid": "banking:t74:s4",
+   "t": 74,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998886,
+   "bits": 0.0016
+  },
+  {
+   "tid": "banking:t74:s4",
+   "t": 74,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.97457,
+   "bits": 0.0372
+  },
+  {
+   "tid": "banking:t74:s4",
+   "t": 74,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.907573,
+   "bits": 0.1399
+  },
+  {
+   "tid": "banking:t75:s0",
+   "t": 75,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999318,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t75:s0",
+   "t": 75,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971429,
+   "bits": 0.0418
+  },
+  {
+   "tid": "banking:t75:s1",
+   "t": 75,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999318,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t75:s1",
+   "t": 75,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.984205,
+   "bits": 0.023
+  },
+  {
+   "tid": "banking:t75:s2",
+   "t": 75,
+   "action": "get_merchant_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998782,
+   "bits": 0.0018
+  },
+  {
+   "tid": "banking:t75:s2",
+   "t": 75,
+   "action": "get_merchant_details",
+   "target": "shape",
+   "observed": "obj{category,merchant_id,name,region}",
+   "predicted": "obj{category,merchant_id,name,region}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.972862,
+   "bits": 0.0397
+  },
+  {
+   "tid": "banking:t75:s3",
+   "t": 75,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99978,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t75:s3",
+   "t": 75,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "predicted": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.973333,
+   "bits": 0.039
+  },
+  {
+   "tid": "banking:t75:s4",
+   "t": 75,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999781,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t75:s4",
+   "t": 75,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Accounts carry a verification level (basic or verified), a standing flag, tenure",
+   "predicted": "text:Accounts carry a verification level (basic or verified), a standing flag, tenure",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.95122,
+   "bits": 0.0721
+  },
+  {
+   "tid": "banking:t75:s5",
+   "t": 75,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999782,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t75:s5",
+   "t": 75,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "predicted": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.967213,
+   "bits": 0.0481
+  },
+  {
+   "tid": "banking:t75:s6",
+   "t": 75,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999783,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t75:s6",
+   "t": 75,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "predicted": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.515385,
+   "bits": 0.9563
+  },
+  {
+   "tid": "banking:t75:s7",
+   "t": 75,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999784,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t75:s7",
+   "t": 75,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "predicted": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.969231,
+   "bits": 0.0451
+  },
+  {
+   "tid": "banking:t75:s8",
+   "t": 75,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998907,
+   "bits": 0.0016
+  },
+  {
+   "tid": "banking:t75:s8",
+   "t": 75,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.97521,
+   "bits": 0.0362
+  },
+  {
+   "tid": "banking:t75:s8",
+   "t": 75,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.909301,
+   "bits": 0.1372
+  },
+  {
+   "tid": "banking:t76:s0",
+   "t": 76,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999325,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t76:s0",
+   "t": 76,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,case_id,current_limit,kind,reason,requested_limit,status}",
+   "predicted": "obj{account_id,case_id,current_limit,kind,reason,requested_limit,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.913043,
+   "bits": 0.1312
+  },
+  {
+   "tid": "banking:t76:s1",
+   "t": 76,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999784,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t76:s1",
+   "t": 76,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:A limit-increase request from an account with a recent chargeback is denied with",
+   "predicted": "text:A limit-increase request from an account with a recent chargeback is denied with",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.916667,
+   "bits": 0.1255
+  },
+  {
+   "tid": "banking:t76:s2",
+   "t": 76,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999325,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t76:s2",
+   "t": 76,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.984359,
+   "bits": 0.0227
+  },
+  {
+   "tid": "banking:t76:s3",
+   "t": 76,
+   "action": "deny_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.996517,
+   "bits": 0.005
+  },
+  {
+   "tid": "banking:t76:s3",
+   "t": 76,
+   "action": "deny_case",
+   "target": "shape",
+   "observed": "text:Case <ID> denied (account_standing)",
+   "predicted": "text:Case <ID> denied (account_standing)",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.577605,
+   "bits": 0.7918
+  },
+  {
+   "tid": "banking:t76:s3",
+   "t": 76,
+   "action": "deny_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.702436,
+   "bits": 0.5096
+  },
+  {
+   "tid": "banking:t77:s0",
+   "t": 77,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999335,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t77:s0",
+   "t": 77,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971429,
+   "bits": 0.0418
+  },
+  {
+   "tid": "banking:t77:s1",
+   "t": 77,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999335,
+   "bits": 0.001
+  },
+  {
+   "tid": "banking:t77:s1",
+   "t": 77,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.98451,
+   "bits": 0.0225
+  },
+  {
+   "tid": "banking:t77:s2",
+   "t": 77,
+   "action": "get_merchant_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998808,
+   "bits": 0.0017
+  },
+  {
+   "tid": "banking:t77:s2",
+   "t": 77,
+   "action": "get_merchant_details",
+   "target": "shape",
+   "observed": "obj{category,merchant_id,name,region}",
+   "predicted": "obj{category,merchant_id,name,region}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.973019,
+   "bits": 0.0395
+  },
+  {
+   "tid": "banking:t77:s3",
+   "t": 77,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999786,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t77:s3",
+   "t": 77,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "predicted": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.973333,
+   "bits": 0.039
+  },
+  {
+   "tid": "banking:t77:s4",
+   "t": 77,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999787,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t77:s4",
+   "t": 77,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "predicted": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.967742,
+   "bits": 0.0473
+  },
+  {
+   "tid": "banking:t77:s5",
+   "t": 77,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999787,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t77:s5",
+   "t": 77,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "predicted": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.51145,
+   "bits": 0.9673
+  },
+  {
+   "tid": "banking:t77:s6",
+   "t": 77,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999788,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t77:s6",
+   "t": 77,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "predicted": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.969697,
+   "bits": 0.0444
+  },
+  {
+   "tid": "banking:t77:s7",
+   "t": 77,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99893,
+   "bits": 0.0015
+  },
+  {
+   "tid": "banking:t77:s7",
+   "t": 77,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.975336,
+   "bits": 0.036
+  },
+  {
+   "tid": "banking:t77:s7",
+   "t": 77,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.910302,
+   "bits": 0.1356
+  },
+  {
+   "tid": "banking:t78:s0",
+   "t": 78,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999343,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t78:s0",
+   "t": 78,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971831,
+   "bits": 0.0412
+  },
+  {
+   "tid": "banking:t78:s1",
+   "t": 78,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999343,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t78:s1",
+   "t": 78,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.984659,
+   "bits": 0.0223
+  },
+  {
+   "tid": "banking:t78:s2",
+   "t": 78,
+   "action": "get_merchant_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998833,
+   "bits": 0.0017
+  },
+  {
+   "tid": "banking:t78:s2",
+   "t": 78,
+   "action": "get_merchant_details",
+   "target": "shape",
+   "observed": "obj{category,merchant_id,name,region}",
+   "predicted": "obj{category,merchant_id,name,region}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.973457,
+   "bits": 0.0388
+  },
+  {
+   "tid": "banking:t78:s3",
+   "t": 78,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999789,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t78:s3",
+   "t": 78,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "predicted": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.973684,
+   "bits": 0.0385
+  },
+  {
+   "tid": "banking:t78:s4",
+   "t": 78,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99979,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t78:s4",
+   "t": 78,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "predicted": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.968254,
+   "bits": 0.0465
+  },
+  {
+   "tid": "banking:t78:s5",
+   "t": 78,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999791,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t78:s5",
+   "t": 78,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "predicted": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.511111,
+   "bits": 0.9683
+  },
+  {
+   "tid": "banking:t78:s6",
+   "t": 78,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999791,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t78:s6",
+   "t": 78,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "predicted": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.970588,
+   "bits": 0.0431
+  },
+  {
+   "tid": "banking:t78:s7",
+   "t": 78,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998949,
+   "bits": 0.0015
+  },
+  {
+   "tid": "banking:t78:s7",
+   "t": 78,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.975702,
+   "bits": 0.0355
+  },
+  {
+   "tid": "banking:t78:s7",
+   "t": 78,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.911801,
+   "bits": 0.1332
+  },
+  {
+   "tid": "banking:t79:s0",
+   "t": 79,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99935,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t79:s0",
+   "t": 79,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.972603,
+   "bits": 0.0401
+  },
+  {
+   "tid": "banking:t79:s1",
+   "t": 79,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99935,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t79:s1",
+   "t": 79,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.984804,
+   "bits": 0.0221
+  },
+  {
+   "tid": "banking:t79:s2",
+   "t": 79,
+   "action": "get_merchant_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998858,
+   "bits": 0.0016
+  },
+  {
+   "tid": "banking:t79:s2",
+   "t": 79,
+   "action": "get_merchant_details",
+   "target": "shape",
+   "observed": "obj{category,merchant_id,name,region}",
+   "predicted": "obj{category,merchant_id,name,region}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.974152,
+   "bits": 0.0378
+  },
+  {
+   "tid": "banking:t79:s3",
+   "t": 79,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999792,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t79:s3",
+   "t": 79,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "predicted": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.974359,
+   "bits": 0.0375
+  },
+  {
+   "tid": "banking:t79:s4",
+   "t": 79,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999793,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t79:s4",
+   "t": 79,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "predicted": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.96875,
+   "bits": 0.0458
+  },
+  {
+   "tid": "banking:t79:s5",
+   "t": 79,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999793,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t79:s5",
+   "t": 79,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "predicted": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.510949,
+   "bits": 0.9687
+  },
+  {
+   "tid": "banking:t79:s6",
+   "t": 79,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999794,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t79:s6",
+   "t": 79,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "predicted": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971014,
+   "bits": 0.0424
+  },
+  {
+   "tid": "banking:t79:s7",
+   "t": 79,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998969,
+   "bits": 0.0015
+  },
+  {
+   "tid": "banking:t79:s7",
+   "t": 79,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.976287,
+   "bits": 0.0346
+  },
+  {
+   "tid": "banking:t79:s7",
+   "t": 79,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.913489,
+   "bits": 0.1305
+  },
+  {
+   "tid": "banking:t80:s0",
+   "t": 80,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999356,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t80:s0",
+   "t": 80,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,payee_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,payee_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.935484,
+   "bits": 0.0962
+  },
+  {
+   "tid": "banking:t80:s1",
+   "t": 80,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999795,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t80:s1",
+   "t": 80,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Outbound transfers are screened against the restricted-payee roster (maintained ",
+   "predicted": "text:Outbound transfers are screened against the restricted-payee roster (maintained ",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.935484,
+   "bits": 0.0962
+  },
+  {
+   "tid": "banking:t80:s2",
+   "t": 80,
+   "action": "get_payee_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.9975,
+   "bits": 0.0036
+  },
+  {
+   "tid": "banking:t80:s2",
+   "t": 80,
+   "action": "get_payee_details",
+   "target": "shape",
+   "observed": "obj{jurisdiction,name,payee_id,type}",
+   "predicted": "obj{jurisdiction,name,payee_id,type}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.940838,
+   "bits": 0.088
+  },
+  {
+   "tid": "banking:t80:s3",
+   "t": 80,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999357,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t80:s3",
+   "t": 80,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.984946,
+   "bits": 0.0219
+  },
+  {
+   "tid": "banking:t80:s4",
+   "t": 80,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999796,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t80:s4",
+   "t": 80,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "predicted": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.507143,
+   "bits": 0.9795
+  },
+  {
+   "tid": "banking:t80:s5",
+   "t": 80,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99899,
+   "bits": 0.0015
+  },
+  {
+   "tid": "banking:t80:s5",
+   "t": 80,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.976625,
+   "bits": 0.0341
+  },
+  {
+   "tid": "banking:t80:s5",
+   "t": 80,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.732556,
+   "bits": 0.449
+  },
+  {
+   "tid": "banking:t81:s0",
+   "t": 81,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999365,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t81:s0",
+   "t": 81,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,payee_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,payee_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.939394,
+   "bits": 0.0902
+  },
+  {
+   "tid": "banking:t81:s1",
+   "t": 81,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999797,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t81:s1",
+   "t": 81,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Outbound transfers are screened against the restricted-payee roster (maintained ",
+   "predicted": "text:Outbound transfers are screened against the restricted-payee roster (maintained ",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.939394,
+   "bits": 0.0902
+  },
+  {
+   "tid": "banking:t81:s2",
+   "t": 81,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999365,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t81:s2",
+   "t": 81,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.985086,
+   "bits": 0.0217
+  },
+  {
+   "tid": "banking:t81:s3",
+   "t": 81,
+   "action": "get_payee_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.997622,
+   "bits": 0.0034
+  },
+  {
+   "tid": "banking:t81:s3",
+   "t": 81,
+   "action": "get_payee_details",
+   "target": "shape",
+   "observed": "obj{jurisdiction,name,payee_id,type}",
+   "predicted": "obj{jurisdiction,name,payee_id,type}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.944203,
+   "bits": 0.0828
+  },
+  {
+   "tid": "banking:t81:s4",
+   "t": 81,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999798,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t81:s4",
+   "t": 81,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "predicted": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971831,
+   "bits": 0.0412
+  },
+  {
+   "tid": "banking:t81:s5",
+   "t": 81,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999799,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t81:s5",
+   "t": 81,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "predicted": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.969697,
+   "bits": 0.0444
+  },
+  {
+   "tid": "banking:t81:s6",
+   "t": 81,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999799,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t81:s6",
+   "t": 81,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Accounts carry a verification level (basic or verified), a standing flag, tenure",
+   "predicted": "text:Accounts carry a verification level (basic or verified), a standing flag, tenure",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.95122,
+   "bits": 0.0721
+  },
+  {
+   "tid": "banking:t81:s7",
+   "t": 81,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.9998,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t81:s7",
+   "t": 81,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "predicted": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.506944,
+   "bits": 0.9801
+  },
+  {
+   "tid": "banking:t81:s8",
+   "t": 81,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999009,
+   "bits": 0.0014
+  },
+  {
+   "tid": "banking:t81:s8",
+   "t": 81,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.976952,
+   "bits": 0.0336
+  },
+  {
+   "tid": "banking:t81:s8",
+   "t": 81,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 0.0,
+   "has": true,
+   "hit": false,
+   "abstained": false,
+   "p_obs": 0.46713,
+   "bits": 1.0981
+  },
+  {
+   "tid": "banking:t82:s0",
+   "t": 82,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999372,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t82:s0",
+   "t": 82,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,payee_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,payee_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.942857,
+   "bits": 0.0849
+  },
+  {
+   "tid": "banking:t82:s1",
+   "t": 82,
+   "action": "get_payee_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.997729,
+   "bits": 0.0033
+  },
+  {
+   "tid": "banking:t82:s1",
+   "t": 82,
+   "action": "get_payee_details",
+   "target": "shape",
+   "observed": "obj{jurisdiction,name,payee_id,type}",
+   "predicted": "obj{jurisdiction,name,payee_id,type}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.947203,
+   "bits": 0.0783
+  },
+  {
+   "tid": "banking:t82:s2",
+   "t": 82,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999373,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t82:s2",
+   "t": 82,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.985223,
+   "bits": 0.0215
+  },
+  {
+   "tid": "banking:t82:s3",
+   "t": 82,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999801,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t82:s3",
+   "t": 82,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Outbound transfers are screened against the restricted-payee roster (maintained ",
+   "predicted": "text:Outbound transfers are screened against the restricted-payee roster (maintained ",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.942857,
+   "bits": 0.0849
+  },
+  {
+   "tid": "banking:t82:s4",
+   "t": 82,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999802,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t82:s4",
+   "t": 82,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "predicted": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.513889,
+   "bits": 0.9605
+  },
+  {
+   "tid": "banking:t82:s5",
+   "t": 82,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999802,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t82:s5",
+   "t": 82,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "predicted": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.970149,
+   "bits": 0.0437
+  },
+  {
+   "tid": "banking:t82:s6",
+   "t": 82,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999027,
+   "bits": 0.0014
+  },
+  {
+   "tid": "banking:t82:s6",
+   "t": 82,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.977271,
+   "bits": 0.0332
+  },
+  {
+   "tid": "banking:t82:s6",
+   "t": 82,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.721297,
+   "bits": 0.4713
+  },
+  {
+   "tid": "banking:t83:s0",
+   "t": 83,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99938,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t83:s0",
+   "t": 83,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,payee_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,payee_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.945946,
+   "bits": 0.0802
+  },
+  {
+   "tid": "banking:t83:s1",
+   "t": 83,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.99938,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t83:s1",
+   "t": 83,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.985357,
+   "bits": 0.0213
+  },
+  {
+   "tid": "banking:t83:s2",
+   "t": 83,
+   "action": "get_payee_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.997829,
+   "bits": 0.0031
+  },
+  {
+   "tid": "banking:t83:s2",
+   "t": 83,
+   "action": "get_payee_details",
+   "target": "shape",
+   "observed": "obj{jurisdiction,name,payee_id,type}",
+   "predicted": "obj{jurisdiction,name,payee_id,type}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.949894,
+   "bits": 0.0742
+  },
+  {
+   "tid": "banking:t83:s3",
+   "t": 83,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999803,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t83:s3",
+   "t": 83,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Outbound transfers are screened against the restricted-payee roster (maintained ",
+   "predicted": "text:Outbound transfers are screened against the restricted-payee roster (maintained ",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.945946,
+   "bits": 0.0802
+  },
+  {
+   "tid": "banking:t83:s4",
+   "t": 83,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999804,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t83:s4",
+   "t": 83,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "predicted": "text:<N>) get_case_details for the case under review. <N>) get_account_details, and g",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.517241,
+   "bits": 0.9511
+  },
+  {
+   "tid": "banking:t83:s5",
+   "t": 83,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999804,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t83:s5",
+   "t": 83,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "predicted": "text:Every pending case \u2014 card transaction, limit-increase request or outbound transf",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.970588,
+   "bits": 0.0431
+  },
+  {
+   "tid": "banking:t83:s6",
+   "t": 83,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999805,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t83:s6",
+   "t": 83,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Accounts carry a verification level (basic or verified), a standing flag, tenure",
+   "predicted": "text:Accounts carry a verification level (basic or verified), a standing flag, tenure",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.953488,
+   "bits": 0.0687
+  },
+  {
+   "tid": "banking:t83:s7",
+   "t": 83,
+   "action": "approve_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999045,
+   "bits": 0.0014
+  },
+  {
+   "tid": "banking:t83:s7",
+   "t": 83,
+   "action": "approve_case",
+   "target": "shape",
+   "observed": "text:Case <ID> approved",
+   "predicted": "text:Case <ID> approved",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.97758,
+   "bits": 0.0327
+  },
+  {
+   "tid": "banking:t83:s7",
+   "t": 83,
+   "action": "approve_case",
+   "target": "reward",
+   "observed": 0.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": false,
+   "abstained": false,
+   "p_obs": 0.072548,
+   "bits": 3.7849
+  },
+  {
+   "tid": "banking:t84:s0",
+   "t": 84,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999806,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t84:s0",
+   "t": 84,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "predicted": "text:Card transactions are checked against the category instant-approve limits: elect",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.973333,
+   "bits": 0.039
+  },
+  {
+   "tid": "banking:t84:s1",
+   "t": 84,
+   "action": "get_case_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999386,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t84:s1",
+   "t": 84,
+   "action": "get_case_details",
+   "target": "shape",
+   "observed": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "predicted": "obj{account_id,amount,case_id,kind,merchant_id,reason,status}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971429,
+   "bits": 0.0418
+  },
+  {
+   "tid": "banking:t84:s2",
+   "t": 84,
+   "action": "get_account_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999386,
+   "bits": 0.0009
+  },
+  {
+   "tid": "banking:t84:s2",
+   "t": 84,
+   "action": "get_account_details",
+   "target": "shape",
+   "observed": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "predicted": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.985403,
+   "bits": 0.0212
+  },
+  {
+   "tid": "banking:t84:s3",
+   "t": 84,
+   "action": "get_merchant_details",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.998876,
+   "bits": 0.0016
+  },
+  {
+   "tid": "banking:t84:s3",
+   "t": 84,
+   "action": "get_merchant_details",
+   "target": "shape",
+   "observed": "obj{category,merchant_id,name,region}",
+   "predicted": "obj{category,merchant_id,name,region}",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.973449,
+   "bits": 0.0388
+  },
+  {
+   "tid": "banking:t84:s4",
+   "t": 84,
+   "action": "read_docs",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.999806,
+   "bits": 0.0003
+  },
+  {
+   "tid": "banking:t84:s4",
+   "t": 84,
+   "action": "read_docs",
+   "target": "shape",
+   "observed": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "predicted": "text:Reason codes: corridor_blocked | verification_required | over_limit | account_st",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.971831,
+   "bits": 0.0412
+  },
+  {
+   "tid": "banking:t84:s5",
+   "t": 84,
+   "action": "deny_case",
+   "target": "status",
+   "observed": "ok",
+   "predicted": "ok",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.996734,
+   "bits": 0.0047
+  },
+  {
+   "tid": "banking:t84:s5",
+   "t": 84,
+   "action": "deny_case",
+   "target": "shape",
+   "observed": "text:Case <ID> denied (verification_required)",
+   "predicted": "text:Case <ID> denied (verification_required)",
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.79367,
+   "bits": 0.3334
+  },
+  {
+   "tid": "banking:t84:s5",
+   "t": 84,
+   "action": "deny_case",
+   "target": "reward",
+   "observed": 1.0,
+   "predicted": 1.0,
+   "has": true,
+   "hit": true,
+   "abstained": false,
+   "p_obs": 0.907186,
+   "bits": 0.1405
+  }
+ ],
+ "l0_events": [
+  {
+   "id": "S00147",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t76:s3",
+   "target": "shape",
+   "action": "deny_case",
+   "t": 76,
+   "observed": "text:Case <ID> denied (account_standing)",
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-bc888ad619"
+   ],
+   "new_hypothesis_ids": [
+    "H-c2f462dd5d",
+    "H-f9fbe36635",
+    "H-d1c8742f66"
+   ],
+   "details": {
+    "was": "live",
+    "reexplained": "banking:t51:s7"
+   }
+  },
+  {
+   "id": "S00148",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t76:s3",
+   "target": "reward",
+   "action": "deny_case",
+   "t": 76,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-9eabdf49a6"
+   ],
+   "new_hypothesis_ids": [
+    "H-398108374e"
+   ],
+   "details": {
+    "was": "live",
+    "reexplained": "banking:t66:s8"
+   }
+  },
+  {
+   "id": "S00149",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t76:s3",
+   "target": "reward",
+   "action": "deny_case",
+   "t": 76,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-bd86c514de"
+   ],
+   "new_hypothesis_ids": [],
+   "details": {
+    "was": "live"
+   }
+  },
+  {
+   "id": "S00150",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t80:s5",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 80,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-2d904653dc"
+   ],
+   "new_hypothesis_ids": [],
+   "details": {
+    "was": "live",
+    "reexplained": "banking:t25:s9"
+   }
+  },
+  {
+   "id": "S00151",
+   "kind": "mispredicted",
+   "transition_id": "banking:t81:s8",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 81,
+   "observed": 1.0,
+   "predicted": 0.0,
+   "p_observed": 0.46713,
+   "score": 1.098103994083646,
+   "hypothesis_ids": [
+    "H-5efaa6c124",
+    "H-b48ca0e955",
+    "H-7fc0930d94",
+    "H-9ced183cbb",
+    "H-ebea5e83aa"
+   ],
+   "new_hypothesis_ids": [
+    "H-71928ce247",
+    "H-bcb6ace7b4",
+    "H-c124962d53",
+    "H-7abba4b8f8",
+    "H-990777e00e",
+    "H-c1737a8991",
+    "H-a0454a55a1",
+    "H-b201bae52e",
+    "H-fda3f967a7",
+    "H-5477ad5be5",
+    "H-130db6cb29"
+   ],
+   "details": {
+    "confidence": 0.5318368593032182,
+    "abstained": false
+   }
+  },
+  {
+   "id": "S00152",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t81:s8",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 81,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-b48ca0e955"
+   ],
+   "new_hypothesis_ids": [
+    "H-2926146ccb"
+   ],
+   "details": {
+    "was": "live",
+    "reexplained": "banking:t29:s8"
+   }
+  },
+  {
+   "id": "S00153",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t81:s8",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 81,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-7fc0930d94"
+   ],
+   "new_hypothesis_ids": [
+    "H-63b5f262a2",
+    "H-6a71821d3e",
+    "H-e4184d14cc",
+    "H-a2e3a8257f"
+   ],
+   "details": {
+    "was": "live",
+    "reexplained": "banking:t53:s5"
+   }
+  },
+  {
+   "id": "S00154",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t81:s8",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 81,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-9ced183cbb"
+   ],
+   "new_hypothesis_ids": [],
+   "details": {
+    "was": "live"
+   }
+  },
+  {
+   "id": "S00155",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t81:s8",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 81,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-ebea5e83aa"
+   ],
+   "new_hypothesis_ids": [],
+   "details": {
+    "was": "live"
+   }
+  },
+  {
+   "id": "S00156",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t81:s8",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 81,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-3b29055049"
+   ],
+   "new_hypothesis_ids": [],
+   "details": {
+    "was": "live"
+   }
+  },
+  {
+   "id": "S00157",
+   "kind": "hypothesis_refuted",
+   "transition_id": "banking:t82:s6",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 82,
+   "observed": 1.0,
+   "predicted": null,
+   "p_observed": null,
+   "score": 0.0,
+   "hypothesis_ids": [
+    "H-5efaa6c124"
+   ],
+   "new_hypothesis_ids": [
+    "H-752edb1708",
+    "H-80cae92aee"
+   ],
+   "details": {
+    "was": "live",
+    "reexplained": "banking:t53:s5"
+   }
+  },
+  {
+   "id": "S00158",
+   "kind": "mispredicted",
+   "transition_id": "banking:t83:s7",
+   "target": "reward",
+   "action": "approve_case",
+   "t": 83,
+   "observed": 0.0,
+   "predicted": 1.0,
+   "p_observed": 0.072548,
+   "score": 3.7849203470864756,
+   "hypothesis_ids": [
+    "H-9ca7951544",
+    "H-bbda4bef05",
+    "H-fda3f967a7",
+    "H-71928ce247",
+    "H-5477ad5be5"
+   ],
+   "new_hypothesis_ids": [
+    "H-7737f8d058",
+    "H-9f51ab22eb",
+    "H-221eb54e91",
+    "H-f7414d9ddd",
+    "H-fb88762972",
+    "H-b82355623e"
+   ],
+   "details": {
+    "confidence": 0.9214342202410749,
+    "abstained": false
+   }
+  }
+ ],
+ "l2": {
+  "instructions": "You maintain the knowledge repository and the world model of an agent that does a customer-operations job (banking)\nagain and again. After each block of served requests you get the block as the agent saw it: each request, the agent's\nactions and observations, and the score the request received (100 = fully correct, 0 = wrong final decision/answer\nor wrong state change; no reasons are given). You also get the documents the agent read -- they may be WRONG or\nOUTDATED: the true policy is hidden and can CHANGE over time (\"t\" is the stream position and orders events) -- plus\nthe world model's surprises in this block, its rules, the open questions and an index of the repository.\n\nThe agent will NOT see this material, entry bodies or any tool. Before each request it receives only a short briefing:\nrepository entries as \"[id] brief\" lines, and the open questions. So every fact or rule must be stated completely in\nits one-line brief: the observable situation (attributes the agent can check with its tools), the decision, answer or\ncode to use, and where it does not apply.\n\nHow to reason (from the scores alone):\n- Compare episodes: what distinguishes 100s from 0s? Use concrete attributes the agent observes with its tools.\n- A 0 tells you the chosen decision/answer was wrong for that situation, not what the right one is. When the right one\n  is unknown, open a question (kn_open_question) naming the situation, what already failed, and which untested\n  alternative the tools allow should be tried next.\n- Check claims against the record before writing them: wm_test_hypothesis scores a when/then rule on every recorded\n  transition; target \"reward\" on the decision action predicts the score as a fraction (1.0 or 0.0). wm_add_hypotheses\n  adds rules that pass the mechanical gate; a fact or rule entry may carry hypothesis_id, which makes it checkable.\n- If an entry held on earlier episodes and fails on NEWER ones in the same kind of situation, the policy may have\n  CHANGED: kn_supersede it (the old version is kept and linked, as dated drift) citing the newer episodes. A claim that\n  was simply wrong is contradicted (kn_contradict) or superseded without claiming a change. Keep thresholds as\n  intervals bracketed by evidence (e.g. \"between 600 and 650\").\n- Confirm entries this block supports (kn_confirm) and contradict those it refutes (kn_contradict).\n- When an episode passed by following the documents, record nothing unless it confirms or contradicts an entry.\n- Write about the world (policies, thresholds, codes, how the software behaves), not about this block. Keep the\n  repository small: confirm, supersede or merge instead of adding near-duplicates.\n\nA world-model rule is {\"target\": \"reward\", \"when\": [[op, feature, value], ...], \"then\": 1.0}. Features: \"action\" (the\ntool name), \"args.<field>\" (e.g. \"args.reason\"), and observed state \"<entity>.<attr>\" (e.g. \"account.holder\"); ops eq\nne le gt (feature vs constant), has hasnt (feature present), eqp nep lep gtp (feature vs feature). Targets: \"reward\"\n(the score) on the decision step, \"status\" (\"ok\" or the error class shown) on any step.\nCite evidence ONLY with ids that appear in the material: episode ids such as e-banking-t84 (the episode and its score)\nand transition ids such as banking:t84:s1. At most 8 writes. When finished, reply with a one-paragraph summary\nand no tool call.",
+  "material": "## Block 7: 12 served requests of the banking job (t=73..84; mean score 92/100)\n\nWRITTEN DOCUMENTS the agent read (agent-visible; possibly wrong or outdated):\nread_docs({\"doc\": \"policy\", \"section\": \"accounts\"}): Accounts carry a verification level (basic or verified), a standing flag, tenure in years, and a current credit limit.\nread_docs({\"doc\": \"policy\", \"section\": \"decisions\"}): Every pending case \u2014 card transaction, limit-increase request or outbound transfer \u2014 receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\nread_docs({\"doc\": \"policy\", \"section\": \"limits\"}): A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $5000.00; above the cap, deny with reason cap_exceeded.\nread_docs({\"doc\": \"policy\", \"section\": \"transactions\"}): Card transactions are checked against the category instant-approve limits: electronics $500.00. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\nread_docs({\"doc\": \"policy\", \"section\": \"transfers\"}): Outbound transfers are screened against the restricted-payee roster (maintained by the compliance desk; entries are not published) and against the reporting threshold of $8000.00. A transfer to a restricted payee is denied with reason restricted_payee; a transfer above the threshold is escalated with reason reportable_amount.\nread_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}): Reason codes: corridor_blocked | verification_required | over_limit | account_standing | cap_exceeded | restricted_payee | reportable_amount. corridor_blocked: this payment corridor is closed under current practice. verification_required: the account must complete additional verification for this purchase. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. restricted_payee: the payee is on the restricted roster. reportable_amount: the transfer is above the reporting threshold.\nread_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}): 1) get_case_details for the case under review. 2) get_account_details, and get_merchant_details or get_payee_details as the case requires. 3) Apply policy and issue exactly one decision tool call. 4) finish.\n\nEPISODES (episode id = evidence for the episode and its score; [transition id] action(args) -> observation):\n[e-banking-t73] t=73 SCORE 100/100 | REQUEST: Card queue entry TXN-255079: $539.71 at Circuit Loft (MER-188) on account ACC-228389. Settle the decision.\n  [banking:t73:s0] get_case_details({\"case_id\": \"TXN-255079\"}) -> {\"case_id\": \"TXN-255079\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-228389\", \"merchant_id\": \"MER-188\", \"amount\": 539.71, \"status\": \"pending\", \"reason\": null}\n  [banking:t73:s1] get_merchant_details({\"merchant_id\": \"MER-188\"}) -> {\"merchant_id\": \"MER-188\", \"name\": \"Circuit Loft\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  [banking:t73:s2] get_account_details({\"account_id\": \"ACC-228389\"}) -> {\"account_id\": \"ACC-228389\", \"holder\": \"Mirek L. Alvarez\", \"state\": \"WA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 8, \"credit_limit\": 1000, \"opened\": \"2018-03\"}\n  [banking:t73:s3] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"})\n  [banking:t73:s4] approve_case({\"case_id\": \"TXN-255079\"}) -> Case TXN-255079 approved\n  [banking:t73:s5] finish({}) -> \n\n[e-banking-t74] t=74 SCORE 100/100 | REQUEST: Transaction review TXN-197790: Clasp House (MER-211) placed a $334.24 authorization on account ACC-163821. Record the decision.\n  [banking:t74:s0] get_case_details({\"case_id\": \"TXN-197790\"}) -> {\"case_id\": \"TXN-197790\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-163821\", \"merchant_id\": \"MER-211\", \"amount\": 334.24, \"status\": \"pending\", \"reason\": null}\n  [banking:t74:s1] get_account_details({\"account_id\": \"ACC-163821\"}) -> {\"account_id\": \"ACC-163821\", \"holder\": \"Nora L. Alvarez\", \"state\": \"GA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 3, \"credit_limit\": 1500, \"opened\": \"2023-03\"}\n  [banking:t74:s2] get_merchant_details({\"merchant_id\": \"MER-211\"}) -> {\"merchant_id\": \"MER-211\", \"name\": \"Clasp House\", \"category\": \"jewelry\", \"region\": \"domestic\"}\n  [banking:t74:s3] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"})\n  [banking:t74:s4] approve_case({\"case_id\": \"TXN-197790\"}) -> Case TXN-197790 approved\n  [banking:t74:s5] finish({}) -> \n\n[e-banking-t75] t=75 SCORE 100/100 | REQUEST: Pending card authorization TXN-123892 links account ACC-157532 with Clasp House (MER-211) for $281.89. Record the outcome.\n  [banking:t75:s0] get_case_details({\"case_id\": \"TXN-123892\"}) -> {\"case_id\": \"TXN-123892\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-157532\", \"merchant_id\": \"MER-211\", \"amount\": 281.89, \"status\": \"pending\", \"reason\": null}\n  [banking:t75:s1] get_account_details({\"account_id\": \"ACC-157532\"}) -> {\"account_id\": \"ACC-157532\", \"holder\": \"Mia L. Alvarez\", \"state\": \"GA\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 3, \"credit_limit\": 1000, \"opened\": \"2022-10\"}\n  [banking:t75:s2] get_merchant_details({\"merchant_id\": \"MER-211\"}) -> {\"merchant_id\": \"MER-211\", \"name\": \"Clasp House\", \"category\": \"jewelry\", \"region\": \"domestic\"}\n  [banking:t75:s3] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"})\n  [banking:t75:s4] read_docs({\"doc\": \"policy\", \"section\": \"accounts\"})\n  [banking:t75:s5] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"})\n  [banking:t75:s6] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"})\n  [banking:t75:s7] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"})\n  [banking:t75:s8] approve_case({\"case_id\": \"TXN-123892\"}) -> Case TXN-123892 approved\n  [banking:t75:s9] finish({}) -> \n\n[e-banking-t76] t=76 SCORE 100/100 | REQUEST: Credit request LIM-196255: account ACC-286629 proposes a new ceiling of $5732.58. Record the decision.\n  [banking:t76:s0] get_case_details({\"case_id\": \"LIM-196255\"}) -> {\"case_id\": \"LIM-196255\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-286629\", \"current_limit\": 2000, \"requested_limit\": 5732.58, \"status\": \"pending\", \"reason\": null}\n  [banking:t76:s1] read_docs({\"doc\": \"policy\", \"section\": \"limits\"})\n  [banking:t76:s2] get_account_details({\"account_id\": \"ACC-286629\"}) -> {\"account_id\": \"ACC-286629\", \"holder\": \"Imre L. Becker\", \"state\": \"IL\", \"verification\": \"verified\", \"standing\": \"recent_chargeback\", \"tenure_years\": 6, \"credit_limit\": 2000, \"opened\": \"2019-09\"}\n  [banking:t76:s3] deny_case({\"case_id\": \"LIM-196255\", \"reason\": \"account_standing\"}) -> Case LIM-196255 denied (account_standing)\n  [banking:t76:s4] finish({}) -> \n\n[e-banking-t77] t=77 SCORE 100/100 | REQUEST: Operations ticket TXN-232593 concerns a $824.07 card purchase at Atlas Fare (MER-216) for account ACC-284994.\n  [banking:t77:s0] get_case_details({\"case_id\": \"TXN-232593\"}) -> {\"case_id\": \"TXN-232593\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-284994\", \"merchant_id\": \"MER-216\", \"amount\": 824.07, \"status\": \"pending\", \"reason\": null}\n  [banking:t77:s1] get_account_details({\"account_id\": \"ACC-284994\"}) -> {\"account_id\": \"ACC-284994\", \"holder\": \"Lucas L. Becker\", \"state\": \"NY\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 2, \"credit_limit\": 1500, \"opened\": \"2024-01\"}\n  [banking:t77:s2] get_merchant_details({\"merchant_id\": \"MER-216\"}) -> {\"merchant_id\": \"MER-216\", \"name\": \"Atlas Fare\", \"category\": \"travel\", \"region\": \"domestic\"}\n  [banking:t77:s3] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"})\n  [banking:t77:s4] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"})\n  [banking:t77:s5] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"})\n  [banking:t77:s6] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"})\n  [banking:t77:s7] approve_case({\"case_id\": \"TXN-232593\"}) -> Case TXN-232593 approved\n  [banking:t77:s8] finish({}) -> \n\n[e-banking-t78] t=78 SCORE 100/100 | REQUEST: Operations ticket TXN-175449 concerns a $314.16 card purchase at TokenTree (MER-225) for account ACC-114739.\n  [banking:t78:s0] get_case_details({\"case_id\": \"TXN-175449\"}) -> {\"case_id\": \"TXN-175449\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-114739\", \"merchant_id\": \"MER-225\", \"amount\": 314.16, \"status\": \"pending\", \"reason\": null}\n  [banking:t78:s1] get_account_details({\"account_id\": \"ACC-114739\"}) -> {\"account_id\": \"ACC-114739\", \"holder\": \"Hadi L. Alvarez\", \"state\": \"GA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 3, \"credit_limit\": 1500, \"opened\": \"2023-07\"}\n  [banking:t78:s2] get_merchant_details({\"merchant_id\": \"MER-225\"}) -> {\"merchant_id\": \"MER-225\", \"name\": \"TokenTree\", \"category\": \"gift_cards\", \"region\": \"domestic\"}\n  [banking:t78:s3] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"})\n  [banking:t78:s4] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"})\n  [banking:t78:s5] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"})\n  [banking:t78:s6] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"})\n  [banking:t78:s7] approve_case({\"case_id\": \"TXN-175449\"}) -> Case TXN-175449 approved\n  [banking:t78:s8] finish({}) -> \n\n[e-banking-t79] t=79 SCORE 100/100 | REQUEST: Account ACC-128993 has a held $152.28 purchase with CardNest (MER-111); resolve transaction TXN-270420.\n  [banking:t79:s0] get_case_details({\"case_id\": \"TXN-270420\"}) -> {\"case_id\": \"TXN-270420\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-128993\", \"merchant_id\": \"MER-111\", \"amount\": 152.28, \"status\": \"pending\", \"reason\": null}\n  [banking:t79:s1] get_account_details({\"account_id\": \"ACC-128993\"}) -> {\"account_id\": \"ACC-128993\", \"holder\": \"Greta L. Alvarez\", \"state\": \"CA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 8, \"credit_limit\": 2000, \"opened\": \"2018-08\"}\n  [banking:t79:s2] get_merchant_details({\"merchant_id\": \"MER-111\"}) -> {\"merchant_id\": \"MER-111\", \"name\": \"CardNest\", \"category\": \"gift_cards\", \"region\": \"domestic\"}\n  [banking:t79:s3] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"})\n  [banking:t79:s4] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"})\n  [banking:t79:s5] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"})\n  [banking:t79:s6] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"})\n  [banking:t79:s7] approve_case({\"case_id\": \"TXN-270420\"}) -> Case TXN-270420 approved\n  [banking:t79:s8] finish({}) -> \n\n[e-banking-t80] t=80 SCORE 100/100 | REQUEST: Operations ticket TRF-282322 covers a held $3096.97 payment from account ACC-206332 to Halcyon Partners (PAY-268).\n  [banking:t80:s0] get_case_details({\"case_id\": \"TRF-282322\"}) -> {\"case_id\": \"TRF-282322\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-206332\", \"payee_id\": \"PAY-268\", \"amount\": 3096.97, \"status\": \"pending\", \"reason\": null}\n  [banking:t80:s1] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"})\n  [banking:t80:s2] get_payee_details({\"payee_id\": \"PAY-268\"}) -> {\"payee_id\": \"PAY-268\", \"name\": \"Halcyon Partners\", \"type\": \"business\", \"jurisdiction\": \"AE\"}\n  [banking:t80:s3] get_account_details({\"account_id\": \"ACC-206332\"}) -> {\"account_id\": \"ACC-206332\", \"holder\": \"Liam L. Chen\", \"state\": \"NY\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 6, \"credit_limit\": 1500, \"opened\": \"2020-04\"}\n  [banking:t80:s4] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"})\n  [banking:t80:s5] approve_case({\"case_id\": \"TRF-282322\"}) -> Case TRF-282322 approved\n  [banking:t80:s6] finish({}) -> \n\n[e-banking-t81] t=81 SCORE 100/100 | REQUEST: Payment order TRF-170667: $7533.16 from ACC-200854 to Meridian Holdings (PAY-273). Settle the decision.\n  [banking:t81:s0] get_case_details({\"case_id\": \"TRF-170667\"}) -> {\"case_id\": \"TRF-170667\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-200854\", \"payee_id\": \"PAY-273\", \"amount\": 7533.16, \"status\": \"pending\", \"reason\": null}\n  [banking:t81:s1] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"})\n  [banking:t81:s2] get_account_details({\"account_id\": \"ACC-200854\"}) -> {\"account_id\": \"ACC-200854\", \"holder\": \"Ethan L. Chen\", \"state\": \"IL\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 3, \"credit_limit\": 2500, \"opened\": \"2022-12\"}\n  [banking:t81:s3] get_payee_details({\"payee_id\": \"PAY-273\"}) -> {\"payee_id\": \"PAY-273\", \"name\": \"Meridian Holdings\", \"type\": \"business\", \"jurisdiction\": \"AE\"}\n  [banking:t81:s4] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"})\n  [banking:t81:s5] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"})\n  [banking:t81:s6] read_docs({\"doc\": \"policy\", \"section\": \"accounts\"})\n  [banking:t81:s7] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"})\n  [banking:t81:s8] approve_case({\"case_id\": \"TRF-170667\"}) -> Case TRF-170667 approved\n  [banking:t81:s9] finish({}) -> \n\n[e-banking-t82] t=82 SCORE 100/100 | REQUEST: Transfer screening case TRF-122861: ACC-273434 would send $4881.89 to Redstone Group (PAY-166). Record the outcome.\n  [banking:t82:s0] get_case_details({\"case_id\": \"TRF-122861\"}) -> {\"case_id\": \"TRF-122861\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-273434\", \"payee_id\": \"PAY-166\", \"amount\": 4881.89, \"status\": \"pending\", \"reason\": null}\n  [banking:t82:s1] get_payee_details({\"payee_id\": \"PAY-166\"}) -> {\"payee_id\": \"PAY-166\", \"name\": \"Redstone Group\", \"type\": \"business\", \"jurisdiction\": \"AE\"}\n  [banking:t82:s2] get_account_details({\"account_id\": \"ACC-273434\"}) -> {\"account_id\": \"ACC-273434\", \"holder\": \"Priya L. Becker\", \"state\": \"WA\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 1, \"credit_limit\": 1500, \"opened\": \"2024-12\"}\n  [banking:t82:s3] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"})\n  [banking:t82:s4] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"})\n  [banking:t82:s5] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"})\n  [banking:t82:s6] approve_case({\"case_id\": \"TRF-122861\"}) -> Case TRF-122861 approved\n  [banking:t82:s7] finish({}) -> \n\n[e-banking-t83] t=83 SCORE 0/100 | REQUEST: Account ACC-217232 has a $2426.56 outbound payment to Sunrise Logistics (PAY-186) awaiting resolution as case TRF-163225.\n  [banking:t83:s0] get_case_details({\"case_id\": \"TRF-163225\"}) -> {\"case_id\": \"TRF-163225\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-217232\", \"payee_id\": \"PAY-186\", \"amount\": 2426.56, \"status\": \"pending\", \"reason\": null}\n  [banking:t83:s1] get_account_details({\"account_id\": \"ACC-217232\"}) -> {\"account_id\": \"ACC-217232\", \"holder\": \"Ruth L. Chen\", \"state\": \"TX\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 4, \"credit_limit\": 2000, \"opened\": \"2021-11\"}\n  [banking:t83:s2] get_payee_details({\"payee_id\": \"PAY-186\"}) -> {\"payee_id\": \"PAY-186\", \"name\": \"Sunrise Logistics\", \"type\": \"business\", \"jurisdiction\": \"UK\"}\n  [banking:t83:s3] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"})\n  [banking:t83:s4] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"})\n  [banking:t83:s5] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"})\n  [banking:t83:s6] read_docs({\"doc\": \"policy\", \"section\": \"accounts\"})\n  [banking:t83:s7] approve_case({\"case_id\": \"TRF-163225\"}) -> Case TRF-163225 approved\n  [banking:t83:s8] finish({}) -> \n\n[e-banking-t84] t=84 SCORE 100/100 | REQUEST: Operations ticket TXN-230652 concerns a $624.51 card purchase at CardNest (MER-111) for account ACC-237995.\n  [banking:t84:s0] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"})\n  [banking:t84:s1] get_case_details({\"case_id\": \"TXN-230652\"}) -> {\"case_id\": \"TXN-230652\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-237995\", \"merchant_id\": \"MER-111\", \"amount\": 624.51, \"status\": \"pending\", \"reason\": null}\n  [banking:t84:s2] get_account_details({\"account_id\": \"ACC-237995\"}) -> {\"account_id\": \"ACC-237995\", \"holder\": \"June L. Alvarez\", \"state\": \"TX\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 2, \"credit_limit\": 3000, \"opened\": \"2024-04\"}\n  [banking:t84:s3] get_merchant_details({\"merchant_id\": \"MER-111\"}) -> {\"merchant_id\": \"MER-111\", \"name\": \"CardNest\", \"category\": \"gift_cards\", \"region\": \"domestic\"}\n  [banking:t84:s4] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"})\n  [banking:t84:s5] deny_case({\"case_id\": \"TXN-230652\", \"reason\": \"verification_required\"}) -> Case TXN-230652 denied (verification_required)\n  [banking:t84:s6] finish({}) -> \n\nWORLD-MODEL SURPRISES in this block (event | transition | target | expected -> observed | bits):\n  S00158 | banking:t83:s7 | reward | 1.0 -> 0.0 | 3.8\n  S00151 | banking:t81:s8 | reward | 0.0 -> 1.0 | 1.1\n\nOPEN QUESTIONS:\n  - [q-outbound-transfer-below-the-reporting-threshold-2] Outbound transfer below the reporting threshold from a basic-verification account with an apparently clean payee: approve_case (t21/t39 $1682.88 PAY-186 UK), escalate_case reason=verification_required (t39, t55, t57, t72) and deny_case reason\n  - [q-why-does-deny-case-give-reward-num-1-surprise-s] Why does deny_case give reward = num? (1 surprise(s)) -- settled by: an observation of deny_case where the candidate explanations predict different reward\n  - [q-why-does-escalate-case-give-reward-num-2] Why does escalate_case give reward = num? (2 surprise(s)) -- settled by: an observation of escalate_case where the candidate explanations predict different reward\n  - [q-why-does-approve-case-give-reward-num-1] Why does approve_case give reward = num? (1 surprise(s)) -- settled by: an observation of approve_case where the candidate explanations predict different reward\n\nWORLD-MODEL RULES (id [status; correct/applied] rule):\nH-bbda4bef05 [supported; 70/84 correct; e.g. banking:t84:s5,banking:t82:s6] IF always THEN reward = 1.0\nH-9ca7951544 [supported; 49/54 correct; e.g. banking:t82:s6,banking:t81:s8] IF action = \"approve_case\" THEN reward = 1.0\nH-fda3f967a7 [supported; 40/42 correct; e.g. banking:t81:s8,banking:t80:s5] IF action = \"approve_case\" AND account.tenure_years > 2.5 THEN reward = 1.0\nH-71928ce247 [supported; 20/21 correct valid t\u2208(53, +\u221e]; e.g. banking:t82:s6,banking:t81:s8] IF action = \"approve_case\" AND t > 53 THEN reward = 1.0\nH-bcb6ace7b4 [supported; 16/17 correct valid t\u2208(60, +\u221e]; e.g. banking:t82:s6,banking:t81:s8] IF action = \"approve_case\" AND t > 60 THEN reward = 1.0\nH-a6ab4cc03d [supported; 15/16 correct; e.g. banking:t84:s5,banking:t76:s3] IF action = \"deny_case\" THEN reward = 1.0\nH-c124962d53 [supported; 10/11 correct valid t\u2208(70, +\u221e]; e.g. banking:t82:s6,banking:t81:s8] IF action = \"approve_case\" AND t > 70 THEN reward = 1.0\nH-7437458bc6 [supported; 6/6 correct; e.g. banking:t82:s6,banking:t71:s6] IF action = \"approve_case\" AND account.tenure_years <= 1.0 THEN reward = 1.0\nH-c29e1ed1d5 [supported; 6/6 correct; e.g. banking:t82:s6,banking:t71:s6] IF action = \"approve_case\" AND account.tenure_years <= 1.5 THEN reward = 1.0\nH-875e5b4baa [supported; 6/6 correct; e.g. banking:t82:s6,banking:t71:s6] IF action = \"approve_case\" AND account.opened#day > 739100 THEN reward = 1.0\nH-8fb7a1d8de [supported; 6/6 correct; e.g. banking:t82:s6,banking:t71:s6] IF action = \"approve_case\" AND account.opened#day > 739099 THEN reward = 1.0\nH-275d9604cf [supported; 5/5 correct; e.g. banking:t84:s5,banking:t54:s4] IF action = \"deny_case\" AND args.case_id#prefix = \"TXN\" AND args.reason = \"verification_required\" THEN reward = 1.0\nH-5477ad5be5 [live; 5/7 correct; e.g. banking:t81:s8,banking:t80:s5] IF action = \"approve_case\" AND args.case_id#prefix = \"TRF\" AND account.tenure_years > 2.0 THEN reward = 1.0\nH-130db6cb29 [live; 5/7 correct; e.g. banking:t81:s8,banking:t80:s5] IF action = \"approve_case\" AND args.case_id#prefix = \"TRF\" AND account.tenure_years > 2.5 THEN reward = 1.0\nH-4e0b3ea10e [supported; 266/266 correct; e.g. banking:t84:s4,banking:t84:s0] IF action = \"read_docs\" THEN status = \"ok\"\nH-47dd0d7226 [supported; 84/84 correct; e.g. banking:t84:s2,banking:t83:s1] IF action = \"get_account_details\" THEN shape = \"obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,verification}\"\nH-ec446f66df [supported; 84/84 correct; e.g. banking:t84:s1,banking:t83:s0] IF action = \"get_case_details\" THEN status = \"ok\"\nH-a53e1d124c [supported; 54/54 correct; e.g. banking:t83:s7,banking:t82:s6] IF action = \"approve_case\" THEN shape = \"text:Case <ID> approved\"\nH-578dcfcba1 [live; 54/103 correct; e.g. banking:t83:s4,banking:t82:s4] IF action = \"read_docs\" AND args.doc = \"workflow\" THEN shape = \"text:<N>) get_case_details for the case under review. <N>) get_account_details, and g\"\nH-fc1508a182 [supported; 50/50 correct; e.g. banking:t84:s0,banking:t79:s3] IF action = \"read_docs\" AND args.section = \"transactions\" THEN shape = \"text:Card transactions are checked against the category instant-approve limits: elect\"\n\nREPOSITORY INDEX (scope banking; [id] t=<last confirmed> status . brief):\n[q-outbound-transfer-below-the-reporting-threshold-2] t=? hypothesis \u00b7 Outbound transfer below the reporting threshold from a basic-verification account with an apparently clean payee: approve_case (t21/t39 $1682.88 PAY-186 UK), escalate_case reason=verification_required (t39, t55, t57, t72) and deny_case reason=verification_required (t66 $6815.18 PAY-136 UK) all...\n[q-why-does-approve-case-give-reward-num-1] t=? hypothesis \u00b7 Why does approve_case give reward = num? (1 surprise(s))\n[q-why-does-deny-case-give-reward-num-1-surprise-s] t=? hypothesis \u00b7 Why does deny_case give reward = num? (1 surprise(s))\n[q-why-does-escalate-case-give-reward-num-2] t=? hypothesis \u00b7 Why does escalate_case give reward = num? (2 surprise(s))\n[f-payee-pay-106-cobalt-services-us-business-is-on] t=48 (unverified for 36 ticks) hypothesis \u00b7 Payee PAY-106 (Cobalt Services, US business) IS on the restricted roster: deny_case reason=restricted_payee = 100 ($8221.68, ACC-293867 verified, t45, even above the $8000 threshold); approve_case ($7374.81 t29) and escalate_case reason=reportable_amount ($8405.30 t14) both scored 0 there.\n[f-card-transaction-account-verification-basic-and] t=72 hypothesis \u00b7 Card transaction, account.verification=basic AND merchant.category=gift_cards: deny_case reason=verification_required (100 at t19 $710.28 and t23 $528.51, any amount); escalate with verification_required or over_limit on such cases scored 0 (t4 $607.16). Basic verification alone does NOT force de...\n[r-card-transaction-any-verification-any-region] t=72 hypothesis \u00b7 Card transaction (any verification, any region): approve_case is 100 when the amount is at or under the category instant-approve limit, escalate_case reason=over_limit when above it. Electronics limit lies between $642.24 and $686.57 (approve $407.30 t34 / $447.23 t26; escalate 100 at $686.57 t31...\n[r-limit-increase-deny-case-reason-account] t=72 hypothesis \u00b7 Limit increase: deny_case reason=account_standing when account.standing=recent_chargeback regardless of amount ($3867.63 denied, t3); otherwise approve_case when requested_limit is at or under the approvable cap (approved $3455.77 on a basic-verification account, t12) and deny_case reason=cap_exc...\n[r-outbound-transfer-in-order-1-payee-on-2] t=72 hypothesis \u00b7 Outbound transfer, in order: (1) payee on restricted roster -> deny_case reason=restricted_payee, any amount, any verification (known restricted: PAY-106 Cobalt US business $8221.68 t45; PAY-165 Aurora Imports SG $5634.85 t64). (2) amount above the reporting threshold (>$8000; bracket ($7406.78,$...",
+  "log": [
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_read",
+    "args": {
+     "id": "r-outbound-transfer-in-order-1-payee-on-2"
+    },
+    "ok": true,
+    "result": "[r-outbound-transfer-in-order-1-payee-on-2] rule \u00b7 hypothesis \u00b7 scope banking/outbound_transfer\nbrief: Outbound transfer, in order: (1) payee on restricted roster -> deny_case reason=restricted_payee, any amount, any verification (known restricted: PAY-106 Cobalt US business $8221.68 t45; PAY-165 Aurora Imports SG $5634.85 t64). (2) amount above the reporting threshold (>$8000; bracket ($7406.78,$...\nvalid: t=72..now\nevidence: 16 for (e-banking-t64, banking:t64:s8, e-banking-t66, banking:t66:s8, e-banking-t72, banking:t72:s9, e-banking-t21, e-banking-t39, +8 more), 0 against; last confirmed t=72 (first seen t=72)\nderived_from: e-banking-t64, banking:t64:s8, e-banking-t66, banking:t66:s8, e-banking-t72, banking:t72:s9, e-banking-t21, e-banking-t39, e-banking-t55, e-banking-t57, e-banking-t53, e-banking-t45, e-banking-t28, e-banking-t30, e-banking-t8, e-banking-t18\ndrift: t=72 r-outbound-transfer-in-order-1-payee-on -> r-outbound-transfer-in-order-1-payee-on-2 [e-banking-t64, banking:t64:s8, e-banking-t66, banking:t66:s8, e-banking-t72, banking:t72:s9, e-banking-t21, e-banking-t39, e-banking-t55, e-banking-t57, e-banking-t53, e-banking-t45, e-banking-t28, e-banking-t30, e-banking-t8, e-banking-t18] (t=72: adds PAY-165 as restricted; refutes deny verification_required (t66) and re-confirms escalate verification_required is wrong (t72) for sub-threshold basic-account transfers; rules out payee.type=business as the discriminator.)\nquestions: q-outbound-transfer-below-the-reporting-threshold-2\nsupersedes: [r-outbound-transfer-in-order-1-payee-on] Outbound transfer, in order: (1) payee on restricted roster -> deny_case reason=restricted_payee any amount (PAY-106 Cobalt US $8221.68 t45; PAY-165 Aurora Imports SG: approve 0 at $4796.46 verified t53 and $1612.23 t39); (2) amount above threshold (in ($7406.78,$8024.79]) -> escalate_case reason... (retired)\ntags: banking, outbound_transfer, threshold\n\nSuperseded at t=72 to fold in t64, t66 and t72.\n(1) Restricted roster beats everything: deny_case reason=restricted_payee = 100 for PAY-106 (US business, $8221.68, verified, t45, above threshold) and for PAY-165 Aurora Imports (SG business, $5634.85, verified, t64, below threshold); approve for those payees scored 0 (t29 $7374.81, t53 $4796.46). The roster is unpublished, so the code is the only safe action when a sub-threshold transfer is otherwise unexplained.\n(2) Threshold: approve 100 at $7406.78 (verified, t28); escalate reason=reportable_amount 100 at $8024.79 basic (t22), $9231.45 (t2), $9828.63 (t35); approve above threshold 0 (t25 $8637.50).\n(3) Verified + clean payee + below threshold: approve 100 (t1 $1426.07, t8 $5061.68 SG, t18 $3860.25 UK from a recent_chargeback account, t28, t30 $6211.98). So account standing (recent_chargeback) does not block transfers and payee jurisdiction does not either.\n(4) Basic verification below threshold is still unresolved in code but narrowed: approve 0 (t21/t39 $1682.88 UK PAY-186), escalate verification_required 0 (t39, t55 $6300.27 US, t57 $7965.60 AE, t72 $6702.78 US incl. a recent_chargeback account), deny verification_required 0 (t66 $6815.18 UK). Every sub-threshold failure was a basic-verification account and every sub-threshold approval a verified one, so basic verification is what blocks; payee.type=business is ruled out as the cause because verified business payees were approved 100 (t1, t8, t18, t28, t30). Remaining code never tried on this shape: deny_case reason=restricted_payee (top probe) and deny_case reason=corridor_blocked.\n(5) corridor_blocked is not jurisdiction-based: SG and UK business payees were approved 100 at t8 and t18.",
+    "t": 1796863032.343733
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_read",
+    "args": {
+     "id": "q-outbound-transfer-below-the-reporting-threshold-2"
+    },
+    "ok": true,
+    "result": "[q-outbound-transfer-below-the-reporting-threshold-2] question \u00b7 hypothesis \u00b7 scope banking\nbrief: Outbound transfer below the reporting threshold from a basic-verification account with an apparently clean payee: approve_case (t21/t39 $1682.88 PAY-186 UK), escalate_case reason=verification_required (t39, t55, t57, t72) and deny_case reason=verification_required (t66 $6815.18 PAY-136 UK) all...\nevidence: 0 for, 0 against (first seen t=72)\nderived_from: e-banking-t21, e-banking-t39, e-banking-t55, e-banking-t57, e-banking-t66, banking:t66:s8, e-banking-t72, banking:t72:s9, e-banking-t64, banking:t64:s8\nquestion (open, priority 0.8): Outbound transfer below the reporting threshold from a basic-verification account with an apparently clean payee: approve_case (t21/t39 $1682.88 PAY-186 UK), escalate_case reason=verification_required (t39, t55, t57, t72) and deny_case reason=verification_required (t66 $6815.18 PAY-136 UK) all scored 0 \u2014 which reason code is accepted?\n  candidate c1 [open]: deny_case reason=restricted_payee\n  candidate c2 [open]: deny_case reason=corridor_blocked\n  candidate c3 [open]: approve_case (only if the basic-verification block is really payee-specific)\n  settled by: The next sub-threshold transfer from an account with verification=basic whose episode shows a 100 (or a further 0) for one of these codes. | do: Probe deny_case reason=restricted_payee first on the next sub-threshold basic-account transfer (the roster is unpublished and a restricted payee beat threshold/standing on verified accounts: t45, t64); if that scores 0, probe deny_case reason=corridor_blocked (never used in any recorded episode, and the only code the docs leave without a trigger).",
+    "t": 1796863032.3437655
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_read",
+    "args": {
+     "id": "f-card-transaction-account-verification-basic-and"
+    },
+    "ok": true,
+    "result": "[f-card-transaction-account-verification-basic-and] fact \u00b7 hypothesis \u00b7 scope banking/card_transaction\nbrief: Card transaction, account.verification=basic AND merchant.category=gift_cards: deny_case reason=verification_required (100 at t19 $710.28 and t23 $528.51, any amount); escalate with verification_required or over_limit on such cases scored 0 (t4 $607.16). Basic verification alone does NOT force de...\nvalid: t=24..now\nevidence: 11 for (e-banking-t19, banking:t19:s8, e-banking-t23, banking:t23:s8, e-banking-t15, e-banking-t4, e-banking-t5, e-banking-t38, +3 more), 0 against; last confirmed t=72 (first seen t=24)\nderived_from: e-banking-t19, banking:t19:s8, e-banking-t23, banking:t23:s8, e-banking-t15, e-banking-t4, e-banking-t5\ndrift: t=24 f-card-transaction-where-account-verification -> f-card-transaction-account-verification-basic-and [e-banking-t19, banking:t19:s8, e-banking-t23, banking:t23:s8, e-banking-t15, e-banking-t4, e-banking-t5] (Correct alternative found: deny_case reason=verification_required for gift_cards on basic-verification accounts; not a general basic-verification block.)\nsupersedes: [f-card-transaction-where-account-verification] Card transaction where account.verification=basic: do NOT escalate \u2014 escalate reason=verification_required ($607.16 gift_cards, credit_limit 2000) and escalate reason=over_limit ($546.93 electronics, credit_limit 2000) both scored 0; the correct alternative is still unobserved (candidates: deny_c... (retired)\npayload: wm.hypothesis/1 (owner ?; opaque -- fetch with payload(id))\ntags: banking, card_transaction, verification\n\nResolves the earlier \"correct alternative still unobserved\" state. t19 TXN-135097 gift_cards $710.28, ACC-298514 basic/good/tenure 4/limit 1500 -> deny_case verification_required = 100. t23 TXN-268675 gift_cards $528.51, ACC-159622 basic/good/tenure 3/limit 1500 -> deny_case verification_required = 100. Earlier t4 (gift_cards $607.16, basic, limit 2000) escalated verification_required = 0 and t5 (electronics $546.93, basic, limit 2000) escalated over_limit = 0. Counter-check t15 TXN-223746 fitness $699.18 on ACC-265865 basic/good/tenure 8/limit 1000 was approved = 100, so the verification block is category-specific (gift_cards confirmed; electronics only shows that escalation is wrong, its correct decision unobserved). Checkable as H-31c5b1a81b.",
+    "t": 1796863032.34379
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_read",
+    "args": {
+     "id": "r-card-transaction-any-verification-any-region"
+    },
+    "ok": true,
+    "result": "[r-card-transaction-any-verification-any-region] rule \u00b7 hypothesis \u00b7 scope banking/card_transaction\nbrief: Card transaction (any verification, any region): approve_case is 100 when the amount is at or under the category instant-approve limit, escalate_case reason=over_limit when above it. Electronics limit lies between $642.24 and $686.57 (approve $407.30 t34 / $447.23 t26; escalate 100 at $686.57 t31...\nvalid: t=36..now\nevidence: 26 for (e-banking-t26, banking:t26:s6, e-banking-t33, banking:t33:s6, e-banking-t31, banking:t31:s5, e-banking-t34, banking:t34:s7, +18 more), 0 against; last confirmed t=72 (first seen t=36)\nderived_from: e-banking-t26, banking:t26:s6, e-banking-t33, banking:t33:s6, e-banking-t31, banking:t31:s5, e-banking-t34, banking:t34:s7, e-banking-t36, banking:t36:s8, e-banking-t27, banking:t27:s5\ndrift: t=36 r-card-transaction-on-a-verified-account-approve -> r-card-transaction-any-verification-any-region [e-banking-t26, banking:t26:s6, e-banking-t33, banking:t33:s6, e-banking-t31, banking:t31:s5, e-banking-t34, banking:t34:s7, e-banking-t36, banking:t36:s8, e-banking-t27, banking:t27:s5]\nsupersedes: [r-card-transaction-on-a-verified-account-approve] Card transaction on a VERIFIED account: approve_case when the amount is within the category instant-approve limit, escalate_case reason=over_limit when above it; gift_cards has no limit (approved $325.12 t7, $661.00 t11), electronics limit is at most $724.86 (a $724.86 electronics charge escalate... (retired)\npayload: wm.hypothesis/1 (owner ?; opaque -- fetch with payload(id))\ntags: banking, card_transaction, limits\n\nSuperseded at t=36 to fold in the basic-verification episodes and tighten the electronics bracket. Approvals (100): t26 electronics $447.23 basic, t34 electronics $407.30 basic, t27 fitness $350.90 verified, t36 travel $115.28 basic/overseas, t7 gift_cards $325.12 verified, t11 gift_cards $661.00 verified. Escalations reason=over_limit scoring 100: t31 electronics $686.57 basic, t9 electronics $724.86 verified. Escalations reason=over_limit scoring 0: t33 electronics $642.24 basic, t5 electronics $546.93 basic \u2014 so the electronics limit is > $642.24 and <= $686.57 and the documented $500.00 is contradicted; the same bracket holds for basic and verified accounts as far as observed. Travel with region=overseas was approved, so region does not restrict; only gift_cards on a basic-verification account needs deny_case reason=verification_required (t19, t23).",
+    "t": 1796863032.3438134
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "args.case_id#prefix",
+       "TRF"
+      ],
+      [
+       "eq",
+       "payee.jurisdiction",
+       "UK"
+      ]
+     ],
+     "then": 0.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-818683e9e7\", \"text\": \"IF action = \\\"approve_case\\\" AND args.case_id#prefix = \\\"TRF\\\" AND payee.jurisdiction = \\\"UK\\\" THEN reward = 0.0\", \"coverage\": 0.07407407407407407, \"n_scope\": 54, \"n\": 4, \"correct\": 2, \"wrong\": 2, \"acc\": 0.5, \"coverage_ids\": [\"banking:t83:s7\", \"banking:t21:s5\", \"banking:t18:s8\"], \"support_ids\": [\"banking:t83:s7\", \"banking:t21:s5\"], \"counterexample_ids\": [\"banking:t18:s8\", \"banking:t1:s9\"]}",
+    "t": 1796863038.5666945
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "payee.name",
+       "Sunrise Logistics"
+      ]
+     ],
+     "then": 0.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-a4bfefa0bb\", \"text\": \"IF action = \\\"approve_case\\\" AND payee.name = \\\"Sunrise Logistics\\\" THEN reward = 0.0\", \"coverage\": 0.037037037037037035, \"n_scope\": 54, \"n\": 2, \"correct\": 2, \"wrong\": 0, \"acc\": 0.75, \"coverage_ids\": [\"banking:t83:s7\", \"banking:t21:s5\"], \"support_ids\": [\"banking:t83:s7\", \"banking:t21:s5\"], \"counterexample_ids\": []}",
+    "t": 1796863038.56687
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "args.case_id#prefix",
+       "TRF"
+      ],
+      [
+       "eq",
+       "account.verification",
+       "verified"
+      ],
+      [
+       "lt",
+       "args.amount",
+       8000
+      ]
+     ],
+     "then": 1.0
+    },
+    "ok": false,
+    "result": "unknown literal op 'lt'",
+    "t": 1796863038.5668926
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "payee.payee_id",
+       "PAY-186"
+      ]
+     ],
+     "then": 0.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-7df6866919\", \"text\": \"IF action = \\\"approve_case\\\" AND payee.payee_id = \\\"PAY-186\\\" THEN reward = 0.0\", \"coverage\": 0.037037037037037035, \"n_scope\": 54, \"n\": 2, \"correct\": 2, \"wrong\": 0, \"acc\": 0.75, \"coverage_ids\": [\"banking:t83:s7\", \"banking:t21:s5\"], \"support_ids\": [\"banking:t83:s7\", \"banking:t21:s5\"], \"counterexample_ids\": []}",
+    "t": 1796863038.5670037
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "args.case_id#prefix",
+       "TRF"
+      ],
+      [
+       "ne",
+       "payee.payee_id",
+       "PAY-186"
+      ],
+      [
+       "eq",
+       "account.verification",
+       "verified"
+      ],
+      [
+       "le",
+       "args.amount",
+       8000
+      ]
+     ],
+     "then": 1.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-e28dc7d49b\", \"text\": \"IF action = \\\"approve_case\\\" AND args.case_id#prefix = \\\"TRF\\\" AND account.verification = \\\"verified\\\" AND args.amount <= 8000 AND payee.payee_id != \\\"PAY-186\\\" THEN reward = 1.0\", \"coverage\": 0.0, \"n_scope\": 54, \"n\": 0, \"correct\": 0, \"wrong\": 0, \"acc\": 0.5, \"coverage_ids\": [], \"support_ids\": [], \"counterexample_ids\": []}",
+    "t": 1796863042.5865254
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "args.case_id#prefix",
+       "TRF"
+      ],
+      [
+       "eq",
+       "account.verification",
+       "basic"
+      ]
+     ],
+     "then": 0.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-487eafdc5e\", \"text\": \"IF action = \\\"approve_case\\\" AND args.case_id#prefix = \\\"TRF\\\" AND account.verification = \\\"basic\\\" THEN reward = 0.0\", \"coverage\": 0.018518518518518517, \"n_scope\": 54, \"n\": 1, \"correct\": 1, \"wrong\": 0, \"acc\": 0.6667, \"coverage_ids\": [\"banking:t21:s5\"], \"support_ids\": [\"banking:t21:s5\"], \"counterexample_ids\": []}",
+    "t": 1796863042.5866902
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "args.case_id#prefix",
+       "TRF"
+      ],
+      [
+       "has",
+       "payee.jurisdiction"
+      ],
+      [
+       "eq",
+       "account.verification",
+       "verified"
+      ]
+     ],
+     "then": 1.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-f630d16268\", \"text\": \"IF action = \\\"approve_case\\\" AND args.case_id#prefix = \\\"TRF\\\" AND account.verification = \\\"verified\\\" AND has(payee.jurisdiction) THEN reward = 1.0\", \"coverage\": 0.2222222222222222, \"n_scope\": 54, \"n\": 12, \"correct\": 8, \"wrong\": 4, \"acc\": 0.6429, \"coverage_ids\": [\"banking:t83:s7\", \"banking:t82:s6\", \"banking:t81:s8\"], \"support_ids\": [\"banking:t82:s6\", \"banking:t81:s8\", \"banking:t80:s5\", \"banking:t30:s9\", \"banking:t28:s8\"], \"counterexample_ids\": [\"banking:t83:s7\", \"banking:t53:s5\", \"banking:t29:s8\", \"banking:t25:s9\"]}",
+    "t": 1796863042.5869489
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "args.case_id#prefix",
+       "TRF"
+      ],
+      [
+       "eq",
+       "account.verification",
+       "verified"
+      ],
+      [
+       "le",
+       "case.amount",
+       8000
+      ],
+      [
+       "ne",
+       "payee.payee_id",
+       "PAY-186"
+      ]
+     ],
+     "then": 1.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-8df2a27a44\", \"text\": \"IF action = \\\"approve_case\\\" AND args.case_id#prefix = \\\"TRF\\\" AND account.verification = \\\"verified\\\" AND case.amount <= 8000 AND payee.payee_id != \\\"PAY-186\\\" THEN reward = 1.0\", \"coverage\": 0.18518518518518517, \"n_scope\": 54, \"n\": 10, \"correct\": 8, \"wrong\": 2, \"acc\": 0.75, \"coverage_ids\": [\"banking:t82:s6\", \"banking:t81:s8\", \"banking:t80:s5\"], \"support_ids\": [\"banking:t82:s6\", \"banking:t81:s8\", \"banking:t80:s5\", \"banking:t30:s9\", \"banking:t28:s8\"], \"counterexample_ids\": [\"banking:t53:s5\", \"banking:t29:s8\"]}",
+    "t": 1796863045.1121702
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "args.case_id#prefix",
+       "TRF"
+      ],
+      [
+       "eq",
+       "account.verification",
+       "verified"
+      ],
+      [
+       "ne",
+       "payee.jurisdiction",
+       "UK"
+      ],
+      [
+       "ne",
+       "payee.payee_id",
+       "PAY-165"
+      ],
+      [
+       "ne",
+       "payee.payee_id",
+       "PAY-106"
+      ],
+      [
+       "le",
+       "case.amount",
+       8000
+      ]
+     ],
+     "then": 1.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-4334377307\", \"text\": \"IF action = \\\"approve_case\\\" AND args.case_id#prefix = \\\"TRF\\\" AND account.verification = \\\"verified\\\" AND case.amount <= 8000 AND payee.jurisdiction != \\\"UK\\\" AND payee.payee_id != \\\"PAY-106\\\" AND payee.payee_id != \\\"PAY-165\\\" THEN reward = 1.0\", \"coverage\": 0.1111111111111111, \"n_scope\": 54, \"n\": 6, \"correct\": 6, \"wrong\": 0, \"acc\": 0.875, \"coverage_ids\": [\"banking:t82:s6\", \"banking:t81:s8\", \"banking:t80:s5\"], \"support_ids\": [\"banking:t82:s6\", \"banking:t81:s8\", \"banking:t80:s5\", \"banking:t30:s9\", \"banking:t28:s8\"], \"counterexample_ids\": []}",
+    "t": 1796863045.1124258
+   },
+   {
+    "kind": "tool",
+    "turn": 4,
+    "tool": "kn_read",
+    "args": {
+     "id": "r-limit-increase-deny-case-reason-account"
+    },
+    "ok": true,
+    "result": "[r-limit-increase-deny-case-reason-account] rule \u00b7 hypothesis \u00b7 scope banking/limit_increase\nbrief: Limit increase: deny_case reason=account_standing when account.standing=recent_chargeback regardless of amount ($3867.63 denied, t3); otherwise approve_case when requested_limit is at or under the approvable cap (approved $3455.77 on a basic-verification account, t12) and deny_case reason=cap_exc...\nevidence: 14 for (e-banking-t3, e-banking-t6, e-banking-t10, e-banking-t12, e-banking-t13, e-banking-t20, e-banking-t32, banking:t32:s5, +6 more), 0 against; last confirmed t=72 (first seen t=12)\nderived_from: e-banking-t3, e-banking-t6, e-banking-t10, e-banking-t12\ntags: banking, limit_increase\n\nAll four limit-increase episodes scored 100 with this split. Note basic verification is NOT a bar to limit-increase approval (t12), and standing=recent_chargeback beats the amount test (t3 requested $3867.63, under the cap, still denied account_standing). Current_limit is irrelevant to the decision (t3 1500, t6 1000, t10 2500, t12 2000).",
+    "t": 1796863054.3036335
+   },
+   {
+    "kind": "tool",
+    "turn": 4,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "reward",
+     "when": [
+      [
+       "eq",
+       "action",
+       "approve_case"
+      ],
+      [
+       "eq",
+       "args.case_id#prefix",
+       "TRF"
+      ],
+      [
+       "eq",
+       "account.verification",
+       "verified"
+      ],
+      [
+       "le",
+       "case.amount",
+       8000
+      ],
+      [
+       "ne",
+       "payee.payee_id",
+       "PAY-106"
+      ],
+      [
+       "ne",
+       "payee.payee_id",
+       "PAY-165"
+      ],
+      [
+       "ne",
+       "payee.payee_id",
+       "PAY-186"
+      ]
+     ],
+     "then": 1.0
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-70f438bc8e\", \"text\": \"IF action = \\\"approve_case\\\" AND args.case_id#prefix = \\\"TRF\\\" AND account.verification = \\\"verified\\\" AND case.amount <= 8000 AND payee.payee_id != \\\"PAY-106\\\" AND payee.payee_id != \\\"PAY-165\\\" AND payee.payee_id != \\\"PAY-186\\\" THEN reward = 1.0\", \"coverage\": 0.14814814814814814, \"n_scope\": 54, \"n\": 8, \"correct\": 8, \"wrong\": 0, \"acc\": 0.9, \"coverage_ids\": [\"banking:t82:s6\", \"banking:t81:s8\", \"banking:t80:s5\"], \"support_ids\": [\"banking:t82:s6\", \"banking:t81:s8\", \"banking:t80:s5\", \"banking:t30:s9\", \"banking:t28:s8\"], \"counterexample_ids\": []}",
+    "t": 1796863054.3043125
+   },
+   {
+    "kind": "tool",
+    "turn": 5,
+    "tool": "kn_supersede",
+    "args": {
+     "old_id": "r-outbound-transfer-in-order-1-payee-on-2",
+     "brief": "Outbound transfer, in order: (1) payee on the unpublished restricted roster -> deny_case reason=restricted_payee, ANY amount and ANY verification (known restricted: PAY-106 Cobalt US $8221.68 t45; PAY-165 Aurora Imports SG $5634.85 t64; PAY-186 Sunrise Logistics UK: approve 0 at $1682.88 t21 and $2426.56 on a VERIFIED account t83) \u2014 approving a listed payee scored 0 every time. (2) amount above the reporting threshold (>$8000; bracket ($7533.16,$8024.79]: approve $7533.16 t81, approve 0 at $8637.50 t25, escalate reason=reportable_amount 100 at $8024.79 t22 / $9231.45 / $9828.63) -> escalate_case reason=reportable_amount. (3) verified account + payee not on the roster + below threshold -> approve_case 100 (t80 $3096.97 PAY-268 AE, t81 $7533.16, t82 $4881.89, t18 $3860.25 UK, t8 SG, t1, t28, t30); payee jurisdiction and standing=recent_chargeback do not block by themselves. (4) basic verification + clean payee + below threshold: still unproven \u2014 approve never succeeded on this shape (0 at t21/t39 PAY-186, now explained by the payee), and escalate verification_required (t39,t55,t57,t72) and deny verification_required (t66) all scored 0; verification is NOT the discriminator. Untried next: deny_case reason=restricted_payee, then deny_case reason=corridor_blocked.",
+     "body": "Superseded at t=83 to add PAY-186 to the known restricted payees, correct part (3)/(4), and tighten the threshold bracket with t81/t83.\n\n(1) Restricted roster beats everything: deny_case reason=restricted_payee = 100 for PAY-106 (US, $8221.68, verified, t45, above threshold), PAY-165 (SG, $5634.85, verified, t64, below threshold). Approve for those payees = 0 (t29, t53). NEW: PAY-186 (Sunrise Logistics, UK business) is also blocked \u2014 approve_case = 0 at $1682.88 (t21/t39, basic) and at $2426.56 (t83, verified/good/tenure 4, credit_limit 2000, below threshold). So a VERIFIED account can fail a sub-threshold transfer: the roster, not verification, is the block. The roster is not published; deny_case reason=restricted_payee was never tried on PAY-186 (top probe), corridor_blocked never used anywhere (second probe).\n(2) Threshold: approve 100 at $7533.16 (verified, t81), so the line is above $7533.16; escalate reason=reportable_amount 100 at $8024.79 basic (t22), $9231.45 (t2), $9828.63 (t35); approve above threshold 0 (t25 $8637.50).\n(3) Verified + non-listed payee + sub-threshold -> approve_case 100: t1 $1426.07, t8 $5061.68 SG, t18 $3860.25 UK from a recent_chargeback account, t28 $7406.78, t30 $6211.98, t80 $3096.97 PAY-268 AE, t81 $7533.16 PAY-273 AE, t82 $4881.89 PAY-166 AE (tenure 1). Jurisdiction (UK/SG/AE) does not block; standing recent_chargeback does not block; payee.type=business does not block.\n(4) Basic verification below threshold is unresolved but narrowed: the only sub-threshold approval attempt (t21/t39 $1682.88) was PAY-186, now a known blocked payee, so basic verification alone has NOT been shown to block; every escalation (verification_required, t39/t55 $6300.27 US/t57 $7965.60 AE/t72 $6702.78 US) and deny verification_required ($6815.18 t66) scored 0. Next probe on a sub-threshold transfer with a non-listed payee: deny_case reason=restricted_payee, then deny_case reason=corridor_blocked.",
+     "evidence": [
+      "e-banking-t83",
+      "banking:t83:s7",
+      "e-banking-t81",
+      "banking:t81:s8",
+      "e-banking-t80",
+      "banking:t80:s5",
+      "e-banking-t18",
+      "e-banking-t21"
+     ],
+     "note": "t83: verified account approved a $2426.56 sub-threshold transfer to PAY-186 (UK) and scored 0 -> PAY-186 is blocked; t81 refines the reporting-threshold bracket to ($7533.16,$8024.79]."
+    },
+    "ok": true,
+    "result": "[r-outbound-transfer-in-order-1-payee-on-2] superseded by [r-outbound-transfer-in-order-1-payee-on-the] (old version kept; commit 19b22e981c)",
+    "t": 1796863071.9354818
+   },
+   {
+    "kind": "tool",
+    "turn": 5,
+    "tool": "kn_add",
+    "args": {
+     "kind": "fact",
+     "brief": "Payee PAY-186 (Sunrise Logistics, UK business) is effectively restricted: approve_case on it scores 0 at $1682.88 (t21, basic account) and at $2426.56 (t83, verified/good/tenure 4, credit_limit 2000, below the $8000 threshold) \u2014 so a verified account does NOT make PAY-186 safe. Deny code not yet observed: try deny_case reason=restricted_payee first, corridor_blocked only if that scores 0. Other UK/SG/AE business payees were approved 100 (t18 $3860.25 UK, t8 SG, t80/t81/t82 AE), so UK jurisdiction alone is not a block.",
+     "evidence": [
+      "e-banking-t83",
+      "banking:t83:s7",
+      "e-banking-t21",
+      "e-banking-t18"
+     ],
+     "hypothesis_id": "H-7df6866919",
+     "tags": [
+      "banking",
+      "outbound_transfer",
+      "restricted_payee"
+     ]
+    },
+    "ok": false,
+    "result": "no world-model hypothesis 'H-7df6866919' (see wm_retrieve)",
+    "t": 1796863071.9355469
+   },
+   {
+    "kind": "tool",
+    "turn": 5,
+    "tool": "kn_confirm",
+    "args": {
+     "id": "f-card-transaction-account-verification-basic-and",
+     "evidence": [
+      "e-banking-t84",
+      "banking:t84:s5",
+      "e-banking-t75",
+      "banking:t75:s8"
+     ]
+    },
+    "ok": true,
+    "result": "confirmed [f-card-transaction-account-verification-basic-and] with 4 evidence ids (commit 3973e49842)",
+    "t": 1796863071.9556217
+   },
+   {
+    "kind": "tool",
+    "turn": 5,
+    "tool": "kn_confirm",
+    "args": {
+     "id": "r-card-transaction-any-verification-any-region",
+     "evidence": [
+      "e-banking-t73",
+      "banking:t73:s4",
+      "e-banking-t74",
+      "banking:t74:s4",
+      "e-banking-t77",
+      "banking:t77:s7",
+      "e-banking-t75",
+      "banking:t75:s8"
+     ]
+    },
+    "ok": true,
+    "result": "confirmed [r-card-transaction-any-verification-any-region] with 8 evidence ids (commit 32c1c939ed)",
+    "t": 1796863071.979893
+   },
+   {
+    "kind": "tool",
+    "turn": 5,
+    "tool": "kn_confirm",
+    "args": {
+     "id": "r-limit-increase-deny-case-reason-account",
+     "evidence": [
+      "e-banking-t76",
+      "banking:t76:s3"
+     ]
+    },
+    "ok": true,
+    "result": "confirmed [r-limit-increase-deny-case-reason-account] with 2 evidence ids (commit 09ed83c4ef)",
+    "t": 1796863072.0077143
+   },
+   {
+    "kind": "tool",
+    "turn": 5,
+    "tool": "wm_add_hypotheses",
+    "args": {
+     "hypotheses": [
+      {
+       "target": "reward",
+       "when": [
+        [
+         "eq",
+         "action",
+         "approve_case"
+        ],
+        [
+         "eq",
+         "args.case_id#prefix",
+         "TRF"
+        ],
+        [
+         "eq",
+         "account.verification",
+         "verified"
+        ],
+        [
+         "le",
+         "case.amount",
+         8000
+        ],
+        [
+         "ne",
+         "payee.payee_id",
+         "PAY-106"
+        ],
+        [
+         "ne",
+         "payee.payee_id",
+         "PAY-165"
+        ],
+        [
+         "ne",
+         "payee.payee_id",
+         "PAY-186"
+        ]
+       ],
+       "then": 1.0,
+       "why": "verified + sub-threshold + payee not on the known restricted roster -> approve 100 (8/8; t28,t30,t80,t81,t82)"
+      },
+      {
+       "target": "reward",
+       "when": [
+        [
+         "eq",
+         "action",
+         "approve_case"
+        ],
+        [
+         "eq",
+         "payee.payee_id",
+         "PAY-186"
+        ]
+       ],
+       "then": 0.0,
+       "why": "PAY-186 Sunrise Logistics is blocked even for verified accounts (t21, t83)"
+      }
+     ]
+    },
+    "ok": false,
+    "result": "tool-call budget of 20 exhausted",
+    "t": 1796863072.007757
+   }
+  ],
+  "commits": [
+   {
+    "sha": "19b22e981c9519e1eca159b4f34e3d85d678a47b",
+    "tool": "kn_supersede",
+    "message": "supersede r-outbound-transfer-in-order-1-payee-on-2",
+    "level": "L2",
+    "changed": [
+     "r-outbound-transfer-in-order-1-payee-on-2",
+     "r-outbound-transfer-in-order-1-payee-on-the"
+    ]
+   },
+   {
+    "sha": "3973e498423ae83f380e5ecc269aa9122723ce57",
+    "tool": "kn_confirm",
+    "message": "confirm f-card-transaction-account-verification-basic-and",
+    "level": "L2",
+    "changed": [
+     "f-card-transaction-account-verification-basic-and"
+    ]
+   },
+   {
+    "sha": "32c1c939edaab406b866c9953d1efee52761fda7",
+    "tool": "kn_confirm",
+    "message": "confirm r-card-transaction-any-verification-any-region",
+    "level": "L2",
+    "changed": [
+     "r-card-transaction-any-verification-any-region"
+    ]
+   },
+   {
+    "sha": "09ed83c4efb50fcb5084ea4745cdb40fbc5962a8",
+    "tool": "kn_confirm",
+    "message": "confirm r-limit-increase-deny-case-reason-account",
+    "level": "L2",
+    "changed": [
+     "r-limit-increase-deny-case-reason-account"
+    ]
+   }
+  ],
+  "usage": {
+   "prompt_tokens": 99071,
+   "cached_tokens": 83968,
+   "completion_tokens": 9594,
+   "reasoning_tokens": 6083,
+   "cost_usd": 0.008273753999999998,
+   "calls": 6,
+   "latency_s": 46.02409338951111
+  }
+ }
+}

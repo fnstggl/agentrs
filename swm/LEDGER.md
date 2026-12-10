@@ -697,3 +697,16 @@ All four runs finished and are valid. Blocks without an update: SWM 2/45 (both u
 - **LLM-without-WM baseline (pre-registered): mixed.** The WM beats the LLM on log-loss on banking_l1 (+0.14 [0.02, 0.37] nats) and banking_l2. It ties on retail_l1. On toy the LLM is MORE accurate (+0.083 [0.017, 0.15]). Criterion B part (ii) is therefore not met on toy, and has no AB-dev evidence yet.
 - LLM proposer, retail_l1: 151 proposals, 12.6% pass the gate, 3 programs accepted; effect log-loss 0.389 → 0.137.
 - Verified by lead: 83 tests passed (wm + baselines).
+
+## 00:42 UTC (2026-12-10) — SLB team wave 3 done ($0.2175 ledgered + ≤ $0.03 unledgered, off-peak)
+- Built `SWMv2Method`: push-only context (equal to the official Method interface); learner caps 32k per call and 32k per block; restore uses v1 semantics. Also the runner (refuses held-out scenarios, pins the cost ledger), `slb_stats_v2` and the F measurement. Pre-registration `results/p2_slb/PREREG_slb_v2.md` (3 deviations recorded). Verified by lead: 51 tests passed (servelearn venv).
+- Stats dry run reproduces v1 swm vs notes_consolidated exactly (+10.7 [3.6, 17.9] banking_l1; −3.4 [−9.1, 2.3] banking_l2).
+- **banking_l1 W0 pilot (1 seed, n = 41): Hidden 100.0, fully specified 92.0.** For orientation only: v1 W0 Hidden was 75 / 100 / 87.5. This is a pilot, not a comparison. The container restart killed it after block 4; it resumed with `--restore-memory` and digests verified.
+- Attempt 1 was aborted because the snapshot's ledger path was broken: ≤ 63 executor calls are unledgered, booked in BUDGET.md at ≤ $0.03.
+- Caveats:
+  - The learner budget is equal in caps, not in spend: v2 learner output is about 2.8× v1 per block.
+  - The executor uses about 1.7× v1's output tokens per episode.
+  - L2 stopped at the 20-tool-call cap in 4 of 7 blocks.
+  - L1 and skills do not apply on SLB.
+- Full comparison estimate: ≈ $0.89 per banking_l1 run and ≈ $1.94 per banking_l2 run, so 2+2 ≈ $5.7 and 3+3 ≈ $8.5. Not started.
+- Bug found: `experiments/p2/acceptance.py` crit_F counts op "supersede", but the repository writes "supersede_new"/"supersede_old". The supersession count is therefore always 0, which voids the earlier toy F "no supersede" finding until it is re-measured.

@@ -1,0 +1,178 @@
+{
+ "label": "PILOT (sanity only; not a result)",
+ "run_id": "p2dev_slb_v2_pilot",
+ "scenario": "banking_l1",
+ "windows": [
+  0
+ ],
+ "code": "/home/user/swm_ext/p2_snapshots/5d04d28-slb/src",
+ "processes": [
+  "00:25-00:30 UTC: blocks 1-4, then the container restarted (killed in block 5's serving)",
+  "00:33-00:39 UTC: --resume --restore-memory (cap $0.85): 4 blocks restored from the checkpoint, digests verified, no re-learning; blocks 5-7 learned; W0 test"
+ ],
+ "spend_ledger_usd": {
+  "total": 0.217481,
+  "executor": 0.149266,
+  "learner_L2": 0.068214,
+  "ledger_lines": 71,
+  "peak_usd": 0.0
+ },
+ "spend_unbooked_attempt1_usd": {
+  "expected": 0.005,
+  "upper_bound": 0.03,
+  "see": "../p2dev_slb_v2_pilot_abort1/ABORTED.json"
+ },
+ "w0_test": {
+  "hidden": 100.0,
+  "fully_specified": 92.0,
+  "n_test": 41
+ },
+ "serving_mean_reward": 0.8333333333333334,
+ "v1_swm_w0_test_for_orientation": {
+  "s0": {
+   "hidden": 75.0,
+   "fully_specified": 100.0
+  },
+  "s1": {
+   "hidden": 100.0,
+   "fully_specified": 100.0
+  },
+  "s2": {
+   "hidden": 87.5,
+   "fully_specified": 100.0
+  }
+ },
+ "briefing_tokens": {
+  "budget": 1939,
+  "served_max": 852,
+  "served_mean": 723.4
+ },
+ "blocks": [
+  {
+   "block": 1,
+   "learn_usd": 0.00798,
+   "output_tokens": 9952,
+   "l2_stopped": "tool_budget",
+   "turns": 3,
+   "tool_calls": 23,
+   "writes": 4,
+   "context_tokens": 618,
+   "active_entries": 18,
+   "material_chars": 23419
+  },
+  {
+   "block": 2,
+   "learn_usd": 0.01074,
+   "output_tokens": 13638,
+   "l2_stopped": "final",
+   "turns": 8,
+   "tool_calls": 18,
+   "writes": 6,
+   "context_tokens": 683,
+   "active_entries": 32,
+   "material_chars": 22935
+  },
+  {
+   "block": 3,
+   "learn_usd": 0.0104,
+   "output_tokens": 13224,
+   "l2_stopped": "final",
+   "turns": 6,
+   "tool_calls": 18,
+   "writes": 5,
+   "context_tokens": 774,
+   "active_entries": 46,
+   "material_chars": 24798
+  },
+  {
+   "block": 4,
+   "learn_usd": 0.01003,
+   "output_tokens": 12527,
+   "l2_stopped": "tool_budget",
+   "turns": 5,
+   "tool_calls": 20,
+   "writes": 7,
+   "context_tokens": 852,
+   "active_entries": 56,
+   "material_chars": 24332
+  },
+  {
+   "block": 5,
+   "learn_usd": 0.00934,
+   "output_tokens": 11334,
+   "l2_stopped": "max_turns",
+   "turns": 8,
+   "tool_calls": 18,
+   "writes": 1,
+   "context_tokens": 851,
+   "active_entries": 68,
+   "material_chars": 22910
+  },
+  {
+   "block": 6,
+   "learn_usd": 0.01144,
+   "output_tokens": 14531,
+   "l2_stopped": "tool_budget",
+   "turns": 7,
+   "tool_calls": 21,
+   "writes": 6,
+   "context_tokens": 846,
+   "active_entries": 81,
+   "material_chars": 23847
+  },
+  {
+   "block": 7,
+   "learn_usd": 0.00827,
+   "output_tokens": 9594,
+   "l2_stopped": "tool_budget",
+   "turns": 6,
+   "tool_calls": 21,
+   "writes": 4,
+   "context_tokens": 852,
+   "active_entries": 93,
+   "material_chars": 23638
+  }
+ ],
+ "learner_output_tokens_per_block": {
+  "v2_pilot_mean": 12114,
+  "v1_b1eq_swm_mean_incl_consolidation": 4335,
+  "cap_both": 32000
+ },
+ "executor_tokens_per_episode": {
+  "v2_pilot": {
+   "input": 23048,
+   "cached": 20764,
+   "output": 1205,
+   "calls": 8
+  },
+  "v1_b1eq_swm_s0_W0": {
+   "input": 19813,
+   "cached": 17779,
+   "output": 509,
+   "calls": 6
+  }
+ },
+ "f_measure": "not measurable on one window (pre-registered)",
+ "full_comparison_estimate": {
+  "banking_l1": {
+   "episodes": 514,
+   "blocks": 28,
+   "executor_usd": 0.58,
+   "learner_usd": 0.31,
+   "per_run_usd": 0.89,
+   "suggested_cap_per_run": 1.3
+  },
+  "banking_l2": {
+   "episodes": 887,
+   "blocks": 45,
+   "executor_usd": 1.44,
+   "learner_usd": 0.5,
+   "per_run_usd": 1.94,
+   "suggested_cap_per_run": 2.7
+  },
+  "v2_runs_2+2_offpeak": 5.66,
+  "v2_runs_3+3_offpeak": 8.49,
+  "peak_factor": 2.0,
+  "basis": "off-peak prices; executor $/episode from this pilot's mean tokens per episode (23048 in, 20764 cached, 1205 out); banking_l2 episodes scaled by v1's banking_l2/banking_l1 executor $/episode ratio (1.44); learner = pilot mean $0.0097/block x 1.15 (later blocks carry a larger repository index; the material is capped). v1's equal-budget runs s0-s2 already exist, so only v2 runs are new."
+ }
+}

@@ -105,3 +105,10 @@ REPORT.md; held-out scenarios (banking_l3, retail_l2, retail_l3, pitch_*) are re
    run id, cap and settings.
 2. 2026-12-10 00:20 UTC (before any paid call): the drift-revision horizon was tightened from "any time in window w"
    to "t in [b, b + M]" (§3.1), so that a revision counts only where it can drive the recovery being measured.
+3. 2026-12-10 00:30 UTC: the container restarted while the pilot was serving block 5 (blocks 1-4 checkpointed and
+   logged, $0.0999 booked). Resumed 00:33 UTC with `--resume --restore-memory --cap 0.85` (so the pilot's total,
+   counting attempt 1's upper bound, stays under $1.00): 4 blocks restored with digests verified, no re-learning;
+   the 5 episodes of the interrupted block were re-run by the official runner; blocks 5-7 and the W0 test ran
+   normally. Finished 00:39 UTC, all off-peak. Combined numbers: `p2dev_slb_v2_pilot/pilot_report.json`
+   (`summary.json` covers the second process only).
+
