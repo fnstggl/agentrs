@@ -66,10 +66,17 @@ def atomic_write(p: Path, text: str) -> None:
 
 
 def append_jsonl(p: Path, row: dict[str, Any]) -> None:
+    """One ``write`` of the whole line on an O_APPEND descriptor, so parallel shard processes never interleave."""
     p = Path(p)
     p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "a", encoding="utf-8") as f:
-        f.write(json.dumps(row, default=str, sort_keys=True) + "\n")
+    data = (json.dumps(row, default=str, sort_keys=True) + "\n").encode("utf-8")
+    fd = os.open(p, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        n = os.write(fd, data)
+        if n != len(data):
+            raise OSError(f"short append to {p} ({n} of {len(data)} bytes)")
+    finally:
+        os.close(fd)
 
 
 def read_jsonl(p: Path) -> list[dict[str, Any]]:

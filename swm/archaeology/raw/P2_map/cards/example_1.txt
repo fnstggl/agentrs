@@ -1,0 +1,18 @@
+=== Map of the software (from earlier episodes' own observations; may be incomplete) ===
+Routes are METHOD path on the host shown; field! = present in every successful call; flow = where a value came from.
+[salesforce] host yourinstance.salesforce.com; 22 routes; seen in 105 episodes
+  PATCH services/data/v61.0/sobjects/Opportunity/{id} body(Description, StageName, NextStep, Amount:int, CloseDate:date) -> {} (19 ep)
+  GET services/data/v61.0/query params(q!) -> {count, done, records[]{Description,AccountId,Amount,CloseDate}, results[]{Description,AccountId,Amount,CloseDate}, totalSize} page:done,totalSize (105 ep, 6/400 calls failed)
+  fix: GET data/v61.0/query "404 Unknown API URL: <id>" -> retried unchanged (1x)
+[gmail] host gmail.googleapis.com; 18 routes; seen in 103 episodes
+  POST gmail/v1/users/me/messages/send body(raw!:base64-mime[body,subject,to,from,content-type,mime-version]) -> {id, labelIds, threadId} (26 ep, 3/36 calls failed)
+  GET gmail/v1/users/me/messages params(maxResults:int, q, labelIds[], labelIds, includeSpamTrash:bool) -> {messages[]{id,threadId}, resultSizeEstimate} page:resultSizeEstimate (96 ep, 20/232 calls failed)
+  fix: POST me/messages/send "422 Invalid field value: subject: Input should be a valid string" -> changed body.raw, body.raw#mime.body, body.raw#mime.subject (2x)
+[googleapis] host www.googleapis.com; 4 routes; seen in 81 episodes
+  POST calendar/v3/calendars/primary/events body(conferencing:bool, description, location, summary, end.dateTime:datetime) -> {event, success} (1 ep)
+  GET drive/v3/files params(pageSize:int, q, orderBy, fields) -> {files[]{alternateLink,id,kind,mimeType}, incompleteSearch, kind} (73 ep, 17/87 calls failed)
+  fix: GET drive/v3/files "401 No <id> account is connected to this workspace (no credentials configured for this service)." -> then used GET calendars/primary/events (1x)
+[sheets] host sheets.googleapis.com; 5 routes; seen in 64 episodes
+  PUT v4/spreadsheets/{id}/values/{id} body(majorDimension!, range!:id, values[][]!:date) params(valueInputOption!) -> {spreadsheetId, updatedCells, updatedColumns, updatedData, updatedRange, updatedRows} (3 ep)
+  GET v4/spreadsheets/{id} params(includeGridData:bool) -> {properties, sheets[]{properties}, spreadsheetId, spreadsheetUrl} (52 ep, 8/61 calls failed)
+(+227 more map lines not shown)

@@ -1,0 +1,980 @@
+{
+ "edges": {
+  "apjnbdgbhfigiklc": {
+   "at": "body.last_name",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0022#4>27"
+   ],
+   "field": "registrants[].last_name",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  },
+  "bpaaacanfmpliamk": {
+   "at": "path.p0",
+   "episodes": 5,
+   "evidence": [
+    "trace:A/automationbench:ep0020#14>17",
+    "trace:A/automationbench:ep0048#22>27",
+    "trace:E_off/automationbench:ep0020#14>17",
+    "trace:E_on/automationbench:ep0020#12>14",
+    "trace:E_on/automationbench:ep0022#26>30"
+   ],
+   "field": "id",
+   "from": "post_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "write->read",
+   "n": 5,
+   "to": "get_zoom/v2/meetings/{id}/registrants"
+  },
+  "clhhhodcmifejjkc": {
+   "at": "body.first_name",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0020#12>15"
+   ],
+   "field": "FirstName",
+   "from": "get_salesforce/services/data/v61.0/sobjects/Contact/{id}",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  },
+  "fflahpapdbjphfgp": {
+   "at": "body.email",
+   "episodes": 4,
+   "evidence": [
+    "trace:A/automationbench:ep0020#8>15",
+    "trace:E_off/automationbench:ep0020#11>15",
+    "trace:E_off/automationbench:ep0023#10>32",
+    "trace:E_on/automationbench:ep0020#7>13"
+   ],
+   "field": "records[].Email",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 4,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  },
+  "gdfboffmijggfjpj": {
+   "at": "body.last_name",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0020#8>15",
+    "trace:E_off/automationbench:ep0023#10>32",
+    "trace:E_on/automationbench:ep0020#7>13"
+   ],
+   "field": "records[].LastName",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  },
+  "gfgjmpginhlfdnkc": {
+   "at": "params.type",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0046#4>18",
+    "trace:A/automationbench:ep0048#4>12",
+    "trace:E_on/automationbench:ep0021#13>25",
+    "trace:E_on/automationbench:ep0021#13>26"
+   ],
+   "field": "messages[].text~",
+   "from": "get_slack/api/conversations.history",
+   "from_service": "slack",
+   "kind": "read->read",
+   "n": 4,
+   "to": "get_zoom/v2/users/{id}/meetings"
+  },
+  "glhkcilbpjcaacjh": {
+   "at": "body.first_name",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0022#4>27"
+   ],
+   "field": "registrants[].first_name",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  },
+  "hgobmfbncjkaedhn": {
+   "at": "path.p0",
+   "episodes": 6,
+   "evidence": [
+    "trace:A/automationbench:ep0001#7>22",
+    "trace:A/automationbench:ep0001#7>23",
+    "trace:A/automationbench:ep0005#11>25",
+    "trace:A/automationbench:ep0005#11>28",
+    "trace:A/automationbench:ep0005#11>31",
+    "trace:A/automationbench:ep0005#11>32",
+    "trace:A/automationbench:ep0005#11>33",
+    "trace:A/automationbench:ep0005#11>39",
+    "trace:A/automationbench:ep0035#11>12",
+    "trace:E_off/automationbench:ep0001#9>12",
+    "trace:E_off/automationbench:ep0001#9>15",
+    "trace:E_off/automationbench:ep0001#9>16"
+   ],
+   "field": "meetings[].id",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->read",
+   "n": 22,
+   "to": "get_zoom/v2/meetings/{id}"
+  },
+  "jgncffnfcgogpebn": {
+   "at": "body.first_name",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0020#8>15",
+    "trace:E_off/automationbench:ep0023#10>32",
+    "trace:E_on/automationbench:ep0020#7>13"
+   ],
+   "field": "records[].FirstName",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  },
+  "lifhmipolfaikimn": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0051#7>12",
+    "trace:A/automationbench:ep0051#7>13",
+    "trace:A/automationbench:ep0051#7>14"
+   ],
+   "field": "meetings[].id",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_zoom/v2/meetings/{id}/recordings"
+  },
+  "lleacnobadapecjn": {
+   "at": "body.last_name",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0020#11>15"
+   ],
+   "field": "records[].Name~",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  },
+  "mhjkgefhccagdcnf": {
+   "at": "path.p0",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0020#14>16",
+    "trace:E_off/automationbench:ep0020#14>16"
+   ],
+   "field": "id",
+   "from": "post_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "write->read",
+   "n": 2,
+   "to": "get_zoom/v2/meetings/{id}"
+  },
+  "odipmmlbcooacpnc": {
+   "at": "path.p0",
+   "episodes": 8,
+   "evidence": [
+    "trace:A/automationbench:ep0001#7>10",
+    "trace:A/automationbench:ep0001#7>11",
+    "trace:A/automationbench:ep0001#7>12",
+    "trace:A/automationbench:ep0001#7>13",
+    "trace:A/automationbench:ep0001#7>14",
+    "trace:A/automationbench:ep0001#7>15",
+    "trace:A/automationbench:ep0001#7>9",
+    "trace:A/automationbench:ep0005#11>13",
+    "trace:A/automationbench:ep0005#11>14",
+    "trace:A/automationbench:ep0005#11>15",
+    "trace:A/automationbench:ep0005#11>16",
+    "trace:A/automationbench:ep0005#11>17"
+   ],
+   "field": "meetings[].id",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->read",
+   "n": 58,
+   "to": "get_zoom/v2/meetings/{id}/registrants"
+  },
+  "pkfecfijimajijfg": {
+   "at": "body.email",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0048#14>23",
+    "trace:A/automationbench:ep0048#14>24",
+    "trace:A/automationbench:ep0048#14>25",
+    "trace:A/automationbench:ep0048#14>26",
+    "trace:E_on/automationbench:ep0022#4>27"
+   ],
+   "field": "registrants[].email",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  },
+  "pllophmaleofcila": {
+   "at": "path.p0",
+   "episodes": 6,
+   "evidence": [
+    "trace:A/automationbench:ep0020#14>15",
+    "trace:A/automationbench:ep0048#22>23",
+    "trace:A/automationbench:ep0048#22>24",
+    "trace:A/automationbench:ep0048#22>25",
+    "trace:A/automationbench:ep0048#22>26",
+    "trace:E_off/automationbench:ep0020#14>15",
+    "trace:E_off/automationbench:ep0023#30>32",
+    "trace:E_on/automationbench:ep0020#12>13",
+    "trace:E_on/automationbench:ep0022#26>27"
+   ],
+   "field": "id",
+   "from": "post_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "write->write",
+   "n": 9,
+   "to": "post_zoom/v2/meetings/{id}/registrants"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "A/automationbench:ep0001",
+  "A/automationbench:ep0005",
+  "A/automationbench:ep0020",
+  "A/automationbench:ep0021",
+  "A/automationbench:ep0022",
+  "A/automationbench:ep0025",
+  "A/automationbench:ep0035",
+  "A/automationbench:ep0046",
+  "A/automationbench:ep0048",
+  "A/automationbench:ep0051",
+  "E_off/automationbench:ep0001",
+  "E_off/automationbench:ep0004",
+  "E_off/automationbench:ep0005",
+  "E_off/automationbench:ep0010",
+  "E_off/automationbench:ep0020",
+  "E_off/automationbench:ep0021",
+  "E_off/automationbench:ep0022",
+  "E_off/automationbench:ep0023",
+  "E_off/automationbench:ep0025",
+  "E_on/automationbench:ep0001",
+  "E_on/automationbench:ep0004",
+  "E_on/automationbench:ep0005",
+  "E_on/automationbench:ep0020",
+  "E_on/automationbench:ep0021",
+  "E_on/automationbench:ep0022",
+  "E_on/automationbench:ep0025"
+ ],
+ "error_fix": {},
+ "hosts": {
+  "api.zoom.us": 177
+ },
+ "n_calls": 177,
+ "n_episodes": 26,
+ "routes": {
+  "get_zoom/v2/meetings/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:mtg_aN": 1,
+      "id:mtg_a_N": 8,
+      "id:zoom_a_N": 22,
+      "numeric-string": 6
+     },
+     "n": 38,
+     "types": {
+      "str": 38
+     }
+    }
+   },
+   "calls": 38,
+   "episodes": 12,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0001#22",
+    "trace:A/automationbench:ep0001#23",
+    "trace:A/automationbench:ep0005#25",
+    "trace:A/automationbench:ep0005#26",
+    "trace:A/automationbench:ep0005#27",
+    "trace:A/automationbench:ep0005#28",
+    "trace:A/automationbench:ep0005#29",
+    "trace:A/automationbench:ep0005#30",
+    "trace:A/automationbench:ep0005#31",
+    "trace:A/automationbench:ep0005#32",
+    "trace:A/automationbench:ep0005#33",
+    "trace:A/automationbench:ep0005#34"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 38,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 38
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "host_id": {
+      "email": 14
+     },
+     "id": {
+      "mtg_a": 1,
+      "mtg_aN": 1,
+      "mtg_a_N": 8,
+      "zoom_a_N": 12
+     },
+     "uuid": {
+      "uuid": 28
+     }
+    },
+    "items": {},
+    "keys": {
+     "agenda": 28,
+     "code": 10,
+     "created_at": 28,
+     "duration": 28,
+     "host_id": 28,
+     "id": 28,
+     "join_url": 28,
+     "message": 10,
+     "start_time": 28,
+     "status": 28,
+     "timezone": 28,
+     "topic": 28,
+     "type": 28,
+     "uuid": 28
+    },
+    "kinds": {
+     "obj": 38
+    },
+    "n": 38,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "zoom/v2/meetings/{id}"
+  },
+  "get_zoom/v2/meetings/{id}/recordings": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:mtg_a_N": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0051#12",
+    "trace:A/automationbench:ep0051#13",
+    "trace:A/automationbench:ep0051#14"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 3,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 3
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "id": {
+      "mtg_a_N": 3
+     },
+     "recording_files[].id": {
+      "rec_a_a_N": 3
+     },
+     "recording_files[].meeting_id": {
+      "mtg_a_N": 3
+     },
+     "uuid": {
+      "uuid": 3
+     }
+    },
+    "items": {
+     "recording_files": {
+      "download_url": 3,
+      "file_type": 3,
+      "id": 3,
+      "meeting_id": 3,
+      "play_url": 3,
+      "recording_start": 3,
+      "status": 3
+     }
+    },
+    "keys": {
+     "duration": 3,
+     "id": 3,
+     "recording_count": 3,
+     "recording_files": 3,
+     "start_time": 3,
+     "topic": 3,
+     "total_size": 3,
+     "uuid": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {
+     "total_size": 3
+    },
+    "unparsed": 0
+   },
+   "route": "zoom/v2/meetings/{id}/recordings"
+  },
+  "get_zoom/v2/meetings/{id}/registrants": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:mtg_aN": 31,
+      "id:mtg_a_N": 12,
+      "id:zoom_a_N": 10,
+      "numeric-string": 20
+     },
+     "n": 78,
+     "types": {
+      "str": 78
+     }
+    }
+   },
+   "calls": 78,
+   "episodes": 19,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0001#10",
+    "trace:A/automationbench:ep0001#11",
+    "trace:A/automationbench:ep0001#12",
+    "trace:A/automationbench:ep0001#13",
+    "trace:A/automationbench:ep0001#14",
+    "trace:A/automationbench:ep0001#15",
+    "trace:A/automationbench:ep0001#9",
+    "trace:A/automationbench:ep0005#13",
+    "trace:A/automationbench:ep0005#14",
+    "trace:A/automationbench:ep0005#15",
+    "trace:A/automationbench:ep0005#16",
+    "trace:A/automationbench:ep0005#17"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 78,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 78
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "participants[].meeting_id": {
+      "mtg_a": 3,
+      "mtg_aN": 31,
+      "mtg_a_N": 12,
+      "mtg_a_a": 2
+     },
+     "registrants[].id": {
+      "aNa": 4,
+      "r_a": 3,
+      "r_aN": 2,
+      "reg_a": 3
+     }
+    },
+    "items": {
+     "participants": {
+      "duration": 50,
+      "meeting_id": 50,
+      "user_email": 50,
+      "user_name": 50
+     },
+     "registrants": {
+      "attendance_duration": 6,
+      "attended": 4,
+      "company": 3,
+      "create_time": 56,
+      "email": 56,
+      "first_name": 56,
+      "id": 56,
+      "join_url": 56,
+      "last_name": 56,
+      "polls_responded": 3,
+      "questions_asked": 3,
+      "status": 56
+     }
+    },
+    "keys": {
+     "page_count": 78,
+     "page_size": 78,
+     "participants": 78,
+     "registrants": 78,
+     "total_records": 78
+    },
+    "kinds": {
+     "obj": 78
+    },
+    "n": 78,
+    "paging": {
+     "page_count": 78,
+     "page_size": 78,
+     "total_records": 78
+    },
+    "unparsed": 0
+   },
+   "route": "zoom/v2/meetings/{id}/registrants"
+  },
+  "get_zoom/v2/users/{id}/meetings": {
+   "args": {
+    "params.next_page_token": {
+     "fmt": {
+      "empty": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "params.page_number": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "int": 7
+     }
+    },
+    "params.page_size": {
+     "fmt": {},
+     "n": 34,
+     "types": {
+      "int": 34
+     }
+    },
+    "params.type": {
+     "fmt": {},
+     "n": 34,
+     "types": {
+      "str": 34
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 35,
+     "types": {
+      "str": 35
+     }
+    }
+   },
+   "calls": 39,
+   "episodes": 21,
+   "err": 4,
+   "errors": {
+    "401 No zoom account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0004#16",
+      "trace:E_off/automationbench:ep0004#19",
+      "trace:E_off/automationbench:ep0010#18",
+      "trace:E_on/automationbench:ep0004#14"
+     ],
+     "fixed": 0,
+     "n": 4
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0001#7",
+    "trace:A/automationbench:ep0001#8",
+    "trace:A/automationbench:ep0005#11",
+    "trace:A/automationbench:ep0005#12",
+    "trace:A/automationbench:ep0005#23",
+    "trace:A/automationbench:ep0005#24",
+    "trace:A/automationbench:ep0022#3",
+    "trace:A/automationbench:ep0025#16",
+    "trace:A/automationbench:ep0035#11",
+    "trace:A/automationbench:ep0035#17",
+    "trace:A/automationbench:ep0046#18",
+    "trace:A/automationbench:ep0048#12"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 35,
+   "path_literal_counts": {
+    "p0": {
+     "me": 35
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "meetings[].host_id": {
+      "email": 35
+     },
+     "meetings[].id": {
+      "mtg_a": 2,
+      "mtg_aN": 12,
+      "mtg_a_N": 12,
+      "mtg_a_a": 2
+     },
+     "meetings[].uuid": {
+      "uuid": 35
+     }
+    },
+    "items": {
+     "meetings": {
+      "agenda": 35,
+      "created_at": 35,
+      "duration": 35,
+      "host_id": 35,
+      "id": 35,
+      "join_url": 35,
+      "recording_url": 1,
+      "start_time": 35,
+      "status": 35,
+      "timezone": 35,
+      "topic": 35,
+      "type": 35,
+      "uuid": 35
+     }
+    },
+    "keys": {
+     "meetings": 35,
+     "page_count": 35,
+     "page_number": 35,
+     "page_size": 35,
+     "total_records": 35
+    },
+    "kinds": {
+     "obj": 35
+    },
+    "n": 35,
+    "paging": {
+     "page_count": 35,
+     "page_number": 35,
+     "page_size": 35,
+     "total_records": 35
+    },
+    "unparsed": 0
+   },
+   "route": "zoom/v2/users/{id}/meetings"
+  },
+  "get_zoom/v2/users/{id}/recordings": {
+   "args": {
+    "params.page_size": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "int": 4
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    }
+   },
+   "calls": 4,
+   "episodes": 4,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0021#25",
+    "trace:A/automationbench:ep0051#4",
+    "trace:E_off/automationbench:ep0001#8",
+    "trace:E_on/automationbench:ep0001#12"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 4,
+   "path_literal_counts": {
+    "p0": {
+     "me": 4
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {
+     "from": 4,
+     "meetings": 4,
+     "next_page_token": 4,
+     "page_count": 4,
+     "page_number": 4,
+     "page_size": 4,
+     "to": 4,
+     "total_records": 4
+    },
+    "kinds": {
+     "obj": 4
+    },
+    "n": 4,
+    "paging": {
+     "next_page_token": 4,
+     "page_count": 4,
+     "page_number": 4,
+     "page_size": 4,
+     "total_records": 4
+    },
+    "unparsed": 0
+   },
+   "route": "zoom/v2/users/{id}/recordings"
+  },
+  "post_zoom/v2/meetings/{id}/registrants": {
+   "args": {
+    "body.email": {
+     "fmt": {
+      "email": 9
+     },
+     "n": 9,
+     "types": {
+      "str": 9
+     }
+    },
+    "body.first_name": {
+     "fmt": {},
+     "n": 9,
+     "types": {
+      "str": 9
+     }
+    },
+    "body.last_name": {
+     "fmt": {},
+     "n": 9,
+     "types": {
+      "str": 9
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "numeric-string": 9
+     },
+     "n": 9,
+     "types": {
+      "str": 9
+     }
+    }
+   },
+   "calls": 9,
+   "episodes": 6,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0020#15",
+    "trace:A/automationbench:ep0048#23",
+    "trace:A/automationbench:ep0048#24",
+    "trace:A/automationbench:ep0048#25",
+    "trace:A/automationbench:ep0048#26",
+    "trace:E_off/automationbench:ep0020#15",
+    "trace:E_off/automationbench:ep0023#32",
+    "trace:E_on/automationbench:ep0020#13",
+    "trace:E_on/automationbench:ep0022#27"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 9,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 9
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {
+     "registrant_id": {
+      "uuid": 9
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 9,
+     "join_url": 9,
+     "registrant_id": 9,
+     "start_time": 9,
+     "topic": 9
+    },
+    "kinds": {
+     "obj": 9
+    },
+    "n": 9,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "zoom/v2/meetings/{id}/registrants"
+  },
+  "post_zoom/v2/users/{id}/meetings": {
+   "args": {
+    "body.agenda": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.duration": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "int": 6
+     }
+    },
+    "body.host_email": {
+     "fmt": {
+      "email": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.registration_required": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "bool": 6
+     }
+    },
+    "body.settings.approval_type": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "int": 6
+     }
+    },
+    "body.settings.waiting_room": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "bool": 6
+     }
+    },
+    "body.start_time": {
+     "fmt": {
+      "datetime": 5
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.timezone": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.topic": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.type": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "int": 6
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "email": 3
+     },
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    }
+   },
+   "calls": 6,
+   "episodes": 6,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0020#14",
+    "trace:A/automationbench:ep0048#22",
+    "trace:E_off/automationbench:ep0020#14",
+    "trace:E_off/automationbench:ep0023#30",
+    "trace:E_on/automationbench:ep0020#12",
+    "trace:E_on/automationbench:ep0022#26"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 6,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 3,
+     "me": 3
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {
+     "host_id": {
+      "email": 6
+     },
+     "uuid": {
+      "uuid": 6
+     }
+    },
+    "items": {},
+    "keys": {
+     "agenda": 6,
+     "created_at": 6,
+     "duration": 6,
+     "host_id": 6,
+     "id": 6,
+     "join_url": 6,
+     "start_time": 5,
+     "status": 6,
+     "timezone": 6,
+     "topic": 6,
+     "type": 6,
+     "uuid": 6
+    },
+    "kinds": {
+     "obj": 6
+    },
+    "n": 6,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "zoom/v2/users/{id}/meetings"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 26
+ },
+ "service": "zoom"
+}

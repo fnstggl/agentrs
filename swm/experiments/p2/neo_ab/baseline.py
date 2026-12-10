@@ -184,7 +184,7 @@ def import_round2(cache: BaselineCache, bundle: Path, *, snapshot: Path | None =
         if diff and not allow_code_diff:
             raise SystemExit(f"refused: executor-path code differs from round 2's snapshot: {diff}")
     seen = {(r.get("source"), r.get("unit"), r.get("episode")) for r in cache.rows()}
-    added, skipped = 0, {"protocol": 0, "duplicate": 0, "not_dev": 0}
+    added, skipped = 0, {"protocol": 0, "duplicate": 0, "not_dev": 0, "episode_error": 0}
     from swm2.envs.ab import is_dev
     for p in sorted(bundle.glob("probe_plain_r*/episodes/ep*.json")):
         tr = json.loads(p.read_text())
@@ -195,6 +195,9 @@ def import_round2(cache: BaselineCache, bundle: Path, *, snapshot: Path | None =
             continue
         if not is_dev(str(tr.get("ref", ""))):
             skipped["not_dev"] += 1
+            continue
+        if tr.get("stopped") == "error":  # an API failure ended it: missing, as in our own runs (never imputed)
+            skipped["episode_error"] += 1
             continue
         prec = protocol_record(tr.get("config") or {}, tr.get("protocol") or {}, env=cache.prec["env"],
                                obs_limit=cache.prec["obs_limit"], skills=False)

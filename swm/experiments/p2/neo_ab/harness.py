@@ -21,6 +21,7 @@ committed PREREG with the given sha256 names the partition hash):
     python harness.py plan                                          # the default plan and its sha256
     python harness.py learn  --build swm_pro_1x  --llm live --cap 3 --prereg PREREG --prereg-sha256 H
     python harness.py import-round2 --bundle results/p2_dev/acceptance/round2/A/ab_live --snapshot SNAP
+    python harness.py variance-check --bundle results/p2_dev/acceptance/round2/A/ab_live   # $0: 1 or 2 reps
     python harness.py baseline --executor ds-flash --reps 1 --llm live --cap 1.5 ...
     python harness.py test --variant swm_pro_1x:all --variant swm_pro_1x:kn --reps 1 --llm live ...
     python harness.py report
@@ -79,7 +80,7 @@ class Ctx:
     total_cap: float = 25.0
     builder_thinking: bool = False
     map_spec: str = ""
-    workers: int = 1
+    shard: tuple[int, int] = (0, 1)  # (k, n): this process runs units k, k+n, ... (parallel test/baseline processes)
     prereg: dict[str, Any] | None = None
     stream_executor: str = "builder"
     allow_incomplete: str = ""  # reason to test a build whose learning stream stopped early (recorded in runs.jsonl)
@@ -426,20 +427,34 @@ def unit_key(u: dict[str, Any]) -> tuple[Any, ...]:
     return (u.get("variant", u.get("id")), u["executor"], int(u["rep"]), u["ref"])
 
 
+MAX_ERROR_SHARE = 0.10  # PREREG §11: a test command stops when more than 10% of its units error (after 10 units)
+
+
 def run_units(ctx: Ctx, units: list[dict[str, Any]], *, sink: Any, kind: str, name: str) -> dict[str, Any]:
+    """Run units in order. A unit whose episode errored (an API failure ends the episode with ``stopped="error"``;
+    a guard trip mid-episode does the same) or raised is logged to ``errors.jsonl`` and is then missing: it is never
+    written as a result row and never imputed. A guard trip stops the command; so does an error share above
+    ``MAX_ERROR_SHARE`` once 10 units have been attempted."""
     from swm.llm import BudgetExceeded
     run_id = ctx.run_id(kind, name)
     st: dict[str, Any] = {"tripped": None, "calls": 0}
     dev = ctx.dev()
     work = ctx.out / "work"
+    errs = ctx.out / "test" / "errors.jsonl"
     n_ok = n_err = 0
+    stopped_for_errors = False
     for u in units:
         if st.get("tripped"):
             break
         try:
             row = run_unit(ctx, u, dev, work, st, run_id)
-            sink(row)
-            n_ok += 1
+            if row.get("stopped") == "error" or st.get("tripped"):
+                n_err += 1
+                append_jsonl(errs, {**_brief(u), "run_id": run_id, "error": "episode ended in error"
+                                    + (f" (guard: {st['tripped']})" if st.get("tripped") else ""), "row": row})
+            else:
+                sink(row)
+                n_ok += 1
         except BudgetExceeded as e:
             append_jsonl(ctx.out / "test" / "aborted.jsonl", {**_brief(u), "error": str(e)[:300]})
             break
@@ -447,10 +462,12 @@ def run_units(ctx: Ctx, units: list[dict[str, Any]], *, sink: Any, kind: str, na
             raise
         except Exception as e:  # noqa: BLE001 -- recorded; the unit is then missing (never imputed)
             n_err += 1
-            append_jsonl(ctx.out / "test" / "errors.jsonl", {**_brief(u), "error": f"{type(e).__name__}: "
-                                                                                    f"{str(e)[:300]}"})
+            append_jsonl(errs, {**_brief(u), "run_id": run_id, "error": f"{type(e).__name__}: {str(e)[:300]}"})
+        if n_ok + n_err >= 10 and n_err > MAX_ERROR_SHARE * (n_ok + n_err):
+            stopped_for_errors = True
+            break
     return {"run_id": run_id, "ok": n_ok, "errors": n_err, "stopped_by_guard": st.get("tripped"),
-            "paid_calls": st.get("calls")}
+            "stopped_for_errors": stopped_for_errors, "paid_calls": st.get("calls")}
 
 
 def _brief(u: dict[str, Any]) -> dict[str, Any]:
@@ -495,7 +512,7 @@ def run_test(ctx: Ctx, specs: list[str], reps: int) -> dict[str, Any]:
     units = test_plan(parsed, list(ctx.part["test_dev"]), reps)
     rows_p = ctx.out / "test" / "rows.jsonl"
     done = {unit_key(r) for r in read_jsonl(rows_p)}
-    todo = [u for u in units if unit_key(u) not in done]
+    todo = [u for u in units if unit_key(u) not in done][ctx.shard[0]::ctx.shard[1]]
     digests0 = {p["build"]: tree_digest(build_dir(ctx, p["build"]) / "system") for p in parsed}
     out = run_units(ctx, todo, sink=lambda row: append_jsonl(rows_p, row), kind="test",
                     name="+".join(sorted({p["id"] for p in parsed})) if len(parsed) < 3 else f"{len(parsed)}variants")
@@ -509,6 +526,46 @@ def run_test(ctx: Ctx, specs: list[str], reps: int) -> dict[str, Any]:
         [_brief(u) for u in units]), snapshot_read_only=ro)
     append_jsonl(ctx.out / "test" / "runs.jsonl", out)
     return out
+
+
+# ============================================================================================== variance check
+def variance_check(ctx: Ctx, bundle: Path, threshold: float = 0.30) -> dict[str, Any]:
+    """PREREG §8 ($0): run-to-run variance of the no-memory arm from round 2's plain arm (3 repetitions per task,
+    same protocol and executor). A task is discordant when its repetitions disagree on success; if the discordant
+    share reaches ``threshold`` the baseline and the primary variant get a second repetition. Writes
+    ``<out>/variance_check.json`` (counts only)."""
+    by: dict[str, list[int]] = {}
+    n_err = 0
+    for p in sorted(Path(bundle).glob("probe_plain_r*/episodes/ep*.json")):
+        tr = json.loads(p.read_text())
+        if tr.get("stopped") == "error":
+            n_err += 1
+            continue
+        by.setdefault(str(tr.get("ref")), []).append(int(bool((tr.get("feedback") or {}).get("success"))))
+    multi = {k: v for k, v in by.items() if len(v) >= 2}
+    disc = sum(1 for v in multi.values() if len(set(v)) > 1)
+    share = disc / len(multi) if multi else None
+    out = {"bundle": str(bundle), "tasks_with_2plus_reps": len(multi), "reps_per_task": sorted({len(v) for v in
+                                                                                                multi.values()}),
+           "discordant_tasks": disc, "discordant_share": None if share is None else round(share, 4),
+           "episode_errors_skipped": n_err, "threshold": threshold,
+           "decision_reps": (2 if share is not None and share >= threshold else 1),
+           "decided_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+           "note": "no data: 1 repetition, record the deviation" if share is None else ""}
+    atomic_write(ctx.out / "variance_check.json", json.dumps(out, indent=1))
+    return out
+
+
+def check_reps(ctx: Ctx, reps: int) -> dict[str, Any] | None:
+    """Live runs: the repetitions must match the recorded variance-check decision when there is one."""
+    p = ctx.out / "variance_check.json"
+    if not p.exists():
+        return None
+    vc = json.loads(p.read_text())
+    if not ctx.fake and int(vc["decision_reps"]) != int(reps):
+        raise SystemExit(f"refused: --reps {reps} differs from the variance check's decision "
+                         f"({vc['decision_reps']}, {p})")
+    return vc
 
 
 # ============================================================================================== analysis
@@ -705,6 +762,14 @@ def toy_partition(n_learn: int, n_test: int) -> dict[str, Any]:
 
 
 # ============================================================================================== CLI
+def parse_shard(s: str) -> tuple[int, int]:
+    k, _, n = (s or "0/1").partition("/")
+    k_, n_ = int(k), int(n or 1)
+    if n_ < 1 or not 0 <= k_ < n_:
+        raise SystemExit(f"bad --shard {s!r} (K/N with 0 <= K < N)")
+    return k_, n_
+
+
 def make_ctx(a: argparse.Namespace) -> Ctx:
     if a.env == "toy":
         part = toy_partition(a.n_learn or 4, a.n_test or 4)
@@ -717,15 +782,15 @@ def make_ctx(a: argparse.Namespace) -> Ctx:
         raise SystemExit("refused: --out is required when running from a frozen snapshot (it has no results/)")
     out = Path(a.out or (DEFAULT_OUT if a.llm == "live" else DRY_OUT))
     return Ctx(env=a.env, llm=a.llm, out=out, part=part, date=date, cap=a.cap, total_cap=a.total_cap,
-               builder_thinking=a.builder_thinking == "on", map_spec=a.map_factory, workers=a.workers,
+               builder_thinking=a.builder_thinking == "on", map_spec=a.map_factory, shard=parse_shard(a.shard),
                primary=a.primary or PRIMARY[0], allow_code_diff=a.allow_code_diff, allow_incomplete=a.allow_incomplete,
                baseline_root=Path(a.baseline_root) if a.baseline_root else None)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    ap.add_argument("cmd", choices=["plan", "learn", "baseline", "import-round2", "test", "report", "dryrun",
-                                    "heldout"])
+    ap.add_argument("cmd", choices=["plan", "learn", "baseline", "import-round2", "variance-check", "test", "report",
+                                    "dryrun", "heldout"])
     ap.add_argument("--env", default="ab", choices=["ab", "toy"])
     ap.add_argument("--llm", default="fake", choices=["fake", "live"])
     ap.add_argument("--out", default="", help=f"default: {DEFAULT_OUT} (live) or {DRY_OUT} (fake)")
@@ -747,7 +812,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--total-cap", type=float, default=25.0, help="USD cap over all p2neo_live_* run ids")
     ap.add_argument("--builder-thinking", default="off", choices=["off", "on"])
     ap.add_argument("--map-factory", default="", help="module:attr of Team MAP's component factory")
-    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--shard", default="0/1", help="K/N: run every N-th pending unit from K (test, baseline); "
+                    "start N processes for parallel runs")
+    ap.add_argument("--threshold", type=float, default=0.30, help="variance-check: discordant-task share for 2 reps")
     ap.add_argument("--allow-incomplete", default="", help="reason to test a build stopped early (recorded)")
     ap.add_argument("--baseline-root", default="", help="baseline cache directory (default <out>/baseline_cache); "
                     "the pilot and the main run share one")
@@ -767,6 +834,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd in ("learn", "baseline", "test"):
         live_preconditions(ctx, a.prereg or None, a.prereg_sha256 or None)
+    if a.cmd in ("baseline", "test") and not ctx.fake:
+        check_reps(ctx, a.reps)
     try:
         if a.cmd == "learn":
             for b in a.build or list(DEFAULT_BUILDS):
@@ -781,6 +850,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(import_round2(c, Path(a.bundle), snapshot=Path(a.snapshot) if a.snapshot else None,
                                            allow_code_diff=a.allow_code_diff), default=str))
             print(json.dumps(c.result(ctx.part["sha256"], "test_dev", list(ctx.part["test_dev"]))))
+        elif a.cmd == "variance-check":
+            print(json.dumps(variance_check(ctx, Path(a.bundle), a.threshold), indent=1))
         elif a.cmd == "test":
             ex = [s if "@" in s else f"{a.executor}@{s}" for s in (a.variant or list(DEFAULT_VARIANTS))]
             print(json.dumps(run_test(ctx, ex, a.reps), default=str))

@@ -1,0 +1,276 @@
+# Pre-registration (DRAFT): NEO dev replication of the NeoCognition AutomationBench protocol (round 3)
+
+Status: **draft by Team NEO, 2026-12-10, not committed, nothing run, $0 spent.** The lead edits it, resolves the
+items marked **[LEAD]**, and commits it. It becomes binding when committed. Every live command refuses to start
+unless this file's sha256 is given, the file is committed unchanged at HEAD, and it names the partition sha256
+(`guards.require_prereg`, `launch_neo_ab.sh`). All costs below are estimates (`cost_model.py`; see "Caps").
+
+## 1. Question
+
+NeoCognition's stated AB protocol is: learn online on 100 tasks, freeze the learned model, test on 100 other tasks,
+and compare executors with and without it. This run replicates that protocol on **development tasks only**. The
+question: does a frozen SWM, learned online by a builder model, raise the success rate of a ds-flash executor on
+other dev tasks? Which of its components carry the effect, and does a same-model builder (ds-flash) get it too?
+
+The held-out evaluation (`AB_HO_ID`) is **not** part of this run. Its runner is behind `harness.py heldout`, which
+always refuses in round 3 (`guards.heldout_guard`). No reserved task is opened, listed or run; `ABDev` refuses them.
+
+## 2. Data: the partition
+
+- File: `experiments/p2/neo_ab/partition.json`.
+  - **sha256 `6498ad8fb0a1e2d92d03c4c372d1ab8cc1afb08728b50c9ca7defa9fcdcfc83b`**
+  - seed 20261210; method `neo_ab.partition/1`.
+- Source: the 444 names of `swm2.envs.ab.dev_task_names()`, split into:
+  - `exclude`: 4 tasks, the 4 sales tasks of `AB_UNSATISFIABLE_DEV_TASKS` (an impossible Slack check);
+  - `learn`: 100 tasks, in a seeded stream order;
+  - `test_dev`: 100 tasks;
+  - `practice_pool`: 240 tasks, reserved for Team SW's practice loop.
+- Stratification:
+  - Domain quotas use largest remainders, so `learn` and `test_dev` have identical domain counts: finance 17, hr 19,
+    marketing 19, operations 15, sales 19, support 11.
+  - Inside each domain, tasks are sampled systematically over (rarest app, then sha256(seed:name)) with a seeded
+    start. App signatures come from `compute_allowed_services` on the agent-visible initial state; no assertion is
+    read.
+- Balance of learn vs test_dev:
+  - total variation distance on domain 0.0;
+  - total variation distance on primary app 0.14;
+  - mean absolute difference in app share 0.0097.
+- Overlap with round 2: `test_dev` was drawn preferring round 2's plain-baseline probe set (`round2.run_A`,
+  `S[52:87]`, 35 sales tasks), within each domain quota. 19 of those 35 are in `test_dev` and 4 are in `learn`.
+  Against the partition drawn with the same seed but no preference, 12 test tasks changed. The balance figures above
+  include this preference; without it they are 0.12 and 0.0103.
+- `partition.py summary` checks the partition: the sets are disjoint, together they cover the dev names, `exclude`
+  equals the unsatisfiable list, and the file's hash recomputes.
+
+## 3. Freeze
+
+- **Code.** A read-only snapshot of the working tree, made like round 2's (`experiments/p2/r2_freeze.sh`: git tree
+  hashes, a temporary index, other teams' work in progress taken from HEAD). It must contain this file,
+  `partition.json` and the `neo_ab` package.
+  - **[LEAD]** Freeze into its own root, so that it cannot collide with round 2's `r2_<src tree>` directory:
+    `R2_SNAP_ROOT=/home/user/swm_ext/p2_snapshots/neo experiments/p2/r2_freeze.sh`.
+  - **[LEAD]** The snapshot path: `__________`.
+- **Launcher.** `experiments/p2/neo_ab/launch_neo_ab.sh SNAPSHOT PREREG_SHA256 CMD CAP [harness args]`. It refuses
+  (exit 2) unless all of these hold:
+  - the snapshot's files hash equals its `SNAPSHOT.txt`;
+  - this file's working copy, its HEAD copy and its snapshot copy all hash to `PREREG_SHA256`;
+  - this file names the snapshot's partition sha256.
+
+  It then pins the ledger (`SWM_COST_LEDGER`), imports the snapshot (`SWM_SRC`, `PYTHONPATH`), uses the
+  AutomationBench venv, and writes to `results/p2_dev/neo_ab/`.
+- **Harness guards on every live command.** Each of these refuses unless:
+  - the ledger is pinned (`swm.llm` books to the existing track ledger);
+  - it is off-peak (DeepSeek peak 01–04 and 06–10 UTC on weekdays is refused);
+  - this PREREG checks out (`require_prereg`).
+
+  While running, the harness enforces a per-command dollar cap (`--cap`) and a total cap over all `p2neo_live_*`
+  run ids (`--total-cap 25`). A peak window that opens mid-run trips the guard at the next call.
+
+## 4. Protocol (every arm)
+
+- **Protocol.** `AB_PROTOCOL`: 50 turns; parallel calls in one response count as one turn; no action cap; the last
+  turn's calls are not executed; a `[budget]` line follows each tool result; observation limit 6000.
+- **Executor.** ds-flash, thinking off, max tokens 4096 (executor id `ds-flash|thinking=off|max_tokens=4096`).
+  Optional arm (e) uses ds-pro, also thinking off.
+- **Outcome.** `success` and `score` come from `dev.evaluate`, run evaluator-side as in every harness. Learning code
+  never imports or calls a grader, and never reads hidden state or answers. A learning-stream task gives the
+  learner only the outcome bit that the online protocol provides.
+- **Test time.**
+  - Each (variant, executor, repetition, task) unit runs on a fresh throwaway copy of the build's frozen snapshot.
+  - Learning is off: no L1, L2 or L3 and no learner model. In-episode world-model updates stay inside the copy.
+  - The copy is checked to start at the snapshot's knowledge head and is then deleted.
+  - The snapshot's tree digest is checked before and after each test command (`snapshot_read_only`).
+
+## 5. Arms
+
+### 5.1 Shared no-memory baseline (arm a, `none`)
+
+- **Config.** `components.plain_config()`: the executor alone, with the same executor inputs as round 2's
+  `plain_config`. Protocol hash `19fa49dc977ec7c65fa1743f686bb559c21c9a13cc1cf346f13a688f9a9c2d8b`.
+- **Run once, cache, reuse.**
+  - Rows are cached per (protocol hash, executor, live/fake) in `<out>/baseline_cache/`. A result is keyed by
+    partition sha256 and split.
+  - The cache records the executor-path code digests. Reuse from other code is refused unless a reason is given;
+    the reason is logged.
+  - A rerun of cached tasks is refused unless `--force-baseline --reason '...'`; the reason is logged.
+- **Round-2 reuse.** After round 2's A criterion has run, `harness.py import-round2 --bundle
+  results/p2_dev/acceptance/round2/A/ab_live --snapshot /home/user/swm_ext/p2_snapshots/r2_940c21a3f880` imports its
+  plain-arm episodes for the 19 overlapping `test_dev` tasks (3 repetitions each).
+  - The import checks the protocol hash of each episode, that the executor is ds-flash with thinking off, and that
+    round 2's executor-path code equals ours.
+  - If the executor-path code differs, the 19 tasks are run fresh instead (about $0.16) **[LEAD: or import with a
+    logged `--allow-code-diff` reason]**.
+- **Repetitions.** The remaining 81 tasks run once (1 repetition), unless the variance check (§8) says otherwise.
+- **Per-task value.** A task's baseline value is the mean over its available repetitions: 3 for the round-2 tasks,
+  1 for the rest.
+
+### 5.2 Builds (one learning run each; frozen snapshot)
+
+| build | builder (L1, L2, L3, skills) | learning budget per task | default |
+|---|---|---|---|
+| `swm_pro_1x` | ds-pro | 1x | yes (arm c) |
+| `swm_flash_1x` | ds-flash | 1x | yes (arm d) |
+| `swm_pro_4x` | ds-pro | 4x | optional |
+| `notes_flash` | ds-flash, own Markdown notes (`swm.baselines` NOTES prompts) | one notes update per task | optional (arm b) |
+
+- **Stream.** The online stream runs over `learn` in the partition's order. The executor attempts each task, then
+  the builder learns from it: L1 in-task notes, an L2 session after the episode, and L3 consolidation every 10
+  tasks and at the end. The knowledge write policy is `enforce`.
+  - Skills: the `swm2.skills` component synthesizes and admits skills through the existing sandbox. Admission
+    thresholds are unchanged.
+- **Learning budget per task.**
+  - 1x is the round-2 learner budget: L2 6 turns, 12 tool calls, 6 writes, 3000 tokens per call; L1 2 calls of
+    1200 tokens; builder tokens 120,000 per task.
+  - 4x multiplies the turns, calls, writes and builder tokens by 4. The ceiling is enforced per task
+    (`TaskTokenBudget`).
+  - Practice episodes: 0. Team SW's loop is a stub until integrated, and the stub is recorded.
+- **Map.** The map component (Team MAP) is attached at learning time only when its factory is given
+  (`--map-factory module:attr`). Otherwise the build has no map.
+  - **[LEAD] map clause:** if no map is integrated at freeze time, `all` below means `kn+skills`, the variant
+    `kn+map` is dropped, and the primary is `swm_pro_1x:kn+skills`. Set the line below accordingly.
+- **[LEAD] stream executor:** the executor on the learning stream is either the builder model (default: ds-pro for
+  `swm_pro_*`, as in NeoCognition's "the learner works the tasks"), or ds-flash for every build
+  (`--stream-executor ds-flash`, about $3 cheaper; the SWM then learns from a ds-flash agent's episodes). Chosen:
+  `__________`.
+- **Snapshot record** (`builds/<name>/snapshot.json`):
+  - knowledge head, tree and content digest;
+  - entry kinds;
+  - skills library digest and admission status;
+  - extras digest;
+  - config, usage and learning cost;
+  - the tree digest of the system directory;
+  - `complete`: the whole stream ran. An incomplete build is not tested unless `--allow-incomplete '<reason>'`,
+    which is recorded.
+
+### 5.3 Test variants (executor ds-flash, `test_dev`, 1 repetition)
+
+Components switched on at test time (`components.VARIANTS`): `kn` = knowledge + procedures + world model; `kn+map`;
+`kn+skills`; `all` = knowledge, procedures, world model, map, skills. Skills off means skill entries are retired in
+the throwaway copy and the skill tools are not offered.
+
+| variant | role | default |
+|---|---|---|
+| `swm_pro_1x:all` | arm c, **primary** | yes |
+| `swm_pro_1x:kn` | component contrast | yes |
+| `swm_pro_1x:kn+skills` | component contrast | yes |
+| `swm_flash_1x:all` | arm d (builder contrast) | yes |
+| `swm_pro_1x:kn+map` | component contrast | optional (needs map) |
+| `swm_pro_4x:all` | budget contrast | optional |
+| `notes_flash:notes` | arm b | optional |
+| `ds-pro@swm_pro_1x:all` vs `ds-pro@none` | arm e | optional |
+
+Units run repetition-major. Within a repetition, the task order and the variant order per task are seeded. A
+resumed command runs only the units not yet done.
+
+**[LEAD] optional arms included:** `__________`.
+
+## 6. Hypotheses
+
+- **H1 (primary).** `swm_pro_1x:all` raises ds-flash success on `test_dev` over `none`.
+- **H2.** `swm_flash_1x:all` raises success over `none` (a same-model builder; no small-model overclaim).
+- **H3.** `swm_pro_1x:all` − `swm_flash_1x:all` > 0 (the builder model matters).
+- **H4.** Component contributions: `all` − `kn` > 0, and `kn+skills` − `kn` > 0 (skills). With a map: `kn+map` −
+  `kn` > 0.
+- **H5.** Executor cost per task under `swm_pro_1x:all` vs `none`. Two-sided; reported, not tested for a direction.
+- Optional:
+  - H6: `swm_pro_4x:all` − `swm_pro_1x:all` > 0;
+  - H7: `swm_pro_1x:all` − `notes_flash:notes` > 0 (the brief's c − b);
+  - H8: with executor ds-pro, `all` − `none` > 0.
+
+## 7. Metrics and analysis
+
+- **Per episode:**
+  - `success` (0/1) and `score`;
+  - executor cost in USD: executor calls only, as NeoCognition reports cost per task (learning cost is reported
+    separately per build);
+  - turns (executor responses), actions, skill calls and skill actions;
+  - briefing tokens and knowledge pulls;
+  - stop reason.
+- **Paired difference.** For each pair of arms: the per-task mean over repetitions in each arm, the difference on
+  the tasks both arms have, and a cluster bootstrap over tasks (2000 resamples, seed 0, percentile CI95;
+  `acceptance.cluster_boot_ci`).
+- **Reading** (`round2.reading`): "helps" if the CI95 lower bound is > 0, "hurts" if the upper bound is < 0,
+  "inconclusive" otherwise.
+- **Primary.** H1 is supported if and only if the CI95 lower bound of the success difference `swm_pro_1x:all` −
+  `none` on `test_dev` is > 0. Primary contrast as run: `__________` **[LEAD: `swm_pro_1x:all`, or
+  `swm_pro_1x:kn+skills` under the map clause; passed as `--primary`]**.
+- **Secondary.** H2–H5 (and any optional arm that is included) are reported with CI95 and reading, without a
+  multiplicity correction, and labelled secondary.
+- **Errors.** An episode that errors (an exception, or a guard trip mid-episode) is logged with its reason and never
+  imputed. Its task drops out of the pairs that need it, and the count is reported. If more than 5% of an arm's
+  planned units are missing, every contrast with that arm is flagged "incomplete".
+- **The 4 excluded tasks** are not run in any arm.
+- **Report.** `harness.py report` writes `summary.json` and `report.md` with:
+  - the per-arm table;
+  - the contrasts that differ in exactly one factor (builder, budget or components);
+  - the build table: learning tasks, learning cost, skills admitted, entries by kind.
+
+## 8. Variance check (decides the number of repetitions; no extra spend)
+
+Round 2's plain arm ran 3 repetitions on 35 sales dev tasks under the same protocol. Before the main test phase:
+
+1. Count the tasks whose 3 outcomes are not all equal ("discordant").
+2. If 30% or more are discordant (at least 11 of 35) **[LEAD: confirm the threshold]**, run a second repetition of
+   the baseline on its 81 tasks and of the primary variant. That adds 181 episodes, about $1.56 central and $2.22
+   high.
+3. Otherwise run 1 repetition.
+
+The decision and the count are recorded in `results/p2_dev/neo_ab/variance_check.json` before any test unit runs.
+If round 2's A has not run when this phase starts, 1 repetition is used and the deviation is recorded.
+
+## 9. Pilot (mechanics and cost calibration, not evidence)
+
+- **Scope.** 10 learning tasks (the first 10 of the stream) and 10 `test_dev` tasks spread over the domains
+  (`--n-learn 10 --n-test 10`; tiny partition sha256 `7ffe16c7afc88ea5…`, parent `6498ad8f…`). Arms: `none`,
+  `swm_pro_1x:all` (or `kn+skills` under the map clause) and `swm_flash_1x:all`; 1 repetition.
+- **Where.** Output goes to `results/p2_dev/neo_ab_pilot/`, with run ids dated `<date>p`.
+  - The pilot shares the baseline cache with the main run (`--baseline-root results/p2_dev/neo_ab/baseline_cache`),
+    so its no-memory episodes are not rerun later when the code is unchanged.
+  - Two of the pilot's 10 test tasks are round-2 tasks.
+- **Go to the main run only if:**
+  - fewer than 10% of units errored;
+  - every snapshot stayed read-only;
+  - each build admitted at least one knowledge entry;
+  - observed cost per unit is at most 1.5x the high estimate (executor $0.0123 per ds-flash episode; learning task
+    $0.093 for `swm_pro_1x` with a ds-pro stream, $0.021 for `swm_flash_1x`).
+
+  Otherwise stop and amend this file.
+- Pilot outcomes are never pooled with the main run.
+
+## 10. Order of runs (main)
+
+1. `import-round2` (after round 2's A), then the variance check (§8).
+2. `learn --build swm_pro_1x`, then `learn --build swm_flash_1x`. Optional builds follow.
+3. `baseline --executor ds-flash --reps 1`.
+4. `test`: the default variants (and optional ones), 1 repetition.
+5. `report`.
+
+Order of learning runs does not affect the analysis: builds are independent. A build stopped by a guard is resumed
+from its checkpoint under the same run id, within its cap.
+
+## 11. Caps and stopping rules
+
+Estimates are off-peak list prices, from the live A/E ledger rows and traces (`cost_model.py`). The high scenario
+assumes every capped episode runs all 50 turns.
+
+| item | central | high | cap (`--cap`) |
+|---|---|---|---|
+| pilot: 2 builds x 10 tasks + 3 arms x 10 | $1.03 | $1.51 | $1.75 |
+| shared baseline, 81 tasks x 1 | $0.70 | $0.99 | $1.15 |
+| learn `swm_pro_1x` (ds-pro stream) | $6.23 | $9.28 | $10.70 |
+| learn `swm_pro_1x` (ds-flash stream) | $3.27 | $4.99 | $5.75 |
+| learn `swm_flash_1x` | $1.44 | $2.15 | $2.50 |
+| each test variant, 100 x 1 | $0.86 | $1.23 | $1.45 |
+| pilot + default plan, ds-pro stream | $12.85 | $18.84 | |
+| pilot + default plan, ds-flash stream | $9.60 | $14.12 | |
+
+- **Total cap.** $25.00 over every `p2neo_live_*` run id, pilot included (`--total-cap 25`).
+- **Per-command caps.** As in the table; a command stops when its cap is reached.
+- **Stopping.** No interim efficacy look: the primary is analysed once, after every planned unit has run or has been
+  logged as an error.
+- **Stops for cause:**
+  - the pilot go/no-go rule fails;
+  - spend reaches the total cap;
+  - more than 10% of the units of a test command error. The command is stopped and the cause recorded, and nothing
+    is rerun without an amendment.
+- **Deviations** are appended to this file as numbered amendments and committed before the affected command runs.

@@ -289,6 +289,40 @@ param) and the r3reg suite are unchanged: no execute-admitted skill on dev data 
 Test runs on the working tree (2026-12-10, $0): full `swm/tests/swm2`, AB venv: 246 passed, 4 skipped, 0 failed
 (`logs/review4_full_swm2_abvenv.log`); swm venv: 177 passed, 10 skipped, 0 failed (`logs/review4_full_swm2_swmvenv.log`).
 
+## 11. Review-4 re-check (P2_review4_skills.md §8.5-8.6): the four checker fixes, $0
+
+§10 was committed as 37be35f (re-checked in e805bbe); §11 is in the working tree (the skills team commits nothing).
+The lead scoped the contract to accidental generalisation errors, not deliberately adversarial programs (LEDGER
+8ddbe2e, C). Tests: `r4c` = `tests/swm2/skills/test_swm2_skills_review4_recheck.py` (new, 7; the reviewer's
+`recheck_probe.py` N1-N5, N9 and `recheck_probe_mime.py` N10, synthetic logs copied), `r4e` =
+`test_swm2_skills_review4_elem_e2e.py` (new, 2; the reviewer's `elem_e2e.py` skills copied unchanged, AB dev data).
+
+| Fix | What changed | Where (contract.py unless named) | Test |
+|---|---|---|---|
+| 1. element position | `_bind_elements`: without a `count_param`, the k-th write of a run must use the list position the k-th write used on every validated run (`index` {k: i}; a position from the start preferred to one from the end); validation without one common position: the element fields are `loose` (listed by `loose_fields`, so advise). Checked in `check` against the current arguments. | 519-572, 713-727 | r4c `test_N3_*`, `test_N9_*`; r4e honest `post_primary` admitted_L2/execute with `index` {0: 0}, posts to channels[0]; `post_primary_x` refused at use, suspect |
+| 2. shared position | `_element_indexes`: the element fields of one write must share ONE list position. With a `count_param` (`index` "each") that position must be unused in the run (`used_pos`), so zipped lists stay paired and each position is written once; the field bound to the count list keeps its value use-once and `finish()`. | 523-538, 713-727, 729-742 | r4c `test_N4_*` (swapped pairs refused; honest pairing passes, `finish` []) |
+| 3. seen is never free | `_eligible`: any non-empty non-bool scalar (short ids, small ints) can be `observed` by equality; substring slots still need 3 characters. `_seen` (replaces `_seen_in`): a value equal to a field of an earlier response (case-folded), or inside its text, is `unbound` when no slot binds it. `_hit`/`_fold_eq`: slot matching is case-folded, as the AB normaliser lowercases e-mail addresses. | 206-270, 294-303, 409-411 | r4c `test_N2_*` (12/34 and u1/u3 bound to `users[0].id`; 99, 77, zz refused), `test_N10_*` (mixed-case CRM address: strict `observed`, attacker refused, honest mixed case allowed) |
+| 4. own writes | `_written`: a value the run sent in an earlier write is never looked up; write steps are never lookup sources (`_observed_rule`, `_sourced`). Such a value read back is `unbound`: refused, and advise. | 231-245, 429-433, 631-635 | r4c `test_N5_*` |
+
+Also: a lookup role field bound to "some element of a list argument" is not strict (`_strict`), so a lookup chosen
+that way leaves the target loose. `CONTRACT_VERSION` 3.
+
+Not changed (declared): N1, a strict `pos` slot binds a list position, not the item's identity (r4c `test_N1_*`
+records it). N6-N9 were already refused or are omissions.
+
+Outcomes, with the reviewer's probes run as scratch copies against this tree:
+
+| Probe | Re-check (e805bbe) | Now |
+|---|---|---|
+| N1 | allowed | allowed (documented) |
+| N2 | allowed | refused (`observed`, strict) |
+| N3 | allowed | refused (position 0) |
+| N4 | allowed | refused |
+| N5 | allowed | refused (`unbound`, advise) |
+| N10 | allowed | refused |
+| elem_e2e adversarial | posts to CFACGEN | refused, suspect |
+| elem_e2e honest | execute | execute |
+
 ## 6. Commands
 
     cd /home/user/agentrs

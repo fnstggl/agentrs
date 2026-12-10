@@ -1,0 +1,206 @@
+{
+ "edges": {
+  "migbinndoolfklkg": {
+   "at": "body.messages[].content",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0050#3>23"
+   ],
+   "field": "body_plain",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_openai/v1/chat/completions"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "A/automationbench:ep0014",
+  "A/automationbench:ep0038",
+  "A/automationbench:ep0050",
+  "E_off/automationbench:ep0014",
+  "E_on/automationbench:ep0014"
+ ],
+ "error_fix": {},
+ "hosts": {
+  "api.openai.com": 7
+ },
+ "n_calls": 7,
+ "n_episodes": 5,
+ "routes": {
+  "post_openai/v1/chat/completions": {
+   "args": {
+    "body.messages[].content": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.messages[].role": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.model": {
+     "fmt": {
+      "id:gpt-Na": 5,
+      "id:gpt-Na-a": 1
+     },
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.response_format.type": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.temperature": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "float": 3,
+      "int": 2
+     }
+    }
+   },
+   "calls": 6,
+   "episodes": 5,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0014#33",
+    "trace:A/automationbench:ep0038#20",
+    "trace:A/automationbench:ep0050#19",
+    "trace:A/automationbench:ep0050#23",
+    "trace:E_off/automationbench:ep0014#20",
+    "trace:E_on/automationbench:ep0014#20"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 6,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "resp_NaNaNaNaNa": 1,
+      "resp_aNaNa": 2,
+      "resp_aNaNaNaNa": 3
+     }
+    },
+    "items": {
+     "choices": {
+      "finish_reason": 6,
+      "index": 6,
+      "message": 6
+     }
+    },
+    "keys": {
+     "choices": 6,
+     "created": 6,
+     "id": 6,
+     "model": 6,
+     "object": 6,
+     "usage": 6
+    },
+    "kinds": {
+     "obj": 6
+    },
+    "n": 6,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "openai/v1/chat/completions"
+  },
+  "post_openai/v1/responses": {
+   "args": {
+    "body.input": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.instructions": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.model": {
+     "fmt": {
+      "id:gpt-Na": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:E_off/automationbench:ep0014#21"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 1,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "resp_aNaNaNaN": 1
+     },
+     "output[].id": {
+      "msg_aNaNaN": 1
+     }
+    },
+    "items": {
+     "output": {
+      "content": 1,
+      "id": 1,
+      "role": 1,
+      "status": 1,
+      "type": 1
+     }
+    },
+    "keys": {
+     "created_at": 1,
+     "id": 1,
+     "max_output_tokens": 1,
+     "model": 1,
+     "object": 1,
+     "output": 1,
+     "output_text": 1,
+     "previous_response_id": 1,
+     "status": 1,
+     "temperature": 1,
+     "top_p": 1,
+     "usage": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "openai/v1/responses"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 5
+ },
+ "service": "openai"
+}

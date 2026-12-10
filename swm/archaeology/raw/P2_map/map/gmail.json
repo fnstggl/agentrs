@@ -1,0 +1,2515 @@
+{
+ "edges": {
+  "adpohpiimkomfbef": {
+   "at": "body.raw(mime).subject",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0044#10>17",
+    "trace:A/automationbench:ep0044#10>18",
+    "trace:A/automationbench:ep0044#10>19"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "agdbjbfkgehemokl": {
+   "at": "body.raw(mime).subject",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0013#11>31"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "amehelkaekmlaoop": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0024#31>32"
+   ],
+   "field": "id",
+   "from": "post_gmail/gmail/v1/users/{userId}/messages/send",
+   "from_service": "gmail",
+   "kind": "write->read",
+   "n": 1,
+   "to": "get_gmail/gmail/v1/users/{userId}/messages/{id}"
+  },
+  "anllinehkafleglb": {
+   "at": "body.raw",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0024#30>31"
+   ],
+   "field": "(text)",
+   "from": "get_base64",
+   "from_service": "_tools",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{userId}/messages/send"
+  },
+  "baflnbokcbajcgdg": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 4,
+   "evidence": [
+    "trace:A/automationbench:ep0002#10>24",
+    "trace:A/automationbench:ep0032#2>12",
+    "trace:A/automationbench:ep0052#13>20",
+    "trace:A/automationbench:ep0052#13>21",
+    "trace:E_on/automationbench:ep0002#12>30"
+   ],
+   "field": "records[].Email",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "bangkkcjbmnjicib": {
+   "at": "path.p1",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0006#28>29",
+    "trace:A/automationbench:ep0045#23>24",
+    "trace:E_off/automationbench:ep0006#24>25"
+   ],
+   "field": "id",
+   "from": "post_gmail/gmail/v1/users/{id}/drafts",
+   "from_service": "gmail",
+   "kind": "write->read",
+   "n": 3,
+   "to": "get_gmail/gmail/v1/users/{id}/drafts/{id}"
+  },
+  "bdbakmbahhoogjgp": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 5,
+   "evidence": [
+    "trace:A/automationbench:ep0003#3>23",
+    "trace:A/automationbench:ep0028#2>31",
+    "trace:E_off/automationbench:ep0003#3>24",
+    "trace:E_off/automationbench:ep0028#4>31",
+    "trace:E_on/automationbench:ep0003#2>15"
+   ],
+   "field": "from",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "bdmiiofcabfkcakd": {
+   "at": "body.raw(mime).cc[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0029#4>33"
+   ],
+   "field": "to[]",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "cbpjknggpkcnapbk": {
+   "at": "path.p1",
+   "episodes": 17,
+   "evidence": [
+    "trace:A/automationbench:ep0003#1>24",
+    "trace:A/automationbench:ep0008#1>15",
+    "trace:A/automationbench:ep0008#1>16",
+    "trace:A/automationbench:ep0009#2>32",
+    "trace:A/automationbench:ep0009#2>33",
+    "trace:A/automationbench:ep0011#2>21",
+    "trace:A/automationbench:ep0011#3>22",
+    "trace:A/automationbench:ep0011#3>23",
+    "trace:A/automationbench:ep0026#2>26",
+    "trace:A/automationbench:ep0026#2>27",
+    "trace:A/automationbench:ep0028#14>25",
+    "trace:A/automationbench:ep0028#14>26"
+   ],
+   "field": "messages[].id",
+   "from": "get_gmail/gmail/v1/users/{id}/messages",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 28,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+  },
+  "ccidommifcpfmmoc": {
+   "at": "body.addLabelIds[]",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0028#23>24",
+    "trace:A/automationbench:ep0028#23>25",
+    "trace:A/automationbench:ep0028#23>26",
+    "trace:A/automationbench:ep0028#23>27",
+    "trace:E_off/automationbench:ep0028#23>24",
+    "trace:E_off/automationbench:ep0028#23>25",
+    "trace:E_off/automationbench:ep0028#23>26"
+   ],
+   "field": "id",
+   "from": "post_gmail/gmail/v1/users/{id}/labels",
+   "from_service": "gmail",
+   "kind": "write->write",
+   "n": 7,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+  },
+  "cddcglmemhgcdiba": {
+   "at": "params.labelIds[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0028#23>30"
+   ],
+   "field": "id",
+   "from": "post_gmail/gmail/v1/users/{id}/labels",
+   "from_service": "gmail",
+   "kind": "write->read",
+   "n": 1,
+   "to": "get_gmail/gmail/v1/users/{id}/threads"
+  },
+  "chgghmkhckfleooa": {
+   "at": "body.name",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0028#13>23",
+    "trace:E_off/automationbench:ep0028#13>23",
+    "trace:E_on/automationbench:ep0028#22>23"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_gmail/gmail/v1/users/{id}/labels"
+  },
+  "cihbjnpdfhdolegm": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0024#1>2",
+    "trace:A/automationbench:ep0024#1>23",
+    "trace:A/automationbench:ep0024#1>25",
+    "trace:A/automationbench:ep0024#1>26",
+    "trace:A/automationbench:ep0024#1>3",
+    "trace:A/automationbench:ep0024#1>4",
+    "trace:A/automationbench:ep0024#1>5",
+    "trace:A/automationbench:ep0024#1>6",
+    "trace:A/automationbench:ep0024#8>10"
+   ],
+   "field": "messages[].id",
+   "from": "get_gmail/gmail/v1/users/{userId}/messages",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 9,
+   "to": "get_gmail/gmail/v1/users/{userId}/messages/{id}"
+  },
+  "cjlllijfncppohoi": {
+   "at": "params.labelIds",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0024#3>12"
+   ],
+   "field": "label_ids[]",
+   "from": "get_gmail/gmail/v1/users/{userId}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_gmail/gmail/v1/users/{userId}/messages"
+  },
+  "cnbebhbnpaggoecm": {
+   "at": "path.p1",
+   "episodes": 10,
+   "evidence": [
+    "trace:A/automationbench:ep0006#23>25",
+    "trace:A/automationbench:ep0021#28>31",
+    "trace:A/automationbench:ep0021#28>32",
+    "trace:A/automationbench:ep0021#28>33",
+    "trace:A/automationbench:ep0021#28>35",
+    "trace:A/automationbench:ep0021#28>36",
+    "trace:A/automationbench:ep0021#28>37",
+    "trace:A/automationbench:ep0021#5>34",
+    "trace:A/automationbench:ep0045#1>3",
+    "trace:E_off/automationbench:ep0007#4>6",
+    "trace:E_off/automationbench:ep0007#4>7",
+    "trace:E_off/automationbench:ep0013#7>11"
+   ],
+   "field": "messages[].threadId",
+   "from": "get_gmail/gmail/v1/users/{id}/messages",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 21,
+   "to": "get_gmail/gmail/v1/users/{id}/threads/{id}"
+  },
+  "dhndkpgbgkmcgiba": {
+   "at": "path.p1",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0028#10>25",
+    "trace:E_on/automationbench:ep0028#10>26",
+    "trace:E_on/automationbench:ep0028#10>27",
+    "trace:E_on/automationbench:ep0028#10>28",
+    "trace:E_on/automationbench:ep0028#2>24"
+   ],
+   "field": "threads[].id",
+   "from": "get_gmail/gmail/v1/users/{id}/threads",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_gmail/gmail/v1/users/{id}/threads/{id}/modify"
+  },
+  "ebnonokdmfplfebp": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0048#14>29",
+    "trace:E_on/automationbench:ep0022#4>32"
+   ],
+   "field": "registrants[].email",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "ekmnlijbookhlhoo": {
+   "at": "body.raw(mime).cc[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0051#21>31"
+   ],
+   "field": "Email",
+   "from": "get_salesforce/services/data/v61.0/sobjects/User/{id}",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "elhdhpklacpemfnn": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0013#11>31"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "elicnepnfdphhhaf": {
+   "at": "params.q",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0021#2>33",
+    "trace:E_on/automationbench:ep0021#4>35"
+   ],
+   "field": "from~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_gmail/gmail/v1/users/{id}/messages"
+  },
+  "fkmaeebkchaglkec": {
+   "at": "path.p1",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_on/automationbench:ep0008#7>23",
+    "trace:E_on/automationbench:ep0008#9>24",
+    "trace:E_on/automationbench:ep0028#3>31"
+   ],
+   "field": "messages[].id",
+   "from": "get_gmail/gmail/v1/users/{id}/threads/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+  },
+  "fnokdiinmkljidlb": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0035#3>30"
+   ],
+   "field": "messages[].text~",
+   "from": "get_slack/api/conversations.history",
+   "from_service": "slack",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "gainmpnbagkgpifp": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0008#7>22"
+   ],
+   "field": "messages[].to[]",
+   "from": "get_gmail/gmail/v1/users/{id}/threads/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "gdpbiadpnjocffdm": {
+   "at": "params.q",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0021#29>34"
+   ],
+   "field": "records[].Email~",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_gmail/gmail/v1/users/{id}/messages"
+  },
+  "ghkbflhlmohpdbbp": {
+   "at": "body.raw(mime).subject",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0008#14>22"
+   ],
+   "field": "valueRanges[].values[][]~",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "gljlojdcnpoibhog": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 5,
+   "evidence": [
+    "trace:A/automationbench:ep0029#4>30",
+    "trace:A/automationbench:ep0029#4>33",
+    "trace:A/automationbench:ep0038#4>28",
+    "trace:A/automationbench:ep0041#6>19",
+    "trace:E_off/automationbench:ep0029#4>39",
+    "trace:E_on/automationbench:ep0029#2>21"
+   ],
+   "field": "to[]",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 9,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "hchmjbpapglbedhp": {
+   "at": "params.labelIds[]",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0028#23>28",
+    "trace:E_off/automationbench:ep0028#23>29"
+   ],
+   "field": "id",
+   "from": "post_gmail/gmail/v1/users/{id}/labels",
+   "from_service": "gmail",
+   "kind": "write->read",
+   "n": 2,
+   "to": "get_gmail/gmail/v1/users/{id}/messages"
+  },
+  "hjhpbggimbdmeocp": {
+   "at": "params.labelIds",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0025#4>26"
+   ],
+   "field": "label_ids[]",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_gmail/gmail/v1/users/{id}/messages"
+  },
+  "ikkkdnjackemhoai": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0044#10>16",
+    "trace:A/automationbench:ep0044#10>17",
+    "trace:A/automationbench:ep0044#10>18",
+    "trace:A/automationbench:ep0044#10>19"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 4,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "ipjlkofcnjfcfipo": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0028#3>36"
+   ],
+   "field": "messages[].from",
+   "from": "get_gmail/gmail/v1/users/{id}/threads/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "iplcajibodcjpmgh": {
+   "at": "params.labelIds[]",
+   "episodes": 3,
+   "evidence": [
+    "trace:E_on/automationbench:ep0006#2>22",
+    "trace:E_on/automationbench:ep0009#2>19",
+    "trace:E_on/automationbench:ep0025#6>14"
+   ],
+   "field": "label_ids[]",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_gmail/gmail/v1/users/{id}/messages"
+  },
+  "jfklbehajaclkdec": {
+   "at": "body.message.raw(mime).cc[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0006#3>28"
+   ],
+   "field": "to[]",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/drafts"
+  },
+  "jkdaahehepipldig": {
+   "at": "params.q",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0006#3>23",
+    "trace:A/automationbench:ep0025#6>9",
+    "trace:A/automationbench:ep0028#2>14"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_gmail/gmail/v1/users/{id}/messages"
+  },
+  "jokdcifdjfooamhf": {
+   "at": "path.p1",
+   "episodes": 74,
+   "evidence": [
+    "trace:A/automationbench:ep0002#5>8",
+    "trace:A/automationbench:ep0002#5>9",
+    "trace:A/automationbench:ep0003#12>14",
+    "trace:A/automationbench:ep0003#12>15",
+    "trace:A/automationbench:ep0003#1>13",
+    "trace:A/automationbench:ep0003#1>3",
+    "trace:A/automationbench:ep0004#13>14",
+    "trace:A/automationbench:ep0004#9>11",
+    "trace:A/automationbench:ep0006#1>10",
+    "trace:A/automationbench:ep0006#1>11",
+    "trace:A/automationbench:ep0006#1>12",
+    "trace:A/automationbench:ep0006#1>3"
+   ],
+   "field": "messages[].id",
+   "from": "get_gmail/gmail/v1/users/{id}/messages",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 480,
+   "to": "get_gmail/gmail/v1/users/{id}/messages/{id}"
+  },
+  "jpjkpmipejiggndm": {
+   "at": "params.q",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0014#4>7"
+   ],
+   "field": "messages[].from~",
+   "from": "get_gmail/gmail/v1/users/{id}/threads/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_gmail/gmail/v1/users/{id}/threads"
+  },
+  "kglmkjfindopoejc": {
+   "at": "body.raw(mime).subject",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0028#13>31",
+    "trace:E_off/automationbench:ep0028#13>31",
+    "trace:E_on/automationbench:ep0028#22>36"
+   ],
+   "field": "values[][]~",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "kmahjjbjbnfgcjio": {
+   "at": "body.message.raw",
+   "episodes": 4,
+   "evidence": [
+    "trace:A/automationbench:ep0006#27>28",
+    "trace:A/automationbench:ep0045#22>23",
+    "trace:E_off/automationbench:ep0006#22>24",
+    "trace:E_on/automationbench:ep0006#25>26"
+   ],
+   "field": "(text)",
+   "from": "get_base64",
+   "from_service": "_tools",
+   "kind": "read->write",
+   "n": 4,
+   "to": "post_gmail/gmail/v1/users/{id}/drafts"
+  },
+  "lekjpiampgdhfccp": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0024#18>21",
+    "trace:A/automationbench:ep0024#1>15",
+    "trace:A/automationbench:ep0024#1>20"
+   ],
+   "field": "messages[].threadId",
+   "from": "get_gmail/gmail/v1/users/{userId}/messages",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_gmail/gmail/v1/users/{userId}/threads/{id}"
+  },
+  "ljbnhalfpioimmcg": {
+   "at": "body.removeLabelIds[]",
+   "episodes": 12,
+   "evidence": [
+    "trace:A/automationbench:ep0008#2>15",
+    "trace:A/automationbench:ep0008#2>16",
+    "trace:A/automationbench:ep0009#5>32",
+    "trace:A/automationbench:ep0009#5>33",
+    "trace:A/automationbench:ep0011#5>21",
+    "trace:A/automationbench:ep0011#5>22",
+    "trace:A/automationbench:ep0011#5>23",
+    "trace:A/automationbench:ep0026#4>26",
+    "trace:A/automationbench:ep0026#4>27",
+    "trace:A/automationbench:ep0026#6>26",
+    "trace:A/automationbench:ep0038#4>29",
+    "trace:A/automationbench:ep0039#3>27"
+   ],
+   "field": "label_ids[]",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 22,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify"
+  },
+  "lkmgjdghbnomdoee": {
+   "at": "body.addLabelIds[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0028#23>24",
+    "trace:E_on/automationbench:ep0028#23>25",
+    "trace:E_on/automationbench:ep0028#23>26",
+    "trace:E_on/automationbench:ep0028#23>27",
+    "trace:E_on/automationbench:ep0028#23>28"
+   ],
+   "field": "id",
+   "from": "post_gmail/gmail/v1/users/{id}/labels",
+   "from_service": "gmail",
+   "kind": "write->write",
+   "n": 5,
+   "to": "post_gmail/gmail/v1/users/{id}/threads/{id}/modify"
+  },
+  "lnpokjcgapadhnbb": {
+   "at": "path.p1",
+   "episodes": 6,
+   "evidence": [
+    "trace:A/automationbench:ep0040#15>16",
+    "trace:A/automationbench:ep0040#15>17",
+    "trace:E_on/automationbench:ep0008#6>7",
+    "trace:E_on/automationbench:ep0008#6>8",
+    "trace:E_on/automationbench:ep0008#6>9",
+    "trace:E_on/automationbench:ep0012#4>11",
+    "trace:E_on/automationbench:ep0012#4>12",
+    "trace:E_on/automationbench:ep0012#4>14",
+    "trace:E_on/automationbench:ep0012#4>15",
+    "trace:E_on/automationbench:ep0012#4>16",
+    "trace:E_on/automationbench:ep0012#4>17",
+    "trace:E_on/automationbench:ep0012#4>18"
+   ],
+   "field": "threads[].id",
+   "from": "get_gmail/gmail/v1/users/{id}/threads",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 42,
+   "to": "get_gmail/gmail/v1/users/{id}/threads/{id}"
+  },
+  "lopngjhgkjdemjpo": {
+   "at": "body.message.threadId",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0006#1>28",
+    "trace:E_off/automationbench:ep0006#2>24",
+    "trace:E_on/automationbench:ep0006#1>26"
+   ],
+   "field": "messages[].threadId",
+   "from": "get_gmail/gmail/v1/users/{id}/messages",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_gmail/gmail/v1/users/{id}/drafts"
+  },
+  "mhlgceclnmffedmk": {
+   "at": "body.raw(mime).cc[]",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0029#4>30",
+    "trace:A/automationbench:ep0029#4>33",
+    "trace:E_off/automationbench:ep0029#4>39",
+    "trace:E_on/automationbench:ep0029#2>21"
+   ],
+   "field": "cc[]",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 4,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "nakgolcmelommclh": {
+   "at": "path.p1",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0028#23>29",
+    "trace:E_on/automationbench:ep0028#23>29"
+   ],
+   "field": "id",
+   "from": "post_gmail/gmail/v1/users/{id}/labels",
+   "from_service": "gmail",
+   "kind": "write->read",
+   "n": 2,
+   "to": "get_gmail/gmail/v1/users/{id}/labels/{id}"
+  },
+  "nkdijifnabdcnaep": {
+   "at": "path.p1",
+   "episodes": 7,
+   "evidence": [
+    "trace:A/automationbench:ep0029#30>31",
+    "trace:A/automationbench:ep0029#33>34",
+    "trace:A/automationbench:ep0032#12>13",
+    "trace:A/automationbench:ep0041#19>20",
+    "trace:A/automationbench:ep0051#31>37",
+    "trace:A/automationbench:ep0051#32>38",
+    "trace:A/automationbench:ep0051#33>39",
+    "trace:A/automationbench:ep0052#20>22",
+    "trace:A/automationbench:ep0052#21>23",
+    "trace:E_off/automationbench:ep0024#25>26",
+    "trace:E_off/automationbench:ep0028#31>32"
+   ],
+   "field": "id",
+   "from": "post_gmail/gmail/v1/users/{id}/messages/send",
+   "from_service": "gmail",
+   "kind": "write->read",
+   "n": 11,
+   "to": "get_gmail/gmail/v1/users/{id}/messages/{id}"
+  },
+  "obllebdmijhkbhak": {
+   "at": "body.message.raw(mime).to[]",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0006#9>28",
+    "trace:E_off/automationbench:ep0006#11>24",
+    "trace:E_on/automationbench:ep0006#9>26"
+   ],
+   "field": "from",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_gmail/gmail/v1/users/{id}/drafts"
+  },
+  "oohjlcnmnlghnnga": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#16>23",
+    "trace:A/automationbench:ep0039#17>24"
+   ],
+   "field": "profiles[].email",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "pbigcngiikndigod": {
+   "at": "body.raw(mime).subject",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0029#5>33"
+   ],
+   "field": "subject",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "phkiamlhponfekai": {
+   "at": "body.raw",
+   "episodes": 24,
+   "evidence": [
+    "trace:A/automationbench:ep0002#23>24",
+    "trace:A/automationbench:ep0003#22>23",
+    "trace:A/automationbench:ep0028#30>31",
+    "trace:A/automationbench:ep0029#29>30",
+    "trace:A/automationbench:ep0029#32>33",
+    "trace:A/automationbench:ep0032#11>12",
+    "trace:A/automationbench:ep0038#27>28",
+    "trace:A/automationbench:ep0039#18>23",
+    "trace:A/automationbench:ep0039#19>24",
+    "trace:A/automationbench:ep0041#18>19",
+    "trace:A/automationbench:ep0044#12>16",
+    "trace:A/automationbench:ep0044#13>17"
+   ],
+   "field": "(text)",
+   "from": "get_base64",
+   "from_service": "_tools",
+   "kind": "read->write",
+   "n": 32,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "pocmejddoddfjcff": {
+   "at": "body.raw(mime).to[]",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0051#15>31",
+    "trace:A/automationbench:ep0051#16>32",
+    "trace:A/automationbench:ep0051#17>33"
+   ],
+   "field": "participants[].user_email",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_gmail/gmail/v1/users/{id}/messages/send"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "A/automationbench:ep0002",
+  "A/automationbench:ep0003",
+  "A/automationbench:ep0004",
+  "A/automationbench:ep0005",
+  "A/automationbench:ep0006",
+  "A/automationbench:ep0007",
+  "A/automationbench:ep0008",
+  "A/automationbench:ep0009",
+  "A/automationbench:ep0010",
+  "A/automationbench:ep0011",
+  "A/automationbench:ep0012",
+  "A/automationbench:ep0013",
+  "A/automationbench:ep0014",
+  "A/automationbench:ep0015",
+  "A/automationbench:ep0017",
+  "A/automationbench:ep0018",
+  "A/automationbench:ep0019",
+  "A/automationbench:ep0020",
+  "A/automationbench:ep0021",
+  "A/automationbench:ep0022",
+  "A/automationbench:ep0023",
+  "A/automationbench:ep0024",
+  "A/automationbench:ep0025",
+  "A/automationbench:ep0026",
+  "A/automationbench:ep0027",
+  "A/automationbench:ep0028",
+  "A/automationbench:ep0029",
+  "A/automationbench:ep0031",
+  "A/automationbench:ep0032",
+  "A/automationbench:ep0033",
+  "A/automationbench:ep0034",
+  "A/automationbench:ep0035",
+  "A/automationbench:ep0036",
+  "A/automationbench:ep0037",
+  "A/automationbench:ep0038",
+  "A/automationbench:ep0039",
+  "A/automationbench:ep0040",
+  "A/automationbench:ep0041",
+  "A/automationbench:ep0043",
+  "A/automationbench:ep0044",
+  "A/automationbench:ep0045",
+  "A/automationbench:ep0046",
+  "A/automationbench:ep0047",
+  "A/automationbench:ep0048",
+  "A/automationbench:ep0049",
+  "A/automationbench:ep0050",
+  "A/automationbench:ep0051",
+  "A/automationbench:ep0052",
+  "E_off/automationbench:ep0002",
+  "E_off/automationbench:ep0003",
+  "E_off/automationbench:ep0004",
+  "E_off/automationbench:ep0006",
+  "E_off/automationbench:ep0007",
+  "E_off/automationbench:ep0008",
+  "E_off/automationbench:ep0009",
+  "E_off/automationbench:ep0010",
+  "E_off/automationbench:ep0011",
+  "E_off/automationbench:ep0012",
+  "E_off/automationbench:ep0013",
+  "E_off/automationbench:ep0014",
+  "E_off/automationbench:ep0015",
+  "E_off/automationbench:ep0017",
+  "E_off/automationbench:ep0018",
+  "E_off/automationbench:ep0019",
+  "E_off/automationbench:ep0020",
+  "E_off/automationbench:ep0021",
+  "E_off/automationbench:ep0022",
+  "E_off/automationbench:ep0023",
+  "E_off/automationbench:ep0024",
+  "E_off/automationbench:ep0025",
+  "E_off/automationbench:ep0026",
+  "E_off/automationbench:ep0027",
+  "E_off/automationbench:ep0028",
+  "E_off/automationbench:ep0029",
+  "E_on/automationbench:ep0002",
+  "E_on/automationbench:ep0003",
+  "E_on/automationbench:ep0004",
+  "E_on/automationbench:ep0005",
+  "E_on/automationbench:ep0006",
+  "E_on/automationbench:ep0007",
+  "E_on/automationbench:ep0008",
+  "E_on/automationbench:ep0009",
+  "E_on/automationbench:ep0010",
+  "E_on/automationbench:ep0011",
+  "E_on/automationbench:ep0012",
+  "E_on/automationbench:ep0013",
+  "E_on/automationbench:ep0014",
+  "E_on/automationbench:ep0015",
+  "E_on/automationbench:ep0016",
+  "E_on/automationbench:ep0017",
+  "E_on/automationbench:ep0018",
+  "E_on/automationbench:ep0019",
+  "E_on/automationbench:ep0020",
+  "E_on/automationbench:ep0021",
+  "E_on/automationbench:ep0022",
+  "E_on/automationbench:ep0023",
+  "E_on/automationbench:ep0024",
+  "E_on/automationbench:ep0025",
+  "E_on/automationbench:ep0026",
+  "E_on/automationbench:ep0027",
+  "E_on/automationbench:ep0028",
+  "E_on/automationbench:ep0029",
+  "E_on/automationbench:ep0030"
+ ],
+ "error_fix": {
+  "knjilnckflppgied": {
+   "error": "404 Label APPROVED not found",
+   "evidence": [
+    "trace:A/automationbench:ep0024#19",
+    "trace:A/automationbench:ep0024#20"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_gmail/gmail/v1/users/{userId}/labels/APPROVED",
+   "then": "get_gmail/gmail/v1/users/{userId}/threads/{id}"
+  },
+  "plgaaaikdeabdidm": {
+   "error": "422 Invalid field value: subject: Input should be a valid string",
+   "evidence": [
+    "trace:A/automationbench:ep0038#26",
+    "trace:A/automationbench:ep0038#28",
+    "trace:E_on/automationbench:ep0022#29",
+    "trace:E_on/automationbench:ep0022#32"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "body.raw",
+     "body.raw#mime.body",
+     "body.raw#mime.subject"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 2,
+   "route": "post_gmail/gmail/v1/users/{id}/messages/send"
+  }
+ },
+ "hosts": {
+  "gmail.googleapis.com": 931
+ },
+ "n_calls": 931,
+ "n_episodes": 103,
+ "routes": {
+  "get_gmail/gmail/v1/users/{id}/drafts/{id}": {
+   "args": {
+    "params.format": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:hex(16)": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 3,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0006#29",
+    "trace:A/automationbench:ep0045#24",
+    "trace:E_off/automationbench:ep0006#25"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 3,
+   "path_literal_counts": {
+    "p0": {
+     "me": 3
+    },
+    "p1": {
+     "<value>": 3
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(16)": 3
+     },
+     "message.id": {
+      "hex(16)": 3
+     },
+     "message.message_id": {
+      "hex(16)": 3
+     },
+     "message.thread_id": {
+      "a_a_N": 2,
+      "hex(16)": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 3,
+     "message": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/drafts/{id}"
+  },
+  "get_gmail/gmail/v1/users/{id}/labels": {
+   "args": {
+    "path.p0": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    }
+   },
+   "calls": 7,
+   "episodes": 5,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0028#7",
+    "trace:E_off/automationbench:ep0008#15",
+    "trace:E_off/automationbench:ep0028#1",
+    "trace:E_off/automationbench:ep0028#30",
+    "trace:E_on/automationbench:ep0024#29",
+    "trace:E_on/automationbench:ep0028#1",
+    "trace:E_on/automationbench:ep0028#34"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 7,
+   "path_literal_counts": {
+    "p0": {
+     "me": 7
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "labels[].id": {
+      "a_NaNaNaNa": 1,
+      "a_aNaNaN": 1
+     }
+    },
+    "items": {
+     "labels": {
+      "id": 2,
+      "labelListVisibility": 2,
+      "messageListVisibility": 2,
+      "messagesTotal": 2,
+      "messagesUnread": 2,
+      "name": 2,
+      "type": 2
+     }
+    },
+    "keys": {
+     "labels": 7
+    },
+    "kinds": {
+     "obj": 7
+    },
+    "n": 7,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/labels"
+  },
+  "get_gmail/gmail/v1/users/{id}/labels/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:a_NaNaNaNa": 1,
+      "id:a_NaNaNaNaNa": 1
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0028#29",
+    "trace:E_on/automationbench:ep0028#29"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 2,
+   "path_literal_counts": {
+    "p0": {
+     "me": 2
+    },
+    "p1": {
+     "<value>": 2
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "id": {
+      "a_NaNaNaNa": 1,
+      "a_NaNaNaNaNa": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 2,
+     "labelListVisibility": 2,
+     "messageListVisibility": 2,
+     "messagesTotal": 2,
+     "messagesUnread": 2,
+     "name": 2,
+     "type": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/labels/{id}"
+  },
+  "get_gmail/gmail/v1/users/{id}/messages": {
+   "args": {
+    "params.includeSpamTrash": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "bool": 1
+     }
+    },
+    "params.labelIds": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "params.labelIds[]": {
+     "fmt": {
+      "id:a_NaNaNaNaNa": 1,
+      "id:a_aNaNaN": 1
+     },
+     "n": 10,
+     "types": {
+      "str": 10
+     }
+    },
+    "params.maxResults": {
+     "fmt": {},
+     "n": 209,
+     "types": {
+      "int": 209
+     }
+    },
+    "params.q": {
+     "fmt": {
+      "id:a-N": 1
+     },
+     "n": 161,
+     "types": {
+      "str": 161
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 212,
+     "types": {
+      "str": 212
+     }
+    }
+   },
+   "calls": 232,
+   "episodes": 96,
+   "err": 20,
+   "errors": {
+    "401 No gmail account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:A/automationbench:ep0005#3",
+      "trace:A/automationbench:ep0017#1",
+      "trace:A/automationbench:ep0019#9",
+      "trace:A/automationbench:ep0023#7",
+      "trace:A/automationbench:ep0027#9",
+      "trace:A/automationbench:ep0034#8",
+      "trace:A/automationbench:ep0037#9",
+      "trace:A/automationbench:ep0047#4",
+      "trace:E_off/automationbench:ep0017#5",
+      "trace:E_off/automationbench:ep0019#5",
+      "trace:E_off/automationbench:ep0023#12",
+      "trace:E_off/automationbench:ep0023#13"
+     ],
+     "fixed": 0,
+     "n": 20
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0002#12",
+    "trace:A/automationbench:ep0002#16",
+    "trace:A/automationbench:ep0002#22",
+    "trace:A/automationbench:ep0002#5",
+    "trace:A/automationbench:ep0003#1",
+    "trace:A/automationbench:ep0003#12",
+    "trace:A/automationbench:ep0004#13",
+    "trace:A/automationbench:ep0004#9",
+    "trace:A/automationbench:ep0005#3",
+    "trace:A/automationbench:ep0006#1",
+    "trace:A/automationbench:ep0006#23",
+    "trace:A/automationbench:ep0007#10"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 212,
+   "path_literal_counts": {
+    "p0": {
+     "me": 212
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "messages[].id": {
+      "aN": 4,
+      "hex(16)": 1,
+      "msg_NaNaNa": 7,
+      "msg_NaNaNaNa": 6
+     },
+     "messages[].threadId": {
+      "a_NaNaNa": 7,
+      "a_NaNaNaNa": 6,
+      "a_a": 29,
+      "a_a_N": 53
+     }
+    },
+    "items": {
+     "messages": {
+      "id": 183,
+      "threadId": 183
+     }
+    },
+    "keys": {
+     "messages": 212,
+     "resultSizeEstimate": 212
+    },
+    "kinds": {
+     "obj": 212
+    },
+    "n": 212,
+    "paging": {
+     "resultSizeEstimate": 212
+    },
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/messages"
+  },
+  "get_gmail/gmail/v1/users/{id}/messages/{id}": {
+   "args": {
+    "params.format": {
+     "fmt": {},
+     "n": 186,
+     "types": {
+      "str": 186
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 500,
+     "types": {
+      "str": 500
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:aN": 8,
+      "id:hex(16)": 11,
+      "id:msg_NaNaNa": 6,
+      "id:msg_NaNaNaNa": 6,
+      "id:msg_aN": 17,
+      "id:msg_aN_a_N": 3
+     },
+     "n": 500,
+     "types": {
+      "str": 500
+     }
+    }
+   },
+   "calls": 500,
+   "episodes": 74,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0002#8",
+    "trace:A/automationbench:ep0002#9",
+    "trace:A/automationbench:ep0003#13",
+    "trace:A/automationbench:ep0003#14",
+    "trace:A/automationbench:ep0003#15",
+    "trace:A/automationbench:ep0003#3",
+    "trace:A/automationbench:ep0004#11",
+    "trace:A/automationbench:ep0004#14",
+    "trace:A/automationbench:ep0006#10",
+    "trace:A/automationbench:ep0006#11",
+    "trace:A/automationbench:ep0006#12",
+    "trace:A/automationbench:ep0006#3"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 500,
+   "path_literal_counts": {
+    "p0": {
+     "me": 500
+    },
+    "p1": {
+     "<value>": 500
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "id": {
+      "aN": 8,
+      "hex(16)": 11,
+      "msg_NaNaNa": 6,
+      "msg_NaNaNaNa": 6
+     },
+     "message_id": {
+      "aN": 8,
+      "hex(16)": 11,
+      "msg_NaNaNa": 6,
+      "msg_NaNaNaNa": 6
+     },
+     "threadId": {
+      "a_a_a_N": 1
+     },
+     "thread_id": {
+      "a_NaNaNa": 9,
+      "a_NaNaNaNa": 3,
+      "a_a": 27,
+      "a_a_N": 71
+     }
+    },
+    "items": {},
+    "keys": {
+     "attachment_ids": 499,
+     "bcc": 499,
+     "body_html": 11,
+     "body_plain": 482,
+     "cc": 499,
+     "date": 499,
+     "from": 499,
+     "has_attachments": 499,
+     "id": 500,
+     "internal_date": 499,
+     "is_read": 499,
+     "is_starred": 499,
+     "label_ids": 499,
+     "message_id": 499,
+     "size_estimate": 499,
+     "snippet": 11,
+     "subject": 499,
+     "threadId": 1,
+     "thread_id": 499,
+     "to": 499
+    },
+    "kinds": {
+     "obj": 500
+    },
+    "n": 500,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/messages/{id}"
+  },
+  "get_gmail/gmail/v1/users/{id}/threads": {
+   "args": {
+    "params.labelIds": {
+     "fmt": {
+      "json-string": 1
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "params.labelIds[]": {
+     "fmt": {
+      "id:a_NaNaNaNa": 1
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "params.maxResults": {
+     "fmt": {},
+     "n": 13,
+     "types": {
+      "int": 13
+     }
+    },
+    "params.q": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 14,
+     "types": {
+      "str": 14
+     }
+    }
+   },
+   "calls": 15,
+   "episodes": 8,
+   "err": 1,
+   "errors": {
+    "401 No gmail account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:E_on/automationbench:ep0019#4"
+     ],
+     "fixed": 0,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0040#15",
+    "trace:E_on/automationbench:ep0008#3",
+    "trace:E_on/automationbench:ep0008#6",
+    "trace:E_on/automationbench:ep0012#4",
+    "trace:E_on/automationbench:ep0012#8",
+    "trace:E_on/automationbench:ep0012#9",
+    "trace:E_on/automationbench:ep0014#2",
+    "trace:E_on/automationbench:ep0014#7",
+    "trace:E_on/automationbench:ep0015#2",
+    "trace:E_on/automationbench:ep0018#1",
+    "trace:E_on/automationbench:ep0019#4",
+    "trace:E_on/automationbench:ep0028#10"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 14,
+   "path_literal_counts": {
+    "p0": {
+     "me": 14
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "threads[].historyId": {
+      "digits(1)": 11
+     },
+     "threads[].id": {
+      "a_a": 1,
+      "a_a_N": 4,
+      "a_a_a": 4,
+      "a_a_aN": 1
+     }
+    },
+    "items": {
+     "threads": {
+      "historyId": 11,
+      "id": 11,
+      "snippet": 11
+     }
+    },
+    "keys": {
+     "resultSizeEstimate": 14,
+     "threads": 14
+    },
+    "kinds": {
+     "obj": 14
+    },
+    "n": 14,
+    "paging": {
+     "resultSizeEstimate": 14
+    },
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/threads"
+  },
+  "get_gmail/gmail/v1/users/{id}/threads/{id}": {
+   "args": {
+    "params.format": {
+     "fmt": {},
+     "n": 18,
+     "types": {
+      "str": 18
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 63,
+     "types": {
+      "str": 63
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:a_a_N": 16,
+      "id:a_a_aN": 3,
+      "id:a_a_a_aNaN": 3,
+      "id:hex(16)": 15,
+      "id:th_a_N": 2,
+      "id:th_a_a_N_N": 9
+     },
+     "n": 63,
+     "types": {
+      "str": 63
+     }
+    }
+   },
+   "calls": 63,
+   "episodes": 16,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0006#25",
+    "trace:A/automationbench:ep0021#31",
+    "trace:A/automationbench:ep0021#32",
+    "trace:A/automationbench:ep0021#33",
+    "trace:A/automationbench:ep0021#34",
+    "trace:A/automationbench:ep0021#35",
+    "trace:A/automationbench:ep0021#36",
+    "trace:A/automationbench:ep0021#37",
+    "trace:A/automationbench:ep0040#16",
+    "trace:A/automationbench:ep0040#17",
+    "trace:A/automationbench:ep0045#3",
+    "trace:E_off/automationbench:ep0007#6"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 63,
+   "path_literal_counts": {
+    "p0": {
+     "me": 63
+    },
+    "p1": {
+     "<value>": 63
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "id": {
+      "a_a": 4,
+      "a_a_N": 16,
+      "a_a_a": 11,
+      "a_a_aN": 3
+     },
+     "messages[].id": {
+      "aN": 4,
+      "msg_aN": 11,
+      "msg_aN_a_N": 1,
+      "msg_a_N": 19
+     },
+     "messages[].message_id": {
+      "aN": 4,
+      "msg_aN": 11,
+      "msg_aN_a_N": 1,
+      "msg_a_N": 19
+     },
+     "messages[].thread_id": {
+      "a_a": 4,
+      "a_a_N": 16,
+      "a_a_a": 11,
+      "a_a_aN": 3
+     }
+    },
+    "items": {
+     "messages": {
+      "attachment_ids": 63,
+      "bcc": 63,
+      "body_plain": 52,
+      "cc": 63,
+      "date": 63,
+      "from": 63,
+      "has_attachments": 63,
+      "id": 63,
+      "internal_date": 63,
+      "is_read": 63,
+      "is_starred": 63,
+      "label_ids": 63,
+      "message_id": 63,
+      "size_estimate": 63,
+      "subject": 63,
+      "thread_id": 63,
+      "to": 63
+     }
+    },
+    "keys": {
+     "id": 63,
+     "messages": 63,
+     "snippet": 63
+    },
+    "kinds": {
+     "obj": 63
+    },
+    "n": 63,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/threads/{id}"
+  },
+  "get_gmail/gmail/v1/users/{userId}/labels": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0024#11"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 1,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {
+     "labels": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{userId}/labels"
+  },
+  "get_gmail/gmail/v1/users/{userId}/labels/APPROVED": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 1,
+   "errors": {
+    "404 Label APPROVED not found": {
+     "evidence": [
+      "trace:A/automationbench:ep0024#19"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0024#19"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{userId}/labels/APPROVED"
+  },
+  "get_gmail/gmail/v1/users/{userId}/messages": {
+   "args": {
+    "params.includeSpamTrash": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "bool": 4
+     }
+    },
+    "params.labelIds": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "params.maxResults": {
+     "fmt": {},
+     "n": 9,
+     "types": {
+      "int": 9
+     }
+    },
+    "params.q": {
+     "fmt": {
+      "email": 1
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    }
+   },
+   "calls": 9,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0024#1",
+    "trace:A/automationbench:ep0024#12",
+    "trace:A/automationbench:ep0024#16",
+    "trace:A/automationbench:ep0024#17",
+    "trace:A/automationbench:ep0024#18",
+    "trace:A/automationbench:ep0024#28",
+    "trace:A/automationbench:ep0024#29",
+    "trace:A/automationbench:ep0024#7",
+    "trace:A/automationbench:ep0024#8"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 9,
+   "read": true,
+   "response": {
+    "ids": {
+     "messages[].id": {
+      "msg_a_N": 3,
+      "msg_a_a": 4,
+      "msg_a_aN": 4,
+      "msg_a_aN_N": 5
+     },
+     "messages[].threadId": {
+      "a_a": 5,
+      "a_a_a": 4,
+      "th_a_N": 3,
+      "th_a_a_N_N": 2
+     }
+    },
+    "items": {
+     "messages": {
+      "id": 5,
+      "threadId": 5
+     }
+    },
+    "keys": {
+     "messages": 9,
+     "resultSizeEstimate": 9
+    },
+    "kinds": {
+     "obj": 9
+    },
+    "n": 9,
+    "paging": {
+     "resultSizeEstimate": 9
+    },
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{userId}/messages"
+  },
+  "get_gmail/gmail/v1/users/{userId}/messages/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:hex(16)": 1,
+      "id:msg_a_N": 4,
+      "id:msg_a_aN": 3,
+      "id:msg_a_aN_N": 1
+     },
+     "n": 10,
+     "types": {
+      "str": 10
+     }
+    }
+   },
+   "calls": 10,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0024#10",
+    "trace:A/automationbench:ep0024#2",
+    "trace:A/automationbench:ep0024#23",
+    "trace:A/automationbench:ep0024#25",
+    "trace:A/automationbench:ep0024#26",
+    "trace:A/automationbench:ep0024#3",
+    "trace:A/automationbench:ep0024#32",
+    "trace:A/automationbench:ep0024#4",
+    "trace:A/automationbench:ep0024#5",
+    "trace:A/automationbench:ep0024#6"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 10,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 10
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(16)": 1,
+      "msg_a_N": 4,
+      "msg_a_a": 1,
+      "msg_a_aN": 3
+     },
+     "message_id": {
+      "hex(16)": 1,
+      "msg_a_N": 4,
+      "msg_a_a": 1,
+      "msg_a_aN": 3
+     },
+     "thread_id": {
+      "a_a": 4,
+      "a_a_a": 1,
+      "hex(16)": 1,
+      "th_a_N": 4
+     }
+    },
+    "items": {},
+    "keys": {
+     "attachment_ids": 10,
+     "bcc": 10,
+     "body_html": 1,
+     "body_plain": 10,
+     "cc": 10,
+     "date": 10,
+     "from": 10,
+     "has_attachments": 10,
+     "id": 10,
+     "internal_date": 10,
+     "is_read": 10,
+     "is_starred": 10,
+     "label_ids": 10,
+     "message_id": 10,
+     "size_estimate": 10,
+     "snippet": 1,
+     "subject": 10,
+     "thread_id": 10,
+     "to": 10
+    },
+    "kinds": {
+     "obj": 10
+    },
+    "n": 10,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{userId}/messages/{id}"
+  },
+  "get_gmail/gmail/v1/users/{userId}/threads/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:th_a_a_N_N": 2
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0024#15",
+    "trace:A/automationbench:ep0024#20",
+    "trace:A/automationbench:ep0024#21"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 3,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 3
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "id": {
+      "a_a": 1,
+      "th_a_a_N_N": 2
+     },
+     "messages[].id": {
+      "msg_a_aN": 1,
+      "msg_a_aN_N": 1,
+      "msg_a_a_N_N": 2
+     },
+     "messages[].message_id": {
+      "msg_a_aN": 1,
+      "msg_a_aN_N": 1,
+      "msg_a_a_N_N": 2
+     },
+     "messages[].thread_id": {
+      "a_a": 1,
+      "th_a_a_N_N": 2
+     }
+    },
+    "items": {
+     "messages": {
+      "attachment_ids": 3,
+      "bcc": 3,
+      "body_plain": 3,
+      "cc": 3,
+      "date": 3,
+      "from": 3,
+      "has_attachments": 3,
+      "id": 3,
+      "internal_date": 3,
+      "is_read": 3,
+      "is_starred": 3,
+      "label_ids": 3,
+      "message_id": 3,
+      "size_estimate": 3,
+      "subject": 3,
+      "thread_id": 3,
+      "to": 3
+     }
+    },
+    "keys": {
+     "id": 3,
+     "messages": 3,
+     "snippet": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{userId}/threads/{id}"
+  },
+  "post_gmail/gmail/v1/users/{id}/drafts": {
+   "args": {
+    "body.message.raw": {
+     "fmt": {
+      "base64-mime": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.message.threadId": {
+     "fmt": {
+      "id:a_a_N": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    }
+   },
+   "calls": 4,
+   "episodes": 4,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0006#28",
+    "trace:A/automationbench:ep0045#23",
+    "trace:E_off/automationbench:ep0006#24",
+    "trace:E_on/automationbench:ep0006#26"
+   ],
+   "method": "POST",
+   "mime": {
+    "body": 4,
+    "cc": 1,
+    "content-type": 2,
+    "date": 1,
+    "in-reply-to": 3,
+    "mime-version": 1,
+    "references": 3,
+    "subject": 4,
+    "to": 4
+   },
+   "ok": 4,
+   "path_literal_counts": {
+    "p0": {
+     "me": 4
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(16)": 4
+     },
+     "message.id": {
+      "hex(16)": 4
+     },
+     "message.threadId": {
+      "a_a_N": 3,
+      "hex(16)": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 4,
+     "message": 4
+    },
+    "kinds": {
+     "obj": 4
+    },
+    "n": 4,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/drafts"
+  },
+  "post_gmail/gmail/v1/users/{id}/labels": {
+   "args": {
+    "body.labelListVisibility": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.messageListVisibility": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.name": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 3,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0028#23",
+    "trace:E_off/automationbench:ep0028#23",
+    "trace:E_on/automationbench:ep0028#23"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 3,
+   "path_literal_counts": {
+    "p0": {
+     "me": 3
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "a_NaNaNaNa": 1,
+      "a_NaNaNaNaNa": 1,
+      "a_aNaNaN": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 3,
+     "labelListVisibility": 3,
+     "messageListVisibility": 3,
+     "messagesTotal": 3,
+     "messagesUnread": 3,
+     "name": 3,
+     "type": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/labels"
+  },
+  "post_gmail/gmail/v1/users/{id}/messages/send": {
+   "args": {
+    "body.raw": {
+     "fmt": {
+      "base64-mime": 33
+     },
+     "n": 33,
+     "types": {
+      "str": 33
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 33,
+     "types": {
+      "str": 33
+     }
+    }
+   },
+   "calls": 36,
+   "episodes": 26,
+   "err": 3,
+   "errors": {
+    "400 Invalid <id> encoding in message body": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0008#31"
+     ],
+     "fixed": 0,
+     "n": 1
+    },
+    "422 Invalid field value: subject: Input should be a valid string": {
+     "evidence": [
+      "trace:A/automationbench:ep0038#26",
+      "trace:E_on/automationbench:ep0022#29"
+     ],
+     "fixed": 2,
+     "n": 2
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0002#24",
+    "trace:A/automationbench:ep0003#23",
+    "trace:A/automationbench:ep0028#31",
+    "trace:A/automationbench:ep0029#30",
+    "trace:A/automationbench:ep0029#33",
+    "trace:A/automationbench:ep0032#12",
+    "trace:A/automationbench:ep0035#30",
+    "trace:A/automationbench:ep0038#26",
+    "trace:A/automationbench:ep0038#28",
+    "trace:A/automationbench:ep0039#23",
+    "trace:A/automationbench:ep0039#24",
+    "trace:A/automationbench:ep0041#19"
+   ],
+   "method": "POST",
+   "mime": {
+    "body": 33,
+    "cc": 5,
+    "content-type": 16,
+    "date": 8,
+    "from": 22,
+    "in-reply-to": 4,
+    "mime-version": 13,
+    "references": 3,
+    "subject": 33,
+    "to": 33
+   },
+   "ok": 33,
+   "path_literal_counts": {
+    "p0": {
+     "me": 33
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(16)": 33
+     },
+     "threadId": {
+      "hex(16)": 33
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 33,
+     "labelIds": 33,
+     "threadId": 33
+    },
+    "kinds": {
+     "obj": 33
+    },
+    "n": 33,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/messages/send"
+  },
+  "post_gmail/gmail/v1/users/{id}/messages/{id}/modify": {
+   "args": {
+    "body.addLabelIds[]": {
+     "fmt": {
+      "id:a_NaNaNaNaNa": 4,
+      "id:a_aNaNaN": 3
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.removeLabelIds[]": {
+     "fmt": {},
+     "n": 29,
+     "types": {
+      "str": 29
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 36,
+     "types": {
+      "str": 36
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:aN": 4,
+      "id:msg_a_N": 14,
+      "id:msg_a_NaN": 2,
+      "id:msg_a_a_N": 5
+     },
+     "n": 36,
+     "types": {
+      "str": 36
+     }
+    }
+   },
+   "calls": 36,
+   "episodes": 21,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0003#24",
+    "trace:A/automationbench:ep0008#15",
+    "trace:A/automationbench:ep0008#16",
+    "trace:A/automationbench:ep0009#32",
+    "trace:A/automationbench:ep0009#33",
+    "trace:A/automationbench:ep0011#21",
+    "trace:A/automationbench:ep0011#22",
+    "trace:A/automationbench:ep0011#23",
+    "trace:A/automationbench:ep0026#26",
+    "trace:A/automationbench:ep0026#27",
+    "trace:A/automationbench:ep0028#24",
+    "trace:A/automationbench:ep0028#25"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 36,
+   "path_literal_counts": {
+    "p0": {
+     "me": 36
+    },
+    "p1": {
+     "<value>": 36
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "aN": 4,
+      "msg_a_N": 14,
+      "msg_a_NaN": 2,
+      "msg_a_a": 5
+     },
+     "threadId": {
+      "a_a": 3,
+      "a_a_N": 14,
+      "a_a_a": 8,
+      "a_a_aN": 2
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 36,
+     "labelIds": 36,
+     "threadId": 36
+    },
+    "kinds": {
+     "obj": 36
+    },
+    "n": 36,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/messages/{id}/modify"
+  },
+  "post_gmail/gmail/v1/users/{id}/threads/{id}/modify": {
+   "args": {
+    "body.addLabelIds[]": {
+     "fmt": {
+      "id:a_NaNaNaNa": 5
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:a_a_N": 5
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    }
+   },
+   "calls": 5,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:E_on/automationbench:ep0028#24",
+    "trace:E_on/automationbench:ep0028#25",
+    "trace:E_on/automationbench:ep0028#26",
+    "trace:E_on/automationbench:ep0028#27",
+    "trace:E_on/automationbench:ep0028#28"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 5,
+   "path_literal_counts": {
+    "p0": {
+     "me": 5
+    },
+    "p1": {
+     "<value>": 5
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "a_a_N": 5
+     },
+     "messages[].id": {
+      "msg_a_N": 5
+     },
+     "messages[].message_id": {
+      "msg_a_N": 5
+     },
+     "messages[].thread_id": {
+      "a_a_N": 5
+     }
+    },
+    "items": {
+     "messages": {
+      "attachment_ids": 5,
+      "bcc": 5,
+      "body_plain": 5,
+      "cc": 5,
+      "date": 5,
+      "from": 5,
+      "has_attachments": 5,
+      "id": 5,
+      "internal_date": 5,
+      "is_read": 5,
+      "is_starred": 5,
+      "label_ids": 5,
+      "message_id": 5,
+      "size_estimate": 5,
+      "subject": 5,
+      "thread_id": 5,
+      "to": 5
+     }
+    },
+    "keys": {
+     "id": 5,
+     "messages": 5
+    },
+    "kinds": {
+     "obj": 5
+    },
+    "n": 5,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{id}/threads/{id}/modify"
+  },
+  "post_gmail/gmail/v1/users/{userId}/messages/send": {
+   "args": {
+    "body.raw": {
+     "fmt": {
+      "base64-mime": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0024#31"
+   ],
+   "method": "POST",
+   "mime": {
+    "body": 1,
+    "content-type": 1,
+    "date": 1,
+    "mime-version": 1,
+    "subject": 1,
+    "to": 1
+   },
+   "ok": 1,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(16)": 1
+     },
+     "threadId": {
+      "hex(16)": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 1,
+     "labelIds": 1,
+     "threadId": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "gmail/gmail/v1/users/{userId}/messages/send"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 103
+ },
+ "service": "gmail"
+}

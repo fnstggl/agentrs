@@ -1,0 +1,19 @@
+=== Map of the software (from earlier episodes' own observations; may be incomplete) ===
+Routes are METHOD path on the host shown; field! = present in every successful call; flow = where a value came from.
+[slack] host slack.com; 13 routes; seen in 51 episodes
+  POST api/chat.postMessage body(channel!, text!, mrkdwn:bool) -> {channel, message, ok, ts} (20 ep, 3/23 calls failed)
+  GET api/conversations.list params(limit:int, types, exclude_archived:bool, channel:id) -> {channels[]{id,is_archived,is_private,name}, ok, response_metadata} page:response_metadata.next_cursor (49 ep, 6/51 calls failed)
+  fix: GET api/conversations.history "Channel '<value>' not found" -> changed params.channel (1x)
+  flow: GET api/conversations.list .channels[].id -> POST api/chat.postMessage @body.channel (15 ep)
+  error: GET api/conversations.list "401 No slack account is connected to this workspace (no credentials configured for this service)." (6x, never fixed)
+  POST api/conversations.create body(name!, is_private:bool) -> {channel, ok} (2 ep)
+  GET api/conversations.history params(channel!:id, limit!:int, oldest:numeric-string, latest:numeric-string, inclusive:bool) -> {has_more, messages[]{channel,text,ts,type}, ok, response_metadata} page:has_more,response_metadata.next_cursor (19 ep, 1/49 calls failed)
+[sheets] host sheets.googleapis.com; 5 routes; seen in 64 episodes
+  PUT v4/spreadsheets/{id}/values/{id} body(majorDimension!, range!:id, values[][]!:date) params(valueInputOption!) -> {spreadsheetId, updatedCells, updatedColumns, updatedData, updatedRange, updatedRows} (3 ep)
+  GET v4/spreadsheets/{id} params(includeGridData:bool) -> {properties, sheets[]{properties}, spreadsheetId, spreadsheetUrl} (52 ep, 8/61 calls failed)
+  fix: GET v4/spreadsheets/{id} "Spreadsheet with id '<value>' not found" -> changed path.p0 (2x)
+  flow: googleapis:GET drive/v3/files .files[].id -> PUT {id}/values/{id} @path.p0 (3 ep)
+  error: GET v4/spreadsheets/{id} "401 No <id> account is connected to this workspace (no credentials configured for this service)." (3x, never fixed)
+  POST v4/spreadsheets/{id}/values/{id}:append body(values[][]:date) params(insertDataOption, valueInputOption) -> {spreadsheetId, tableRange, updates} (1 ep)
+  GET v4/spreadsheets/{id}/values/{id} -> {majorDimension, range, values} (37 ep, 3/51 calls failed)
+(+52 more map lines not shown)

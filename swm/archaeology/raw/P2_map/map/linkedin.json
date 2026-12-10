@@ -1,0 +1,1141 @@
+{
+ "edges": {
+  "bildghbjnchgigkn": {
+   "at": "params.keywords",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#4>14",
+    "trace:E_off/automationbench:ep0022#4>15",
+    "trace:E_off/automationbench:ep0022#4>16"
+   ],
+   "field": "registrants[].email",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_linkedin/v2/people"
+  },
+  "bmlbfbcfefcjemdp": {
+   "at": "params.company",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0019#6>12",
+    "trace:E_on/automationbench:ep0019#7>12",
+    "trace:E_on/automationbench:ep0019#7>16"
+   ],
+   "field": "companies[].name",
+   "from": "get_linkedin/v2/organizations",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_linkedin/v2/people"
+  },
+  "cdaceladlbelepod": {
+   "at": "params.company",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0022#10>14"
+   ],
+   "field": "profiles[].current_company",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/people"
+  },
+  "cidncidbfmlnccfb": {
+   "at": "body.profile_url",
+   "episodes": 6,
+   "evidence": [
+    "trace:A/automationbench:ep0012#28>31",
+    "trace:A/automationbench:ep0027#1>11",
+    "trace:E_off/automationbench:ep0012#25>30",
+    "trace:E_off/automationbench:ep0012#26>31",
+    "trace:E_off/automationbench:ep0027#3>12",
+    "trace:E_on/automationbench:ep0012#26>36",
+    "trace:E_on/automationbench:ep0027#6>16"
+   ],
+   "field": "profiles[].public_profile_url",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 7,
+   "to": "post_linkedin/v2/invitations"
+  },
+  "cnhjpdbobfplegci": {
+   "at": "params.author",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0019#18>26",
+    "trace:E_on/automationbench:ep0019#7>13"
+   ],
+   "field": "companies[].id",
+   "from": "get_linkedin/v2/organizations",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_linkedin/v2/ugcPosts"
+  },
+  "dfdakfhmheelhjll": {
+   "at": "path.p0",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0019#20>23",
+    "trace:E_off/automationbench:ep0019#4>11"
+   ],
+   "field": "posts[].author_id",
+   "from": "get_linkedin/v2/ugcPosts",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_linkedin/v2/organizations/{id}"
+  },
+  "dilhnfhbefnhnpci": {
+   "at": "body.invitee",
+   "episodes": 5,
+   "evidence": [
+    "trace:A/automationbench:ep0012#28>31",
+    "trace:A/automationbench:ep0027#1>11",
+    "trace:A/automationbench:ep0043#19>27",
+    "trace:E_on/automationbench:ep0012#26>36",
+    "trace:E_on/automationbench:ep0027#6>16"
+   ],
+   "field": "profiles[].id",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_linkedin/v2/invitations"
+  },
+  "dnkdmfnkdhopghde": {
+   "at": "params.company",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0037#14>19"
+   ],
+   "field": "companies[].id",
+   "from": "get_linkedin/v2/organizations",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/people"
+  },
+  "ehjpongjgeajnbap": {
+   "at": "params.keywords",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0022#5>17"
+   ],
+   "field": "registrants[].last_name",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/people"
+  },
+  "feknnkfffgodlmio": {
+   "at": "params.company",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#10>16",
+    "trace:A/automationbench:ep0039#10>17"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_linkedin/v2/people"
+  },
+  "fnlkekmddedbmagp": {
+   "at": "params.keywords",
+   "episodes": 5,
+   "evidence": [
+    "trace:A/automationbench:ep0019#6>27",
+    "trace:A/automationbench:ep0037#3>22",
+    "trace:A/automationbench:ep0043#9>18",
+    "trace:A/automationbench:ep0043#9>19",
+    "trace:A/automationbench:ep0043#9>20",
+    "trace:A/automationbench:ep0043#9>21",
+    "trace:E_off/automationbench:ep0012#21>25",
+    "trace:E_off/automationbench:ep0012#21>26",
+    "trace:E_on/automationbench:ep0012#24>26",
+    "trace:E_on/automationbench:ep0012#24>27"
+   ],
+   "field": "records[].Name",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 10,
+   "to": "get_linkedin/v2/people"
+  },
+  "gchpokppahkcedaf": {
+   "at": "params.name",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#2>32"
+   ],
+   "field": "meetings[].topic~",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/organizations"
+  },
+  "gdhbjpdfemfhgfai": {
+   "at": "params.name",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#14>22"
+   ],
+   "field": "profiles[].current_company~",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/organizations"
+  },
+  "gjgieoheiclhddlh": {
+   "at": "params.keywords",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0019#7>16"
+   ],
+   "field": "companies[].name",
+   "from": "get_linkedin/v2/organizations",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/people"
+  },
+  "gnkmcjfkjbakmboe": {
+   "at": "params.keywords",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0012#10>23",
+    "trace:E_off/automationbench:ep0012#11>24",
+    "trace:E_off/automationbench:ep0012#9>22"
+   ],
+   "field": "from",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_linkedin/v2/people"
+  },
+  "gphdhbhfgbbacmji": {
+   "at": "params.company",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0019#6>24",
+    "trace:A/automationbench:ep0019#6>25",
+    "trace:A/automationbench:ep0037#3>16",
+    "trace:E_off/automationbench:ep0019#8>14"
+   ],
+   "field": "records[].Name",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 4,
+   "to": "get_linkedin/v2/people"
+  },
+  "hogifadomhnpmhgo": {
+   "at": "params.company",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0012#21>27"
+   ],
+   "field": "records[].Company",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/people"
+  },
+  "ilbdjmomkkikamln": {
+   "at": "path.p0",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0043#17>22",
+    "trace:E_on/automationbench:ep0021#28>31",
+    "trace:E_on/automationbench:ep0021#28>32"
+   ],
+   "field": "elements[].to~",
+   "from": "get_linkedin/v2/connections",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_linkedin/v2/people/{id}"
+  },
+  "janolkcmkgllpmif": {
+   "at": "params.author",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0019#4>9"
+   ],
+   "field": "posts[].author_id",
+   "from": "get_linkedin/v2/ugcPosts",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/ugcPosts"
+  },
+  "jnoiaekgoekakoam": {
+   "at": "params.name",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#15>23"
+   ],
+   "field": "profiles[].current_company",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/organizations"
+  },
+  "lflocghfcjoahglg": {
+   "at": "params.keywords",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0022#5>15",
+    "trace:A/automationbench:ep0022#5>16",
+    "trace:E_off/automationbench:ep0022#4>19",
+    "trace:E_on/automationbench:ep0022#4>10",
+    "trace:E_on/automationbench:ep0022#4>11",
+    "trace:E_on/automationbench:ep0022#4>12"
+   ],
+   "field": "registrants[].email~",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->read",
+   "n": 6,
+   "to": "get_linkedin/v2/people"
+  },
+  "ligajkpaehdagfgd": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0019#7>17"
+   ],
+   "field": "companies[].admin_ids[]",
+   "from": "get_linkedin/v2/organizations",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/people/{id}"
+  },
+  "mdclomffnffmmele": {
+   "at": "params.company_id",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0019#4>11"
+   ],
+   "field": "posts[].author_id",
+   "from": "get_linkedin/v2/ugcPosts",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_linkedin/v2/organizations/{id}"
+  },
+  "mjphjilgdhmhhedj": {
+   "at": "path.p0",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0019#18>22",
+    "trace:A/automationbench:ep0037#14>15",
+    "trace:A/automationbench:ep0037#14>25",
+    "trace:E_on/automationbench:ep0019#7>9"
+   ],
+   "field": "companies[].id",
+   "from": "get_linkedin/v2/organizations",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 4,
+   "to": "get_linkedin/v2/organizations/{id}"
+  },
+  "moggomnhjbpjfgik": {
+   "at": "body.profile_id",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0043#17>26"
+   ],
+   "field": "elements[].to~",
+   "from": "get_linkedin/v2/connections",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_linkedin/v2/messages"
+  },
+  "olmabmiccnofjmjl": {
+   "at": "params.keywords",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0012#24>34",
+    "trace:E_on/automationbench:ep0012#24>35"
+   ],
+   "field": "records[].Name",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_linkedin/v2/connections"
+  },
+  "ooekmeeiokelgdbi": {
+   "at": "path.p0",
+   "episodes": 6,
+   "evidence": [
+    "trace:A/automationbench:ep0027#1>4",
+    "trace:A/automationbench:ep0041#13>14",
+    "trace:E_off/automationbench:ep0027#3>7",
+    "trace:E_on/automationbench:ep0012#26>28",
+    "trace:E_on/automationbench:ep0012#26>29",
+    "trace:E_on/automationbench:ep0012#27>30",
+    "trace:E_on/automationbench:ep0014#15>17",
+    "trace:E_on/automationbench:ep0027#6>7"
+   ],
+   "field": "profiles[].id",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->read",
+   "n": 8,
+   "to": "get_linkedin/v2/people/{id}"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "A/automationbench:ep0012",
+  "A/automationbench:ep0019",
+  "A/automationbench:ep0021",
+  "A/automationbench:ep0022",
+  "A/automationbench:ep0027",
+  "A/automationbench:ep0034",
+  "A/automationbench:ep0037",
+  "A/automationbench:ep0039",
+  "A/automationbench:ep0041",
+  "A/automationbench:ep0043",
+  "E_off/automationbench:ep0012",
+  "E_off/automationbench:ep0019",
+  "E_off/automationbench:ep0021",
+  "E_off/automationbench:ep0022",
+  "E_off/automationbench:ep0027",
+  "E_on/automationbench:ep0012",
+  "E_on/automationbench:ep0014",
+  "E_on/automationbench:ep0019",
+  "E_on/automationbench:ep0021",
+  "E_on/automationbench:ep0022",
+  "E_on/automationbench:ep0027"
+ ],
+ "error_fix": {
+  "febgafelaccgbfia": {
+   "error": "Profile '<value>' not found",
+   "evidence": [
+    "trace:A/automationbench:ep0037#18",
+    "trace:A/automationbench:ep0037#19"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_linkedin/v2/people/{id}",
+   "then": "get_linkedin/v2/people"
+  }
+ },
+ "hosts": {
+  "api.linkedin.com": 107
+ },
+ "n_calls": 107,
+ "n_episodes": 21,
+ "routes": {
+  "get_linkedin/v2/connections": {
+   "args": {
+    "params.count": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "int": 7
+     }
+    },
+    "params.keywords": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "params.q": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    }
+   },
+   "calls": 7,
+   "episodes": 5,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0021#29",
+    "trace:A/automationbench:ep0043#17",
+    "trace:E_off/automationbench:ep0021#36",
+    "trace:E_on/automationbench:ep0012#33",
+    "trace:E_on/automationbench:ep0012#34",
+    "trace:E_on/automationbench:ep0012#35",
+    "trace:E_on/automationbench:ep0021#28"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 7,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {
+     "elements": {
+      "to": 4
+     }
+    },
+    "keys": {
+     "elements": 7,
+     "paging": 7
+    },
+    "kinds": {
+     "obj": 7
+    },
+    "n": 7,
+    "paging": {
+     "paging.total": 7
+    },
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/connections"
+  },
+  "get_linkedin/v2/organizations": {
+   "args": {
+    "params.name": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "params.role_type": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 10,
+   "episodes": 6,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0019#18",
+    "trace:A/automationbench:ep0019#21",
+    "trace:A/automationbench:ep0037#14",
+    "trace:E_off/automationbench:ep0019#6",
+    "trace:E_off/automationbench:ep0022#22",
+    "trace:E_off/automationbench:ep0022#23",
+    "trace:E_off/automationbench:ep0022#32",
+    "trace:E_off/automationbench:ep0022#33",
+    "trace:E_on/automationbench:ep0019#7",
+    "trace:E_on/automationbench:ep0027#13"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 10,
+   "read": true,
+   "response": {
+    "ids": {
+     "companies[].id": {
+      "a_a_N": 1,
+      "li_a_N": 4,
+      "li_a_a_N": 1
+     }
+    },
+    "items": {
+     "companies": {
+      "admin_ids": 5,
+      "company_size": 1,
+      "description": 1,
+      "employee_count": 4,
+      "follower_count": 5,
+      "id": 5,
+      "industry": 1,
+      "is_verified": 5,
+      "name": 5,
+      "previous_employee_count": 4,
+      "specialties": 5,
+      "website": 1
+     }
+    },
+    "keys": {
+     "companies": 10,
+     "success": 10,
+     "total_count": 10
+    },
+    "kinds": {
+     "obj": 10
+    },
+    "n": 10,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/organizations"
+  },
+  "get_linkedin/v2/organizations/{id}": {
+   "args": {
+    "params.company_id": {
+     "fmt": {
+      "id:li_a_N": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:a_a_N": 2,
+      "id:li_a_N": 4
+     },
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    }
+   },
+   "calls": 6,
+   "episodes": 4,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0019#22",
+    "trace:A/automationbench:ep0019#23",
+    "trace:A/automationbench:ep0037#15",
+    "trace:A/automationbench:ep0037#25",
+    "trace:E_off/automationbench:ep0019#11",
+    "trace:E_on/automationbench:ep0019#9"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 6,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 6
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "company.id": {
+      "a_a_N": 2,
+      "li_a_N": 4
+     }
+    },
+    "items": {},
+    "keys": {
+     "company": 6,
+     "success": 6
+    },
+    "kinds": {
+     "obj": 6
+    },
+    "n": 6,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/organizations/{id}"
+  },
+  "get_linkedin/v2/people": {
+   "args": {
+    "params.company": {
+     "fmt": {
+      "id:a_a_N": 1
+     },
+     "n": 17,
+     "types": {
+      "str": 17
+     }
+    },
+    "params.count": {
+     "fmt": {},
+     "n": 40,
+     "types": {
+      "int": 40
+     }
+    },
+    "params.keywords": {
+     "fmt": {
+      "email": 6,
+      "empty": 1,
+      "id:a@a": 1
+     },
+     "n": 34,
+     "types": {
+      "str": 34
+     }
+    },
+    "params.location": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "params.title": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 51,
+   "episodes": 20,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0012#28",
+    "trace:A/automationbench:ep0012#29",
+    "trace:A/automationbench:ep0019#24",
+    "trace:A/automationbench:ep0019#25",
+    "trace:A/automationbench:ep0019#27",
+    "trace:A/automationbench:ep0021#26",
+    "trace:A/automationbench:ep0022#14",
+    "trace:A/automationbench:ep0022#15",
+    "trace:A/automationbench:ep0022#16",
+    "trace:A/automationbench:ep0022#17",
+    "trace:A/automationbench:ep0027#1",
+    "trace:A/automationbench:ep0034#4"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 51,
+   "read": true,
+   "response": {
+    "ids": {
+     "profiles[].current_company_id": {
+      "li_a_N": 7
+     },
+     "profiles[].id": {
+      "li_a": 16,
+      "li_a_a": 3,
+      "li_a_a_N": 2,
+      "prof_a": 5
+     }
+    },
+    "items": {
+     "profiles": {
+      "company_size": 15,
+      "connections_count": 36,
+      "current_company": 36,
+      "current_company_id": 7,
+      "current_title": 29,
+      "education": 36,
+      "email": 28,
+      "experiences": 36,
+      "first_name": 36,
+      "headline": 22,
+      "id": 36,
+      "industry": 5,
+      "last_name": 36,
+      "location": 6,
+      "previous_title": 5,
+      "public_profile_url": 14,
+      "skills": 36,
+      "summary": 6,
+      "title_changed": 5
+     }
+    },
+    "keys": {
+     "count": 51,
+     "profiles": 51,
+     "success": 51
+    },
+    "kinds": {
+     "obj": 51
+    },
+    "n": 51,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/people"
+  },
+  "get_linkedin/v2/people/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:prof_a_N": 1,
+      "id:prof_a_a_N": 3
+     },
+     "n": 12,
+     "types": {
+      "str": 12
+     }
+    }
+   },
+   "calls": 13,
+   "episodes": 10,
+   "err": 1,
+   "errors": {
+    "Profile '<value>' not found": {
+     "evidence": [
+      "trace:A/automationbench:ep0037#18"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0027#4",
+    "trace:A/automationbench:ep0037#18",
+    "trace:A/automationbench:ep0041#14",
+    "trace:A/automationbench:ep0043#22",
+    "trace:E_off/automationbench:ep0027#7",
+    "trace:E_on/automationbench:ep0012#28",
+    "trace:E_on/automationbench:ep0012#29",
+    "trace:E_on/automationbench:ep0012#30",
+    "trace:E_on/automationbench:ep0014#17",
+    "trace:E_on/automationbench:ep0019#17",
+    "trace:E_on/automationbench:ep0021#31",
+    "trace:E_on/automationbench:ep0021#32"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 12,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 12
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "profile.current_company_id": {
+      "li_a_N": 1
+     },
+     "profile.id": {
+      "li_a": 2,
+      "li_a_a": 1,
+      "prof_a": 2,
+      "prof_a_N": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "profile": 12,
+     "success": 12
+    },
+    "kinds": {
+     "obj": 12
+    },
+    "n": 12,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/people/{id}"
+  },
+  "get_linkedin/v2/ugcPosts": {
+   "args": {
+    "params.author": {
+     "fmt": {
+      "id:li_a_N": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "params.q": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "params.sortBy": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 8,
+   "episodes": 4,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0019#19",
+    "trace:A/automationbench:ep0019#20",
+    "trace:A/automationbench:ep0019#26",
+    "trace:A/automationbench:ep0037#17",
+    "trace:A/automationbench:ep0037#24",
+    "trace:E_off/automationbench:ep0019#4",
+    "trace:E_off/automationbench:ep0019#9",
+    "trace:E_on/automationbench:ep0019#13"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 8,
+   "read": true,
+   "response": {
+    "ids": {
+     "posts[].author_id": {
+      "li_a_N": 2
+     },
+     "posts[].id": {
+      "post_a": 2,
+      "post_a_a": 2
+     }
+    },
+    "items": {
+     "posts": {
+      "author_id": 2,
+      "author_type": 2,
+      "comments": 2,
+      "comments_count": 2,
+      "created_at": 2,
+      "id": 2,
+      "is_deleted": 2,
+      "is_reshare_disabled_by_author": 2,
+      "lifecycle_state": 2,
+      "likes": 2,
+      "likes_count": 2,
+      "shares_count": 2,
+      "text": 2,
+      "views_count": 2,
+      "visibility": 2
+     }
+    },
+    "keys": {
+     "count": 8,
+     "posts": 8,
+     "success": 8
+    },
+    "kinds": {
+     "obj": 8
+    },
+    "n": 8,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/ugcPosts"
+  },
+  "get_linkedin/v2/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 3,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0012#30",
+    "trace:E_off/automationbench:ep0012#29",
+    "trace:E_on/automationbench:ep0012#31"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 3,
+   "path_literal_counts": {
+    "p0": {
+     "me": 3
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "id": {
+      "urn:a:a:aN": 3
+     }
+    },
+    "items": {},
+    "keys": {
+     "headline": 3,
+     "id": 3,
+     "localizedFirstName": 3,
+     "localizedLastName": 3,
+     "location": 3,
+     "phone": 3,
+     "profile_picture_url": 3,
+     "public_profile_url": 3,
+     "success": 3,
+     "summary": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/{id}"
+  },
+  "post_linkedin/v2/invitations": {
+   "args": {
+    "body.invitee": {
+     "fmt": {
+      "id:prof_a_a_N": 2
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.message": {
+     "fmt": {},
+     "n": 8,
+     "types": {
+      "str": 8
+     }
+    },
+    "body.profile_url": {
+     "fmt": {
+      "url": 7
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    }
+   },
+   "calls": 8,
+   "episodes": 7,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0012#31",
+    "trace:A/automationbench:ep0027#11",
+    "trace:A/automationbench:ep0043#27",
+    "trace:E_off/automationbench:ep0012#30",
+    "trace:E_off/automationbench:ep0012#31",
+    "trace:E_off/automationbench:ep0027#12",
+    "trace:E_on/automationbench:ep0012#36",
+    "trace:E_on/automationbench:ep0027#16"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 8,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "inv_NaNaNaNa": 1,
+      "inv_NaNaNaNaNaNa": 1,
+      "inv_aNaN": 1,
+      "inv_aNaNaNa": 1
+     },
+     "invitation_id": {
+      "inv_NaNaNaNa": 1,
+      "inv_NaNaNaNaNaNa": 1,
+      "inv_aNaN": 1,
+      "inv_aNaNaNa": 1
+     },
+     "sender_profile_id": {
+      "a_a": 1,
+      "prof_a_a_N": 3,
+      "urn:a:a:aN": 4
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 8,
+     "invitation_id": 8,
+     "invitation_type": 8,
+     "message": 8,
+     "profile_url": 8,
+     "recipient_profile_url": 8,
+     "sender_profile_id": 8,
+     "sent_at": 8,
+     "status": 8,
+     "success": 8
+    },
+    "kinds": {
+     "obj": 8
+    },
+    "n": 8,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/invitations"
+  },
+  "post_linkedin/v2/messages": {
+   "args": {
+    "body.profile_id": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.subject": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.text": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0043#26"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 1,
+   "read": false,
+   "response": {
+    "ids": {
+     "message.id": {
+      "urn:a:a:N": 1
+     },
+     "message.recipient_profile_id": {
+      "li_a": 1
+     },
+     "message.sender_profile_id": {
+      "a_a": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "message": 1,
+     "success": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "linkedin/v2/messages"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 21
+ },
+ "service": "linkedin"
+}
