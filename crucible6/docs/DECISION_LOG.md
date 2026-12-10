@@ -4238,3 +4238,62 @@ for the earlier c6-*-evidence-* releases).
 * The owner's approval of deleting the empty `acceptance/E12` folder could not be executed: a built-in safety check
   blocked the removal. The empty folder and the 4.35 GB `acceptance/E12.release-staging/` (temporary upload parts)
   are left for the owner to remove.
+
+## D6-114 Phase 3 registration steps at 97d1ec1e2; start-moved defect C6-P3-1 found and fixed; new final code commit (2026-12-10)
+
+**Done at 97d1ec1e2 (pushed; full suite at 5e712267f 2188 passed, D6-113):**
+* O2 equivalence evidence from a clean detached worktree (`/workspace/agentrs-wt-c6-p3reg`, CPUs 30-31,86-87,
+  03:25-05:21Z): complete, one commit, all_bit_equivalent (12/12 configurations, 0 mismatches), registration_grade,
+  worktree clean at start and end; the scripted path VERIFIED on both paths. It is SUPERSEDED by the evidence at the
+  new final code commit (below) and kept, not committed, at /workspace/crucible6-runs/p3/o2-evidence/97d1ec1e2.../.
+* `p3_seal.py init-salts` (05:23Z). Public commitments: train c36c560c89b56a0a..., eval 30975e24adc96677...,
+  confirm e02af6f15bb99efd... (full values in the registry entry). Only the receipt was read.
+* `p3_seal.py build-train-pool --workers 8 --scan-root /workspace/crucible6-runs` (05:24-05:29Z, CPUs
+  32-39,88-95): 1,024 worlds, content f6cfae0d95632e74..., seed-list commitment 6d3c1fcc90b713c0..., overlap 0 with
+  152 other sets (149 development pools, 3 sealed sets; 37,803 seeds).
+* Learner seeds 50-55 and 60-65 re-checked unused: no run directory named for them under /workspace/crucible6-runs,
+  no such seed in run, config, status, state or launch records, none in the registry.
+
+**C6-P3-1 (DEFECTS.md).** `phase3_driver.py pools` then refused: 8 of the 1,024 pool worlds have an agent sealed in a
+pocket with no other free reachable cell, and 3 of them (31, 40, 75) fell in the familiar windows. The start-moved
+builder refuses such a world by design. The smoke pools never contained one.
+
+**Lead ruling:**
+1. The familiar set is the first 32 training-pool worlds of each type whose agents can all be start-moved
+   (`start_moved.movable`: every agent has at least n_agents candidate cells, so the move can never fail). The
+   familiar and start-moved sets stay the same worlds; skipped worlds are listed in the pools manifest. The rule
+   depends on layout only, never on a learner. In the registered pool, 31, 40 and 75 are replaced by 121, 147 and
+   191 (dry run on the real pool: 160 worlds, 32 per type, start-moved built).
+2. This is a code change to the pinned trees, so the commit recording this entry becomes the new final code commit
+   C. Its diff from 97d1ec1e2 touches only `src/crucible6/discovery/start_moved.py` and
+   `experiments/discovery/phase3/phase3_driver.py` (plus a test and documents). protocol_sha256 is unchanged
+   (b0be7383...), and neither the sealing script, the protocol module, the world generators nor the pool code change.
+3. The salts and the training pool are NOT regenerated. They are generated once by design, and the lead never touches
+   the sealed root. Their receipts name 97d1ec1e2 as code commit; the registry entry records that, and that the code
+   they depend on is identical at C.
+4. From C, in draft 6.7 order: full suite, push, O2 equivalence evidence at C from a clean worktree, `pools` at C,
+   then the registration commit.
+
+**Independent review of the change** (fresh reviewer agent, code only; read-only run on the real pool): ACCEPT WITH
+NOTES, nothing blocking. `movable` is sufficient for any draws and agent order (each agent keeps at least
+count - (n_agents - 1) >= 1 candidate); it is stricter than exact (it also rejects pool worlds 410 and 418, outside
+every familiar window, so the familiar set is the same under the exact rule); selection is deterministic and
+layout-only; protocol, sealing, pool build and primary contrast untouched. Notes applied before C:
+* the evaluation path (`secondary_sets`) now refuses unless its familiar indices and both content hashes equal those
+  `pools` recorded in the manifest (the selection depends on helpers no hash pins: `cell_solid`, `reachable_mask`);
+* `familiar_indices` requires the world set (no fallback to the old rule), and `_familiar` refuses a world/record
+  length mismatch or a type left short because unmovable worlds were skipped;
+* a test of the manifest check through the driver; the docstring counts made exact.
+Targeted tests 6/6; the real-pool dry run gives the same 160 worlds and content hashes as before the notes.
+
+**Lane and launcher for the primary training (draft 4.5; at least 14 logical CPUs, about 40 GB RAM):**
+* CPUs 28-39 and 84-95, 24 logical CPUs (12 physical cores, no sibling of a CAM-live or CLR CPU).
+* Each CAM seed gets one physical core (28-33 with siblings 84-89). The 18 fused runs (ppo, ppo_icm, wm_dreamer)
+  queue on the 12 single CPUs 34-39 and 90-95. Expected about 22-23 h to the end of the primary (draft 4.5 table).
+* The launcher (`/workspace/crucible6-runs/p3/launch/p3_queue.sh`) runs every process under taskset. It resumes
+  unfinished runs, retries a failed attempt at most 3 times and then leaves the run for the lead (mark-incomplete is
+  lead-only). It starts no job below 16 GB of free disk. It is committed with the checkpoint SHA256SUMS commit (6.7
+  step 6).
+* Disk: 26 GB free now and the primary needs about 11.2 GB, so the end of the primary is at the 15 GB reserve unless
+  the owner removes the 4.1 GB `acceptance/E12.release-staging` folder (temporary upload parts the safety check would
+  not let the lead remove).

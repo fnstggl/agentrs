@@ -14,6 +14,12 @@ are
 * not any agent's original cell and not another agent's new cell;
 and its heading is redrawn uniformly (as agent_redraw_reachable). A world with no such cell for some agent raises
 StartMoveError (never silently left in place). `moves` lists, per world, the original and new cells (evaluator-only).
+
+`movable(cfg, p, s)` says in advance whether a world can always be moved, whatever the draws (D6-114): 8 of the 1,024
+Phase 3 training-pool worlds have one agent sealed in a pocket with no other free reachable cell, so the familiar set
+takes only movable worlds (phase3_driver.familiar_indices) and the familiar and start-moved sets stay the same worlds.
+The test is sufficient, not exact: it also rejects 2 more pool worlds (410, 418) whose lone-component agent has 1 cell,
+none of them inside the familiar windows.
 """
 from __future__ import annotations
 
@@ -44,6 +50,25 @@ def free_cells(cfg, p: dict, s: dict) -> np.ndarray:
     solid = np.asarray(cell_solid(np, cfg, p, s))
     empty = np.asarray(s["cell_matter"]).sum(-1) == 0
     return ~solid & empty & (np.asarray(s["cell_terrain"]) != schema.TERRAIN_ROCK)
+
+
+def candidate_counts(cfg, p: dict, s: dict) -> list:
+    """Per agent: free cells reachable from its own original cell that are no agent's original cell (before draws)."""
+    from ..gen.disc.common import reachable_mask
+    pos0 = np.asarray(s["agent_pos"])
+    free = free_cells(cfg, p, s)
+    orig = {tuple(int(v) for v in pos0[j]) for j in range(cfg.n_agents)}
+    out = []
+    for j in range(cfg.n_agents):
+        ok = reachable_mask(np.asarray(s["cell_terrain"]), tuple(int(v) for v in pos0[j])) & free
+        out.append(sum(1 for c in np.argwhere(ok) if tuple(int(v) for v in c) not in orig))
+    return out
+
+
+def movable(cfg, p: dict, s: dict) -> bool:
+    """True when move_agents cannot fail on this world whatever its draws: every agent has at least n_agents candidate
+    cells (the agents before it take at most n_agents - 1 of them)."""
+    return min(candidate_counts(cfg, p, s)) >= cfg.n_agents
 
 
 def move_agents(cfg, p: dict, s: dict, rng: np.random.Generator) -> tuple[dict, list]:

@@ -477,6 +477,68 @@ def test_start_moved_set_moves_every_agent_to_another_reachable_free_cell():
         assert [m["to"] for m in moves[i]["agents"]] == [list(c) for c in new]
 
 
+def test_familiar_set_takes_only_movable_worlds_and_start_moved_never_fails():
+    """D6-114: a world with an agent sealed in a pocket cannot be start-moved; the familiar set skips it (the next
+    movable world of that type takes its place) and records it, so the start-moved set is always buildable."""
+    from crucible6 import schema
+    from crucible6.discovery import disc_metric as DM
+    from crucible6.discovery import worlds as WD
+    from crucible6.discovery.start_moved import StartMoveError, candidate_counts, movable, start_moved_set
+    ws, recs = DM.family_set("A2-mixed", 12, "train", start=PR.SMOKE_DEV_START)
+    assert all(movable(ws.cfg, p, s) for p, s in zip(ws.params, ws.states))
+    # seal agent 1 of world 0 in: ROCK on its four neighbours
+    s0 = {k: np.array(v, copy=True) for k, v in ws.states[0].items()}
+    y, x = (int(v) for v in np.asarray(s0["agent_pos"])[1])
+    H, W = s0["cell_terrain"].shape[:2]
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        if 0 <= y + dy < H and 0 <= x + dx < W:
+            s0["cell_terrain"][y + dy, x + dx] = schema.TERRAIN_ROCK
+    assert candidate_counts(ws.cfg, ws.params[0], s0)[1] == 0 and not movable(ws.cfg, ws.params[0], s0)
+    bad = WD.WorldSet(ws.cfg, [dict(p) for p in ws.params], [s0] + [dict(s) for s in ws.states[1:]],
+                      list(ws.aliases), None if ws.seeds is None else list(ws.seeds), {})
+    with pytest.raises(StartMoveError):
+        start_moved_set(bad.subset([0]), recs[:1])
+    per = 1
+    plain, none_skipped = D._familiar(recs, per, ws)
+    assert none_skipped == [] and plain == D.familiar_indices(recs, per, ws)
+    idx, skipped = D._familiar(recs, per, bad)
+    assert 0 in plain and 0 not in idx and skipped == [0]
+    t0 = recs[0]["mtype"]
+    nxt = next(i for i in range(1, len(recs)) if recs[i]["mtype"] == t0)
+    assert nxt in idx and D.familiar_indices(recs, per, bad) == idx
+    assert set(idx) - {nxt} == set(plain) - {0}
+    start_moved_set(bad.subset(idx), [recs[i] for i in idx])          # never raises on a movable selection
+    assert D._familiar(recs, len(recs), ws)[0] == list(range(len(recs)))  # a small pool keeps every world
+    only = [i for i in range(len(recs)) if recs[i]["mtype"] == t0]
+    with pytest.raises(G.RefusedError):                                  # short because a world was skipped
+        D._familiar(recs, len(only), bad)
+
+
+def test_evaluation_refuses_familiar_sets_that_differ_from_the_pools_manifest(run, tmp_path):
+    """D6-114 review: the evaluation path re-derives the familiar / start-moved sets and must match what `pools`
+    recorded (indices and both content hashes), or refuse."""
+    import shutil
+    root = tmp_path / "p3"
+    for d in ("pools", "evaluator"):
+        shutil.copytree(Path(run) / d, root / d)
+    ctx = D.Ctx(smoke=True, root=root, sealed_root=Path(run) / "sealed-standin")
+    sets = D.secondary_sets(ctx)
+    assert len(sets["familiar"][0]) == len(sets["start_moved"][0]) > 0
+    mf = root / "pools" / "manifest.json"
+    man = json.loads(mf.read_text())
+    for key, bad in (("familiar", {"content_sha256": "0" * 64}), ("start_moved", {"content_sha256": "0" * 64}),
+                     ("familiar", {"train_indices": man["pools"]["familiar"]["train_indices"][1:]})):
+        m2 = json.loads(json.dumps(man))
+        m2["pools"][key].update(bad)
+        mf.write_text(json.dumps(m2))
+        with pytest.raises(G.RefusedError):
+            D.secondary_sets(ctx)
+    del man["pools"]["start_moved"]
+    mf.write_text(json.dumps(man))
+    with pytest.raises(G.RefusedError):
+        D.secondary_sets(ctx)
+
+
 # ------------------------------------------------------------------------------------------------ contrast
 def _tables(tmp, arm, mtype, gains, base=0.02, S=5, W=64, sd=0.02, seed=0, role="primary", grid=PR.CLAIM_GRID):
     rng = np.random.default_rng(seed)

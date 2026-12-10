@@ -424,6 +424,24 @@ evidence, fix commit and regression test when fixed.
 
 
 
+### C6-P3-1 (major for Phase 3 registration, FIXED by the lead, D6-114): the start-moved set could not be built from the registered training pool
+* area: `discovery/start_moved.py`, `experiments/discovery/phase3/phase3_driver.py` (familiar_indices, `pools`, secondary_sets)
+* found: `phase3_driver.py pools` at 97d1ec1e2 on the registered 1,024-world training pool raised StartMoveError
+  ("agent 1: no other free cell reachable from (5, 6)"); no output was written. The smoke pools (2-16 worlds) never
+  contained such a world.
+* cause: 8 of the 1,024 pool worlds (0.8%; intake 3, catalysis 2, ignition 2, mixing 1) have one agent sealed in a
+  pocket with no other free reachable cell. Three of them (pool indices 31, 40, 75) fell in the familiar windows (the
+  first 32 worlds of each type). The builder refuses such a world by design (never leaves an agent in place).
+* fix: `start_moved.movable` (every agent has at least n_agents candidate cells, so a move can never fail whatever the
+  draws); the familiar set is the first 32 MOVABLE worlds of each type, so familiar and start-moved stay the same
+  worlds; skipped worlds are listed in the pools manifest. In the registered pool: 31, 40, 75 replaced by 121, 147,
+  191. The rule depends on layout only. protocol_sha256, the sealing and pool code are unchanged. Evaluation
+  (`secondary_sets`) refuses unless its sets equal the ones `pools` recorded (indices, both content hashes).
+  Tests: test_familiar_set_takes_only_movable_worlds_and_start_moved_never_fails,
+  test_evaluation_refuses_familiar_sets_that_differ_from_the_pools_manifest. Reviewed: ACCEPT WITH NOTES (D6-114).
+* note for WS-FAM: Family A v2 admits worlds where an agent cannot leave its start pocket (0.8% of the pool). Training
+  and the sealed blocks are unaffected by this fix; whether admission should exclude them is a family question.
+
 ### C6-ISO-18 (minor, open): the Track A bundle's schema stub lacks A_WAIT (D6-81)
 * iso/bundle.py STUBS["crucible6.schema"] does not provide A_WAIT, which PopLearner(action_blind=True) uses, so an
   action-blind learner cannot be built in any jailed learner role.

@@ -35,6 +35,7 @@ The training entry point imports neither the evaluator (evalx), the discovery pa
 from __future__ import annotations
 
 import argparse
+import collections
 import dataclasses
 import hashlib
 import json
@@ -248,12 +249,32 @@ def ws_of(pool, name: str, family: str, split: str):
     return ws
 
 
-def familiar_indices(records: list, per_type: int) -> list:
-    got = {t: [] for t in PR.TYPES}
+def familiar_indices(records: list, per_type: int, ws) -> list:
+    """The first `per_type` training-pool worlds of each type, in pool order, whose agents can all be start-moved
+    (start_moved.movable; lead, D6-114): the familiar and start-moved sets stay the same worlds, and the rule depends
+    on the layout only, never on any learner."""
+    return _familiar(records, per_type, ws)[0]
+
+
+def _familiar(records: list, per_type: int, ws) -> tuple:
+    """(familiar indices, unmovable indices skipped inside the per-type windows). Refuses a pool whose world set and
+    records disagree in length, or a type left short of `per_type` because unmovable worlds were skipped (a pool with
+    fewer worlds of a type, as the smoke pools, keeps them all)."""
+    from crucible6.discovery.start_moved import movable
+    if len(ws) != len(records):
+        raise G.RefusedError(f"familiar set: {len(ws)} worlds but {len(records)} records")
+    got, skipped = {t: [] for t in PR.TYPES}, []
     for i, r in enumerate(records):
         if len(got[r["mtype"]]) < per_type:
+            if not movable(ws.cfg, ws.params[i], ws.states[i]):
+                skipped.append(i)
+                continue
             got[r["mtype"]].append(i)
-    return sorted(sum(got.values(), []))
+    have = collections.Counter(r["mtype"] for r in records)
+    short = {t: len(v) for t, v in got.items() if len(v) < min(per_type, have[t])}
+    if short:
+        raise G.RefusedError(f"familiar set: fewer than {per_type} movable worlds for {short}")
+    return sorted(sum(got.values(), [])), skipped
 
 
 def build_dev_train_pool(ctx: Ctx) -> dict:
@@ -343,12 +364,19 @@ def load_blocks(ctx: Ctx, role: str, dev: bool) -> tuple:
 def secondary_sets(ctx: Ctx) -> dict:
     """{"familiar": (ws, recs), "start_moved": (ws, recs)} from the training pool (draft 3.3)."""
     from crucible6.discovery.start_moved import start_moved_set
-    _, ws, _ = load_train_set(ctx)
+    _, ws, man = load_train_set(ctx)
     recs = load_train_records(ctx)
-    idx = familiar_indices(recs, ctx.familiar_per_type)
+    idx = familiar_indices(recs, ctx.familiar_per_type, ws)
     fam = ws.subset(idx)
     fam_recs = [recs[i] for i in idx]
     sm, sm_recs, _ = start_moved_set(fam, fam_recs)
+    # the sets used here must be the ones `pools` recorded (D6-114 review): the selection depends on helpers no hash pins
+    rf, rs = man["pools"].get("familiar"), man["pools"].get("start_moved")
+    if rf is None or rs is None:
+        raise G.RefusedError("the familiar / start-moved sets are not in the pools manifest (run `pools` first)")
+    if idx != rf["train_indices"] or fam.content_sha256() != rf["content_sha256"] \
+            or sm.content_sha256() != rs["content_sha256"]:
+        raise G.RefusedError("the familiar / start-moved sets differ from the ones recorded in the pools manifest")
     return {"familiar": (fam, fam_recs), "start_moved": (sm, sm_recs)}
 
 
@@ -364,11 +392,14 @@ def cmd_pools(ctx: Ctx, a) -> dict:
     from crucible6.discovery.start_moved import start_moved_set
     _, ws, man = load_train_set(ctx)
     recs = load_train_records(ctx)
-    idx = familiar_indices(recs, ctx.familiar_per_type)
+    idx, skipped = _familiar(recs, ctx.familiar_per_type, ws)
     fam = ws.subset(idx)
     sm, _, moves = start_moved_set(fam, [recs[i] for i in idx])
     atomic_json(P["evaluator"] / "start-moved-moves.json", moves, 0o600)
-    man["pools"]["familiar"] = {"train_indices": idx, "n_worlds": len(idx), "content_sha256": fam.content_sha256()}
+    man["pools"]["familiar"] = {"train_indices": idx, "n_worlds": len(idx), "content_sha256": fam.content_sha256(),
+                                "rule": "the first familiar_per_type training-pool worlds of each type whose agents can "
+                                        "all be start-moved (start_moved.movable; D6-114)",
+                                "skipped_unmovable": skipped}
     man["pools"]["start_moved"] = {"parent": "familiar", "n_worlds": len(sm), "content_sha256": sm.content_sha256(),
                                    "transform": sm.provenance["transform"]}
     atomic_json(P["pools"] / "manifest.json", man)

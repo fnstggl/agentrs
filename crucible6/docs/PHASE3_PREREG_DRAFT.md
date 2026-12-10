@@ -532,7 +532,7 @@ seed_i = int.from_bytes(sha256("crucible6/G3-P3-A2-elementary-discovery-v1/<role
 | set | role | salt / family / split | worlds | built | learner-visible |
 |---|---|---|---|---|---|
 | train pool | training | train / A2-mixed / train | 1,024 (about 205 per type) | at registration, before any run `[[SLOT: train pool content sha256 and seed-list commitment — filled by the pool build before the registration commit]]` | yes |
-| familiar | secondary evaluation | the first 32 training-pool worlds of each type | 160 | with the pool | yes |
+| familiar | secondary evaluation | the first 32 training-pool worlds of each type whose agents can all be start-moved (`start_moved.movable`; D6-114: 3 such worlds skipped in the registered pool) | 160 | with the pool | yes |
 | start-moved | secondary evaluation | familiar, agents moved to another reachable start cell (`discovery/start_moved.py`) | 160 | with the pool | variant of training worlds |
 | F_t, N_t | D3 fresh and test-novel blocks; the primary contrast | eval / A2-t / val, test-novel | 64 + 64 per type | after every primary training run has ended (6.7) | no |
 | F'_t, N'_t | confirmation | confirm / A2-t / val, test-novel | 64 + 64 per type | only if a confirmation is needed, after every confirmation run has ended | no |
@@ -1154,7 +1154,7 @@ one.
    "familiar and start-moved": 2
   },
   "train_pool": "1,024 admitted A2-mixed train-split worlds from the train salt (type = seed mod 5)",
-  "secondary_sets": "familiar = the first 32 training-pool worlds of each type; start-moved = the same worlds with agents redrawn to another reachable start cell (discovery/start_moved.py), species unchanged",
+  "secondary_sets": "familiar = the first 32 training-pool worlds of each type whose agents can all be start-moved (start_moved.movable: every agent has at least n_agents free cells reachable from its own start that are no agent's start; unmovable worlds in those windows are skipped and listed in the pools manifest; D6-114); start-moved = the same worlds with agents redrawn to another reachable start cell (discovery/start_moved.py), species unchanged",
   "evaluation": "post hoc from kept checkpoints only, through the O2 learner process; FrozenEvaluator(mode='frozen_weights')",
   "initial_weights_baseline": "y0 = the D3 frozen-control table: fused arms tagged '<arm>@init' (key label crucible6/discovery/verify/disc/<set id of F_t tiled x4>/<tag>/<seed>), candidates '<arm>@<g_k>'; CAM 'cam@init' from the initial checkpoint regenerated in the learner process (sha256 equal to the run's record); no common random numbers between y_k and y0; one table per (arm, type, block), ledger key (tag, block set id, seeds, E, v3 sha prefix)"
  },
