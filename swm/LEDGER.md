@@ -1046,3 +1046,5 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 - Snapshot `/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729`.
 - Fake dry run through the launcher: 10 of 10 tasks, practice stepped on every task (2 synthetic each; 0 pool, since the fake stream never succeeds).
 - The practice pilot is armed for 10:00:50 UTC (`results/p2_dev/neo_ab/logs/neo_practice_pilot_1000.sh`), cap $1.50.
+
+- **10:08** — 10:00 launches confirmed. NEO main learning resumed from checkpoint at 10:00:41 (from neo_a1, PREREG c4f916b3): swm_pro_1x continues at pos 25, swm_flash_1x at pos 46. Practice pilot (swm_flash_1x_practice, --pilot --pilot-pool, date 20261210q, cap $1.50) started 10:00:50 from neo_a2; practice PREREG hash checked (working == HEAD == 9162221f). Round 2 A/E/H2-learn running (integration team) from r2_940c21a3f880 since 10:00:36.
