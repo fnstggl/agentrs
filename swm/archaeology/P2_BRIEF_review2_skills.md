@@ -54,3 +54,12 @@ At most 500 words, in this order:
 - the adversarial results (old and new);
 - the honest positives;
 - any blocking defects, with file:line.
+
+## Added at launch
+
+- Code under review: HEAD b327813, diffed against 4bc65de.
+- `CHANGES.md` itself flags one change as a loosening (L-1: an L2 argument field missing on the other instance takes its
+  declared default), plus three smaller flagged changes. Rule on each one: is it a principled equivalence, or a loosening
+  that lets a wrong skill through? Build at least one adversarial candidate that L-1 would wrongly admit, if one exists.
+- The skills team's fresh-library replay says `send_gmail_message` reaches admitted_L2 only because of L-1. Check this
+  independently. Its script is `swm/archaeology/raw/P2_skills_int/honest_positives.py`.
