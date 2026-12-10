@@ -38,7 +38,7 @@ from typing import Any, Callable
 
 from swm.agent import Task
 from swm2.envs.protocol import Feedback
-from swm2.knowledge import Entry, Repository, Scope
+from swm2.knowledge import Entry, Repository, Scope, policy_of
 from swm2.learner.engine import LearnBudget
 from swm2.learner.levels import (Consolidator, EpisodeView, InTaskLearner, PostTaskLearner, cluster_surprises,
                                  write_docket)
@@ -83,6 +83,10 @@ class SWMConfig:
     show_budget: bool = True  # remaining turns/actions after every tool result, in every condition
     procedures: bool = True  # L0 checks the triggers of retrieved learned procedures (R2.1); never writes one
     procedure_k: int = 5  # procedures retrieved per task
+    # Knowledge write policy (R2.2-R2.4, knowledge/hygiene.py), fixed when the repository is created: "enforce"
+    # makes every transaction (L0, L2, L3) pass the promotion and identifier checks; "off" leaves them to the
+    # learner tools only (they always apply them); None: the repository default ("off").
+    knowledge_write_policy: str | None = None
     obs_limit: int = 3000
     exec_max_tokens: int = 4096
     l3_margin: float = 0.02
@@ -158,7 +162,11 @@ class SWMv2:
         self.state: dict[str, Any] = {"format": FORMAT, "n_episodes": 0, "t": 0, "since_l3": 0, "l3_runs": 0,
                                       "feedback_ids": [], "episode_ids": [], "scopes": [], "stream": {}}
         kdir = self.root / "knowledge"
-        self.repo = Repository.open(kdir) if (kdir / "repo.json").exists() else Repository.init(kdir)
+        wp = config.knowledge_write_policy if config is not None else None
+        if wp not in (None, "off", "enforce"):
+            raise ValueError(f"knowledge_write_policy must be None, 'off' or 'enforce', not {wp!r}")
+        self.repo = Repository.open(kdir) if (kdir / "repo.json").exists() else \
+            Repository.init(kdir, config={"write_policy": wp} if wp else None)
         self.skills = load_skills(skills, self.root / "ckpt" / "skills")
         ck = self._find_ckpt()
         self.resumed = ck is not None
@@ -187,6 +195,11 @@ class SWMv2:
         else:
             self.config = config or SWMConfig()
             self.wm = WorldModel(proposers=[EnumerativeProposer()], is_read=is_read)
+        want = self.config.knowledge_write_policy
+        have = str(self.repo.config.get("write_policy", "off"))
+        if want is not None and want != have:
+            raise ValueError(f"{kdir} was created with write_policy {have!r}; this config asks for {want!r} "
+                             "(the policy is fixed when the repository is created)")
         self.inner_wm = WMPlugin(self.wm, note_bits=self.config.note_bits)
         self._feedback = set(self.state["feedback_ids"])
         self._episodes = set(self.state["episode_ids"])
@@ -274,16 +287,25 @@ class SWMv2:
         return [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
 
     # ================================================================================== runtime
-    def plugins(self, task: Task, *, dev: Any = None, env: Any = None, trace: dict[str, Any] | None = None) -> list[Any]:
+    def situation(self, episode: str | None) -> dict[str, str]:
+        """Retrieval context of an episode (R2.2): the episode's evidence id under the repository's episode-scope
+        field, so an episode-scoped entry is served only in its own episode. Agent-visible only."""
+        return {policy_of(self.repo).episode_scope_field: episode} if episode else {}
+
+    def plugins(self, task: Task, *, dev: Any = None, env: Any = None, trace: dict[str, Any] | None = None,
+                episode: str | None = None) -> list[Any]:
+        """``episode``: the evidence id of the running episode (default: ``trace["evidence_id"]``), passed to
+        every retrieval as context."""
         trace = trace if trace is not None else {}
         scope = dev.scope(task) if dev is not None else ""
+        ctx = self.situation(episode or trace.get("evidence_id"))
         keyer = dev.action_key if dev is not None else (lambda n, a: (n, dict(a or {})))
         cfg = self.config
         out: list[Any] = []
         if cfg.use_knowledge_plugin:
             out.append(KnowledgePlugin(self.repo, scope, budget_tokens=cfg.briefing_tokens,
                                        now_t=int(self.state["t"]) or None, trace=trace.setdefault("knowledge", {}),
-                                       push_only=cfg.knowledge_push_only))
+                                       push_only=cfg.knowledge_push_only, context=ctx))
         if cfg.use_wm_plugin:
             tools = [s["function"]["name"] for s in env.tool_schemas()] if env is not None else []
             out.append(WorldModelRuntime(self.inner_wm, keyer, in_task=cfg.in_task_learning,
@@ -291,7 +313,7 @@ class SWMv2:
                                          trace=trace.setdefault("wm", {}), predict_tool=cfg.wm_predict_tool,
                                          env_tools=tools))
         if cfg.procedures:
-            procs = self.procedures_for(scope, trace=trace.setdefault("procedures", {}))
+            procs = self.procedures_for(scope, trace=trace.setdefault("procedures", {}), context=ctx)
             if procs:
                 out.append(ProcedurePlugin(procs, is_write=lambda n, a: not self.wm.is_read(keyer(n, a)[0]),
                                            instruction=task.instruction, trace=trace["procedures"]))
@@ -300,12 +322,14 @@ class SWMv2:
             out.append(sp)
         return out
 
-    def procedures_for(self, scope: str, *, trace: dict[str, Any] | None = None) -> list[Procedure]:
-        """Learned procedures that apply at ``scope`` (R2.1), most specific and best evidenced first, at most
-        ``procedure_k``. Read-only: a malformed one is skipped and recorded, never repaired."""
+    def procedures_for(self, scope: str, *, trace: dict[str, Any] | None = None,
+                       context: dict[str, Any] | None = None) -> list[Procedure]:
+        """Learned procedures that apply at ``scope`` (R2.1) in the situation ``context``, most specific and best
+        evidenced first, at most ``procedure_k``. Read-only: a malformed one is skipped and recorded, never
+        repaired."""
         trace = trace if trace is not None else {}
         hits = self.repo.view.recall(scope, kinds=("procedure",), k=self.config.procedure_k,
-                                     statuses=("hypothesis", "confirmed"))
+                                     statuses=("hypothesis", "confirmed"), context=context or None)
         out, bad = [], []
         for h in hits:
             e = self.repo.view.peek(h.id)
@@ -354,7 +378,7 @@ class SWMv2:
                                  "config": dataclasses.asdict(cfg), "instruction": task.instruction[:3000]}
         u0 = self.usage.as_dict()
         self._journal("task_start", episode=epid, ref=ref, t=t, repo_head=self.repo.head)
-        plugins = self.plugins(task2, dev=dev, env=env, trace=trace)
+        plugins = self.plugins(task2, dev=dev, env=env, trace=trace, episode=ep_ev)
         wm_rt = next((p for p in plugins if isinstance(p, WorldModelRuntime)), None)
         proto = cfg.protocol(dev)
         trace["protocol"] = proto

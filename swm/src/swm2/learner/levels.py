@@ -30,7 +30,8 @@ from typing import Any, Callable
 from swm.llm import Usage, extract_json
 from swm2.knowledge import (Candidate, Entry, Repository, Scope, SettleCase, ValidationError, advance,
                             compression_report, deduplicate, find_near_duplicates, find_value_conflicts,
-                            learner_index, merge, merge_candidates, open_question, record_contradiction)
+                            learner_index, merge, merge_candidates, open_question, policy_of, promotion_check,
+                            record_contradiction)
 from swm2.knowledge.docket import promote_deferred
 from swm2.knowledge.schema import ACTIVE_STATUSES
 from swm2.wm import Hypothesis, LLMProposer, WorldModel
@@ -326,6 +327,20 @@ ops eq ne le gt (feature vs constant), has hasnt (feature present), eqp nep lep 
 "then" is the exact status class shown (e.g. "ok" or "err:...").
 Cite evidence ONLY with ids that appear in the material (transition ids such as {example}, the feedback id).
 Write what generalizes, not a retelling of the task. One-line briefs, in the words a future reader would search.
+A write the repository's policy refuses comes back as "not written [<tag>]: <reason>" and changes nothing:
+- [outcome]: a lesson about what scores well or badly may cite only full-score episodes, or contrast a full-score
+  and a lower-score episode on the same scope; from a part-scored or failed episode open a question instead
+  (kn_open_question: what would settle it);
+- [ids]: the brief names record or episode identifiers; restate the claim without them (details go in the body),
+  or set episode_scoped=true if it only holds for this episode;
+- [duplicate]: it may restate an existing entry; kn_confirm that entry or retry with same_as=<id>, or, if it is
+  a different claim, say what differs (when / not_when) or retry with distinct_from=[ids];
+- [scope]: the scope is wider than where the evidence was observed; keep it there or narrower, or cite another
+  episode that shows the same;
+- [promotion]: "confirmed" needs support from more distinct episodes (or settled contradictions); leave it a
+  hypothesis. A kn_confirm that cannot promote yet records the evidence and leaves the promotion pending; it is
+  applied once later episodes support it.
+Do not retry a refused write unchanged.
 At most {max_writes} writes. When finished, reply with a one-paragraph summary and no tool call."""
 
 
@@ -501,12 +516,32 @@ def _redundant(wm: WorldModel) -> list[str]:
     return sorted(out)
 
 
+def _hold_unsupported_promotion(tx: Any, eid: str, policy: Any) -> list[str]:
+    """Under an enforced write policy, a new general entry that would be born ``confirmed`` without the support
+    ``promotion_check`` asks for stays a hypothesis (the reasons are returned); otherwise nothing changes."""
+    if policy.write_policy != "enforce" or not tx.exists(eid):
+        return []
+    e = tx.get(eid)
+    base = tx.base.peek(eid)
+    if e.status != "confirmed" or (base is not None and base.status == "confirmed"):
+        return []
+    why = promotion_check(tx, e, policy)
+    if why:
+        e.status = "hypothesis"
+        tx.put(e)
+    return why
+
+
 class Consolidator:
     """L3 (mechanical): run every K tasks."""
 
     def __init__(self, *, margin: float = 0.02, held_back: int = 200, dedup_threshold: float = 0.75,
-                 merge_threshold: float = 0.6, max_contradictions: int = 5) -> None:
+                 merge_threshold: float = 0.6, max_contradictions: int = 5, dedup_method: str = "signature") -> None:
+        """``dedup_method``: how the duplicate and value-conflict finders compare claims. "signature" (default
+        since Round 2): normalised claim signatures, fact and rule as one class (knowledge/hygiene.py,
+        P2_round2_knowledge.md section 2); "jaccard": the earlier raw lexical comparison."""
         self.margin = margin
+        self.dedup_method = dedup_method
         self.max_contradictions = max_contradictions
         self.held_back = held_back
         self.dedup_threshold = dedup_threshold
@@ -524,11 +559,20 @@ class Consolidator:
         ops: list[dict[str, Any]] = []
         # ---------------------------------------------------------------- knowledge pass
         with repo.transaction(f"L3 consolidation at t={t}", t=t, author="learner/L3") as tx:
-            for g in find_near_duplicates(tx, threshold=self.dedup_threshold):
+            policy = policy_of(tx)
+            for g in find_near_duplicates(tx, threshold=self.dedup_threshold, method=self.dedup_method):
                 live = [i for i in g.ids if tx.exists(i) and tx.get(i).status != "retired"]
-                if len(live) >= 2:
+                if len(live) < 2:
+                    continue
+                if len({tx.get(i).kind for i in live}) == 1:
                     r = deduplicate(tx, live, keep=g.keep if g.keep in live else None, note="L3 near-duplicates")
                     ops.append({"op": "deduplicate", "ids": live, "keep": g.keep, "summary": r.summary()})
+                else:  # signature groups fact and rule together; deduplicate needs one kind, merge keeps one in place
+                    keep = g.keep if g.keep in live else sorted(
+                        live, key=lambda i: (tx.get(i).status != "confirmed", -tx.get(i).n_for, i))[0]
+                    r = merge(tx, live, tx.get(keep), note="L3 near-duplicates (fact and rule)")
+                    ops.append({"op": "deduplicate", "ids": live, "keep": keep, "kinds": "mixed",
+                                "summary": r.summary()})
             for mc in merge_candidates(tx, threshold=self.merge_threshold):
                 live = [i for i in mc.ids if tx.exists(i) and tx.get(i).status != "retired"]
                 if len(live) < 3 or not mc.parent_scope:
@@ -543,13 +587,15 @@ class Consolidator:
                             body=rep_e.body, scope=Scope(paths=[mc.parent_scope]), status=rep_e.status,
                             payload=rep_e.payload, payload_type=rep_e.payload_type, meta=dict(rep_e.meta))
                 r = merge(tx, live, gen, exceptions=exc, note="L3 sibling-scope merge")
-                ops.append({"op": "merge", "ids": live, "into": gen.id, "exceptions": exc, "summary": r.summary()})
+                demoted = _hold_unsupported_promotion(tx, gen.id, policy)
+                ops.append({"op": "merge", "ids": live, "into": gen.id, "exceptions": exc, "summary": r.summary(),
+                            **({"held_as_hypothesis": demoted} if demoted else {})})
             known_pairs = set()
             for e in tx.entries(kinds=("contradiction",)):
                 if e.contradiction is not None:
                     known_pairs.add(tuple(sorted(e.contradiction.entries[:2])))
             n_rec = 0
-            for a, b, sim in find_value_conflicts(tx):
+            for a, b, sim in find_value_conflicts(tx, method=self.dedup_method):
                 if tuple(sorted((a, b))) in known_pairs:
                     continue
                 if n_rec >= self.max_contradictions:

@@ -213,3 +213,174 @@ def test_l1_notes_diagnose_only():
                                     "Re-run the query with the id. Update the lead to closed.")
     assert kept == "The query matched no rows because the filter uses a name."
     assert len(dropped) == 2
+
+
+# ------------------------------------------------------------------------------------------------ R2.2-R2.4 integration
+def _seed(swm, *entries, t=1):
+    with swm.repo.transaction("test seed", t=t, author="test") as tx:
+        for e in entries:
+            tx.add(e)
+
+
+def test_episode_scoped_entries_are_served_only_in_their_own_episode(tmp_path):
+    from swm2.core.plugins import KnowledgePlugin
+    from swm2.knowledge import Entry, Scope
+    from swm2.knowledge.hygiene import episode_scope
+
+    dev, swm = _toy(tmp_path / "s")
+    swm.run_stream(dev, dev.task_refs()[:1], stream="s")
+    scope, ep = swm.state["scopes"][0], "toyshop:ep0001"
+    here = episode_scope(Scope(paths=[scope]), ep)
+    _seed(swm, Entry(id="f-here-only", kind="fact", status="hypothesis", brief="stock counts lag in this run",
+                     scope=here, derived_from=[ep], evidence_for=[ep]),
+          Entry(id="p-here-only", kind="procedure", status="hypothesis", brief="Check stock first.", scope=here,
+                derived_from=[ep], evidence_for=[ep], payload={"trigger": "actions >= 0", "k": 1},
+                payload_type="swm2.procedure/1"))
+    env, task = dev.make(dev.task_refs()[1])
+
+    def served(episode):
+        kp = next(p for p in swm.plugins(task, dev=dev, env=env, episode=episode) if isinstance(p, KnowledgePlugin))
+        return kp.package(task).catalog_ids, [p.id for p in swm.procedures_for(scope, context=swm.situation(episode))]
+
+    (cat1, procs1), (cat2, procs2) = served(ep), served("toyshop:ep0002")
+    assert "f-here-only" in cat1 and procs1 == ["p-here-only"]
+    assert "f-here-only" not in cat2 and procs2 == [] and set(cat1) - set(cat2) == {"f-here-only"}
+    assert [p.id for p in swm.procedures_for(scope)] == ["p-here-only"]  # no situation given: not filtered
+    swm.run_stream(dev, dev.task_refs()[1:2], stream="next", learn=False)  # the next episode, end to end
+    tr = json.loads((tmp_path / "s" / "episodes" / "ep0002.json").read_text())
+    assert tr["knowledge"]["package"]["context"] == {"episode": "toyshop:ep0002"}
+    assert "f-here-only" not in tr["knowledge"]["package"]["catalog_ids"]
+    assert tr["procedures"]["retrieved"] == []
+    swm.close()
+
+
+def test_write_policy_is_a_config_fixed_at_repository_creation(tmp_path):
+    _, plain = _toy(tmp_path / "plain")
+    assert plain.repo.config.get("write_policy", "off") == "off"
+    plain.close()
+    dev, swm = _toy(tmp_path / "e", knowledge_write_policy="enforce", l3_every=2)
+    assert swm.repo.config["write_policy"] == "enforce"
+    swm.run_stream(dev, dev.task_refs()[:4], stream="s")  # L0, L2 and two L3 runs under the enforced policy
+    assert swm.state["l3_runs"] == 2
+    from swm2.knowledge import promotion_check
+    for i in swm.repo.view.ids(statuses=("confirmed",)):
+        e = swm.repo.view.peek(i)
+        if e.kind in ("fact", "rule", "example", "mechanism", "procedure"):
+            assert not promotion_check(swm.repo.view, e), i
+    swm.save()
+    swm.close()
+    again = SWMv2.load(tmp_path / "e", executor_llm=ScriptedToyExecutor(), learner_llm=ScriptedL2(),
+                       l1_llm=ScriptedL1())
+    assert again.config.knowledge_write_policy == "enforce"
+    again.close()
+    with pytest.raises(ValueError, match="fixed when the repository is created"):
+        SWMv2(tmp_path / "e", SWMConfig(knowledge_write_policy="off"))
+    with pytest.raises(ValueError, match="knowledge_write_policy"):
+        SWMv2(tmp_path / "x", SWMConfig(knowledge_write_policy="strict"))
+
+
+def test_l3_signature_dedup_merges_a_fact_and_a_rule_that_state_one_claim(tmp_path):
+    from swm2.knowledge import Entry, Scope, find_near_duplicates
+    from swm2.learner.levels import Consolidator
+
+    dev, swm = _toy(tmp_path / "s")
+    swm.run_stream(dev, dev.task_refs()[:2], stream="s", learn=False)
+    sc = Scope(paths=[swm.state["scopes"][0]])
+    _seed(swm, Entry(id="f-fetch-before-update", kind="fact", status="hypothesis", scope=sc,
+                     brief="An order must be fetched before it is updated", evidence_for=["toyshop:ep0001"],
+                     derived_from=["toyshop:ep0001"]),
+          Entry(id="r-fetch-before-update", kind="rule", status="hypothesis", scope=sc,
+                brief="Orders must be fetched before they are updated", evidence_for=["toyshop:ep0002"],
+                derived_from=["toyshop:ep0002"]))
+    assert not find_near_duplicates(swm.repo.view)  # the lexical finder never groups two kinds
+    rep = Consolidator().run(swm.repo, swm.wm, t=3)
+    op = next(o for o in rep["ops"] if o["op"] == "deduplicate")
+    assert sorted(op["ids"]) == ["f-fetch-before-update", "r-fetch-before-update"] and op["kinds"] == "mixed"
+    kept, gone = op["keep"], next(i for i in op["ids"] if i != op["keep"])
+    assert swm.repo.view.peek(gone).status == "retired" and swm.repo.view.peek(gone).superseded_by == kept
+    assert set(swm.repo.view.peek(kept).evidence_for) == {"toyshop:ep0001", "toyshop:ep0002"}
+    swm.close()
+
+
+def test_l3_holds_an_unsupported_merged_entry_as_a_hypothesis_under_the_enforced_policy(tmp_path):
+    from swm2.knowledge import Entry, Repository, Scope
+    from swm2.learner.levels import _hold_unsupported_promotion
+
+    repo = Repository.init(tmp_path / "k", config={"write_policy": "enforce"})
+    with repo.transaction("t", t=1, author="test") as tx:
+        tx.add(Entry(id="r-general", kind="rule", status="confirmed", scope=Scope(paths=["toy"]),
+                     brief="Orders are fetched before updates", evidence_for=["toy:ep0001", "toy:ep0001:s3"],
+                     derived_from=["toy:ep0001"]))
+        why = _hold_unsupported_promotion(tx, "r-general", __import__("swm2.knowledge", fromlist=["x"]).policy_of(tx))
+    assert why and "distinct episode" in why[0]
+    assert repo.view.peek("r-general").status == "hypothesis"
+
+
+def test_procedure_tool_uses_the_write_policy_and_distinct_from(tmp_path):
+    dev, swm = _toy(tmp_path / "s")
+    swm.run_stream(dev, dev.task_refs()[:2], stream="s", learn=False)
+    lc = LearnContext(repo=swm.repo, wm=swm.wm, resolve=swm.resolve, level="L2", t=2, episode="toyshop:ep0002",
+                      scope=swm.state["scopes"][0], session_id="s2")
+    tool = {t.name: t for t in procedure_tools(lc)}["kn_write_procedure"]
+    first = tool.handler(None, {"brief": "Write the order once its record has been read.", "trigger": "reads >= 1",
+                                "evidence": ["toyshop:ep0001"], "id": "p-one"})
+    assert first.ok, first.observation
+    args = {"brief": "Write the order once its record has been read.", "trigger": "reads >= 2 and writes == 0",
+            "evidence": ["toyshop:ep0002"], "id": "p-two"}
+    again = tool.handler(None, args)
+    assert not again.ok and again.observation.startswith("not written [duplicate]") and "p-one" in again.observation
+    ok = tool.handler(None, {**args, "distinct_from": ["p-one"]})
+    assert ok.ok, ok.observation
+    assert "p-one" in swm.repo.view.peek("p-two").links.get("related", [])
+    scoped = tool.handler(None, {**args, "id": "p-three", "episode_scoped": True})
+    assert not scoped.ok and "episode-scoped" in scoped.observation
+    swm.close()
+
+
+def test_l2_prompt_names_every_refusal_tag():
+    from swm2.learner.levels import L2_INSTRUCTIONS
+    for word in ("[outcome]", "[ids]", "[duplicate]", "[scope]", "[promotion]", "kn_open_question", "same_as",
+                 "distinct_from", "episode_scoped", "pending"):
+        assert word in L2_INSTRUCTIONS, word
+
+
+def test_harness_fixture_conforms_to_the_enforced_policy_and_refusals_are_counted(tmp_path):
+    """experiments/p2/acceptance.py: conform_fixture (H distractors under --write-policy enforce) and write_refusals
+    (the round-2 diagnostic). Run in a subprocess: the harness module pins process-wide settings on import."""
+    import subprocess
+    import sys
+    code = f"""
+import json, sys
+from pathlib import Path
+sys.argv = ["acceptance.py"]
+sys.path.insert(0, {str(SRC.parent / "experiments" / "p2")!r})
+import acceptance as acc
+from swm2.knowledge import Entry, Repository, Scope, synth
+repo = Repository.init({str(tmp_path / "k")!r}, config={{"write_policy": "enforce"}})
+syn = [e for e in synth.generate(seed=7).entries if e.kind != "question"]
+with repo.transaction("fixture", author="harness/test") as tx:
+    for e in syn:
+        tx.add(e)
+    out = acc.conform_fixture(tx)
+plain = Repository.init({str(tmp_path / "p")!r})
+with plain.transaction("fixture", author="harness/test") as tx:
+    tx.add(next(e for e in syn if e.kind == "fact" and e.status == "confirmed" and not e.links.get("supersedes")))
+    off = acc.conform_fixture(tx)
+ep = Path({str(tmp_path / "b" / "system" / "episodes")!r}); ep.mkdir(parents=True)
+log = [{{"kind": "tool", "tool": "kn_add", "t": 1.0, "turn": 0, "args": {{"brief": "b"}}, "result": "not written [outcome]: x"}},
+       {{"kind": "tool", "tool": "kn_add", "t": 2.0, "turn": 1, "args": {{}}, "result": "merged into [r-a] as a restatement"}},
+       {{"kind": "tool", "tool": "kn_search", "t": 3.0, "turn": 1, "args": {{}}, "result": "not written [ids]: y"}}]
+(ep / "ep0001.json").write_text(json.dumps({{"episode": "ep0001", "l2": {{"log": log}}}}))
+cp = Path({str(tmp_path / "b" / "probe" / "episodes")!r}); cp.mkdir(parents=True)
+(cp / "ep0001.json").write_text((ep / "ep0001.json").read_text())  # a probe copy repeats the episode
+wr = acc.write_refusals(Path({str(tmp_path / "b")!r}))
+print(json.dumps({{"out": out, "off": off, "wr": {{k: v for k, v in wr.items() if k != "sample"}}}}))
+"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=300,
+                       env={**__import__("os").environ, "PYTHONPATH": str(SRC)})
+    assert r.returncode == 0, r.stderr[-2000:]
+    got = json.loads(r.stdout.strip().splitlines()[-1])
+    assert got["off"] == {}
+    assert got["out"] == {"confirmed_held_as_hypothesis": 682, "episode_scoped_for_identifiers": 150}
+    assert got["wr"] == {"write_calls": 2, "refused": 1, "refusal_rate": 0.5, "merged_at_write": 1,
+                         "by_tag": {"outcome": 1}, "by_tool": {"kn_add": 1}}

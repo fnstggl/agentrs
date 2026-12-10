@@ -97,14 +97,19 @@ def push_package(repo_or_view: Any, *, task: str, scope: str, budget_tokens: int
 
 class KnowledgePlugin(BasePlugin):
     """Serves the knowledge package as the task briefing. ``push_only=False`` (default): the package with its pull
-    channel (the ``wm`` tool, the reach section). ``push_only=True``: ``push_package`` text and no tool."""
+    channel (the ``wm`` tool, the reach section). ``push_only=True``: ``push_package`` text and no tool.
+    ``context``: the agent's situation (field -> value), passed to every retrieval (package and pull channel) so
+    entries whose ``Scope.where`` it violates are not served; ``SWMv2`` passes the episode's evidence id, so an
+    episode-scoped entry (``where = {"episode": [<that episode>]}``, R2.2) is served only in its own episode."""
 
     name = "knowledge"
 
     def __init__(self, repo: Repository, scope: str, *, budget_tokens: int = 1500, now_t: int | None = None,
-                 trace: dict[str, Any] | None = None, push_only: bool = False) -> None:
+                 trace: dict[str, Any] | None = None, push_only: bool = False,
+                 context: dict[str, Any] | None = None) -> None:
         self.repo = repo
         self.scope = scope
+        self.context = dict(context or {})
         self.budget = budget_tokens
         self.now_t = now_t
         self.trace = trace if trace is not None else {}
@@ -113,24 +118,25 @@ class KnowledgePlugin(BasePlugin):
 
     def package(self, task: Any) -> Any:
         return self.repo.package(task=str(getattr(task, "instruction", ""))[:2000], scope=self.scope,
-                                 budget_tokens=self.budget, now_t=self.now_t, include_reach=not self.push_only)
+                                 budget_tokens=self.budget, now_t=self.now_t, include_reach=not self.push_only,
+                                 context=self.context or None)
 
     def text(self, task: Any) -> tuple[str, Any]:
         """(briefing text, package) as this plugin serves it."""
         if self.push_only:
             return push_package(self.repo, task=str(getattr(task, "instruction", "")), scope=self.scope,
-                                budget_tokens=self.budget, now_t=self.now_t)
+                                budget_tokens=self.budget, now_t=self.now_t, context=self.context or None)
         pkg = self.package(task)
         return pkg.text, pkg
 
     def brief(self, task: Any) -> str:
         text, pkg = self.text(task)
-        self.session = None if self.push_only else WMSession(self.repo, scope=self.scope)
+        self.session = None if self.push_only else WMSession(self.repo, scope=self.scope, context=self.context or None)
         self.trace["package"] = {"tokens": approx_tokens(text) if self.push_only else pkg.tokens,
                                  "budget": pkg.budget, "catalog_ids": pkg.catalog_ids,
                                  "question_ids": pkg.question_ids, "briefing_scopes": pkg.briefing_scopes,
                                  "omitted": pkg.omitted, "sha256": sha(text), "repo_head": self.repo.head,
-                                 "push_only": self.push_only}
+                                 "push_only": self.push_only, "context": self.context}
         self.trace.setdefault("pulls", [])
         return text
 
@@ -141,7 +147,7 @@ class KnowledgePlugin(BasePlugin):
 
         def handler(ctx: Any, args: dict[str, Any]) -> ToolResult:
             if self.session is None:
-                self.session = WMSession(self.repo, scope=self.scope)
+                self.session = WMSession(self.repo, scope=self.scope, context=self.context or None)
             out = self.session.tool_result(args)
             self.trace.setdefault("pulls", []).append({"turn": ctx.turn, "args": args, "chars": len(out),
                                                        "result": out[:500]})

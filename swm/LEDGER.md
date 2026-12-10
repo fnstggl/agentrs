@@ -834,3 +834,14 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - L3 should use `method="signature"`;
   - the L2 prompt should explain the refusal tags.
 - ARCHITECTURE_V2 §14: the "confirmed on 9 steps of 1 episode" evidence is marked disputed.
+
+## 02:23 UTC (2026-12-10) — round 2: write policy integrated; PREREG_round2 reviewed and approved (cap $12.00)
+- The integration team wired R2.2–R2.4 into core: `SWMConfig.knowledge_write_policy` enforced in every round-2 arm; episode context passed to retrieval; L3 uses `method="signature"`; the L2 prompt names the refusal tags. Tests: 0 failures (AB venv 215 passed; system 170 + knowledge 112 + wm 78 + sandbox 40).
+- **Lead decisions on PREREG_round2:**
+  - H fixture distractors bypass the learner write path, with author `fixture:H` and generated statuses kept. The conform variant is secondary only.
+  - G-R2 is added. Primary is system-level: deployed (enforce + L3) vs a raw-accumulation counterfactual of the A-R2 stream; size ≥ 30% smaller; probe equivalence margin −0.10, set now. Secondary is the round-1 L3-only rule on toy. This revision goes into ARCHITECTURE_V2 §9 with its reason.
+  - The plain-executor baseline is included.
+  - **Total cap $12.00**, within the $30 Phase II allocation (about $3 spent so far, plus the ablation's ≤ $1.40).
+  - Off-peak only. Peak is 01–04 and 06–10 UTC on weekdays.
+  - Freeze after 0 failures in both venvs; the snapshot is committed before the first paid call.
+- Round 2 has no C/D/J. Skills await the third independent review (running).

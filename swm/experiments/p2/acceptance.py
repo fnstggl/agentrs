@@ -22,6 +22,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -206,6 +207,9 @@ def config(s: Setup, **kw: Any) -> SWMConfig:
         base["max_turns"] = ARGS.max_turns
     if ARGS is not None and getattr(ARGS, "max_actions", None) is not None:
         base["max_actions"] = ARGS.max_actions
+    if ARGS is not None and getattr(ARGS, "write_policy", None):
+        # R2.2-R2.4: "enforce" is fixed in each new system's repo.json (round 2 pre-registers it)
+        base["knowledge_write_policy"] = ARGS.write_policy
     base.update(kw)
     return SWMConfig(**base)
 
@@ -241,6 +245,82 @@ def flagged_episodes(root: Path) -> list[dict[str, Any]]:
             out.append({"system": str(p.parent.parent.relative_to(root)), "episode": tr.get("episode"),
                         "ref": tr.get("ref"), "flags": fl, "score": (tr.get("feedback") or {}).get("score")})
     return out
+
+
+LEARNER_WRITE_TOOLS = ("kn_add", "kn_confirm", "kn_contradict", "kn_supersede", "kn_open_question",
+                       "kn_close_question", "kn_record_contradiction", "kn_write_procedure")
+_REFUSAL = re.compile(r"^not written \[([a-z]+)\]")
+
+
+def conform_fixture(tx: Any) -> dict[str, int]:
+    """A synthetic fixture staged in ``tx`` (H's distractors) as it would stand had it been written under the
+    repository's enforced write policy: a ``confirmed`` claim without the support ``promotion_check`` asks for
+    stays a hypothesis (the policy's pending promotion), and a brief naming episode or record identifiers is
+    episode-scoped to its first cited episode (the policy's alternative to restating). Nothing else changes; the
+    counts are reported. A repository without the enforced policy is left as it is ({})."""
+    from swm2.knowledge import EpisodeIndex, identifier_tokens, policy_of, promotion_check
+    from swm2.knowledge.hygiene import CLAIM_KINDS, episode_scope, is_episode_scoped
+    pol = policy_of(tx)
+    if pol.write_policy != "enforce":
+        return {}
+    idx = EpisodeIndex(tx, pol)
+    local = idx.local_ids()
+    held, scoped = 0, 0
+    for i in tx.staged_ids():
+        e = tx.peek(i)
+        if e is None or e.kind not in CLAIM_KINDS or tx.base.peek(i) is not None:
+            continue
+        changed = False
+        if e.active and not is_episode_scoped(e.scope, pol) and identifier_tokens(e.brief, local):
+            eps = idx.episodes(e.evidence_for or e.derived_from)
+            if eps:
+                e = tx.get(i)
+                e.scope = episode_scope(e.scope, eps[0], pol)
+                scoped, changed = scoped + 1, True
+        if e.status == "confirmed" and promotion_check(tx, e, pol, idx):
+            e = e if changed else tx.get(i)
+            e.status = "hypothesis"
+            held, changed = held + 1, True
+        if changed:
+            tx.put(e)
+    return {"confirmed_held_as_hypothesis": held, "episode_scoped_for_identifiers": scoped}
+
+
+def write_refusals(root: Path, sample: int = 12) -> dict[str, Any]:
+    """Round-2 diagnostic (R2.2-R2.4 write policy): learner write calls under ``root`` (a call repeated in a copied
+    system counts once), restatements merged at write time, and the calls the policy refused, by tag, with a sample
+    of refused calls (first ``sample`` in path order). Reported, never used to tune the policy."""
+    calls, merged, by_tag, by_tool, rows = 0, 0, Counter(), Counter(), []
+    seen: set[tuple[Any, ...]] = set()  # probe copies of a system repeat its episodes: count each call once
+    for p in sorted(root.glob("**/episodes/*.json")):
+        try:
+            tr = json.loads(p.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        for x in (tr.get("l2") or {}).get("log", []):
+            if x.get("kind") != "tool" or x.get("tool") not in LEARNER_WRITE_TOOLS:
+                continue
+            key = (tr.get("episode"), x.get("t"), x.get("turn"), x.get("tool"), str(x.get("result", ""))[:80])
+            if key in seen:
+                continue
+            seen.add(key)
+            calls += 1
+            merged += str(x.get("result", "")).startswith("merged into")  # R2.2 restatement merged at write time
+            m = _REFUSAL.match(str(x.get("result", "")))
+            if not m:
+                continue
+            by_tag[m.group(1)] += 1
+            by_tool[x["tool"]] += 1
+            if len(rows) < sample:
+                a = x.get("args") or {}
+                rows.append({"system": str(p.parent.parent.relative_to(root)), "episode": tr.get("episode"),
+                             "tool": x["tool"], "tag": m.group(1), "kind": a.get("kind"),
+                             "brief": str(a.get("brief") or a.get("question") or "")[:200],
+                             "reason": str(x.get("result", ""))[:300]})
+    n = sum(by_tag.values())
+    return {"write_calls": calls, "refused": n, "refusal_rate": round(n / calls, 4) if calls else None,
+            "merged_at_write": merged,
+            "by_tag": dict(by_tag), "by_tool": dict(by_tool), "sample": rows}
 
 
 class Bundle:
@@ -288,7 +368,9 @@ class Bundle:
                "thresholds": THRESHOLDS[self.crit], "measured": measured,
                "pass": passed, "status": {True: "pass", False: "fail", None: "blocked"}[passed],
                "notes": notes or [], "needs_live_run": live_needed or [], "seconds": round(time.time() - self.t0, 1),
-               "protocol": protocol_of(self.s), "reps": reps(), "flagged_task_episodes": flagged_episodes(self.dir)}
+               "protocol": protocol_of(self.s), "reps": reps(), "flagged_task_episodes": flagged_episodes(self.dir),
+               "write_policy": config(self.s).knowledge_write_policy or "off",
+               "write_refusals": write_refusals(self.dir)}
         g = GUARDS.get(self.crit)
         if g is not None:  # live run: run id, ledger spend, guard state, time window
             out["live"] = {"run_id": g.run_id, "model": "ds-flash (executor and learner, thinking off)",
@@ -925,6 +1007,7 @@ def crit_H(s: Setup) -> dict[str, Any]:
         for e in syn.entries:  # open questions are left out: the docket is capped (24) and they are not retrieval targets
             if big.repo.view.peek(e.id) is None and e.kind != "question":
                 tx.add(e)
+        fixture_adapted = conform_fixture(tx)
     big.save(note="H distractors")
     n_big = len(big.repo.view.ids())
     large = served(big)
@@ -949,7 +1032,8 @@ def crit_H(s: Setup) -> dict[str, Any]:
             "max_briefing_tokens_large": max(p.tokens for p in large), "recall": rec,
             "mean_recall": round(sum(rec) / len(rec), 4) if rec else None, "score_small": sc_s, "score_large": sc_b,
             "score_pairs": len(pair_d), "large_minus_small_ci95": boot_ci(pair_d),
-            "small_repo_from": ARGS.from_root or "own stream", "score_refs": [r["ref"] for r in small_rs]}
+            "small_repo_from": ARGS.from_root or "own stream", "score_refs": [r["ref"] for r in small_rs],
+            "fixture_adapted_to_write_policy": fixture_adapted}
     ok = (n_big >= th["repo_entries_min"] and meas["max_briefing_tokens_large"] <= budget and rec
           and meas["mean_recall"] >= th["recall_min"] and sc_b >= sc_s - th["score_margin"])
     return b.write(meas, bool(ok), notes=["distractors are swm2.knowledge.synth entries (synthetic domains), "
@@ -1105,6 +1189,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--reps", type=int, default=1, help="R2.6: repetitions per arm (E: stream pairs; A: probe copies)")
     ap.add_argument("--max-turns", type=int, default=None, help="executor turns (default: the env's protocol)")
     ap.add_argument("--max-actions", type=int, default=None, help="executor action cap (0: none; default: protocol)")
+    ap.add_argument("--write-policy", default=None, choices=["off", "enforce"],
+                    help="knowledge write policy of new systems (default: the repository default, off)")
     ARGS = ap.parse_args(argv)
     if ARGS.llm == "live":
         from swm.llm import DEFAULT_LEDGER

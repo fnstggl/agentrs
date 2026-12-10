@@ -1,7 +1,8 @@
 # DRAFT pre-registration: Round-2 acceptance runs (A, B, E, H2, I) under the R2.0 protocol
 
-Status: **draft, nothing run.** Written 2026-12-10, about 02:00 UTC. It becomes binding only when committed with a
-frozen snapshot (see "Freeze"). All costs below are estimates.
+Status: **draft, nothing run.** Written 2026-12-10, about 02:00 UTC; updated about 02:20 UTC with the
+knowledge-quality team's R2.2–R2.4 (4d3eb8c) and the integration items they asked for. It becomes binding only when
+committed with a frozen snapshot (see "Freeze") and after the coordinator's review. All costs below are estimates.
 
 ## What changes from round 1
 
@@ -13,7 +14,11 @@ frozen snapshot (see "Freeze"). All costs below are estimates.
 | L1 | fires on any big surprise or repeated error; notes may prescribe | **R2.5 gate**: no call on successful reads or on errors that state their cause; notes diagnose; chains scored by outcome |
 | learned procedures | none | **R2.1**: the learner may write `procedure` entries; L0 checks their triggers and injects them |
 | retrieval | global BM25 statistics | **R2.7**: scope-local statistics (99ae5f3) |
-| knowledge write path | wave 2 | R2.2–R2.4 from the knowledge-quality team, whatever has landed at freeze |
+| knowledge write path | wave 2, no write policy | **R2.2–R2.4** (4d3eb8c, `archaeology/P2_round2_knowledge.md`) with the repository write policy **enforced** in every arm: `SWMConfig(knowledge_write_policy="enforce")`, harness flag `--write-policy enforce`, written into each new system's `repo.json` at creation |
+| episode-scoped entries | n/a | served only in their own episode: the runtime passes the episode's evidence id as retrieval context (briefing, `wm` pull channel, procedures) |
+| L3 duplicate finders | lexical Jaccard, one kind | `method="signature"` (fact and rule as one class; a mixed-kind group is merged in place); under the enforced policy a merged general entry that lacks support stays a hypothesis |
+| L2 prompt | no refusal handling | names the refusal tags `[outcome]`, `[ids]`, `[duplicate]`, `[scope]`, `[promotion]` and the response to each (open a question; restate without ids or `episode_scoped`; `kn_confirm` / `same_as` / `distinct_from`; keep the observed scope; leave it a hypothesis) |
+| scopes | `ab/<app>` | unchanged: `ab/<app>` (task-family scopes considered and not adopted, see below) |
 | flagged tasks | not reported | the four tasks with an unsatisfiable Slack assertion are **flagged and kept** |
 
 - **Baselines.** Every baseline is re-run under R2.0. No round-1 number is reused as a baseline.
@@ -22,13 +27,20 @@ frozen snapshot (see "Freeze"). All costs below are estimates.
 
 ## Freeze
 
-- **Code.** A new snapshot of the then-current commit, recorded by tree hash, with Round-2 code complete: R2.1, R2.5,
-  R2.6 and R2.7 here, and R2.2–R2.4 from the knowledge-quality team.
+- **Code.** A new snapshot of the then-current commit, recorded by tree hash, with Round-2 code complete: R2.0, R2.1,
+  R2.5, R2.6 and R2.7 here, R2.2–R2.4 from the knowledge-quality team (4d3eb8c) and the integration of R2.2–R2.4
+  listed in the table above.
   - The A-ablation snapshot (dd21e40) is not reused.
   - Runs import the snapshot (`SWM_SRC`, `PYTHONPATH`), and the ledger is pinned (`SWM_COST_LEDGER`).
 - **Model.** ds-flash for executor and learner, with thinking off. Off-peak only: no paid call 01:00–04:00 or
   06:00–10:00 UTC on weekdays.
 - **Run ids.** `p2acc_live_<crit>R2_<date>`, one cap per criterion, plus a total cap.
+- **Tests.** At the frozen commit the full suite has 0 failures in both venvs: the AutomationBench venv
+  (`swm/tests`) and system Python (`tests`, and the knowledge, wm and sandbox tests).
+- **Write policy.** `--write-policy enforce` on every criterion and arm (learned, fresh, ON, OFF, small, large). The
+  bundle records `write_policy`; a bundle that says `off` is not a round-2 result.
+- **The write policy is frozen as committed.** It is not tuned against round-1 A's entries or against round-2 output.
+  Any change after the freeze needs a new pre-registration.
 
 ## Criteria, slices, arms
 
@@ -47,6 +59,57 @@ S is the sales dev list shuffled with `Random(0)`, as in round 1. R is the hr li
   fresh SWM".
 - **Flagged tasks.** `S[0:40]` contains 2 of them (positions 22 and 33), and `S[0:30]` contains 1 (position 22).
   `S[52:87]` contains none. They stay in, and every result reports them separately.
+
+## Write-policy diagnostic (reported, not a criterion)
+
+Every bundle carries `write_refusals` (`experiments/p2/acceptance.py:write_refusals`). It holds:
+- learner write calls, each counted once even when a system was copied for probes;
+- restatements merged at write time (`merged_at_write`);
+- calls the policy refused, the refusal rate, and counts by tag and by tool;
+- the first 12 refused calls (tool, tag, kind, brief, reason).
+
+Every round-2 result reports them. They are not used to change the policy or to re-run anything.
+
+- **Toy-fake check ($0, Verified).** Criteria A, B and E–I ran under `--write-policy enforce` and under the default.
+  - Statuses are the same either way: B, E, H and I pass; A, F and G fail.
+  - The 30-task stream logs 126 learner write calls: 7 refused (2 `[outcome]`, 5 `[duplicate]`) and 20 merged at
+    write time.
+  - H's synthetic distractors needed adapting under the enforced policy (`conform_fixture`, reported in H's bundle):
+    - 682 confirmed entries without two-episode support are held as hypotheses;
+    - 150 briefs naming episode ids are episode-scoped.
+
+    Toy H recall is 0.9209 under both policies.
+  - **G now fails on toy.** It passed (54 → 26 entries) before R2.2. L3 finds no duplicates, with either finder,
+    because R2.2 merges or refuses restatements at write time. G is not a round-2 criterion. Its definition (L3
+    compression ≥ 30%) needs the coordinator's decision.
+
+- **Known weakness (Source: `P2_round2_knowledge.md` §5–6, their replay of round-1 A, counterfactual).**
+  - Of A's 90 `kn_add` calls, the policy would refuse 29: 20 by the outcome gate and 9 for identifiers.
+  - Of 25 entries the diagnosis graded, it would refuse 11. These are 2 of the 3 wrong entries, 2 unverified entries
+    and **7 correct ones**.
+  - The outcome detector reads domain words such as "scoring" and "rubric" as grading claims.
+- **Expectation.** A live learner sees the refusal and can respond (open a question, restate). The rate we measure is
+  therefore not comparable one-to-one with the replay's 29/90.
+- **Round-1 reference (Verified, $0).** Live A (round 1, no policy) logged 135 learner write calls and 0 refusals.
+
+## Scopes: task-family scopes considered, not adopted
+
+The knowledge-quality team notes that one scope per app makes widening and "same-scope contrast" vacuous (§6, and §7 open
+item 1). A task-family scope would have to come from agent-visible task metadata only.
+
+Measured on the 87 sales dev tasks, at $0 (`experiments/p2/r2_family_scopes.py` →
+`results/p2_dev/round2/family_scopes_sales_dev.json`, counts only):
+- **What the agent sees per task.** There is 1 system prompt and 1 tool list (`api_search`, `api_fetch`,
+  `base64_encode`) for all 87 tasks. Only the instruction varies.
+- **Services named in the instructions.** Matching against the 47 services of the agent-searchable API catalog:
+  - 41 of 87 instructions name no service;
+  - the rest form 19 distinct service sets (15 tasks name only Salesforce).
+- **Not used.** The task name and the services the task's world allows are benchmark metadata. The second is derived
+  from the assertions, which are grader data.
+
+**Decision for round 2: keep `ab/<app>`.** An instruction-derived family would be a heuristic classifier that leaves
+half the tasks unassigned. It would also cut retrieval across families, and A's probes are other tasks. Widening and
+contrast checks therefore stay weak on AB in round 2. This is reported as a limitation, not fixed by tuning.
 
 ## Cost estimate
 

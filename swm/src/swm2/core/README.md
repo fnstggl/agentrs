@@ -84,6 +84,41 @@ baselines. Results from before and after it are not comparable, and every baseli
 
   The older `later.changed` field is still recorded.
 
+## Knowledge write policy and episode-scoped retrieval (R2.2–R2.4 integration)
+
+The knowledge-quality team's write policy is in `learner/tools.py` and `knowledge/hygiene.py`
+(`archaeology/P2_round2_knowledge.md`). The core wires it in as follows:
+
+- **`SWMConfig.knowledge_write_policy`**: `None` (default; the repository default, `"off"`), `"off"` or `"enforce"`.
+  - It is written into `knowledge/repo.json` when the system creates its repository.
+  - Under `"enforce"` every transaction (L0, L2, L3, external ingestion) is checked for promotions and for
+    identifiers in briefs. The learner tools apply the full policy in either case.
+  - The policy is fixed at creation. Opening an existing system with a config that asks for a different policy
+    raises `ValueError`; a checkpoint written without the field loads unchanged.
+  - Harness flag: `acceptance.py --write-policy enforce`. Each bundle records `write_policy` and `write_refusals`
+    (refused learner writes by tag, with a sample).
+- **Episode context.** `SWMv2.plugins(task, ..., episode=<evidence id>)` passes `situation(episode)`
+  (`{"episode": "<env>:<epid>"}`, using the repository's `episode_scope_field`) to every retrieval: the briefing
+  package, the `wm` pull channel (`WMSession(context=...)`) and `procedures_for(scope, context=...)`.
+  - `run_task` passes the running episode, so an entry written with `episode_scoped=true` (`Scope.where.episode`) is
+    served only in that episode.
+  - `KnowledgePlugin(context=...)` records the context in `trace["knowledge"]["package"]["context"]`.
+  - With no context (old callers, `digests`), nothing is filtered.
+- **L3.** `Consolidator(dedup_method="signature")` (default) passes `method="signature"` to `find_near_duplicates`
+  and `find_value_conflicts`.
+  - A duplicate group that mixes fact and rule is merged in place (`merge` with the kept entry as the general one),
+    because `deduplicate` needs one kind; the op is logged with `"kinds": "mixed"`.
+  - Under `"enforce"`, a sibling-scope merge whose new general entry would be born `confirmed` without the support
+    `promotion_check` asks for is kept as a hypothesis (`held_as_hypothesis` in the op).
+  - `dedup_method="jaccard"` restores the round-1 finders.
+- **L2 prompt.** It names each refusal tag (`[outcome]`, `[ids]`, `[duplicate]`, `[scope]`, `[promotion]`) and the
+  response to each.
+- **Procedures.** `kn_write_procedure` uses the public helpers (`Writer`, `scope_of`, `ids_of`, `obj_schema`,
+  `one_line`), so it goes through the same policy.
+  - It accepts `distinct_from`.
+  - It refuses `episode_scoped`: a procedure is for later episodes, and an episode-scoped one would never be served.
+- **Scopes stay `ab/<app>`.** Task-family scopes were considered and not adopted (`PREREG_round2.md`, "Scopes").
+
 ## System root
 
 | path | content |

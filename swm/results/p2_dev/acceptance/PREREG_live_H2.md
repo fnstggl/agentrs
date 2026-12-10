@@ -61,6 +61,13 @@ H2 runs as three separate commands. Each one writes its outputs and their sha256
   - They use the synthetic vocabulary, not hr content, so the test asks whether the retriever keeps learned entries
     above plausible same-scope noise.
   - D2 is labelled as distractors before the run and is never gold.
+- **Under the round-2 write policy** (`--write-policy enforce`, see `PREREG_round2.md`), D1 and D2 pass through
+  `conform_fixture` before commit:
+  - a confirmed entry without two-episode support is held as a hypothesis;
+  - a brief that names episode ids is episode-scoped.
+
+  The counts are reported. For D1 they are 682 and 150 (Verified on toy, $0). This changes D1's status mix
+  relative to round-1 H, so H2 is compared only within its own small and large arms.
 
 ## Outcomes and pass rule (the round-1 thresholds, unchanged)
 
