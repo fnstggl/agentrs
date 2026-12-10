@@ -910,3 +910,19 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   Both must be fixed before any data with lookup-derived targets.
 - **Honest positives:** in mechanics mode, gmail and slack are admitted_L1/advise. **In production, 0**: legacy logs are unverifiable. No learned skill reaches execute.
 - Next: fix the two gaps, with targeted verification by the review-4 reviewer. The paid smoke (≤ $0.50) and item A re-synthesis (≤ $1.00) are then released, so that hash-chained provenance can yield production-admissible skills.
+
+## 03:57 UTC (12-10): round 3 "port first" started ($0 engineering)
+- Trigger: the user asked why no learned skill runs in production and asked for a port-first recreation of the NeoCognition SWM loop from working public code.
+- Facts re-checked:
+  - NeoCognition published no SWM code; a web search found none either.
+  - The closest working public code is SkillWeaver (OSU-NLP, MIT; cited by the blog), CUAWright skill-factory (MIT) and hermit MWM (Apache-2.0).
+- Root causes named:
+  - (1) Only one tiny skill-learning run ($0.027, 6 units) has ever been done, and it predates the hash-chained call log.
+  - (2) Execute needs at least 2 natural other-instance passes, and the run was too small to supply them.
+  - (3) The learner is starved: live A spent $0.0055 per task, against roughly $3 per task for the NeoCognition builder.
+  - (4) Advice is not followed (16 of 37 failures), so executable skills and a map are the use channels.
+- Brief: `archaeology/P2_BRIEF_port_first.md`. Teams:
+  - SW: SkillWeaver loop onto AB, three evidence classes, and no change to the admission bar;
+  - MAP: `swm2/map/` from L0 observations plus SkillWeaver semantic update;
+  - NEO: AB protocol harness (learn 100 dev, freeze, test 100 other dev; arms none/notes/SWM-pro-built/SWM-same-model) with a held-out guard.
+- All new files. The skills team keeps its files. The round-2 schedule is unchanged.
