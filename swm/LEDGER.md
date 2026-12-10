@@ -1031,3 +1031,18 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 - Pilot outcomes are mechanics only. The spread between identical configurations (no skills, so all = kn+map) was 6 vs 3 out of 10.
 - 05:15: main learning launched from `neo_a1`: `swm_pro_1x` (cap $10.80) and `swm_flash_1x` (cap $2.50), total cap $25.
   - A 05:55 stop is armed, with a resume at 10:00:40 (scratchpad scripts `neo_stop_0555.sh` and `neo_resume_1000.sh`).
+
+## 05:36 UTC (12-10): SkillWeaver practice extension pre-registered and armed
+- Team SW round 3b ($0):
+  - The practice loop is wired into NEO as a new build `swm_<b>_1x_practice`, adding 4 natural pool, 1 re-attempt and 2 synthetic episodes per stream task. Existing builds are unchanged.
+  - The stream outcome bit sits in its own module, for stream refs only.
+  - Cost estimate (`practice_cost.py`): with a ds-pro stream the full practice build is $20 central (too costly); with ds-flash, $7.4 central.
+- Lead fixed NEO's launcher test for a final PREREG. NEO tests: 40 passed.
+- `PREREG_neo_ab_practice.md` (final, 64883d0, sha `9162221f…`):
+  - same-model build `swm_flash_1x_practice` vs `swm_flash_1x` (a clean practice contrast);
+  - primary HP1 = `all` difference in success on `test_dev`;
+  - pilot go/no-go: 10 of 10 tasks, at least 1 natural episode, 0 reserved or test_dev tasks touched, provenance verified, cost per task ≤ $0.12.
+  - It is a separate file so the main PREREG (and the 10:00 resume) stay unchanged.
+- Snapshot `/home/user/swm_ext/p2_snapshots/neo_a2/r2_4a9c707ae729`.
+- Fake dry run through the launcher: 10 of 10 tasks, practice stepped on every task (2 synthetic each; 0 pool, since the fake stream never succeeds).
+- The practice pilot is armed for 10:00:50 UTC (`results/p2_dev/neo_ab/logs/neo_practice_pilot_1000.sh`), cap $1.50.
