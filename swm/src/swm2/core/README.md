@@ -119,6 +119,15 @@ The knowledge-quality team's write policy is in `learner/tools.py` and `knowledg
   - It refuses `episode_scoped`: a procedure is for later episodes, and an episode-scoped one would never be served.
 - **Scopes stay `ab/<app>`.** Task-family scopes were considered and not adopted (`PREREG_round2.md`, "Scopes").
 
+### Test fixtures under an enforced policy (round 2, criterion H)
+
+`swm2.core.fixtures.fixture_transaction(repo, message, author="fixture:H")` inserts harness fixtures (H's synthetic
+distractors) through the repository API, bypassing the learner write path. The git author must be of class
+`fixture`. For that one transaction, the enforced write policy is suspended in memory; `repo.json` is unchanged and
+every other `Transaction.validate` check applies. Entries keep their generated statuses, and `authorship_report`
+counts the class `fixture` apart from human and learner content. Gap: the knowledge layer has no sanctioned fixture
+insert under an enforced policy, so this adapter sets `Repository.config` in memory.
+
 ## System root
 
 | path | content |

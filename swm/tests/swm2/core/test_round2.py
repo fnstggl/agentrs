@@ -384,3 +384,98 @@ print(json.dumps({{"out": out, "off": off, "wr": {{k: v for k, v in wr.items() i
     assert got["out"] == {"confirmed_held_as_hypothesis": 682, "episode_scoped_for_identifiers": 150}
     assert got["wr"] == {"write_calls": 2, "refused": 1, "refusal_rate": 0.5, "merged_at_write": 1,
                          "by_tag": {"outcome": 1}, "by_tool": {"kn_add": 1}}
+
+
+def test_fixture_transaction_keeps_generated_statuses_under_the_enforced_policy(tmp_path):
+    """Round-2 H fixtures (coordinator decision 1): inserted through the repository API with author ``fixture:H``,
+    bypassing the learner write path, statuses kept; counted apart from human and learner content."""
+    from swm2.core.fixtures import fixture_transaction
+    from swm2.knowledge import Entry, Repository, Scope, ValidationError, authorship_report
+
+    repo = Repository.init(tmp_path / "k", config={"write_policy": "enforce"})
+    e = Entry(id="f-synthetic", kind="fact", status="confirmed", scope=Scope(paths=["other"]),
+              brief="Widgets ship from bay 4 after ep0007", evidence_for=["synth:ep0007"],
+              derived_from=["synth:ep0007"])
+    with pytest.raises(ValidationError):  # the ordinary path refuses it under the enforced policy
+        with repo.transaction("plain", author="test") as tx:
+            tx.add(e)
+    with pytest.raises(ValueError, match="fixture"):
+        with fixture_transaction(repo, "not a fixture author", author="learner/l2"):
+            pass
+    with fixture_transaction(repo, "H fixture D1", author="fixture:H") as tx:
+        tx.add(e)
+    assert repo.view.peek("f-synthetic").status == "confirmed"
+    assert repo.config["write_policy"] == "enforce"
+    assert json.loads((tmp_path / "k" / "repo.json").read_text())["write_policy"] == "enforce"
+    with pytest.raises(ValidationError):  # the policy is back for the next ordinary transaction
+        with repo.transaction("plain again", author="test") as tx:
+            tx.add(Entry(id="f-other", kind="fact", status="confirmed", scope=Scope(paths=["other"]),
+                         brief="Gadgets ship from bay 5", evidence_for=["synth:ep0008"],
+                         derived_from=["synth:ep0008"]))
+    rep = authorship_report(repo)
+    assert rep["by_class"].get("fixture") == 1 and rep["content_by_class"].get("fixture") == 1
+    assert rep["no_human_content"] and "learner" not in rep["content_by_class"]
+
+
+def test_round2_driver_d2_raw_write_path_and_g_r2_on_toy(tmp_path):
+    """experiments/p2/round2.py at $0 (toy, scripted LLMs): D2 fixtures, the raw write path restores the learner
+    tools, and A-R2 (three arms) followed by G-R2 (raw replay, probes, recoverability) runs end to end."""
+    import subprocess
+    import sys
+    code = f"""
+import json, sys
+sys.path.insert(0, {str(SRC.parent / "experiments" / "p2")!r})
+import round2 as r2
+from swm2.learner import tools as T
+d2 = r2.d2_entries(40)
+assert len(d2) == 40 and len({{e.id for e in d2}}) == 40
+assert all(e.id.startswith("d2-") and all(p.split("/")[:2] == ["ab", "hr"] for p in e.scope.paths) for e in d2)
+assert all(e.active and not any(e.links.values()) for e in d2)
+before = T.write_refusal
+with r2.raw_write_path():
+    assert T.write_refusal is not before and T.write_duplicates() == []
+assert T.write_refusal is before
+out = {str(tmp_path)!r}
+common = ["--env", "toy", "--llm", "fake", "--reps", "1", "--workers", "2", "--out", out,
+          "--size", "a_stream=0:4", "--size", "a_probes=4:6"]
+r2.main(["A"] + common)
+r2.main(["G"] + common)
+"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=600,
+                       env={**__import__("os").environ, "PYTHONPATH": str(SRC)})
+    assert r.returncode == 0, r.stderr[-3000:]
+    a = json.loads((tmp_path / "A" / "toy_fake" / "summary.json").read_text())
+    assert a["write_policy"] == "enforce"
+    m = a["measured"]
+    assert set(m["mean_score_by_arm"]) == {"learned", "fresh", "plain"}
+    assert set(m["probe_units_complete"].values()) == {2}
+    for k in ("learned_minus_fresh", "learned_minus_plain", "fresh_minus_plain"):
+        assert m[k]["reading"] in ("helps", "hurts", "inconclusive")
+    plain = json.loads(next((tmp_path / "A" / "toy_fake" / "probe_plain_r0" / "episodes").glob("ep*.json"))
+                       .read_text())
+    assert not (plain.get("knowledge") or {}).get("package") and not (plain.get("procedures") or {}).get("retrieved")
+    g = json.loads((tmp_path / "G" / "toy_fake" / "summary.json").read_text())["measured"]
+    assert g["replay"]["episodes"] == 4 and g["removed_from_deployed"]["not_recoverable"] == []
+    assert set(g["probe_scores"]) == {"deployed", "raw"} and g["equivalence_margin"] == -0.10
+    assert g["probe_scores"]["deployed"] == m["probe_scores_by_arm"]["learned"]  # the deployed arm reuses A's runs
+
+
+def test_round2_driver_i_r2_kills_inside_l2_and_resumes_on_toy(tmp_path):
+    """experiments/p2/round2.py I (r2_stream_worker.py) at $0: SIGKILL inside the L2 session of task k, resume from
+    the checkpoint, digests equal at restart, the stream completes."""
+    import subprocess
+    import sys
+    code = f"""
+import sys
+sys.path.insert(0, {str(SRC.parent / "experiments" / "p2")!r})
+import round2 as r2
+r2.main(["I", "--env", "toy", "--llm", "fake", "--out", {str(tmp_path)!r}, "--size", "i_tasks=5", "--size", "i_kill=3"])
+"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=600,
+                       env={**__import__("os").environ, "PYTHONPATH": str(SRC)})
+    assert r.returncode == 0, r.stderr[-3000:]
+    s = json.loads((tmp_path / "I" / "toy_fake" / "summary.json").read_text())
+    m = s["measured"]
+    assert s["pass"] and m["killed_rc"] == -9 and m["resumed_rc"] == 0
+    assert m["killed_in_l2_of"] == "ep0003" and m["restart_pos"] == 2 and m["final_pos"] == 5
+    assert all(m["equal_at_restart"].values())

@@ -858,3 +858,21 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 - **Honest positives: zero learned skills are admissible in production mode.** The smoke's calls are pre-chain, so they are "unverifiable". In mechanics mode, gmail and slack reach admitted_L1.
 - **Incident:** during the review, a grep printed about 20 lines of `automationbench/domains/sales/tasks.py` into the *reviewer's* context. That file may include AB_HO_ID sales tasks. The lines were not analysed, stored or committed, and they never reached any learner, executor or knowledge store. No learning-path exposure. Recorded for transparency.
 - The lead's assessment is in ARCHITECTURE_V2 §14 R2.8, revised: per-candidate patching does not converge, so the ladder moves to **runtime-enforced effect contracts**.
+
+## 02:54 UTC (2026-12-10) — round 2 FROZEN and pre-registration committed before any paid call
+- Snapshot `/home/user/swm_ext/p2_snapshots/r2_940c21a3f880` (read-only), built from 005e4e1 plus the integration team's frozen files, committed here. Tree hashes: swm/src 940c21a3…, experiments/p2 fd0f65f4…, tests 4db516e4…. `files.sha256` 5d976277… is checked by `round2_launch.sh` before every run.
+- swm2/skills is taken from HEAD; the skills team's in-progress R2.8b edits are excluded (SNAPSHOT.txt). Round 2 has no skills criteria.
+- On the frozen trees, 0 failures: AB venv 217 passed; system 171 + knowledge 112 + wm 78 + sandbox 40.
+- Caps (total $12.00 binds first):
+
+  | | A + plain | B | E | G-R2 | H2 | I |
+  |---|---|---|---|---|---|---|
+  | cap | $4.65 | $0.27 | $3.15 | $1.32 | $2.51 | $0.20 |
+
+  Central estimate $9.15. G-R2's revision is in ARCHITECTURE_V2 §9.2.
+- Schedule, off-peak only:
+  - I-R2 at about 05:05, after the ablation;
+  - A-R2, E-R2 and H2-learn at 10:00 UTC;
+  - B and G-R2 after A;
+  - H2-measure only after the lead commits gold.json.
+- Not verified at $0: that live mode refuses in peak hours. The integration team's attempt was denied by the session's permission classifier, so the check rests on code reading only.

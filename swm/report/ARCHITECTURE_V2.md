@@ -335,6 +335,32 @@ row; until then the verdicts are the teams' own, made against pre-registered rul
 | I | Persistence | fake toy; unplanned live restart | pass (mechanics) plus supplementary live | digests equal after reload; resume extended the checkpoint | planned live I test |
 | J | Integrated loop | fake toy | **FAIL** | D did not fire | after C/D |
 
+### 9.2 Recorded revision: criterion G for round 2 (G-R2) (decided 02:30 UTC, written 03:00 UTC, 2026-12-10)
+
+**Reason.** R2.2–R2.4 move compression to write time. Restatements are merged or refused when they are written,
+and an entry without support from two episodes is not promoted. The round-1 rule (L3 alone over a grown
+repository) therefore no longer measures where the deployed system compresses.
+- On toy with fake LLMs, G passed before R2.2 (54 → 26 entries, Verified).
+- After R2.2 it fails under both write policies, with either duplicate finder. L3 finds almost nothing to merge,
+  because the write path already merged it.
+
+**G-R2, primary (system level).** The deployed system (write policy enforced, plus L3) against a raw-accumulation
+counterfactual of the same stream, A-R2's `S[0:40]`.
+- **Counterfactual, at $0.** Replay A-R2's logged learner write calls with the write policy off and no L3
+  consolidation. L0 records are filed as logged. The world model is the deployed one in both arms.
+- **Caveat.** The live learner saw the refusals and adapted to them, so the replayed call log is not exactly what
+  a learner without the policy would have written. The counterfactual is an approximation.
+- **Size.** Entries and tokens. A pass needs ≥ 30% fewer in the deployed repository on both.
+- **Probes.** Both repositories run A's probes `S[52:87]` × 3 repetitions, learner frozen. The deployed arm reuses
+  A-R2's learned-arm probe runs.
+- **Equivalence.** The cluster CI95 lower bound of deployed − raw must be > −0.10. This margin is set before the
+  run.
+- **Recoverability.** Every item removed from the deployed repository must be recoverable from git. That covers
+  retired, merged and superseded entries (readable at head) and deleted files (readable in history).
+
+**G, secondary (mechanics, $0).** The round-1 rule, kept for continuity: L3 alone over a toy repository grown with
+the write policy off.
+
 ## 10. Comparison conditions (after acceptance)
 
 1. No learning (frozen executor).

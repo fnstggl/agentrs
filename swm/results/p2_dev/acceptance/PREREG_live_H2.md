@@ -1,7 +1,9 @@
-# DRAFT pre-registration: live H, round 2 (H2), on AutomationBench dev app `hr`
+# Pre-registration: live H, round 2 (H2), on AutomationBench dev app `hr`
 
-Status: **draft, not run.** Written 2026-12-10, about 01:45 UTC. No paid call has been made for H2. The draft
-becomes binding only when it is committed together with the frozen code snapshot (see "Freeze").
+Status: **approved with `PREREG_round2.md` (coordinator's review, about 02:30 UTC, 2026-12-10); not run.**
+- Written 2026-12-10, about 01:45 UTC; updated about 02:50 UTC with the review's decisions.
+- No paid call has been made for H2.
+- It becomes binding when committed together with the frozen code snapshot (see "Freeze" in `PREREG_round2.md`).
 
 ## Why a round 2
 
@@ -32,7 +34,7 @@ becomes binding only when it is committed together with the frozen code snapshot
 |---|---|---|
 | `R[0:40]` | 40 | learning stream, all levels on, as in A. Produces the **small** system. |
 | `R[40:50]` | 10 | recall probes: retrieval only, no execution, $0 |
-| `R[50:74]` | 24 | score probes: each runs once with the small and once with the large system, learner frozen, paired |
+| `R[50:74]` | 24 | score probes: each runs 3 times with the small and 3 times with the large system, learner frozen, each repetition on its own copy |
 | `R[74:84]` | 10 | not touched; kept in reserve |
 
 ## Gold labelling (before the measured run)
@@ -61,38 +63,50 @@ H2 runs as three separate commands. Each one writes its outputs and their sha256
   - They use the synthetic vocabulary, not hr content, so the test asks whether the retriever keeps learned entries
     above plausible same-scope noise.
   - D2 is labelled as distractors before the run and is never gold.
-- **Under the round-2 write policy** (`--write-policy enforce`, see `PREREG_round2.md`), D1 and D2 pass through
-  `conform_fixture` before commit:
-  - a confirmed entry without two-episode support is held as a hypothesis;
-  - a brief that names episode ids is episode-scoped.
-
-  The counts are reported. For D1 they are 682 and 150 (Verified on toy, $0). This changes D1's status mix
-  relative to round-1 H, so H2 is compared only within its own small and large arms.
+- **Fixtures, not learner writes (coordinator's decision 1).** D1 and D2 are inserted through the repository API
+  (`swm2.core.fixtures.fixture_transaction`), bypassing the learner write path.
+  - The git author is `fixture:H`, and the entries keep their generated statuses. This keeps H2's difficulty the
+    same as round 1's.
+  - The small system, as learned, runs under the enforced write policy (`PREREG_round2.md`). The policy is
+    suspended in memory for the fixture transaction only.
+  - The authorship check counts the class `fixture` separately (`authorship_large`). Fixture content never counts
+    as human or learned content.
+  - Implementation: D1 is `synth.generate(seed=7)` without open questions. D2 is `round2.d2_entries(300)`: active
+    claim entries (fact, rule, example, mechanism) without links, sampled with seed 11, ids prefixed `d2-`, scope
+    paths re-rooted under `ab/hr`.
+- **Secondary diagnostic only:** the conform variant, in which the same fixture is conformed to the policy
+  (`conform_fixture`: an unsupported confirmed entry becomes a hypothesis, and a brief that names episode ids becomes
+  episode-scoped). Its recall is reported beside the primary.
 
 ## Outcomes and pass rule (the round-1 thresholds, unchanged)
 
 - The large repository has at least 2,000 entries.
 - The largest briefing is at most 1,500 tokens.
 - Mean recall over the 10 recall probes is at least 0.8, against the gold from step 2.
-- Mean large-system score is at least the small-system score minus 0.05, over 24 pairs. The paired bootstrap CI95
-  (2,000 resamples, seed 0) is reported.
+- Mean large-system score is at least the small-system score minus 0.05, over 24 tasks × 3 repetitions per arm. The
+  cluster bootstrap CI95 of large − small (over tasks, repetitions averaged within a task) is reported.
 - Secondary, $0, reported and not part of the verdict:
   - recall under the old whole-repository statistics (`bm25_stats="global"`) on the same gold;
-  - recall split by D1 only, D2 only, and D1 + D2.
+  - recall split by D1 only, D2 only, and D1 + D2;
+  - recall of the conform variant.
 
 ## Freeze, budget, hygiene
 
-- **Code:** a new snapshot of the then-current commit, including the scope-statistics change. Its tree hash goes in
-  the final pre-registration. The A-ablation snapshot (dd21e40) is not reused.
+- **Code:** the round-2 snapshot (`PREREG_round2.md`, "Freeze"), which includes the scope-statistics change. The
+  A-ablation snapshot (dd21e40) is not reused.
+- **Commands:** `round2.py H2-learn`, `H2-label` and `H2-measure`, run through `round2_launch.sh`.
+  - `label` refuses to overwrite `gold.json`.
+  - `measure` refuses if `gold.json` differs from the hash recorded at labelling.
+  - `H2-measure` starts once the coordinator has committed `gold.json`.
 - **Model:** ds-flash for executor and learner, through `swm.llm.LLMClient`.
-- **Ledger:** run id `p2acc_live_H2_<date>`, pinned to `results/cost_ledger.jsonl`.
-- **Cost estimate:**
-  - learning stream about $0.45, by analogy with A's 52 tasks at $0.55;
-  - 48 probe executions about $0.30.
-  - The proposed cap is **$1.00**, with paid calls off-peak only (not 01:00–04:00 or 06:00–10:00 UTC on weekdays).
+- **Ledger:** run id `p2acc_live_HR2_<date>`, pinned to `results/cost_ledger.jsonl`.
+- **Cost:** 40 learning tasks plus 144 score executions under R2.0.
+  - Central $1.90, upper $2.18 (`PREREG_round2.md`).
+  - Cap **$2.51**, inside the round-2 total cap of $12.00.
+  - Paid calls are off-peak only (not 01:00–04:00 or 06:00–10:00 UTC on weekdays).
 - **Data hygiene:** AB dev `hr` tasks only. No held-out split is opened.
-- **Open choices for the coordinator:**
-  - the app (hr, or marketing as the alternate);
-  - the D2 size;
-  - whether to add a gold set that does not depend on the retriever, for example one labelled by a separate
-    teacher call before the run. The step-2 gold measures robustness to growth, not ranking quality.
+- **Choices left open in the draft, taken as proposed** (the review requested no change):
+  - the app is hr;
+  - D2 has 300 entries;
+  - there is no second, retriever-independent gold set. The step-2 gold measures robustness to growth, not ranking
+    quality, and that limitation is reported.

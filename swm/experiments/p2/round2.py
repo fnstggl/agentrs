@@ -298,7 +298,8 @@ def run_B(s: acc.Setup) -> dict[str, Any]:
                   .replace("{history}", hist).replace("{action}", str(x["key"]))
                   .replace("{args}", json.dumps(x["args"], default=str)[:600]))
         try:
-            r = llm.chat([{"role": "user", "content": prompt}], purpose="b_llm_predictor", max_tokens=120)
+            r = llm.chat([{"role": "user", "content": prompt}], purpose="b_llm_predictor", max_tokens=120,
+                         json_mode=True)
         except Exception as e:  # noqa: BLE001 -- a refused or failed call is recorded, never imputed
             return {"status": None, "p": None, "error": f"{type(e).__name__}: {str(e)[:200]}"}
         m = re.search(r"\{.*\}", r.text or "", re.S)
@@ -670,6 +671,9 @@ def run_H2(s: acc.Setup, phase: str) -> dict[str, Any]:
         print(json.dumps(out))
         return {"status": "labelled", "measured": out}
     # ------------------------------------------------------------------------------------------ measure
+    lab = json.loads((b.dir / "label.json").read_text())
+    if lab["gold_sha256"] != _sha(b.dir / "gold.json"):
+        raise SystemExit("gold.json differs from the hash recorded at labelling: refused")
     gold_d = json.loads((b.dir / "gold.json").read_text())
     gold = gold_d["gold"]
     d1 = [e for e in synth.generate(seed=7).entries if e.kind != "question"]
@@ -770,9 +774,10 @@ def run_I(s: acc.Setup) -> dict[str, Any]:
     export_repo_history(root / "knowledge", root)
     ok = bool(i_res is not None and r1.returncode == -9 and r2.returncode == 0
               and all(res["equal_at_restart"].values()) and res["final_pos"] == len(M))
-    return b.write(res, ok, notes=["one stream SIGKILLed inside the L2 session of task 5 (after that session's "
-                                   "first learner turn), then resumed from its checkpoint; equality at restart "
-                                   "and stream continuity (no uninterrupted reference run: live outputs differ)"])
+    return b.write(res, ok, notes=[f"one stream SIGKILLed inside the L2 session of task {SIZES['i_kill']} (when "
+                                   "that session asks for its second learner turn), then resumed from its "
+                                   "checkpoint; equality at restart and stream continuity (no uninterrupted "
+                                   "reference run: live outputs differ)"])
 
 
 # ============================================================================================== CLI
@@ -805,6 +810,9 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("refused: DeepSeek peak hours (01-04, 06-10 UTC)")
     n_default = {"A": SIZES["a_stream"][1], "E": SIZES["e_stream"][1]}.get(a.crit, 3)
     s = acc.Setup(a.env, a.llm, n_default, 0, "sales", Path(a.out), probes=2, offset=0)
+    if a.crit == "G-secondary":  # round 1's toy set-up: 30 tasks, repository grown with the policy off
+        acc.ARGS.write_policy = "off"
+        s.n = 30
     if a.crit == "E":
         acc.ARGS.resume = False
         S = task_list(s, "sales")
