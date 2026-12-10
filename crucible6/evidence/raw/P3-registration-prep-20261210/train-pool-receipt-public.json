@@ -1,0 +1,624 @@
+{
+ "candidates_tried": 1024,
+ "code_commit": "97d1ec1e2bc989d0d5d0a399582a7c182640da45",
+ "content_sha256": "f6cfae0d95632e74b7a8cea687759a8afbbfa22368b4f4a99054e46603a12fda",
+ "created_at": "2026-12-10T05:28:53+00:00",
+ "disjoint_from": {
+  "dev:/workspace/crucible6-runs/cam/cam4/pools/pool-train.json": {
+   "n_seeds": 361,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/camv/pilot/pools/A2/manifest.json": {
+   "n_seeds": 462,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/camv/pilot/pools/A2/pool-heldout.json": {
+   "n_seeds": 135,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/camv/pilot/pools/A2/pool-train.json": {
+   "n_seeds": 327,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/cl/demo-1/c6-cl-demo-1-r0/worlds/manifest.json": {
+   "n_seeds": 549,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/cl/demo-1/c6-cl-demo-1-r1/worlds/manifest.json": {
+   "n_seeds": 564,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/diag/pools/manifest.json": {
+   "n_seeds": 5377,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/diag/pools/pool-ign200.json": {
+   "n_seeds": 351,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/diag/pools/pool-int200.json": {
+   "n_seeds": 335,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/diag/pools/pool-intL.json": {
+   "n_seeds": 5025,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/diag/pools/pool-mixL.json": {
+   "n_seeds": 5096,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/dx/cache/pool-L0008815726b5801c1ccf88f.json": {
+   "n_seeds": 8,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/dx/cache/pool-L113b3ac39b65568f6641fef.json": {
+   "n_seeds": 16,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/dx/cache/pool-L1eb5e537db63030dc801ce4.json": {
+   "n_seeds": 32,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/dx/cache/pool-L69d6e49a549f68404048cf7.json": {
+   "n_seeds": 32,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/dx/cache/pool-L7887e42a569c856441f1eef.json": {
+   "n_seeds": 12,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/dx/cache/pool-Lc1c3cba4b5d1ba1843c9574.json": {
+   "n_seeds": 8,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/dx/cache/pool-Le6e72614a0ef1a0d23892e8.json": {
+   "n_seeds": 8,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/dx/cache/pool-Lef7ea4260b34556a0676d47.json": {
+   "n_seeds": 32,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/manifest.json": {
+   "n_seeds": 1702,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-fresh-catalysis.json": {
+   "n_seeds": 53,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-fresh-ignition.json": {
+   "n_seeds": 51,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-fresh-intake.json": {
+   "n_seeds": 55,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-fresh-mixing.json": {
+   "n_seeds": 50,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-fresh-thermal.json": {
+   "n_seeds": 63,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-novel-catalysis.json": {
+   "n_seeds": 52,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-novel-ignition.json": {
+   "n_seeds": 51,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-novel-intake.json": {
+   "n_seeds": 52,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-novel-mixing.json": {
+   "n_seeds": 49,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-d3-novel-thermal.json": {
+   "n_seeds": 60,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-heldout.json": {
+   "n_seeds": 138,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-intake-store.json": {
+   "n_seeds": 57,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-novel.json": {
+   "n_seeds": 69,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-pstore-catalysis.json": {
+   "n_seeds": 106,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-pstore-ignition.json": {
+   "n_seeds": 108,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-pstore-intake.json": {
+   "n_seeds": 106,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-pstore-mixing.json": {
+   "n_seeds": 98,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-pstore-thermal.json": {
+   "n_seeds": 123,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/exp/phase2/pools/pool-train.json": {
+   "n_seeds": 361,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/D-hearth/pool-heldout.json": {
+   "n_seeds": 62,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/D-hearth/pool-novel.json": {
+   "n_seeds": 31,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/D-hearth/pool-train.json": {
+   "n_seeds": 76,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/D-vessel/pool-heldout.json": {
+   "n_seeds": 56,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/D-vessel/pool-novel.json": {
+   "n_seeds": 27,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/D-vessel/pool-train.json": {
+   "n_seeds": 73,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-catmix/pool-heldout.json": {
+   "n_seeds": 62,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-catmix/pool-novel.json": {
+   "n_seeds": 29,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-catmix/pool-train.json": {
+   "n_seeds": 78,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-heatmix/pool-heldout.json": {
+   "n_seeds": 62,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-heatmix/pool-novel.json": {
+   "n_seeds": 31,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-heatmix/pool-train.json": {
+   "n_seeds": 78,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-ignheat/pool-heldout.json": {
+   "n_seeds": 60,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-ignheat/pool-novel.json": {
+   "n_seeds": 32,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/E-ignheat/pool-train.json": {
+   "n_seeds": 76,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-chain3/pool-heldout.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-chain3/pool-novel.json": {
+   "n_seeds": 32,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-chain3/pool-train.json": {
+   "n_seeds": 80,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-hearth/pool-heldout.json": {
+   "n_seeds": 61,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-hearth/pool-novel.json": {
+   "n_seeds": 31,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-hearth/pool-train.json": {
+   "n_seeds": 77,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-vessel/pool-heldout.json": {
+   "n_seeds": 62,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-vessel/pool-novel.json": {
+   "n_seeds": 31,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/F-vessel/pool-train.json": {
+   "n_seeds": 78,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/pools/manifest.json": {
+   "n_seeds": 1349,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/smoke/driver-1/pools/D-hearth/pool-heldout.json": {
+   "n_seeds": 6,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/smoke/driver-1/pools/D-hearth/pool-novel.json": {
+   "n_seeds": 3,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/smoke/driver-1/pools/D-hearth/pool-train.json": {
+   "n_seeds": 11,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/smoke/driver-1/pools/D-vessel/pool-heldout.json": {
+   "n_seeds": 6,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/smoke/driver-1/pools/D-vessel/pool-novel.json": {
+   "n_seeds": 4,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/smoke/driver-1/pools/D-vessel/pool-train.json": {
+   "n_seeds": 10,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/smoke/driver-1/pools/manifest.json": {
+   "n_seeds": 40,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/superseded/2026-12-09T131132Z/pools/E-catmix/pool-novel.json": {
+   "n_seeds": 29,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/g7/superseded/2026-12-09T131202Z/pools/E-heatmix/pool-novel.json": {
+   "n_seeds": 31,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/l2-n-dev/pools/pool-4d9464cdcc564ab8bc2bdf39.json": {
+   "n_seeds": 13,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/l2-n-dev/pools/pool-a939701c51685c74455ef7ac.json": {
+   "n_seeds": 15,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/l2-pools/pool-e636c8d8b2caa0a70f967dc1.json": {
+   "n_seeds": 117,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/li/pools/pool-L33ea6eddad359f0bf9b39f4.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/obs/smoke/20261208-r1/pools/pool-L33ea6eddad359f0bf9b39f4.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/p3b/smoke/run1/pools/manifest.json": {
+   "n_seeds": 16,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/p3b/smoke/run1/pools/pool-train.json": {
+   "n_seeds": 16,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-04d91a89b0477a469e2383b9.json": {
+   "n_seeds": 17,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-0dc513c04f67773210ca7572.json": {
+   "n_seeds": 585,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-12ff59934bfd7edc553606d0.json": {
+   "n_seeds": 151,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-39536b0eb63415e1a3a08885.json": {
+   "n_seeds": 151,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-3b69c8a60fa3856593251a89.json": {
+   "n_seeds": 585,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-5b325ba2b916f588869dbf65.json": {
+   "n_seeds": 151,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-829f178fbe9a2eabcae3b5a9.json": {
+   "n_seeds": 585,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-87200eb8019c8a50cbf6d47c.json": {
+   "n_seeds": 9,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-90910cec766cb81de55f653a.json": {
+   "n_seeds": 20,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L0df5ce57ffa416dc55d6c28.json": {
+   "n_seeds": 1024,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L172abeebb6bdb0e3eb06788.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L1768587388da960a34bbc71.json": {
+   "n_seeds": 256,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L19abb4ef8b7a7f7525bc7cc.json": {
+   "n_seeds": 1024,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L23d98d8f466f20ced60dc25.json": {
+   "n_seeds": 256,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L2f2281131b0f2df43ed3734.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L41ec840d483f66bde5232a3.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L4bafc705bf03dd38a8b4cef.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L8785cdb067136896e59f774.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L8d7d1a4555c28a6daa69a1e.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L978bc33f3e7f07ce91ac28c.json": {
+   "n_seeds": 256,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-L997d16dbc496a163a801f06.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-Lb4a67a93df36f5cfb84b8ba.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-Lb77f36c57b223d7bb330932.json": {
+   "n_seeds": 1024,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-Lc7190c9d996f56fea2d9e57.json": {
+   "n_seeds": 64,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-Lc7231c99124fe82c7e45327.json": {
+   "n_seeds": 1024,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-Lce80176ddd2df0fe156a9f4.json": {
+   "n_seeds": 1024,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-Ld66e9cf8dece202846951af.json": {
+   "n_seeds": 256,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-a80a7098e9177f03e3436589.json": {
+   "n_seeds": 148,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-b52b3c54c7dcb35bcd1af831.json": {
+   "n_seeds": 153,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-b5cc602faaf695d269a9c4cb.json": {
+   "n_seeds": 585,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-d5ebdaeeb440e3c3a3043d61.json": {
+   "n_seeds": 17,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-dde6d4a927e3713084df9d19.json": {
+   "n_seeds": 151,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/pools/pool-fc212cee67f806ca9782df74.json": {
+   "n_seeds": 9,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev/imptest/pools/manifest.json": {
+   "n_seeds": 16,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev/imptest/pools/pool-train.json": {
+   "n_seeds": 16,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/manifest.json": {
+   "n_seeds": 89,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-fresh-catalysis.json": {
+   "n_seeds": 4,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-fresh-ignition.json": {
+   "n_seeds": 3,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-fresh-intake.json": {
+   "n_seeds": 4,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-fresh-mixing.json": {
+   "n_seeds": 3,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-fresh-thermal.json": {
+   "n_seeds": 4,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-novel-catalysis.json": {
+   "n_seeds": 3,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-novel-ignition.json": {
+   "n_seeds": 3,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-novel-intake.json": {
+   "n_seeds": 3,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-novel-mixing.json": {
+   "n_seeds": 2,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-d3-novel-thermal.json": {
+   "n_seeds": 4,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-heldout.json": {
+   "n_seeds": 8,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-intake-store.json": {
+   "n_seeds": 3,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-novel.json": {
+   "n_seeds": 10,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-pstore-catalysis.json": {
+   "n_seeds": 4,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-pstore-ignition.json": {
+   "n_seeds": 4,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-pstore-intake.json": {
+   "n_seeds": 4,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-pstore-mixing.json": {
+   "n_seeds": 5,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-pstore-thermal.json": {
+   "n_seeds": 6,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/rev3/pytest/phase20/pools/pool-train.json": {
+   "n_seeds": 12,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/manifest.json": {
+   "n_seeds": 528,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-A-mixed-D.json": {
+   "n_seeds": 40,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-A-mixed-D2.json": {
+   "n_seeds": 41,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-A-mixed-N.json": {
+   "n_seeds": 43,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-A-mixed-V2.json": {
+   "n_seeds": 56,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-A-mixed-heldout.json": {
+   "n_seeds": 57,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-A-mixed-train.json": {
+   "n_seeds": 232,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-C-fuel-D.json": {
+   "n_seeds": 44,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-C-fuel-D2.json": {
+   "n_seeds": 39,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-C-fuel-N.json": {
+   "n_seeds": 39,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-C-fuel-V2.json": {
+   "n_seeds": 56,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-C-fuel-heldout.json": {
+   "n_seeds": 58,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/sk/pools/pool-C-fuel-train.json": {
+   "n_seeds": 233,
+   "overlap": 0
+  },
+  "dev:/workspace/crucible6-runs/wm/pools/pool-L977f7eb35c7e0e40d3f323f.json": {
+   "n_seeds": 256,
+   "overlap": 0
+  },
+  "sealed:l1a2": {
+   "n_seeds": 301,
+   "overlap": 0
+  },
+  "sealed:l1c": {
+   "n_seeds": 128,
+   "overlap": 0
+  },
+  "sealed:l4": {
+   "n_seeds": 128,
+   "overlap": 0
+  }
+ },
+ "experiment": "G3-P3-A2-elementary-discovery-v1",
+ "kind": "phase3 training pool",
+ "n_worlds": 1024,
+ "pool_npz_sha256": "9ef69f868c1a5ec55aa4400c61ae734c6d67f1a64f654693985bf1d403b29765",
+ "protocol_sha256": "b0be738398831c2318266460c03de2ef41c4f3497d1ec072af1382f83e2cb45c",
+ "records_sha256": "58f0329289cbf335ac6cdb1711e6b964e0b856e7944bb19f20c6a0a14787f27f",
+ "seed_commitment": "6d3c1fcc90b713c0b15d6f1ebef7ae2863fbe3703a9a11d0449d4b5a8bdb3093",
+ "skipped": {}
+}

@@ -1,0 +1,1164 @@
+{
+ "schema": "crucible6/evidence-archive/v1",
+ "tree": "/workspace/crucible6-runs/g7/runs",
+ "reason": "D6-114 disk plan for the Phase 3 primary training; lossless",
+ "procedure": "per run: sha256 manifest -> tar --sort=name | zstd -3 -> stream-verify every file against the manifest (no missing, no extra, all equal) -> only then remove the original; loose top-level files untouched",
+ "verified": "every run: missing=0 extra=0 mismatched=0; archive sha256 re-checked when this record was written",
+ "manifests": "committed here (zstd)",
+ "restore": "mkdir -p /workspace/crucible6-runs/g7/runs && zstd -dc /workspace/crucible6-runs/g7/runs.archives/<run>.tar.zst | tar -xf - -C /workspace/crucible6-runs/g7/runs && (cd /workspace/crucible6-runs/g7/runs && sha256sum -c --quiet /workspace/crucible6-runs/g7/runs.archives/<run>.MANIFEST.sha256)",
+ "runs": [
+  {
+   "run": "frozen-D-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "6de40aeb9992b4a4212326b30ecaa0968b6b5d7bea8c59c1551b8dc57cd18db6",
+   "archive": "runs.archives/frozen-D-hearth-s0.tar.zst",
+   "archive_sha256": "f8810737aa78ee87d4e3a3e8305225d86f50721aa0a29c14999626f54e0a5832",
+   "archive_bytes": 1000209,
+   "archived_utc": "2026-12-10T07:03:34Z"
+  },
+  {
+   "run": "frozen-D-hearth-s1",
+   "files": 6,
+   "manifest_sha256": "466cb1c69cf9273ae7d44dd4bad1a5ce82a12e7caec2d6e9cea391bb444f481b",
+   "archive": "runs.archives/frozen-D-hearth-s1.tar.zst",
+   "archive_sha256": "f664dbb6da8cd1aac116842b6d1b409c011484378e59404646c06c896e42527e",
+   "archive_bytes": 1000766,
+   "archived_utc": "2026-12-10T07:03:34Z"
+  },
+  {
+   "run": "frozen-D-hearth-s2",
+   "files": 6,
+   "manifest_sha256": "4ab249441b4abd87372236818a351a8ce8d9429801e614f0ae6ffd6d8dfa31cc",
+   "archive": "runs.archives/frozen-D-hearth-s2.tar.zst",
+   "archive_sha256": "4a2dc37da033f79e0a78f941dfbebccc321a902cac52fcd40366ac1984576c6a",
+   "archive_bytes": 1000855,
+   "archived_utc": "2026-12-10T07:03:35Z"
+  },
+  {
+   "run": "frozen-D-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "d809ee4e7974c14647b5b4cb0199e9b2113efd6eadbd5856027c7384e55f5e3f",
+   "archive": "runs.archives/frozen-D-vessel-s0.tar.zst",
+   "archive_sha256": "1b1f96f3691c82b4ca6095a2fd69cdfa839aff9ff24c0fce7386f9cf3da8c9fc",
+   "archive_bytes": 1014649,
+   "archived_utc": "2026-12-10T07:03:35Z"
+  },
+  {
+   "run": "frozen-D-vessel-s1",
+   "files": 6,
+   "manifest_sha256": "180937810a960ef51986e3baa98248d8503331536aa854322352ec73a56d0a53",
+   "archive": "runs.archives/frozen-D-vessel-s1.tar.zst",
+   "archive_sha256": "42ce9d29754adc9615882d7b784e7540a12f2789b64c4b6a7c6e25f20a57e180",
+   "archive_bytes": 1015123,
+   "archived_utc": "2026-12-10T07:03:35Z"
+  },
+  {
+   "run": "frozen-D-vessel-s2",
+   "files": 6,
+   "manifest_sha256": "d36ee088501cc3f05dee506babdf6731a6d141635045dd73f71ae0d1255218fe",
+   "archive": "runs.archives/frozen-D-vessel-s2.tar.zst",
+   "archive_sha256": "d34c36534b50287a4c37b034636cd10842150313d0a42d1b959e2eda9bc5502b",
+   "archive_bytes": 1015290,
+   "archived_utc": "2026-12-10T07:03:35Z"
+  },
+  {
+   "run": "frozen-E-catmix-s0",
+   "files": 6,
+   "manifest_sha256": "5bc447ce7f0f46ed458eace71b8913d8ef54cbf9d22bc1493410fd19e17cee00",
+   "archive": "runs.archives/frozen-E-catmix-s0.tar.zst",
+   "archive_sha256": "d7b749bff6da5cb8a40de343a136c6b18dd28df6fcd983e2867f18c742ffc01e",
+   "archive_bytes": 999413,
+   "archived_utc": "2026-12-10T07:03:35Z"
+  },
+  {
+   "run": "frozen-E-catmix-s1",
+   "files": 6,
+   "manifest_sha256": "7ae9f5918d0f8723460137d2c5e122377a160777eff7f714e343aeef057c8c6b",
+   "archive": "runs.archives/frozen-E-catmix-s1.tar.zst",
+   "archive_sha256": "2a7dcb627b16458b32fec04e6b219cc7bac4a59dfb77cb8dec2db21c42b4d5da",
+   "archive_bytes": 999908,
+   "archived_utc": "2026-12-10T07:03:35Z"
+  },
+  {
+   "run": "frozen-E-catmix-s2",
+   "files": 6,
+   "manifest_sha256": "7c160d9019a16898d6d377380a7eaa5d25f3c9884e3d5b0d770352053da520d8",
+   "archive": "runs.archives/frozen-E-catmix-s2.tar.zst",
+   "archive_sha256": "18d2eb256fda3a1ecda7359f0387bd12ec561cc531696a987100381941542c02",
+   "archive_bytes": 1000108,
+   "archived_utc": "2026-12-10T07:03:36Z"
+  },
+  {
+   "run": "frozen-E-heatmix-s0",
+   "files": 6,
+   "manifest_sha256": "d2b721603b826a886a448d10f8523c0746348b9f89261855bf7dfb969bfe595b",
+   "archive": "runs.archives/frozen-E-heatmix-s0.tar.zst",
+   "archive_sha256": "45e9f061caab2ae443b51548fe21d895148dbc21304f10f28c4d76e68b0ace7c",
+   "archive_bytes": 1000108,
+   "archived_utc": "2026-12-10T07:03:36Z"
+  },
+  {
+   "run": "frozen-E-heatmix-s1",
+   "files": 6,
+   "manifest_sha256": "2ed63a718d3e15f407001927868c65baee82ac45a046c17bec55b35526aadb36",
+   "archive": "runs.archives/frozen-E-heatmix-s1.tar.zst",
+   "archive_sha256": "05dd9cd4ef9a00c52a37c5dd5a57c2e3f9e58cc432aab8c486191eb4ded3d1f7",
+   "archive_bytes": 1000534,
+   "archived_utc": "2026-12-10T07:03:36Z"
+  },
+  {
+   "run": "frozen-E-heatmix-s2",
+   "files": 6,
+   "manifest_sha256": "551982f1fa7c903e2bc7c556e9d7fc35b1e28c3c0a5e43a2c5a364a1d870ac7f",
+   "archive": "runs.archives/frozen-E-heatmix-s2.tar.zst",
+   "archive_sha256": "9e3dacebd8982cf198619b62edba50b575958f3797bbf9771b9317a3a4e3e340",
+   "archive_bytes": 1000659,
+   "archived_utc": "2026-12-10T07:03:36Z"
+  },
+  {
+   "run": "frozen-E-ignheat-s0",
+   "files": 6,
+   "manifest_sha256": "f4a334225ad5fb89acb7d7ec98eae4c0479665410b363f79eb47b9970353acb2",
+   "archive": "runs.archives/frozen-E-ignheat-s0.tar.zst",
+   "archive_sha256": "39bb0a080067d4542005034eff8f10af3f04cccb5841a79d1250b2e3326af11d",
+   "archive_bytes": 1000232,
+   "archived_utc": "2026-12-10T07:03:36Z"
+  },
+  {
+   "run": "frozen-E-ignheat-s1",
+   "files": 6,
+   "manifest_sha256": "b61e7cef87b415d6ceabfe75825bb0edde1643ebf77824a2652e517783fce8e4",
+   "archive": "runs.archives/frozen-E-ignheat-s1.tar.zst",
+   "archive_sha256": "39249813661d71a5dd1e4948c1148cc36b57b7b38d0ea7a778bc8c997337f12f",
+   "archive_bytes": 1000829,
+   "archived_utc": "2026-12-10T07:03:36Z"
+  },
+  {
+   "run": "frozen-E-ignheat-s2",
+   "files": 6,
+   "manifest_sha256": "796a12e24123441c44e79ebcfe45fe1ff0acc482dc1cf7956fa126eae7bdeb4e",
+   "archive": "runs.archives/frozen-E-ignheat-s2.tar.zst",
+   "archive_sha256": "516b26fe0779f050528bd3831883d45ff208f74b27c9f291c584772a39328822",
+   "archive_bytes": 1001062,
+   "archived_utc": "2026-12-10T07:03:37Z"
+  },
+  {
+   "run": "frozen-F-chain3-s0",
+   "files": 6,
+   "manifest_sha256": "cfa2f1154407b8ba7e4d4a2b60fe12105ddff33bcef5323edafaa2b3bdf1d682",
+   "archive": "runs.archives/frozen-F-chain3-s0.tar.zst",
+   "archive_sha256": "e1ffeaba0c64ae586f2e8bf40188f4e88ae008f6429f848eb1c5c41d74b534f9",
+   "archive_bytes": 999769,
+   "archived_utc": "2026-12-10T07:03:37Z"
+  },
+  {
+   "run": "frozen-F-chain3-s1",
+   "files": 6,
+   "manifest_sha256": "2869b6b907a3df9f9c680960bd3acb2e30a211f2a193a2b5cb3013ffe7bb91e7",
+   "archive": "runs.archives/frozen-F-chain3-s1.tar.zst",
+   "archive_sha256": "78be4cbc1bf1c8f57726349676e7fd3a0f02b3e5ae41f8ac6bb4f22886880673",
+   "archive_bytes": 1000082,
+   "archived_utc": "2026-12-10T07:03:37Z"
+  },
+  {
+   "run": "frozen-F-chain3-s2",
+   "files": 6,
+   "manifest_sha256": "7e9da72f0a1b5cde0d24306b4855eec2b370f947d49c5140b32fa5afdb66f468",
+   "archive": "runs.archives/frozen-F-chain3-s2.tar.zst",
+   "archive_sha256": "a8a992fa43dd078957fccc1a5aefe48a9875c5244608dbdaf9cc1c614f3818ee",
+   "archive_bytes": 1000297,
+   "archived_utc": "2026-12-10T07:03:37Z"
+  },
+  {
+   "run": "frozen-F-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "f0811cad99c7585333a49a0a426aa76bf2bafa35791123fc081ce570c8a8b6e9",
+   "archive": "runs.archives/frozen-F-hearth-s0.tar.zst",
+   "archive_sha256": "feab8fc5d4e2f00900cdd20506eb731ec325898c77e1277f2265516438e7a0e8",
+   "archive_bytes": 1009016,
+   "archived_utc": "2026-12-10T07:03:37Z"
+  },
+  {
+   "run": "frozen-F-hearth-s1",
+   "files": 6,
+   "manifest_sha256": "7e7f89655fde21442415e005266687041fc4533e4deaf3079e523df4ce9810d3",
+   "archive": "runs.archives/frozen-F-hearth-s1.tar.zst",
+   "archive_sha256": "dd55ca0b0e12653b3f595aadc6352e8568792be0aafc2a2c495765eb4709754e",
+   "archive_bytes": 1010034,
+   "archived_utc": "2026-12-10T07:03:37Z"
+  },
+  {
+   "run": "frozen-F-hearth-s2",
+   "files": 6,
+   "manifest_sha256": "cba5a53a39907267cc27d3bde411b334f7047cee68faf7c07970c5dd4a26a5f8",
+   "archive": "runs.archives/frozen-F-hearth-s2.tar.zst",
+   "archive_sha256": "1aa1be2468908b697b742b502dba8f61dc5be7ff5a24da7fbdc5e3f195f48b9c",
+   "archive_bytes": 1010208,
+   "archived_utc": "2026-12-10T07:03:38Z"
+  },
+  {
+   "run": "frozen-F-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "09a79b00bce842e35608588bfcd19277332cb824c679c138194d4764aff91e27",
+   "archive": "runs.archives/frozen-F-vessel-s0.tar.zst",
+   "archive_sha256": "248e6e04776474bac2eea54b2cb8523d1fbbc2945680363c062a455f6e443b90",
+   "archive_bytes": 1024147,
+   "archived_utc": "2026-12-10T07:03:38Z"
+  },
+  {
+   "run": "frozen-F-vessel-s1",
+   "files": 6,
+   "manifest_sha256": "f53653f52b380f5d60258a62455498975b5f4a0560b995823b0346fd55b30f98",
+   "archive": "runs.archives/frozen-F-vessel-s1.tar.zst",
+   "archive_sha256": "4f1747bfe93bddac2973a9a1785e242e3d3a80eef18a97238638c769d6a30963",
+   "archive_bytes": 1024585,
+   "archived_utc": "2026-12-10T07:03:38Z"
+  },
+  {
+   "run": "frozen-F-vessel-s2",
+   "files": 6,
+   "manifest_sha256": "698d4b494357744d39429bc61499f51fa23b9bdf0a238e6dc997f12c192583ad",
+   "archive": "runs.archives/frozen-F-vessel-s2.tar.zst",
+   "archive_sha256": "61b2cd1a19f75990f909934dd7a5eecdaa8b5147391cedfd8d90ee674121b75d",
+   "archive_bytes": 1024910,
+   "archived_utc": "2026-12-10T07:03:38Z"
+  },
+  {
+   "run": "ppo-D-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "33f4532fdd239b90f7d8f035cd4a3ebaae9c29a0fb0a6f653b9f51c38c015e4c",
+   "archive": "runs.archives/ppo-D-hearth-s0.tar.zst",
+   "archive_sha256": "83ad825a2dba042662b58034424c24bcf81c8763166b870469949e1df31c097a",
+   "archive_bytes": 10075973,
+   "archived_utc": "2026-12-10T07:03:38Z"
+  },
+  {
+   "run": "ppo-D-hearth-s1",
+   "files": 6,
+   "manifest_sha256": "2d316a6f6b1e3d77c626c0393129fe7fc1ec497981284bed261db98c5c445693",
+   "archive": "runs.archives/ppo-D-hearth-s1.tar.zst",
+   "archive_sha256": "7ffff201e735a1a57408c86e711b5b6bea785fa77ff624d13189b3b186eeda64",
+   "archive_bytes": 10070816,
+   "archived_utc": "2026-12-10T07:03:39Z"
+  },
+  {
+   "run": "ppo-D-hearth-s2",
+   "files": 6,
+   "manifest_sha256": "7dd4f22b429c30a3ed22b6a8405ca713af5bfd02cb1d43cb1210ac4c1d7e0c34",
+   "archive": "runs.archives/ppo-D-hearth-s2.tar.zst",
+   "archive_sha256": "d607e0ec3470aad9aedd0a22795a7eb09cb8c0c7680bf5050b188cf22e9563c8",
+   "archive_bytes": 10083329,
+   "archived_utc": "2026-12-10T07:03:39Z"
+  },
+  {
+   "run": "ppo-D-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "9536a0fc6c0312441d5e56af90bc674a15b0005b4d8bf83fb7f349f7dd08a4bb",
+   "archive": "runs.archives/ppo-D-vessel-s0.tar.zst",
+   "archive_sha256": "2672279e8b41bb028b59770f796580291f8ee6ba9abfaa733cd85068c2da764a",
+   "archive_bytes": 10223070,
+   "archived_utc": "2026-12-10T07:03:39Z"
+  },
+  {
+   "run": "ppo-D-vessel-s1",
+   "files": 6,
+   "manifest_sha256": "4aad24892ab1a269c1d3545ba6fd205f2269032e484ebfc68d4ee67106065d98",
+   "archive": "runs.archives/ppo-D-vessel-s1.tar.zst",
+   "archive_sha256": "948e60f60d965d6d764465038078cb46a15cdaa447d1f428a6c4f1891bdecddc",
+   "archive_bytes": 10201547,
+   "archived_utc": "2026-12-10T07:03:39Z"
+  },
+  {
+   "run": "ppo-D-vessel-s2",
+   "files": 6,
+   "manifest_sha256": "fcccfd155cce38a67de4e6e4d42bad5e671017c88e5909cbfedfe128b3fdf2ca",
+   "archive": "runs.archives/ppo-D-vessel-s2.tar.zst",
+   "archive_sha256": "02729113e6e8bf9976542c5a73fab820331fdd520afd40b73d039bc95cdbb6d4",
+   "archive_bytes": 10216733,
+   "archived_utc": "2026-12-10T07:03:40Z"
+  },
+  {
+   "run": "ppo-E-catmix-s0",
+   "files": 6,
+   "manifest_sha256": "a4d360d60a01137489a095df1e427d3f7b697e513cf3bbb9a7a12b42e7ef390c",
+   "archive": "runs.archives/ppo-E-catmix-s0.tar.zst",
+   "archive_sha256": "b45e77561b057ec04c9430dd6d08914123ca9e84d29b2e6295efd7ccc30656c0",
+   "archive_bytes": 10051162,
+   "archived_utc": "2026-12-10T07:03:40Z"
+  },
+  {
+   "run": "ppo-E-catmix-s1",
+   "files": 6,
+   "manifest_sha256": "a18533dbb42b2fef74bfff862e0b3ca377c2855afa20c2bca7c9f8271dbcbb7f",
+   "archive": "runs.archives/ppo-E-catmix-s1.tar.zst",
+   "archive_sha256": "f54c476e2379b9ead494a906923d03d551c1dd15c50f2b2099d81bc8d6026fb4",
+   "archive_bytes": 10062384,
+   "archived_utc": "2026-12-10T07:03:40Z"
+  },
+  {
+   "run": "ppo-E-catmix-s2",
+   "files": 6,
+   "manifest_sha256": "0af99788ceaf11fd8160801beeff39e62ce29ca714a35fa8223470b62e3e274c",
+   "archive": "runs.archives/ppo-E-catmix-s2.tar.zst",
+   "archive_sha256": "b582b37b6eb3488f2f2ad064e63f7fe5a42fc3694b17a6c30f6b357adac665db",
+   "archive_bytes": 10054149,
+   "archived_utc": "2026-12-10T07:03:40Z"
+  },
+  {
+   "run": "ppo-E-heatmix-s0",
+   "files": 6,
+   "manifest_sha256": "cc0225093c0a404969acddede94312698e07ddab8d0ae04fda0c453be267cce6",
+   "archive": "runs.archives/ppo-E-heatmix-s0.tar.zst",
+   "archive_sha256": "09f29de27525dedfd69635fd78649e1572a97b00e1b065dca169ddde8108610f",
+   "archive_bytes": 10069607,
+   "archived_utc": "2026-12-10T07:03:41Z"
+  },
+  {
+   "run": "ppo-E-heatmix-s1",
+   "files": 6,
+   "manifest_sha256": "ec27d8a58766d2e262d9e06e048267d037492f0976bc9aaefa7d91cdc82dda1c",
+   "archive": "runs.archives/ppo-E-heatmix-s1.tar.zst",
+   "archive_sha256": "5e15229606af8bc3a10106ed7773c0d6577e263ff78c21e2ec4ef5675f322f13",
+   "archive_bytes": 10067482,
+   "archived_utc": "2026-12-10T07:03:41Z"
+  },
+  {
+   "run": "ppo-E-heatmix-s2",
+   "files": 6,
+   "manifest_sha256": "33c777ffbc2f8549f9740bf8738efa895b2c3e0f839af2d93b99a69a8de62e81",
+   "archive": "runs.archives/ppo-E-heatmix-s2.tar.zst",
+   "archive_sha256": "9af779cebae68ff8ea0f9ec74116caaf6540f2332809fb164a8c35b9507e5e17",
+   "archive_bytes": 10060149,
+   "archived_utc": "2026-12-10T07:03:41Z"
+  },
+  {
+   "run": "ppo-E-ignheat-s0",
+   "files": 6,
+   "manifest_sha256": "05b004b9f5afd9527d3492a8a6eb985f2d5ece4c0306fdde064a43724b6c1917",
+   "archive": "runs.archives/ppo-E-ignheat-s0.tar.zst",
+   "archive_sha256": "065d68722c952e6e634ce577a8a0aa0f15d7daaa378f2a5ee384f5868eeca7f0",
+   "archive_bytes": 10058730,
+   "archived_utc": "2026-12-10T07:03:41Z"
+  },
+  {
+   "run": "ppo-E-ignheat-s1",
+   "files": 6,
+   "manifest_sha256": "a01c63ca3237f74ac8d50e5fb888d55873f735366ea737f1f8c6998d2acfede9",
+   "archive": "runs.archives/ppo-E-ignheat-s1.tar.zst",
+   "archive_sha256": "4010b12845f9d7ac5737424319d4739bd3f3e6e15f1fb79704b03f3351b113ea",
+   "archive_bytes": 10073350,
+   "archived_utc": "2026-12-10T07:03:42Z"
+  },
+  {
+   "run": "ppo-E-ignheat-s2",
+   "files": 6,
+   "manifest_sha256": "29fd957a838c0cc755650d0f1893f26b0978378c656bc5c0dadf87826ddaae4f",
+   "archive": "runs.archives/ppo-E-ignheat-s2.tar.zst",
+   "archive_sha256": "df33a5db88c809c6239a542624cba9732b0b98da7673fee5a7efdb759c638fc5",
+   "archive_bytes": 10065351,
+   "archived_utc": "2026-12-10T07:03:42Z"
+  },
+  {
+   "run": "ppo-F-chain3-s0",
+   "files": 6,
+   "manifest_sha256": "f741324b8eca564a56b261bde597424c01ce074b438be6fd8715b09cb2325eb3",
+   "archive": "runs.archives/ppo-F-chain3-s0.tar.zst",
+   "archive_sha256": "c23b14b03ac12c299cbc679f669fcbb9c53a804f4b010af49cec6db936daad08",
+   "archive_bytes": 10050395,
+   "archived_utc": "2026-12-10T07:03:42Z"
+  },
+  {
+   "run": "ppo-F-chain3-s1",
+   "files": 6,
+   "manifest_sha256": "0f3a5326dde8115e5d4c8febebb9ceb7ce88210cd7cba53c9637dedae15b880a",
+   "archive": "runs.archives/ppo-F-chain3-s1.tar.zst",
+   "archive_sha256": "ae5bf6cefaa4a5322944cc61d7794c9af17b8c030787acd131cc002789e4456d",
+   "archive_bytes": 10061332,
+   "archived_utc": "2026-12-10T07:03:42Z"
+  },
+  {
+   "run": "ppo-F-chain3-s2",
+   "files": 6,
+   "manifest_sha256": "421a74d1b67b92fb0e818e3f1a75308887bc0600bc0b5ec926b8b2c3e93c4225",
+   "archive": "runs.archives/ppo-F-chain3-s2.tar.zst",
+   "archive_sha256": "ec3ae1cf67fc54558ceed2703bc13c38a645abb01863a23364a9dc312f4d074c",
+   "archive_bytes": 10043630,
+   "archived_utc": "2026-12-10T07:03:43Z"
+  },
+  {
+   "run": "ppo-F-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "37300c46135c1b711f108a36adce4bd4c2de3339cb3edda424ed45497a82cb5b",
+   "archive": "runs.archives/ppo-F-hearth-s0.tar.zst",
+   "archive_sha256": "0b35e3e167eaf140534db972af03d70e679599903af8a6905a62d4f3a8df1e6d",
+   "archive_bytes": 10170882,
+   "archived_utc": "2026-12-10T07:03:43Z"
+  },
+  {
+   "run": "ppo-F-hearth-s1",
+   "files": 6,
+   "manifest_sha256": "404b097f878d93282015f881d9db572c72f5e13dc6adca9ca6abb34494c8df79",
+   "archive": "runs.archives/ppo-F-hearth-s1.tar.zst",
+   "archive_sha256": "036df3f2d0fa9ad9905fc7bc5930deb8905792b01a089e0fef6a431b068b451c",
+   "archive_bytes": 10170699,
+   "archived_utc": "2026-12-10T07:03:43Z"
+  },
+  {
+   "run": "ppo-F-hearth-s2",
+   "files": 6,
+   "manifest_sha256": "67ae40b94c62f3aacd1540431b354bf4e551bc161658467b836a375dc2a4ea83",
+   "archive": "runs.archives/ppo-F-hearth-s2.tar.zst",
+   "archive_sha256": "ed02ee94a3bc57e3d012fcf564aa51812ceba9c4a3463fb969cc73573a519261",
+   "archive_bytes": 10171293,
+   "archived_utc": "2026-12-10T07:03:44Z"
+  },
+  {
+   "run": "ppo-F-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "913612260aecc29ccdc3d4d6b2f19c27cce732730642e27f28aae051d8f1a198",
+   "archive": "runs.archives/ppo-F-vessel-s0.tar.zst",
+   "archive_sha256": "1d0caaf29c27cf9af3ba17ea8b0152f1331e1bb9c44551a3e2d1469d1c7476b2",
+   "archive_bytes": 10308723,
+   "archived_utc": "2026-12-10T07:03:44Z"
+  },
+  {
+   "run": "ppo-F-vessel-s1",
+   "files": 6,
+   "manifest_sha256": "356a5f5ce54dc5f177aad6234cfbb2fdf45c89e7a9c3f79416655e123462fa58",
+   "archive": "runs.archives/ppo-F-vessel-s1.tar.zst",
+   "archive_sha256": "0753ac98114bcfdcf4d466ed7c6e66c2c02766aced92f8746751cec6c27c0f23",
+   "archive_bytes": 10329096,
+   "archived_utc": "2026-12-10T07:03:44Z"
+  },
+  {
+   "run": "ppo-F-vessel-s2",
+   "files": 6,
+   "manifest_sha256": "d4a8ddcc6cf42ff1af43889375cdb4e25d5607062505c10faad1198e4fb47860",
+   "archive": "runs.archives/ppo-F-vessel-s2.tar.zst",
+   "archive_sha256": "220dfb3daaaa520c1358ab405c7eabe45fb744667139788d09e1ced179084219",
+   "archive_bytes": 10312481,
+   "archived_utc": "2026-12-10T07:03:44Z"
+  },
+  {
+   "run": "ppo_icm-D-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "1ad8abaf5fe7147c96906b963e1d1005b9675cc719e59151e64a1506fdaa7890",
+   "archive": "runs.archives/ppo_icm-D-hearth-s0.tar.zst",
+   "archive_sha256": "096950042416b8291da2bfb6c757b69b75364dd2b4ba81758f83f7ec65e9e8ba",
+   "archive_bytes": 21624411,
+   "archived_utc": "2026-12-10T07:03:45Z"
+  },
+  {
+   "run": "ppo_icm-D-hearth-s1",
+   "files": 6,
+   "manifest_sha256": "ccfc6a55221fe7a5d2fb5f1d46dc6cec25121bfa39b046db081e8efe6cc3206e",
+   "archive": "runs.archives/ppo_icm-D-hearth-s1.tar.zst",
+   "archive_sha256": "3ec36541011e762b5bc7a5ea7ab5e21b22fe44ff59ef8514d51229bc7296a26f",
+   "archive_bytes": 21626223,
+   "archived_utc": "2026-12-10T07:03:45Z"
+  },
+  {
+   "run": "ppo_icm-D-hearth-s2",
+   "files": 6,
+   "manifest_sha256": "d62a1b7b10b76ac193f1226505f329065b816c82a10fd1d9e755d64d1a68ca9d",
+   "archive": "runs.archives/ppo_icm-D-hearth-s2.tar.zst",
+   "archive_sha256": "3f19acf0984939b79c8aaf8c44856e39968cae1db058cf132e49a0aab572360a",
+   "archive_bytes": 21621983,
+   "archived_utc": "2026-12-10T07:03:45Z"
+  },
+  {
+   "run": "ppo_icm-D-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "5033dd6d37d0775e1a499d55253d0481c3f6c2901486e1c91865b7db99e2d141",
+   "archive": "runs.archives/ppo_icm-D-vessel-s0.tar.zst",
+   "archive_sha256": "8d7c6fead144e57b8d014c62de4899de206ce39b9c6ef3c145ee54eaea602685",
+   "archive_bytes": 25427149,
+   "archived_utc": "2026-12-10T07:03:46Z"
+  },
+  {
+   "run": "ppo_icm-D-vessel-s1",
+   "files": 6,
+   "manifest_sha256": "6758e8247db396bd2a1996cc3da511236751a381ba7e282d0cf9b7a03e1ab326",
+   "archive": "runs.archives/ppo_icm-D-vessel-s1.tar.zst",
+   "archive_sha256": "286aaaee0fcefbc8ff755b07dc515756993599286e6d3f5420fb3bf7f574c8b2",
+   "archive_bytes": 25453621,
+   "archived_utc": "2026-12-10T07:03:46Z"
+  },
+  {
+   "run": "ppo_icm-D-vessel-s2",
+   "files": 6,
+   "manifest_sha256": "3ac1b31b43a1cfbe8e8fe51034356baaea8400062c7803b90699e137879fc54e",
+   "archive": "runs.archives/ppo_icm-D-vessel-s2.tar.zst",
+   "archive_sha256": "7fc80c083800e2bbfae7f1913b49755fd08da651356bddb9a2b69611f8589d69",
+   "archive_bytes": 25488795,
+   "archived_utc": "2026-12-10T07:03:46Z"
+  },
+  {
+   "run": "ppo_icm-E-catmix-s0",
+   "files": 6,
+   "manifest_sha256": "6580222d4612b7bfa2fe8fd0015894b76e26eee47e773c3e05e9fadb80cebd98",
+   "archive": "runs.archives/ppo_icm-E-catmix-s0.tar.zst",
+   "archive_sha256": "67aeb0f135fda6e8d657ad62f01c9bf1c7353db545b6a53dbe21fbfc42b668b4",
+   "archive_bytes": 21622512,
+   "archived_utc": "2026-12-10T07:03:47Z"
+  },
+  {
+   "run": "ppo_icm-E-catmix-s1",
+   "files": 6,
+   "manifest_sha256": "bdcbafc3fedcef0fa65257bd1f39e5a5ed53361370644be9851c18db200ae890",
+   "archive": "runs.archives/ppo_icm-E-catmix-s1.tar.zst",
+   "archive_sha256": "500bf65e198fb98a15583289cb9d1094a7b096f1e1f7e72fba94250cf591fa64",
+   "archive_bytes": 21640261,
+   "archived_utc": "2026-12-10T07:03:47Z"
+  },
+  {
+   "run": "ppo_icm-E-catmix-s2",
+   "files": 6,
+   "manifest_sha256": "535870292554300a139f44dfb6ff5b1c3524895d96871ce9a29f4f8392cdce10",
+   "archive": "runs.archives/ppo_icm-E-catmix-s2.tar.zst",
+   "archive_sha256": "fabd967c547df627770aadc2505adf5dbd48d7d19ab88980579ba41e46b3d147",
+   "archive_bytes": 21616647,
+   "archived_utc": "2026-12-10T07:03:47Z"
+  },
+  {
+   "run": "ppo_icm-E-heatmix-s0",
+   "files": 6,
+   "manifest_sha256": "00c338addd7911fc4daf7133c4c3c69d08d36e1f9de1bc775a6804de53a8d207",
+   "archive": "runs.archives/ppo_icm-E-heatmix-s0.tar.zst",
+   "archive_sha256": "3caae8046cd063ad497eef5e89833d4b21fddcc783876127ba61a42922e120b1",
+   "archive_bytes": 21628794,
+   "archived_utc": "2026-12-10T07:03:48Z"
+  },
+  {
+   "run": "ppo_icm-E-heatmix-s1",
+   "files": 6,
+   "manifest_sha256": "16f878e2a2aab9bc2205e808bb33d72a0550c0b792d73ffa1f0a2d94e013c973",
+   "archive": "runs.archives/ppo_icm-E-heatmix-s1.tar.zst",
+   "archive_sha256": "a6fd89db7825203691fb857612690b6aae2cad921c9d882a3e419ba9badd5358",
+   "archive_bytes": 21631814,
+   "archived_utc": "2026-12-10T07:03:48Z"
+  },
+  {
+   "run": "ppo_icm-E-heatmix-s2",
+   "files": 6,
+   "manifest_sha256": "e093d352f2522280c2f4721f27de521288ba15846d22b2b3ca362f38432d4abd",
+   "archive": "runs.archives/ppo_icm-E-heatmix-s2.tar.zst",
+   "archive_sha256": "e0d91cea947616ab70daa7a2dd61899817013ce9d9618da5481d749432eb358c",
+   "archive_bytes": 21628803,
+   "archived_utc": "2026-12-10T07:03:49Z"
+  },
+  {
+   "run": "ppo_icm-E-ignheat-s0",
+   "files": 6,
+   "manifest_sha256": "7e5b4e31c8b4f6d1627cd0d5eb58da9c8c3aa2f31a4fcacd0551a6b3d05d117e",
+   "archive": "runs.archives/ppo_icm-E-ignheat-s0.tar.zst",
+   "archive_sha256": "661091896c8e8a0d38efc002d0c459500eab68fe87bfab029cda99ca07ffde49",
+   "archive_bytes": 21630453,
+   "archived_utc": "2026-12-10T07:03:49Z"
+  },
+  {
+   "run": "ppo_icm-E-ignheat-s1",
+   "files": 6,
+   "manifest_sha256": "9f8c3642f9ad0a74ff12bc1d94b9e199378982db7da285d7055c3b5d9c528dd5",
+   "archive": "runs.archives/ppo_icm-E-ignheat-s1.tar.zst",
+   "archive_sha256": "2cf1ea8166115760e3960d63f2ef75c991623d4a6fc1b16cb21fab2bb40877cf",
+   "archive_bytes": 21622944,
+   "archived_utc": "2026-12-10T07:03:49Z"
+  },
+  {
+   "run": "ppo_icm-E-ignheat-s2",
+   "files": 6,
+   "manifest_sha256": "c6992b430ec05e537703aad2e7e3379207fdbcfdc17c1a1d782e2223e91de78d",
+   "archive": "runs.archives/ppo_icm-E-ignheat-s2.tar.zst",
+   "archive_sha256": "ad065670ff5de825c6f211412cd05cc4e4b282b585694591b4c639ed5a0df6b2",
+   "archive_bytes": 21616705,
+   "archived_utc": "2026-12-10T07:03:49Z"
+  },
+  {
+   "run": "ppo_icm-F-chain3-s0",
+   "files": 6,
+   "manifest_sha256": "4b597e3f72dcea4534156151dd1a48b7b4fb9071cd54dd446e48081b06c1b4ea",
+   "archive": "runs.archives/ppo_icm-F-chain3-s0.tar.zst",
+   "archive_sha256": "cc19ae1c00b7c987730d059d7e87ab01706f78bd896af2e30fd12af3067a68ca",
+   "archive_bytes": 21629596,
+   "archived_utc": "2026-12-10T07:03:50Z"
+  },
+  {
+   "run": "ppo_icm-F-chain3-s1",
+   "files": 6,
+   "manifest_sha256": "9ff1fab9fc2c43ea3f660c3602a30cb5c9d0fa7d6faa9bc770934ff94031ac96",
+   "archive": "runs.archives/ppo_icm-F-chain3-s1.tar.zst",
+   "archive_sha256": "11d1712c1c402c92b4fcd444ce413c2e5488618154afd45e93e7d5eec9f546dd",
+   "archive_bytes": 21627349,
+   "archived_utc": "2026-12-10T07:03:50Z"
+  },
+  {
+   "run": "ppo_icm-F-chain3-s2",
+   "files": 6,
+   "manifest_sha256": "17c10617238f218324bab74ad8351928c79934cc162b40a92c528c4ef4ccff28",
+   "archive": "runs.archives/ppo_icm-F-chain3-s2.tar.zst",
+   "archive_sha256": "508f6d4d079c382643fa224f5160983b687418a24d0cefeca696fc1962085ae1",
+   "archive_bytes": 21622926,
+   "archived_utc": "2026-12-10T07:03:51Z"
+  },
+  {
+   "run": "ppo_icm-F-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "ec47d2efe603320f0f75f1f0e3db00ef2f85fbd4319336307f7a30734d1439d7",
+   "archive": "runs.archives/ppo_icm-F-hearth-s0.tar.zst",
+   "archive_sha256": "42cac6a847dad91870b99fe3cc80bcf5e63704ad0f3a30c93fc05ce561a00fff",
+   "archive_bytes": 23857707,
+   "archived_utc": "2026-12-10T07:03:51Z"
+  },
+  {
+   "run": "ppo_icm-F-hearth-s1",
+   "files": 6,
+   "manifest_sha256": "873235d48475ef329bdcf22ed46a97c162f39fe8f7afa6cff5e1387f2bde5e04",
+   "archive": "runs.archives/ppo_icm-F-hearth-s1.tar.zst",
+   "archive_sha256": "585b0b2b459c8ee8299e48c9b682f2325a5e03e9f5d28868527739d50a2d0757",
+   "archive_bytes": 23826265,
+   "archived_utc": "2026-12-10T07:03:51Z"
+  },
+  {
+   "run": "ppo_icm-F-hearth-s2",
+   "files": 6,
+   "manifest_sha256": "36239af3583c28d872ce40ac24fb68f728cb0f0c5616a43edd17b6ea761cc6a8",
+   "archive": "runs.archives/ppo_icm-F-hearth-s2.tar.zst",
+   "archive_sha256": "6dd2fe0caa1771f92735f62c3d0415058bdd4e8e2ec410cc9bd8127fbd857cbf",
+   "archive_bytes": 23839910,
+   "archived_utc": "2026-12-10T07:03:52Z"
+  },
+  {
+   "run": "ppo_icm-F-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "843b7419ec4008f973dcff3fca97842d1743807a247d5a11818109283be1f6f4",
+   "archive": "runs.archives/ppo_icm-F-vessel-s0.tar.zst",
+   "archive_sha256": "a2666e999730a9d7b9f42937332a29d26c54c1e76bb5bea247c627a65ab55f09",
+   "archive_bytes": 27524217,
+   "archived_utc": "2026-12-10T07:03:52Z"
+  },
+  {
+   "run": "ppo_icm-F-vessel-s1",
+   "files": 6,
+   "manifest_sha256": "dfdfe3c1e4cb21b9f8b6186d49adaa09a0a5a4514bc1b1fa0cd3f0d10bc1ef5d",
+   "archive": "runs.archives/ppo_icm-F-vessel-s1.tar.zst",
+   "archive_sha256": "60b800ac18eb3d0698137290fe03880fcb3a7537b849a7be41fe9b02161b0d23",
+   "archive_bytes": 27595615,
+   "archived_utc": "2026-12-10T07:03:52Z"
+  },
+  {
+   "run": "ppo_icm-F-vessel-s2",
+   "files": 6,
+   "manifest_sha256": "fbbef6a241d65717dde111af5fa9da32643b4ea3ec28bb06dc37661484869728",
+   "archive": "runs.archives/ppo_icm-F-vessel-s2.tar.zst",
+   "archive_sha256": "95b8d9c0d452fcce179110e22194eeef66b3c3265945f3de607acbeaacaac41d",
+   "archive_bytes": 27671521,
+   "archived_utc": "2026-12-10T07:03:53Z"
+  },
+  {
+   "run": "random-D-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "8f735fbfa323319302f759f6ff8fbff983d67a38bc4ed8543f6f61c5f4e1b957",
+   "archive": "runs.archives/random-D-hearth-s0.tar.zst",
+   "archive_sha256": "d8bde4a8c2153b961adb01829004fa57b9ca97a38bb291a18ae2292705170131",
+   "archive_bytes": 11010,
+   "archived_utc": "2026-12-10T07:03:53Z"
+  },
+  {
+   "run": "random-D-hearth-s1",
+   "files": 6,
+   "manifest_sha256": "bc01185ad857999fe672837d9be209624ed215bfd2f38e874a7cbc693d04c66f",
+   "archive": "runs.archives/random-D-hearth-s1.tar.zst",
+   "archive_sha256": "39cee0ccae82fd3e7e440655d41be13196996d85b229eb84c52617a2b8b8cf27",
+   "archive_bytes": 11191,
+   "archived_utc": "2026-12-10T07:03:53Z"
+  },
+  {
+   "run": "random-D-hearth-s2",
+   "files": 6,
+   "manifest_sha256": "1fa16e18eb0020d3d14592991ae067a0eeaf94fffa0c6d38a60d59362f47a449",
+   "archive": "runs.archives/random-D-hearth-s2.tar.zst",
+   "archive_sha256": "e9ea0a676dfbe99f42178efe018df068d12df7f4e4c096cd7c8c703f0492384f",
+   "archive_bytes": 11193,
+   "archived_utc": "2026-12-10T07:03:53Z"
+  },
+  {
+   "run": "random-D-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "0615894955976716b94294502543c028530f8f017985d0320f32287180ef3953",
+   "archive": "runs.archives/random-D-vessel-s0.tar.zst",
+   "archive_sha256": "902860c819e2d3fb48fbcebb25b2e5baf158c7cb7cb8f24da432904d0660b441",
+   "archive_bytes": 11393,
+   "archived_utc": "2026-12-10T07:03:53Z"
+  },
+  {
+   "run": "random-D-vessel-s1",
+   "files": 6,
+   "manifest_sha256": "9dd56fc67b06c72c0a7ee00a789ef7aa248b2d7a1ea6393f869e206eadab7890",
+   "archive": "runs.archives/random-D-vessel-s1.tar.zst",
+   "archive_sha256": "b0be256c85334dbda00503da8b537648f3e021acbb556b598fd95362d6b742f0",
+   "archive_bytes": 11419,
+   "archived_utc": "2026-12-10T07:03:53Z"
+  },
+  {
+   "run": "random-D-vessel-s2",
+   "files": 6,
+   "manifest_sha256": "843fb9053b7fdaee218b2b475d8bab1156427a364c32fffb08bbde19587c3b5a",
+   "archive": "runs.archives/random-D-vessel-s2.tar.zst",
+   "archive_sha256": "6550267a3a95e13ea0ce8b752ac5eb2d3ff42cb6a7703e40b89d4c1cff4327ed",
+   "archive_bytes": 11385,
+   "archived_utc": "2026-12-10T07:03:53Z"
+  },
+  {
+   "run": "random-E-catmix-s0",
+   "files": 6,
+   "manifest_sha256": "4c51cf390810fb53645ee82b24987f97ad6d7efdf7f7dc4ce0095e398445a5db",
+   "archive": "runs.archives/random-E-catmix-s0.tar.zst",
+   "archive_sha256": "3c7df8871ef5e964df50951cc8f9f557328d17999e10ab763fe2d48706ff23e3",
+   "archive_bytes": 10208,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-E-catmix-s1",
+   "files": 6,
+   "manifest_sha256": "cb5088fec01109fdf4b6fe7a92ca54996ea687935cd109bffc1c924dca2ecbab",
+   "archive": "runs.archives/random-E-catmix-s1.tar.zst",
+   "archive_sha256": "6e3706e9cb0e203af20ec5a3580e5796e786ca13665372a0ff2ab0b80d36f361",
+   "archive_bytes": 10261,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-E-catmix-s2",
+   "files": 6,
+   "manifest_sha256": "ba066e13f18fa80651ee075e1cb33c2da65544c77dfed4ea04d45a1f091c0a83",
+   "archive": "runs.archives/random-E-catmix-s2.tar.zst",
+   "archive_sha256": "129e70ced0c0cf078ecbc91513aebaaadb560315add897df5abd1b81c2cfa912",
+   "archive_bytes": 10267,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-E-heatmix-s0",
+   "files": 6,
+   "manifest_sha256": "0f53cbdd77deb5664839d44c240c01958aaeebbc42c999ccf85232a2d0c9aa4d",
+   "archive": "runs.archives/random-E-heatmix-s0.tar.zst",
+   "archive_sha256": "4535781c37ec7c0615976d4346a8151f2f6cabb8c70431aefb4375c0241dd17e",
+   "archive_bytes": 11030,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-E-heatmix-s1",
+   "files": 6,
+   "manifest_sha256": "eaab6076bb840b9ef9ab7634e5ded1f0ca80070dd2eb3b4b38ca5c46f9152ea3",
+   "archive": "runs.archives/random-E-heatmix-s1.tar.zst",
+   "archive_sha256": "e87d7c81278ea0d10c932f227a732cc0980b277d3808c7d5bc0ea1524447e3b6",
+   "archive_bytes": 10959,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-E-heatmix-s2",
+   "files": 6,
+   "manifest_sha256": "13f4046d720bb20d654e3e24d25c88772a32701be8e476fb74c360f730a98380",
+   "archive": "runs.archives/random-E-heatmix-s2.tar.zst",
+   "archive_sha256": "f7d23f43e529b6777f5df5dfe723ab883f2ff69ff4d127db3b3b4430eb28a1c3",
+   "archive_bytes": 10987,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-E-ignheat-s0",
+   "files": 6,
+   "manifest_sha256": "d4637d04b8c5195ee302e1559fbda6facec6a463edaeb12f9d56b3d439975a00",
+   "archive": "runs.archives/random-E-ignheat-s0.tar.zst",
+   "archive_sha256": "a9ae1b96085d0acb2a3427e19556f35a06791e52043197710374e3df669c36c7",
+   "archive_bytes": 11215,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-E-ignheat-s1",
+   "files": 6,
+   "manifest_sha256": "6a1bda4949f2a45ae42e5e8f121b1f78995374390526a6dae10a9b4d791d2edd",
+   "archive": "runs.archives/random-E-ignheat-s1.tar.zst",
+   "archive_sha256": "2bd749147b75b40f4e8b0edb60f64c05fe21b538ed6c3c532c943ea158e99b10",
+   "archive_bytes": 11290,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-E-ignheat-s2",
+   "files": 6,
+   "manifest_sha256": "e46e1161165fb1445d0a6559fb8c573892115553e7ef4b012d89dacfc40c1b8e",
+   "archive": "runs.archives/random-E-ignheat-s2.tar.zst",
+   "archive_sha256": "783ff50e40ee2d635fffbbf78126ab197015415dc1323e319951b3d04faf00cf",
+   "archive_bytes": 11086,
+   "archived_utc": "2026-12-10T07:03:54Z"
+  },
+  {
+   "run": "random-F-chain3-s0",
+   "files": 6,
+   "manifest_sha256": "b5aaf6e6838e205b70bebac64ff720f808052d897104fa8e15f3bd686a4a6e1f",
+   "archive": "runs.archives/random-F-chain3-s0.tar.zst",
+   "archive_sha256": "75fb32cacddef0f2a9db38f569b0a0d110043c926806b514bada12b6e476358a",
+   "archive_bytes": 10540,
+   "archived_utc": "2026-12-10T07:03:55Z"
+  },
+  {
+   "run": "random-F-chain3-s1",
+   "files": 6,
+   "manifest_sha256": "cfc46823823a903365f6d2ff92a355ae732c2d73fc30e77410720e5a7727c560",
+   "archive": "runs.archives/random-F-chain3-s1.tar.zst",
+   "archive_sha256": "2a07158e0a698b45f8e74d8880be65aa4b073130c0720efecfa182bf580aebf1",
+   "archive_bytes": 10846,
+   "archived_utc": "2026-12-10T07:03:55Z"
+  },
+  {
+   "run": "random-F-chain3-s2",
+   "files": 6,
+   "manifest_sha256": "889f8ef1dfc1842da0343e043af63c2dfa257e769f0d69badf5c61583bc9c393",
+   "archive": "runs.archives/random-F-chain3-s2.tar.zst",
+   "archive_sha256": "d295dcd81c5d98cc4a0b09a11993496deda2ed63199fe087e293df49d894b46f",
+   "archive_bytes": 10621,
+   "archived_utc": "2026-12-10T07:03:55Z"
+  },
+  {
+   "run": "random-F-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "3ff5307771a725911afa309662eac4056b4d4121d159138778454f0f03920f2b",
+   "archive": "runs.archives/random-F-hearth-s0.tar.zst",
+   "archive_sha256": "516c7acd78a1d499d546a3e380feef07b444cf02914f547400b044f2f53130b3",
+   "archive_bytes": 11380,
+   "archived_utc": "2026-12-10T07:03:55Z"
+  },
+  {
+   "run": "random-F-hearth-s1",
+   "files": 6,
+   "manifest_sha256": "b88e72c92de3bc2688f8f06b4e4f5cbb32bab27a6ac7d6454166b2d705897336",
+   "archive": "runs.archives/random-F-hearth-s1.tar.zst",
+   "archive_sha256": "256001292e47a2377432466b712180870d64a0e1c89469f536267e87f17dc9cf",
+   "archive_bytes": 11505,
+   "archived_utc": "2026-12-10T07:03:55Z"
+  },
+  {
+   "run": "random-F-hearth-s2",
+   "files": 6,
+   "manifest_sha256": "06370e4986883dc46839e5632f0db89c58d27b5091d5889eee8254c8eeebbb6e",
+   "archive": "runs.archives/random-F-hearth-s2.tar.zst",
+   "archive_sha256": "f80bfe5ffcc3b3ea51405373ef5505e7296ff90f8bca8595b43ca6c72dd341fd",
+   "archive_bytes": 11284,
+   "archived_utc": "2026-12-10T07:03:55Z"
+  },
+  {
+   "run": "random-F-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "3a0c38328fbfae038443b4e277f561473aeb26f135c735a13bfb16748de0941f",
+   "archive": "runs.archives/random-F-vessel-s0.tar.zst",
+   "archive_sha256": "d122d40b2f0e00772e5a24372a54ea9f3982aa128ce06fb5d3e31812c4526201",
+   "archive_bytes": 11371,
+   "archived_utc": "2026-12-10T07:03:55Z"
+  },
+  {
+   "run": "random-F-vessel-s1",
+   "files": 6,
+   "manifest_sha256": "b513a9604de01647874138825a115b39200f8c3bb43c955eb1c5378dffe6ff5e",
+   "archive": "runs.archives/random-F-vessel-s1.tar.zst",
+   "archive_sha256": "fb5d77ffa9cef4a38a17bd2644448e668529e7e509e36c9a231778f9f64b1068",
+   "archive_bytes": 11430,
+   "archived_utc": "2026-12-10T07:03:55Z"
+  },
+  {
+   "run": "random-F-vessel-s2",
+   "files": 6,
+   "manifest_sha256": "6d625d350da98ee329589c3eb09a826e340666fb662b490564462cb1755517b3",
+   "archive": "runs.archives/random-F-vessel-s2.tar.zst",
+   "archive_sha256": "f987fcb1f9e0a327e4e196704165d6cb3de753f8cf2ed8167ee6c5be72a7a104",
+   "archive_bytes": 11388,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wait-D-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "8392910d8adabcfcbad35f0623f2e04b6dd073c37360b961483bcff3a87a4449",
+   "archive": "runs.archives/wait-D-hearth-s0.tar.zst",
+   "archive_sha256": "a58fb4fd419d09ac1f5eb806a5e322fbb294e24d8054468f3d76d313ce474f30",
+   "archive_bytes": 9225,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wait-D-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "6bebbf6556b4ed78683171cce099135a3826b7c03ca40e6b67af2ffb0e6a3a1e",
+   "archive": "runs.archives/wait-D-vessel-s0.tar.zst",
+   "archive_sha256": "64d7f842097c8dd0caa72f8b8426703f31e56119cfba4bedeb023f0fa6b7b264",
+   "archive_bytes": 9699,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wait-E-catmix-s0",
+   "files": 6,
+   "manifest_sha256": "104ec4fccff7cddcd2bf957beed9bbe08d501d1ae98e76f121d662cdc78f0445",
+   "archive": "runs.archives/wait-E-catmix-s0.tar.zst",
+   "archive_sha256": "c80de7d034d35f3c6fbd6d1ce3cce762e9acfa60470d04d9f94b902d254f9a32",
+   "archive_bytes": 9159,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wait-E-heatmix-s0",
+   "files": 6,
+   "manifest_sha256": "4a972055299b26d43078b7b6d96ce716b7f3d416bee8fcfc4b091d5fe3a11a03",
+   "archive": "runs.archives/wait-E-heatmix-s0.tar.zst",
+   "archive_sha256": "6a01be06ed386865c0b81bba95218b4a0d33bfa3fc24a5d02e86c806c9dc5a7c",
+   "archive_bytes": 9270,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wait-E-ignheat-s0",
+   "files": 6,
+   "manifest_sha256": "c9825c3ef744063bd21dcf475faf27782ffe0b5ad6712eaed7bf859a1e64f370",
+   "archive": "runs.archives/wait-E-ignheat-s0.tar.zst",
+   "archive_sha256": "75ed369d9c9603ffed4c6222c72301fcd569869bc35aecccfcc92418f8a15326",
+   "archive_bytes": 9189,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wait-F-chain3-s0",
+   "files": 6,
+   "manifest_sha256": "921f2db3011a25f4de49ba6bf1fc958e08c6658388942c84f8394f01bfe92596",
+   "archive": "runs.archives/wait-F-chain3-s0.tar.zst",
+   "archive_sha256": "6bcc19cb0ec9bad57bba9a12b29e19687f747720915cdd5084df0b666a8c0c7c",
+   "archive_bytes": 9184,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wait-F-hearth-s0",
+   "files": 6,
+   "manifest_sha256": "0a7e5d30663542e4ff17e0a642349ca59e17a4d7e7b95b02982af6379b46e2f6",
+   "archive": "runs.archives/wait-F-hearth-s0.tar.zst",
+   "archive_sha256": "0fb1743670083a06c6dc00e3219248e93237c4b6c116fbf64f7d2765893f18d7",
+   "archive_bytes": 9291,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wait-F-vessel-s0",
+   "files": 6,
+   "manifest_sha256": "f0cceeab97d597acdba94e06105c5915d750837256251b2624b58817d38fd4bd",
+   "archive": "runs.archives/wait-F-vessel-s0.tar.zst",
+   "archive_sha256": "0a6d08dea5abc8b27077143f56104eff375dcc95cc5da2ac65a5401627ccb424",
+   "archive_bytes": 9954,
+   "archived_utc": "2026-12-10T07:03:56Z"
+  },
+  {
+   "run": "wm_dreamer-D-hearth-s0",
+   "files": 5,
+   "manifest_sha256": "c48b4b8177dca9908f458d16f112f482504eb10b35c59e50542524441355d85a",
+   "archive": "runs.archives/wm_dreamer-D-hearth-s0.tar.zst",
+   "archive_sha256": "d310347c7a301aa46f8ff618c9c64f4f0cc4208383cb38ce59453275cb554a20",
+   "archive_bytes": 30737629,
+   "archived_utc": "2026-12-10T07:03:57Z"
+  },
+  {
+   "run": "wm_dreamer-D-hearth-s1",
+   "files": 5,
+   "manifest_sha256": "f07eea647a16c96a59ee8be436f0ab73dd0470b71fe935da4fb9fa93d040e55e",
+   "archive": "runs.archives/wm_dreamer-D-hearth-s1.tar.zst",
+   "archive_sha256": "ab5c4c602895b5a8398fb2184bcfbda650fe4e4197510187e39510e9d0393532",
+   "archive_bytes": 30769007,
+   "archived_utc": "2026-12-10T07:03:57Z"
+  },
+  {
+   "run": "wm_dreamer-D-hearth-s2",
+   "files": 5,
+   "manifest_sha256": "6974e4b37c377952234f9395267643a21390e5009b42c8585198f6b7a21dc5a6",
+   "archive": "runs.archives/wm_dreamer-D-hearth-s2.tar.zst",
+   "archive_sha256": "0acb57d31ca2a98a804d1c016deacdcd93a94ed00ea09b2bcbb5ba6bc110b6a4",
+   "archive_bytes": 30654655,
+   "archived_utc": "2026-12-10T07:03:58Z"
+  },
+  {
+   "run": "wm_dreamer-D-vessel-s0",
+   "files": 5,
+   "manifest_sha256": "4bcf448a4cabee7028ce208fd22dae50f270f90595256f142349f3ed4ab7fc0d",
+   "archive": "runs.archives/wm_dreamer-D-vessel-s0.tar.zst",
+   "archive_sha256": "4ceeb33b3dd29bf412fa769445f4e1fc9dd2c70cf96834a94fcd99df35fea2ae",
+   "archive_bytes": 34669445,
+   "archived_utc": "2026-12-10T07:03:58Z"
+  },
+  {
+   "run": "wm_dreamer-D-vessel-s1",
+   "files": 5,
+   "manifest_sha256": "0c2a35122393e476874f1c4c33d3e091b6ce130911ecd9a91aae34aaee070987",
+   "archive": "runs.archives/wm_dreamer-D-vessel-s1.tar.zst",
+   "archive_sha256": "be5a3faba11983d388d550a70d5e051360692e6bd18cd332b880339625ad1e65",
+   "archive_bytes": 34832652,
+   "archived_utc": "2026-12-10T07:03:59Z"
+  },
+  {
+   "run": "wm_dreamer-D-vessel-s2",
+   "files": 5,
+   "manifest_sha256": "d420d65ce3229032854b16f99371a56d53dcd096cc3637c4c5f4d9be54e5d4e6",
+   "archive": "runs.archives/wm_dreamer-D-vessel-s2.tar.zst",
+   "archive_sha256": "961f9038e1f1ebbdd912451610b221d181a94c51acbfd767ba6031379a21013d",
+   "archive_bytes": 34926136,
+   "archived_utc": "2026-12-10T07:03:59Z"
+  },
+  {
+   "run": "wm_dreamer-E-catmix-s0",
+   "files": 5,
+   "manifest_sha256": "4fdd976623174c2f218dff1cebac757d8b86e30eac60e92da408afff225308b0",
+   "archive": "runs.archives/wm_dreamer-E-catmix-s0.tar.zst",
+   "archive_sha256": "51ab584046cb2b389107c9040581cff3561d01da86e952c67b2eae1447ec757f",
+   "archive_bytes": 30704066,
+   "archived_utc": "2026-12-10T07:04:00Z"
+  },
+  {
+   "run": "wm_dreamer-E-catmix-s1",
+   "files": 5,
+   "manifest_sha256": "e5320bb48efff271933ecb498f59cea95c2edc7fac3bd4fe4bbfcd7b91e2bef3",
+   "archive": "runs.archives/wm_dreamer-E-catmix-s1.tar.zst",
+   "archive_sha256": "9af1e524a92e74af9ccc358efb5445aac62cb29601c9fc1615482516b66be742",
+   "archive_bytes": 30664153,
+   "archived_utc": "2026-12-10T07:04:00Z"
+  },
+  {
+   "run": "wm_dreamer-E-catmix-s2",
+   "files": 5,
+   "manifest_sha256": "9b329bb8881ef425faa5503490fe93c85d6ff3bd822c72318f51d2c96a87c93a",
+   "archive": "runs.archives/wm_dreamer-E-catmix-s2.tar.zst",
+   "archive_sha256": "70f0c93b7ed7c651e6f59bca29493827dd0766db5f4a37d59cb6f7d26bbe3af2",
+   "archive_bytes": 30573271,
+   "archived_utc": "2026-12-10T07:04:00Z"
+  },
+  {
+   "run": "wm_dreamer-E-heatmix-s0",
+   "files": 5,
+   "manifest_sha256": "0738036ee412c5bca5529aff5d4cc9ab54b58864d895744ff430b6707699d91a",
+   "archive": "runs.archives/wm_dreamer-E-heatmix-s0.tar.zst",
+   "archive_sha256": "50ecbc2152f2194415e04e7125aa71ea83eb7136757aae346e04d4deb43065e4",
+   "archive_bytes": 30558890,
+   "archived_utc": "2026-12-10T07:04:01Z"
+  },
+  {
+   "run": "wm_dreamer-E-heatmix-s1",
+   "files": 5,
+   "manifest_sha256": "0e3ec6962acde8efad9ae0fea4f2b241a7259e236669cb863a4179e319bb5a25",
+   "archive": "runs.archives/wm_dreamer-E-heatmix-s1.tar.zst",
+   "archive_sha256": "5a18e24745d06ae9fa63022b09fbe28f2d648cdc286238a769642822dd5b7fbf",
+   "archive_bytes": 30572457,
+   "archived_utc": "2026-12-10T07:04:01Z"
+  },
+  {
+   "run": "wm_dreamer-E-heatmix-s2",
+   "files": 5,
+   "manifest_sha256": "2aa46364111bbb91a8b063ea406becceb46b665d2226474a7ac60a24863e9379",
+   "archive": "runs.archives/wm_dreamer-E-heatmix-s2.tar.zst",
+   "archive_sha256": "199ef7989ac8ca73aa0b18e5f5acd971c65ce73617d35a26254e7496c7a09887",
+   "archive_bytes": 30558913,
+   "archived_utc": "2026-12-10T07:04:02Z"
+  },
+  {
+   "run": "wm_dreamer-E-ignheat-s0",
+   "files": 5,
+   "manifest_sha256": "2544ab739584beeeb1bdd1de4896c6b7bedc471529674116f723412ae8b811f9",
+   "archive": "runs.archives/wm_dreamer-E-ignheat-s0.tar.zst",
+   "archive_sha256": "4ceb05c3507589ec3d5fee824a62bf17c5572b59cf5ea1d8636b0343f2515947",
+   "archive_bytes": 30460804,
+   "archived_utc": "2026-12-10T07:04:02Z"
+  },
+  {
+   "run": "wm_dreamer-E-ignheat-s1",
+   "files": 5,
+   "manifest_sha256": "4bb90b7e0a021bd5ae065e5d5dc1ce59ee725e12ac44a40c91c4156cbd69c07f",
+   "archive": "runs.archives/wm_dreamer-E-ignheat-s1.tar.zst",
+   "archive_sha256": "3976de0de3f00aa5695dc4527107ccdfe7a8ec45aae6c8e0a653185bcf774a52",
+   "archive_bytes": 30863304,
+   "archived_utc": "2026-12-10T07:04:03Z"
+  },
+  {
+   "run": "wm_dreamer-E-ignheat-s2",
+   "files": 5,
+   "manifest_sha256": "1aefbaf57390c71784dcc4c8871d8222e1f052674df21054ebca180e2e677f68",
+   "archive": "runs.archives/wm_dreamer-E-ignheat-s2.tar.zst",
+   "archive_sha256": "49e19527b5a5c4b6fafe3fb2627cc2c39b9e6f5a30cbacdec185ed34796b5bce",
+   "archive_bytes": 30923516,
+   "archived_utc": "2026-12-10T07:04:03Z"
+  },
+  {
+   "run": "wm_dreamer-F-chain3-s0",
+   "files": 5,
+   "manifest_sha256": "d070f120aeb0565a4b9a9a859b306018b3509ab8dbeed1a3ba9d13413a0b843f",
+   "archive": "runs.archives/wm_dreamer-F-chain3-s0.tar.zst",
+   "archive_sha256": "76cc8400fea73f9781e594c9969179a0bd7da8c8e177b27ba090ef89a420c64b",
+   "archive_bytes": 30671210,
+   "archived_utc": "2026-12-10T07:04:04Z"
+  },
+  {
+   "run": "wm_dreamer-F-chain3-s1",
+   "files": 5,
+   "manifest_sha256": "df3fb646c11c8956330933fdb00026e690f84ea0fb17d514777a779120b3963a",
+   "archive": "runs.archives/wm_dreamer-F-chain3-s1.tar.zst",
+   "archive_sha256": "17d2d2f553a9d16ea65549b28819d45811edefcd870a75bd39ff947649f564c2",
+   "archive_bytes": 30657407,
+   "archived_utc": "2026-12-10T07:04:04Z"
+  },
+  {
+   "run": "wm_dreamer-F-chain3-s2",
+   "files": 5,
+   "manifest_sha256": "068b64053c80e7b08583e47db747495ca5fa81cc44df021a9cd488bdf6d61ea0",
+   "archive": "runs.archives/wm_dreamer-F-chain3-s2.tar.zst",
+   "archive_sha256": "65ebcc9968e6b40aa4c09f25bd43b3896d0b536e93a36526a0cc89f4c478f9a9",
+   "archive_bytes": 30648244,
+   "archived_utc": "2026-12-10T07:04:04Z"
+  },
+  {
+   "run": "wm_dreamer-F-hearth-s0",
+   "files": 5,
+   "manifest_sha256": "f1685cea255c9727c6d1789438002b38e42d827f51ad20f740cf650051fcee2a",
+   "archive": "runs.archives/wm_dreamer-F-hearth-s0.tar.zst",
+   "archive_sha256": "1452f3bab4bb45a5f73ea6c8951197191275b184c2256161a6ad0584f86ef4aa",
+   "archive_bytes": 32329972,
+   "archived_utc": "2026-12-10T07:04:05Z"
+  },
+  {
+   "run": "wm_dreamer-F-hearth-s1",
+   "files": 5,
+   "manifest_sha256": "a9ad1683e083c90a5e815eaf2d572dbf910dfe60ac62b65615ffde8d250c5646",
+   "archive": "runs.archives/wm_dreamer-F-hearth-s1.tar.zst",
+   "archive_sha256": "dfb90aa24bcfaa87b55e826d2aa78e36382c5e08f7fb7faaab2194d8d9a7b7df",
+   "archive_bytes": 32332470,
+   "archived_utc": "2026-12-10T07:04:05Z"
+  },
+  {
+   "run": "wm_dreamer-F-hearth-s2",
+   "files": 5,
+   "manifest_sha256": "0521c437dab1949f3841285fd7697dcedb3167464a4284170c3c55e521b5a9ef",
+   "archive": "runs.archives/wm_dreamer-F-hearth-s2.tar.zst",
+   "archive_sha256": "008d2ce18d4c98ca2857760600605528baa047402aa9ddfc973e04a92d8b414d",
+   "archive_bytes": 32500454,
+   "archived_utc": "2026-12-10T07:04:06Z"
+  },
+  {
+   "run": "wm_dreamer-F-vessel-s0",
+   "files": 5,
+   "manifest_sha256": "bafae1888f665236f643d069bc1cf4ea5b090d078e496b7d4992afdbb5b5d58d",
+   "archive": "runs.archives/wm_dreamer-F-vessel-s0.tar.zst",
+   "archive_sha256": "f39f1d8d57ee748512c68943031e47482fddc9d3a1b60696d654b6e7459b9f6a",
+   "archive_bytes": 36476385,
+   "archived_utc": "2026-12-10T07:04:06Z"
+  },
+  {
+   "run": "wm_dreamer-F-vessel-s1",
+   "files": 5,
+   "manifest_sha256": "cd8e1748f33d7963921d83cbce37ebe28249948f98389f2a60ef1b593132b84f",
+   "archive": "runs.archives/wm_dreamer-F-vessel-s1.tar.zst",
+   "archive_sha256": "6765660f6e7fedfc14ebdb64474accba9d535bf09daf01aa401a1e292309cfcd",
+   "archive_bytes": 36565209,
+   "archived_utc": "2026-12-10T07:04:07Z"
+  },
+  {
+   "run": "wm_dreamer-F-vessel-s2",
+   "files": 5,
+   "manifest_sha256": "639d66f63e0f0ff81e190ef09c58cc05310ca2471cfecf37d2c83857a125e543",
+   "archive": "runs.archives/wm_dreamer-F-vessel-s2.tar.zst",
+   "archive_sha256": "e0fc10e6cf880ccb56f12620a775fd49ea3336623eee75399e6f714872ccd0b6",
+   "archive_bytes": 36299561,
+   "archived_utc": "2026-12-10T07:04:07Z"
+  }
+ ],
+ "total_files": 744
+}

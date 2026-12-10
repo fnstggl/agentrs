@@ -4297,3 +4297,15 @@ Targeted tests 6/6; the real-pool dry run gives the same 160 worlds and content 
 * Disk: 26 GB free now and the primary needs about 11.2 GB, so the end of the primary is at the 15 GB reserve unless
   the owner removes the 4.1 GB `acceptance/E12.release-staging` folder (temporary upload parts the safety check would
   not let the lead remove).
+
+## D6-115 Stop at the owner's request; everything pushed; registration resumes from docs/PHASE3_HANDOFF.md (2026-12-10)
+
+* The owner asked to push everything and stop. The O2 equivalence evidence at C = 8c0f632d2 was stopped with 9 of 12
+  configurations done (it resumes and skips finished ones); nothing else of Crucible 6 is running.
+* Pushed with this entry (documents, scripts, records only; the pinned src / experiments trees equal C's): the archive
+  records of six trees archived losslessly for disk (e12v2-review, l4, l2-el-dev, l2-throughput, g7/runs,
+  camv/determinism; 163 runs, missing 0, extra 0, mismatched 0); the public salt and pool receipts and the superseded
+  O2 summary at 97d1ec1e2 (`evidence/raw/P3-registration-prep-20261210/`); the lead's registration, launch, disk-guard
+  and archive scripts (`scripts/p3_lead/`); `docs/PHASE3_HANDOFF.md`.
+* Ruling on order: commits after C on feat are documents and scripts only. The registration commit goes on top of the
+  feat head and the registry pins C's trees; `p3_register.py` refuses if the head's pinned trees differ from C's.

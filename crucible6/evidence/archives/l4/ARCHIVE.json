@@ -1,0 +1,129 @@
+{
+ "schema": "crucible6/evidence-archive/v1",
+ "tree": "/workspace/crucible6-runs/l4",
+ "reason": "D6-114 disk plan for the Phase 3 primary training; lossless",
+ "procedure": "per run: sha256 manifest -> tar --sort=name | zstd -3 -> stream-verify every file against the manifest (no missing, no extra, all equal) -> only then remove the original; loose top-level files untouched",
+ "verified": "every run: missing=0 extra=0 mismatched=0; archive sha256 re-checked when this record was written",
+ "manifests": "committed here (zstd)",
+ "restore": "mkdir -p /workspace/crucible6-runs/l4 && zstd -dc /workspace/crucible6-runs/l4.archives/<run>.tar.zst | tar -xf - -C /workspace/crucible6-runs/l4 && (cd /workspace/crucible6-runs/l4 && sha256sum -c --quiet /workspace/crucible6-runs/l4.archives/<run>.MANIFEST.sha256)",
+ "runs": [
+  {
+   "run": "review",
+   "files": 6,
+   "manifest_sha256": "664f7823fa5cf345008dbe0d598e9a99a98a217591df90d4d72328ec7555e540",
+   "archive": "l4.archives/review.tar.zst",
+   "archive_sha256": "dad7a608c4100884c2b1fc844cdb35b0f2e2eb7fa58ea482e9c43c0012f0bb4a",
+   "archive_bytes": 19445,
+   "archived_utc": "2026-12-10T07:01:42Z"
+  },
+  {
+   "run": "score-20261208",
+   "files": 73,
+   "manifest_sha256": "907003558d00f575bef18e4b429a12a1131ef32677d6e990f9a132f6e66b9aad",
+   "archive": "l4.archives/score-20261208.tar.zst",
+   "archive_sha256": "5a0b51bcfea3a9c86b91d88352a2a35a8ee93ab8a86e4dbdd946b34c4a34c3fe",
+   "archive_bytes": 467799,
+   "archived_utc": "2026-12-10T07:01:42Z"
+  },
+  {
+   "run": "shuf-A",
+   "files": 19,
+   "manifest_sha256": "215aadf7f009f2ea2f29f64b305d637d68b910ea58fe6c37b2c415a168e42254",
+   "archive": "l4.archives/shuf-A.tar.zst",
+   "archive_sha256": "18b4cc78d42d284742e3be208b94065880b7ed1cf70339c387f7e4e9aba9be7a",
+   "archive_bytes": 26024660,
+   "archived_utc": "2026-12-10T07:01:43Z"
+  },
+  {
+   "run": "shuf-B",
+   "files": 19,
+   "manifest_sha256": "5200f94247b15ae10b9260b2a6601f6b08b96d9f09365b01250b66596f1787a2",
+   "archive": "l4.archives/shuf-B.tar.zst",
+   "archive_sha256": "160a3512c7c666a1d0ac213f6466cc6fb8ab88d24e3161f78aadc2b9d5a6525b",
+   "archive_bytes": 25931491,
+   "archived_utc": "2026-12-10T07:01:44Z"
+  },
+  {
+   "run": "shuf-C",
+   "files": 12,
+   "manifest_sha256": "0d621ec43ae32328a7f6726b013f7e8a7d915c603d16e67a2940f75691a7da99",
+   "archive": "l4.archives/shuf-C.tar.zst",
+   "archive_sha256": "4211ebba9eb1093e99a5e6b7bbee09008ae7db9c0b1ae38f9dd53c90a517a24a",
+   "archive_bytes": 12954995,
+   "archived_utc": "2026-12-10T07:01:44Z"
+  },
+  {
+   "run": "src-A",
+   "files": 26,
+   "manifest_sha256": "cd8b408524e420b98289d9b45f198bcc5b073d4b367ea08f317a4544b0968a74",
+   "archive": "l4.archives/src-A.tar.zst",
+   "archive_sha256": "e80c9aedc574a33810e48ad30fc00a082c3b38e17cb2e3451ccf98d4803d8aff",
+   "archive_bytes": 39111858,
+   "archived_utc": "2026-12-10T07:01:46Z"
+  },
+  {
+   "run": "src-B",
+   "files": 19,
+   "manifest_sha256": "c63c77884b602310b39030c270e74002c795ac45d450a0f494282c1b5801dc7b",
+   "archive": "l4.archives/src-B.tar.zst",
+   "archive_sha256": "feccb3cb31a0ad121d4ab0d303d43054df1abaec9cda2056b4d17e3c34c08ce1",
+   "archive_bytes": 26065603,
+   "archived_utc": "2026-12-10T07:01:46Z"
+  },
+  {
+   "run": "t-l1ref-20",
+   "files": 11,
+   "manifest_sha256": "322a3081343cad6fe8c62d94e0fff3a0a13a78e7d08b22e2faa803875c858a9f",
+   "archive": "l4.archives/t-l1ref-20.tar.zst",
+   "archive_sha256": "34034a8f2ddd2307f8906e394bf57114c7364e874cc9b49153d499d72554d879",
+   "archive_bytes": 15011456,
+   "archived_utc": "2026-12-10T07:01:47Z"
+  },
+  {
+   "run": "t-l1ref-21",
+   "files": 11,
+   "manifest_sha256": "50beea9c9c7d255bf38db6520a5d1e5908e326c30db64cdc5416b21076d40574",
+   "archive": "l4.archives/t-l1ref-21.tar.zst",
+   "archive_sha256": "4925b245dcf2c8b180966be1ab63f0f36c483e15e16d02c1ba27508110894614",
+   "archive_bytes": 15023913,
+   "archived_utc": "2026-12-10T07:01:47Z"
+  },
+  {
+   "run": "t-permft",
+   "files": 39,
+   "manifest_sha256": "51ad9c71d9770be0ee14ea3ec6d23cc5c47823b13df1e7a746036a0639e52cad",
+   "archive": "l4.archives/t-permft.tar.zst",
+   "archive_sha256": "b6e6a7d7f45cf2601a179a04f7d295f2c0ddcabbe23017984f5ba2b9047b62dd",
+   "archive_bytes": 65069030,
+   "archived_utc": "2026-12-10T07:01:49Z"
+  },
+  {
+   "run": "t-ptft",
+   "files": 39,
+   "manifest_sha256": "61f1b435b23af3019ae04f9cb34ed61b089bc6ab6d96fd0050b2129e39330cfe",
+   "archive": "l4.archives/t-ptft.tar.zst",
+   "archive_sha256": "d2eb93efc867f653a98ac8d62435a8445de988281428ea0b903b3bcea265f265",
+   "archive_bytes": 64803618,
+   "archived_utc": "2026-12-10T07:01:51Z"
+  },
+  {
+   "run": "t-scratch",
+   "files": 39,
+   "manifest_sha256": "be8655840b724dc65852b84ee73e950c94eb3769c0cefc9d8c1bab9d8f533038",
+   "archive": "l4.archives/t-scratch.tar.zst",
+   "archive_sha256": "b558841af4ee84452a33e71f784e00340d6a9f4d68f24d8b613cccd2710c380a",
+   "archive_bytes": 65010297,
+   "archived_utc": "2026-12-10T07:01:52Z"
+  },
+  {
+   "run": "t-shufft",
+   "files": 39,
+   "manifest_sha256": "9d482c55c9f9fe51bbf1149b75eec0569877dbc6b1f80c291aab114a6b12c78e",
+   "archive": "l4.archives/t-shufft.tar.zst",
+   "archive_sha256": "c6a4c14894edc3b2aba6a1b861b670a9eefb5ae9f8e649d06f3e5944d44ca3f2",
+   "archive_bytes": 64685788,
+   "archived_utc": "2026-12-10T07:01:54Z"
+  }
+ ],
+ "total_files": 352
+}

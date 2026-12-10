@@ -1,0 +1,111 @@
+{
+ "schema": "crucible6/evidence-archive/v1",
+ "tree": "/workspace/crucible6-runs/l2-el-dev",
+ "reason": "D6-114 disk plan for the Phase 3 primary training; lossless",
+ "procedure": "per run: sha256 manifest -> tar --sort=name | zstd -3 -> stream-verify every file against the manifest (no missing, no extra, all equal) -> only then remove the original; loose top-level files untouched",
+ "verified": "every run: missing=0 extra=0 mismatched=0; archive sha256 re-checked when this record was written",
+ "manifests": "committed here (zstd)",
+ "restore": "mkdir -p /workspace/crucible6-runs/l2-el-dev && zstd -dc /workspace/crucible6-runs/l2-el-dev.archives/<run>.tar.zst | tar -xf - -C /workspace/crucible6-runs/l2-el-dev && (cd /workspace/crucible6-runs/l2-el-dev && sha256sum -c --quiet /workspace/crucible6-runs/l2-el-dev.archives/<run>.MANIFEST.sha256)",
+ "runs": [
+  {
+   "run": "A1",
+   "files": 134,
+   "manifest_sha256": "ad9386e3e472b7378fe55b4e1dd0a638375e752d54c3cf0b61a8ef627aceb0fc",
+   "archive": "l2-el-dev.archives/A1.tar.zst",
+   "archive_sha256": "db1b19a30770f9ec8e741b36e38ca8accc814455f247b2ae2cb64270d845db28",
+   "archive_bytes": 56975992,
+   "archived_utc": "2026-12-10T07:01:58Z"
+  },
+  {
+   "run": "A2",
+   "files": 11,
+   "manifest_sha256": "0fc17898f53037d333419dab130180308861570e65506b394560847249e52e2b",
+   "archive": "l2-el-dev.archives/A2.tar.zst",
+   "archive_sha256": "5aa3bf8716f66ec75e59e7b6e6291a09eaae1570c7f1303e81daa523fdc18cd8",
+   "archive_bytes": 32860553,
+   "archived_utc": "2026-12-10T07:01:58Z"
+  },
+  {
+   "run": "A3-stage1",
+   "files": 10,
+   "manifest_sha256": "43d158d3284549d6f4e6e932ac2da9cbf1a3febeba1f25ad0a272de8deecfacc",
+   "archive": "l2-el-dev.archives/A3-stage1.tar.zst",
+   "archive_sha256": "40bfffa257642d5676bdb5b3ccf87a23b8fc57f440f6cea9a8ae0de4844cb052",
+   "archive_bytes": 18669864,
+   "archived_utc": "2026-12-10T07:02:00Z"
+  },
+  {
+   "run": "A3",
+   "files": 11,
+   "manifest_sha256": "4bf095aada4f038d01dd5f7e8baf56c0bc6f2f46f74bb75b9e2716355b914173",
+   "archive": "l2-el-dev.archives/A3.tar.zst",
+   "archive_sha256": "39c9269d1d26db01476e3b5c595f4c2bbb39b4fab734e658d127fb6d13ce866f",
+   "archive_bytes": 32912198,
+   "archived_utc": "2026-12-10T07:01:59Z"
+  },
+  {
+   "run": "A4-stage1",
+   "files": 10,
+   "manifest_sha256": "6951c741044338ef29d887fcf4b8cfea50d2f50044246c0f81cde0005a275ffd",
+   "archive": "l2-el-dev.archives/A4-stage1.tar.zst",
+   "archive_sha256": "c26fc8153009a01b3fea74b49fd4d689d7ad44a0f437addeec46b9f53230f747",
+   "archive_bytes": 18759669,
+   "archived_utc": "2026-12-10T07:02:01Z"
+  },
+  {
+   "run": "A4",
+   "files": 11,
+   "manifest_sha256": "0c57cb61cd87d36e9954e79d24e66c8dde253af102b0da3467721f53186a8ee4",
+   "archive": "l2-el-dev.archives/A4.tar.zst",
+   "archive_sha256": "3566166c0f0f90f5e75ef88ace0d343bc862771ee4e89b38536c6925f81cdca7",
+   "archive_bytes": 32868281,
+   "archived_utc": "2026-12-10T07:02:00Z"
+  },
+  {
+   "run": "A5",
+   "files": 11,
+   "manifest_sha256": "c82ea26f99498ad532c7741325fa41df32a6012f311fe530e9f180ad2ac6a860",
+   "archive": "l2-el-dev.archives/A5.tar.zst",
+   "archive_sha256": "65e2ea374e380445d90487e6ab7e827deb44baec3d1ad593eaee344c18fc5b9b",
+   "archive_bytes": 7575169,
+   "archived_utc": "2026-12-10T07:02:01Z"
+  },
+  {
+   "run": "A6",
+   "files": 11,
+   "manifest_sha256": "9dfef54edfbd8950cd69c89359f558cf87001362068bbf766175118aeed7ee66",
+   "archive": "l2-el-dev.archives/A6.tar.zst",
+   "archive_sha256": "aed3594ae62dcecb4fa671a2a38c3c54fcd3b82070abbc166fb7cb6ea0ee83a3",
+   "archive_bytes": 32900581,
+   "archived_utc": "2026-12-10T07:02:01Z"
+  },
+  {
+   "run": "A7",
+   "files": 11,
+   "manifest_sha256": "7d97bb741388a883c37daea138d327500613e39e82dde067688e80118299b5f3",
+   "archive": "l2-el-dev.archives/A7.tar.zst",
+   "archive_sha256": "fdf36fb415310f26d1ed92be88213f725e6dafb658bcb7a403853aea96b124ff",
+   "archive_bytes": 32725432,
+   "archived_utc": "2026-12-10T07:02:02Z"
+  },
+  {
+   "run": "score-20261208",
+   "files": 31,
+   "manifest_sha256": "fb88bae48ae28294d01c955c1f5079712274cc8abcf7254f93107577777526a6",
+   "archive": "l2-el-dev.archives/score-20261208.tar.zst",
+   "archive_sha256": "3a0e61f09c18638427a0b5315a61b9e8d43ebd3de494a3919bbabee27f0da074",
+   "archive_bytes": 2509905,
+   "archived_utc": "2026-12-10T07:02:02Z"
+  },
+  {
+   "run": "score-smoke",
+   "files": 0,
+   "manifest_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "archive": "l2-el-dev.archives/score-smoke.tar.zst",
+   "archive_sha256": "eb60e3f890b0561298a9027da573746c2aa663004a1dc0db26267ad45a356d1e",
+   "archive_bytes": 94,
+   "archived_utc": "2026-12-10T07:02:34Z"
+  }
+ ],
+ "total_files": 251
+}

@@ -1,0 +1,66 @@
+{
+ "schema": "crucible6/evidence-archive/v1",
+ "tree": "/workspace/crucible6-runs/l2-throughput",
+ "reason": "D6-114 disk plan for the Phase 3 primary training; lossless",
+ "procedure": "per run: sha256 manifest -> tar --sort=name | zstd -3 -> stream-verify every file against the manifest (no missing, no extra, all equal) -> only then remove the original; loose top-level files untouched",
+ "verified": "every run: missing=0 extra=0 mismatched=0; archive sha256 re-checked when this record was written",
+ "manifests": "committed here (zstd)",
+ "restore": "mkdir -p /workspace/crucible6-runs/l2-throughput && zstd -dc /workspace/crucible6-runs/l2-throughput.archives/<run>.tar.zst | tar -xf - -C /workspace/crucible6-runs/l2-throughput && (cd /workspace/crucible6-runs/l2-throughput && sha256sum -c --quiet /workspace/crucible6-runs/l2-throughput.archives/<run>.MANIFEST.sha256)",
+ "runs": [
+  {
+   "run": "action-blind",
+   "files": 12,
+   "manifest_sha256": "149e5f19f5ed7d9cb993a08cf38362d55533c3a2bdd64bb0d59d81819674eaaf",
+   "archive": "l2-throughput.archives/action-blind.tar.zst",
+   "archive_sha256": "43d4fe06b30e521780f1a1f8692cac2e6c854b3d3458ac06f5e6650bc1c1bab0",
+   "archive_bytes": 72304496,
+   "archived_utc": "2026-12-10T07:02:35Z"
+  },
+  {
+   "run": "modelfree",
+   "files": 14,
+   "manifest_sha256": "79fbc6f942fa7850248e58984792689295c1ec219c66c004e5a7821aa64f699b",
+   "archive": "l2-throughput.archives/modelfree.tar.zst",
+   "archive_sha256": "8bd36945e3c5861bb81574c518df1361761b0f183110a26cd5f70e8c42cb343d",
+   "archive_bytes": 17526338,
+   "archived_utc": "2026-12-10T07:02:35Z"
+  },
+  {
+   "run": "predictive-100",
+   "files": 14,
+   "manifest_sha256": "2d46a91cdcfb6e1eac063774e6a16c8fd9f0538129b98003f004793a6044b3a2",
+   "archive": "l2-throughput.archives/predictive-100.tar.zst",
+   "archive_sha256": "7dc7f70d5231cda94057c15b492917f9361005b1d0e04ad3ba5a9f804596dc69",
+   "archive_bytes": 126990708,
+   "archived_utc": "2026-12-10T07:02:38Z"
+  },
+  {
+   "run": "predictive-store16",
+   "files": 19,
+   "manifest_sha256": "86aa2915b7bd72ad3e6ce79fd9e2a1628c4107f1066fd82a2d892c055a13aaca",
+   "archive": "l2-throughput.archives/predictive-store16.tar.zst",
+   "archive_sha256": "246b2d888d5a8b6d4d132da8df8dce5e688cee93919bb97fdca3d1c282801796",
+   "archive_bytes": 130866197,
+   "archived_utc": "2026-12-10T07:02:40Z"
+  },
+  {
+   "run": "predictive-stride4",
+   "files": 14,
+   "manifest_sha256": "c5cf3ddc4f94facdb09775fadd203f56c12b87f475e54c82ccc46ff8ba8c0de7",
+   "archive": "l2-throughput.archives/predictive-stride4.tar.zst",
+   "archive_sha256": "999ee90e7f6650daa875a418ff1d59beefda47b7e5ca7d7f6a68479691f7c4d2",
+   "archive_bytes": 128485155,
+   "archived_utc": "2026-12-10T07:02:41Z"
+  },
+  {
+   "run": "predictive",
+   "files": 14,
+   "manifest_sha256": "da23cefb20c971878e9015ddd3f6575bd4bafe43a3c167237d7ac92fb1c8040c",
+   "archive": "l2-throughput.archives/predictive.tar.zst",
+   "archive_sha256": "c4adbd6a6a4c517ae8548cc953aafa85cb951cbcd52d24944db728b3baeba132",
+   "archive_bytes": 130340423,
+   "archived_utc": "2026-12-10T07:02:37Z"
+  }
+ ],
+ "total_files": 87
+}

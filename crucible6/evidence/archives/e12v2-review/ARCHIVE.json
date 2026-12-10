@@ -1,0 +1,48 @@
+{
+ "schema": "crucible6/evidence-archive/v1",
+ "tree": "/workspace/crucible6-runs/e12v2-review",
+ "reason": "D6-114 disk plan for the Phase 3 primary training; lossless",
+ "procedure": "per run: sha256 manifest -> tar --sort=name | zstd -3 -> stream-verify every file against the manifest (no missing, no extra, all equal) -> only then remove the original; loose top-level files untouched",
+ "verified": "every run: missing=0 extra=0 mismatched=0; archive sha256 re-checked when this record was written",
+ "manifests": "committed here (zstd)",
+ "restore": "mkdir -p /workspace/crucible6-runs/e12v2-review && zstd -dc /workspace/crucible6-runs/e12v2-review.archives/<run>.tar.zst | tar -xf - -C /workspace/crucible6-runs/e12v2-review && (cd /workspace/crucible6-runs/e12v2-review && sha256sum -c --quiet /workspace/crucible6-runs/e12v2-review.archives/<run>.MANIFEST.sha256)",
+ "runs": [
+  {
+   "run": "B1",
+   "files": 90,
+   "manifest_sha256": "4da2535a4b35a87e9d74580bcc564e1a45b18688a4fe8ed6bbcedfbb478df8ec",
+   "archive": "e12v2-review.archives/B1.tar.zst",
+   "archive_sha256": "086e337ecebb946e4e6f5fe87ff8dd0c5f50aea09f62ceb8aa41e91628748846",
+   "archive_bytes": 378800575,
+   "archived_utc": "2026-12-10T07:01:28Z"
+  },
+  {
+   "run": "download",
+   "files": 15,
+   "manifest_sha256": "4c2998ee617f34828b2ebacc42c62d55f01448366054d8ee1a8bc770fe9ae212",
+   "archive": "e12v2-review.archives/download.tar.zst",
+   "archive_sha256": "7dd03160d72d8757351ff55c298e5fc7e78c422a754fbd8cfed7c908dab74f31",
+   "archive_bytes": 245924490,
+   "archived_utc": "2026-12-10T07:01:30Z"
+  },
+  {
+   "run": "hashes",
+   "files": 1,
+   "manifest_sha256": "6879774f45a8cc1f3751746db09908bc8c958adeba3bf86e78216d7974fbbe64",
+   "archive": "e12v2-review.archives/hashes.tar.zst",
+   "archive_sha256": "3079b79c4a981f700cc1407831934a8eda05f42794b3bf166734eb3850e168be",
+   "archive_bytes": 22030,
+   "archived_utc": "2026-12-10T07:01:30Z"
+  },
+  {
+   "run": "mutations",
+   "files": 274,
+   "manifest_sha256": "7d93e470a7a79f808f3a2fe79a322049208793ce5fd1e08bfb637217fc532ed1",
+   "archive": "e12v2-review.archives/mutations.tar.zst",
+   "archive_sha256": "29aa78fdeace821ce925e0c1640f397d96dac86561345a7818c2625cf37437e0",
+   "archive_bytes": 1169738331,
+   "archived_utc": "2026-12-10T07:01:42Z"
+  }
+ ],
+ "total_files": 380
+}

@@ -1,7 +1,10 @@
 # Crucible 6 — central resume document (RECOVERY_DIRECTIVE section 24)
 
 A new orchestration session resumes from this file without the previous conversation. Update it at every merge,
-launch and milestone. Last update: 2026-12-10 about 01:30Z (D6-113: final code commit C; Phase 3 registration next).
+launch and milestone. Last update: 2026-12-10 about 08:15Z (D6-115: stopped; final code commit C = 8c0f632d2; registration next).
+
+**STOPPED 2026-12-10 about 08:15Z at the owner's request (D6-115). Start with `docs/PHASE3_HANDOFF.md`: what is
+done, what remains in order, and the exact commands. Nothing is running.**
 
 ## 1. Read order
 

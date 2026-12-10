@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-c6-p3reg/crucible6/experiments/discovery/phase3/phase3_driver.py", line 1468, in <module>
+    main()
+  File "/workspace/agentrs-wt-c6-p3reg/crucible6/experiments/discovery/phase3/phase3_driver.py", line 1464, in main
+    return fn(ctx, a)
+           ^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-p3reg/crucible6/experiments/discovery/phase3/phase3_driver.py", line 369, in cmd_pools
+    sm, _, moves = start_moved_set(fam, [recs[i] for i in idx])
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-p3reg/crucible6/src/crucible6/discovery/start_moved.py", line 77, in start_moved_set
+    s2, mv = move_agents(ws.cfg, p, s, rng)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs-wt-c6-p3reg/crucible6/src/crucible6/discovery/start_moved.py", line 62, in move_agents
+    raise StartMoveError(f"agent {j}: no other free cell reachable from {start}")
+crucible6.discovery.start_moved.StartMoveError: agent 1: no other free cell reachable from (5, 6)

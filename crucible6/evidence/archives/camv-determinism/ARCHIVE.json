@@ -1,0 +1,21 @@
+{
+ "schema": "crucible6/evidence-archive/v1",
+ "tree": "/workspace/crucible6-runs/camv/determinism",
+ "reason": "D6-114 disk plan for the Phase 3 primary training; lossless",
+ "procedure": "per run: sha256 manifest -> tar --sort=name | zstd -3 -> stream-verify every file against the manifest (no missing, no extra, all equal) -> only then remove the original; loose top-level files untouched",
+ "verified": "every run: missing=0 extra=0 mismatched=0; archive sha256 re-checked when this record was written",
+ "manifests": "committed here (zstd)",
+ "restore": "mkdir -p /workspace/crucible6-runs/camv/determinism && zstd -dc /workspace/crucible6-runs/camv/determinism.archives/<run>.tar.zst | tar -xf - -C /workspace/crucible6-runs/camv/determinism && (cd /workspace/crucible6-runs/camv/determinism && sha256sum -c --quiet /workspace/crucible6-runs/camv/determinism.archives/<run>.MANIFEST.sha256)",
+ "runs": [
+  {
+   "run": "camed-A2-s0-upto10000",
+   "files": 7,
+   "manifest_sha256": "9efabe5d72f320a629da8826b3585dc9dacc06e2a79d6b2d55b48a6d878e25a5",
+   "archive": "determinism.archives/camed-A2-s0-upto10000.tar.zst",
+   "archive_sha256": "4807e89d41eaeff4ac6ba5272faea54b12725812f6e7dda911400a1adefa2440",
+   "archive_bytes": 130031458,
+   "archived_utc": "2026-12-10T07:04:10Z"
+  }
+ ],
+ "total_files": 7
+}

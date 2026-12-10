@@ -1,0 +1,294 @@
+{
+ "all_bit_equivalent": true,
+ "complete": true,
+ "configs_expected": [
+  "ppo-1e6-intake",
+  "ppo-1e6-ignition",
+  "ppo_icm-1e6-thermal",
+  "wm_dreamer-1e6-mixing",
+  "frozen-init-catalysis",
+  "cam60-1e5-intake",
+  "cam60-1e5-thermal",
+  "cam60-1e5-ignition-w4",
+  "wm_dreamer-defaults-init-intake",
+  "scripted-intake-verified",
+  "scale-ppo-1e6",
+  "scale-cam60-1e5"
+ ],
+ "development": true,
+ "one_commit": true,
+ "provenance": {
+  "argv": [
+   "run"
+  ],
+  "clean": true,
+  "clean_at_end": true,
+  "commit": "97d1ec1e2bc989d0d5d0a399582a7c182640da45",
+  "disc_d3_v3_sha256": "0c94adfdb7b40c145bb141c3015f7a49f3214b3761111a082755218027f934df",
+  "ended_utc": "2026-12-10T05:21:56Z",
+  "learner_process_protocol": "crucible6.learner-process/v1",
+  "learner_process_schema_sha256": "c0e98afdfd20f5e400e46fde976a59c5a4ffe85dc3ab7c3388aea83d4ea792a7",
+  "levels_protocol_sha256": "e50c1d5fb9f50fb4dc47a212fc0a451da3962b046fb7fcdb9acb0b28a47053af",
+  "protocol_sha256": "b0be738398831c2318266460c03de2ef41c4f3497d1ec072af1382f83e2cb45c",
+  "seccomp_deny": [
+   "socket",
+   "socketpair",
+   "connect",
+   "bind",
+   "listen",
+   "accept",
+   "accept4",
+   "sendto",
+   "sendmsg",
+   "sendmmsg",
+   "recvfrom",
+   "recvmsg",
+   "recvmmsg",
+   "ptrace",
+   "process_vm_readv",
+   "process_vm_writev",
+   "pidfd_open",
+   "pidfd_send_signal",
+   "pidfd_getfd",
+   "kcmp",
+   "msgget",
+   "msgsnd",
+   "msgrcv",
+   "msgctl",
+   "shmget",
+   "shmat",
+   "shmdt",
+   "shmctl",
+   "semget",
+   "semop",
+   "semtimedop",
+   "semctl"
+  ],
+  "seccomp_self_only": [
+   "kill",
+   "tkill",
+   "tgkill",
+   "rt_sigqueueinfo",
+   "rt_tgsigqueueinfo"
+  ],
+  "started_utc": "2026-12-10T03:25:10Z",
+  "trees": {
+   "crucible6/experiments": "5d063e7a515eb15ad9eb084d356ec29500da7278",
+   "crucible6/src": "4133cd7e599b3800473d5b6b076db9dd4b700d07"
+  },
+  "versions": {
+   "numpy": "2.5.4",
+   "python": "3.12.16"
+  },
+  "worktree_status_porcelain": [],
+  "worktree_status_porcelain_at_end": []
+ },
+ "registration_grade": true,
+ "rows": {
+  "cam60-1e5-ignition-w4": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "episodes": 31,
+   "mismatches": 0,
+   "rollouts": 31,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 401.1,
+   "wall_o2_s": 440.3
+  },
+  "cam60-1e5-intake": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "FAIL"
+   },
+   "episodes": 31,
+   "mismatches": 0,
+   "rollouts": 31,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 611.2,
+   "wall_o2_s": 708.1
+  },
+  "cam60-1e5-thermal": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "episodes": 31,
+   "mismatches": 0,
+   "rollouts": 31,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 584.3,
+   "wall_o2_s": 699.7
+  },
+  "frozen-init-catalysis": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "episodes": 48,
+   "mismatches": 0,
+   "rollouts": 48,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 122.9,
+   "wall_o2_s": 171.6
+  },
+  "ppo-1e6-ignition": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "episodes": 48,
+   "mismatches": 0,
+   "rollouts": 48,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 112.5,
+   "wall_o2_s": 167.8
+  },
+  "ppo-1e6-intake": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "episodes": 48,
+   "mismatches": 0,
+   "rollouts": 48,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 128.4,
+   "wall_o2_s": 170.7
+  },
+  "ppo_icm-1e6-thermal": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "episodes": 48,
+   "mismatches": 0,
+   "rollouts": 48,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 121.7,
+   "wall_o2_s": 190.2
+  },
+  "scale-cam60-1e5": {
+   "T": 256,
+   "actors": 512,
+   "identical": true,
+   "in_process_s_per_rollout": 392.9998733997345,
+   "o2_s_per_rollout": 423.62832736968994
+  },
+  "scale-ppo-1e6": {
+   "T": 256,
+   "actors": 512,
+   "identical": true,
+   "in_process_s_per_rollout": 11.72354014714559,
+   "o2_s_per_rollout": 11.63151741027832
+  },
+  "scripted-intake-verified": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "PASS",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "PASS",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "PASS",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "episodes": 48,
+   "mismatches": 0,
+   "rollouts": 48,
+   "verdict": "VERIFIED",
+   "wall_in_process_s": 75.6,
+   "wall_o2_s": 148.7
+  },
+  "wm_dreamer-1e6-mixing": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "INCONCLUSIVE",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "NOT_APPLICABLE"
+   },
+   "episodes": 48,
+   "mismatches": 0,
+   "rollouts": 48,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 146.6,
+   "wall_o2_s": 223.1
+  },
+  "wm_dreamer-defaults-init-intake": {
+   "bit_equivalent": true,
+   "checks": {
+    "attribution": "FAIL",
+    "composition": "NOT_APPLICABLE",
+    "generalization": "FAIL",
+    "intervention": "PASS",
+    "novelty": "PASS",
+    "reproducibility": "FAIL",
+    "retention": "NOT_TESTED",
+    "utility": "PASS"
+   },
+   "episodes": 48,
+   "mismatches": 0,
+   "rollouts": 48,
+   "verdict": "REJECTED",
+   "wall_in_process_s": 134.0,
+   "wall_o2_s": 230.4
+  }
+ },
+ "schema": "crucible6/p3-o2-equivalence/v2"
+}
