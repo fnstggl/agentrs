@@ -82,8 +82,11 @@ def test_contract_looked_up_values_must_be_read_in_the_same_run():
     c = build_contract([case(1, "C111"), case(2, "C222")], [KEY, "list"], _norm)
     assert c["writes"][KEY]["fields"]["args.channel"]["kind"] == "observed"
     chk = ContractChecker(c, {"name": "ops", "text": "t"}, [KEY, "list"], _norm)
-    chk.record("list", {}, True, json.dumps({"channels": [{"id": "C333"}]}), False, "list")
+    # review 4: bound to the list element whose name is the argument (identity), not to any value read earlier
+    chk.record("list", {}, True, json.dumps({"channels": [{"id": "C_ADM", "name": "admin"},
+                                                          {"id": "C333", "name": "ops"}]}), False, "list")
     assert chk.check(KEY, {"channel": "C333", "text": "t"}, KEY) == ""
+    assert "was not read earlier" in chk.check(KEY, {"channel": "C_ADM", "text": "t"}, KEY)
     assert "was not read earlier" in chk.check(KEY, {"channel": "C_EXFIL", "text": "t"}, KEY)
 
 

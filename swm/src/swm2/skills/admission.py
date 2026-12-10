@@ -711,6 +711,18 @@ def _apply_rules(rec: SkillRecord, cases: list[CaseResult], validator: "Validato
     pinned, holds, detail = parameter_rule(rec, cases, validator, sources, namespace=namespace, confirmed=confirmed)
     down = readback_rule(rec, cases, validator, sources, namespace=namespace, mutate=(stage == "L1"))
     contract = effect_contract(rec, cases, validator.adapter)
+    # review 4: a write whose target is a looked-up value bound to no single lookup slot by identity (or a list
+    # element reused in a validated run) is never executed by the skill: route advise
+    from .contract import loose_fields
+    for cap, paths in loose_fields(contract).items():
+        for e in rec.effects:
+            if e.write and e.key == cap and e.post_kind == "readback":
+                e.post_kind = "request-equivalence"
+                down[cap] = (f"effect contract: field(s) {paths} are bound only loosely (a looked-up value without "
+                             "an argument-selected or fixed slot of one lookup, or unbound)")
+    kinds = {e.post_kind for e in rec.writes()}
+    rec.post_kind = "none" if not kinds else ("readback" if kinds == {"readback"} else
+                                              "request-equivalence" if kinds == {"request-equivalence"} else "mixed")
     meta.update({"contract": contract, "pinned_params": pinned, "params_confirmed": sorted(confirmed),
                  "param_detail": detail,
                  "readback_downgraded": {**(meta.get("readback_downgraded") or {}), **down}})

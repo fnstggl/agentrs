@@ -7,6 +7,7 @@ are for b327813 and may have moved; §8 line numbers are for the working tree. R
 §9 (the third review; ARCHITECTURE_V2 §14 R2.8b) was written on top of 005e4e1; part of it was checkpointed mid-edit
 by the lead in WIP c9ece4b, the rest is in the working tree (the skills team commits nothing); it
 supersedes §8 fix 6 (call sites) and the readback half of §8 fix 5, and changes §8 fix 3 (digests).
+§9 was committed as 18aae9b. §10 (the fourth review's two contract gaps) is in the working tree on top of 824882b.
 Do not trust this account: every row names the code and the test that exercises it.
 
     git diff 4bc65de HEAD -- swm/src/swm2/skills/         # 15 files, +1082 / -162
@@ -261,6 +262,32 @@ skill's own logged read, so no extra `probe:skills` read; `test_swm2_skills_unit
 Test runs on the working tree (2026-12-10, $0): full `swm/tests/swm2`, AB venv: 236 passed, 4 skipped, 0 failed
 (`logs/review3_full_swm2_abvenv.log`); swm venv: 167 passed, 10 skipped, 0 failed (`logs/review3_full_swm2_swmvenv.log`).
 The §8 pre-existing failure `tests/swm2/core/test_ab_dev.py::test_ab_task_through_system` passes on this tree.
+
+## 10. Fourth review (P2_review4_skills.md §6): the two contract gaps, $0
+
+§9 was committed by the lead as 18aae9b; §10 is in the working tree on top of 824882b (the skills team commits
+nothing). Paths relative to `swm/src/swm2/skills/`, working-tree lines. Tests: `r4` =
+`tests/swm2/skills/test_swm2_skills_review4_contract.py` (new, 10), built from the reviewer's
+`archaeology/raw/P2_review4_skills/contract_probe.py` / `out/contract_probe.json` (read, not modified).
+
+| Gap | What changed | Where | Test |
+|---|---|---|---|
+| 1. `observed` = membership | An `observed` field is bound to the LOOKUP it came from in validation and to the SLOT of its response, the same on every validated write. Lookup = an earlier successful action of the run, identified by its role: endpoint (`_head`: method, host, number of URL segments; the action key elsewhere) plus a rule for every field of its request, inferred like a write's fields (`_role`), so the argument or parameter that selected the lookup is part of the role, and a lookup whose own target was looked up is bound in turn (`_MAX_DEPTH` = 3). Slot (`_selectors`, `_rank`): `key` = the list element whose sibling field equals a skill argument; else `pos` = a fixed path; else `any` = some element of one list path, or a substring of one field. At use (`_sourced`, `_role_ok`) the value must be in that slot of an earlier successful action of this run that satisfies the role. `key`/`pos` by equality with a const/param/strict role is STRICT. Anything weaker (`any`, substring, a role with a `free`/`unbound` field) is LOOSE. A looked-up value that no single lookup explains is the new kind `unbound`, which is refused at use. Membership in "everything seen" is gone from the checker; `_seen_in` only recognises `unbound`. `loose_fields` lists loose/unbound fields; `_apply_rules` sets such a write to request-equivalence, i.e. route ADVISE, so the plugin never executes it. | contract.py:22-35, 203-406, 459-468, 483-537, 556-595; admission.py:714-725 | r4 `test_P_observed_*` (C_ADMIN, C_EVIL refused; C_TEAM allowed), `test_observed_is_bound_to_the_argument_selected_element`, `test_observed_cannot_come_from_a_different_lookup` (same endpoint, `cc`-selected lookup refused), `test_observed_chain_*`, `test_loose_bindings_*`, `test_admission_keeps_a_loosely_bound_write_at_advise`; r3u `test_contract_looked_up_values_*` (updated: another element of the same list is refused) |
+| 2. list = multiset | `count_param` bound = number of DISTINCT elements (`_distinct`). In validation, `count_param` is inferred only when the count equalled the distinct elements, and `elem` only when no validated run used an element twice (`_injective`). Otherwise the field is `unbound`: refused and loose. At use the checker records the elements each write used (`used`) and refuses a repeat. `ContractChecker.finish()` reports a distinct element never written; the plugin calls it after a run that reports success and treats its report as a contract violation, so the skill becomes suspect and `recover` does not clear it. | contract.py:36-40, 112-124, 152-189, 425-457, 556-620; plugin.py:152-154 | r4 `test_P_count_dup_*` (bound 1 for [v, v]), `test_P_elem_*` (list[0] twice refused; missing element reported; honest order-free use passes), `test_elem_reused_in_validation_*`, `test_plugin_marks_suspect_when_*` (toy world; `finish` patched) |
+
+Declared: (a) a stricter binding can refuse an honest skill whose list order or lookup differs at use from every
+validated case. Refusal makes the skill suspect; it never writes wrongly. (b) Several lookups or slots that explain
+every validated write equally well are kept as alternatives: any one of them satisfies the field. They are never
+mixed with weaker ones. (c) `free` is unchanged: composed text is not bound. (d) `CONTRACT_VERSION` is 2. A stored
+v1 contract is read with the new semantics: an `observed` rule without `sources` refuses, and `elem` is use-once.
+
+Outcomes: the reviewer's probe (a scratch copy run against this tree): P-observed redirect to C_ADMIN REFUSED, to
+C_EVIL REFUSED; P-elem duplicate recipient: second write REFUSED (bound 1); both writes to list[0]: second REFUSED,
+and `finish` reports b unwritten. In review 4 all four were allowed. Controls C1 (admitted_L2, execute, `body.channel`
+param) and the r3reg suite are unchanged: no execute-admitted skill on dev data had an `observed` field (review 4 §5).
+
+Test runs on the working tree (2026-12-10, $0): full `swm/tests/swm2`, AB venv: 246 passed, 4 skipped, 0 failed
+(`logs/review4_full_swm2_abvenv.log`); swm venv: 177 passed, 10 skipped, 0 failed (`logs/review4_full_swm2_swmvenv.log`).
 
 ## 6. Commands
 

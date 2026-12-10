@@ -149,6 +149,9 @@ class SkillsPlugin(BasePlugin):
                               contract=contract if rec.writes() else None, skill_args=a,
                               normalize=self.adapter.normalize_request)
         run = run_sandboxed(sources, name, a, broker, limits=self.limits)
+        if run.ok and broker.checker is not None:
+            # review 4: a run that reports success wrote every distinct element of a count list exactly once
+            broker.contract_violations.extend(broker.checker.finish())
         suspect = ""
         if broker.contract_violations:
             suspect = "contract violation at use: " + broker.contract_violations[0]
