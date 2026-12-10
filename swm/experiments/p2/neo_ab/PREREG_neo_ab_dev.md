@@ -1,7 +1,7 @@
-# Pre-registration (DRAFT): NEO dev replication of the NeoCognition AutomationBench protocol (round 3)
+# Pre-registration: NEO dev replication of the NeoCognition AutomationBench protocol (round 3)
 
-Status: **draft by Team NEO, 2026-12-10, not committed, nothing run, $0 spent.** The lead edits it, resolves the
-items marked **[LEAD]**, and commits it. It becomes binding when committed. Every live command refuses to start
+Status: **final.** Drafted by Team NEO; lead decisions filled in and committed by the lead at about 04:55 UTC on
+2026-12-10, before any paid call of this run. It is binding from that commit. Every live command refuses to start
 unless this file's sha256 is given, the file is committed unchanged at HEAD, and it names the partition sha256
 (`guards.require_prereg`, `launch_neo_ab.sh`). All costs below are estimates (`cost_model.py`; see "Caps").
 
@@ -47,9 +47,13 @@ always refuses in round 3 (`guards.heldout_guard`). No reserved task is opened, 
 - **Code.** A read-only snapshot of the working tree, made like round 2's (`experiments/p2/r2_freeze.sh`: git tree
   hashes, a temporary index, other teams' work in progress taken from HEAD). It must contain this file,
   `partition.json` and the `neo_ab` package.
-  - **[LEAD]** Freeze into its own root, so that it cannot collide with round 2's `r2_<src tree>` directory:
+  - Lead decision: freeze into its own root, so that it cannot collide with round 2's `r2_<src tree>` directory:
     `R2_SNAP_ROOT=/home/user/swm_ext/p2_snapshots/neo experiments/p2/r2_freeze.sh`.
-  - **[LEAD]** The snapshot path: `__________`.
+    - `swm2/skills` and `tests/swm2/skills` are taken from HEAD, the script's default exclusion.
+  - The snapshot path is `/home/user/swm_ext/p2_snapshots/neo/r2_806963498841`, from src tree
+    `80696349884141544579150c219f40f0664496d8`, computed before this commit.
+    - The skills tests are run against the snapshot before the first paid call, and the result is recorded in the
+      run directory.
 - **Launcher.** `experiments/p2/neo_ab/launch_neo_ab.sh SNAPSHOT PREREG_SHA256 CMD CAP [harness args]`. It refuses
   (exit 2) unless all of these hold:
   - the snapshot's files hash equals its `SNAPSHOT.txt`;
@@ -133,13 +137,15 @@ always refuses in round 3 (`guards.heldout_guard`). No reserved task is opened, 
     and in `snapshot.json`;
   - `map_plugin` is on during learning, so the stream executor sees the card, as it sees every other component of
     the build;
-  - the L3 summaries (`map_l3`) are off. **[LEAD: on with `learn --map-l3`; it then uses the builder model.]**
+  - the L3 summaries (`map_l3`) are off. Lead decision: off in the pilot and in the main run. L3 has never run on a
+    live model, and the component under test is the L0 map.
 
   Because the L0 map is free, one snapshot is tested with the map card on and off.
-- **[LEAD] stream executor:** the executor on the learning stream is either the builder model (default: ds-pro for
+- **Stream executor (lead decision):** the executor on the learning stream is either the builder model (default: ds-pro for
   `swm_pro_*`, as in NeoCognition's "the learner works the tasks"), or ds-flash for every build
   (`--stream-executor ds-flash`, about $3 cheaper; the SWM then learns from a ds-flash agent's episodes). Chosen:
-  `__________`.
+  **the builder model** (ds-pro for `swm_pro_*`, ds-flash for `swm_flash_*`). This follows the stated NeoCognition
+  setup, where the builder works the tasks it learns from.
 - **Snapshot record** (`builds/<name>/snapshot.json`):
   - knowledge head, tree and content digest;
   - entry kinds;
@@ -176,7 +182,14 @@ means that no card is served; the map repository stays in the copy, unread.
 Units run repetition-major. Within a repetition, the task order and the variant order per task are seeded. A
 resumed command runs only the units not yet done.
 
-**[LEAD] optional arms included:** `__________`.
+**Optional arms (lead decision):** none at commitment.
+- An optional arm or build may be added only by a numbered amendment, committed before it runs, within the $25 total
+  cap.
+- New SWM variants come first, per the user's guidance that spend go to new SWM approaches rather than repeated
+  baselines:
+  - a practice-loop build, once Team SW's loop is integrated;
+  - `swm_pro_4x`.
+- The notes arm and the ds-pro executor arm are not planned.
 
 ## 6. Hypotheses
 
@@ -210,8 +223,8 @@ resumed command runs only the units not yet done.
 - **Secondary.** H2–H5 (and any optional arm that is included) are reported with CI95 and reading, without a
   multiplicity correction, and labelled secondary.
 - **Errors.** An episode that errors (an exception, or a guard trip mid-episode) is logged with its reason and never
-  imputed. Its task drops out of the pairs that need it, and the count is reported. If more than 5% of an arm's
-  planned units are missing, every contrast with that arm is flagged "incomplete".
+  imputed. Its task drops out of the pairs that need it, and the count is reported. If an arm covers fewer than 95%
+  of `test_dev`'s tasks, it is flagged "incomplete" in the report, and so is every contrast with it.
 - **The 4 excluded tasks** are not run in any arm.
 - **Report.** `harness.py report` writes `summary.json` and `report.md` with:
   - the per-arm table;
@@ -223,15 +236,23 @@ resumed command runs only the units not yet done.
 Round 2's plain arm ran 3 repetitions on 35 sales dev tasks under the same protocol. Before the main test phase:
 
 1. Count the tasks whose 3 outcomes are not all equal ("discordant").
-2. If 30% or more are discordant (at least 11 of 35) **[LEAD: confirm the threshold]**, run a second repetition of
-   the baseline on its 81 tasks and of the primary variant. That adds 181 episodes, about $1.56 central and $2.22
-   high.
+2. If 30% or more are discordant (at least 11 of 35; threshold confirmed by the lead), run a second repetition of
+   the baseline on its 81 tasks and of the primary variant. That adds 181 episodes, about $1.58 central and $2.24
+   high. The primary then runs in its own `test` command; the harness refuses any other `--reps` for the baseline
+   and the primary, and anything but 1 for the other variants.
 3. Otherwise run 1 repetition.
 
 The decision and the count are recorded in `results/p2_dev/neo_ab/variance_check.json` before any test unit runs.
 If round 2's A has not run when this phase starts, 1 repetition is used and the deviation is recorded.
 
-## 9. Pilot (mechanics and cost calibration, not evidence): 10:00 UTC, about $2
+## 9. Pilot (mechanics and cost calibration, not evidence): learning from about 05:00 UTC, tests from 10:00 UTC, about $2
+
+- **Timing (lead decision).**
+  - Both pilot learning runs start in the 04–06 UTC off-peak window.
+  - A build stopped by the 06:00 peak guard resumes from its checkpoint under the same run id at 10:00 UTC, within its
+    cap.
+  - Test commands start only once both builds are complete, and only off-peak (10:00 UTC or later), so no test unit
+    can be cut by a peak window.
 
 - **Partition** (`--pilot`). The first 10 learning tasks of the stream (mixed domains: sales 3, hr 2, marketing 2,
   finance 1, operations 1, support 1). The 10 test tasks are taken from the 19 round-2 overlap tasks in `test_dev`

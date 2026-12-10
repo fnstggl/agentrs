@@ -68,7 +68,7 @@ export SWM_SRC=$SN/src PYTHONPATH=$SN/src SWM_COST_LEDGER=$LEDGER PYTHONDONTWRIT
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 log "start $CMD llm $LLM cap $CAP snapshot $SN prereg $WANT partition $psha args $*"
 "$PY" "$H/harness.py" "$CMD" --env ab --llm "$LLM" --cap "$CAP" --total-cap "${NEO_TOTAL_CAP:-25.00}" --out "$OUT" \
-  --prereg "$PREREG" --prereg-sha256 "$WANT" "$@" > "$OUT/logs/${CMD}_$stamp.log" 2>&1
+  --prereg "$PREREG" --prereg-sha256 "$WANT" "$@" > "$OUT/logs/${CMD}_${stamp}_$$.log" 2>&1
 rc=$?
-log "end $CMD rc $rc log ${CMD}_$stamp.log"
+log "end $CMD rc $rc log ${CMD}_${stamp}_$$.log"
 exit $rc
