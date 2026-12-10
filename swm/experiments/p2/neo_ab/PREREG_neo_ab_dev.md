@@ -330,3 +330,30 @@ Estimates are off-peak list prices, from the live A/E ledger rows and traces (`c
   - more than 10% of the units of a test command error. The command is stopped and the cause recorded, and nothing
     is rerun without an amendment.
 - **Deviations** are appended to this file as numbered amendments and committed before the affected command runs.
+
+## Amendment 1 (05:07 UTC, 2026-12-10; committed before any test unit and before any main-run command)
+
+1. **Pilot tests start now, not at 10:00.**
+   - Both pilot builds completed within their caps, before the peak window: `swm_flash_1x` at 04:57 UTC
+     ($0.10) and `swm_pro_1x` at 05:06 UTC ($0.50).
+   - The pilot test commands therefore start now. The remaining off-peak window (to 06:00) is longer than the
+     estimated wall time of the 50 test units (about 20 minutes).
+   - Any command still running at 05:55 is stopped by the lead with SIGTERM before the peak guard can trip. Its
+     in-flight unit then has no row, and it runs again when the command resumes at 10:00 under the same run id. No
+     unit is lost as an error.
+2. **Main learning may start before `import-round2`.**
+   - If the pilot go/no-go (§9) passes before 05:45, main learning (`learn --build swm_pro_1x` and `learn --build
+     swm_flash_1x`, without `--pilot`) may start at once. That is before `import-round2` (§10 step 1), which
+     has to wait for round 2's A.
+   - Builds do not depend on the import or on the variance check, which only sets test repetitions, so the reorder
+     does not change the analysis.
+   - Learning still running at 05:55 is stopped the same way and resumes from its checkpoint at 10:00.
+3. **Recorded before any test unit: neither pilot build has a skill.**
+   - Each build has 0 candidates and 0 admitted skills from 10 traces.
+   - The pilot variants `kn+skills` and `all` therefore run with no skills and test mechanics only.
+   - Practice episodes were 0 (§5.2), and no unit recurred across the 10 pilot learning tasks.
+4. **New code snapshot for every command from now on.**
+   - It is `/home/user/swm_ext/p2_snapshots/neo_a1/r2_806963498841`, a copy of `neo/r2_806963498841` in which
+     only this file differs. Every other file is byte-identical, checked by comparing `files.sha256` line by line.
+   - The copy exists only because the launcher requires the snapshot's copy of this file to match the committed
+     one.
