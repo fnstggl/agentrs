@@ -125,18 +125,29 @@ def test_skills_adapter_protocol_without_a_world():
     rep = static_gate(ok, "login_app", ad)
     assert rep.passed, rep.rejections
     assert [(e.key, e.write, e.post_kind) for e in rep.effects] == [("spotify.login", True, "request-equivalence")]
-    # a check that depends on a READ made after the write (the token authorises show_account) is a read-back
+    # the adapter's read-back of a login: the returned token authorises show_account
     assert docs.readback_rule("spotify.login").get_key == "spotify.show_account"
     rb = ok.replace('    check(bool(r.get("access_token")), "a token was returned")\n',
                     '    me = call("spotify.show_account", access_token=r["access_token"])\n'
                     '    check(bool(me), "the returned token authorises show_account")\n')
     rep_rb = static_gate(rb, "login_app", ad)
     assert rep_rb.passed, rep_rb.rejections
-    assert [(e.key, e.write, e.post_kind) for e in rep_rb.effects] == [("spotify.login", True, "readback"),
+    # skills review 2 fix 5: show_account reads the written object (with the token the write returned), but a check
+    # that compares nothing with what was written (bool(me), cf. N10b) is not a read-back -> request-equivalence
+    assert [(e.key, e.write, e.post_kind) for e in rep_rb.effects] == [("spotify.login", True, "request-equivalence"),
                                                                        ("spotify.show_account", False, "")]
-    assert rep_rb.post_kind == "readback"
+    assert rep_rb.post_kind == "request-equivalence"
+    # the same read of the written object, compared with a value the write sent (the account logged in) is a read-back
+    rb_cmp = rb.replace('check(bool(me), "the returned token authorises show_account")',
+                        'check(me.get("email") == username, "the token authorises the account that logged in")')
+    rep_cmp = static_gate(rb_cmp, "login_app", ad)
+    assert rep_cmp.passed, rep_cmp.rejections
+    assert [(e.key, e.write, e.post_kind) for e in rep_cmp.effects] == [("spotify.login", True, "readback"),
+                                                                        ("spotify.show_account", False, "")]
+    assert rep_cmp.post_kind == "readback"
     # known limit of the data-flow approximation: absence after a DELETE checked through a caught ToolError is not
-    # recognised as a read-back (request-equivalence, i.e. capped at advise); a check on a later list read is
+    # recognised as a read-back (request-equivalence, i.e. capped at advise); a check that the deleted id is absent
+    # from a later list read is (skills review 2 fix 5: "!=" / "not in" against an id argument of the write)
     drop = '''def drop_playlist(playlist_id: int, access_token: str) -> dict:
     """Delete a playlist (ANALYST FIXTURE)."""
     call("spotify.delete_playlist", playlist_id=playlist_id, access_token=access_token)

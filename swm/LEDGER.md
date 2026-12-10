@@ -795,3 +795,22 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - the declared-write exemption is per catalogue id, not per call site (admission.py:436-441);
   - literals inside varying values and identifiers taken from the instruction are not held (static_gate.py and discovery.py).
 - **Criterion C has no valid evidence.** A third review is required after these fixes.
+
+## 02:00 UTC (2026-12-10) — skills team: review-2 blocking defects 1–7 fixed ($0)
+- L-1 now default-fills only absent fields, and every derivable L2 instance is run. **Gmail control is now admitted_L1 (L2: 3 pass, 3 fail)**, as the review predicted.
+- Other fixes:
+  - `parse_mime` follows the simulator, and a repeated singleton header is never equivalent;
+  - id tokens are named by a digest of the creating request, not by creation order;
+  - provenance accepts only the top-level ledger `response_sha256`; pre-chain records are "unverifiable", so production mode now refuses the smoke's legacy calls;
+  - constant checks are flagged even inside builtins, and a read-back must read and compare the written object;
+  - write coverage is per call site;
+  - instruction identifiers and embedded literals are held, including AppWorld accounts at 15/15 and 9/9.
+- 17 new regression tests. Team report: swm venv 146 passed, 0 failed. AB venv 190 passed, 1 failed in core (`test_ab_dev.py::test_ab_task_through_system`, "repeated error should trigger L1"). The team says it fails with the skills rollback too. Likely cause: R2.5 L1 gating; owner is the integration team.
+- Toy-C diagnosis (`archaeology/raw/P2_skills_int/diagnosis_toyC.md`): not a ladder defect. Skill-internal reads feed the WM and tip an L3 knife-edge, and the sign varies by seed.
+- Open gaps, recorded in CHANGES:
+  - N1b has no L2 case;
+  - post analysis is syntactic;
+  - the call site is self-reported by the skill's process;
+  - Date, MIME-Version and Content-Type are left strict;
+  - an unmatched memorised word is not held.
+- Next: a third independent review before item A or any paid skills run.

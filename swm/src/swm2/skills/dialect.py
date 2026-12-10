@@ -369,7 +369,8 @@ def post_analysis(code: str, name: str | None, is_write_key, *, fetch_tool: str 
     * **read-back** for a write W (review 2 fix 5): the condition contains a comparison one side of which is the
       result of a READ R of the *written object*, and the other side either a value that went into W's request
       data (``==`` / ``in`` / ``is``) or a read B of the same object made BEFORE W (``!=`` / ``is not``: the state
-      changed). R reads the written object when its request uses an id W returned, or the same variable as W in an
+      changed); or (absence, e.g. after a delete) the comparison ``!=`` / ``not in`` / ``is not`` of a value read
+      after W with an id argument of W (``p["playlist_id"] != playlist_id`` over a later list read). R reads the written object when its request uses an id W returned, or the same variable as W in an
       id argument (``order_id=order_id``), or the same URL expression. A read after the write that does not
       identify the written object, or a check that does not compare it with what was written (``isinstance(got,
       dict)``, N10b), is not a read-back. Data flow is by assignment (and ``x.append(v)``-style mutation),
@@ -489,18 +490,28 @@ def post_analysis(code: str, name: str | None, is_write_key, *, fetch_tool: str 
             out |= {s[1] for s in srcs(k.value, data_deps, True) if s[0] == "name"}
         return out
 
-    readers: dict[int, tuple[set, set, set]] = {}   # id(write) -> (R ids after, B ids before, data names)
+    def id_names(w: ast.Call) -> set:
+        """Names whose values reach w's id arguments (``playlist_id=playlist_id``)."""
+        out: set = set()
+        for k in w.keywords:
+            if k.arg and _ID_ARG_RE.match(k.arg):
+                out |= {s for s in srcs(k.value, val_deps, False) if s[0] == "name"}
+        return out
+
+    # id(write) -> (reads of the written object after it, reads of it before, data names, any read after, id names)
+    readers: dict[int, tuple[set, set, set, set, set]] = {}
     for wl, w in write_calls:
-        after = set()
-        before = set()
+        after, before, any_after = set(), set(), set()
         for rl, r in read_calls:
             rsrc = set().union(*[srcs(a, val_deps, False) for a in call_args(r)]) if call_args(r) else set()
             uses_w = ("call", id(w)) in rsrc
+            if rl > wl:
+                any_after.add(("call", id(r)))
             if rl > wl and (uses_w or same_object(r, w)):
                 after.add(("call", id(r)))
             elif rl < wl and same_object(r, w):
                 before.add(("call", id(r)))
-        readers[id(w)] = (after, before, {("name", x) for x in data_names(w)})
+        readers[id(w)] = (after, before, {("name", x) for x in data_names(w)}, any_after, id_names(w))
 
     def compares(cond: ast.AST) -> list[tuple[ast.cmpop, ast.expr, ast.expr]]:
         out = []
@@ -531,15 +542,17 @@ def post_analysis(code: str, name: str | None, is_write_key, *, fetch_tool: str 
         cmps = [(op, srcs(a, val_deps, False), srcs(b, val_deps, False)) for op, a, b in compares(cond)]
 
         def confirms(w: ast.Call) -> bool:
-            after, before, data = readers[id(w)]
+            after, before, data, any_after, ids = readers[id(w)]
             for op, sa, sb in cmps:
                 for x, y in ((sa, sb), (sb, sa)):
-                    if not x & after:
-                        continue
-                    if isinstance(op, (ast.Eq, ast.In, ast.Is)) and y & data and not y & after:
-                        return True               # the read-back equals what was written
-                    if isinstance(op, (ast.NotEq, ast.IsNot)) and y & before:
-                        return True               # the object changed between a read before and after the write
+                    if x & after:
+                        if isinstance(op, (ast.Eq, ast.In, ast.Is)) and y & data and not y & after:
+                            return True           # the read-back equals what was written
+                        if isinstance(op, (ast.NotEq, ast.IsNot)) and y & before:
+                            return True           # the object changed between a read before and after the write
+                    if x & any_after and isinstance(op, (ast.NotEq, ast.NotIn, ast.IsNot)) and y & ids \
+                            and not y & any_after:
+                        return True               # absence: the written object's id is not in a later read
             return False
         hits = [wl for wl, w in write_calls if confirms(w)]
         if hits:

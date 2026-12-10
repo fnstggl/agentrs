@@ -24,6 +24,7 @@ count), else "request-equivalence" (route capped at advise until L3).
 """
 from __future__ import annotations
 
+import ast
 import dataclasses
 import re
 from typing import Any, Iterable
@@ -116,10 +117,11 @@ def _effects(ext_effects: list, adapter: Any, catalogue: Any, uncovered: Iterabl
 def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", mode: str = "swm2",
                 param_docs: dict[str, str] | None = None, callable_skills: dict[str, SkillRecord] | None = None,
                 literals: Iterable[dict[str, Any]] | None = None, n_instances: int = 1,
-                varying_values: Iterable[str] = ()) -> GateReport:
+                varying_values: Iterable[str] = (), arg_values: Iterable[str] = ()) -> GateReport:
     """Run the static gate on a skill's source. ``callable_skills``: admitted skills it may compose (name ->
     record). ``literals``: ``discovery.classify_literals`` output for the source trace(s). ``varying_values``:
-    request values that differ across the instances (``generalize.anti_unify``)."""
+    request values that differ across the instances (``generalize.anti_unify``). ``arg_values``: the string values
+    of the record's L1 (source-instance) arguments."""
     checks: list[Check] = []
     callable_skills = dict(callable_skills or {})
     rep = GateReport(checks)
@@ -222,6 +224,24 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
         checks.append(Check("literals", not memo, "hold",
                             f"literal(s) that are instance data (vary across instances) {memo}: make them "
                             "parameters or read them at run time" if memo else ""))
+    # review 2 fix 7 (N4): a body literal that contains, as whole words, the source instance's value of one of the
+    # skill's own arguments hard-codes what the argument should carry ("Asana task created in Facilities (" with
+    # project_name="Facilities"); defaults in the signature are not body literals
+    from .dialect import extract_literals as _lits, parse_function as _pf
+    try:
+        _fn = _pf(code, name)
+        _defaults = {(d.value, d.lineno) for d in list(_fn.args.defaults) + [x for x in _fn.args.kw_defaults if x]
+                     if isinstance(d, ast.Constant) and isinstance(d.value, str)}
+        _body = [x for x in _lits(code, name) if x.context not in ("message", "return-key")
+                 and (x.value, x.lineno) not in _defaults]
+    except Exception:  # noqa: BLE001 -- unparsable code is rejected above
+        _body = []
+    avs = sorted({str(v).strip().lower() for v in arg_values if isinstance(v, str) and len(str(v).strip()) >= 4})
+    memo_args = sorted({x.value for x in _body for v in avs
+                        if re.search(r"(?<![\w-])" + re.escape(v) + r"(?![\w-])", x.value.lower())})
+    checks.append(Check("literals-arg-value", not memo_args, "hold",
+                        f"literal(s) containing the source instance's argument value(s) {memo_args[:6]}: use the "
+                        "argument" if memo_args else ""))
     # composition (stage 5f / 11)
     uses = [n for n in ext.skill_calls if n != name]
     rep.uses = uses

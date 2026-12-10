@@ -130,6 +130,19 @@ class CaseResult:
                             audit={"audit_id": self.audit_id} if self.audit_id else {})
 
 
+def _arg_strings(rec: SkillRecord) -> list[str]:
+    """String values (list elements included) of the record's L1 arguments: the source instance's values."""
+    out: list[str] = []
+    for c in rec.regression_cases:
+        if c.level != "L1":
+            continue
+        for v in (c.args or {}).values():
+            for x in (v if isinstance(v, list) else [v]):
+                if isinstance(x, str):
+                    out.append(x)
+    return out
+
+
 def trace_steps(trace: Trace, adapter: Any) -> list[Step]:
     return [Step(s.action, dict(s.args), bool(s.ok), s.obs, bool(adapter.is_write(s.action, s.args)),
                  adapter.action_key(s.action, s.args)) for s in trace.steps if not s.source.startswith("probe")]
@@ -198,7 +211,7 @@ class Validator:
         rep = static_gate(rec.code, rec.name, self.adapter, namespace=namespace, mode=mode, param_docs=docs,
                           callable_skills=callable_skills, literals=lits,
                           n_instances=n_instances if n_instances is not None else max(1, len({t.instance_ref for t in traces})),
-                          varying_values=varying_values)
+                          varying_values=varying_values, arg_values=_arg_strings(rec))
         apply_report(rec, rep)
         rec.meta = {**rec.meta, "gate_mode": mode, "gate_namespace": namespace}
         rec.evidence.append(EvidenceItem("S", "", "pass" if rep.passed else "fail",

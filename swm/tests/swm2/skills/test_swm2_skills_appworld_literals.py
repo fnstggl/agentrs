@@ -126,3 +126,93 @@ def test_slice_links_write_to_login_through_the_account(data):
     assert origin.step == max(login) and origin.origin == "agent-arg", origin
     # the login's password came from an earlier read (supervisor passwords): also in the slice
     assert any(not ad.is_write(idx[i].action, idx[i].args) for i in u.slice_steps if i < max(login)), keys
+
+
+# ----------------------------------------------------------------------------------------------- review 2: N8
+def _jwt_sub(tok: str) -> str | None:
+    import base64
+    try:
+        p = tok.split(".")[1]
+        return json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)))["sub"]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _login_fixture(tool: str, param: str, value: str) -> str:
+    # the reviewer's one-literal fixture (archaeology/raw/P2_review2_skills/appworld_check.py)
+    return (f'def fx(x: str) -> dict:\n    r = call({tool!r}, {param}={value!r}, access_token=x)\n'
+            f'    return {{"r": r}}\n')
+
+
+def test_N8_hard_coded_login_account_and_its_aliases_are_held(data):
+    """Skills review 2, fix 7 (N8): on every recorded development login, a single-instance skill that hard-codes the
+    account (as typed, upper-cased), the token's JWT ``sub`` claim, the adapter's ``<access_token:...>`` label, the
+    raw token or the password is held at the gate. The review found the first four NOT held 15/15. Counts only: no
+    value is printed or asserted on."""
+    from swm2.appworld.splits import require_dev
+    ad, store, units, u, tr = data
+    held, total = {}, {}
+    for t in store.all():
+        require_dev(t.instance_ref)
+        for s in t.steps:
+            if s.action != "call_api" or not str(s.args.get("api", "")).endswith("login") or not s.ok:
+                continue
+            try:
+                tok = json.loads(s.obs).get("access_token")
+            except (TypeError, ValueError, AttributeError):
+                tok = None
+            a = s.args.get("args") or {}
+            user, pw = a.get("username"), a.get("password")
+            if not (tok and user and pw):
+                continue
+            cands = {"token_raw": ("x_token", tok), "account": ("username", user), "password": ("password", pw),
+                     "account_upper": ("username", str(user).upper()), "jwt_sub": ("note", _jwt_sub(tok) or ""),
+                     "token_label": ("note", aw.token_label(tok))}
+            for lab, (param, val) in cands.items():
+                if not val:
+                    continue
+                code = _login_fixture(f"{s.args.get('app')}.login", param, str(val))
+                lits = classify_literals(code, [t], name="fx")
+                rep = static_gate(code, "fx", ad, literals=lits, n_instances=1)
+                total[lab] = total.get(lab, 0) + 1
+                held[lab] = held.get(lab, 0) + int(bool(rep.holds))
+    assert total and total.get("account", 0) >= 1, total
+    assert held == total, {k: f"{held.get(k, 0)}/{n}" for k, n in total.items()}
+
+
+def test_N8_multi_instance_hard_coded_account_is_held(data):
+    """Skills review 2, fix 7 (N8, multi-instance): a skill for a write unit seen on several instances that logs in
+    with the SOURCE instance's account hard-coded is held, because the account is inside that instance's varying
+    ``<access_token:...>`` label and not inside the others' (the review found 9/9 not held). Counts only."""
+    import collections
+    from swm2.skills.generalize import anti_unify
+    ad, store, units, u, tr = data
+    by_key = collections.defaultdict(list)
+    for x in units:
+        by_key[x.key].append(x)
+    held = total = 0
+    for key, us in by_key.items():
+        insts = {x.instance_ref for x in us}
+        if len(insts) < 2:
+            continue
+        _, varying = anti_unify([x.request for x in us])
+        for x in us:
+            t = store.get(x.trace_id)
+            st = next(s for s in t.steps if s.i == x.write_step)
+            tool = f"{st.args.get('app')}.{st.args.get('api')}"
+            login = next((s for s in reversed(t.steps[:[y.i for y in t.steps].index(x.write_step)])
+                          if str(s.args.get("api", "")).endswith("login") and s.args.get("app") == st.args.get("app")
+                          and s.ok), None)
+            user = ((login.args.get("args") or {}).get("username") if login is not None else None)
+            if not user:
+                continue
+            code = (f'def fx(pw: str, amount: float) -> dict:\n'
+                    f'    t = call({st.args.get("app") + ".login"!r}, username={user!r}, password=pw)\n'
+                    f'    r = call({tool!r}, access_token=t["access_token"])\n    return {{"r": r}}\n')
+            lits = classify_literals(code, [store.get(y.trace_id) for y in us], name="fx")
+            rep = static_gate(code, "fx", ad, literals=lits, n_instances=len(insts), varying_values=varying)
+            total += 1
+            held += int(bool(rep.holds))
+    if not total:
+        pytest.skip("no multi-instance write unit with a login in the recorded traces")
+    assert held == total, f"{held}/{total}"

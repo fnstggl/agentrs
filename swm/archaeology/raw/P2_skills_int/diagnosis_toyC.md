@@ -197,6 +197,13 @@ I: a live executor would be exposed through the same path whenever a skill's rea
 
 ## 2. New ledger fields: where `response_sha256` / `request_sha256` would plug in
 
+**Update (after the second review):** the `response_sha256` part of this plan is now implemented, per the second
+review's fix 4 and the coordinator's instruction ("use that field and that function, and nothing else"):
+`LedgerIndex.match` requires the ledger row's top-level `response_sha256` and compares it with
+`swm.llm.LLMClient.response_sha256` over the logged text and tool calls; pre-chain records get no credit
+("unverifiable"). See `swm/src/swm2/skills/CHANGES.md` §8, fix 4. `request_sha256` is still not used. The text below
+is the design as written before that change.
+
 V by reading (commit b48e8a8):
 * `swm/src/swm/llm.py:304-325` writes top-level `response_sha256 = sha256(text + "\x00" + json(tool_calls,
   sort_keys))` and `request_sha256 = sha256(json(body, sort_keys))`.
