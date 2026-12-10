@@ -243,7 +243,8 @@ class LLMClient:
         self._check_budget()
         data, latency = self._post(body)
         res = self._parse(data, latency)
-        self._record(res, purpose, meta)
+        self._record(res, purpose, meta,
+                     request_sha256=hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest())
         if cache_path:
             cache_path.parent.mkdir(parents=True, exist_ok=True)
             cache_path.write_text(json.dumps(data))
@@ -299,7 +300,15 @@ class LLMClient:
             tool_calls=msg.get("tool_calls") or [],
         )
 
-    def _record(self, res: ChatResult, purpose: str, meta: dict[str, Any] | None) -> None:
+    @staticmethod
+    def response_sha256(res: "ChatResult") -> str:
+        """Digest of what the model returned (text + tool calls), stored in the ledger so that any record citing a
+        call (e.g. skill provenance) can be checked against the response actually received. Added Phase II."""
+        blob = res.text + "\x00" + json.dumps(res.tool_calls or [], sort_keys=True)
+        return hashlib.sha256(blob.encode()).hexdigest()
+
+    def _record(self, res: ChatResult, purpose: str, meta: dict[str, Any] | None,
+                request_sha256: str | None = None) -> None:
         self.total.add(res.usage)
         if self.run_cap_usd is not None:
             self._spent_run += res.usage.cost_usd
@@ -310,7 +319,10 @@ class LLMClient:
             "model": self.model,
             "purpose": purpose,
             **res.usage.as_dict(),
+            "response_sha256": self.response_sha256(res),
         }
+        if request_sha256:
+            rec["request_sha256"] = request_sha256
         if meta:
             rec["meta"] = meta
         self.ledger.parent.mkdir(parents=True, exist_ok=True)
