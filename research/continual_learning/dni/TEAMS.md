@@ -5,8 +5,8 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 | id | team (DIRECTIVE Part 7 §5) | question / family | CPUs | wave | status |
 |---|---|---|---|---|---|
 | R8 | Round 8 engineering (Tier 1) | evalx v1.5 image families E-B13 / E-B14 / E-B15, calibration, expandable arms (Part 7 §16) | 100-102 | 1 | starting |
-| A | Developmental neural networks | RQ-A / Family 1: function-preserving growth with invariants stronger than initialisation | 48-49 | 1 | starting |
-| RD | Representation development (Teams B + C + H on RQ-B) | immutable feature families, representation transport, residual-driven features, stable hierarchies | 50-51 | 1 | starting |
+| A | Developmental neural networks | RQ-A / Family 1: function-preserving growth with invariants stronger than initialisation | 48-49 | 1 | DONE wave 1: CRG-D (conformal region-gated growth) — wins on separable streams, fails on overlapping regimes / class-incremental CIFAR; next H-A4 |
+| RD | Representation development (Teams B + C + H on RQ-B) | immutable feature families, representation transport, residual-driven features, stable hierarchies | 50-51 | 1 | REPORTED (interim); background runs still on 50-51 (iff-rand control, mono-fd, seed 1) |
 | E | Complementary learning systems | RQ-D / Family 2: fast acquisition + slow consolidation that generalises beyond its memory | 52-53 | 1 | starting |
 | D | Compositional intelligence | RQ-C / Family 3 + the Tier-2 benchmark (no given layout) | 54-55 | 1 | starting |
 | F | Continually learning language models | Tier 3 on SmolLM2-135M / 360M; persistent weight learning beyond retrieval | 96-99 | 1 | starting |

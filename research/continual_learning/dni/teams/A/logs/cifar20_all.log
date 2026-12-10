@@ -1,0 +1,92 @@
+=== --stream cifar --method crgd --n_tasks 20 --epochs 6 --eval_every 5 --band_logit 0.5 --disc_wd 0.1 --disc_epochs 10 --alpha_sched summable --tag v2 --no_record
+t=0  acq=0.604 grown=True old=0.200 new=0.582 par=[] gate_open=1.00 tau=None TO=False cols=1 13.38s
+t=1  acq=0.052 grown=True old=0.000 new=0.047 par=[0] gate_open=0.06 tau=17.36629204614258 TO=False cols=2 17.51s
+t=2  acq=0.000 grown=False old=0.000 new=0.002 par=[0, 1] gate_open=0.01 tau=12.607941673828124 TO=False cols=2 22.37s
+t=3  acq=0.000 grown=False old=0.000 new=0.002 par=[0, 1] gate_open=0.00 tau=11.828548477722167 TO=False cols=2 23.05s
+t=4  acq=0.060 grown=True old=0.000 new=0.060 par=[0, 1] gate_open=0.06 tau=8.704453514648437 TO=False cols=3 22.5s
+t=5  acq=0.000 grown=False old=0.000 new=0.000 par=[0, 1, 2] gate_open=0.00 tau=13.43991570336914 TO=False cols=3 27.66s
+t=6  acq=0.000 grown=False old=0.000 new=0.000 par=[0, 1, 2] gate_open=0.00 tau=6.725874947143555 TO=False cols=3 27.84s
+t=7  acq=0.028 grown=True old=0.000 new=0.011 par=[0, 1, 2] gate_open=0.03 tau=3.980898665023804 TO=False cols=4 27.43s
+t=8  acq=0.000 grown=False old=0.000 new=0.000 par=[0, 1, 2] gate_open=0.00 tau=7.708658741546631 TO=False cols=4 36.83s
+t=9  acq=0.000 grown=False old=0.000 new=0.000 par=[0, 1, 2] gate_open=0.00 tau=5.166144417358399 TO=False cols=4 31.86s
+t=10  acq=0.060 grown=True old=0.000 new=0.084 par=[0, 3, 1] gate_open=0.06 tau=3.4065337644348146 TO=False cols=5 32.52s
+t=11  acq=0.000 grown=False old=0.000 new=0.000 par=[0, 4, 2] gate_open=0.00 tau=5.430359409881592 TO=False cols=5 36.08s
+t=12  acq=0.000 grown=False old=0.000 new=0.004 par=[0, 1, 2] gate_open=0.00 tau=8.156811760498046 TO=False cols=5 36.16s
+t=13  acq=0.000 grown=False old=0.000 new=0.004 par=[0, 1, 3] gate_open=0.00 tau=3.0826275811920167 TO=False cols=5 35.19s
+t=14  acq=0.020 grown=True old=0.000 new=0.024 par=[0, 1, 4] gate_open=0.04 tau=2.795795725418091 TO=False cols=6 36.03s
+t=15  acq=0.000 grown=False old=0.000 new=0.004 par=[0, 1, 3] gate_open=0.00 tau=4.665411995483399 TO=False cols=6 38.9s
+t=16  acq=0.008 grown=True old=0.000 new=0.022 par=[0, 1, 2] gate_open=0.01 tau=5.675308750701904 TO=False cols=7 39.45s
+t=17  acq=0.000 grown=False old=0.000 new=0.000 par=[0, 2, 5] gate_open=0.00 tau=4.553075836730957 TO=False cols=7 43.05s
+t=18  acq=0.000 grown=False old=0.000 new=0.000 par=[0, 3, 5] gate_open=0.00 tau=3.070503281188965 TO=False cols=7 43.88s
+t=19  acq=0.000 grown=False old=0.000 new=0.000 par=[0, 1, 3] gate_open=0.00 tau=5.561371372772217 TO=False cols=7 43.73s
+coverage mean 0.9837999999523163 min 0.9520000219345093 blocked mean nan integrity max 0.0 active 230476.525 total 433234
+{"method": "crgd", "final_avg": 0.0402, "avg_forgetting": 0.001473684210526316, "worst_forgetting": 0.01200000000000001, "acq": 0.0416, "plasticity": null, "by_kind": {"split": {"n": 20, "final": 0.0402, "acquisition": 0.0416, "fresh": null}}, "arch": {"total_params": 433234, "active_params": 230476.525, "state_bytes": 6146000, "n_columns": 7, "growth_events": 7, "trainable_params_per_update": 33501}, "cpu_s": 703}
+=== --stream cifar --method fresh --n_tasks 20 --epochs 6 --eval_every 5 --tag v2 --hyp H-A1 --reason 'fresh CNN column per task, task-IL ORACLE (plasticity reference)'
+t=0 acq=0.664
+t=1 acq=0.516
+t=2 acq=0.608
+t=3 acq=0.568
+t=4 acq=0.644
+t=5 acq=0.524
+t=6 acq=0.540
+t=7 acq=0.548
+t=8 acq=0.744
+t=9 acq=0.492
+t=10 acq=0.544
+t=11 acq=0.412
+t=12 acq=0.716
+t=13 acq=0.636
+t=14 acq=0.516
+t=15 acq=0.732
+t=16 acq=0.568
+t=17 acq=0.564
+t=18 acq=0.532
+t=19 acq=0.672
+{"method": "fresh", "final_avg": 0.587, "avg_forgetting": 0.0, "worst_forgetting": 0.0, "acq": 0.587, "plasticity": 1.0, "by_kind": {"split": {"n": 20, "final": 0.587, "acquisition": 0.587, "fresh": 0.587}}, "arch": {"total_params_per_column": 32404, "total_params": 648080, "active_params": 32404, "note": "ORACLE task id"}, "cpu_s": 234}
+run_id 8a45796aa91d
+=== --stream cifar --method er --n_tasks 20 --epochs 6 --eval_every 5 --buf 2000 --tag v2 --hyp H-A1 --reason 'replay 2000 (= CRG-D 100/task buffer bytes), class-IL'
+t=0 acq=0.664
+t=1 acq=0.472
+t=2 acq=0.476
+t=3 acq=0.552
+t=4 acq=0.744
+t=5 acq=0.516
+t=6 acq=0.616
+t=7 acq=0.588
+t=8 acq=0.712
+t=9 acq=0.528
+t=10 acq=0.560
+t=11 acq=0.476
+t=12 acq=0.744
+t=13 acq=0.624
+t=14 acq=0.628
+t=15 acq=0.740
+t=16 acq=0.652
+t=17 acq=0.664
+t=18 acq=0.680
+t=19 acq=0.652
+{"method": "er", "final_avg": 0.14400000000000002, "avg_forgetting": 0.4951578947368421, "worst_forgetting": 0.6, "acq": 0.6144, "plasticity": 1.0529979520981172, "by_kind": {"split": {"n": 20, "final": 0.14400000000000002, "acquisition": 0.6144, "fresh": 0.587}}, "arch": {"total_params": 32404, "active_params": 32404, "state_bytes": 6146000, "buffer_examples": 2000, "width": 100}, "cpu_s": 458}
+run_id 2559831ed34d
+=== --stream cifar --method ft --n_tasks 20 --epochs 6 --eval_every 5 --tag v2 --hyp H-A1 --reason 'fine-tune class-IL'
+t=0 acq=0.664
+t=1 acq=0.544
+t=2 acq=0.572
+t=3 acq=0.492
+t=4 acq=0.600
+t=5 acq=0.324
+t=6 acq=0.520
+t=7 acq=0.480
+t=8 acq=0.700
+t=9 acq=0.432
+t=10 acq=0.504
+t=11 acq=0.372
+t=12 acq=0.656
+t=13 acq=0.500
+t=14 acq=0.412
+t=15 acq=0.640
+t=16 acq=0.496
+t=17 acq=0.624
+t=18 acq=0.488
+t=19 acq=0.508
+{"method": "ft", "final_avg": 0.0254, "avg_forgetting": 0.5273684210526316, "worst_forgetting": 0.7, "acq": 0.5264, "plasticity": 0.8963207324928023, "by_kind": {"split": {"n": 20, "final": 0.0254, "acquisition": 0.5264, "fresh": 0.587}}, "arch": {"total_params": 32404, "active_params": 32404, "state_bytes": 0, "buffer_examples": 0, "width": 100}, "cpu_s": 236}
+run_id 23fe5b597f62

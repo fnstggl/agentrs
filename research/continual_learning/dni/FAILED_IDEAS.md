@@ -40,3 +40,22 @@ team that ran them, with the LOG.jsonl run ids.
 - [F-I1-3] "Freeze every solution as a macro" (OOPS-style) — strong under exact repetition, below the frozen model under
   nuisance (0.51 vs 0.90 L1) and on unstructured streams (0.33 vs 0.92) — storing everything is not compounding —
   LOG 8b409146e893.
+- [F-A-1] One-class protected regions (density / PPCA / feature-Mahalanobis) for label-free growth — contain 64-98 % of
+  an overlapping new regime's inputs; rotation acquisition 0.30 vs 0.87 — protection must be fitted against the
+  alternative, which needs memory — LOG 90c335ec3345.
+- [F-A-2] A constant per-growth conformal level — leakage adds up over growth events (forgetting 0.017 vs 0.002 with a
+  summable schedule) — LOG c2875b1b8c12.
+- [F-A-3] Read-only first-layer laterals as the reuse mechanism — no forward transfer (0.553 vs 0.562) — LOG
+  d5cb0a2e5608, e499ef604ae1.
+- [F-A-4] A certified gate on class-incremental CIFAR from scratch — the gate never opens (acquisition 0.042); even all
+  old data certifies only 17-29 % of new-class images at α = 0.01 — label-free certified isolation fails where new and
+  old inputs overlap (Prop. 3: ≥ 1 − α − TV) — LOG dcd38e9bdb02.
+- [F-A-5] Immediate-gain growth trigger under a plastic replay trunk — never fires; forgetting arrives later (0.055) —
+  trigger growth on measured interference — LOG a15f2b9f5e0e.
+- [F-RD-1] Statistics-only learned metric (within-class whitening on a frozen random CNN dictionary) — saturates after
+  ~10 classes; no compounding — inside the exact archive-free class only the prior can be learned (RD-2) — LOG
+  794087e88fc6, 5466da9f6b79.
+- [F-RD-2] Zero-padding new feature families into old statistics — final 0.10 vs 0.34 archive-free transported head /
+  0.44 oracle — dni/teams/RD/FAILED.md.
+- [F-RD-3] Frozen stem + latent archive (E4) — 0.317-0.335 final, held-out probe 0.556 vs replay 0.642 (not yet logged)
+  — dni/teams/RD/FAILED.md.

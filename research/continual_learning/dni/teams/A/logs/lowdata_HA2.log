@@ -1,0 +1,165 @@
+=== --method fresh --n_tasks 30 --per_task 200 --epochs 30 --eval_every 10 --tag ld --hyp H-A2 --reason "fresh column, 200 ex/task (ORACLE), low-data reference"
+t=0 acq=0.760
+t=1 acq=0.805
+t=2 acq=0.775
+t=3 acq=0.795
+t=4 acq=0.880
+t=5 acq=0.755
+t=6 acq=0.835
+t=7 acq=0.795
+t=8 acq=0.730
+t=9 acq=0.800
+t=10 acq=0.805
+t=11 acq=0.815
+t=12 acq=0.780
+t=13 acq=0.830
+t=14 acq=0.730
+t=15 acq=0.785
+t=16 acq=0.735
+t=17 acq=0.830
+t=18 acq=0.800
+t=19 acq=0.795
+t=20 acq=0.790
+t=21 acq=0.760
+t=22 acq=0.790
+t=23 acq=0.750
+t=24 acq=0.810
+t=25 acq=0.820
+t=26 acq=0.820
+t=27 acq=0.745
+t=28 acq=0.865
+t=29 acq=0.830
+{"method": "fresh", "final_avg": 0.7938333333333333, "avg_forgetting": 0.0, "worst_forgetting": 0.0, "acq": 0.7938333333333333, "plasticity": 1.0, "by_kind": {"perm": {"n": 14, "final": 0.7985714285714287, "acquisition": 0.7985714285714287, "fresh": 0.7985714285714287}, "rot": {"n": 16, "final": 0.7896875000000001, "acquisition": 0.7896875000000001, "fresh": 0.7896875000000001}}, "arch": {"total_params_per_column": 89610, "total_params": 2688300, "active_params": 89610, "note": "ORACLE task id"}, "cpu_s": 11}
+run_id 614171c8f23e
+=== --method pnn --n_tasks 30 --per_task 200 --epochs 30 --eval_every 10 --tag ld --hyp H-A2 --reason "PNN all laterals ORACLE, 200 ex/task: forward transfer test"
+t=0 acq=0.760
+t=1 acq=0.815
+t=2 acq=0.795
+t=3 acq=0.805
+t=4 acq=0.845
+t=5 acq=0.800
+t=6 acq=0.835
+t=7 acq=0.780
+t=8 acq=0.755
+t=9 acq=0.770
+t=10 acq=0.835
+t=11 acq=0.845
+t=12 acq=0.845
+t=13 acq=0.840
+t=14 acq=0.755
+t=15 acq=0.800
+t=16 acq=0.730
+t=17 acq=0.840
+t=18 acq=0.800
+t=19 acq=0.780
+t=20 acq=0.815
+t=21 acq=0.770
+t=22 acq=0.840
+t=23 acq=0.760
+t=24 acq=0.775
+t=25 acq=0.785
+t=26 acq=0.815
+t=27 acq=0.800
+t=28 acq=0.885
+t=29 acq=0.845
+{"method": "pnn", "final_avg": 0.8039999999999999, "avg_forgetting": 0.0, "worst_forgetting": 0.0, "acq": 0.8039999999999999, "plasticity": 1.0134054526230765, "by_kind": {"perm": {"n": 14, "final": 0.7999999999999999, "acquisition": 0.7999999999999999, "fresh": 0.7985714285714287}, "rot": {"n": 16, "final": 0.8075, "acquisition": 0.8075, "fresh": 0.7896875000000001}}, "arch": {"total_params": 7038300, "active_params": 234610.0, "note": "ORACLE task id; active = mean column incl. its laterals (parents' h1 not counted)"}, "cpu_s": 18}
+run_id f2ddc8a1f652
+=== --method crgd --n_tasks 30 --per_task 200 --epochs 30 --eval_every 10 --band_logit 0.5 --disc_wd 0.1 --disc_epochs 10 --alpha_sched summable --tag ld_par3 --no_record
+t=0 ('perm', None) acq=0.715 grown=True old=0.100 new=0.625 par=[] gate_open=1.00 tau=None TO=False cols=1 4.77s
+t=1 ('rot', 67.85493841815159) acq=0.835 grown=True old=0.100 new=0.800 par=[0] gate_open=1.00 tau=-2.1601237787475585 TO=False cols=2 0.24s
+t=2 ('perm', None) acq=0.805 grown=True old=0.100 new=0.825 par=[1, 0] gate_open=1.00 tau=-2.166939689086914 TO=False cols=3 0.26s
+t=3 ('perm', None) acq=0.790 grown=True old=0.025 new=0.725 par=[2, 1, 0] gate_open=1.00 tau=-1.9635850919952393 TO=False cols=4 0.27s
+t=4 ('rot', 215.60112259627198) acq=0.420 grown=True old=0.075 new=0.400 par=[1, 2, 3] gate_open=0.51 tau=2.289509581161499 TO=False cols=5 0.26s
+t=5 ('rot', 254.68909878659744) acq=0.515 grown=True old=0.200 new=0.550 par=[1, 4, 2] gate_open=0.39 tau=1.5715759263763427 TO=False cols=6 0.27s
+t=6 ('perm', None) acq=0.805 grown=True old=0.100 new=0.875 par=[2, 3, 1] gate_open=1.00 tau=-1.6614936126937867 TO=False cols=7 0.27s
+t=7 ('perm', None) acq=0.805 grown=True old=0.125 new=0.675 par=[2, 3, 6] gate_open=1.00 tau=-1.1706535352935792 TO=False cols=8 0.28s
+t=8 ('rot', 233.4208957887669) acq=0.370 grown=False old=0.250 new=0.250 par=[1, 4, 5] gate_open=0.00 tau=3.5891156659851076 TO=False cols=8 0.31s
+t=9 ('rot', 304.6764420357736) acq=0.330 grown=True old=0.100 new=0.350 par=[1, 5, 2] gate_open=0.28 tau=3.039494799209595 TO=False cols=9 0.28s
+t=10 ('perm', None) acq=0.765 grown=True old=0.075 new=0.600 par=[2, 3, 6] gate_open=1.00 tau=-1.4795462621917725 TO=False cols=10 0.28s
+t=11 ('rot', 125.28418392746872) acq=0.165 grown=True old=0.100 new=0.125 par=[1, 8, 4] gate_open=0.04 tau=3.8379812703857423 TO=False cols=11 0.31s
+t=12 ('rot', 329.33934291677656) acq=0.225 grown=False old=0.250 new=0.250 par=[1, 8, 4] gate_open=0.00 tau=4.769840286804199 TO=False cols=11 0.32s
+t=13 ('perm', None) acq=0.815 grown=True old=0.100 new=0.775 par=[2, 3, 1] gate_open=1.00 tau=-1.2778903974761964 TO=False cols=12 0.3s
+t=14 ('rot', 328.4615935427312) acq=0.190 grown=False old=0.200 new=0.200 par=[1, 8, 3] gate_open=0.00 tau=3.6556065545806886 TO=False cols=12 0.34s
+t=15 ('perm', None) acq=0.810 grown=True old=0.050 new=0.725 par=[2, 6, 3] gate_open=1.00 tau=-1.2252350582351685 TO=False cols=13 0.31s
+t=16 ('perm', None) acq=0.725 grown=True old=0.050 new=0.800 par=[2, 3, 1] gate_open=1.00 tau=-1.3314637674560548 TO=False cols=14 0.31s
+t=17 ('rot', 46.21408331594387) acq=0.490 grown=False old=0.625 new=0.625 par=[1, 4, 5] gate_open=0.06 tau=3.1859004960784914 TO=False cols=14 0.32s
+t=18 ('rot', 355.1470639792006) acq=0.150 grown=True old=0.075 new=0.125 par=[1, 4, 8] gate_open=0.05 tau=3.225208328796387 TO=False cols=15 0.32s
+t=19 ('rot', 339.04521534654606) acq=0.160 grown=True old=0.125 new=0.150 par=[1, 8, 4] gate_open=0.03 tau=2.8519354329833986 TO=False cols=16 0.32s
+t=20 ('rot', 54.127823131445965) acq=0.700 grown=False old=0.725 new=0.725 par=[1, 4, 5] gate_open=0.04 tau=2.947038220001221 TO=False cols=16 0.32s
+t=21 ('rot', 20.2586737479913) acq=0.335 grown=True old=0.250 new=0.400 par=[1, 4, 3] gate_open=0.22 tau=1.7933282123336791 TO=False cols=17 0.32s
+t=22 ('rot', 305.34489832339415) acq=0.295 grown=False old=0.250 new=0.250 par=[1, 8, 5] gate_open=0.01 tau=3.0358248220214845 TO=False cols=17 0.33s
+t=23 ('perm', None) acq=0.700 grown=True old=0.125 new=0.800 par=[2, 3, 7] gate_open=1.00 tau=-1.3968560232391358 TO=False cols=18 0.32s
+t=24 ('perm', None) acq=0.770 grown=True old=0.125 new=0.750 par=[2, 3, 1] gate_open=1.00 tau=-1.080714298652649 TO=False cols=19 0.32s
+t=25 ('perm', None) acq=0.770 grown=True old=0.150 new=0.825 par=[2, 1, 3] gate_open=1.00 tau=-1.3083569540252686 TO=False cols=20 0.33s
+t=26 ('perm', None) acq=0.820 grown=True old=0.075 new=0.900 par=[2, 3, 1] gate_open=1.00 tau=-1.344522310661316 TO=False cols=21 0.33s
+t=27 ('rot', 13.144440681992716) acq=0.290 grown=False old=0.275 new=0.250 par=[1, 16, 4] gate_open=0.00 tau=3.470342205596924 TO=False cols=21 0.36s
+t=28 ('perm', None) acq=0.845 grown=True old=0.025 new=0.850 par=[2, 6, 1] gate_open=1.00 tau=-1.414379431175232 TO=False cols=22 0.33s
+t=29 ('rot', 154.19491373082704) acq=0.180 grown=True old=0.200 new=0.275 par=[1, 4, 8] gate_open=0.10 tau=2.759042786193848 TO=False cols=23 0.35s
+coverage mean 0.9676666736602784 min 0.824999988079071 blocked mean nan integrity max 0.0 active 1134258.025 total 3797740
+{"method": "crgd", "final_avg": 0.5523333333333333, "avg_forgetting": 0.0012068965517241304, "worst_forgetting": 0.04499999999999993, "acq": 0.5529999999999998, "plasticity": 0.6950974463751965, "by_kind": {"perm": {"n": 14, "final": 0.775, "acquisition": 0.7814285714285715, "fresh": 0.7985714285714287}, "rot": {"n": 16, "final": 0.35750000000000004, "acquisition": 0.35312499999999997, "fresh": 0.7896875000000001}}, "arch": {"total_params": 3797740, "active_params": 1134258.025, "state_bytes": 942000, "n_columns": 23, "growth_events": 23, "trainable_params_per_update": 117001}, "cpu_s": 18}
+=== --method crgd --n_tasks 30 --per_task 200 --epochs 30 --eval_every 10 --band_logit 0.5 --disc_wd 0.1 --disc_epochs 10 --alpha_sched summable --n_par 0 --tag ld_par0 --no_record
+t=0 ('perm', None) acq=0.715 grown=True old=0.100 new=0.625 par=[] gate_open=1.00 tau=None TO=False cols=1 4.71s
+t=1 ('rot', 67.85493841815159) acq=0.830 grown=True old=0.100 new=0.825 par=[] gate_open=1.00 tau=-2.1601237787475585 TO=False cols=2 0.21s
+t=2 ('perm', None) acq=0.740 grown=True old=0.075 new=0.775 par=[] gate_open=1.00 tau=-2.1547646059265135 TO=False cols=3 0.22s
+t=3 ('perm', None) acq=0.795 grown=True old=0.000 new=0.725 par=[] gate_open=1.00 tau=-1.8425499929656983 TO=False cols=4 0.23s
+t=4 ('rot', 215.60112259627198) acq=0.435 grown=True old=0.100 new=0.450 par=[] gate_open=0.49 tau=2.194421337677002 TO=False cols=5 0.22s
+t=5 ('rot', 254.68909878659744) acq=0.485 grown=True old=0.225 new=0.525 par=[] gate_open=0.43 tau=1.6111431585083007 TO=False cols=6 0.23s
+t=6 ('perm', None) acq=0.840 grown=True old=0.075 new=0.900 par=[] gate_open=1.00 tau=-1.4602907432785035 TO=False cols=7 0.23s
+t=7 ('perm', None) acq=0.805 grown=True old=0.050 new=0.725 par=[] gate_open=1.00 tau=-1.2395938171615601 TO=False cols=8 0.23s
+t=8 ('rot', 233.4208957887669) acq=0.385 grown=False old=0.275 new=0.275 par=[] gate_open=0.00 tau=3.498944090438843 TO=False cols=8 0.25s
+t=9 ('rot', 304.6764420357736) acq=0.365 grown=True old=0.050 new=0.325 par=[] gate_open=0.32 tau=3.0359261499176027 TO=False cols=9 0.23s
+t=10 ('perm', None) acq=0.805 grown=True old=0.025 new=0.675 par=[] gate_open=1.00 tau=-1.7257580293884278 TO=False cols=10 0.24s
+t=11 ('rot', 125.28418392746872) acq=0.165 grown=True old=0.150 new=0.175 par=[] gate_open=0.04 tau=3.864208983016968 TO=False cols=11 0.24s
+t=12 ('rot', 329.33934291677656) acq=0.235 grown=False old=0.200 new=0.200 par=[] gate_open=0.00 tau=4.646450565887451 TO=False cols=11 0.25s
+t=13 ('perm', None) acq=0.805 grown=True old=0.050 new=0.725 par=[] gate_open=1.00 tau=-1.2363589538803101 TO=False cols=12 0.24s
+t=14 ('rot', 328.4615935427312) acq=0.245 grown=False old=0.275 new=0.275 par=[] gate_open=0.00 tau=3.6639731393585206 TO=False cols=12 0.26s
+t=15 ('perm', None) acq=0.815 grown=True old=0.000 new=0.725 par=[] gate_open=1.00 tau=-1.397581769393921 TO=False cols=13 0.25s
+t=16 ('perm', None) acq=0.725 grown=True old=0.075 new=0.775 par=[] gate_open=1.00 tau=-1.3909168972244264 TO=False cols=14 0.24s
+t=17 ('rot', 46.21408331594387) acq=0.575 grown=True old=0.625 new=0.650 par=[] gate_open=0.08 tau=3.0348573194274904 TO=False cols=15 0.25s
+t=18 ('rot', 355.1470639792006) acq=0.190 grown=True old=0.100 new=0.150 par=[] gate_open=0.06 tau=3.20487217767334 TO=False cols=16 0.25s
+t=19 ('rot', 339.04521534654606) acq=0.135 grown=False old=0.150 new=0.150 par=[] gate_open=0.03 tau=2.843102263046265 TO=False cols=16 0.25s
+t=20 ('rot', 54.127823131445965) acq=0.695 grown=False old=0.775 new=0.775 par=[] gate_open=0.04 tau=2.9165616498718263 TO=False cols=16 0.25s
+t=21 ('rot', 20.2586737479913) acq=0.330 grown=True old=0.300 new=0.425 par=[] gate_open=0.24 tau=1.7626942859420776 TO=False cols=17 0.25s
+t=22 ('rot', 305.34489832339415) acq=0.345 grown=False old=0.350 new=0.350 par=[] gate_open=0.02 tau=2.9824727044830324 TO=False cols=17 0.26s
+t=23 ('perm', None) acq=0.705 grown=True old=0.100 new=0.800 par=[] gate_open=1.00 tau=-1.446789099143982 TO=False cols=18 0.25s
+t=24 ('perm', None) acq=0.760 grown=True old=0.100 new=0.650 par=[] gate_open=1.00 tau=-1.1793851389160157 TO=False cols=19 0.25s
+t=25 ('perm', None) acq=0.765 grown=True old=0.125 new=0.800 par=[] gate_open=1.00 tau=-1.1794664396514893 TO=False cols=20 0.26s
+t=26 ('perm', None) acq=0.825 grown=True old=0.075 new=0.875 par=[] gate_open=1.00 tau=-1.2607935203781129 TO=False cols=21 0.26s
+t=27 ('rot', 13.144440681992716) acq=0.315 grown=False old=0.200 new=0.175 par=[] gate_open=0.00 tau=3.5195165143737794 TO=False cols=21 0.28s
+t=28 ('perm', None) acq=0.835 grown=True old=0.025 new=0.850 par=[] gate_open=1.00 tau=-1.2120610012283326 TO=False cols=22 0.26s
+t=29 ('rot', 154.19491373082704) acq=0.190 grown=True old=0.250 new=0.400 par=[] gate_open=0.11 tau=2.7038898931274415 TO=False cols=23 0.27s
+coverage mean 0.9656666735808055 min 0.7900000214576721 blocked mean nan integrity max 0.0 active 929416.0958333333 total 3167740
+{"method": "crgd", "final_avg": 0.5611666666666667, "avg_forgetting": 0.0012068965517241371, "worst_forgetting": 0.04999999999999993, "acq": 0.5618333333333333, "plasticity": 0.706151346085911, "by_kind": {"perm": {"n": 14, "final": 0.7764285714285715, "acquisition": 0.7810714285714285, "fresh": 0.7985714285714287}, "rot": {"n": 16, "final": 0.3728125, "acquisition": 0.37, "fresh": 0.7896875000000001}}, "arch": {"total_params": 3167740, "active_params": 929416.0958333333, "state_bytes": 942000, "n_columns": 23, "growth_events": 23, "trainable_params_per_update": 89610}, "cpu_s": 16}
+=== --method er --n_tasks 30 --per_task 200 --epochs 30 --eval_every 10 --buf 1200 --tag ld --hyp H-A2 --reason "replay 1200 (=40/task CRG-D bytes), 200 ex/task"
+t=0 acq=0.760
+t=1 acq=0.850
+t=2 acq=0.765
+t=3 acq=0.770
+t=4 acq=0.795
+t=5 acq=0.755
+t=6 acq=0.805
+t=7 acq=0.765
+t=8 acq=0.750
+t=9 acq=0.690
+t=10 acq=0.745
+t=11 acq=0.675
+t=12 acq=0.815
+t=13 acq=0.795
+t=14 acq=0.790
+t=15 acq=0.795
+t=16 acq=0.770
+t=17 acq=0.775
+t=18 acq=0.755
+t=19 acq=0.850
+t=20 acq=0.865
+t=21 acq=0.760
+t=22 acq=0.785
+t=23 acq=0.710
+t=24 acq=0.760
+t=25 acq=0.775
+t=26 acq=0.770
+t=27 acq=0.800
+t=28 acq=0.820
+t=29 acq=0.755
+{"method": "er", "final_avg": 0.6869999999999999, "avg_forgetting": 0.09517241379310347, "worst_forgetting": 0.235, "acq": 0.7756666666666667, "plasticity": 0.978864439541787, "by_kind": {"perm": {"n": 14, "final": 0.6974999999999999, "acquisition": 0.7717857142857144, "fresh": 0.7985714285714287}, "rot": {"n": 16, "final": 0.6778124999999999, "acquisition": 0.7790625, "fresh": 0.7896875000000001}}, "arch": {"total_params": 89610, "active_params": 89610, "state_bytes": 942000, "buffer_examples": 1200, "width": 100}, "cpu_s": 12}
+run_id ecb1d9039c49

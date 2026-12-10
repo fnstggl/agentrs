@@ -1,0 +1,25 @@
+107060 fresh mnist50 v0 (cpu48)
+107311 mnist50_crg_v0 cpu49 04:37:44
+108773 mnist50_ft cpu48 04:39:08
+109470 mnist50_crgd_v1 cpu49 04:40:14
+109525 mnist50_er cpu48 04:40:18
+109841 mnist50_pnn cpu48 04:40:49
+111310 mnist50_er_large cpu49 04:41:50
+111313 mnist50_knn cpu48 04:41:50
+111711 mnist50perm_crgd cpu48 04:42:18
+113286 perm50_baselines(seq) cpu48 04:44:43
+116530 mix50_crgd_v2v3(seq) cpu48 04:49:58
+118627 cifar20_all(seq) cpu48 04:53:05
+120297 waiter-for-111310->lowdata_HA2 cpu49 04:54:47
+128863 waiter->cifar20_loose cpu49 05:02:08
+133662 lowdata_HA2(seq) cpu49 05:07:17
+135015 cifar20_loose(seq) cpu49 05:08:53
+137735 waiter->perm100_er cpu48 05:11:54
+137737 waiter->perm100_crgd cpu49 05:11:54
+139725 waiter->mix50_hybrid cpu49 05:13:33 (child 139727)
+147237 perm100_er(seq) cpu48 05:21:04
+161830 perm100_crgd(seq) cpu49 05:31:34
+139725/139727 killed (hybrid moved to cpu48)
+162305 mix50_hybrid cpu48 05:31:47
+166972 perm100_er1450(seq) cpu48 05:35:50
+166976 perm100_seed1(seq) cpu49 05:35:50
