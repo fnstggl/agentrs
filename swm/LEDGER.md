@@ -749,3 +749,9 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - fake L2: no one-counterexample carve-outs.
   - Any retrieval fix must be validated on a fresh gold set.
 - Scripts copied to `archaeology/raw/P2_wm_Hregression/`.
+
+## 01:08 UTC (2026-12-10) — live H miss diagnosis ($0) and A ablation queued
+- Live H: all 10 misses were outranked by same-environment ab/sales entries and then cut by the catalog budget; none was outranked by a distractor. Cause: global BM25 statistics (out-of-scope entries changed IDF and average document length, 108 → 31). With the small repository's statistics, recall is 0.975 (diagnostic only; the live H verdict stays FAIL at 0.743). This agrees with the WM team's independent toy finding.
+- **H pre-registration deviation found:** the probe slices were S[55:60] and S[60:72], not S[52:57] and S[57:69]. Recorded in RESULTS_live_H.md.
+- Fix assigned at $0: scope-local BM25 statistics. A new live H test will use a fresh gold set on a different AB app.
+- A task ablation: pre-registered (065d7be). Launcher started detached at 01:07:53 and sleeps until 04:00:30 UTC. Design: 35 unseen sales tasks × 3 repetitions, learned vs fresh system, cap $1.40.

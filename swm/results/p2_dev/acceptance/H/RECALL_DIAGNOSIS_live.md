@@ -1,6 +1,6 @@
 # Criterion H, live run: why gold entries were missed
 
-Written 2026-12-10, about 01:10 UTC. Costs $0 (no LLM calls) and changes no retrieval code. The H gold set is an
+Written 2026-12-10, about 01:00 UTC. Costs $0 (no LLM calls) and changes no retrieval code. The H gold set is an
 acceptance label: it was used only to diagnose, never to tune anything.
 
 - Data: `H/ab_live/recall_diagnosis.json`
