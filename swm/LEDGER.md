@@ -1024,3 +1024,10 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
   - `swm_flash_1x`: $0.100, map of 14 services.
 - Amendment 1 (93d28ce): pilot tests run now. Snapshot copy `neo_a1` differs only in the PREREG. A 05:55 stop is armed.
 - Next: Team SW wires the practice loop into NEO as a new build `swm_pro_1x_practice` ($0 engineering). This is the lever for natural L2 instances.
+
+## 05:15 UTC (12-10): NEO pilot go; main learning started (amendment 1 §2)
+- Pilot tests: 50 of 50 units, 0 errors, snapshots read-only, $0.0060–0.0076 per episode. Pilot spend $0.9394 of the $2.00 cap.
+- Go/no-go: **go** (`results/p2_dev/neo_ab_pilot/go_no_go.md`).
+- Pilot outcomes are mechanics only. The spread between identical configurations (no skills, so all = kn+map) was 6 vs 3 out of 10.
+- 05:15: main learning launched from `neo_a1`: `swm_pro_1x` (cap $10.80) and `swm_flash_1x` (cap $2.50), total cap $25.
+  - A 05:55 stop is armed, with a resume at 10:00:40 (scratchpad scripts `neo_stop_0555.sh` and `neo_resume_1000.sh`).
