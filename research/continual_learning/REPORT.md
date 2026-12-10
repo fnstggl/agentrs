@@ -1,10 +1,13 @@
-# CLR — scientific report (session 2)
+# CLR — scientific report (sessions 2-3)
 
-**Status: FINAL for session 2, 2026-12-09 ~08:30 UTC.** All three evidence streams are complete:
+**Status: FINAL for session 2, 2026-12-09 ~08:30 UTC; Round 7 (session 3, the E-B4 follow-up) folded in
+2026-12-10 ~02:45 UTC.** All evidence streams are complete:
 - the Round 5 sealed screening (`reviews/R5/REPORT.md`, generated from raw files: 1,005 cells, 1,000 done, 5 failed);
 - the Round 6 byte-matched confirmation (`reviews/R6/REPORT.md`: 880 cells, 10 new paired sealed seeds per family,
   0 failed);
-- the CAM workstream: REHAB-C's results, REHAB-C-VERIFY and `cam_rehab/INTEGRATION_REPORT.md`.
+- the CAM workstream: REHAB-C's results, REHAB-C-VERIFY and `cam_rehab/INTEGRATION_REPORT.md`;
+- the Round 7 E-B4 follow-up (`reviews/R7/REPORT.md`: 510 sealed cells on 60 new paired seeds, 0 failed; 26
+  registered predictions plus 12 labelled post hoc).
 
 Evidence tags follow README rule 5. "Sealed" means seeds drawn from a salt outside the repository, never seen by any
 learner or tuner and recorded only as commitments. "Byte-matched" means within the same evaluator-measured state
@@ -41,6 +44,16 @@ budget in every seed. Intervals are 95 % t-intervals over seeds of paired differ
      - **E-B4 is the one surviving advantage outside E-B1.** The mechanism learner beats replay at matched 2 MiB by
        +0.202 [0.172, 0.232], and beats a replay given the same public layout by a small margin, +0.028 [0.016, 0.040].
        The layout alone recovers about 86 % of the gap.
+   - **Round 7** (the E-B4 follow-up, 60 new sealed seeds) located that residual margin:
+     - It is real (+0.025 [0.021, 0.029] over the layout-given replay, 50 sealed seeds pooled over R6 and R7) but not
+       specific to the mechanism learner. The same layout-given replay with 2-4× more optimisation steps ties it, and
+       a constant-memory ridge routed by the public cue beats it, +0.022 [0.018, 0.026] (post-hoc threshold). The
+       learner's archive-backed refits contribute nothing (equivalent when disabled).
+     - It survives, and grows, under a weak cue: there the mechanism learner beats every layout-given baseline tried
+       by +0.031 to +0.096 (10 seeds, baselines with calib-tuned settings). Versions discovered from outcomes beat
+       versions discovered from the cue alone when the cue is noisy.
+     - On a long stream (30,720 rows) its raw archive grows to 8-9 MiB and it falls behind 1 MiB constant-memory
+       layout-given baselines (−0.010 to −0.011; −0.013 against plain replay).
 3. **Where structure helps:**
    - On E-B4 the mechanism learner with the layout generalises to novel compositions (0.907 vs replay 0.245).
    - On E-B6, versioned learners re-use old regimes when they recur (savings 0.83-0.88 vs discounted ridge −0.47),
@@ -64,7 +77,9 @@ budget in every seed. Intervals are 95 % t-intervals over seeds of paired differ
   at sealed seeds. A plain kNN baseline achieves it as well (forgetting 0.001) with an equal or higher score, so it
   is not a property of any candidate.
 - **Not reached:**
-  - "outperforms strong matched baselines": only on E-B1, plus a small residual margin on E-B4 given a public layout;
+  - "outperforms strong matched baselines": only on E-B1, plus, on E-B4 given a public layout, a margin that holds
+    only under a weak cue (with a clean cue a layout-given replay with more optimisation ties it and a cue-routed
+    ridge beats it; on a long stream it loses at matched memory);
   - "general cumulative intelligence";
   - "genuine parametric learning that improves CAM's decisions".
 
@@ -98,6 +113,14 @@ budget in every seed. Intervals are 95 % t-intervals over seeds of paired differ
 - **CAM Live learning rehabilitation (Part 6):** REHAB-A, REHAB-B, REHAB-VERIFY, REHAB-C.
 - **Tooling:** Observatory (`PYTHONPATH=src python -m observatory.build`: 125 pages, 3,678 runs, 0 warnings);
   REPRODUCE.md.
+
+**Session 3:**
+- **Round 7 (R7-EB4):** the E-B4 follow-up. Three new layout-given learners
+  (`experiments/R7-PLAN/learners/r7lb.py`: a cue-routed exact ridge, its one-route ablation and a layout-given
+  DER++), a longer-optimised replay, and an archive-ablated mechanism learner. Run on calib, hard_cue and a 30,720-row
+  stream. 26 predictions were frozen before any sealed run; two post-hoc addenda (R7-DEC-1, R7-DEC-2) were frozen
+  before their cells ran and are labelled post hoc throughout.
+- **Tooling:** Observatory rebuilt (133 pages, 4,396 runs, 0 warnings); REPRODUCE.md regenerated (80 manifests).
 
 ## 2. Round 5 sealed screening (5 paired sealed seeds per family)
 
@@ -159,6 +182,35 @@ Further results:
   all four families, and network width is capped at 128. Larger budgets therefore only widen ridge.
   - The 1 MiB comparisons are against baselines with complete memory of the stream.
   - E-B12 (64 KiB / 256 KiB) is where memory binds, and there the baselines still dominate (§2).
+
+## 3b. Round 7: where the E-B4 margin comes from (60 new paired sealed seeds)
+
+Source: `reviews/R7/REPORT.md`, generated from raw files; design `reviews/R7/PLAN.md` (registered before running;
+post-hoc addenda §8-9). All arms are given the public `x_layout`. "routeL" = sequential clustering of the public cue
+(≤ 16 routes) with an exact per-route ridge on [relu-RF(x_j), 1]: constant memory, no change detection, no versions
+from outcomes, no archive. Differences are a − mech-layout unless stated.
+
+| setting | comparator | Δ | reading |
+|---|---|---|---|
+| calib, 2 MiB (n 50 pooled R6+R7) | replay, layout-given, 8 steps (R6) | mech +0.025 [0.021, 0.029] | margin replicates |
+| calib, 2 MiB (n 20) | same replay, 16 / 32 steps | −0.005 [−0.012, 0.003] / +0.001 [−0.006, 0.009] | equivalent: more optimisation closes it |
+| calib, 2 MiB (n 20) | routeL, threshold re-tuned (post hoc) | **+0.022 [0.018, 0.026]** for routeL | cue-routed exact statistics beat mech |
+| calib, 2 MiB (n 20) | routeL, registered threshold (merges two mechanisms on 18/40 dev episodes) | −0.035 [−0.080, 0.010] | inconclusive |
+| calib, 2 MiB (n 20) | routeL with one route | −0.915 | the per-route split is what matters |
+| calib (n 20) | mech without archive refits | +0.001 [−0.000, 0.003] | equivalent: refits irrelevant |
+| hard cue, 2 MiB (n 10) | routeL (both thresholds), replay (8 / 16 steps), kNN, DER++ | mech ahead by +0.031 … +0.096 | **mech wins under a weak cue** |
+| long stream, mech 8-9 MiB (n 10) | 1 MiB replay / routeL (layout-given) | −0.011 [−0.019, −0.003] / −0.010 [−0.017, −0.002] for mech | archive grows; constant-memory baselines win |
+
+Further results:
+- **Frozen predictions:** 17 of 26 held, 9 refuted (routeL beating mech at the registered threshold; more replay
+  steps not mattering; the weak cue removing mech's margin; buffer size not mattering on the long stream). Post hoc:
+  7 of 12 held.
+- **Mechanism (dev seeds only, exploratory):** routeL's quality depends on whether two mechanisms' cue clusters
+  merge. Under the weak cue (cue noise 0.35, Bayes ceiling 0.750) a tighter threshold splits noisy clusters and
+  scores worse (0.653 vs 0.677). The mechanism learner, which assigns training rows to versions by their outcomes,
+  reaches 0.708.
+- **Binding budget:** at 1 MiB (≈ a quarter of the 30,720-row stream) replay and routeL are equivalent; a 16× larger
+  buffer adds +0.003 (replay) and +0.011 (kNN).
 
 ## 4. CAM Live learning rehabilitation (Part 6; research copy at 316 k parameters, never deployed)
 
@@ -239,7 +291,8 @@ Further results:
 4. **Which capabilities generalise to unseen instances?**
    - Novel compositions, when the structure is given: E-B4 mech-layout scores 0.907 on novel compositions vs replay
      0.245 (sealed). In Round 6 a replay given the same public layout recovered about 86 % of mech-layout's overall
-     margin, leaving +0.028.
+     margin, leaving +0.028. In Round 7 the cue-routed ridge (0.922) and the longer-optimised layout-given replay
+     (0.900) match or exceed mech-layout (0.895) on novel compositions too.
    - Fresh old-task inputs under certified gating on E-B7, and CRISP-design with 0.000 forgetting on fresh inputs
      (sealed); but kNN retains as well.
    - Without the descriptor or layout every learner fails on compositional streams.
@@ -254,6 +307,10 @@ Further results:
      recurrence savings.
    - Mechanism identification on E-B4 needs the public typed layout: with it 0.928, without it −0.321. With the layout
      it keeps a small margin over a layout-given replay at matched bytes (+0.028 [0.016, 0.040], Round 6).
+   - Round 7: with a clean cue, clustering the public cue alone (routeL) identifies the mechanisms as well or better
+     (+0.022 over mech-layout). With a noisy cue, inferring versions from outcomes is better than clustering the cue
+     (mech-layout +0.031 to +0.054 over routeL): the one place where outcome-based mechanism inference earned a
+     margin over every equally informed baseline tried.
    - It fails when there is no cue (the Bayes bound).
 8. **Contradictory and changing mechanisms?** Versioned learners re-use recurring regimes (savings 0.83-0.88) where
    averaging and discounting cannot. Indistinguishable regimes stay impossible.
@@ -274,8 +331,10 @@ Further results:
     - Nothing was deployed.
 12. **Does it outperform strong matched baselines?**
     - On E-B1, the exact-compatible family: +0.144.
-    - On E-B4, given the public layout: +0.202 over replay at matched bytes, +0.028 over a replay given the same
-      layout.
+    - On E-B4, given the public layout: +0.202 over replay at matched bytes, +0.025 (n 50) over a replay given the
+      same layout. Round 7 removed the clean-cue part: that replay with more optimisation ties it, and a
+      constant-memory cue-routed ridge beats it (+0.022). What remains is the weak-cue setting (+0.031 to +0.096 over
+      every layout-given baseline, 10 seeds). On a long stream it loses to 1 MiB baselines while using 8-9 MiB.
     - Everywhere else the candidate ties or loses at matched bytes and matched structure (Round 6: E-B3 reversed /
       tied, E-B6 and E-B7 equivalent; Round 5: E-B5, E-B8, E-B9 and E-B12 lost or tied).
 13. **Fundamental limitations remaining:**
@@ -283,18 +342,22 @@ Further results:
     - the pool-vs-isolate rule (unsolved);
     - routing bounded by the information available;
     - structure must be given (layout or schema) for the mechanism and compositional wins;
-    - the candidates' state growth (3.5-240 MiB unsized);
+    - the candidates' state growth (3.5-240 MiB unsized; mech-layout's raw archive reaches 8-9 MiB at 30,720 rows);
     - no demonstrated nonlinear representation learning without an archive or drift.
 14. **Strongest defensible claim:** within restricted model classes, cumulative learning is exactly joint-equivalent,
     bitwise-restartable, and beats strong matched baselines on the benchmark where that class is correct.
-    Mechanism-versioned learners add recurrence savings, and given a public typed layout they keep a small margin
-    over equally informed replay at equal memory (E-B4, 10 sealed seeds). Outside these conditions, simple replay
-    and retrieval remain as good or better at equal memory and equal information.
+    Mechanism-versioned learners add recurrence savings, and given a public typed layout and a noisy cue they beat
+    equally informed baselines at equal memory (E-B4 hard_cue, +0.031 or more, 10 sealed seeds). With a clean cue, an
+    exact ridge routed by the cue does as well or better with constant memory (Round 7). Outside these conditions,
+    simple replay and retrieval remain as good or better at equal memory and equal information.
 
 ## 6. Threats to validity
 
 - **Seeds.** 5 sealed seeds per family in Round 5; 10 new ones in Round 6 for the families where a candidate won or
-  tied.
+  tied; 60 new ones in Round 7 for E-B4 only (calib 20 + 20, hard_cue 10, long 10).
+- **Round 7 tuning.** The registered routeL threshold was chosen on 2 dev seeds and merged mechanisms; the re-tuned
+  threshold (10 dev seeds) and the 32-step replay are post hoc (R7-DEC-1 / -2, labelled). Every hard_cue and long
+  arm used its calib selection, mech-layout included; a hard_cue-tuned baseline might narrow the weak-cue margin.
 - **Budgets mostly do not bind.** At ≥ 1 MiB the replay and kNN buffers already hold the entire stream on the
   screening families. "Byte-matched" there means "baselines with full memory"; only E-B12 tests a binding budget.
 - **Benchmark artefacts flagged by the evaluator:**
@@ -311,7 +374,7 @@ Further results:
 ## 7. Where to look
 
 - Round digests: reviews/R2/SUMMARY.md, reviews/R4/SUMMARY.md; Round 5: reviews/R5/REPORT.md, PLAN.md,
-  DECISIONS.md; Round 6: reviews/R6/REPORT.md, PLAN.md.
+  DECISIONS.md; Round 6: reviews/R6/REPORT.md, PLAN.md; Round 7: reviews/R7/REPORT.md, PLAN.md, KB_ENTRIES.md.
 - CAM: cam_rehab/INTEGRATION_REPORT.md (start here); results/cam_rehab/C/REPORT.md; cam_rehab/A|B/RESULTS.md;
   reviews/repro/REHAB-VERIFY_INDEX.md; reviews/repro/REHAB-C-VERIFY_INDEX.md.
 - Knowledge base: kb/claims.md, kb/disagreements.md, kb/open_questions.md.

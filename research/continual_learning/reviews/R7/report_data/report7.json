@@ -1,0 +1,1379 @@
+{
+ "generated": "2026-12-10 02:28 UTC",
+ "status": {
+  "R7-CONF-EB4": {
+   "done": 180,
+   "failed": 0,
+   "pending": 0,
+   "failures": []
+  },
+  "R7-CONF-EB4H": {
+   "done": 80,
+   "failed": 0,
+   "pending": 0,
+   "failures": []
+  },
+  "R7-CONF-EB4HPH": {
+   "done": 10,
+   "failed": 0,
+   "pending": 0,
+   "failures": []
+  },
+  "R7-CONF-EB4LONG": {
+   "done": 120,
+   "failed": 0,
+   "pending": 0,
+   "failures": []
+  },
+  "R7-CONF-EB4LONGPH": {
+   "done": 20,
+   "failed": 0,
+   "pending": 0,
+   "failures": []
+  },
+  "R7-CONF-EB4PH": {
+   "done": 100,
+   "failed": 0,
+   "pending": 0,
+   "failures": []
+  }
+ },
+ "predictions": [
+  {
+   "id": "P-R7-C1",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.028,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-replayL: advantage (point forecast +0.028); replication of R6's +0.028 [0.016, 0.040] on 20 new seeds",
+   "observed": "advantage",
+   "held": true,
+   "holm_p": 2.958634853569881e-05,
+   "res": {
+    "mean": 0.021329612055220742,
+    "lo": 0.014440546548059367,
+    "hi": 0.028218677562382118,
+    "n": 20,
+    "cat": "advantage",
+    "p": 3.28737205952209e-06,
+    "a": "cand-mech-layout",
+    "b": "2M-replayL"
+   }
+  },
+  {
+   "id": "P-R7-C2",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-knnL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.037,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-knnL: advantage (point forecast +0.037)",
+   "observed": "advantage",
+   "held": true,
+   "holm_p": 0.0005006314985951354,
+   "res": {
+    "mean": 0.03079704016090485,
+    "lo": 0.01817638181939775,
+    "hi": 0.04341769850241195,
+    "n": 20,
+    "cat": "advantage",
+    "p": 6.257893732439193e-05,
+    "a": "cand-mech-layout",
+    "b": "2M-knnL"
+   }
+  },
+  {
+   "id": "P-R7-C3",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-derppL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.045,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-derppL: advantage (point forecast +0.045)",
+   "observed": "advantage",
+   "held": true,
+   "holm_p": 2.7939388266181853e-09,
+   "res": {
+    "mean": 0.06427975049543395,
+    "lo": 0.05301794058576051,
+    "hi": 0.0755415604051074,
+    "n": 20,
+    "cat": "advantage",
+    "p": 2.7939388266181853e-10,
+    "a": "cand-mech-layout",
+    "b": "2M-derppL"
+   }
+  },
+  {
+   "id": "P-R7-C4",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replayLx",
+   "predicted_category": "tie",
+   "predicted_mean": 0.015,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-replayLx: tie (point forecast +0.015); more optimisation for the layout-given replay closes about half the gap",
+   "observed": "tie-equivalent",
+   "held": true,
+   "holm_p": 0.5995523648245055,
+   "res": {
+    "mean": -0.004587003832411224,
+    "lo": -0.011815427592308483,
+    "hi": 0.002641419927486034,
+    "n": 20,
+    "cat": "tie-equivalent",
+    "p": 0.19985078827483516,
+    "a": "cand-mech-layout",
+    "b": "2M-replayLx"
+   }
+  },
+  {
+   "id": "P-R7-C5",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "2M-pooledL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.95,
+   "primary": true,
+   "statement": "2M-routeL - 2M-pooledL: advantage (point forecast +0.950); separate statistics per cue-discovered route are what makes exact ridge work on E-B4",
+   "observed": "advantage",
+   "held": true,
+   "holm_p": 1.9466883246060743e-13,
+   "res": {
+    "mean": 0.8792780413866221,
+    "lo": 0.79018309051025,
+    "hi": 0.9683729922629942,
+    "n": 20,
+    "cat": "advantage",
+    "p": 1.769716658732795e-14,
+    "a": "2M-routeL",
+    "b": "2M-pooledL"
+   }
+  },
+  {
+   "id": "P-R7-C6",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "cand-mech-layout",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": true,
+   "statement": "2M-routeL - cand-mech-layout: advantage (point forecast +0.020); cue-routed exact ridge reaches the mechanism learner without change detection, versions from outcomes, merges or an archive (dev-seed-7 probe: +0.033 at tau 0.8)",
+   "observed": "tie-inconclusive",
+   "held": false,
+   "holm_p": 0.46353235530747544,
+   "res": {
+    "mean": -0.035309672989633785,
+    "lo": -0.08016647810043484,
+    "hi": 0.009547132121167264,
+    "n": 20,
+    "cat": "tie-inconclusive",
+    "p": 0.11588308882686886,
+    "a": "2M-routeL",
+    "b": "cand-mech-layout"
+   }
+  },
+  {
+   "id": "P-R7-C7",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.05,
+   "primary": true,
+   "statement": "2M-routeL - 2M-replayL: advantage (point forecast +0.050)",
+   "observed": "tie-inconclusive",
+   "held": false,
+   "holm_p": 0.928610204041038,
+   "res": {
+    "mean": -0.01398006093441304,
+    "lo": -0.05740425954373662,
+    "hi": 0.029444137674910532,
+    "n": 20,
+    "cat": "tie-inconclusive",
+    "p": 0.5085336168041621,
+    "a": "2M-routeL",
+    "b": "2M-replayL"
+   }
+  },
+  {
+   "id": "P-R7-C8",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "diag-mech-norefit",
+   "b": "cand-mech-layout",
+   "predicted_category": "tie-equivalent",
+   "predicted_mean": 0.0,
+   "primary": false,
+   "statement": "diag-mech-norefit - cand-mech-layout: tie-equivalent (point forecast +0.000); the archive-backed refits (parent-set backfill, re-split, merge rounds) do not matter on E-B4",
+   "observed": "tie-equivalent",
+   "held": true,
+   "res": {
+    "mean": 0.0014124507858948644,
+    "lo": -0.0002573969277940857,
+    "hi": 0.0030822984995838142,
+    "n": 20,
+    "cat": "tie-equivalent",
+    "p": 0.09270525320153665,
+    "a": "diag-mech-norefit",
+    "b": "cand-mech-layout"
+   }
+  },
+  {
+   "id": "P-R7-C9",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-replayLx",
+   "b": "2M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.01,
+   "primary": false,
+   "statement": "2M-replayLx - 2M-replayL: tie (point forecast +0.010)",
+   "observed": "advantage",
+   "held": false,
+   "res": {
+    "mean": 0.025916615887631965,
+    "lo": 0.021350898456118334,
+    "hi": 0.030482333319145596,
+    "n": 20,
+    "cat": "advantage",
+    "p": 3.0664203082263126e-10,
+    "a": "2M-replayLx",
+    "b": "2M-replayL"
+   }
+  },
+  {
+   "id": "P-R7-C10",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "2M-derppL",
+   "b": "2M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": -0.015,
+   "primary": false,
+   "statement": "2M-derppL - 2M-replayL: tie (point forecast -0.015)",
+   "observed": "reversed",
+   "held": false,
+   "res": {
+    "mean": -0.04295013844021319,
+    "lo": -0.050774523211240756,
+    "hi": -0.035125753669185626,
+    "n": 20,
+    "cat": "reversed",
+    "p": 5.38234787078721e-10,
+    "a": "2M-derppL",
+    "b": "2M-replayL"
+   }
+  },
+  {
+   "id": "P-R7-C11",
+   "family": "EB4",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replay",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.2,
+   "primary": false,
+   "statement": "cand-mech-layout - 2M-replay: advantage (point forecast +0.200); replication of R6's +0.202",
+   "observed": "advantage",
+   "held": true,
+   "res": {
+    "mean": 0.178528570789308,
+    "lo": 0.15604173771860488,
+    "hi": 0.20101540386001113,
+    "n": 20,
+    "cat": "advantage",
+    "p": 8.973814079573387e-13,
+    "a": "cand-mech-layout",
+    "b": "2M-replay"
+   }
+  },
+  {
+   "id": "P-R7-C12",
+   "family": "EB4",
+   "type": "bytes_all_seeds",
+   "a": "cand-mech-layout",
+   "op": "<=",
+   "budget_bytes": 2097152,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max measured bytes <= 2 MiB in all 20 seeds",
+   "observed": "20/20 seeds <= 2 MiB (min 1445, max 1862 KiB)",
+   "held": true
+  },
+  {
+   "id": "P-R7-C13",
+   "family": "EB4",
+   "type": "bytes_all_seeds",
+   "a": "2M-routeL",
+   "op": "<=",
+   "budget_bytes": 2097152,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "routeL max measured bytes <= 2 MiB in all 20 seeds",
+   "observed": "20/20 seeds <= 2 MiB (min 2033, max 2033 KiB)",
+   "held": true
+  },
+  {
+   "id": "P-R7-H1",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.005,
+   "primary": true,
+   "statement": "cand-mech-layout - 2M-replayL: tie (point forecast +0.005); with a weak cue every routed learner is limited by the cue's routing error",
+   "observed": "advantage",
+   "held": false,
+   "holm_p": 0.005930511543677215,
+   "res": {
+    "mean": 0.0396034163966523,
+    "lo": 0.021321292922930002,
+    "hi": 0.05788553987037459,
+    "n": 10,
+    "cat": "advantage",
+    "p": 0.0008472159348110307,
+    "a": "cand-mech-layout",
+    "b": "2M-replayL"
+   }
+  },
+  {
+   "id": "P-R7-H2",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "cand-mech-layout",
+   "predicted_category": "tie",
+   "predicted_mean": 0.0,
+   "primary": true,
+   "statement": "2M-routeL - cand-mech-layout: tie (point forecast +0.000); versions discovered from outcomes do not beat versions discovered from the cue alone",
+   "observed": "reversed",
+   "held": false,
+   "holm_p": 0.04653280349674562,
+   "res": {
+    "mean": -0.031096001619379622,
+    "lo": -0.05244592101644613,
+    "hi": -0.009746082222313119,
+    "n": 10,
+    "cat": "reversed",
+    "p": 0.009306560699349124,
+    "a": "2M-routeL",
+    "b": "cand-mech-layout"
+   }
+  },
+  {
+   "id": "P-R7-H3",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "2M-routeL",
+   "b": "2M-pooledL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.8,
+   "primary": false,
+   "statement": "2M-routeL - 2M-pooledL: advantage (point forecast +0.800)",
+   "observed": "advantage",
+   "held": true,
+   "res": {
+    "mean": 0.6363896154721189,
+    "lo": 0.5307286133171936,
+    "hi": 0.7420506176270443,
+    "n": 10,
+    "cat": "advantage",
+    "p": 2.5926839418221406e-07,
+    "a": "2M-routeL",
+    "b": "2M-pooledL"
+   }
+  },
+  {
+   "id": "P-R7-H4",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replay",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.15,
+   "primary": false,
+   "statement": "cand-mech-layout - 2M-replay: advantage (point forecast +0.150)",
+   "observed": "advantage",
+   "held": true,
+   "res": {
+    "mean": 0.10644030454708622,
+    "lo": 0.0756028349142819,
+    "hi": 0.13727777417989057,
+    "n": 10,
+    "cat": "advantage",
+    "p": 2.6856710285995857e-05,
+    "a": "cand-mech-layout",
+    "b": "2M-replay"
+   }
+  },
+  {
+   "id": "P-R7-H5",
+   "family": "EB4H",
+   "type": "bytes_all_seeds",
+   "a": "cand-mech-layout",
+   "op": "<=",
+   "budget_bytes": 2097152,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max measured bytes <= 2 MiB in all 10 seeds",
+   "observed": "10/10 seeds <= 2 MiB (min 1445, max 1723 KiB)",
+   "held": true
+  },
+  {
+   "id": "P-R7-L1",
+   "family": "EB4LONG",
+   "type": "bytes_all_seeds",
+   "a": "cand-mech-layout",
+   "op": ">",
+   "budget_bytes": 2097152,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max measured bytes > 2 MiB in every seed (its raw archive grows with the stream)",
+   "observed": "10/10 seeds > 2 MiB (min 8058, max 9027 KiB)",
+   "held": true
+  },
+  {
+   "id": "P-R7-L2",
+   "family": "EB4LONG",
+   "type": "bytes_all_seeds",
+   "a": "cand-mech-layout",
+   "op": "<=",
+   "budget_bytes": 16777216,
+   "predicted_category": "yes",
+   "predicted_mean": null,
+   "primary": false,
+   "statement": "mech-layout max measured bytes <= 16 MiB in all 10 seeds",
+   "observed": "10/10 seeds <= 16 MiB (min 8058, max 9027 KiB)",
+   "held": true
+  },
+  {
+   "id": "P-R7-L3",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "16M-replayL",
+   "predicted_category": "reversed",
+   "predicted_mean": -0.02,
+   "primary": true,
+   "statement": "cand-mech-layout - 16M-replayL: reversed (point forecast -0.020); with 12x more data the layout-given replay reaches the ceiling and passes the mechanism learner (dev-seed-7 probe: 0.947 vs 0.969)",
+   "observed": "reversed",
+   "held": true,
+   "holm_p": 0.021410441775245894,
+   "res": {
+    "mean": -0.014172363944019406,
+    "lo": -0.022373294071643214,
+    "hi": -0.005971433816395597,
+    "n": 10,
+    "cat": "reversed",
+    "p": 0.0035684069625409823,
+    "a": "cand-mech-layout",
+    "b": "16M-replayL"
+   }
+  },
+  {
+   "id": "P-R7-L4",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL",
+   "b": "1M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.0,
+   "primary": true,
+   "statement": "1M-routeL - 1M-replayL: tie (point forecast +0.000); at a budget that binds the replay buffer (about a quarter of the stream) both stay near the ceiling",
+   "observed": "tie-equivalent",
+   "held": true,
+   "holm_p": 0.928610204041038,
+   "res": {
+    "mean": -0.0016665905992400364,
+    "lo": -0.006599900638043905,
+    "hi": 0.0032667194395638323,
+    "n": 10,
+    "cat": "tie-equivalent",
+    "p": 0.464305102020519,
+    "a": "1M-routeL",
+    "b": "1M-replayL"
+   }
+  },
+  {
+   "id": "P-R7-L5",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL",
+   "b": "cand-mech-layout",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": false,
+   "statement": "1M-routeL - cand-mech-layout: advantage (point forecast +0.020); constant-memory exact statistics at 1 MiB beat the archive-based learner at up to 16 MiB",
+   "observed": "advantage",
+   "held": true,
+   "res": {
+    "mean": 0.009515230620063486,
+    "lo": 0.0024782411036019907,
+    "hi": 0.01655222013652498,
+    "n": 10,
+    "cat": "advantage",
+    "p": 0.013597345135536697,
+    "a": "1M-routeL",
+    "b": "cand-mech-layout"
+   }
+  },
+  {
+   "id": "P-R7-L6",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-replayL",
+   "b": "16M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": -0.005,
+   "primary": false,
+   "statement": "1M-replayL - 16M-replayL: tie (point forecast -0.005)",
+   "observed": "reversed",
+   "held": false,
+   "res": {
+    "mean": -0.0029905427247158833,
+    "lo": -0.0045227752210697,
+    "hi": -0.0014583102283620669,
+    "n": 10,
+    "cat": "reversed",
+    "p": 0.0016829099301960155,
+    "a": "1M-replayL",
+    "b": "16M-replayL"
+   }
+  },
+  {
+   "id": "P-R7-L7",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-knnL",
+   "b": "16M-knnL",
+   "predicted_category": "tie",
+   "predicted_mean": -0.01,
+   "primary": false,
+   "statement": "1M-knnL - 16M-knnL: tie (point forecast -0.010)",
+   "observed": "reversed",
+   "held": false,
+   "res": {
+    "mean": -0.010671031055107739,
+    "lo": -0.014689851940032955,
+    "hi": -0.006652210170182522,
+    "n": 10,
+    "cat": "reversed",
+    "p": 0.0002008613382699299,
+    "a": "1M-knnL",
+    "b": "16M-knnL"
+   }
+  },
+  {
+   "id": "P-R7-L8",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "16M-routeL",
+   "b": "1M-routeL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.005,
+   "primary": false,
+   "statement": "16M-routeL - 1M-routeL: tie (point forecast +0.005)",
+   "observed": "advantage",
+   "held": false,
+   "res": {
+    "mean": 0.013966483510634963,
+    "lo": 0.011023868192586602,
+    "hi": 0.016909098828683324,
+    "n": 10,
+    "cat": "advantage",
+    "p": 1.974037226366877e-06,
+    "a": "16M-routeL",
+    "b": "1M-routeL"
+   }
+  }
+ ],
+ "arms": {
+  "EB4": {
+   "cand-mech-layout": {
+    "n": 20,
+    "final_mean": [
+     0.9193495601552082,
+     0.905807883354333,
+     0.9328912369560833,
+     20
+    ],
+    "bytes_max_mean": 1579049.7
+   },
+   "diag-mech-norefit": {
+    "n": 20,
+    "final_mean": [
+     0.920762010941103,
+     0.9073362976507039,
+     0.9341877242315021,
+     20
+    ],
+    "bytes_max_mean": 1541700.1
+   },
+   "2M-replay": {
+    "n": 20,
+    "final_mean": [
+     0.7408209893659004,
+     0.7138528486349489,
+     0.7677891300968518,
+     20
+    ],
+    "bytes_max_mean": 2092956.2
+   },
+   "2M-replayL": {
+    "n": 20,
+    "final_mean": [
+     0.8980199480999873,
+     0.8848608934422857,
+     0.9111790027576889,
+     20
+    ],
+    "bytes_max_mean": 2092956.2
+   },
+   "2M-knnL": {
+    "n": 20,
+    "final_mean": [
+     0.8885525199943034,
+     0.8681497839223027,
+     0.9089552560663041,
+     20
+    ],
+    "bytes_max_mean": 2083830.25
+   },
+   "2M-derppL": {
+    "n": 20,
+    "final_mean": [
+     0.8550698096597742,
+     0.8382498957382981,
+     0.8718897235812503,
+     20
+    ],
+    "bytes_max_mean": 2092264.2
+   },
+   "2M-replayLx": {
+    "n": 20,
+    "final_mean": [
+     0.9239365639876194,
+     0.9104861881737449,
+     0.9373869398014938,
+     20
+    ],
+    "bytes_max_mean": 2092958.2
+   },
+   "2M-routeL": {
+    "n": 20,
+    "final_mean": [
+     0.8840398871655744,
+     0.8377164687898554,
+     0.9303633055412933,
+     20
+    ],
+    "bytes_max_mean": 2081861.0
+   },
+   "2M-pooledL": {
+    "n": 20,
+    "final_mean": [
+     0.004761845778952142,
+     -0.06906879853470355,
+     0.07859249009260783,
+     20
+    ],
+    "bytes_max_mean": 130422.0
+   }
+  },
+  "EB4H": {
+   "cand-mech-layout": {
+    "n": 10,
+    "final_mean": [
+     0.7076312720610132,
+     0.6713931719889822,
+     0.7438693721330442,
+     10
+    ],
+    "bytes_max_mean": 1635947.1
+   },
+   "2M-replay": {
+    "n": 10,
+    "final_mean": [
+     0.6011909675139269,
+     0.5608111656544923,
+     0.6415707693733614,
+     10
+    ],
+    "bytes_max_mean": 2092955.8
+   },
+   "2M-replayL": {
+    "n": 10,
+    "final_mean": [
+     0.6680278556643608,
+     0.6200973213009656,
+     0.7159583900277561,
+     10
+    ],
+    "bytes_max_mean": 2092955.8
+   },
+   "2M-knnL": {
+    "n": 10,
+    "final_mean": [
+     0.6369357883778117,
+     0.5836932959430343,
+     0.6901782808125891,
+     10
+    ],
+    "bytes_max_mean": 2083829.5
+   },
+   "2M-derppL": {
+    "n": 10,
+    "final_mean": [
+     0.6114802290779905,
+     0.5617346049309937,
+     0.6612258532249873,
+     10
+    ],
+    "bytes_max_mean": 2092263.8
+   },
+   "2M-replayLx": {
+    "n": 10,
+    "final_mean": [
+     0.6525022998352635,
+     0.594618518200902,
+     0.7103860814696251,
+     10
+    ],
+    "bytes_max_mean": 2092957.8
+   },
+   "2M-routeL": {
+    "n": 10,
+    "final_mean": [
+     0.6765352704416335,
+     0.6271030489282979,
+     0.7259674919549691,
+     10
+    ],
+    "bytes_max_mean": 2081861.0
+   },
+   "2M-pooledL": {
+    "n": 10,
+    "final_mean": [
+     0.040145654969514596,
+     -0.06258171705341305,
+     0.14287302699244225,
+     10
+    ],
+    "bytes_max_mean": 130421.0
+   },
+   "2M-routeL-ph": {
+    "n": 10,
+    "final_mean": [
+     0.6534810883918889,
+     0.598424007203482,
+     0.7085381695802958,
+     10
+    ],
+    "bytes_max_mean": 2081861.0
+   }
+  },
+  "EB4LONG": {
+   "cand-mech-layout": {
+    "n": 10,
+    "final_mean": [
+     0.9382702562035157,
+     0.9208315776165834,
+     0.9557089347904479,
+     10
+    ],
+    "bytes_max_mean": 8646837.6
+   },
+   "1M-replay": {
+    "n": 10,
+    "final_mean": [
+     0.9516525624668593,
+     0.9433244769969102,
+     0.9599806479368083,
+     10
+    ],
+    "bytes_max_mean": 1046404.8
+   },
+   "1M-replayL": {
+    "n": 10,
+    "final_mean": [
+     0.949452077422819,
+     0.929947406335287,
+     0.968956748510351,
+     10
+    ],
+    "bytes_max_mean": 1046404.8
+   },
+   "1M-knnL": {
+    "n": 10,
+    "final_mean": [
+     0.9364911793437066,
+     0.916229654160115,
+     0.9567527045272982,
+     10
+    ],
+    "bytes_max_mean": 1041954.6
+   },
+   "1M-derppL": {
+    "n": 10,
+    "final_mean": [
+     0.9364829986737273,
+     0.9136255317466413,
+     0.9593404656008133,
+     10
+    ],
+    "bytes_max_mean": 1046176.8
+   },
+   "1M-routeL": {
+    "n": 10,
+    "final_mean": [
+     0.947785486823579,
+     0.927188858335327,
+     0.9683821153118309,
+     10
+    ],
+    "bytes_max_mean": 1026370.0
+   },
+   "1M-pooledL": {
+    "n": 10,
+    "final_mean": [
+     0.09553533900034036,
+     -0.03824348985221762,
+     0.22931416785289835,
+     10
+    ],
+    "bytes_max_mean": 64451.0
+   },
+   "16M-replay": {
+    "n": 10,
+    "final_mean": [
+     0.9592044775439392,
+     0.9533251113058269,
+     0.9650838437820516,
+     10
+    ],
+    "bytes_max_mean": 16743651.8
+   },
+   "16M-replayL": {
+    "n": 10,
+    "final_mean": [
+     0.9524426201475349,
+     0.9333022792239042,
+     0.9715829610711656,
+     10
+    ],
+    "bytes_max_mean": 16743651.8
+   },
+   "16M-knnL": {
+    "n": 10,
+    "final_mean": [
+     0.9471622103988142,
+     0.9277186699629733,
+     0.9666057508346552,
+     10
+    ],
+    "bytes_max_mean": 16670811.5
+   },
+   "16M-derppL": {
+    "n": 10,
+    "final_mean": [
+     0.9363231434373958,
+     0.910985960687007,
+     0.9616603261877845,
+     10
+    ],
+    "bytes_max_mean": 16737735.8
+   },
+   "16M-routeL": {
+    "n": 10,
+    "final_mean": [
+     0.961751970334214,
+     0.9413902005433706,
+     0.9821137401250574,
+     10
+    ],
+    "bytes_max_mean": 16728389.0
+   },
+   "1M-routeL-ph": {
+    "n": 10,
+    "final_mean": [
+     0.9451673742064639,
+     0.9273843913232321,
+     0.9629503570896957,
+     10
+    ],
+    "bytes_max_mean": 1026371.0
+   },
+   "16M-routeL-ph": {
+    "n": 10,
+    "final_mean": [
+     0.9593113607198379,
+     0.942184555841154,
+     0.9764381655985218,
+     10
+    ],
+    "bytes_max_mean": 16728390.0
+   }
+  },
+  "EB4PH": {
+   "cand-mech-layout": {
+    "n": 20,
+    "final_mean": [
+     0.9024110020094668,
+     0.8874117714723261,
+     0.9174102325466075,
+     20
+    ],
+    "bytes_max_mean": 1557960.45
+   },
+   "2M-replayL": {
+    "n": 20,
+    "final_mean": [
+     0.8750255177434336,
+     0.8552048726573855,
+     0.8948461628294817,
+     20
+    ],
+    "bytes_max_mean": 2092956.2
+   },
+   "2M-knnL": {
+    "n": 20,
+    "final_mean": [
+     0.8670071864176286,
+     0.842719718002283,
+     0.8912946548329743,
+     20
+    ],
+    "bytes_max_mean": 2083830.25
+   },
+   "2M-routeL-ph": {
+    "n": 20,
+    "final_mean": [
+     0.924094301688784,
+     0.9079958114838792,
+     0.9401927918936889,
+     20
+    ],
+    "bytes_max_mean": 2081862.0
+   },
+   "2M-replayLx2-ph": {
+    "n": 20,
+    "final_mean": [
+     0.9038892229447711,
+     0.8829931182831304,
+     0.9247853276064119,
+     20
+    ],
+    "bytes_max_mean": 2092958.2
+   }
+  }
+ },
+ "post_hoc_predictions": [
+  {
+   "id": "P-R7PH-1",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "cand-mech-layout",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.017,
+   "primary": true,
+   "statement": "2M-routeL-ph - cand-mech-layout: advantage (point forecast +0.017); re-tuned on 10 dev seeds, routeL no longer merges mechanisms and beats the mechanism learner (diagnostic, dev seeds 2000-2010, tau 0.8: +0.017, sd 0.007, 11/11 seeds)",
+   "observed": "advantage",
+   "held": true,
+   "holm_p": 1.9731406703265535e-09,
+   "res": {
+    "mean": 0.02168329967931713,
+    "lo": 0.01758675085461335,
+    "hi": 0.02577984850402091,
+    "n": 20,
+    "cat": "advantage",
+    "p": 9.865703351632767e-10,
+    "a": "2M-routeL-ph",
+    "b": "cand-mech-layout"
+   }
+  },
+  {
+   "id": "P-R7PH-2",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-replayLx2-ph",
+   "b": "cand-mech-layout",
+   "predicted_category": "tie",
+   "predicted_mean": 0.005,
+   "primary": true,
+   "statement": "2M-replayLx2-ph - cand-mech-layout: tie (point forecast +0.005); a layout-given replay with enough optimisation reaches the mechanism learner",
+   "observed": "tie-equivalent",
+   "held": true,
+   "holm_p": 0.6935061098492272,
+   "res": {
+    "mean": 0.0014782209353044584,
+    "lo": -0.006253675042987103,
+    "hi": 0.009210116913596019,
+    "n": 20,
+    "cat": "tie-equivalent",
+    "p": 0.6935061098492272,
+    "a": "2M-replayLx2-ph",
+    "b": "cand-mech-layout"
+   }
+  },
+  {
+   "id": "P-R7PH-3",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.035,
+   "primary": true,
+   "statement": "2M-routeL-ph - 2M-replayL: advantage (point forecast +0.035)",
+   "observed": "advantage",
+   "held": true,
+   "holm_p": 9.09096364964499e-13,
+   "res": {
+    "mean": 0.04906878394535014,
+    "lo": 0.04325199047940418,
+    "hi": 0.054885577411296106,
+    "n": 20,
+    "cat": "advantage",
+    "p": 3.0303212165483297e-13,
+    "a": "2M-routeL-ph",
+    "b": "2M-replayL"
+   }
+  },
+  {
+   "id": "P-R7PH-4",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "cand-mech-layout",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": false,
+   "statement": "cand-mech-layout - 2M-replayL: advantage (point forecast +0.020); third replication of the R6 margin",
+   "observed": "advantage",
+   "held": true,
+   "res": {
+    "mean": 0.02738548426603301,
+    "lo": 0.019916617381003247,
+    "hi": 0.03485435115106277,
+    "n": 20,
+    "cat": "advantage",
+    "p": 3.0897217741557814e-07,
+    "a": "cand-mech-layout",
+    "b": "2M-replayL"
+   }
+  },
+  {
+   "id": "P-R7PH-5",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "2M-replayLx2-ph",
+   "predicted_category": "tie",
+   "predicted_mean": 0.01,
+   "primary": false,
+   "statement": "2M-routeL-ph - 2M-replayLx2-ph: tie (point forecast +0.010)",
+   "observed": "advantage",
+   "held": false,
+   "res": {
+    "mean": 0.020205078744012672,
+    "lo": 0.013797389823704216,
+    "hi": 0.02661276766432113,
+    "n": 20,
+    "cat": "advantage",
+    "p": 2.5722084118570875e-06,
+    "a": "2M-routeL-ph",
+    "b": "2M-replayLx2-ph"
+   }
+  },
+  {
+   "id": "P-R7PH-6",
+   "family": "EB4PH",
+   "type": "paired_difference",
+   "a": "2M-replayLx2-ph",
+   "b": "2M-replayL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.03,
+   "primary": false,
+   "statement": "2M-replayLx2-ph - 2M-replayL: advantage (point forecast +0.030)",
+   "observed": "advantage",
+   "held": true,
+   "res": {
+    "mean": 0.02886370520133747,
+    "lo": 0.023702442317243156,
+    "hi": 0.03402496808543179,
+    "n": 20,
+    "cat": "advantage",
+    "p": 3.940339673882303e-10,
+    "a": "2M-replayLx2-ph",
+    "b": "2M-replayL"
+   }
+  },
+  {
+   "id": "P-R7PH2-1",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "cand-mech-layout",
+   "predicted_category": "tie",
+   "predicted_mean": -0.01,
+   "primary": true,
+   "statement": "2M-routeL-ph - cand-mech-layout: tie (point forecast -0.010); without route merges, cue-discovered versions match outcome-discovered ones under a weak cue (H2's reversal was routeL's tau-1.1 merges, not the weak cue)",
+   "observed": "reversed",
+   "held": false,
+   "holm_p": 0.008392104283996967,
+   "res": {
+    "mean": -0.054150183669124316,
+    "lo": -0.08287659979192864,
+    "hi": -0.025423767546319986,
+    "n": 10,
+    "cat": "reversed",
+    "p": 0.002098026070999242,
+    "a": "2M-routeL-ph",
+    "b": "cand-mech-layout"
+   }
+  },
+  {
+   "id": "P-R7PH2-2",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "2M-routeL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": false,
+   "statement": "2M-routeL-ph - 2M-routeL: advantage (point forecast +0.020)",
+   "observed": "reversed",
+   "held": false,
+   "res": {
+    "mean": -0.023054182049744697,
+    "lo": -0.040062388626222925,
+    "hi": -0.006045975473266473,
+    "n": 10,
+    "cat": "reversed",
+    "p": 0.01343419792235877,
+    "a": "2M-routeL-ph",
+    "b": "2M-routeL"
+   }
+  },
+  {
+   "id": "P-R7PH2-3",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL-ph",
+   "b": "1M-routeL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.03,
+   "primary": true,
+   "statement": "1M-routeL-ph - 1M-routeL: advantage (point forecast +0.030); the registered tau 1.1 merges mechanisms on the long stream too",
+   "observed": "tie-equivalent",
+   "held": false,
+   "holm_p": 0.2646089028486764,
+   "res": {
+    "mean": -0.0026181126171151425,
+    "lo": -0.0075964093522337675,
+    "hi": 0.0023601841180034824,
+    "n": 10,
+    "cat": "tie-equivalent",
+    "p": 0.2646089028486764,
+    "a": "1M-routeL-ph",
+    "b": "1M-routeL"
+   }
+  },
+  {
+   "id": "P-R7PH2-4",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL-ph",
+   "b": "cand-mech-layout",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": true,
+   "statement": "1M-routeL-ph - cand-mech-layout: advantage (point forecast +0.020); at 1 MiB, constant memory, ahead of the archive-based learner at up to 16 MiB",
+   "observed": "advantage",
+   "held": true,
+   "holm_p": 0.07418203216645164,
+   "res": {
+    "mean": 0.006897118002948344,
+    "lo": 0.0011006573518828116,
+    "hi": 0.012693578654013875,
+    "n": 10,
+    "cat": "advantage",
+    "p": 0.02472734405548388,
+    "a": "1M-routeL-ph",
+    "b": "cand-mech-layout"
+   }
+  },
+  {
+   "id": "P-R7PH2-5",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL-ph",
+   "b": "1M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.0,
+   "primary": true,
+   "statement": "1M-routeL-ph - 1M-replayL: tie (point forecast +0.000)",
+   "observed": "tie-equivalent",
+   "held": true,
+   "holm_p": 0.10687182329790272,
+   "res": {
+    "mean": -0.004284703216355179,
+    "lo": -0.008647887546404366,
+    "hi": 7.848111369400737e-05,
+    "n": 10,
+    "cat": "tie-equivalent",
+    "p": 0.05343591164895136,
+    "a": "1M-routeL-ph",
+    "b": "1M-replayL"
+   }
+  },
+  {
+   "id": "P-R7PH2-6",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "16M-routeL-ph",
+   "b": "16M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.0,
+   "primary": false,
+   "statement": "16M-routeL-ph - 16M-replayL: tie (point forecast +0.000)",
+   "observed": "advantage",
+   "held": false,
+   "res": {
+    "mean": 0.0068687405723029445,
+    "lo": 0.0017451970573069582,
+    "hi": 0.01199228408729893,
+    "n": 10,
+    "cat": "advantage",
+    "p": 0.014184539377793697,
+    "a": "16M-routeL-ph",
+    "b": "16M-replayL"
+   }
+  }
+ ],
+ "pooled_r6_r7": [
+  {
+   "b": "2M-replayL",
+   "r6": {
+    "mean": 0.02782316399182838,
+    "lo": 0.015996017527077577,
+    "hi": 0.039650310456579185,
+    "n": 10,
+    "cat": "advantage",
+    "p": 0.00047991541688883636
+   },
+   "r7": {
+    "mean": 0.021329612055220742,
+    "lo": 0.014440546548059367,
+    "hi": 0.028218677562382118,
+    "n": 20,
+    "cat": "advantage",
+    "p": 3.28737205952209e-06
+   },
+   "ph": {
+    "mean": 0.02738548426603301,
+    "lo": 0.019916617381003247,
+    "hi": 0.03485435115106277,
+    "n": 20,
+    "cat": "advantage",
+    "p": 3.0897217741557814e-07
+   },
+   "pooled": {
+    "mean": 0.02505067132686718,
+    "lo": 0.020625770497831663,
+    "hi": 0.029475572155902695,
+    "n": 50,
+    "cat": "advantage",
+    "p": 2.3438046175254075e-15
+   }
+  },
+  {
+   "b": "2M-knnL",
+   "r6": {
+    "mean": 0.037340013178078356,
+    "lo": 0.01970550146330949,
+    "hi": 0.054974524892847224,
+    "n": 10,
+    "cat": "advantage",
+    "p": 0.0009874204043605606
+   },
+   "r7": {
+    "mean": 0.03079704016090485,
+    "lo": 0.01817638181939775,
+    "hi": 0.04341769850241195,
+    "n": 20,
+    "cat": "advantage",
+    "p": 6.257893732439193e-05
+   },
+   "ph": {
+    "mean": 0.035403815591838125,
+    "lo": 0.023653467811974947,
+    "hi": 0.04715416337170131,
+    "n": 20,
+    "cat": "advantage",
+    "p": 4.714861129951298e-06
+   },
+   "pooled": {
+    "mean": 0.03394834493671286,
+    "lo": 0.0267291057856392,
+    "hi": 0.041167584087786514,
+    "n": 50,
+    "cat": "advantage",
+    "p": 1.2721296067699195e-12
+   }
+  },
+  {
+   "b": "2M-replay",
+   "r6": {
+    "mean": 0.20220728034207286,
+    "lo": 0.17246293197585147,
+    "hi": 0.23195162870829425,
+    "n": 10,
+    "cat": "advantage",
+    "p": 9.083670353425688e-08
+   },
+   "r7": {
+    "mean": 0.178528570789308,
+    "lo": 0.15604173771860488,
+    "hi": 0.20101540386001113,
+    "n": 20,
+    "cat": "advantage",
+    "p": 8.973814079573387e-13
+   },
+   "ph": {
+    "mean": null,
+    "lo": null,
+    "hi": null,
+    "n": 0,
+    "cat": "no data",
+    "p": null
+   },
+   "pooled": {
+    "mean": 0.18642147397356293,
+    "lo": 0.1689952304481019,
+    "hi": 0.20384771749902394,
+    "n": 30,
+    "cat": "advantage",
+    "p": 1.4201127578765944e-19
+   }
+  }
+ ]
+}

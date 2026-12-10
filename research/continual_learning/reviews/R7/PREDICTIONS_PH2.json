@@ -1,0 +1,85 @@
+{
+ "frozen_by": "R7-EB4 (coordinator), POST HOC R7-DEC-2",
+ "frozen_at_utc": "2026-12-09 22:34 UTC",
+ "seen_before_freezing": [
+  "all R7-CONF-EB4 / -EB4H / -EB4PH sealed results (hard_cue: routeL tau 1.1 - mech-layout -0.031 [-0.052, -0.010])",
+  "5 / 120 R7-CONF-EB4LONG cells existed, not read"
+ ],
+ "categories": {
+  "advantage": "lo > 0",
+  "reversed": "hi < 0",
+  "tie-equivalent": "-0.02 <= lo and hi <= 0.02",
+  "tie-inconclusive": "neither of the above",
+  "tie": "tie-equivalent or tie-inconclusive"
+ },
+ "notation": "as reviews/R7/PREDICTIONS.json; the -ph configs run in R7-CONF-EB4HPH / R7-CONF-EB4LONGPH on the SAME sealed namespaces as R7-CONF-EB4H / R7-CONF-EB4LONG, so they pair seed by seed with the registered arms",
+ "judging": "as reviews/R7/PREDICTIONS.json; Holm over the 4 primary predictions of this file",
+ "predictions": [
+  {
+   "id": "P-R7PH2-1",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "cand-mech-layout",
+   "predicted_category": "tie",
+   "predicted_mean": -0.01,
+   "primary": true,
+   "statement": "2M-routeL-ph - cand-mech-layout: tie (point forecast -0.010); without route merges, cue-discovered versions match outcome-discovered ones under a weak cue (H2's reversal was routeL's tau-1.1 merges, not the weak cue)"
+  },
+  {
+   "id": "P-R7PH2-2",
+   "family": "EB4H",
+   "type": "paired_difference",
+   "a": "2M-routeL-ph",
+   "b": "2M-routeL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": false,
+   "statement": "2M-routeL-ph - 2M-routeL: advantage (point forecast +0.020)"
+  },
+  {
+   "id": "P-R7PH2-3",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL-ph",
+   "b": "1M-routeL",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.03,
+   "primary": true,
+   "statement": "1M-routeL-ph - 1M-routeL: advantage (point forecast +0.030); the registered tau 1.1 merges mechanisms on the long stream too"
+  },
+  {
+   "id": "P-R7PH2-4",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL-ph",
+   "b": "cand-mech-layout",
+   "predicted_category": "advantage",
+   "predicted_mean": 0.02,
+   "primary": true,
+   "statement": "1M-routeL-ph - cand-mech-layout: advantage (point forecast +0.020); at 1 MiB, constant memory, ahead of the archive-based learner at up to 16 MiB"
+  },
+  {
+   "id": "P-R7PH2-5",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "1M-routeL-ph",
+   "b": "1M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.0,
+   "primary": true,
+   "statement": "1M-routeL-ph - 1M-replayL: tie (point forecast +0.000)"
+  },
+  {
+   "id": "P-R7PH2-6",
+   "family": "EB4LONG",
+   "type": "paired_difference",
+   "a": "16M-routeL-ph",
+   "b": "16M-replayL",
+   "predicted_category": "tie",
+   "predicted_mean": 0.0,
+   "primary": false,
+   "statement": "16M-routeL-ph - 16M-replayL: tie (point forecast +0.000)"
+  }
+ ]
+}

@@ -142,3 +142,14 @@ Post-hoc experiments (labelled post hoc everywhere):
   file): routeL-ph beats mech-layout (+0.017), replayLx2-ph ties it, routeL-ph beats replayL, mech-layout beats
   replayL again (+0.02), routeL-ph ties replayLx2-ph, replayLx2-ph beats replayL.
 - Worker order changed (graceful STOP between cells, relaunch): the post-hoc manifests run before R7-CONF-EB4LONG.
+
+## 9. POST HOC addendum R7-DEC-2 (written 2026-12-09 ~22:35 UTC, before any R7-CONF-EB4HPH / -EB4LONGPH cell ran)
+
+Trigger: the registered hard_cue result routeL − mech-layout −0.031 [−0.052, −0.010] (H2 reversed) used routeL's
+registered tau 1.1, which R7-DEC-1 showed merges mechanisms, so "weak cue" and "route merges" are confounded. routeL with
+the R7-DEC-1 selection (`results/R7-EB4/tuning/EB4PH/SELECTION.json`: tau 0.8, scale 1.0, lam 1; chosen on dev seeds
+3000-3009) runs on the SAME sealed seeds as the registered hard_cue and long-stream arms (manifests R7-CONF-EB4HPH: 2M;
+R7-CONF-EB4LONGPH: 1M and 16M; sealed namespaces shared with R7-CONF-EB4H / -EB4LONG, so each cell pairs with the
+registered arms). Frozen predictions `reviews/R7/PREDICTIONS_PH2.json`, sha256
+**`f67c648a857fad8bda4340e43176770f84bda4f895ca0022572922b1f51272bc`** (6, 4 primary). Workers: two extra on CPUs 98-99
+(within the CLR lane) running only these two manifests. Labelled post hoc; registered verdicts unchanged.

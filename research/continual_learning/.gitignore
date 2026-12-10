@@ -27,3 +27,13 @@ results/R5-TUNE-*/**/events.jsonl
 results/R5-TUNE-*/**/learner.log
 results/cam_rehab/C/CAM-REHAB-C2/**/run*.npz
 results/**/.claim
+# --- session 3 (R7): resources.json (per-row CPU / byte timelines; 0.04-0.7 MB per cell, 121 MB in all) stays local —
+# the report reads bytes from metrics.json and DONE.json records each file's sha256; long-stream events stay local too;
+# R7 tuning cells follow the R5-TUNE rule. All regenerable by rerunning the registered cell.
+results/R7-*/**/resources.json
+results/R7-CONF-EB4LONG*/**/events.jsonl
+results/R7-TUNE-*/**/checks.json
+results/R7-TUNE-*/**/R.npz
+results/R7-TUNE-*/**/curves.json
+results/R7-TUNE-*/**/events.jsonl
+results/R7-TUNE-*/**/learner.log

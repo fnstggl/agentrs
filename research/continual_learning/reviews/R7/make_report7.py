@@ -38,6 +38,8 @@ FIG = os.path.join(HERE, "figures")
 DATA = os.path.join(HERE, "report_data")
 PRED = os.path.join(HERE, "PREDICTIONS.json")
 PREDPH = os.path.join(HERE, "PREDICTIONS_PH.json")
+PREDPH2 = os.path.join(HERE, "PREDICTIONS_PH2.json")
+MERGE = {"EB4H": "R7-CONF-EB4HPH", "EB4LONG": "R7-CONF-EB4LONGPH"}   # R7-DEC-2: same sealed namespaces, paired
 DIAG = os.path.join(ROOT, "experiments", "R7-PLAN", "logs", "diag_routes_dev.txt")
 SELPH = os.path.join(ROOT, "results", "R7-EB4", "tuning", "EB4PH", "SELECTION.json")
 SEL = os.path.join(ROOT, "results", "R7-EB4", "tuning", "EB4X", "SELECTION.json")
@@ -203,7 +205,8 @@ def figures(DATA_: dict) -> dict:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     os.makedirs(FIG, exist_ok=True)
-    col = {"baseline": "#4C72B0", "layout-given": "#55A868", "candidate": "#C44E52", "diagnostic": "#DD8452"}
+    col = {"baseline": "#4C72B0", "layout-given": "#55A868", "candidate": "#C44E52", "diagnostic": "#DD8452",
+           "layout-given (post hoc R7-DEC-2)": "#8172B3"}
     made = {}
     for fam, D in DATA_.items():
         A = D["A"]
@@ -336,8 +339,10 @@ def answers(PJ: list) -> list:
                  f"({show('P-R7-C8')}).")
     h2 = cat("P-R7-H2")
     if h2 != "no data":
-        L.append(f"- **Q4 weak cue:** outcome-discovered versions {'help' if h2 == 'reversed' else 'do not help detectably'}"
-                 f" ({show('P-R7-H2')}; {show('P-R7-H1')}).")
+        L.append(f"- **Q4 weak cue:** by the registered reading, outcome-discovered versions {'help' if h2 == 'reversed' else 'do not help detectably'}"
+                 f" ({show('P-R7-H2')}; {show('P-R7-H1')}). Caveat: the registered routeL uses tau 1.1, which merges "
+                 "mechanisms (§4b), so 'weak cue' and 'route merges' are confounded here; POST HOC R7-DEC-2 reruns routeL "
+                 "with tau 0.8 on the same seeds (§2, R7PH2 rows).")
     if cat("P-R7-L3") != "no data":
         L.append(f"- **Q5 long stream:** {show('P-R7-L3')}; {show('P-R7-L4')}; {show('P-R7-L5')}; bytes: "
                  f"{by['P-R7-L1']['observed']} (L1), {by['P-R7-L2']['observed']} (L2).")
@@ -353,9 +358,16 @@ def main() -> None:
         A, st, m = collect(exp)
         DATA_[fam] = {"A": A, "m": m}
         status[exp] = st
+        if fam in MERGE and os.path.exists(os.path.join(ROOT, "experiments", MERGE[fam], "manifest.json")):
+            A2, st2, _ = collect(MERGE[fam])
+            for k, v in A2.items():
+                v["group"] = "layout-given (post hoc R7-DEC-2)"
+                A[k] = v
+            status[MERGE[fam]] = st2
     figs = figures(DATA_)
     PJ = judge(DATA_)
     PH = judge(DATA_, PREDPH)
+    PH2 = judge(DATA_, PREDPH2)
     os.makedirs(DATA, exist_ok=True)
     L: list = []
     w = L.append
@@ -422,7 +434,23 @@ def main() -> None:
               f"{'–' if r['held'] is None else ('held' if r['held'] else '**REFUTED**')} | "
               f"{'–' if hp is None else f'{hp:.2g}'} |")
         w("")
-        w(f"Post-hoc tally: {sum(1 for r in PH if r['held'] is True)} held, "
+        if PH2:
+            w("")
+            w("**POST HOC R7-DEC-2 predictions** (`reviews/R7/PREDICTIONS_PH2.json`, sha256 "
+              f"`{sha_file(PREDPH2)}`; frozen before any R7-CONF-EB4HPH / -EB4LONGPH cell ran; Holm over its 4 primary "
+              "predictions):")
+            w("")
+            w("| id | prediction | observed | n | held | Holm p |")
+            w("|---|---|---|---|---|---|")
+            for r in PH2:
+                hp = r.get("holm_p")
+                w(f"| {r['id']}{' (primary)' if r.get('primary') else ''} | {r['statement']} | "
+                  f"{dcell(r['res']) if r.get('res') else r['observed']} | {r['res']['n'] if r.get('res') else '–'} | "
+                  f"{'–' if r['held'] is None else ('held' if r['held'] else '**REFUTED**')} | "
+                  f"{'–' if hp is None else f'{hp:.2g}'} |")
+            PH = PH + PH2
+            w("")
+        w(f"Post-hoc tally (R7-DEC-1 + R7-DEC-2): {sum(1 for r in PH if r['held'] is True)} held, "
           f"{sum(1 for r in PH if r['held'] is False)} refuted, {sum(1 for r in PH if r['held'] is None)} not yet judgeable.")
         w("")
     w("## 3. Per experiment: every arm")

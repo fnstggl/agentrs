@@ -1,6 +1,6 @@
 # NEXT_SESSION — exact resume state (coordinator keeps this current)
 
-Last update: 2026-12-09 ~02:40 UTC, session 2.
+Last update: 2026-12-10 ~02:45 UTC, session 3 (Round 7 done; nothing running).
 
 State: Rounds 1-4 complete (R2 digest reviews/R2/SUMMARY.md, R4 digest reviews/R4/SUMMARY.md); research
 workstreams RES-E/F/G, E-A1b, REPRO-1/2, CAM REHAB-A/B done; Phase 5 running (reviews/R5/PLAN.md: EVAL-P5 scores,
@@ -13,14 +13,23 @@ kb/lit_matrix.csv). Theory: theory/ROUTING_IMPOSSIBILITY.md, theory/FORGETTING_T
 REPRO-1 done. Running at this update (see STATUS.md table for CPUs): R2-GEN, E-A1b (runs done, analysis pending),
 REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / SYN-MECH / SYN-SIMPLE / SYN-WILD.
 
-## Session 3 (2026-12-09 ~21:55 UTC): Round 7 = the E-B4 follow-up (R7-EB4), RUNNING
-- Design reviews/R7/PLAN.md (§8 = POST HOC R7-DEC-1); frozen predictions reviews/R7/PREDICTIONS.json (26) and
-  PREDICTIONS_PH.json (6); learners experiments/R7-PLAN/learners/r7lb.py (routeL / pooledL / derppL); pre-registration
-  commit b64e91b53. Workers: 12 on CPUs 48-55, 100-103, PIDs in experiments/R7-PLAN/logs/pids.log (kill / wait only those
-  PIDs; never pgrep -f patterns). Order experiments/R7-PLAN/ORDER.txt (calib, hard_cue, post hoc, long stream).
-- If interrupted: `CLR_SEALED_DIR=<sealed dir> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 FIRST_ID=<n> bash
-  experiments/R7-PLAN/launch7.sh` (resumable); then `PYTHONPATH=src python experiments/R7-PLAN/drive7.py finalize
-  $(cat experiments/R7-PLAN/ORDER.txt)` and `PYTHONPATH=src python reviews/R7/make_report7.py`; fold into REPORT.md.
+## Session 3 (2026-12-09 ~21:55 UTC → 2026-12-10 ~02:45 UTC): Round 7 = the E-B4 follow-up (R7-EB4), DONE — nothing running
+- Result: reviews/R7/REPORT.md (510 / 510 sealed cells, 0 failed), folded into REPORT.md §0, §3b, §5; KB C-R7-1..7,
+  Q-R7-1..3, D-R7-1 merged. Design reviews/R7/PLAN.md (§8 R7-DEC-1, §9 R7-DEC-2, both post hoc); frozen predictions
+  PREDICTIONS.json (26: 17 held), PREDICTIONS_PH.json + PREDICTIONS_PH2.json (12: 7 held).
+- Answer: on clean-cue E-B4 the mech-layout margin (+0.025 over layout-given replay, n 50) is matched by that replay
+  with 2-4x more steps and beaten by a constant-memory cue-routed exact ridge (routeL, +0.022, post-hoc threshold);
+  archive refits contribute nothing. Under a weak cue (hard_cue) mech-layout beats every layout-given baseline
+  (+0.031..+0.096, n 10, calib-tuned baselines). On a 30,720-row stream its archive reaches 8-9 MiB and it trails
+  1 MiB replayL / routeL.
+- Known nit: drive7.py `sidecar()` uses a fixed tmp name, so two workers racing on one cell can crash one worker
+  (worker14 once, R7-TUNE-EB4PH; the cell completed via another worker). Use a per-pid tmp name if reused.
+- Large local-only files: results/R7-CONF-EB4LONG*/**/resources.json (gitignored; regenerable by rerunning the cell).
+- Next follow-ups, by value:
+  1. Q-R7-1: isolate the weak-cue margin — routeL with outcome-informed training-time assignment (cue distance +
+     per-route residual; prediction from cue only), every arm re-tuned on hard_cue dev seeds, >= 20 sealed seeds.
+  2. Q-R7-2: mech-layout with a fixed-budget archive or per-version sufficient statistics on the long stream.
+  3. The session-2 list below (CAM goal semantics, binding-budget benchmarks, REX-C E-B9 repair).
 
 ## State at the end of session 2 (2026-12-09 ~08:30 UTC) — nothing running
 - Final: REPORT.md (classification + 14 verdict answers), reviews/R5/REPORT.md (1,005 sealed cells), reviews/R6/REPORT.md
@@ -29,8 +38,8 @@ REPRO-2, EVAL-HARDEN, REHAB-A, REHAB-B, RES-G, RES-F, RES-E, Round 3 SYN-VCEN / 
 - Local only (gitignored, regenerable): results/**/items.npz, R5 tuning detail, C2 run*.npz, B5 state.npz,
   observatory/site/.
 - Open follow-ups, by value:
-  1. E-B4 is the one non-trivial surviving win (+0.028 over layout-given replay): rerun with more seeds and a
-     layout-given DER++ / kNN, and test whether the margin comes from versioned statistics (two-version routed ridge).
+  1. (DONE in session 3 as Round 7, see above.) E-B4 is the one non-trivial surviving win (+0.028 over layout-given
+     replay): rerun with more seeds and a layout-given DER++ / kNN, and test the versioned-statistics explanation.
   2. CAM: an arm that learns goal semantics from outcomes (Q-RCV-1); seal the context / retrieval memories in the
      operator; remove regime ids from eval episode ids (cam_rehab/C/rehab_c/tasks.py); a non-oracle lineage capability
      measure; a CAM-scale (85.6 M) rerun of the decisive Stage F contrasts.

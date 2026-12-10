@@ -72,7 +72,8 @@ Independent re-runs: `reviews/repro/REHAB-VERIFY_INDEX.md`, `reviews/repro/REHAB
 | not committed | why | regenerate |
 |---|---|---|
 | `results/**/items.npz` (item-level outcomes) | size (~0.3 GB) | rerun the cell (section 9); every other per-cell file is committed |
-| `results/R5-TUNE-*/**/{R.npz,checks.json,curves.json,events.jsonl,learner.log}` | size; only `metrics.json`, `cell.json`, `DONE.json` and the selections are needed downstream | rerun the tuning manifest |
+| `results/R5-TUNE-*/**/`, `results/R7-TUNE-*/**/` `{R.npz,checks.json,curves.json,events.jsonl,learner.log}` | size; only `metrics.json`, `cell.json`, `DONE.json` and the selections are needed downstream | rerun the tuning manifest |
+| `results/R7-*/**/resources.json`, `results/R7-CONF-EB4LONG*/**/events.jsonl` | size (121 MB; long-stream cells 0.3-0.7 MB each); the R7 report reads bytes from `metrics.json`, and `DONE.json` keeps each file's sha256 | rerun the cell (section 9) |
 | `results/cam_rehab/B/CAM-REHAB-B5/*/state.npz`, `results/cam_rehab/C/CAM-REHAB-C2/**/run*.npz` | weight snapshots (incompressible, ~0.25 GB) | rerun B5 / C2; the summaries record the derived statistics |
 | `observatory/site/` | generated | `PYTHONPATH=src python -m observatory.build` |
 | `reviews/repro/code/REPRO-2/x3/libs/` | third-party code fetched for a reproduction | see `reviews/repro/REPRO-2_X3_VFML.md` |
@@ -371,6 +372,88 @@ CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-
 ```
 
 - eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R6/make_report6.py
+
+### Round 7 E-B4 follow-up (evalx, new sealed seeds; `bash experiments/R7-PLAN/launch7.sh`, finalize `python experiments/R7-PLAN/drive7.py finalize <exps>`, report `python reviews/R7/make_report7.py`)
+
+**R7-CONF-EB4** — `experiments/R7-CONF-EB4/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 PYTHONPATH=src taskset -c <cpu> python experiments/R7-PLAN/drive7.py work --worker <k> $(cat experiments/R7-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R7/make_report7.py
+
+**R7-CONF-EB4H** — `experiments/R7-CONF-EB4H/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 PYTHONPATH=src taskset -c <cpu> python experiments/R7-PLAN/drive7.py work --worker <k> $(cat experiments/R7-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R7/make_report7.py
+
+**R7-CONF-EB4HPH** — `experiments/R7-CONF-EB4HPH/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 PYTHONPATH=src taskset -c <cpu> python experiments/R7-PLAN/drive7.py work --worker <k> $(cat experiments/R7-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R7/make_report7.py
+
+**R7-CONF-EB4LONG** — `experiments/R7-CONF-EB4LONG/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 PYTHONPATH=src taskset -c <cpu> python experiments/R7-PLAN/drive7.py work --worker <k> $(cat experiments/R7-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R7/make_report7.py
+
+**R7-CONF-EB4LONGPH** — `experiments/R7-CONF-EB4LONGPH/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 PYTHONPATH=src taskset -c <cpu> python experiments/R7-PLAN/drive7.py work --worker <k> $(cat experiments/R7-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R7/make_report7.py
+
+**R7-CONF-EB4PH** — `experiments/R7-CONF-EB4PH/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 PYTHONPATH=src taskset -c <cpu> python experiments/R7-PLAN/drive7.py work --worker <k> $(cat experiments/R7-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R7/make_report7.py
+
+**R7-TUNE-EB4PH** — `experiments/R7-TUNE-EB4PH/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 PYTHONPATH=src taskset -c <cpu> python experiments/R7-PLAN/drive7.py work --worker <k> $(cat experiments/R7-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R7/make_report7.py
+
+**R7-TUNE-EB4X** — `experiments/R7-TUNE-EB4X/manifest.json`
+
+- train_command:
+
+```bash
+CLR_SEALED_DIR=<dir outside the repository> CLR_LEARNER_PYCACHE_PREFIX=/tmp/clr-pycache-r7 PYTHONPATH=src taskset -c <cpu> python experiments/R7-PLAN/drive7.py work --worker <k> $(cat experiments/R7-PLAN/ORDER.txt)
+```
+
+- eval_command: the evaluator scores inside the run; tables: PYTHONPATH=src python reviews/R7/make_report7.py
 
 ### CAM Live learning rehabilitation (Part 6; research copies only)
 

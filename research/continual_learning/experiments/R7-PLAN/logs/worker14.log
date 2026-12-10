@@ -1,0 +1,47 @@
+[done] 2M-pooledL__sealed19
+{"worker": 14, "exp": "R7-CONF-EB4", "cell": "2M-pooledL__sealed19", "result": "done", "wall_s": 5.2, "t": "22:22:48"}
+[done] 2M-replayL__sealed1
+{"worker": 14, "exp": "R7-CONF-EB4H", "cell": "2M-replayL__sealed1", "result": "done", "wall_s": 16.5, "t": "22:23:05"}
+[done] 2M-replay__sealed2
+{"worker": 14, "exp": "R7-CONF-EB4H", "cell": "2M-replay__sealed2", "result": "done", "wall_s": 15.3, "t": "22:23:20"}
+[done] 2M-replay__sealed3
+{"worker": 14, "exp": "R7-CONF-EB4H", "cell": "2M-replay__sealed3", "result": "done", "wall_s": 15.4, "t": "22:23:35"}
+[done] 2M-derppL__sealed4
+{"worker": 14, "exp": "R7-CONF-EB4H", "cell": "2M-derppL__sealed4", "result": "done", "wall_s": 17.6, "t": "22:23:53"}
+[done] 2M-routeL__sealed5
+{"worker": 14, "exp": "R7-CONF-EB4H", "cell": "2M-routeL__sealed5", "result": "done", "wall_s": 5.8, "t": "22:23:59"}
+[done] cand-mech-layout__sealed6
+{"worker": 14, "exp": "R7-CONF-EB4H", "cell": "cand-mech-layout__sealed6", "result": "done", "wall_s": 42.1, "t": "22:24:41"}
+[done] 2M-replay__sealed9
+{"worker": 14, "exp": "R7-CONF-EB4H", "cell": "2M-replay__sealed9", "result": "done", "wall_s": 15.4, "t": "22:24:56"}
+[done] calib-routeL-cfg0__s3003
+{"worker": 14, "exp": "R7-TUNE-EB4PH", "cell": "calib-routeL-cfg0__s3003", "result": "done", "wall_s": 3.7, "t": "22:25:00"}
+{"select": "EB4PH", "status": "incomplete", "pending": 156}
+[done] calib-routeL-cfg0__s3009
+{"worker": 14, "exp": "R7-TUNE-EB4PH", "cell": "calib-routeL-cfg0__s3009", "result": "done", "wall_s": 3.8, "t": "22:25:04"}
+{"select": "EB4PH", "status": "incomplete", "pending": 150}
+[done] calib-routeL-cfg1__s3006
+{"worker": 14, "exp": "R7-TUNE-EB4PH", "cell": "calib-routeL-cfg1__s3006", "result": "done", "wall_s": 3.7, "t": "22:25:07"}
+{"select": "EB4PH", "status": "incomplete", "pending": 142}
+[done] calib-routeL-cfg2__s3004
+{"worker": 14, "exp": "R7-TUNE-EB4PH", "cell": "calib-routeL-cfg2__s3004", "result": "done", "wall_s": 3.5, "t": "22:25:11"}
+{"select": "EB4PH", "status": "incomplete", "pending": 135}
+[done] calib-routeL-cfg3__s3004
+{"worker": 14, "exp": "R7-TUNE-EB4PH", "cell": "calib-routeL-cfg3__s3004", "result": "done", "wall_s": 3.5, "t": "22:25:14"}
+{"select": "EB4PH", "status": "incomplete", "pending": 125}
+[done] calib-routeL-cfg4__s3004
+{"worker": 14, "exp": "R7-TUNE-EB4PH", "cell": "calib-routeL-cfg4__s3004", "result": "done", "wall_s": 2.9, "t": "22:25:17"}
+{"select": "EB4PH", "status": "incomplete", "pending": 115}
+[done] calib-routeL-cfg5__s3004
+{"worker": 14, "exp": "R7-TUNE-EB4PH", "cell": "calib-routeL-cfg5__s3004", "result": "done", "wall_s": 2.8, "t": "22:25:20"}
+{"select": "EB4PH", "status": "incomplete", "pending": 106}
+Traceback (most recent call last):
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/R7-PLAN/drive7.py", line 253, in <module>
+    main()
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/R7-PLAN/drive7.py", line 233, in main
+    work(a.exps, a.worker)
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/R7-PLAN/drive7.py", line 169, in work
+    sidecar(d, m)
+  File "/workspace/agentrs-wt-clr/research/continual_learning/experiments/R7-PLAN/drive7.py", line 147, in sidecar
+    os.replace(tmp, p)
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/agentrs-wt-clr/research/continual_learning/results/R7-TUNE-EB4PH/calib-routeL-cfg5__s3003/r7_env.json.tmp' -> '/workspace/agentrs-wt-clr/research/continual_learning/results/R7-TUNE-EB4PH/calib-routeL-cfg5__s3003/r7_env.json'

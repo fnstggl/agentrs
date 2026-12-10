@@ -1,0 +1,83 @@
+{
+ "code_digest": "79d6c772a588b2f4318ba1049da3c034abc5fe0f4f9154c7a12de532e3e8e94a",
+ "config": "2M-replayLx2-ph",
+ "episode": {
+  "factory": "clr.bench:make",
+  "kwargs": {
+   "config": {},
+   "family": "E-B4"
+  }
+ },
+ "eval": {
+  "batch_atol": 0.0,
+  "batch_rtol": 0.0001,
+  "budget_basis": "state",
+  "budget_bytes": 2097152,
+  "canaries_per_row": 16,
+  "control": null,
+  "curve_points": 4,
+  "diagnostics_probe": false,
+  "eval_batch": 64,
+  "eval_every_segments": 1,
+  "forgetting_tol": 0.005,
+  "fresh_reference": true,
+  "integrity_every_row": true,
+  "isolation": "auto",
+  "leak_answers_to": null,
+  "measure_bytes": "every_row",
+  "persist_atol": 1e-12,
+  "persist_rtol": 1e-12,
+  "persistence": [
+   "mid",
+   "final"
+  ],
+  "prequential_every": 0,
+  "purity_probe": 32,
+  "recovery_budget_events": 0,
+  "schedule": "segments",
+  "setting": "task_free",
+  "single_per_cap": 4,
+  "store_outputs": true,
+  "timeout_s": 900.0
+ },
+ "evalx_digest": "d282a925d05c22268e72f3d0a3020c709ff9b7453e53ba51398c2bb7b9992908",
+ "exp_id": "R7-CONF-EB4PH",
+ "git": [
+  "913a4d96ee2a2eabbc61a5d0c86ce905323e39a0",
+  true
+ ],
+ "label": "2M-replayLx2-ph__sealed8",
+ "learner": {
+  "factory": "r6lb:build",
+  "kwargs": {
+   "arm": "replayL",
+   "budget": 17958,
+   "hidden": [
+    128,
+    128
+   ],
+   "lr": 0.003,
+   "replay_batch": 64,
+   "seed": 8,
+   "steps_per_batch": 32,
+   "x_layout": "[x_1..x_3 (3 each), cue_1..cue_3 (4 each)]"
+  }
+ },
+ "manifest_sha256": "141f019f11a6dcf36e7693f880f1fb6332386098f326587125d6c697c93e0192",
+ "negative_control": false,
+ "seed": {
+  "commitment": "7fef76e112b1751529ecd6b9efe7d4a62303b802acfdfabe821fc88a4e7692c8",
+  "evaluator_order_seed": "sealed (HMAC of the salt)",
+  "index": 8,
+  "kind": "sealed",
+  "namespace": "R7-EB4-CALIB-PH",
+  "salt_id": "de3003f347cf53bd",
+  "scope": "paired"
+ },
+ "tuned_from": {
+  "arm": "calib/replayLx2",
+  "path": "results/R7-EB4/tuning/EB4PH/SELECTION.json",
+  "selection": "cfg3",
+  "sha256": "703fdc5e8dad0d91c42d306664ab5dd0305cab81106ae9c47974cb58441b37a9"
+ }
+}
