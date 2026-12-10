@@ -6,7 +6,10 @@ description: Run or resume the CLR lab's Developmental Neural Intelligence (DNI)
 # Continual-intelligence research (DNI) — coordinator skill
 
 Mission and rules: `dni/CHARTER.md`. Operator directive: `DIRECTIVE.md` Part 7 (verbatim). This skill is the
-procedure. Version 0 (2026-12-10); it is revised after the research-skill review in `dni/teams/KS/SKILLS_REVIEW.md`.
+procedure. Version 1 (2026-12-10). Detailed protocols — hypothesis cards, run discipline, evidence rules, who may judge
+what, the critic protocol, idea generation, drift checks, ask-vs-act, session records and the never-adopt list — are
+in `PROTOCOLS.md` next to this file (adapted from a read-only review of four research-skill repositories,
+`dni/teams/KS/SKILLS_REVIEW.md`; none is installed).
 
 ## 1. Session start (every session, before anything else)
 
@@ -30,13 +33,21 @@ procedure. Version 0 (2026-12-10); it is revised after the research-skill review
 ## 2. The discovery loop (default mode)
 
 For each idea:
-1. **Hypothesis.** Register a row in `dni/HYPOTHESES.md` (id, RQ, falsifiable statement, decisive test).
+1. **Hypothesis card.** Register a row in `dni/HYPOTHESES.md` with:
+   - id, RQ, falsifiable statement;
+   - decisive test with blind outcome branches and the action for each;
+   - killer baseline;
+   - budget agreed before the first run;
+   - graveyard scan of `FAILED_IDEAS.md` (PROTOCOLS §A).
 2. **One change.** Keep it small and reproducible (code in the team folder).
 3. **Bounded run.** ≤ 30 CPU-minutes by default, dev / validation data only (`dni/lab/streams.py`, `dni/lab/data.py`,
    dev seeds).
 4. **Score.** Use `dni/lab/scorecard.py`. Never one scalar: retention, learning, intelligence and architecture are
    all reported.
-5. **Record.** `dni/lab/record.py: record(..., decision=keep|discard|iterate|promote, reason=...)`.
+5. **Record.** `dni/lab/record.py: record(..., decision=keep|discard|iterate|crash|promote, reason=...)`.
+   - Every reported number must be recomputable from LOG / raw files by a script in the team folder
+     (PROTOCOLS §C).
+   - The executor never acquits its own merit claims; a fresh critic does (PROTOCOLS §D-E).
 6. **Remember failures.** A discard also gets a `FAILED_IDEAS.md` line saying what it taught.
 7. **Keep going.** Iterate until the signal is large or clearly absent. Do not sweep blindly: each run must be able
    to change a decision.
@@ -75,7 +86,11 @@ tune on sealed or test data.
 - Teams must differ intellectually; do not hand every team a variant of one architecture. Radical teams (I*) work
   blind to earlier proposals until their first proposal exists.
 - Allocate CPUs and agent time by expected scientific value. Kill nothing you did not start.
-- When proposals land, send them to critics (team K) with the code, not with your conclusion.
+- When proposals land, send them to critics with file paths only. Give each critic a different role: kill-argument,
+  prior-art, validity auditor, simplest-explanation (PROTOCOLS §E).
+- Label every verdict "same-family critic": no external model provider is authorised, and none may be called
+  with project files.
+- At stage boundaries, a fresh agent reads the record (not a summary) and runs the drift check (PROTOCOLS §G).
 
 ## 5. Literature standard
 

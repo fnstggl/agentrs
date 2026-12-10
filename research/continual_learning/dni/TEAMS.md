@@ -12,7 +12,7 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 | F | Continually learning language models | Tier 3 on SmolLM2-135M / 360M; persistent weight learning beyond retrieval | 96-99 | 1 | starting |
 | I1, I2 | Radical independent architectures | Family 5, first principles, blind to earlier proposals | 103 (light) | 1 | starting |
 | J | Commercially relevant evaluation | the core demonstration (§15); Tier-4 benchmark audit | 103 (light) | 1 | starting |
-| KS | Research-skill review | security / usefulness review of ARIS, autoresearch and two skill repos (§4) | 103 (light) | 1 | starting |
+| KS | Research-skill review | security / usefulness review of ARIS, autoresearch and two skill repos (§4) | 103 (light) | 1 | DONE: adapt ideas, install none; folded into the skill as PROTOCOLS.md |
 | G | Experiential intelligence | experience → training signals (RQ-D pipeline) | – | 2 | after J |
 | B | Learned cumulative learning operators | Family 4 (meta-learned update rules) | – | 2 | after RD |
 | H | Mathematical retention guarantees | RQ-E table across mechanisms | – | 2 | after A / RD |

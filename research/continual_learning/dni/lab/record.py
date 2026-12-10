@@ -24,7 +24,7 @@ from typing import Any, Optional
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = os.path.join(HERE, "LOG.jsonl")
 ROOT = os.path.dirname(os.path.dirname(HERE))
-DECISIONS = ("keep", "discard", "iterate", "promote")   # promote = candidate for confirmation mode (coordinator decides)
+DECISIONS = ("keep", "discard", "iterate", "crash", "promote")  # crash != discard of the idea; promote = coordinator decides
 
 
 def _git() -> dict:
