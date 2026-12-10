@@ -755,3 +755,7 @@ Frozen snapshot dd21e40; ds-flash as both executor and learner; thresholds uncha
 - **H pre-registration deviation found:** the probe slices were S[55:60] and S[60:72], not S[52:57] and S[57:69]. Recorded in RESULTS_live_H.md.
 - Fix assigned at $0: scope-local BM25 statistics. A new live H test will use a fresh gold set on a different AB app.
 - A task ablation: pre-registered (065d7be). Launcher started detached at 01:07:53 and sleeps until 04:00:30 UTC. Design: 35 unseen sales tasks × 3 repetitions, learned vs fresh system, cap $1.40.
+
+## 01:13 UTC (2026-12-10) — AppWorld test updated for skills fix 7 ($0)
+- The fix 7 meaning of "readback" is confirmed correct for AppWorld. Only the test was changed: AppWorld venv 22 passed; swm venv 8 passed, 2 skipped.
+- Limitation: a delete verified only by a failing read counts as request-equivalence (capped at advise). A later list read counts as readback. This affects 24 AppWorld "gone after delete" writes, to be handled when AppWorld skills learning starts.
