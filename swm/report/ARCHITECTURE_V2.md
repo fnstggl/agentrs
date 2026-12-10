@@ -1,6 +1,6 @@
 # SWM v2: architecture, integration contracts and acceptance tests
 
-Status: **draft 0.3** (2026-12-09; 0.3: all wave-1 reports in, §7 E3 decision, sandbox closed; 0.2: §6 rewritten from the skills diagnosis, audit and environment findings folded in), by the Phase II lead architect. Written while the six wave-1 teams were still
+Status: **draft 0.4** (2026-12-10; 0.4: §9.1 acceptance status after wave 3; 0.3 2026-12-09: 0.3: all wave-1 reports in, §7 E3 decision, sandbox closed; 0.2: §6 rewritten from the skills diagnosis, audit and environment findings folded in), by the Phase II lead architect. Written while the six wave-1 teams were still
 running (audit, hermit, skills diagnosis, predictive WM, environments, knowledge repository). As of draft 0.3,
 every wave-1 report is in and every section has been filled in from those reports.
 
@@ -315,6 +315,25 @@ the bundle and the code paths it exercised.
 | H | Scalable retrieval | repository ≥ 2,000 entries incl. distractors from other envs | briefing ≤ B tokens; recall@k of gold-relevant entries (labelled before the run) ≥ 0.8; task score with the large repository not worse than with the small one (equivalence margin) |
 | I | Persistence | kill the process mid-stream, restart from disk | identical briefing, predictions and skill set after restart (byte-level digests); the stream continues with no loss |
 | J | Integrated loop | one dev run with all levels enabled | every mechanism A–I fires at least once in a single run, and each event resolves to code paths and commits; the run report lists them |
+
+### 9.1 Acceptance status (as of 01:03 UTC, 2026-12-10)
+
+Evidence kinds: **live** = live LLM on a real dev environment; **fake** = fake LLMs (toy or AB), mechanics only;
+**none** = not yet run. Only live evidence can pass a criterion. The independent A–J review (§11) re-checks every
+row; until then the verdicts are the teams' own, made against pre-registered rules.
+
+| | Criterion | Best evidence | Verdict | Key number | Next step |
+|---|---|---|---|---|---|
+| A | Knowledge acquisition | live AB dev, 40 tasks | **FAIL** | predictive ablation 0 (4 WM hypotheses); stream score 0.485 → 0.474 | separately pre-registered task-score ablation (n = 100, ≥ 04:00 UTC) |
+| B | Predictive WM | fake toy and SLB dev replay; LLM baseline live | **not met** | beats frequency (toy 0.783 vs 0.905 bits; SLB 66/66); beats LLM on banking, ties retail, **LLM more accurate on toy** | live AB-dev B run |
+| C | Executable skills | fake toy | **FAIL** (mechanics) | 2 of the 3 required skills at execute; **toy success 0.27 with skills vs 0.55 without** | second skills review → diagnosis → paid smoke |
+| D | Composition | fake toy | **FAIL** (mechanics) | composite admitted, then suspended | after C |
+| E | In-task learning | live AB dev, 30 + 30 | **PASS (mechanism)** | 25 chains in 17/30 episodes; ON−OFF −0.071 [−0.218, +0.079], no benefit shown | improve L1 note quality before claiming benefit |
+| F | Revision | fake toy; SLB F design pre-registered | **FAIL** (toy) | 0 supersessions (re-checked after the counter bug fix) | SLB drift run (pre-registered) |
+| G | Compression | fake toy | pass (mechanics) | −52% entries, −65% tokens | live run |
+| H | Scalable retrieval | live AB dev, 2,919 entries | **FAIL** | recall 0.743 < 0.8; briefing ≤ 1,500; large − small +0.112 [−0.046, +0.303] | miss diagnosis; any fix validated on a fresh gold set |
+| I | Persistence | fake toy; unplanned live restart | pass (mechanics) plus supplementary live | digests equal after reload; resume extended the checkpoint | planned live I test |
+| J | Integrated loop | fake toy | **FAIL** | D did not fire | after C/D |
 
 ## 10. Comparison conditions (after acceptance)
 
