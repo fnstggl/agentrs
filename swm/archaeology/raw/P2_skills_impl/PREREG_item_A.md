@@ -1,22 +1,66 @@
 # Pre-registration: item A, re-synthesis of unit skills from the AB pilot (P2_skills_diagnosis §4.7 A, §4.8)
 
-Status: written 2026-12-09, **not run**. The lead decides whether to run it. Nothing below may be changed after the
-run starts. Any deviation is reported as a deviation.
+Status: written 2026-12-09; updated 2026-12-10 04:20 UTC for the current ladder (lead release after the review-4
+re-check, LEDGER 8ddbe2e). **Released**: committed before the first call. Nothing below may be changed after the run
+starts. Any deviation is reported as a deviation; the deviations from the 2026-12-09 text are listed at the end.
 
 ## Command (exactly)
 ```
-cd /home/user/agentrs/swm
-PYTHONPATH=src /home/user/swm_ext/venvs/automationbench/bin/python \
+SN=/home/user/swm_ext/p2_snapshots/r3resynth_190f6728ca55
+cd $SN
+SWM_COST_LEDGER=/home/user/agentrs/swm/results/cost_ledger.jsonl PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src \
+    timeout --signal=INT --kill-after=60 <seconds until 05:55 UTC> \
+    /home/user/swm_ext/venvs/automationbench/bin/python -B \
     archaeology/raw/P2_skills_impl/resynth.py --run-id p2dev_skills_resynth_s0 --cap 1.00 --units 25 --repair \
     --retry-budget 32000
 ```
 - Model: `ds-flash`, through `swm.llm.LLMClient`, with `run_id` `p2dev_skills_resynth_s0` and `run_cap_usd` 1.00.
-  `GuardedLLM` also refuses any call whose worst-case cost would cross the cap.
+  `GuardedLLM` also refuses any call whose worst-case cost would cross the cap. The ledger is pinned
+  (`SWM_COST_LEDGER`) to the repository's `results/cost_ledger.jsonl`, so `ledger_spend`, the guard and the
+  provenance check read the same file the client writes.
 - Thinking stays at the provider default and `--budget` stays at 12000. The one change from the smoke is the retry
   budget, 32000 instead of 24000. The smoke's only failed unit used 21,935 reasoning tokens of a 24,000 budget.
-- Run it off-peak if possible, outside 01–04 and 06–10 UTC on weekdays, when the price is half.
-- Code: the `swm2.skills` working tree as of this file, with the 40 tests in `tests/swm2/skills/` passing.
-  Record `git status` and a `sha256sum` of `src/swm2/skills/*.py` in the run directory before the run.
+- Off-peak: launched after 04:15 UTC and stopped by 05:55 UTC at the latest (`timeout`; peak starts at 06:00).
+  A run stopped by the timeout is reported as stopped, with the units it reached; it is not resumed at peak.
+- Code: a frozen snapshot of commit e805bbe (it contains the review-4 gap fixes, 37be35f; e805bbe differs from
+  37be35f only in `PROVIDER_CAPS` of `swm/llm.py`), exported with `git archive` from the commit's trees, not from
+  the working tree: `/home/user/swm_ext/p2_snapshots/r3resynth_190f6728ca55` (`src`, `tests`, `experiments/p2`,
+  `archaeology/raw/P2_env`, `results/ab_pilot_swm_s0/trajectories`, `resynth.py`; read-only).
+  - `SNAPSHOT.txt`: commit e805bbe6a99909e57c39902ade303ba7b78fa436; tree_src 190f6728ca555d57f08ee12697b62c33c1d5891b;
+    tree_tests 4ab63f7b3f722db636bd6053aa0ba66ff6d7c545; resynth.py blob bd353c512af3910d88b3ae9f4a561535304b830c;
+    `files.sha256` (273 files) sha256 827550e57cb24f62c3ed19cf552aef900d45de7d55cb569a264606a54585d982.
+  - The manifest is committed with this file as `resynth_s0_snapshot_files.sha256`.
+  - Tests on that code (the same `src`/`tests` trees as 37be35f except `PROVIDER_CAPS`): full `tests/swm2`, AB venv
+    246 passed, 4 skipped, 0 failed; swm venv 177 passed, 10 skipped, 0 failed (`P2_skills_int/logs/review4_full_*`).
+  - Run inside the snapshot (AB venv, `tests/swm2/skills`): 63 passed, 46 skipped, 1 collection error. The snapshot
+    holds no smoke artefacts, cost-ledger copy or pilot memory: the data-dependent tests skip, and
+    `test_swm2_skills_review3_regressions.py` fails at import because it reads the smoke library's code.
+- Output: the run directory `archaeology/raw/P2_skills_impl/p2dev_skills_resynth_s0/` inside the snapshot (the only
+  writable path there); copied unchanged into the repository after the run.
+
+## Ladder in this code (current; replaces the 2026-12-09 description)
+- Production mode: `SkillLibrary.open(out / "library", log)` without `allow_fake`. A record is admitted only through
+  the fresh pipeline (`SkillsKit.synthesize` -> `propose` -> `admit`); `propose` verifies its provenance: the call is
+  in the run's own call log `llm_calls.jsonl` (`LLMCallLog`, hash-chained: every line carries the hash of the
+  previous one, `chain()` re-walks the file), the code is one of that call's outputs, and the call matches exactly
+  one cost-ledger row whose top-level `response_sha256` equals the digest of the logged text and tool calls
+  (`LedgerIndex.match`). This is the first run whose learned skills can be production-admissible.
+- Static gate, including the `helpers` pre-filter (R2.8b ii).
+- L1 and L2 as in the procedure below; after L1 and again over L1+L2: the runtime effect contract from the broker
+  logs (with the review-4 fixes: observed fields bound to one lookup role and slot, list elements one-to-one), the
+  parameter rule (pinning / perturbation holds) and the log-based plus counterfactual read-back rule. A write keeps
+  route `execute` only if every write is confirmed by read-back and its contract fields are strictly bound.
+- `resynth --revalidate` is disabled; a paid run's library is never mutated afterwards.
+
+## Admission recomputation (added 2026-12-10)
+The review-4 re-check (P2_review4_skills.md §8.5-8.6) asked for four further checker fixes (B: element index bound,
+one shared index across list fields, seen-but-free values loose/unbound with case-folding, a run's own writes never
+lookup sources). They are being made in the working tree while this run uses the snapshot. After the run, the
+admission levels of this run's synthesised candidates are recomputed at $0 with the fixed checker: the same records
+(same code, same verified provenance) proposed into a FRESH production library and admitted through the same
+pipeline (no LLM call; repairs are not redone; the run's own library is not touched). BOTH results are reported:
+the levels from the run as executed (snapshot code) and the levels under the fixed checker, per skill, with every
+admission's evidence (level, route, L2 instances, contract summary). Hand-built controls are never counted.
 
 ## Inputs
 - The 7 successful learn trajectories of `results/ab_pilot_swm_s0` (episodes 2, 3, 5, 6, 9, 11, 12), unchanged.
@@ -87,3 +131,14 @@ The cap is $1.00. DeepSeek had about $1.58 left after the smoke.
   channel id) cannot be bound LLM-free on other instances. They stay at `admitted_L1` unless item B, the LLM
   argument proposer (< $0.1), is run.
 - L2 instances are other dev tasks with the same unit key, not re-instances of the source task (amendment §4.5.1).
+
+## Deviations from the 2026-12-09 text (made before the run; lead release 2026-12-10)
+1. Code: a frozen snapshot of e805bbe instead of "the working tree as of this file"; the 40-test count is replaced by
+   the current full-suite counts above. The `sha256sum`/`git status` record is the snapshot's `SNAPSHOT.txt`,
+   `files.sha256` and `working_status.txt`.
+2. The command runs from the snapshot, with `SWM_COST_LEDGER` pinned, `PYTHONDONTWRITEBYTECODE=1`, and a `timeout`
+   that stops it by 05:55 UTC (off-peak window); the arguments are unchanged.
+3. The ladder description is the current one (R2.8b contract / parameter / read-back rules, review-4 fixes,
+   production mode); the procedure steps and the success criterion are unchanged.
+4. Added: the $0 recomputation of admission levels with the fixed checker; both results are reported.
+5. Off-peak wording: launched 04:15-05:55 UTC (the 2026-12-09 text said outside 01-04 and 06-10 UTC).
