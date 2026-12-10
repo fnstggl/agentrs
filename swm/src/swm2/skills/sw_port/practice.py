@@ -389,7 +389,7 @@ class SWLoop:
         p_args = dict(rec.meta.get("sw_practice_args") or {})
         p_req = rec.meta.get("sw_practice_unit_request") or {}
         for u in kit.same_key(rec.unit_key):
-            got = kit._bind_args_prov(rec, p_args, p_req, u.request)
+            got = kit.bind_args(rec, p_args, p_req, u.request)
             if got is None:
                 continue
             args, how = got
