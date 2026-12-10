@@ -45,17 +45,19 @@ def test_kill_restart_continue(tmp_path, reference, point):
     assert start["pos"] == last["pos"]
     for k in KEYS:
         assert start["digests"][k] == last["digests"][k], k
-    if point == "after_save":
-        assert start["digests"]["repo_head"] == last["digests"]["repo_head"]
-    else:  # commits of the killed task are undone by a restore commit (history kept): same tree, new head
-        assert start["digests"]["repo_head"] != last["digests"]["repo_head"]
+    # the head is the checkpoint's own commit in both cases: commits of a killed task are undone with
+    # restore(mode="reset"), which moves the branch back and keeps the abandoned head under refs/swm2/discarded/
+    assert start["digests"]["repo_head"] == last["digests"]["repo_head"]
+    if point == "mid_l2":
         journal = [json.loads(x) for x in (root / "journal.jsonl").read_text().splitlines()]
-        assert any(j["kind"] == "resume" and j.get("repo_restored") for j in journal)
+        res = [j for j in journal if j["kind"] == "resume" and j.get("repo_restored")]
+        assert res and res[-1]["repo_restored"]["mode"] == "reset" and res[-1]["repo_restored"]["discarded_ref"]
+        assert not res[-1]["repo_restored"]["new_commit"]
     # the stream continues to the end, and the checkpoints match the uninterrupted reference run
     final = [x for x in lines(dig) if x["event"] == "saved"][-1]
     assert final["pos"] == 10
     assert final["digests"]["n_episodes"] == reference[10]["n_episodes"]
     # (repo_tree is not compared across runs: the knowledge journal inside the tree records parent commit ids,
-    # which carry wall-clock commit times; entry content and briefings are compared instead)
+    # which carry wall-clock commit times; repo_content is Repository.content_digest(), which excludes it)
     for k in ("briefing", "predictions", "wm_hypotheses", "repo_content"):
         assert final["digests"][k] == reference[10][k], k

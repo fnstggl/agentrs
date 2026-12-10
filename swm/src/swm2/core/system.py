@@ -119,9 +119,13 @@ class SWMv2:
             self.state = {k: v for k, v in st.items() if k not in ("config", "usage", "digests")}
             restored = None
             if st.get("repo_head") and self.repo.head != st["repo_head"]:
-                # commits made after the checkpoint (a task killed mid-way): bring the content back to the
-                # checkpoint's tree; history is kept (a new commit), nothing is lost from git
-                restored = self.repo.restore(st["repo_head"], message=f"resume: restore checkpoint {st['repo_head'][:12]}")
+                # commits made after the checkpoint (a task killed mid-way): move the branch back to the
+                # checkpoint's commit (mode="reset": same head sha as the checkpoint; the abandoned commits stay
+                # reachable under refs/swm2/discarded/, nothing is deleted; falls back to a restore commit if the
+                # checkpoint is not an ancestor of HEAD)
+                self.repo.restore(st["repo_head"], message=f"resume: restore checkpoint {st['repo_head'][:12]}",
+                                  mode="reset")
+                restored = dict(getattr(self.repo, "last_restore", {}) or {})
             self._journal("resume", checkpoint=str(ck.name), n_episodes=self.state["n_episodes"],
                           repo_head=self.repo.head, repo_restored=restored)
         else:
@@ -381,12 +385,10 @@ class SWMv2:
         qs = self.wm.store.queries[-n_queries:]
         preds = [self.wm.predict(q).to_dict() for q in qs]
         hyps = sorted((h, x.status, self.wm.stats[h].n, self.wm.stats[h].c) for h, x in self.wm.hyps.items())
-        view = self.repo.view
-        content = {"entries": [view.peek(i).to_dict() for i in sorted(view.ids())], "briefings": view.briefings()}
         return {"briefing": hashlib.sha256("\n\x00\n".join(texts).encode()).hexdigest(),
                 "predictions": hashlib.sha256(json.dumps(preds, sort_keys=True, default=str).encode()).hexdigest(),
                 "wm_hypotheses": hashlib.sha256(json.dumps(hyps).encode()).hexdigest(),
-                "repo_content": hashlib.sha256(json.dumps(content, sort_keys=True, default=str).encode()).hexdigest(),
+                "repo_content": self.repo.content_digest(),  # tracked content except the wall-clock journal
                 "repo_head": self.repo.head, "repo_tree": self.repo.tree_id(),
                 "skills": call(self.skills, "digest", default=NullSkills().digest()),
                 "n_episodes": int(self.state["n_episodes"]), "n_transitions": len(self.wm.store),

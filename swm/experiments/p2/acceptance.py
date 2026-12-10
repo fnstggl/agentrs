@@ -38,6 +38,7 @@ sys.path.insert(0, str(HERE.parent))
 from swm2.core import SWMConfig, SWMv2  # noqa: E402
 from swm2.core.fakes import ScriptedABExecutor, ScriptedL1, ScriptedL2, ScriptedToyExecutor  # noqa: E402
 from swm2.knowledge import synth  # noqa: E402
+from swm2.knowledge.repository import authorship_report  # noqa: E402
 from swm2.learner.levels import ACTIVE_STATUSES  # noqa: E402
 from swm2.wm import EpisodeState, Hypothesis, WorldModel, classify_obs  # noqa: E402
 from swm2.wm.hypothesis import same  # noqa: E402
@@ -190,12 +191,13 @@ def config(s: Setup, **kw: Any) -> SWMConfig:
 
 
 class Bundle:
-    def __init__(self, s: Setup, crit: str) -> None:
+    def __init__(self, s: Setup, crit: str, resume: bool = False) -> None:
         self.s = s
         self.crit = crit
         self.dir = s.out / crit / f"{s.env}_{s.llm}"
-        shutil.rmtree(self.dir, ignore_errors=True)
-        self.dir.mkdir(parents=True)
+        if not resume:  # resume (--resume): keep the bundle and continue its systems from their checkpoints
+            shutil.rmtree(self.dir, ignore_errors=True)
+        self.dir.mkdir(parents=True, exist_ok=True)
         self.t0 = time.time()
 
     def root(self, name: str = "system") -> Path:
@@ -339,6 +341,10 @@ def crit_A(s: Setup) -> dict[str, Any]:
     need_ev = [e for e in ents if e.kind in ("fact", "rule", "mechanism", "example", "episode")]
     ev_ok = [e.id for e in need_ev if e.derived_from and all(swm.resolve(x) for x in e.derived_from)]
     non_learner = sorted({j.get("author") for j in swm.repo.journal() if not str(j.get("author", "")).startswith("learner/")})
+    # git authorship (swm2.knowledge.repository.authorship_report): which author class wrote each entry/briefing file
+    # now in the repository; criterion A needs no human-written content. (Repos written before per-writer git
+    # identities existed report every commit as 'unattributed': the check then rests on the journal authors above.)
+    authorship = authorship_report(swm.repo)
     gain = predictor_gain(swm.wm, view, n_train)
     b.export(swm)
     th = THRESHOLDS["A"]
@@ -346,10 +352,12 @@ def crit_A(s: Setup) -> dict[str, Any]:
     m = {"tasks": len(recs), "kinds": dict(kinds), "missing_kinds": missing, "blocked_kinds": th["kinds_blocked"],
          "learner_provenance_share": round(len(prov_ok) / max(1, len(ents)), 4),
          "evidence_resolves_share": round(len(ev_ok) / max(1, len(need_ev)), 4), "non_learner_authors": non_learner,
+         "authorship": {k: authorship[k] for k in ("commits", "by_class", "content_files", "content_by_class",
+                                                   "human_content", "no_human_commits", "no_human_content")},
          "ablation_predictive": gain, "success_rate": sum(r["feedback"]["success"] for r in recs) / max(1, len(recs))}
     ok = (not missing and m["learner_provenance_share"] >= th["learner_provenance_share"]
           and m["evidence_resolves_share"] >= th["evidence_resolves_share"] and not non_learner
-          and gain["diff_ci95"][1] > th["ablation_ci95_lower_gt"])
+          and authorship["no_human_content"] and gain["diff_ci95"][1] > th["ablation_ci95_lower_gt"])
     return b.write(m, ok, notes=["kind 'skill' needs the skills component (slot empty) -- not counted",
                                  "ablation = predictive information of repository entries on unseen probe "
                                  "transitions (with - without, per transition, bootstrap CI); the task-score "
@@ -467,20 +475,53 @@ def crit_D(s: Setup) -> dict[str, Any]:
 
 # ---------------------------------------------------------------------------------------------- E
 def crit_E(s: Setup) -> dict[str, Any]:
-    b = Bundle(s, "E")
+    resume = bool(getattr(ARGS, "resume", False))
+    b = Bundle(s, "E", resume=resume)
     dev, refs, _ = make_dev(s)
-    on = SWMv2(b.root("system_on"), config(s), **make_llms(s, "E_on"))
-    off = SWMv2(b.root("system_off"), config(s, in_task_learning=False), **make_llms(s, "E_off"))
-    r_on, r_off = [], []
+
+    def open_sys(name: str, tag: str, **cfg: Any) -> SWMv2:
+        r = b.root(name)
+        if resume and (r / "ckpt" / "state.json").exists():  # same stored config, same stream position
+            return SWMv2.load(r, **make_llms(s, tag))
+        return SWMv2(r, config(s, **cfg), **make_llms(s, tag))
+
+    on = open_sys("system_on", "E_on")
+    off = open_sys("system_off", "E_off", in_task_learning=False)
     for pos in range(len(refs)):  # interleaved: task k with in-task learning on, then off (complete pairs)
-        a = on.run_stream(dev, refs[: pos + 1], stream="E_on")
+        on.run_stream(dev, refs[: pos + 1], stream="E_on")  # no-op for positions already checkpointed
         if stopped("E"):
             break
-        c = off.run_stream(dev, refs[: pos + 1], stream="E_off")
+        off.run_stream(dev, refs[: pos + 1], stream="E_off")
         if stopped("E"):
             break
-        r_on += a
-        r_off += c
+    # pairs from the completed episode records on disk (a killed, uncheckpointed episode has no record)
+    t_on = {t["ref"]: t for t in traces(on)}
+    t_off = {t["ref"]: t for t in traces(off)}
+    r_on = [t_on[r] for r in refs if r in t_on and r in t_off]
+    r_off = [t_off[r] for r in refs if r in t_on and r in t_off]
+    restarts = []
+    for name, sw in (("system_on", on), ("system_off", off)):
+        j = sw.journal()
+        started = [x for x in j if x["kind"] == "task_start"]
+        # an episode started again after a resume was not checkpointed before the kill: its first attempt is
+        # discarded (its record, if any, was overwritten by the re-run); report whether it had reached task_end
+        attempts: dict[str, dict[str, Any]] = {}
+        for x in j:
+            if x["kind"] == "task_start":
+                prev = attempts.get(x["episode"])
+                if prev is not None:
+                    restarts.append({"system": name, "discarded_partial_episode": x["episode"], "ref": prev["ref"],
+                                     "first_attempt_started": prev["ts"], "reached_task_end": prev["ended"],
+                                     "rerun_started": x["ts"]})
+                attempts[x["episode"]] = {"ref": x["ref"], "ts": x["ts"], "ended": False}
+            elif x["kind"] == "task_end" and x.get("episode") in attempts:
+                attempts[x["episode"]]["ended"] = True
+            elif x["kind"] == "resume":
+                restarts.append({"system": name, "resume_ts": x["ts"], "checkpoint": x.get("checkpoint"),
+                                 "n_episodes_at_resume": x.get("n_episodes"),
+                                 "repo_restored": x.get("repo_restored")})
+        if started:
+            b.t0 = min(b.t0, dt.datetime.fromisoformat(started[0]["ts"]).timestamp())
     diffs = [float(a["feedback"]["score"]) - float(c["feedback"]["score"]) for a, c in zip(r_on, r_off)]
     sdiffs = [float(a["feedback"]["success"]) - float(c["feedback"]["success"]) for a, c in zip(r_on, r_off)]
     inst = []
@@ -502,7 +543,7 @@ def crit_E(s: Setup) -> dict[str, Any]:
             "score_off": round(sum(r["feedback"]["score"] for r in r_off[:npair]) / npair, 4),
             "on_minus_off_ci95": boot_ci(diffs), "pairs": len(diffs),
             "success_on_minus_off_ci95": boot_ci(sdiffs), "chain_instances": len(inst),
-            "l1_calls": sum(r["l1_chains"] for r in r_on)}
+            "l1_calls": sum(len(t["wm"]["l1"]) for t in r_on), "restarts": restarts}
     return b.write(meas, len(inst) >= THRESHOLDS["E"]["chain_instances_min"],
                    notes=["instance = surprise -> hypothesis (L1-accepted or the world model's own at that step) "
                           "-> note injected -> next action differs from the failing call; see chain_instances.json"])
@@ -689,14 +730,17 @@ def crit_I(s: Setup) -> dict[str, Any]:
                       "final_equals_uninterrupted": {k: fin["digests"][k] == ref[12][k]
                                                      for k in ("briefing", "predictions", "wm_hypotheses",
                                                                "repo_content")}}
+        jr = [json.loads(x) for x in (b.root(point) / "journal.jsonl").read_text().splitlines()]
+        res[point]["repo_restored"] = [j.get("repo_restored") for j in jr if j.get("kind") == "resume"]
     from swm2.core.system import export_repo_history
     for name in ("reference", "mid_l2", "after_save"):
         export_repo_history(b.root(name) / "knowledge", b.root(name))
     ok = all(all(v for k, v in r["equal_at_restart"].items() if k in THRESHOLDS["I"]["digests_equal"])
              and r["final_pos"] == 12 and all(r["final_equals_uninterrupted"].values()) for r in res.values())
-    return b.write(res, ok, notes=["mid_l2: the killed task's learner commits are undone by a restore commit "
-                                   "(history kept), so the content/tree digests match while the head sha differs; "
-                                   "after_save: head identical"])
+    return b.write(res, ok, notes=["mid_l2: the killed task's learner commits are undone with "
+                                   "Repository.restore(mode='reset'): the branch moves back to the checkpoint's "
+                                   "commit (same head sha), the abandoned head stays under refs/swm2/discarded/; "
+                                   "after_save: nothing to undo, head identical"])
 
 
 # ---------------------------------------------------------------------------------------------- J
@@ -768,6 +812,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--offset", type=int, default=0, help="AB: skip this many shuffled task names")
     ap.add_argument("--from-root", default="", help="H: copy this learned system as the small repository")
     ap.add_argument("--date", default="", help="run-id date (default: today UTC)")
+    ap.add_argument("--resume", action="store_true", help="E: continue a killed run from its checkpoints")
     ap.add_argument("--out", default=str(OUT))
     ARGS = ap.parse_args(argv)
     global RUN_DATE

@@ -24,10 +24,10 @@ from typing import Any, Iterable
 from swm2.runtime.loop import ToolResult, ToolSpec
 
 from .admission import (ArgProposer, Validator, admit, l1_case, l2_case_from_proposer, l2_case_from_unit,
-                        trace_steps)
+                        reference_writes, trace_steps)
 from .equivalence import generated_ids
 from .capture import Trace, TraceStore
-from .discovery import EffectUnit, discover, families, rank_units
+from .discovery import EffectUnit, discover, families, rank_units, recurring_sequences
 from .generalize import anti_unify, apply_bindings, ground_args, infer_bindings
 from .llmlog import LLMCallLog
 from .record import RegressionCase, SkillRecord
@@ -113,47 +113,190 @@ class SkillsKit:
         return {"ok": True, "unit": unit_id, "record_id": rec.record_id, "name": rec.name, "calls": res.call_ids,
                 "cost": res.cost_usd, "replay_args": res.replay_args, "ungrounded_args": ungrounded}
 
+    # -------------------------------------------------------------------------------------------- composition
+    def occurrences(self, keys: Iterable[str]) -> list[list[EffectUnit]]:
+        """Every place where the unit keys ``keys`` occur consecutively (repeats collapsed, as in
+        ``discovery.recurring_sequences``) in a trace; one occurrence (the first) per trace."""
+        keys = list(keys)
+        per: dict[str, list[list[EffectUnit]]] = {}
+        for u in sorted(self.units(), key=lambda u: (u.trace_id, u.write_step)):
+            runs = per.setdefault(u.trace_id, [])
+            if runs and runs[-1][-1].key == u.key:
+                continue                                  # a repeat of the same key: keep the first write
+            runs.append([u])
+        out = []
+        for tid, runs in per.items():
+            flat = [r[0] for r in runs]
+            for i in range(len(flat) - len(keys) + 1):
+                if [x.key for x in flat[i:i + len(keys)]] == keys:
+                    out.append(flat[i:i + len(keys)])
+                    break
+        return out
+
+    @staticmethod
+    def seq_id(occ: list[EffectUnit]) -> str:
+        return f"seq:{occ[0].trace_id}#{','.join(str(u.write_step) for u in occ)}"
+
+    def occurrence(self, seq_id: str) -> list[EffectUnit]:
+        tid, steps = seq_id[len("seq:"):].rsplit("#", 1)
+        want = [int(x) for x in steps.split(",")]
+        by = {u.write_step: u for u in self.units() if u.trace_id == tid}
+        if not all(w in by for w in want):
+            raise KeyError(f"no sequence {seq_id!r}")
+        return [by[w] for w in want]
+
+    def covering(self, key: str) -> SkillRecord | None:
+        """The admitted, non-composite skill whose unit key is ``key`` (highest level, newest)."""
+        recs = [r for r in self.library.admitted() if r.unit_key == key and not r.meta.get("composite")]
+        return max(recs, key=lambda r: (r.level == "trusted", r.level == "admitted_L2", r.version)) if recs else None
+
+    def component_args(self, comp: SkillRecord, unit: EffectUnit) -> dict[str, Any] | None:
+        """LLM-free arguments for ``comp`` that reproduce ``unit``'s write: the bindings of the component's own L1
+        case applied to this write's request (the same partial-binding rule as ``l2_cases``)."""
+        l1 = [c for c in comp.regression_cases if c.level == "L1"]
+        uid = comp.meta.get("unit")
+        if not l1 or not uid:
+            return None
+        if uid == unit.unit_id:
+            return dict(l1[0].args)
+        return self._bind_args(comp, l1[0].args, self.unit(uid).request, unit.request)
+
+    def sequences(self, k: int = 10) -> list[dict[str, Any]]:
+        """Recurring sequences of unit keys (whole-task / composite candidates) with, per key, the admitted skill
+        that covers it (None if none yet)."""
+        out = []
+        for seq in recurring_sequences(self.units()):
+            occ = self.occurrences(seq.keys)
+            if not occ:
+                continue
+            cover = {kk: (self.covering(kk).name if self.covering(kk) else None) for kk in seq.keys}
+            out.append({"seq_id": self.seq_id(occ[0]), "keys": list(seq.keys), "traces_with_sequence": len(seq.traces),
+                        "covered_by": cover, "ready": all(cover.values()),
+                        "occurrences": [self.seq_id(o) for o in occ][:6]})
+            if len(out) >= k:
+                break
+        return out
+
+    def synthesize_sequence(self, seq_id: str) -> dict[str, Any]:
+        from .synthesis import synthesize_composite
+        try:
+            occ = self.occurrence(seq_id)
+        except KeyError as e:
+            return {"ok": False, "error": str(e)}
+        comps = []
+        for u in occ:
+            c = self.covering(u.key)
+            if c is None:
+                return {"ok": False, "seq_id": seq_id, "error": f"no admitted skill covers {u.key}: admit one first"}
+            args = self.component_args(c, u)
+            if args is None:
+                return {"ok": False, "seq_id": seq_id, "error": f"{c.name}: arguments for {u.unit_id} not derivable"}
+            comps.append((c, args))
+        tr = self.traces.get(occ[0].trace_id)
+        others = [o for o in self.occurrences([u.key for u in occ]) if o[0].trace_id != occ[0].trace_id]
+        res = synthesize_composite(self.llm, self.log, occ, tr, self.adapter, comps, learner_run=self.learner_run,
+                                   seq_id=seq_id, other_occurrences=others, budget=self.budget,
+                                   retry_budget=self.retry_budget)
+        if res.status != "ok" or res.record is None:
+            self.synth_failures.append({"unit": seq_id, "error": res.error, "calls": res.call_ids})
+            return {"ok": False, "seq_id": seq_id, "error": res.error, "calls": res.call_ids, "cost": res.cost_usd}
+        rec = res.record
+        if self.library.versions(rec.name):
+            rec.version = self.library.next_version(rec.name)
+        prov, ungrounded = ground_args(res.replay_args, tr, skill_doc=rec.doc)
+        rec.regression_cases.append(l1_case(rec, tr, self.adapter, res.replay_args,
+                                            source=f"llm:{res.call_ids[-1]}",
+                                            unit_steps=[u.write_step for u in occ], require_all=True,
+                                            arg_provenance=prov))
+        if ungrounded:
+            rec.meta["case_holds"] = [f"replay args not found in the source trace: {ungrounded}"]
+            rec.holds = list(rec.meta["case_holds"])
+        rec.meta["replay_args_ungrounded"] = ungrounded
+        self.library.propose(rec)
+        self.unit_of[rec.name] = seq_id
+        return {"ok": True, "seq_id": seq_id, "record_id": rec.record_id, "name": rec.name, "calls": res.call_ids,
+                "components": [c.record_id for c, _ in comps], "cost": res.cost_usd,
+                "replay_args": res.replay_args, "ungrounded_args": ungrounded}
+
+    @staticmethod
+    def _pseudo(occ: list[EffectUnit]) -> dict[str, Any]:
+        """A sequence's writes as one request (for bindings and anti-unification)."""
+        return {"args": {f"u{i}": u.request for i, u in enumerate(occ)}}
+
+    def _bind_args(self, rec: SkillRecord, l1_args: dict[str, Any], src_req: dict[str, Any],
+                   other_req: dict[str, Any]) -> dict[str, Any] | None:
+        """Partial bindings (review fix 6, LT1): see ``l2_cases``. None if a parameter cannot be derived."""
+        b = infer_bindings(l1_args, src_req)
+        sig = rec.signature or {}
+        if not sig:
+            try:
+                from .signature import signature_from_source
+                sig = signature_from_source(rec.code, rec.name, require_annotations=False).to_dict()
+            except Exception:  # noqa: BLE001 -- the gate will reject it
+                sig = {}
+        defaults = {p["name"]: p.get("default") for p in sig.get("params") or [] if p.get("has_default")}
+        args: dict[str, Any] = {}
+        for k, v in l1_args.items():
+            if k in b:
+                got = apply_bindings({k: b[k]}, other_req)
+                if got is not None:
+                    args[k] = got[k]
+                elif k in defaults:
+                    args[k] = defaults[k]
+            elif v in ([], {}, None, "") and not isinstance(v, bool):
+                args[k] = v
+            elif k in defaults and json.dumps(defaults[k], sort_keys=True, default=str) == \
+                    json.dumps(v, sort_keys=True, default=str):
+                args[k] = v
+        return args if set(args) == set(l1_args) else None
+
+    def _composite_l2(self, rec: SkillRecord, l1: list[RegressionCase], seq_id: str) -> list[RegressionCase]:
+        out: list[RegressionCase] = []
+        occ = self.occurrence(seq_id)
+        src_instances = {c.instance_ref for c in l1}
+        for o in self.occurrences([u.key for u in occ]):
+            if o[0].instance_ref in src_instances or o[0].trace_id == occ[0].trace_id:
+                continue
+            args = self._bind_args(rec, l1[0].args, self._pseudo(occ), self._pseudo(o))
+            if args is None:
+                rec.meta.setdefault("l2_unbound", []).append(f"{self.seq_id(o)}: unbound")
+                continue
+            tr = self.traces.get(o[0].trace_id)
+            gen = generated_ids(trace_steps(tr, self.adapter), only={n for n, s in enumerate(
+                [x for x in tr.steps if not x.source.startswith("probe")]) if s.i < o[0].write_step})
+            dep = sorted(g for g in gen if g in json.dumps(args, ensure_ascii=False))
+            if dep:
+                rec.meta.setdefault("l2_unbound", []).append(f"{self.seq_id(o)}: depends on earlier ids {dep[:3]}")
+                continue
+            ref = reference_writes(tr, self.adapter, [u.write_step for u in o])
+            out.append(RegressionCase(f"L2:{self.seq_id(o)}", tr.instance_ref, args, "L2", f"trace:{self.seq_id(o)}",
+                                      {k: "bound from the sequence's requests" for k in args}, ref, True, [],
+                                      self.adapter.catalogue().fingerprint()))
+            if len(out) >= self.max_l2:
+                break
+        return out
+
     # -------------------------------------------------------------------------------------------- admission
     def l2_cases(self, rec: SkillRecord) -> list[RegressionCase]:
         out: list[RegressionCase] = []
         l1 = [c for c in rec.regression_cases if c.level == "L1"]
         unit_id = self.unit_of.get(rec.name) or rec.meta.get("unit")
+        if unit_id and l1 and str(unit_id).startswith("seq:"):
+            return self._composite_l2(rec, l1, unit_id)
         if unit_id and l1:
             u = self.unit(unit_id)
             b = infer_bindings(l1[0].args, u.request)
-            # review fix 6 (LT1): the signature first (a fresh candidate has not been through the gate yet), so the
-            # declared defaults are the skill's own
-            sig = rec.signature or {}
-            if not sig:
-                try:
-                    from .signature import signature_from_source
-                    sig = signature_from_source(rec.code, rec.name, require_annotations=False).to_dict()
-                except Exception:  # noqa: BLE001 -- the gate will reject it
-                    sig = {}
-            defaults = {p["name"]: p.get("default") for p in sig.get("params") or [] if p.get("has_default")}
             src_instances = {c.instance_ref for c in l1}
             seen = set()
             for o in self.same_key(u.key):
                 if o.instance_ref in src_instances or o.instance_ref in seen:
                     continue
-                # Partial bindings. A BOUND parameter (its L1 value is a field of the compared request) takes the
-                # other request's value, or its declared default when that request lacks the field -- the field is
-                # compared, so a wrong default fails. An UNBOUND parameter (not expressed in the request) keeps an
-                # empty L1 value ([], {}, None, "") or an L1 value equal to its declared default; anything else
-                # cannot be derived LLM-free and the instance is skipped.
-                args: dict[str, Any] | None = {}
-                for k, v in l1[0].args.items():
-                    if k in b:
-                        got = apply_bindings({k: b[k]}, o.request)
-                        if got is not None:
-                            args[k] = got[k]
-                        elif k in defaults:
-                            args[k] = defaults[k]
-                    elif v in ([], {}, None, "") and not isinstance(v, bool):
-                        args[k] = v
-                    elif k in defaults and json.dumps(defaults[k], sort_keys=True, default=str) == \
-                            json.dumps(v, sort_keys=True, default=str):
-                        args[k] = v
+                # review fix 6 (LT1): partial bindings, the signature first (``_bind_args``). A BOUND parameter (its
+                # L1 value is a field of the compared request) takes the other request's value, or its declared
+                # default when that request lacks the field -- the field is compared, so a wrong default fails. An
+                # UNBOUND parameter keeps an empty L1 value or an L1 value equal to its declared default; anything
+                # else cannot be derived LLM-free and the instance is skipped.
+                args = self._bind_args(rec, l1[0].args, u.request, o.request) or {}
                 if set(args) != set(l1[0].args):
                     missing = sorted(set(l1[0].args) - set(args or {}))
                     rec.meta.setdefault("l2_unbound", []).append(f"{o.unit_id}: unbound {missing}")
@@ -191,6 +334,10 @@ class SkillsKit:
         unit_id = self.unit_of.get(rec.name) or rec.meta.get("unit")
         if not unit_id:
             return set(), 1
+        if str(unit_id).startswith("seq:"):
+            occ = self.occurrences([u.key for u in self.occurrence(unit_id)])
+            _, varying = anti_unify([self._pseudo(o) for o in occ])
+            return varying, max(1, len({o[0].instance_ref for o in occ}))
         u = self.unit(unit_id)
         same = self.same_key(u.key)
         _, varying = anti_unify([x.request for x in same])
@@ -203,11 +350,16 @@ class SkillsKit:
         if rec.status != "candidate":
             return {"ok": False, "error": f"{rec.record_id} is {rec.status}, not a candidate"}
         unit_id = self.unit_of.get(rec.name) or rec.meta.get("unit")
-        traces = [self.traces.get(self.unit(unit_id).trace_id)] if unit_id else []
+        if unit_id and str(unit_id).startswith("seq:"):
+            occ = self.occurrence(unit_id)
+            traces = [self.traces.get(occ[0].trace_id)]
+            others = [o[0].trace_id for o in self.occurrences([u.key for u in occ])]
+        else:
+            traces = [self.traces.get(self.unit(unit_id).trace_id)] if unit_id else []
+            others = [u.trace_id for u in self.same_key(self.unit(unit_id).key)] if unit_id else []
         varying, n_inst = self.varying(rec)
         if n_inst > 1:
-            traces += [self.traces.get(u.trace_id) for u in self.same_key(self.unit(unit_id).key)
-                       if u.trace_id != traces[0].trace_id]
+            traces += [self.traces.get(t) for t in dict.fromkeys(others) if t != traces[0].trace_id]
         res = admit(self.library, rec, self.validator, traces=traces, mode=self.mode, l2_cases=self.l2_cases(rec),
                     varying_values=varying)
         return {"ok": True, **res.summary()}
@@ -225,7 +377,9 @@ class SkillsKit:
         if not failing and not rec.gate.get("rejections") and not rec.holds:
             return {"ok": False, "error": f"{rec.record_id} passes its cases; nothing to repair"}
         unit_id = self.unit_of.get(rec.name) or rec.meta.get("unit")
-        traces = [self.traces.get(self.unit(unit_id).trace_id)] if unit_id else []
+        tid = (self.occurrence(unit_id)[0].trace_id if str(unit_id).startswith("seq:") else
+               self.unit(unit_id).trace_id) if unit_id else None
+        traces = [self.traces.get(tid)] if tid else []
         out = repair(self.llm, self.log, self.library, rec, failing, self.validator, learner_run=self.learner_run,
                      traces=traces, mode=self.mode, l2_cases=self.l2_cases(rec), budget=self.budget,
                      retry_budget=self.retry_budget)
@@ -246,10 +400,12 @@ class SkillsKit:
 
         def t_candidates(session: Any, a: dict[str, Any]) -> ToolResult:
             return ToolResult(True, j({"units": self.candidates(int(a.get("k", 20)), a.get("key")),
+                                       "sequences": self.sequences(int(a.get("k", 20))),
                                        "library_candidates": [r.record_id for r in self.library.candidates()]}))
 
         def t_synth(session: Any, a: dict[str, Any]) -> ToolResult:
-            r = self.synthesize(str(a["unit_id"]))
+            uid = str(a["unit_id"])
+            r = self.synthesize_sequence(uid) if uid.startswith("seq:") else self.synthesize(uid)
             return ToolResult(bool(r.get("ok")), j(r))
 
         def t_admit(session: Any, a: dict[str, Any]) -> ToolResult:
@@ -266,11 +422,13 @@ class SkillsKit:
         obj = {"type": "object", "additionalProperties": False}
         return [
             ToolSpec("skill_candidates", "List effect units discovered in the captured traces (LLM-free), ranked "
-                     "for synthesis, and the library's current skill candidates.",
+                     "for synthesis; recurring sequences of writes (composite candidates: ready when every write is "
+                     "covered by an admitted skill); and the library's current skill candidates.",
                      {**obj, "properties": {"k": {"type": "integer"}, "key": {"type": "string"}}}, t_candidates,
                      "skills"),
-            ToolSpec("skill_synthesize", "Write a skill for one effect unit (one LLM call). The result is stored "
-                     "as a candidate (never visible to the executor until admitted).",
+            ToolSpec("skill_synthesize", "Write a skill for one effect unit, or a composite for one recurring "
+                     "sequence (unit_id \"seq:...\"; it calls the admitted skills covering its writes) -- one LLM "
+                     "call. The result is stored as a candidate (never visible to the executor until admitted).",
                      {**obj, "properties": {"unit_id": {"type": "string"}}, "required": ["unit_id"]}, t_synth,
                      "skills"),
             ToolSpec("skill_admit", "Validate a candidate: static gate, replay on its source instance (L1), and on "

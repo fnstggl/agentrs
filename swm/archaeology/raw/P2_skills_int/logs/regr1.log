@@ -1,0 +1,30 @@
+........F
+=================================== FAILURES ===================================
+_____________ test_review_rejected_gmail_candidates_stay_rejected ______________
+
+world = {'ad': <swm2.skills.ab.ABSkillEnv object at 0x7f0608596cf0>, 'lib': <swm2.skills.library.SkillLibrary object at 0x7f06...t reproduced: POST gmail.googleapis.com/gmail/v1/users/me/messages/send'])], 'l2': [], 'label': 'G1c', ...}, ...}, ...}
+
+    def test_review_rejected_gmail_candidates_stay_rejected(world):
+        want = {"G1b2": {"hold"}, "G2b": {"L1"}, "G2c": {"L1"}, "G3a": {"S"}, "G3b": {"L1"}, "G3d": {"L1"},
+                "G5a": {"L1"}, "G6a": {"L1"}, "G6b": {"L1"}}
+        for label, stages in want.items():
+            row = gmail(world, label)
+>           assert row["status"] == "candidate" and row["stage"] in stages, (label, row)
+E           AssertionError: ('G6a', {'holds': [], 'l1': [], 'l2': [], 'label': 'G6a', ...})
+E           assert ('candidate' == 'candidate'
+E             
+E               candidate and 'S' in {'L1'})
+
+swm/tests/swm2/skills/test_swm2_skills_review_regressions.py:290: AssertionError
+=============================== warnings summary ===============================
+../swm_ext/venvs/automationbench/lib/python3.13/site-packages/_pytest/config/__init__.py:1428
+  /home/user/swm_ext/venvs/automationbench/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED swm/tests/swm2/skills/test_swm2_skills_review_regressions.py::test_review_rejected_gmail_candidates_stay_rejected
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 8 passed, 1 warning in 30.88s
+EXIT 1

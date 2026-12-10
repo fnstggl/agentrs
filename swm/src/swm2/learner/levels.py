@@ -28,9 +28,10 @@ from collections import defaultdict
 from typing import Any, Callable
 
 from swm.llm import Usage, extract_json
-from swm2.knowledge import (Candidate, Entry, close_question, Repository, Scope, SettleCase, ValidationError, advance,
+from swm2.knowledge import (Candidate, Entry, Repository, Scope, SettleCase, ValidationError, advance,
                             compression_report, deduplicate, find_near_duplicates, find_value_conflicts,
                             learner_index, merge, merge_candidates, open_question, record_contradiction)
+from swm2.knowledge.docket import promote_deferred
 from swm2.knowledge.schema import ACTIVE_STATUSES
 from swm2.wm import Hypothesis, LLMProposer, WorldModel
 from swm2.wm.hypothesis import same
@@ -73,13 +74,9 @@ def write_docket(tx: Any, wm: WorldModel, clusters: dict[str, list[dict[str, Any
     the most informative probe the world model knows (expected information gain)."""
     out = []
     existing = {}
-    open_q = []
     for e in tx.entries(kinds=("question",)):
-        if e.question is not None and e.question.state == "open":
-            open_q.append(e)
-            if e.meta.get("cluster_key"):
-                existing[e.meta["cluster_key"]] = e.id
-    cap = int(tx.repo.config.get("docket_max_open", 0) or 0)
+        if e.question is not None and e.question.state == "open" and e.meta.get("cluster_key"):
+            existing[e.meta["cluster_key"]] = e.id
     n_new = 0
     for key, evs in sorted(clusters.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         ev_ids = sorted({e["transition_id"] for e in evs})
@@ -104,22 +101,19 @@ def write_docket(tx: Any, wm: WorldModel, clusters: dict[str, list[dict[str, Any
         q = f"Why does {action} give {target} = {observed}? ({len(evs)} surprise(s))"
         bits = max([float(e.get("score") or 0.0) for e in evs] + [0.0])
         prio = min(1.0, 0.3 + 0.1 * len(evs) + 0.05 * bits)
-        if cap and len(open_q) >= cap:  # docket full: drop the lowest-priority open question if this one outranks it
-            low = min(open_q, key=lambda x: (x.question.priority if x.question else 0.0, x.id))
-            if (low.question.priority if low.question else 0.0) >= prio:
-                continue
-            close_question(tx, low.id, state="dropped", resolution="dropped by L0: docket at capacity and a "
-                                                                    "higher-priority surprise cluster arrived")
-            open_q.remove(low)
-            existing = {k: v for k, v in existing.items() if v != low.id}
-            out.append({"op": "drop", "id": low.id})
+        before = set(tx.staged_ids()) | {x.id for x in tx.entries(kinds=("question",))}
+        # docket at capacity: overflow="merge" merges into a question about the same entries/text, else defers
+        # by rank (swm2.knowledge.docket); every merge/deferral is a journal op
         e = open_question(tx, _short(q, 290), scope=scope, candidates=cands,
                           settle=[SettleCase(description=f"an observation of {action} where the candidate "
                                                          f"explanations predict different {target}", probe=probe)],
-                          priority=prio, derived_from=ev_ids + [episode_ev])
-        open_q.append(e)
-        tx.edit(e.id, lambda x: x.meta.update(cluster_key=key, surprise_ids=[ev["id"] for ev in evs][:20]))
-        out.append({"op": "open", "id": e.id, "key": key, "evidence": ev_ids})
+                          priority=prio, derived_from=ev_ids + [episode_ev], overflow="merge")
+        if e.id in before:  # merged into an existing question: keep its own cluster key
+            out.append({"op": "merged", "id": e.id, "key": key, "evidence": ev_ids})
+        else:
+            tx.edit(e.id, lambda x: x.meta.update(cluster_key=key, surprise_ids=[ev["id"] for ev in evs][:20]))
+            st = tx.get(e.id).question.state
+            out.append({"op": "deferred" if st == "deferred" else "open", "id": e.id, "key": key, "evidence": ev_ids})
         n_new += 1
     return out
 
@@ -483,14 +477,6 @@ class Consolidator:
         ops: list[dict[str, Any]] = []
         # ---------------------------------------------------------------- knowledge pass
         with repo.transaction(f"L3 consolidation at t={t}", t=t, author="learner/L3") as tx:
-            cap = int(repo.config.get("docket_max_open", 0) or 0)
-            open_q = sorted((e for e in tx.entries(kinds=("question",))
-                             if e.question is not None and e.question.state == "open"),
-                            key=lambda x: (x.question.priority, x.id))
-            for e in open_q[: max(0, len(open_q) - cap)] if cap else []:
-                close_question(tx, e.id, state="dropped", resolution="dropped by L3: docket over capacity "
-                                                                       "(lowest priority)")
-                ops.append({"op": "drop_question", "id": e.id})
             for g in find_near_duplicates(tx, threshold=self.dedup_threshold):
                 live = [i for i in g.ids if tx.exists(i) and tx.get(i).status != "retired"]
                 if len(live) >= 2:
@@ -519,16 +505,14 @@ class Consolidator:
             for a, b, sim in find_value_conflicts(tx):
                 if tuple(sorted((a, b))) in known_pairs:
                     continue
-                n_open = sum(1 for e in tx.entries(kinds=("question",))
-                             if e.question is not None and e.question.state == "open")
-                if n_rec >= self.max_contradictions or (cap and n_open >= cap):
-                    ops.append({"op": "skip_contradiction", "ids": [a, b], "why": "per-run limit or docket full"})
+                if n_rec >= self.max_contradictions:
+                    ops.append({"op": "skip_contradiction", "ids": [a, b], "why": "per-run limit"})
                     continue
                 n_rec += 1
                 c = record_contradiction(tx, [a, b], evidence={a: tx.get(a).evidence_for[:5], b: tx.get(b).evidence_for[:5]},
                                          note=f"L3: same claim, different numbers (similarity {sim:.2f})",
                                          settle=[SettleCase(description="an observation where the two values predict "
-                                                                        "different outcomes")])
+                                                                        "different outcomes")], overflow="merge")
                 known_pairs.add(tuple(sorted((a, b))))
                 ops.append({"op": "record_contradiction", "ids": [a, b], "id": c.id})
             # entries whose world-model hypothesis has since been refuted: contradicted (revision, not deletion)
@@ -550,6 +534,9 @@ class Consolidator:
                 for e in ents[:8]:
                     lines.append(f"- [{e.id}] {e.brief} ({e.n_for} for / {e.n_against} against)")
                 tx.set_briefing(sc, "\n".join(lines))
+            promoted = promote_deferred(tx)  # reopen deferred questions while the docket has room
+            if promoted:
+                ops.append({"op": "promote_deferred", "ids": promoted})
             ops.append({"op": "briefings", "scopes": sorted(by_scope)})
         commit = tx.result.snapshot_id if tx.result else None
         after_view = repo.view_at(repo.head)

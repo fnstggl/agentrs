@@ -25,7 +25,6 @@ count), else "request-equivalence" (route capped at advise until L3).
 from __future__ import annotations
 
 import dataclasses
-import re
 from typing import Any, Iterable
 
 from .dialect import NAMESPACES, DialectError, extract_effects, post_analysis, unresolved_names, v1_check
@@ -191,12 +190,13 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
         # request value that differs across instances, or copied from the observations of some instances but absent
         # from others (the caller marks those "observation"), is instance data; vocabulary seen in every instance
         # ("observation-constant") is not
-        vv = {str(v).lower() for v in varying_values}
-        vv_sub = {v for v in vv if len(v) >= 6 and (re.search(r"[@\d]", v) or len(v) >= 12)}
         from .dialect import extract_literals
+        from .discovery import instance_fragment
+        vv = {str(v).lower() for v in varying_values}
+        vv_sub = {v for v in vv if instance_fragment(v)}
         memo = sorted({lit.value for lit in extract_literals(code, name)
-                       if lit.context not in ("message", "return-key") and (lit.value.lower() in vv or
-                                                               any(v in lit.value.lower() for v in vv_sub))} |
+                       if lit.context not in ("message", "return-key") and
+                       (lit.value.lower() in vv or any(v in lit.value.lower() for v in vv_sub))} |
                       {x["value"] for x in lits if x.get("cls") == "observation"})
         checks.append(Check("literals", not memo, "hold",
                             f"literal(s) that are instance data (vary across instances) {memo}: make them "

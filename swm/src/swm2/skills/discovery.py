@@ -390,11 +390,12 @@ def _norm_label(s: str) -> str:
 _TOKEN_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|[A-Za-z0-9_-]*\d[A-Za-z0-9_-]*")
 
 
-def _instance_fragment(v: str) -> bool:
+def instance_fragment(v: str) -> bool:
     """An observed string specific enough that finding it INSIDE a literal means the literal embeds instance data
-    (an email, an id or number, or a long phrase); short vocabulary is not."""
+    (an email, an id or number: >= 6 chars with "@" or a digit; or a phrase: >= 12 chars with a space); a single
+    word is vocabulary, not instance data."""
     v = v.strip()
-    return len(v) >= 6 and (bool(re.search(r"[@\d]", v)) or len(v) >= 12)
+    return len(v) >= 6 and (bool(re.search(r"[@\d]", v)) or (len(v) >= 12 and bool(re.search(r"\s", v))))
 
 
 @dataclasses.dataclass
@@ -473,7 +474,7 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
         return obs_first, wrote, where
 
     fragments: list[str] = sorted({v for tl in timelines for x in tl for v in x.contents
-                                   if _instance_fragment(v) and v not in instr and v not in labels},
+                                   if instance_fragment(v) and v not in instr and v not in labels},
                                   key=len, reverse=True)
     out = []
     for lit in extract_literals(code, name):
@@ -495,7 +496,7 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
             # instance fragments inside the literal (review fix 4: "To: <recipient>")
             frag = [v for v in fragments if v in c and v != c]
             frag += [tok.lower() for tok in _TOKEN_RE.findall(lit.value)
-                     if _instance_fragment(tok) and tok.lower() not in instr and tok.lower() != c]
+                     if instance_fragment(tok) and tok.lower() not in instr and tok.lower() != c]
             for v in dict.fromkeys(frag):
                 obs_first, _, w = observed_first(v)
                 if obs_first:
@@ -507,4 +508,4 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
 
 __all__ = ["ValueOrigin", "EffectUnit", "Family", "RecurringSequence", "leaves", "get_path", "request_values",
            "trace_origin", "backward_slice", "effect_units", "discover", "families", "recurring_sequences",
-           "rank_units", "classify_literals"]
+           "rank_units", "classify_literals", "instance_fragment"]
