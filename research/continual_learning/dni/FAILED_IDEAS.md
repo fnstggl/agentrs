@@ -103,3 +103,25 @@ team that ran them, with the LOG.jsonl run ids.
   — dni/teams/E/FAILED.md FE-1.
 - [F-E-2] Stream anchoring (SA-CLS) on top of CLS-ER — +0.002 to +0.016 — once a slow EMA exists, a memory-free anchor
   adds almost nothing — dni/teams/E/FAILED.md FE-2.
+- [F-B-1] ES with σ = 0.1 on every meta-parameter of a learned optimizer — meta-validation fell 0.828 → 0.817 as the
+  learning rate drifted down — ES smoothing bias: with large σ it optimises a perturbation-robust, smaller step. Use
+  σ ≈ 0.02 on the network part and search the scalar knobs in rescaled units — dni/teams/B/runs/meta_es1.json.
+- [F-B-2] A learned per-parameter consolidation operator (LCO, 45 meta-parameters) meta-trained on short permutation
+  streams, as a transferable retention rule.
+  - What happened: it rediscovered tuned EWC in family. Out of family it lost to the meta-train-tuned EWC / SI it had
+    matched (−0.02 to −0.07). At 4× length it fell below fine-tune (plasticity collapse from a learned base step tuned
+    to 3-5 tasks). It lost to equal-bytes replay everywhere (by 0.035-0.24).
+  - What it taught: a learned rule transfers acquisition, not protection. Two hand hyperparameters transfer better
+    than 45 meta-learned ones: EWC's meta-train-tuned values are the oracle values on rot10. Archive-free per-parameter
+    operators are information-bound (PROPOSAL_B1 Remark B1-1). Family 4 should learn rules over memory.
+  - Evidence: LOG b28c2ed0535c, 7abc52c9d440, 61fe325e4a6f, 937903a42cff.
+
+### Proposed claim for `kb/` (literature, from SYNTHESIS.md)
+
+- No published learned optimizer or meta-learned continual learner has been shown to transfer *retention* to a
+  different stream family beyond 5 tasks.
+  - The strongest case is ACL (Irie et al., TMLR 2025): Omniglot / Mini-ImageNet → Split-MNIST, 2-5 tasks, 72.2
+    domain-incremental out of the box, below a 1.1k-image replay at 95.2.
+  - ANML's learned neuromodulation is not causal: removing it gives 67.6 vs 67.0 (Frati et al. 2023); the head reset
+    is what matters.
+  - Corrections to the beaulieu2020anml and javed2019oml rows in `kb/papers_D.jsonl`: SYNTHESIS.md §5.

@@ -18,5 +18,5 @@ CLR CPU lane: 48-55, 96-103. One numerical thread per process. Every team writes
 | H | Mathematical retention guarantees | RQ-E table across mechanisms | – | 2 | after A / RD |
 | K | Independent critics | attack every wave-1 proposal | – | 2 | when proposals land |
 | K-A, K-RD, K-I1 | Independent critics (same-family) | attack A, RD, I1 | 103 (≤ 2-min runs) | 2 | all DONE: K-A drop CRG-D; K-I1 reject LIBRA as DNI architecture; K-RD random features + exact head 0.4035 beat every archive-free feature learner (new killer baseline) |
-| B | Learned cumulative learning operators | Family 4 | 49 | 2 | running |
+| B | Learned cumulative learning operators | Family 4 | 49 | 2 | DONE: LCO rediscovers EWC in family, loses to it out of family and to equal-byte replay everywhere (H-LO1 refuted, H-LO2 supported); next H-LO4 (learned memory rule) |
 | K-D | Adversarial critic of T2-TAPE / EGL | critique + strongest neural control (meta-trained in-context model) | 55 | 2 | running |
