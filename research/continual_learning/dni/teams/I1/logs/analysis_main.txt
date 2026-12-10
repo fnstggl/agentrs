@@ -1,0 +1,121 @@
+
+### curriculum  p_noise=0.5  [stream]  seeds=[0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+| method | L1 solve (mean ± sd over seeds) | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L1 median decision compute | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|---|---|
+| frozen | 0.95 ± 0.04 | 0.13 ± 0.07 | 0.00 ± 0.00 | 1,662 | 50,000 | 50,000 |
+| prior | 0.94 ± 0.05 | 0.17 ± 0.09 | 0.00 ± 0.00 | 1,598 | 50,000 | 50,000 |
+| macro | 0.86 ± 0.11 | 0.62 ± 0.25 | 0.47 ± 0.34 | 1,084 | 4,302 | 50,000 |
+| libra_syn | 0.95 ± 0.05 | 0.52 ± 0.17 | 0.17 ± 0.13 | 1,978 | 18,252 | 50,000 |
+| libra | 0.95 ± 0.05 | 0.73 ± 0.16 | 0.38 ± 0.25 | 1,728 | 4,430 | 50,000 |
+| libra_c | 0.92 ± 0.11 | 0.86 ± 0.10 | 0.78 ± 0.19 | 852 | 2,156 | 6,748 |
+| rawmem_eq | 0.95 ± 0.04 | 0.67 ± 0.26 | 0.20 ± 0.24 | 1,662 | 19,310 | 50,000 |
+| rawmem_inf | 0.95 ± 0.04 | 0.76 ± 0.15 | 0.65 ± 0.28 | 1,662 | 19,310 | 98,182 |
+| rawsim_eq | 0.95 ± 0.04 | 0.05 ± 0.06 | 0.00 ± 0.00 | 1,662 | 50,000 | 50,000 |
+| rawsim_inf | 0.95 ± 0.04 | 0.36 ± 0.16 | 0.12 ± 0.14 | 1,662 | 214,245 | 505,700 |
+
+### curriculum  p_noise=1.0  [stream]  seeds=[0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+| method | L1 solve (mean ± sd over seeds) | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L1 median decision compute | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|---|---|
+| frozen | 0.90 ± 0.05 | 0.08 ± 0.05 | 0.00 ± 0.00 | 5,586 | 50,000 | 50,000 |
+| prior | 0.88 ± 0.02 | 0.13 ± 0.14 | 0.00 ± 0.00 | 3,866 | 50,000 | 50,000 |
+| macro | 0.51 ± 0.08 | 0.11 ± 0.12 | 0.00 ± 0.00 | 22,939 | 50,001 | 50,001 |
+| libra_syn | 0.88 ± 0.03 | 0.40 ± 0.24 | 0.04 ± 0.07 | 4,132 | 50,000 | 50,000 |
+| libra | 0.89 ± 0.02 | 0.50 ± 0.19 | 0.06 ± 0.10 | 5,088 | 33,760 | 50,000 |
+| libra_c | 0.82 ± 0.05 | 0.51 ± 0.17 | 0.15 ± 0.06 | 4,363 | 28,086 | 50,000 |
+| rawmem_eq | 0.90 ± 0.05 | 0.23 ± 0.27 | 0.00 ± 0.00 | 5,586 | 50,000 | 50,000 |
+| rawmem_inf | 0.90 ± 0.05 | 0.37 ± 0.27 | 0.06 ± 0.08 | 5,586 | 67,061 | 335,142 |
+| rawsim_eq | 0.90 ± 0.05 | 0.02 ± 0.02 | 0.00 ± 0.00 | 5,586 | 50,000 | 50,000 |
+| rawsim_inf | 0.90 ± 0.05 | 0.19 ± 0.12 | 0.01 ± 0.03 | 5,586 | 291,215 | 421,394 |
+
+### curriculum  p_noise=0.5  [retention]  seeds=[0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+| method | L1 solve (mean ± sd over seeds) | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L1 median decision compute | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|---|---|
+| frozen | 0.93 ± 0.08 | 0.16 ± 0.15 | 0.00 ± 0.00 | 756 | 50,000 | 50,000 |
+| prior | 0.97 ± 0.07 | 0.24 ± 0.20 | 0.00 ± 0.00 | 394 | 50,000 | 50,000 |
+| macro | 0.93 ± 0.08 | 0.80 ± 0.25 | 0.55 ± 0.40 | 40 | 103 | 319 |
+| libra_syn | 0.97 ± 0.07 | 0.84 ± 0.15 | 0.30 ± 0.19 | 12 | 1,059 | 50,000 |
+| libra | 0.97 ± 0.07 | 0.92 ± 0.16 | 0.65 ± 0.30 | 10 | 65 | 3,656 |
+| libra_c | 1.00 ± 0.00 | 1.00 ± 0.00 | 0.90 ± 0.20 | 31 | 36 | 96 |
+| rawmem_eq | 0.93 ± 0.08 | 0.80 ± 0.18 | 0.25 ± 0.22 | 756 | 11,584 | 50,000 |
+| rawmem_inf | 0.93 ± 0.08 | 0.88 ± 0.16 | 0.75 ± 0.32 | 756 | 11,584 | 86,392 |
+| rawsim_eq | 0.93 ± 0.08 | 0.08 ± 0.10 | 0.00 ± 0.00 | 756 | 50,000 | 50,000 |
+| rawsim_inf | 0.93 ± 0.08 | 0.52 ± 0.24 | 0.15 ± 0.30 | 756 | 349,661 | 671,996 |
+
+### curriculum  p_noise=1.0  [retention]  seeds=[0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+| method | L1 solve (mean ± sd over seeds) | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L1 median decision compute | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|---|---|
+| frozen | 0.93 ± 0.08 | 0.16 ± 0.15 | 0.00 ± 0.00 | 656 | 50,000 | 50,000 |
+| prior | 0.97 ± 0.07 | 0.24 ± 0.15 | 0.00 ± 0.00 | 383 | 50,000 | 50,000 |
+| macro | 0.67 ± 0.11 | 0.20 ± 0.31 | 0.00 ± 0.00 | 3,760 | 50,000 | 50,000 |
+| libra_syn | 0.97 ± 0.07 | 0.60 ± 0.28 | 0.20 ± 0.40 | 35 | 12,528 | 50,000 |
+| libra | 0.97 ± 0.07 | 0.60 ± 0.28 | 0.15 ± 0.20 | 20 | 952 | 50,000 |
+| libra_c | 0.97 ± 0.07 | 0.76 ± 0.15 | 0.40 ± 0.20 | 14 | 708 | 45,011 |
+| rawmem_eq | 0.93 ± 0.08 | 0.48 ± 0.20 | 0.00 ± 0.00 | 656 | 46,679 | 50,000 |
+| rawmem_inf | 0.93 ± 0.08 | 0.64 ± 0.20 | 0.20 ± 0.29 | 656 | 46,679 | 335,142 |
+| rawsim_eq | 0.93 ± 0.08 | 0.04 ± 0.08 | 0.00 ± 0.00 | 656 | 50,000 | 50,000 |
+| rawsim_inf | 0.93 ± 0.08 | 0.32 ± 0.10 | 0.00 ± 0.00 | 656 | 587,240 | 698,149 |
+
+### curriculum  p_noise=0.5  [novel]  seeds=[0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+| method | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|
+| frozen | 0.00 ± 0.00 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| prior | 0.10 ± 0.12 | 0.07 ± 0.13 | 50,000 | 50,000 |
+| macro | 0.75 ± 0.16 | 0.47 ± 0.34 | 26,288 | 7,082 |
+| libra_syn | 0.90 ± 0.12 | 0.27 ± 0.25 | 1,898 | 50,000 |
+| libra | 0.90 ± 0.12 | 0.73 ± 0.39 | 1,512 | 6,805 |
+| libra_c | 0.85 ± 0.20 | 0.93 ± 0.13 | 8,150 | 570 |
+| rawmem_eq | 0.80 ± 0.40 | 0.20 ± 0.16 | 19,742 | 50,000 |
+| rawmem_inf | 0.95 ± 0.10 | 0.40 ± 0.25 | 19,742 | 94,088 |
+| rawsim_eq | 0.05 ± 0.10 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| rawsim_inf | 0.20 ± 0.10 | 0.00 ± 0.00 | 367,520 | 554,120 |
+
+### curriculum  p_noise=1.0  [novel]  seeds=[0, 0, 1, 1, 2, 2, 3, 3, 4, 4]
+| method | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|
+| frozen | 0.00 ± 0.00 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| prior | 0.10 ± 0.12 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| macro | 0.25 ± 0.22 | 0.07 ± 0.13 | 50,000 | 50,000 |
+| libra_syn | 0.35 ± 0.37 | 0.07 ± 0.13 | 50,000 | 50,000 |
+| libra | 0.35 ± 0.30 | 0.13 ± 0.27 | 50,000 | 50,000 |
+| libra_c | 0.65 ± 0.20 | 0.27 ± 0.25 | 4,950 | 50,000 |
+| rawmem_eq | 0.15 ± 0.20 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| rawmem_inf | 0.50 ± 0.27 | 0.33 ± 0.37 | 77,404 | 296,812 |
+| rawsim_eq | 0.00 ± 0.00 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| rawsim_inf | 0.10 ± 0.12 | 0.00 ± 0.00 | 479,890 | 558,230 |
+
+### library growth (non-primitive entries, cached programs, offline retry compute, wall s) - mean
+('curriculum', 0.5): frozen: abs=0.0 cache=0.0 offline=0 wall=16s; prior: abs=0.0 cache=0.0 offline=1,790,000 wall=29s; macro: abs=32.4 cache=0.0 offline=1,474,918 wall=9s; libra_syn: abs=5.8 cache=0.0 offline=1,620,020 wall=19s; libra: abs=7.0 cache=0.0 offline=1,153,632 wall=15s; libra_c: abs=9.6 cache=33.2 offline=871,038 wall=11s
+('curriculum', 1.0): frozen: abs=0.0 cache=0.0 offline=0 wall=21s; prior: abs=0.0 cache=0.0 offline=1,800,000 wall=34s; macro: abs=18.2 cache=0.0 offline=2,703,833 wall=17s; libra_syn: abs=2.6 cache=0.0 offline=1,670,011 wall=26s; libra: abs=3.4 cache=0.0 offline=1,600,015 wall=25s; libra_c: abs=5.2 cache=36.6 offline=1,750,991 wall=21s
+
+### bits of solved stream programs under own prior vs uniform-primitive code (mean), tokens
+('curriculum', 0.5): frozen/L1: 13.5 vs 13.5 (3.4 tok, n=114); frozen/L2: 18.5 vs 18.5 (4.6 tok, n=13); libra/L1: 13.2 vs 13.8 (3.2 tok, n=114); libra/L2: 12.3 vs 29.4 (3.0 tok, n=73); libra/L3: 14.8 vs 52.3 (4.2 tok, n=30); libra_c/L1: 10.5 vs 14.1 (2.1 tok, n=110); libra_c/L2: 11.2 vs 31.3 (2.4 tok, n=86); libra_c/L3: 11.8 vs 60.8 (2.0 tok, n=62); libra_syn/L1: 13.5 vs 13.5 (3.3 tok, n=114); libra_syn/L2: 13.9 vs 25.1 (3.5 tok, n=52); libra_syn/L3: 15.5 vs 41.4 (4.3 tok, n=14); macro/L1: 10.0 vs 15.0 (2.1 tok, n=103); macro/L2: 10.5 vs 33.9 (1.9 tok, n=62); macro/L3: 9.7 vs 70.9 (1.6 tok, n=38); prior/L1: 13.6 vs 13.5 (3.4 tok, n=113); prior/L2: 17.9 vs 20.0 (5.0 tok, n=17)
+('curriculum', 1.0): frozen/L1: 15.0 vs 15.0 (3.7 tok, n=108); frozen/L2: 19.0 vs 19.0 (4.8 tok, n=8); libra/L1: 15.1 vs 15.3 (3.7 tok, n=107); libra/L2: 15.0 vs 30.0 (3.7 tok, n=50); libra/L3: 16.6 vs 52.0 (5.4 tok, n=5); libra_c/L1: 14.2 vs 16.0 (3.2 tok, n=99); libra_c/L2: 14.3 vs 29.8 (2.9 tok, n=51); libra_c/L3: 15.0 vs 53.3 (2.5 tok, n=12); libra_syn/L1: 15.0 vs 15.2 (3.7 tok, n=106); libra_syn/L2: 15.3 vs 26.1 (3.9 tok, n=40); libra_syn/L3: 15.8 vs 52.0 (4.3 tok, n=3); macro/L1: 13.1 vs 18.4 (2.7 tok, n=61); macro/L2: 12.8 vs 44.7 (2.4 tok, n=11); prior/L1: 15.1 vs 14.9 (3.7 tok, n=106); prior/L2: 18.2 vs 19.7 (4.9 tok, n=13)
+
+### lifetime compute (stream decisions + offline retries), mean over seeds, primitive applications
+('curriculum', 0.5): frozen: 1,790,862; libra: 2,161,623; libra_c: 1,426,754; libra_syn: 2,896,468; macro: 2,516,658; prior: 3,548,049; rawmem_eq: 1,333,914; rawmem_inf: 2,754,426; rawsim_eq: 1,817,057; rawsim_inf: 12,968,546
+('curriculum', 1.0): frozen: 1,910,515; libra: 3,136,143; libra_c: 3,267,469; libra_syn: 3,258,634; macro: 5,023,947; prior: 3,641,127; rawmem_eq: 1,858,095; rawmem_inf: 6,499,403; rawsim_eq: 1,932,540; rawsim_inf: 13,224,138
+
+### accessibility: level-1 retention probes, median decision compute by age (tasks since last seen)
+('curriculum', 0.5): frozen/old: median 729 solved 0.94 (n=16); frozen/recent: median 766 solved 0.93 (n=14); libra/old: median 12 solved 1.00 (n=16); libra/recent: median 8 solved 0.93 (n=14); libra_c/old: median 40 solved 1.00 (n=16); libra_c/recent: median 22 solved 1.00 (n=14); macro/old: median 42 solved 1.00 (n=16); macro/recent: median 28 solved 0.86 (n=14)
+('curriculum', 1.0): frozen/old: median 656 solved 1.00 (n=16); frozen/recent: median 676 solved 0.86 (n=14); libra/old: median 20 solved 1.00 (n=16); libra/recent: median 21 solved 0.93 (n=14); libra_c/old: median 16 solved 1.00 (n=16); libra_c/recent: median 9 solved 0.93 (n=14); macro/old: median 3,440 solved 0.69 (n=16); macro/recent: median 3,864 solved 0.64 (n=14)
+paired libra_c - frozen [stream] (mean, min, max, n): {('curriculum', 0.5): (0.437, 0.3, 0.55, 5), ('curriculum', 1.0): (0.153, 0.033, 0.233, 5)}
+paired libra_c - frozen [retention] (mean, min, max, n): {('curriculum', 0.5): (0.547, 0.333, 0.667, 5), ('curriculum', 1.0): (0.32, 0.133, 0.533, 5)}
+paired libra_c - frozen [novel] (mean, min, max, n): {('curriculum', 0.5): (0.886, 0.714, 1.0, 5), ('curriculum', 1.0): (0.52, 0.429, 0.6, 5)}
+paired libra_c - rawmem_eq [stream] (mean, min, max, n): {('curriculum', 0.5): (0.203, 0.05, 0.417, 5), ('curriculum', 1.0): (0.103, -0.017, 0.233, 5)}
+paired libra_c - rawmem_eq [retention] (mean, min, max, n): {('curriculum', 0.5): (0.267, 0.067, 0.467, 5), ('curriculum', 1.0): (0.213, 0.0, 0.4, 5)}
+paired libra_c - rawmem_eq [novel] (mean, min, max, n): {('curriculum', 0.5): (0.343, 0.0, 1.0, 5), ('curriculum', 1.0): (0.434, 0.143, 0.6, 5)}
+paired libra_c - rawmem_inf [stream] (mean, min, max, n): {('curriculum', 0.5): (0.053, -0.133, 0.333, 5), ('curriculum', 1.0): (0.04, -0.083, 0.15, 5)}
+paired libra_c - rawmem_inf [retention] (mean, min, max, n): {('curriculum', 0.5): (0.107, -0.133, 0.4, 5), ('curriculum', 1.0): (0.107, 0.0, 0.2, 5)}
+paired libra_c - rawmem_inf [novel] (mean, min, max, n): {('curriculum', 0.5): (0.137, -0.143, 0.4, 5), ('curriculum', 1.0): (0.057, -0.143, 0.571, 5)}
+paired libra_c - macro [stream] (mean, min, max, n): {('curriculum', 0.5): (0.183, 0.0, 0.483, 5), ('curriculum', 1.0): (0.3, 0.267, 0.333, 5)}
+paired libra_c - macro [retention] (mean, min, max, n): {('curriculum', 0.5): (0.187, 0.0, 0.533, 5), ('curriculum', 1.0): (0.413, 0.333, 0.467, 5)}
+paired libra_c - macro [novel] (mean, min, max, n): {('curriculum', 0.5): (0.234, 0.0, 0.6, 5), ('curriculum', 1.0): (0.326, 0.143, 0.571, 5)}
+paired libra - libra_syn [stream] (mean, min, max, n): {('curriculum', 0.5): (0.123, -0.017, 0.267, 5), ('curriculum', 1.0): (0.043, -0.15, 0.25, 5)}
+paired libra - libra_syn [retention] (mean, min, max, n): {('curriculum', 0.5): (0.12, 0.0, 0.333, 5), ('curriculum', 1.0): (-0.013, -0.333, 0.2, 5)}
+paired libra - libra_syn [novel] (mean, min, max, n): {('curriculum', 0.5): (0.2, -0.143, 0.571, 5), ('curriculum', 1.0): (0.017, -0.2, 0.286, 5)}
+paired libra - frozen [stream] (mean, min, max, n): {('curriculum', 0.5): (0.3, 0.217, 0.483, 5), ('curriculum', 1.0): (0.153, 0.033, 0.3, 5)}
+paired libra - frozen [retention] (mean, min, max, n): {('curriculum', 0.5): (0.44, 0.267, 0.6, 5), ('curriculum', 1.0): (0.2, 0.0, 0.467, 5)}
+paired libra - frozen [novel] (mean, min, max, n): {('curriculum', 0.5): (0.863, 0.6, 1.0, 5), ('curriculum', 1.0): (0.291, 0.0, 0.6, 5)}
+paired macro - frozen [stream] (mean, min, max, n): {('curriculum', 0.5): (0.253, -0.117, 0.467, 5), ('curriculum', 1.0): (-0.147, -0.233, -0.083, 5)}
+paired macro - frozen [retention] (mean, min, max, n): {('curriculum', 0.5): (0.36, 0.0, 0.6, 5), ('curriculum', 1.0): (-0.093, -0.333, 0.133, 5)}
+paired macro - frozen [novel] (mean, min, max, n): {('curriculum', 0.5): (0.651, 0.4, 0.857, 5), ('curriculum', 1.0): (0.194, 0.0, 0.4, 5)}

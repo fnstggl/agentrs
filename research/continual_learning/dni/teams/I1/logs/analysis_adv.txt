@@ -1,0 +1,102 @@
+
+### flat  p_noise=0.5  [stream]  seeds=[0, 1, 2]
+| method | L1 solve (mean ± sd over seeds) | L1 median decision compute |
+|---|---|---|
+| frozen | 0.92 ± 0.01 | 1,472 |
+| macro | 0.33 ± 0.03 | 50,000 |
+| libra | 0.91 ± 0.03 | 1,674 |
+| libra_c | 0.90 ± 0.02 | 2,002 |
+
+### nocurr  p_noise=0.5  [stream]  seeds=[0, 1, 2]
+| method | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|
+| frozen | 0.08 ± 0.06 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| macro | 0.13 ± 0.09 | 0.08 ± 0.12 | 50,000 | 50,000 |
+| libra | 0.17 ± 0.12 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| libra_c | 0.13 ± 0.09 | 0.08 ± 0.12 | 50,000 | 50,000 |
+| rawmem_eq | 0.08 ± 0.06 | 0.00 ± 0.00 | 50,000 | 50,000 |
+
+### shuffled  p_noise=0.5  [stream]  seeds=[0, 1, 2]
+| method | L1 solve (mean ± sd over seeds) | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L1 median decision compute | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|---|---|
+| frozen | 0.93 ± 0.05 | 0.03 ± 0.05 | 0.00 ± 0.00 | 1,656 | 50,000 | 50,000 |
+| macro | 0.89 ± 0.04 | 0.43 ± 0.02 | 0.21 ± 0.11 | 1,486 | 50,000 | 50,000 |
+| libra | 0.93 ± 0.05 | 0.32 ± 0.12 | 0.06 ± 0.09 | 1,052 | 50,000 | 50,000 |
+| libra_c | 0.97 ± 0.02 | 0.58 ± 0.13 | 0.38 ± 0.10 | 520 | 5,560 | 50,000 |
+| rawmem_eq | 0.93 ± 0.05 | 0.55 ± 0.14 | 0.10 ± 0.06 | 1,656 | 36,382 | 50,000 |
+
+### nocurr  p_noise=0.5  [retention]  seeds=[0, 1, 2]
+| method | L1 solve (mean ± sd over seeds) | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L1 median decision compute | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|---|---|
+| frozen | 0.94 ± 0.08 | 0.07 ± 0.09 | 0.00 ± 0.00 | 755 | 50,000 | 50,000 |
+| macro | 0.61 ± 0.44 | 0.13 ± 0.09 | 0.08 ± 0.12 | 28,032 | 50,000 | 50,000 |
+| libra | 0.94 ± 0.08 | 0.20 ± 0.16 | 0.00 ± 0.00 | 1,578 | 50,000 | 50,000 |
+| libra_c | 0.89 ± 0.08 | 0.13 ± 0.09 | 0.08 ± 0.12 | 6,020 | 50,000 | 50,000 |
+| rawmem_eq | 0.94 ± 0.08 | 0.07 ± 0.09 | 0.00 ± 0.00 | 755 | 50,000 | 50,000 |
+
+### shuffled  p_noise=0.5  [retention]  seeds=[0, 1, 2]
+| method | L1 solve (mean ± sd over seeds) | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L1 median decision compute | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|---|---|
+| frozen | 0.94 ± 0.08 | 0.07 ± 0.09 | 0.00 ± 0.00 | 752 | 50,000 | 50,000 |
+| macro | 0.89 ± 0.08 | 0.73 ± 0.19 | 0.58 ± 0.31 | 22 | 69 | 453 |
+| libra | 0.94 ± 0.08 | 0.93 ± 0.09 | 0.42 ± 0.24 | 16 | 856 | 32,840 |
+| libra_c | 1.00 ± 0.00 | 1.00 ± 0.00 | 0.83 ± 0.24 | 35 | 30 | 100 |
+| rawmem_eq | 0.94 ± 0.08 | 0.87 ± 0.09 | 0.00 ± 0.00 | 752 | 20,785 | 50,000 |
+
+### nocurr  p_noise=0.5  [novel]  seeds=[0, 1, 2]
+| method | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|
+| frozen | 0.00 ± 0.00 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| macro | 0.08 ± 0.12 | 0.00 ± 0.00 | 50,002 | 50,002 |
+| libra | 0.08 ± 0.12 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| libra_c | 0.08 ± 0.12 | 0.11 ± 0.16 | 50,000 | 50,000 |
+| rawmem_eq | 0.00 ± 0.00 | 0.00 ± 0.00 | 50,000 | 50,000 |
+
+### shuffled  p_noise=0.5  [novel]  seeds=[0, 1, 2]
+| method | L2 solve (mean ± sd over seeds) | L3 solve (mean ± sd over seeds) | L2 median decision compute | L3 median decision compute |
+|---|---|---|---|---|
+| frozen | 0.00 ± 0.00 | 0.00 ± 0.00 | 50,000 | 50,000 |
+| macro | 0.42 ± 0.31 | 0.33 ± 0.47 | 42,598 | 50,001 |
+| libra | 0.92 ± 0.12 | 0.11 ± 0.16 | 3,248 | 50,000 |
+| libra_c | 0.92 ± 0.12 | 0.89 ± 0.16 | 4,123 | 7,032 |
+| rawmem_eq | 0.67 ± 0.47 | 0.00 ± 0.00 | 29,362 | 50,000 |
+
+### library growth (non-primitive entries, cached programs, offline retry compute, wall s) - mean
+('flat', 0.5): frozen: abs=0.0 cache=0.0 offline=0 wall=19s; macro: abs=23.3 cache=0.0 offline=2,516,745 wall=29s; libra: abs=0.3 cache=0.0 offline=16,667 wall=16s; libra_c: abs=0.0 cache=59.0 offline=50,000 wall=16s
+('nocurr', 0.5): frozen: abs=0.0 cache=0.0 offline=0 wall=20s; macro: abs=5.7 cache=0.0 offline=1,783,425 wall=26s; libra: abs=0.3 cache=0.0 offline=1,783,338 wall=37s; libra_c: abs=2.3 cache=3.7 offline=1,783,375 wall=26s
+('shuffled', 0.5): frozen: abs=0.0 cache=0.0 offline=0 wall=28s; macro: abs=30.0 cache=0.0 offline=2,789,183 wall=23s; libra: abs=5.0 cache=0.0 offline=2,932,070 wall=51s; libra_c: abs=10.0 cache=26.7 offline=2,435,558 wall=28s
+
+### bits of solved stream programs under own prior vs uniform-primitive code (mean), tokens
+('flat', 0.5): frozen/L1: 13.2 vs 13.2 (3.3 tok, n=165); libra/L1: 14.0 vs 13.3 (3.3 tok, n=164); libra_c/L1: 14.1 vs 13.2 (3.3 tok, n=162); macro/L1: 14.2 vs 16.4 (2.7 tok, n=59)
+('nocurr', 0.5): frozen/L2: 19.2 vs 19.2 (4.8 tok, n=5); libra/L2: 15.8 vs 22.8 (4.8 tok, n=10); libra_c/L2: 8.9 vs 24.5 (2.4 tok, n=8); libra_c/L3: 10.2 vs 28.0 (2.2 tok, n=4); macro/L2: 9.3 vs 24.5 (2.4 tok, n=8); macro/L3: 11.1 vs 66.0 (2.5 tok, n=4)
+('shuffled', 0.5): frozen/L1: 13.4 vs 13.4 (3.3 tok, n=67); frozen/L2: 18.0 vs 18.0 (4.5 tok, n=2); libra/L1: 12.5 vs 13.7 (3.0 tok, n=67); libra/L2: 16.0 vs 29.3 (4.5 tok, n=19); libra/L3: 16.5 vs 32.0 (4.7 tok, n=3); libra_c/L1: 10.0 vs 15.3 (2.0 tok, n=70); libra_c/L2: 10.5 vs 33.9 (2.0 tok, n=35); libra_c/L3: 10.5 vs 62.2 (1.8 tok, n=18); macro/L1: 10.0 vs 14.0 (2.0 tok, n=64); macro/L2: 10.9 vs 32.8 (2.1 tok, n=26); macro/L3: 10.1 vs 65.2 (1.8 tok, n=10)
+
+### lifetime compute (stream decisions + offline retries), mean over seeds, primitive applications
+('flat', 0.5): frozen: 190,717; libra: 262,787; libra_c: 384,216; macro: 4,651,853
+('nocurr', 0.5): frozen: 1,747,760; libra: 3,387,657; libra_c: 3,290,568; macro: 3,302,396; rawmem_eq: 1,747,760
+('shuffled', 0.5): frozen: 1,827,456; libra: 4,480,079; libra_c: 3,466,159; macro: 4,221,512; rawmem_eq: 1,489,629
+
+### accessibility: level-1 retention probes, median decision compute by age (tasks since last seen)
+('nocurr', 0.5): frozen/recent: median 755 solved 0.94 (n=18); libra/recent: median 1,578 solved 0.94 (n=18); libra_c/recent: median 6,020 solved 0.89 (n=18); macro/recent: median 28,032 solved 0.61 (n=18)
+('shuffled', 0.5): frozen/recent: median 752 solved 0.94 (n=18); libra/recent: median 16 solved 0.94 (n=18); libra_c/recent: median 35 solved 1.00 (n=18); macro/recent: median 22 solved 0.89 (n=18)
+paired libra_c - frozen [stream] (mean, min, max, n): {('flat', 0.5): (-0.017, -0.033, 0.0, 3), ('nocurr', 0.5): (0.065, 0.0, 0.139, 3), ('shuffled', 0.5): (0.3, 0.183, 0.383, 3)}
+paired libra_c - frozen [retention] (mean, min, max, n): {('nocurr', 0.5): (0.022, 0.0, 0.067, 3), ('shuffled', 0.5): (0.556, 0.4, 0.667, 3)}
+paired libra_c - frozen [novel] (mean, min, max, n): {('nocurr', 0.5): (0.095, 0.0, 0.143, 3), ('shuffled', 0.5): (0.905, 0.714, 1.0, 3)}
+paired libra_c - rawmem_eq [stream] (mean, min, max, n): {('nocurr', 0.5): (0.065, 0.0, 0.139, 3), ('shuffled', 0.5): (0.1, 0.067, 0.15, 3)}
+paired libra_c - rawmem_eq [retention] (mean, min, max, n): {('nocurr', 0.5): (0.022, 0.0, 0.067, 3), ('shuffled', 0.5): (0.289, 0.2, 0.4, 3)}
+paired libra_c - rawmem_eq [novel] (mean, min, max, n): {('nocurr', 0.5): (0.095, 0.0, 0.143, 3), ('shuffled', 0.5): (0.524, 0.143, 1.0, 3)}
+paired libra_c - rawmem_inf [stream] (mean, min, max, n): {}
+paired libra_c - rawmem_inf [retention] (mean, min, max, n): {}
+paired libra_c - rawmem_inf [novel] (mean, min, max, n): {}
+paired libra_c - macro [stream] (mean, min, max, n): {('flat', 0.5): (0.572, 0.567, 0.583, 3), ('nocurr', 0.5): (0.0, 0.0, 0.0, 3), ('shuffled', 0.5): (0.128, 0.0, 0.25, 3)}
+paired libra_c - macro [retention] (mean, min, max, n): {('nocurr', 0.5): (0.111, 0.0, 0.333, 3), ('shuffled', 0.5): (0.2, 0.0, 0.4, 3)}
+paired libra_c - macro [novel] (mean, min, max, n): {('nocurr', 0.5): (0.048, 0.0, 0.143, 3), ('shuffled', 0.5): (0.524, 0.143, 1.0, 3)}
+paired libra - libra_syn [stream] (mean, min, max, n): {}
+paired libra - libra_syn [retention] (mean, min, max, n): {}
+paired libra - libra_syn [novel] (mean, min, max, n): {}
+paired libra - frozen [stream] (mean, min, max, n): {('flat', 0.5): (-0.006, -0.033, 0.033, 3), ('nocurr', 0.5): (0.046, 0.0, 0.083, 3), ('shuffled', 0.5): (0.111, 0.05, 0.2, 3)}
+paired libra - frozen [retention] (mean, min, max, n): {('nocurr', 0.5): (0.044, 0.0, 0.133, 3), ('shuffled', 0.5): (0.4, 0.333, 0.533, 3)}
+paired libra - frozen [novel] (mean, min, max, n): {('nocurr', 0.5): (0.048, 0.0, 0.143, 3), ('shuffled', 0.5): (0.629, 0.571, 0.714, 3)}
+paired macro - frozen [stream] (mean, min, max, n): {('flat', 0.5): (-0.589, -0.617, -0.567, 3), ('nocurr', 0.5): (0.065, 0.0, 0.139, 3), ('shuffled', 0.5): (0.172, 0.133, 0.2, 3)}
+paired macro - frozen [retention] (mean, min, max, n): {('nocurr', 0.5): (-0.089, -0.267, 0.0, 3), ('shuffled', 0.5): (0.356, 0.2, 0.6, 3)}
+paired macro - frozen [novel] (mean, min, max, n): {('nocurr', 0.5): (0.048, 0.0, 0.143, 3), ('shuffled', 0.5): (0.381, 0.0, 0.857, 3)}

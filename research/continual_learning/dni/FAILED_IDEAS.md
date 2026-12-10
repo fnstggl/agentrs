@@ -33,3 +33,10 @@ team that ran them, with the LOG.jsonl run ids.
 - [F-J-2] (prior art, not our run) Weight training from outcome-only serving feedback without an exploration budget —
   ServeLearnBench App. D.5: SFT / GRPO at 14-32B could not obtain successful trajectories — give verified retries or
   demonstrations a cost, and gate on parametric acquisition before comparing to memory — dni/teams/J/DEMO_DESIGN.md.
+- [F-I1-1] Syntactic-only refactoring for library learning — misses reuse hidden by commuting / rewritten variants —
+  refactor modulo behavioural equivalence — dni/teams/I1/FAILED.md.
+- [F-I1-2] Cache prior mass proportional to the number of stored items — dilutes the base grammar, solve rate drops —
+  prior mass must track observed reuse (H-I1-2) — dni/teams/I1/FAILED.md.
+- [F-I1-3] "Freeze every solution as a macro" (OOPS-style) — strong under exact repetition, below the frozen model under
+  nuisance (0.51 vs 0.90 L1) and on unstructured streams (0.33 vs 0.92) — storing everything is not compounding —
+  LOG 8b409146e893.
