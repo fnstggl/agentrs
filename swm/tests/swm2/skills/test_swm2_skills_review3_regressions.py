@@ -49,9 +49,11 @@ from swm2.skills.record import ADMITTED, Provenance, SkillRecord  # noqa: E402
 from swm2.skills.sandbox_exec import EffectBroker, run_sandboxed  # noqa: E402
 from swm2.skills.synthesis import call_logged  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
+pytestmark = pytest.mark.skipif(
+    sys.platform == "darwin" or not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
                                      and SLACK_PAYLOAD.exists() and LEDGER.exists()),
-                                reason="pilot trajectories / smoke artefacts / cost ledger absent")
+    reason="sandbox requires Linux (os.memfd_create) or pilot/smoke artefacts absent"
+)
 
 C1_UNIT = SLACK_UNIT                                              # learn_0003 asana_fire_drill#30
 C2_UNIT = "ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#30"

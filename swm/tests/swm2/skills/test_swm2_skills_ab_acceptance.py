@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import random
+import sys
 from pathlib import Path
 
 import pytest
@@ -39,7 +40,10 @@ from swm2.skills.v1_pilot import import_all  # noqa: E402
 TRACK = Path(__file__).resolve().parents[3]
 RUN = TRACK / "results" / "ab_pilot_swm_s0"
 LEDGER = TRACK / "results" / "cost_ledger.jsonl"
-pytestmark = pytest.mark.skipif(not (RUN / "memory" / "final" / "swm.json").exists(), reason="pilot artefacts absent")
+pytestmark = pytest.mark.skipif(
+    sys.platform == "darwin" or not (RUN / "memory" / "final" / "swm.json").exists(),
+    reason="sandbox requires Linux (os.memfd_create) or pilot artefacts absent"
+)
 
 # ANALYST FIXTURE: replay arguments reconstructed by the diagnosis (replay_gate.py CASES), with their trace steps
 CASES = {
