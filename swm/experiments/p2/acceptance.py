@@ -446,8 +446,11 @@ class Bundle:
         return out
 
 
-def stream(s: Setup, root: Path, refs: list[str], dev: Any, tag: str, **cfg: Any) -> tuple[SWMv2, list[dict]]:
+def stream(s: Setup, root: Path, refs: list[str], dev: Any, tag: str, *,
+           bind_skills_component: bool = False, **cfg: Any) -> tuple[SWMv2, list[dict]]:
     swm = SWMv2(root, config(s, **cfg), **make_llms(s, tag))
+    if bind_skills_component:
+        bind_skills(swm, s, dev, tag)
     recs: list[dict] = []
     for pos in range(len(refs)):  # one task at a time so a tripped guard stops the stream (stopping rule)
         recs += swm.run_stream(dev, refs[: pos + 1], stream=tag)

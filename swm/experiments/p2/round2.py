@@ -148,7 +148,8 @@ def run_A(s: acc.Setup) -> dict[str, Any]:
     S = task_list(s, "sales")
     stream_refs, probe_refs = sl(S, "a_stream"), sl(S, "a_probes")
     dev = make_dev(s, stream_refs + probe_refs)
-    swm, recs = acc.stream(s, b.root(), stream_refs, dev, "A")
+    swm, recs = acc.stream(s, b.root(), stream_refs, dev, "A",
+                           bind_skills_component=(s.env == "ab"))
     swm.save(note="A-R2: stream done, before probes")
     n_train = len(swm.wm.store)
     view = swm.repo.view_at(swm.repo.head)
@@ -158,7 +159,10 @@ def run_A(s: acc.Setup) -> dict[str, Any]:
         if arm == "learned":
             def mk(root: Path) -> SWMv2:
                 copy_system(swm.root, root)
-                return SWMv2.load(root, **acc.make_llms(s, "A"))
+                sw = SWMv2.load(root, **acc.make_llms(s, "A"))
+                if s.env == "ab":
+                    acc.bind_skills(sw, s, dev, "A")  # admitted skills available to executor in probe
+                return sw
         elif arm == "fresh":
             def mk(root: Path) -> SWMv2:
                 return SWMv2(root, acc.config(s), **acc.make_llms(s, "A"))

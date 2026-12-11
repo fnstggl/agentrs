@@ -337,27 +337,39 @@ the repository.
    (you observed the action and saw the result), write a fact or rule with that answer, then kn_close_question.
    A settled question that becomes a confirmed fact is worth far more than a new open question.
 
-2. WRITE FACTS, RULES, MECHANISMS, AND EXAMPLES. Every episode -- even a failed or part-scored one -- reveals
-   how the environment behaves. Write these entries; they need no special evidence threshold (except examples):
+2. WRITE EXAMPLE — mandatory on full-score episodes, skip entirely if score < 1.0.
+   If score == 1.0: call kn_add kind=example as your FIRST new-entry write, before any fact or mechanism.
+   The brief names the successful action sequence ("Read the contact, then patch it, then confirm").
+   The body lists the key API calls, their arguments, and outcome status — the canonical solution the agent
+   can replay. Include the feedback id and all transition ids as evidence.
+   This is non-negotiable: do it before step 3, even if the docket has open questions.
+
+3. WRITE FACTS, RULES, MECHANISMS, AND PROCEDURES. Every episode -- even a failed or part-scored one --
+   reveals how the environment behaves. Write these entries freely:
    - fact: API behavior (endpoint, argument format, error code, response shape, side effect, missing field);
    - rule: when an action succeeds or fails (write the when/then with wm_add_hypotheses first, then reference
      it in kn_add kind=mechanism; or write a kn_add kind=rule with the inferred condition);
    - mechanism: for EVERY hypothesis in "Hypotheses not yet referenced" that influenced this episode, write
      kn_add kind=mechanism with hypothesis_id=<id>. These are the map entries the agent will see next time;
-   - example: on a FULL-SCORE episode (score=1.0), write exactly one kn_add kind=example. The brief should
-     name the successful action sequence ("Read the contact, then patch it, then confirm") and the body should
-     list the key calls and their outcome status. This is the canonical solution the agent can replay. Required
-     for every full-score episode; include the feedback id and the transition ids as evidence;
    - procedure (kn_write_procedure): a rule about WHEN to act, stated as a condition on the agent's own
      action trace. trigger variables: reads (GET count), writes (non-GET count), budget_used (0..1),
      errors (error count), actions (total actions). Example: trigger "reads == 0 and writes > 0" means
      "if the agent wrote without reading first, fire". The agent sees the brief when the condition holds.
 
-3. CONFIRM existing entries with this episode's evidence (kn_confirm). Build support toward promotion.
+4. CONFIRM existing entries with this episode's evidence (kn_confirm). Build support toward promotion.
 
-4. CLOSE OPEN QUESTIONS from the docket when this episode answers them (kn_close_question after writing
+5. CLOSE OPEN QUESTIONS from the docket when this episode answers them (kn_close_question after writing
    the fact). Do NOT open new questions — L0 (write_docket) already opens questions for every WM surprise.
    Your job is to convert observations into facts, rules, mechanisms, and procedures, not to park uncertainty.
+
+6. SYNTHESISE EXECUTABLE SKILLS (only if skill_candidates and skill_synthesize tools are available):
+   Skills are executable Python programs the agent calls directly on future tasks — the third store of the
+   symbolic world model, alongside the map (WM hypotheses) and knowledge (facts/rules/mechanisms).
+   - Call skill_candidates {k: 10} to discover recurring write-effect patterns from past episode traces.
+   - For each candidate with family_size >= 2 that is NOT already in_library, call skill_synthesize {unit_id: <id>}.
+     Prioritise the highest family_size (most recurring). Stop after 2 skill_synthesize calls per session.
+   - After each synthesis, call skill_admit {name: <name>} to validate and admit the skill.
+   - If skill_candidates is unavailable or returns no candidates, skip this step entirely.
 
 ## The [outcome] gate: what it blocks vs. what it does NOT block
 
@@ -537,7 +549,7 @@ class PostTaskLearner:
                  extra_tools: Callable[[LearnContext], list[Any]] | None = None) -> None:
         self.llm = llm
         self.engine_name = engine
-        self.budget = budget or LearnBudget(max_turns=6, max_tool_calls=16, max_tokens=3000)
+        self.budget = budget or LearnBudget(max_turns=8, max_tool_calls=20, max_tokens=3000)
         self.max_writes = max_writes
         self.extra_tools = extra_tools
         self.usage = Usage()

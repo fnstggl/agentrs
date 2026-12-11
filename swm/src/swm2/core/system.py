@@ -71,8 +71,8 @@ class SWMConfig:
     l1_threshold_bits: float = 3.0
     l1_max_calls: int = 2
     l1_max_tokens: int = 1200
-    l2_max_turns: int = 6
-    l2_max_tool_calls: int = 16
+    l2_max_turns: int = 8
+    l2_max_tool_calls: int = 20
     l2_max_tokens: int = 3000
     l2_max_writes: int = 8
     # Executor budget (R2.0). None: the environment's protocol (``dev.protocol``; AutomationBench: 50 turns, no
