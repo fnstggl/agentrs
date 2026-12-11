@@ -349,8 +349,14 @@ the repository.
    - fact: API behavior (endpoint, argument format, error code, response shape, side effect, missing field);
    - rule: when an action succeeds or fails (write the when/then with wm_add_hypotheses first, then reference
      it in kn_add kind=mechanism; or write a kn_add kind=rule with the inferred condition);
-   - mechanism: for EVERY hypothesis in "Hypotheses not yet referenced" that influenced this episode, write
-     kn_add kind=mechanism with hypothesis_id=<id>. These are the map entries the agent will see next time;
+   - mechanism (TWO sub-tasks):
+     (a) NOVEL RULES first: for each distinct conditional pattern you observed this episode (e.g., "action X
+         with args.service=Y always returned ok"; "action Z with args.body.status='voided' returned ok"),
+         call wm_add_hypotheses to propose a new when/then rule, then kn_add kind=mechanism with the
+         returned hypothesis_id. Format: target="status", when=[["eq","action","<key>"],["eq","args.<f>","<v>"]], then="<outcome>".
+         Use wm_test_hypothesis first to verify the rule holds across the episode's recorded transitions.
+     (b) MAP CARDS second: for EVERY hypothesis in "Hypotheses not yet referenced", write kn_add kind=mechanism
+         with hypothesis_id=<id>. These create map cards the agent will see before every future task;
    - procedure (kn_write_procedure): a rule about WHEN to act, stated as a condition on the agent's own
      action trace. trigger variables: reads (GET count), writes (non-GET count), budget_used (0..1),
      errors (error count), actions (total actions). Example: trigger "reads == 0 and writes > 0" means
