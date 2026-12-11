@@ -587,6 +587,15 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
         return ToolResult(True, f"[{old}] superseded by [{nid}] (old version kept; commit {str(sid)[:10]})")
 
     def kn_open_question(s: Any, a: dict[str, Any]) -> ToolResult:
+        # Enforce per-session cap: at most 2 new questions opened by the learner in one L2 session.
+        # Questions from L0 (write_docket) are not counted here. This prevents the docket from being
+        # dominated by hedged uncertainty at the expense of actionable facts and mechanisms.
+        _Q_CAP = 2
+        q_opened = s.scratch.get("_questions_opened", 0) if s is not None else 0
+        if q_opened >= _Q_CAP:
+            return ToolResult(False,
+                              f"question budget exhausted ({_Q_CAP} new questions per session). "
+                              "Write a fact, rule or mechanism instead, or use kn_confirm / kn_close_question.")
         w = _Writer(lc, s, "kn_open_question")
         q = _one_line(a.get("question", ""), 600)
         settle = _one_line(a.get("settle", ""), 600)
@@ -618,8 +627,12 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
             qid, sid = w.commit(q, fn)
         except (ValueError, TypeError) as e:
             return ToolResult(False, str(e))
+        if s is not None:
+            s.scratch["_questions_opened"] = q_opened + 1
+        remaining = _Q_CAP - (q_opened + 1)
         st = repo.view.peek(qid).question.state if qid in repo.view else "open"
-        return ToolResult(True, f"opened [{qid}] ({st}; commit {str(sid)[:10]})")
+        suffix = f"; {remaining} question slot(s) left this session — prefer facts/mechanisms for remaining writes"
+        return ToolResult(True, f"opened [{qid}] ({st}; commit {str(sid)[:10]}){suffix}")
 
     def kn_close_question(s: Any, a: dict[str, Any]) -> ToolResult:
         w = _Writer(lc, s, "kn_close_question")
@@ -693,8 +706,9 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
                  _obj({"old_id": _S, "brief": _S, "body": _S, "evidence": ev, "note": _S, "hypothesis_id": _S,
                        "scope_paths": _SL, "episode_scoped": {"type": "boolean"}}, ["old_id", "brief", "evidence"]),
                  kn_supersede),
-        ToolSpec("kn_open_question", "Open a docket question with the observation that would settle it (priority "
-                 "0..1). Part-scored or failed episodes support questions, not lessons.",
+        ToolSpec("kn_open_question", "Open a docket question ONLY when you have no hypothesis about the cause "
+                 "(limit: 2 per session — budget is enforced). Prefer writing a fact or mechanism instead. "
+                 "settle = the observation that would resolve it (priority 0..1).",
                  _obj({"question": _S, "settle": _S, "probe": _S, "candidates": _SL, "about": _SL, "evidence": ev,
                        "priority": {"type": "number"}}, ["question", "settle"]), kn_open_question),
         ToolSpec("kn_close_question", "Close a docket question (write the settled fact first).",

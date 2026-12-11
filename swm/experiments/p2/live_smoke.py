@@ -99,8 +99,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         ex = Guarded(LLMClient(a.model, run_id=rid_exec, run_cap_usd=a.exec_cap, thinking=False), a.total_cap)
         le = l1 = Guarded(LLMClient(a.model, run_id=rid_learn, run_cap_usd=a.learn_cap, thinking=False), a.total_cap)
-    cfg = SWMConfig(engine="E4", l3_every=len(a.tasks), max_turns=a.max_turns, max_actions=40, l2_max_turns=6,
-                    l2_max_tool_calls=12, l2_max_tokens=2500, l2_max_writes=6, l1_max_calls=2, exec_max_tokens=3000)
+    cfg = SWMConfig(engine="E4", l3_every=len(a.tasks), max_turns=a.max_turns, max_actions=40, l2_max_turns=8,
+                    l2_max_tool_calls=20, l2_max_tokens=2500, l2_max_writes=12, l1_max_calls=2, exec_max_tokens=3000)
     from swm2.envs.ab import ab_is_read
     swm = SWMv2(root, cfg, executor_llm=ex, learner_llm=le, l1_llm=l1, is_read=ab_is_read)
     t0 = time.time()

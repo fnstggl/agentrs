@@ -215,7 +215,7 @@ def config(s: Setup, **kw: Any) -> SWMConfig:
         # R2.0 (2026-12-10): the executor budget is AutomationBench's own protocol (``ABDev.protocol``: 50 turns,
         # no action cap, last turn's calls not executed) unless --max-turns / --max-actions override it. Round-1
         # runs (live A, E, H) used max_turns=20, max_actions=40.
-        base.update(l2_max_tool_calls=12, l2_max_writes=6)
+        base.update(l2_max_tool_calls=20, l2_max_writes=12)
     if ARGS is not None and getattr(ARGS, "max_turns", None) is not None:
         base["max_turns"] = ARGS.max_turns
     if ARGS is not None and getattr(ARGS, "max_actions", None) is not None:
