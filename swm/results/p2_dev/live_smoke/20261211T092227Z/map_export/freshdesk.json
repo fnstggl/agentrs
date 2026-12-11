@@ -1,0 +1,52 @@
+{
+ "edges": {},
+ "env": "automationbench",
+ "episodes": [
+  "automationbench:ep0001"
+ ],
+ "error_fix": {},
+ "hosts": {
+  "yoursubdomain.freshdesk.com": 1
+ },
+ "n_calls": 1,
+ "n_episodes": 1,
+ "routes": {
+  "get_freshdesk/api/v2/contacts": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 1,
+   "errors": {
+    "401 No freshdesk account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:automationbench:ep0001#18"
+     ],
+     "fixed": 0,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:automationbench:ep0001#18"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "freshdesk/api/v2/contacts"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 1
+ },
+ "service": "freshdesk"
+}

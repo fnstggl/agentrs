@@ -1,0 +1,623 @@
+{
+ "edges": {
+  "cengfhembkkjllle": {
+   "at": "body.Priority",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0002#14>25"
+   ],
+   "field": "records[].Priority",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "clejmiaoiboihahl": {
+   "at": "body.WhatId",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0002#11>25"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "ehioimdmmjliekhg": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0002#11>23"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "eknnnnadjmgcehjo": {
+   "at": "body.Phone",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0001#3>22",
+    "trace:automationbench:ep0001#4>23"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "ghgjgkeaklimmdcf": {
+   "at": "body.Email",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0001#3>22",
+    "trace:automationbench:ep0001#4>23"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "hpefkoanficjfkid": {
+   "at": "body.StageName",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0002#8>23"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "kipkokelojjddmem": {
+   "at": "body.Title",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0001#3>22",
+    "trace:automationbench:ep0001#4>23"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "ogjijmhagiinnoio": {
+   "at": "body.FirstName",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0001#4>23"
+   ],
+   "field": "subject~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "onbhlhhjhdcdkdpf": {
+   "at": "body.AccountId",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0001#20>22",
+    "trace:automationbench:ep0001#20>23"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "pjdjcopdigehndpl": {
+   "at": "body.ContactId",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0003#6>15",
+    "trace:automationbench:ep0003#6>16",
+    "trace:automationbench:ep0003#6>17",
+    "trace:automationbench:ep0003#6>18",
+    "trace:automationbench:ep0003#6>19"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_salesforce/services/data/v61.0/sobjects/CampaignMember"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "automationbench:ep0001",
+  "automationbench:ep0002",
+  "automationbench:ep0003"
+ ],
+ "error_fix": {
+  "djdpccakgafninhc": {
+   "error": "MALFORMED_QUERY: Subqueries are not supported by this simulated resource",
+   "evidence": [
+    "trace:automationbench:ep0002#22",
+    "trace:automationbench:ep0002#24"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "params.q"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "get_salesforce/services/data/v61.0/query"
+  }
+ },
+ "hosts": {
+  "yourinstance.salesforce.com": 30
+ },
+ "n_calls": 30,
+ "n_episodes": 3,
+ "routes": {
+  "get_salesforce/services/data/v61.0/query": {
+   "args": {
+    "params.q": {
+     "fmt": {},
+     "n": 20,
+     "types": {
+      "str": 20
+     }
+    }
+   },
+   "calls": 21,
+   "episodes": 3,
+   "err": 1,
+   "errors": {
+    "MALFORMED_QUERY: Subqueries are not supported by this simulated resource": {
+     "evidence": [
+      "trace:automationbench:ep0002#22"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:automationbench:ep0001#15",
+    "trace:automationbench:ep0001#19",
+    "trace:automationbench:ep0001#20",
+    "trace:automationbench:ep0001#21",
+    "trace:automationbench:ep0002#11",
+    "trace:automationbench:ep0002#12",
+    "trace:automationbench:ep0002#13",
+    "trace:automationbench:ep0002#14",
+    "trace:automationbench:ep0002#15",
+    "trace:automationbench:ep0002#16",
+    "trace:automationbench:ep0002#17",
+    "trace:automationbench:ep0002#22"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 20,
+   "read": true,
+   "response": {
+    "ids": {
+     "records[].AccountId": {
+      "NaNaN": 7
+     },
+     "records[].CampaignId": {
+      "NaNaN": 1
+     },
+     "records[].ContactId": {
+      "NaNaN": 1
+     },
+     "records[].Id": {
+      "NaNa": 2,
+      "NaNaN": 15,
+      "hex(18)": 1
+     },
+     "results[].AccountId": {
+      "NaNaN": 7
+     },
+     "results[].CampaignId": {
+      "NaNaN": 1
+     },
+     "results[].ContactId": {
+      "NaNaN": 1
+     },
+     "results[].Id": {
+      "NaNa": 2,
+      "NaNaN": 15,
+      "hex(18)": 1
+     }
+    },
+    "items": {
+     "records": {
+      "AccountId": 7,
+      "Amount": 2,
+      "CampaignId": 1,
+      "CaseNumber": 2,
+      "CloseDate": 2,
+      "ContactId": 1,
+      "CreatedDate": 2,
+      "Description": 8,
+      "Email": 5,
+      "EndDate": 1,
+      "FirstName": 4,
+      "Id": 16,
+      "Industry": 1,
+      "LastActivityDate": 1,
+      "LastModifiedDate": 1,
+      "LastName": 4,
+      "LeadSource": 2,
+      "Name": 9,
+      "OwnerId": 2,
+      "Priority": 2,
+      "Probability": 1,
+      "StageName": 3,
+      "StartDate": 1,
+      "Status": 4,
+      "Subject": 2,
+      "Title": 4,
+      "Type": 3
+     },
+     "results": {
+      "AccountId": 7,
+      "Amount": 2,
+      "CampaignId": 1,
+      "CaseNumber": 2,
+      "CloseDate": 2,
+      "ContactId": 1,
+      "CreatedDate": 2,
+      "Description": 8,
+      "Email": 5,
+      "EndDate": 1,
+      "FirstName": 4,
+      "Id": 16,
+      "Industry": 1,
+      "LastActivityDate": 1,
+      "LastModifiedDate": 1,
+      "LastName": 4,
+      "LeadSource": 2,
+      "Name": 9,
+      "OwnerId": 2,
+      "Priority": 2,
+      "Probability": 1,
+      "StageName": 3,
+      "StartDate": 1,
+      "Status": 4,
+      "Subject": 2,
+      "Title": 4,
+      "Type": 3
+     }
+    },
+    "keys": {
+     "count": 20,
+     "done": 20,
+     "records": 20,
+     "results": 20,
+     "totalSize": 20
+    },
+    "kinds": {
+     "obj": 20
+    },
+    "n": 20,
+    "paging": {
+     "done": 20,
+     "totalSize": 20
+    },
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/query"
+  },
+  "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
+   "args": {
+    "body.Description": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.StageName": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:NaNaN": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0002#23"
+   ],
+   "method": "PATCH",
+   "mime": {},
+   "ok": 1,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 1
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/CampaignMember": {
+   "args": {
+    "body.CampaignId": {
+     "fmt": {
+      "id:NaNaN": 5
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.ContactId": {
+     "fmt": {
+      "id:NaNaN": 5
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.Status": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    }
+   },
+   "calls": 5,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0003#15",
+    "trace:automationbench:ep0003#16",
+    "trace:automationbench:ep0003#17",
+    "trace:automationbench:ep0003#18",
+    "trace:automationbench:ep0003#19"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 5,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 5
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 5,
+     "success": 5
+    },
+    "kinds": {
+     "obj": 5
+    },
+    "n": 5,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/CampaignMember"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Contact": {
+   "args": {
+    "body.AccountId": {
+     "fmt": {
+      "id:NaNaN": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.Description": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.Email": {
+     "fmt": {
+      "email": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.FirstName": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.LastName": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.LeadSource": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.Phone": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.Title": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0001#22",
+    "trace:automationbench:ep0001#23"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 2,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 2
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 2,
+     "success": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Task": {
+   "args": {
+    "body.ActivityDate": {
+     "fmt": {
+      "date": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Description": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Priority": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Status": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Subject": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.WhatId": {
+     "fmt": {
+      "id:NaNaN": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0002#25"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 1,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 1,
+     "success": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Task"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 3
+ },
+ "service": "salesforce"
+}

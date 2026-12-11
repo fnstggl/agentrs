@@ -1,0 +1,214 @@
+{
+ "edges": {
+  "odipmmlbcooacpnc": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0018#5>7",
+    "trace:automationbench:ep0018#5>8",
+    "trace:automationbench:ep0018#5>9"
+   ],
+   "field": "meetings[].id",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->read",
+   "n": 3,
+   "to": "get_zoom/v2/meetings/{id}/registrants"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "automationbench:ep0018"
+ ],
+ "error_fix": {},
+ "hosts": {
+  "api.zoom.us": 5
+ },
+ "n_calls": 5,
+ "n_episodes": 1,
+ "routes": {
+  "get_zoom/v2/meetings/{id}/registrants": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:mtg_a_N": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0018#7",
+    "trace:automationbench:ep0018#8",
+    "trace:automationbench:ep0018#9"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 3,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 3
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "participants[].meeting_id": {
+      "mtg_a_N": 3
+     },
+     "registrants[].id": {
+      "uuid": 3
+     }
+    },
+    "items": {
+     "participants": {
+      "duration": 3,
+      "meeting_id": 3,
+      "user_email": 3,
+      "user_name": 3
+     },
+     "registrants": {
+      "create_time": 3,
+      "email": 3,
+      "first_name": 3,
+      "id": 3,
+      "join_url": 3,
+      "last_name": 3,
+      "status": 3
+     }
+    },
+    "keys": {
+     "page_count": 3,
+     "page_size": 3,
+     "participants": 3,
+     "registrants": 3,
+     "total_records": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {
+     "page_count": 3,
+     "page_size": 3,
+     "total_records": 3
+    },
+    "unparsed": 0
+   },
+   "route": "zoom/v2/meetings/{id}/registrants"
+  },
+  "get_zoom/v2/users/{id}/meetings": {
+   "args": {
+    "params.page_number": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "int": 1
+     }
+    },
+    "params.page_size": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "int": 2
+     }
+    },
+    "params.type": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0018#5",
+    "trace:automationbench:ep0018#6"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 2,
+   "path_literal_counts": {
+    "p0": {
+     "me": 2
+    }
+   },
+   "path_literals": {
+    "p0": "me"
+   },
+   "read": true,
+   "response": {
+    "ids": {
+     "meetings[].host_id": {
+      "email": 2
+     },
+     "meetings[].id": {
+      "mtg_a_N": 2,
+      "zoom_a_N": 2
+     },
+     "meetings[].uuid": {
+      "uuid": 2
+     }
+    },
+    "items": {
+     "meetings": {
+      "agenda": 2,
+      "created_at": 2,
+      "duration": 2,
+      "host_id": 2,
+      "id": 2,
+      "join_url": 2,
+      "start_time": 2,
+      "status": 2,
+      "timezone": 2,
+      "topic": 2,
+      "type": 2,
+      "uuid": 2
+     }
+    },
+    "keys": {
+     "meetings": 2,
+     "page_count": 2,
+     "page_number": 2,
+     "page_size": 2,
+     "total_records": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {
+     "page_count": 2,
+     "page_number": 2,
+     "page_size": 2,
+     "total_records": 2
+    },
+    "unparsed": 0
+   },
+   "route": "zoom/v2/users/{id}/meetings"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 1
+ },
+ "service": "zoom"
+}

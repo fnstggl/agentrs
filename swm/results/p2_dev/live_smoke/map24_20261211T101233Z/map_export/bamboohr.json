@@ -1,0 +1,52 @@
+{
+ "edges": {},
+ "env": "automationbench",
+ "episodes": [
+  "automationbench:ep0005"
+ ],
+ "error_fix": {},
+ "hosts": {
+  "api.bamboohr.com": 1
+ },
+ "n_calls": 1,
+ "n_episodes": 1,
+ "routes": {
+  "get_bamboohr/api/gateway.php/{companyDomain}/bamboohr/v1/employees": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 1,
+   "errors": {
+    "401 No bamboohr account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:automationbench:ep0005#2"
+     ],
+     "fixed": 0,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:automationbench:ep0005#2"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "bamboohr/api/gateway.php/{companyDomain}/bamboohr/v1/employees"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/hr": 1
+ },
+ "service": "bamboohr"
+}

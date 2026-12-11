@@ -1,0 +1,301 @@
+{
+ "edges": {
+  "bigimonapmdaeoeo": {
+   "at": "body.status",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0016#5>6",
+    "trace:automationbench:ep0016#5>7"
+   ],
+   "field": "status",
+   "from": "post_docusign/restapi/v2.1/accounts/default/envelopes",
+   "from_service": "docusign",
+   "kind": "write->write",
+   "n": 2,
+   "to": "post_docusign/restapi/v2.1/accounts/default/envelopes"
+  },
+  "ebpaieikgpmfefcf": {
+   "at": "body.templateRoles[].tabs.textTabs[].tabLabel",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0016#1>5",
+    "trace:automationbench:ep0016#1>6",
+    "trace:automationbench:ep0016#1>7"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 9,
+   "to": "post_docusign/restapi/v2.1/accounts/default/envelopes"
+  },
+  "jfabgkcdhlnfebmm": {
+   "at": "body.templateRoles[].tabs.textTabs[].value",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0016#1>5",
+    "trace:automationbench:ep0016#1>6",
+    "trace:automationbench:ep0016#1>7"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 15,
+   "to": "post_docusign/restapi/v2.1/accounts/default/envelopes"
+  },
+  "klgnkeggkjpnkkho": {
+   "at": "body.templateRoles[].name",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0016#1>5",
+    "trace:automationbench:ep0016#1>6",
+    "trace:automationbench:ep0016#1>7"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_docusign/restapi/v2.1/accounts/default/envelopes"
+  },
+  "mempgnhfgcbkpeek": {
+   "at": "body.templateId",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0016#4>5",
+    "trace:automationbench:ep0016#4>6",
+    "trace:automationbench:ep0016#4>7"
+   ],
+   "field": "envelopeTemplates[].templateId",
+   "from": "get_docusign/restapi/v2.1/accounts/default/templates",
+   "from_service": "docusign",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_docusign/restapi/v2.1/accounts/default/envelopes"
+  },
+  "odgdikeilhlcleec": {
+   "at": "body.templateRoles[].email",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0016#1>5",
+    "trace:automationbench:ep0016#1>6",
+    "trace:automationbench:ep0016#1>7"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_docusign/restapi/v2.1/accounts/default/envelopes"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "automationbench:ep0001",
+  "automationbench:ep0016"
+ ],
+ "error_fix": {},
+ "hosts": {
+  "demo.docusign.net": 5
+ },
+ "n_calls": 5,
+ "n_episodes": 2,
+ "routes": {
+  "get_docusign/restapi/v2.1/accounts/default/envelopes": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 1,
+   "errors": {
+    "401 No docusign account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:automationbench:ep0001#23"
+     ],
+     "fixed": 0,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:automationbench:ep0001#23"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "docusign/restapi/v2.1/accounts/default/envelopes"
+  },
+  "get_docusign/restapi/v2.1/accounts/default/templates": {
+   "args": {
+    "params.search_text": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0016#4"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 1,
+   "read": true,
+   "response": {
+    "ids": {
+     "envelopeTemplates[].templateId": {
+      "ds_a_a_N": 1,
+      "tpl_a_a": 1
+     }
+    },
+    "items": {
+     "envelopeTemplates": {
+      "created": 1,
+      "description": 1,
+      "documents": 1,
+      "emailBlurb": 1,
+      "emailSubject": 1,
+      "fields": 1,
+      "folderId": 1,
+      "folderName": 1,
+      "isActive": 1,
+      "lastModified": 1,
+      "name": 1,
+      "owner": 1,
+      "pageCount": 1,
+      "recipients": 1,
+      "shared": 1,
+      "templateId": 1
+     }
+    },
+    "keys": {
+     "endPosition": 1,
+     "envelopeTemplates": 1,
+     "resultSetSize": 1,
+     "startPosition": 1,
+     "totalSetSize": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {
+     "envelopeTemplates[].pageCount": 1
+    },
+    "unparsed": 0
+   },
+   "route": "docusign/restapi/v2.1/accounts/default/templates"
+  },
+  "post_docusign/restapi/v2.1/accounts/default/envelopes": {
+   "args": {
+    "body.emailSubject": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.status": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.templateId": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.templateRoles[].email": {
+     "fmt": {
+      "email": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.templateRoles[].name": {
+     "fmt": {
+      "email": 3
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.templateRoles[].roleName": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.templateRoles[].tabs.textTabs": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "list": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0016#5",
+    "trace:automationbench:ep0016#6",
+    "trace:automationbench:ep0016#7"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 3,
+   "read": false,
+   "response": {
+    "ids": {
+     "envelopeId": {
+      "uuid": 3
+     }
+    },
+    "items": {},
+    "keys": {
+     "envelopeId": 3,
+     "status": 3,
+     "statusDateTime": 3,
+     "uri": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "docusign/restapi/v2.1/accounts/default/envelopes"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/finance": 1,
+  "ab/operations": 1
+ },
+ "service": "docusign"
+}

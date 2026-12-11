@@ -1,0 +1,463 @@
+{
+ "edges": {
+  "angnnmphnhimnndf": {
+   "at": "body.end.dateTime",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0015#12>13",
+    "trace:automationbench:ep0015#12>14"
+   ],
+   "field": "event.end.dateTime",
+   "from": "post_googleapis/calendar/v3/calendars/primary/events",
+   "from_service": "googleapis",
+   "kind": "write->write",
+   "n": 2,
+   "to": "post_googleapis/calendar/v3/calendars/primary/events"
+  },
+  "bpkfboeceiagnefb": {
+   "at": "body.attendees[].email",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0019#10>14"
+   ],
+   "field": "records[].Email",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_googleapis/calendar/v3/calendars/primary/events"
+  },
+  "dbeokbkhlgcjahmi": {
+   "at": "body.attendees[].displayName",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0019#4>14"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_googleapis/calendar/v3/calendars/primary/events"
+  },
+  "gbdcfenmagigikma": {
+   "at": "body.location",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0015#5>12",
+    "trace:automationbench:ep0015#5>13",
+    "trace:automationbench:ep0015#5>14"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_googleapis/calendar/v3/calendars/primary/events"
+  },
+  "gonobeehjipkcflh": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0019#14>15"
+   ],
+   "field": "event.id",
+   "from": "post_googleapis/calendar/v3/calendars/primary/events",
+   "from_service": "googleapis",
+   "kind": "write->read",
+   "n": 1,
+   "to": "get_googleapis/calendar/v3/calendars/primary/events/{id}"
+  },
+  "nglkpedpkcigobdd": {
+   "at": "body.start.dateTime",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0015#12>13",
+    "trace:automationbench:ep0015#12>14"
+   ],
+   "field": "event.start.dateTime",
+   "from": "post_googleapis/calendar/v3/calendars/primary/events",
+   "from_service": "googleapis",
+   "kind": "write->write",
+   "n": 2,
+   "to": "post_googleapis/calendar/v3/calendars/primary/events"
+  },
+  "pgmoelbpdcanphle": {
+   "at": "body.location",
+   "episodes": 1,
+   "evidence": [
+    "trace:automationbench:ep0019#4>14"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_googleapis/calendar/v3/calendars/primary/events"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "automationbench:ep0001",
+  "automationbench:ep0002",
+  "automationbench:ep0003",
+  "automationbench:ep0004",
+  "automationbench:ep0005",
+  "automationbench:ep0006",
+  "automationbench:ep0007",
+  "automationbench:ep0008",
+  "automationbench:ep0009",
+  "automationbench:ep0010",
+  "automationbench:ep0011",
+  "automationbench:ep0012",
+  "automationbench:ep0014",
+  "automationbench:ep0015",
+  "automationbench:ep0017",
+  "automationbench:ep0019",
+  "automationbench:ep0020",
+  "automationbench:ep0021",
+  "automationbench:ep0022",
+  "automationbench:ep0024"
+ ],
+ "error_fix": {},
+ "hosts": {
+  "www.googleapis.com": 30
+ },
+ "n_calls": 30,
+ "n_episodes": 20,
+ "routes": {
+  "get_googleapis/calendar/v3/calendars/primary/events": {
+   "args": {
+    "params.timeMax": {
+     "fmt": {
+      "datetime": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "params.timeMin": {
+     "fmt": {
+      "datetime": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0015#11",
+    "trace:automationbench:ep0019#12"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 2,
+   "read": true,
+   "response": {
+    "ids": {
+     "events[].calendarId": {
+      "a": 1
+     },
+     "events[].id": {
+      "evt_a_N": 1
+     }
+    },
+    "items": {
+     "events": {
+      "attendees": 1,
+      "calendarId": 1,
+      "creator": 1,
+      "end": 1,
+      "eventType": 1,
+      "guestsCanModify": 1,
+      "id": 1,
+      "organizer": 1,
+      "recurring": 1,
+      "reminders": 1,
+      "start": 1,
+      "status": 1,
+      "summary": 1,
+      "visibility": 1
+     }
+    },
+    "keys": {
+     "events": 2,
+     "resultCount": 2,
+     "success": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "googleapis/calendar/v3/calendars/primary/events"
+  },
+  "get_googleapis/calendar/v3/calendars/primary/events/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:hex(32)": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0019#15"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 1,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 1
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "event.calendarId": {
+      "a": 1
+     },
+     "event.id": {
+      "hex(32)": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "event": 1,
+     "success": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "googleapis/calendar/v3/calendars/primary/events/{id}"
+  },
+  "get_googleapis/drive/v3/files": {
+   "args": {
+    "params.fields": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "params.pageSize": {
+     "fmt": {},
+     "n": 22,
+     "types": {
+      "int": 22
+     }
+    },
+    "params.q": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 23,
+   "episodes": 20,
+   "err": 1,
+   "errors": {
+    "401 No <id> account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:automationbench:ep0020#12"
+     ],
+     "fixed": 0,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:automationbench:ep0001#6",
+    "trace:automationbench:ep0002#5",
+    "trace:automationbench:ep0003#2",
+    "trace:automationbench:ep0004#3",
+    "trace:automationbench:ep0005#4",
+    "trace:automationbench:ep0006#5",
+    "trace:automationbench:ep0007#3",
+    "trace:automationbench:ep0008#1",
+    "trace:automationbench:ep0009#12",
+    "trace:automationbench:ep0009#24",
+    "trace:automationbench:ep0009#25",
+    "trace:automationbench:ep0010#2"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 22,
+   "read": true,
+   "response": {
+    "ids": {
+     "files[].id": {
+      "ss_a": 14,
+      "ss_a_N": 1,
+      "ss_a_a": 5
+     }
+    },
+    "items": {
+     "files": {
+      "alternateLink": 20,
+      "id": 20,
+      "kind": 20,
+      "mimeType": 20,
+      "name": 20,
+      "parents": 20,
+      "title": 20,
+      "webViewLink": 20
+     }
+    },
+    "keys": {
+     "files": 22,
+     "incompleteSearch": 22,
+     "kind": 22
+    },
+    "kinds": {
+     "obj": 22
+    },
+    "n": 22,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "googleapis/drive/v3/files"
+  },
+  "post_googleapis/calendar/v3/calendars/primary/events": {
+   "args": {
+    "body.attendees[].displayName": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.attendees[].email": {
+     "fmt": {
+      "email": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.description": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.end.dateTime": {
+     "fmt": {
+      "datetime": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.end.timeZone": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.location": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.start.dateTime": {
+     "fmt": {
+      "datetime": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.start.timeZone": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.summary": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    }
+   },
+   "calls": 4,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:automationbench:ep0015#12",
+    "trace:automationbench:ep0015#13",
+    "trace:automationbench:ep0015#14",
+    "trace:automationbench:ep0019#14"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 4,
+   "read": false,
+   "response": {
+    "ids": {
+     "event.calendarId": {
+      "a": 4
+     },
+     "event.id": {
+      "hex(32)": 4
+     }
+    },
+    "items": {},
+    "keys": {
+     "event": 4,
+     "success": 4
+    },
+    "kinds": {
+     "obj": 4
+    },
+    "n": 4,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "googleapis/calendar/v3/calendars/primary/events"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/finance": 4,
+  "ab/hr": 4,
+  "ab/marketing": 4,
+  "ab/operations": 2,
+  "ab/sales": 3,
+  "ab/support": 3
+ },
+ "service": "googleapis"
+}
