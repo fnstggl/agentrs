@@ -405,6 +405,23 @@ def build_material(view: EpisodeView, repo: Repository, wm: WorldModel, *, t: in
         for s in view.surprises[:15]:
             lines.append(f"  {s['id']} | {s['transition_id']} | {s['target']} | {_short(s.get('predicted'), 80)} -> "
                          f"{_short(s.get('observed'), 80)} | {float(s.get('score') or 0):.1f}")
+        # Flag mechanism entries whose hypothesis was mispredicted — revision candidates.
+        surprised_hids = {h for s in view.surprises if s.get("kind") == "mispredicted"
+                          for h in s.get("hypothesis_ids", [])}
+        if surprised_hids:
+            hyp_to_entries: dict[str, list[str]] = {}
+            for eid in repo.view.ids(statuses=ACTIVE_STATUSES):
+                e = repo.view.peek(eid)
+                if e is not None and e.kind == "mechanism":
+                    hid = (e.meta or {}).get("wm_hypothesis")
+                    if hid and hid in surprised_hids:
+                        hyp_to_entries.setdefault(hid, []).append(eid)
+            if hyp_to_entries:
+                flagged = [f"{eid} (hyp {hid})" for hid, eids in list(hyp_to_entries.items())[:5]
+                           for eid in eids[:2]]
+                lines += ["", "Mechanism entries whose hypothesis was mispredicted this episode (consider "
+                          "kn_contradict or kn_supersede if the new evidence changes what the entry claims): "
+                          + ", ".join(flagged)]
     dk = repo.view.docket(scope=view.scope)
     if dk:
         lines += ["", "Open questions:"] + [f"  {d.line()}"[:300] for d in dk[:8]]
@@ -414,6 +431,15 @@ def build_material(view: EpisodeView, repo: Repository, wm: WorldModel, *, t: in
     hs = sorted({h.id: h for h in hs}.values(), key=lambda h: (-wm.stats[h.id].c, h.dl(), h.id))[:20]
     if hs:
         lines += ["", "World-model rules for the actions used (id [status; correct/applied] rule):", wm.render(hs, 20)]
+        mech_hids = {(e.meta or {}).get("wm_hypothesis")
+                     for eid in repo.view.ids(statuses=ACTIVE_STATUSES)
+                     for e in [repo.view.peek(eid)]
+                     if e is not None and e.kind == "mechanism"}
+        unpointed = [h.id for h in hs if h.id not in mech_hids]
+        if unpointed:
+            lines += ["", "Hypotheses not yet referenced by any mechanism entry: " + ", ".join(unpointed[:10]),
+                      "If any influenced this episode's outcome (or explains a surprise), write a 'mechanism' "
+                      "entry with hypothesis_id=<id> so the agent sees it in future briefings."]
     idx = learner_index(repo.view, now_t=t, scope=view.scope)
     lines += ["", "Repository index (this scope):", idx[:4000] if idx else "  (empty)"]
     if structured:  # machine-readable copy for scripted fakes only (never sent to a paid model by default)

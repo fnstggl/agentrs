@@ -93,7 +93,10 @@ Core findings from `archaeology/P2_diagnosis_live_AE.md`:
   4. Credit assignment from scalar feedback (procedure only from score-1.0 or contrastive episodes)
   5. L1 gate (no fire on shape/count surprises of successful reads; no prescriptive writes without outcome)
   6. Briefing as checklist with usage measured
-- Progress: `archaeology/raw/P3_A/PROGRESS.md` — nothing done yet
+- Progress: `archaeology/raw/P3_A/PROGRESS.md` — M1 (audit), M2 (variants), M3 (mechanism nudge) DONE
+- Key new fix (2026-12-10 session 2): `build_material` now shows (a) unpointed hypothesis IDs and
+  (b) mechanism entries whose hypothesis was surprised — directly addresses criterion A "mechanism kind absent"
+  and criterion F "supersession never triggered". Tests added, 220 tests pass.
 - Path: `src/swm2/learner/` (variants), `experiments/p3/acquisition/`
 
 ### Team B: Knowledge-to-action utilization (priority: HIGH)
@@ -101,7 +104,7 @@ Core finding: 16/37 failures: knowledge retrieved but not used. Architecture wea
 - Traces extracted to `archaeology/raw/P3_B/out/taskabl/traces/{fresh,learned}/` (2+2 reps × 35 tasks)
 - Implement utilization tracking: `src/swm2/runtime/utilization/`
 - Five mechanisms (all additive flags): (a) action-conditioned retrieval; (b) precondition checking; (c) predictive action evaluation; (d) workflow progress tracking; (e) checklist briefing
-- Progress: `archaeology/raw/P3_B/PROGRESS.md` — M1-M5 not done; traces extracted
+- Progress: `archaeology/raw/P3_B/PROGRESS.md` — M1-M4 DONE; M5+ needs live run
 - Path: `src/swm2/runtime/utilization/`, `experiments/p3/utilization/`
 - NOTE: add `archaeology/raw/P3_B/out/` to `swm/.gitignore`
 

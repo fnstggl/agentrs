@@ -5,13 +5,18 @@ Covers:
   - L1 shape/count suppression on successful actions (InTaskLearner.trigger with
     suppress_success_shape=True / False)
   - Checklist prefix: selects rules/procedures, renders correctly, respects max_items
+  - build_material mechanism-entry nudge: unpointed hypothesis IDs appear in material;
+    already-pointed ones are excluded
 """
 from __future__ import annotations
+
+import types
+from unittest.mock import patch
 
 import pytest
 
 from swm2.learner.budget_trigger import should_fire_budget_trigger
-from swm2.learner.levels import InTaskLearner
+from swm2.learner.levels import EpisodeView, InTaskLearner, build_material
 from swm2.knowledge.checklist import checklist_prefix
 from swm2.knowledge.schema import Entry, Scope
 
@@ -291,3 +296,175 @@ class TestChecklistPrefix:
         less_line = next((ln for ln in lines if "Less supported" in ln), None)
         assert more_line is not None and less_line is not None
         assert lines.index(more_line) < lines.index(less_line)
+
+
+# ===========================================================================
+# build_material mechanism-entry nudge tests
+# ===========================================================================
+
+def _stub_hyp(hid: str) -> types.SimpleNamespace:
+    """Minimal hypothesis stub accepted by build_material."""
+    h = types.SimpleNamespace()
+    h.id = hid
+    h.action = "get_order"  # any string
+    h.status = "live"
+    h.dl = lambda: 0.0
+    return h
+
+
+def _stub_stat(n: int = 1, c: int = 1) -> types.SimpleNamespace:
+    s = types.SimpleNamespace()
+    s.n = n
+    s.c = c
+    return s
+
+
+def _stub_wm(hyp_ids: list[str]) -> types.SimpleNamespace:
+    """Minimal WM stub with live hypotheses and stats."""
+    hyps = {hid: _stub_hyp(hid) for hid in hyp_ids}
+    stats = {hid: _stub_stat() for hid in hyp_ids}
+    wm = types.SimpleNamespace()
+    wm.hyps = hyps
+    wm.stats = stats
+    wm.live = lambda action=None, target=None: list(hyps.values())
+    wm.render = lambda hs, n: "rules: " + ", ".join(h.id for h in hs)
+    return wm
+
+
+def _stub_view(mech_entries: dict[str, str | None]) -> types.SimpleNamespace:
+    """Minimal repository view stub.
+
+    mech_entries: {entry_id -> hypothesis_id | None} — kind="mechanism" for
+    all, None means no wm_hypothesis in meta.
+    """
+    all_ids = list(mech_entries)
+
+    def ids(statuses=None):
+        return all_ids
+
+    def peek(eid: str) -> types.SimpleNamespace:
+        hid = mech_entries[eid]
+        e = types.SimpleNamespace()
+        e.kind = "mechanism"
+        e.meta = {"wm_hypothesis": hid} if hid else {}
+        return e
+
+    view = types.SimpleNamespace()
+    view.ids = ids
+    view.peek = peek
+    view.docket = lambda scope=None: []
+    return view
+
+
+def _stub_repo(mech_entries: dict[str, str | None]) -> types.SimpleNamespace:
+    repo = types.SimpleNamespace()
+    repo.view = _stub_view(mech_entries)
+    return repo
+
+
+def _minimal_view(actions: list[str]) -> EpisodeView:
+    return EpisodeView(
+        episode="test:ep0001",
+        task_id="task-1",
+        instruction="Do the thing",
+        transitions=[],
+        notes=[],
+        final="done",
+        feedback={"id": "fb-1", "success": True, "score": 1.0, "text": "ok"},
+        surprises=[],
+        scope="shop/orders",
+        actions=actions,
+    )
+
+
+class TestMechanismEntryNudge:
+    """build_material shows unpointed hypothesis IDs when WM hypotheses exist
+    and excludes IDs already referenced by a mechanism entry."""
+
+    def _material(self, hyp_ids: list[str], pointed: dict[str, str]) -> str:
+        """Call build_material with stub objects; patch learner_index to return ''."""
+        wm = _stub_wm(hyp_ids)
+        repo = _stub_repo(pointed)
+        view = _minimal_view(["get_order"])
+        with patch("swm2.learner.levels.learner_index", return_value=""):
+            return build_material(view, repo, wm, t=1)
+
+    def test_unpointed_hyps_appear_in_material(self):
+        mat = self._material(["h-status-42", "h-refund-7"], pointed={})
+        assert "h-status-42" in mat
+        assert "h-refund-7" in mat
+        assert "not yet referenced" in mat.lower() or "hypotheses not yet" in mat.lower()
+
+    def test_no_nudge_when_no_hypotheses(self):
+        """When WM has no live hypotheses, no nudge line is added."""
+        mat = self._material([], pointed={})
+        assert "not yet referenced" not in mat
+        assert "mechanism" not in mat
+
+    def test_pointed_hyp_excluded_from_nudge(self):
+        """A hypothesis that already has a mechanism entry is not listed."""
+        pointed = {"mech-entry-1": "h-status-42"}
+        mat = self._material(["h-status-42", "h-refund-7"], pointed=pointed)
+        # h-status-42 is already pointed: should NOT appear in the nudge line
+        # h-refund-7 is unpointed: should appear
+        nudge_start = mat.find("not yet referenced")
+        assert nudge_start != -1
+        nudge_line = mat[nudge_start: nudge_start + 300]
+        assert "h-refund-7" in nudge_line
+        assert "h-status-42" not in nudge_line
+
+    def test_all_pointed_no_nudge(self):
+        """When every hypothesis has a mechanism entry, no nudge is emitted."""
+        pointed = {"mech-1": "h-a", "mech-2": "h-b"}
+        mat = self._material(["h-a", "h-b"], pointed=pointed)
+        assert "not yet referenced" not in mat
+
+
+class TestSupersessionNudge:
+    """build_material flags mechanism entries whose hypothesis was mispredicted."""
+
+    def _view_with_surprises(self, hypothesis_ids: list[str]) -> EpisodeView:
+        return EpisodeView(
+            episode="test:ep0001",
+            task_id="task-1",
+            instruction="Do the thing",
+            transitions=[],
+            notes=[],
+            final="done",
+            feedback={"id": "fb-1", "success": False, "score": 0.0, "text": "wrong"},
+            surprises=[{"id": "S-1", "transition_id": "t1", "target": "status",
+                        "predicted": "ok", "observed": "err:422",
+                        "score": 4.5, "kind": "mispredicted",
+                        "hypothesis_ids": hypothesis_ids}],
+            scope="shop/orders",
+            actions=["get_order"],
+        )
+
+    def _material_with_surprises(self, hypothesis_ids: list[str],
+                                 mech_entries: dict[str, str | None]) -> str:
+        wm = _stub_wm([])  # no live hypotheses needed for this test
+        repo = _stub_repo(mech_entries)
+        view = self._view_with_surprises(hypothesis_ids)
+        with patch("swm2.learner.levels.learner_index", return_value=""):
+            return build_material(view, repo, wm, t=1)
+
+    def test_mispredicted_hyp_with_mechanism_entry_flagged(self):
+        """When a surprise's hypothesis_id has a mechanism entry, that entry is flagged."""
+        mech_entries = {"mech-99": "h-status-42"}
+        mat = self._material_with_surprises(["h-status-42"], mech_entries)
+        assert "mispredicted" in mat.lower() or "supersede" in mat.lower() or "contradict" in mat.lower()
+        assert "mech-99" in mat
+
+    def test_mispredicted_hyp_without_mechanism_entry_not_flagged(self):
+        """If the surprised hypothesis has no mechanism entry, no revision nudge appears."""
+        mat = self._material_with_surprises(["h-no-entry"], {})
+        assert "mispredicted this episode" not in mat
+
+    def test_no_surprises_no_revision_nudge(self):
+        """No surprises means no revision nudge at all."""
+        wm = _stub_wm([])
+        repo = _stub_repo({"mech-1": "h-a"})
+        view = _minimal_view(["get_order"])  # no surprises
+        with patch("swm2.learner.levels.learner_index", return_value=""):
+            mat = build_material(view, repo, wm, t=1)
+        assert "mispredicted this episode" not in mat

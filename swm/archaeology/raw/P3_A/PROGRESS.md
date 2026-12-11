@@ -33,7 +33,23 @@ All changes are additive behind config flags (defaults preserve existing behavio
   - l1_suppress_success_shape=True (new, enables the new gate; existing gate on successful reads unchanged)
   - checklist_mode=False (default)
 
-## Milestone M3 — Offline replay comparison + pilot proposal
+## Milestone M3 — Mechanism entry nudge (DONE, 2026-12-10 session 2)
+
+Root cause of criterion A FAIL in round 2: learner never wrote "mechanism" kind entries despite 4 WM hypotheses
+in material. The L2_INSTRUCTIONS mentioned mechanism entries but the learner defaulted to fact/question.
+
+Fix (additive, no config flag needed):
+- `build_material` now appends a nudge after the WM rules section listing hypothesis IDs that have no mechanism entry.
+- Also flags mechanism entries whose hypothesis was mispredicted (potential supersession candidates) when surprises list hypothesis_ids.
+- Files changed: `swm/src/swm2/learner/levels.py` (build_material function)
+- Tests added: `TestMechanismEntryNudge` and `TestSupersessionNudge` in `tests/swm2/learner/test_p3a_acquisition.py`
+- All 220 tests pass (swm2/, excluding AB/appworld/skills containers)
+
+Expected impact:
+- Criterion A: "mechanism" kind should now appear in every stream where WM hypotheses are live
+- Criterion F: when mechanism entries' hypotheses are surprised, the learner sees explicit revision candidates
+
+## Milestone M4 — Offline replay comparison + pilot proposal
 Requires live pilot run; coordinator approval needed. Leave blank until then.
 
 ## Scratch
