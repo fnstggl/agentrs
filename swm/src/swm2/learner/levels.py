@@ -186,19 +186,28 @@ def diagnostic_only(note: str) -> tuple[str, list[str]]:
     return " ".join(keep), [x for x in parts if _PRESCRIBE.match(x)]
 
 
+_SUCCESS_SHAPE_TARGETS = frozenset(("shape", "count"))
+
+
 class InTaskLearner:
     """L1: at most ``max_calls`` small calls per task, each on a trigger: surprise >= ``threshold_bits`` bits, the
     same error class on the same action twice, or ``streak`` errors in a row (any actions). ``llm.chat`` is called
-    once per trigger. Gate (R2.5): never on a successful read, never on an error whose text states its cause."""
+    once per trigger. Gate (R2.5): never on a successful read, never on an error whose text states its cause.
+
+    P3A gates (additive, behind config flags):
+    - ``suppress_success_shape=True``: also suppress when the triggering surprise's target is "shape" or "count"
+      and the action succeeded (ok=True).  Covers both reads and writes.
+    """
 
     def __init__(self, llm: Any, *, threshold_bits: float = 3.0, max_calls: int = 2, max_tokens: int = 1200,
-                 k: int = 3, streak: int = 3) -> None:
+                 k: int = 3, streak: int = 3, suppress_success_shape: bool = True) -> None:
         self.llm = llm
         self.streak = streak
         self.err_streak: dict[str, int] = defaultdict(int)
         self.threshold_bits = threshold_bits
         self.max_calls = max_calls
         self.max_tokens = max_tokens
+        self.suppress_success_shape = suppress_success_shape
         self.proposer = LLMProposer(lambda p: "", k=k)  # used for its evidence-bound prompt and parser only
         self.calls: dict[str, int] = defaultdict(int)
         self.errors_seen: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
@@ -229,6 +238,18 @@ class InTaskLearner:
             if any(e.kind == "mispredicted" and e.score >= self.threshold_bits for e in rep_events):
                 self.gated["successful_read"] += 1
             return None
+        # P3A recommendation 5: suppress L1 on shape/count surprises of successful actions (even non-reads).
+        if self.suppress_success_shape and not status.startswith("err"):
+            shape_count_big = [e for e in rep_events
+                               if e.kind == "mispredicted" and e.score >= self.threshold_bits
+                               and e.target in _SUCCESS_SHAPE_TARGETS]
+            non_shape_big = [e for e in rep_events
+                             if e.kind == "mispredicted" and e.score >= self.threshold_bits
+                             and e.target not in _SUCCESS_SHAPE_TARGETS]
+            if shape_count_big and not non_shape_big:
+                # only shape/count surprises on a successful action: gate them
+                self.gated["success_shape_count"] += len(shape_count_big)
+                return None
         if status.startswith("err") and observation is not None and error_states_cause(observation):
             self.gated["error_states_cause"] += 1
             return None

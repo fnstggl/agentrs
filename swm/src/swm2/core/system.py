@@ -97,6 +97,20 @@ class SWMConfig:
     # makes every transaction (L0, L2, L3) pass the promotion and identifier checks; "off" leaves them to the
     # learner tools only (they always apply them); None: the repository default ("off").
     knowledge_write_policy: str | None = None
+    # P3A recommendation 2: enforce write policy at transaction level (requires knowledge_write_policy="enforce"
+    # on a fresh repo; this flag is a convenience alias that sets write_policy="enforce" at repository-init time
+    # when knowledge_write_policy is None).  Default False keeps existing behaviour.
+    enforce_write_policy: bool = False
+    # P3A recommendation 5: suppress L1 on shape/count surprises of *successful* reads (R2.5 extension).
+    # True (default for new configs) means no L1 call when ok=True and target in {"shape", "count"}.
+    l1_suppress_success_shape: bool = True
+    # P3A recommendation 6: prepend a numbered checklist of the top procedural rules to the briefing.
+    # False by default (additive; existing behaviour unchanged).
+    checklist_mode: bool = False
+    # P3B: knowledge-to-action utilization tracking. False (default) keeps existing behaviour;
+    # True adds UtilizationPlugin to the runtime plugin list and writes
+    # ``<root>/utilization_log.jsonl`` with per-entry-task records.
+    utilization_tracking: bool = False
     obs_limit: int = 3000
     exec_max_tokens: int = 4096
     l3_margin: float = 0.02
@@ -173,6 +187,10 @@ class SWMv2:
                                       "feedback_ids": [], "episode_ids": [], "scopes": [], "stream": {}}
         kdir = self.root / "knowledge"
         wp = config.knowledge_write_policy if config is not None else None
+        # P3A: enforce_write_policy=True acts as a shorthand for knowledge_write_policy="enforce" when the
+        # repository has not been created yet (additive; never overrides an explicit knowledge_write_policy).
+        if wp is None and config is not None and config.enforce_write_policy:
+            wp = "enforce"
         if wp not in (None, "off", "enforce"):
             raise ValueError(f"knowledge_write_policy must be None, 'off' or 'enforce', not {wp!r}")
         self.repo = Repository.open(kdir) if (kdir / "repo.json").exists() else \
@@ -256,7 +274,8 @@ class SWMv2:
         self.learner_llm = Metered(learner_llm, self.usage, "learner_L2") if learner_llm is not None else None
         l1src = l1_llm if l1_llm is not None else learner_llm
         self.l1 = (InTaskLearner(Metered(l1src, self.usage, "learner_L1"), threshold_bits=cfg.l1_threshold_bits,
-                                 max_calls=cfg.l1_max_calls, max_tokens=cfg.l1_max_tokens)
+                                 max_calls=cfg.l1_max_calls, max_tokens=cfg.l1_max_tokens,
+                                 suppress_success_shape=cfg.l1_suppress_success_shape)
                    if (cfg.l1_enabled() and l1src is not None) else None)
         self.l2 = (PostTaskLearner(self.learner_llm, engine=cfg.l2_engine(),
                                    budget=LearnBudget(max_turns=cfg.l2_max_turns, max_tool_calls=cfg.l2_max_tool_calls,
@@ -330,7 +349,8 @@ class SWMv2:
         if cfg.use_knowledge_plugin:
             out.append(KnowledgePlugin(self.repo, scope, budget_tokens=cfg.briefing_tokens,
                                        now_t=int(self.state["t"]) or None, trace=trace.setdefault("knowledge", {}),
-                                       push_only=cfg.knowledge_push_only, context=ctx))
+                                       push_only=cfg.knowledge_push_only, context=ctx,
+                                       checklist_mode=cfg.checklist_mode))
         if cfg.map_plugin and self.map_store is not None:
             from swm2.map.plugin import MapPlugin  # noqa: PLC0415
             out.append(MapPlugin(self.map_store, scope, env=dev.name if dev is not None else None,
@@ -349,6 +369,10 @@ class SWMv2:
         sp = call(self.skills, "plugin", task)
         if sp is not None:
             out.append(sp)
+        if cfg.utilization_tracking:
+            from swm2.runtime.utilization import UtilizationPlugin  # noqa: PLC0415
+            kp = next((p for p in out if getattr(p, "name", None) == "knowledge"), None)
+            out.append(UtilizationPlugin(system_root=self.root, knowledge_plugin=kp))
         return out
 
     def procedures_for(self, scope: str, *, trace: dict[str, Any] | None = None,
