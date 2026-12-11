@@ -337,13 +337,17 @@ the repository.
    (you observed the action and saw the result), write a fact or rule with that answer, then kn_close_question.
    A settled question that becomes a confirmed fact is worth far more than a new open question.
 
-2. WRITE FACTS, RULES AND MECHANISMS. Every episode -- even a failed or part-scored one -- reveals how the
-   environment behaves. Write these as hypothesis-status entries; they need no special evidence threshold:
+2. WRITE FACTS, RULES, MECHANISMS, AND EXAMPLES. Every episode -- even a failed or part-scored one -- reveals
+   how the environment behaves. Write these entries; they need no special evidence threshold (except examples):
    - fact: API behavior (endpoint, argument format, error code, response shape, side effect, missing field);
    - rule: when an action succeeds or fails (write the when/then with wm_add_hypotheses first, then reference
      it in kn_add kind=mechanism; or write a kn_add kind=rule with the inferred condition);
    - mechanism: for EVERY hypothesis in "Hypotheses not yet referenced" that influenced this episode, write
      kn_add kind=mechanism with hypothesis_id=<id>. These are the map entries the agent will see next time;
+   - example: on a FULL-SCORE episode (score=1.0), write exactly one kn_add kind=example. The brief should
+     name the successful action sequence ("Read the contact, then patch it, then confirm") and the body should
+     list the key calls and their outcome status. This is the canonical solution the agent can replay. Required
+     for every full-score episode; include the feedback id and the transition ids as evidence;
    - procedure (kn_write_procedure): a rule about WHEN to act, stated as a condition on the agent's own
      action trace. trigger variables: reads (GET count), writes (non-GET count), budget_used (0..1),
      errors (error count), actions (total actions). Example: trigger "reads == 0 and writes > 0" means
