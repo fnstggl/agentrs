@@ -111,6 +111,10 @@ class SWMConfig:
     # True adds UtilizationPlugin to the runtime plugin list and writes
     # ``<root>/utilization_log.jsonl`` with per-entry-task records.
     utilization_tracking: bool = False
+    # P3D: prequential scoring via swm2.wm.scoring.PrequentialScorer. False (default) keeps
+    # existing behaviour; True wires a PrequentialScorer into WMPlugin so every prediction is
+    # sealed before its action and scored after, enabling criterion-B diagnostics and calibration.
+    prequential_scoring: bool = False
     obs_limit: int = 3000
     exec_max_tokens: int = 4096
     l3_margin: float = 0.02
@@ -229,7 +233,11 @@ class SWMv2:
             raise ValueError(f"{kdir} was created with write_policy {have!r}; this config asks for {want!r} "
                              "(the policy is fixed when the repository is created)")
         self.map_store = self._open_map(self.state.get("map_head"))
-        self.inner_wm = WMPlugin(self.wm, note_bits=self.config.note_bits)
+        _scorer = None
+        if self.config.prequential_scoring:
+            from swm2.wm.scoring import PrequentialScorer
+            _scorer = PrequentialScorer()
+        self.inner_wm = WMPlugin(self.wm, note_bits=self.config.note_bits, prequential_scorer=_scorer)
         self._feedback = set(self.state["feedback_ids"])
         self._episodes = set(self.state["episode_ids"])
         self.set_llms(executor_llm=executor_llm, learner_llm=learner_llm, l1_llm=l1_llm)
