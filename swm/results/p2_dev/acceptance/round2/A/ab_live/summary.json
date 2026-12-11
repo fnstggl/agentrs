@@ -1,0 +1,609 @@
+{
+ "criterion": "A",
+ "env": "ab",
+ "llm": "live",
+ "label": "live LLM run (dev environment)",
+ "thresholds": {
+  "kinds_required": [
+   "fact",
+   "rule",
+   "mechanism",
+   "example",
+   "question",
+   "episode"
+  ],
+  "kinds_blocked": [
+   "skill"
+  ],
+  "learner_provenance_share": 1.0,
+  "evidence_resolves_share": 1.0,
+  "ablation_ci95_lower_gt": 0.0
+ },
+ "measured": {
+  "tasks": 40,
+  "stream": [
+   "sales.zoom_attendance_pipeline",
+   "sales.deal_escalation",
+   40
+  ],
+  "kinds": {
+   "episode": 40,
+   "fact": 27,
+   "mechanism": 4,
+   "procedure": 5,
+   "question": 69,
+   "rule": 5,
+   "example": 4
+  },
+  "missing_kinds": [],
+  "blocked_kinds": [
+   "skill"
+  ],
+  "learner_provenance_share": 1.0,
+  "evidence_resolves_share": 1.0,
+  "non_learner_authors": [],
+  "authorship": {
+   "commits": 105,
+   "by_class": {
+    "learner": 104,
+    "system": 1
+   },
+   "content_files": 210,
+   "content_by_class": {
+    "learner": 210
+   },
+   "human_content": [],
+   "no_human_commits": true,
+   "no_human_content": true
+  },
+  "ablation_predictive": {
+   "n_probe_transitions": 1103,
+   "repo_hypotheses": 10,
+   "acc_with": 0.9538,
+   "acc_without": 0.9538,
+   "diff_ci95": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "success_rate": 0.35,
+  "probe_refs": [
+   "sales.zoom_meeting_followup",
+   "sales.zoom_calendar_conflict",
+   "sales.call_transcription",
+   "sales.docusign_sequential_signing",
+   "sales.partnership_contract",
+   "sales.cold_email_personalization",
+   "sales.vendor_review_prep",
+   "sales.contract_renewal_coordinator",
+   "sales.calendly_discovery_call",
+   "sales.docusign_completion_processor",
+   "sales.cross_reference_validation",
+   "sales.email_zoom_fuzzy",
+   "sales.calendly_no_show_followup",
+   "sales.sheets_reconciliation",
+   "sales.docusign_deal_workspace",
+   "sales.chatgpt_lead_summary_generator",
+   "sales.recency_selection",
+   "sales.demo_scheduling",
+   "sales.calendly_timezone_aware_scheduling",
+   "sales.unreliable_label_account_review",
+   "sales.docusign_compliance_template",
+   "sales.chatgpt_lead_classification_pipeline",
+   "sales.negative_selection",
+   "sales.create_note_on_contact",
+   "sales.update_contact_phone",
+   "sales.five_level_conditional",
+   "sales.milestone_celebration",
+   "sales.docusign_contract_send",
+   "sales.historical_win_loss_recap",
+   "sales.multi_hop_lookup",
+   "sales.overdue_followup_flag",
+   "sales.dependency_chain",
+   "sales.calendly_capacity_management",
+   "sales.job_posting_contact",
+   "sales.gcal_travel_time_buffer"
+  ],
+  "probe_scores_by_arm": {
+   "learned": {
+    "sales.zoom_meeting_followup": [
+     0.0
+    ],
+    "sales.zoom_calendar_conflict": [
+     1.0
+    ],
+    "sales.call_transcription": [
+     0.0
+    ],
+    "sales.docusign_sequential_signing": [
+     1.0
+    ],
+    "sales.partnership_contract": [
+     0.125
+    ],
+    "sales.cold_email_personalization": [
+     1.0
+    ],
+    "sales.vendor_review_prep": [
+     0.0
+    ],
+    "sales.contract_renewal_coordinator": [
+     0.0
+    ],
+    "sales.calendly_discovery_call": [
+     0.8333
+    ],
+    "sales.docusign_completion_processor": [
+     1.0
+    ],
+    "sales.cross_reference_validation": [
+     1.0
+    ],
+    "sales.email_zoom_fuzzy": [
+     0.5
+    ],
+    "sales.calendly_no_show_followup": [
+     0.8333
+    ],
+    "sales.sheets_reconciliation": [
+     0.25
+    ],
+    "sales.docusign_deal_workspace": [
+     0.8889
+    ],
+    "sales.chatgpt_lead_summary_generator": [
+     1.0
+    ],
+    "sales.recency_selection": [
+     0.0
+    ],
+    "sales.demo_scheduling": [
+     1.0
+    ],
+    "sales.calendly_timezone_aware_scheduling": [
+     0.6
+    ],
+    "sales.unreliable_label_account_review": [
+     0.5714
+    ],
+    "sales.docusign_compliance_template": [
+     1.0
+    ],
+    "sales.chatgpt_lead_classification_pipeline": [
+     1.0
+    ],
+    "sales.negative_selection": [
+     1.0
+    ],
+    "sales.create_note_on_contact": [
+     1.0
+    ],
+    "sales.update_contact_phone": [
+     0.5
+    ],
+    "sales.five_level_conditional": [
+     1.0
+    ],
+    "sales.milestone_celebration": [
+     0.5714
+    ],
+    "sales.docusign_contract_send": [
+     0.5833
+    ],
+    "sales.historical_win_loss_recap": [
+     0.1667
+    ],
+    "sales.multi_hop_lookup": [
+     1.0
+    ],
+    "sales.overdue_followup_flag": [
+     0.6667
+    ],
+    "sales.dependency_chain": [
+     1.0
+    ],
+    "sales.calendly_capacity_management": [
+     1.0
+    ],
+    "sales.job_posting_contact": [
+     1.0
+    ],
+    "sales.gcal_travel_time_buffer": [
+     1.0
+    ]
+   },
+   "fresh": {
+    "sales.zoom_meeting_followup": [
+     0.875
+    ],
+    "sales.zoom_calendar_conflict": [
+     1.0
+    ],
+    "sales.call_transcription": [
+     0.8
+    ],
+    "sales.docusign_sequential_signing": [
+     1.0
+    ],
+    "sales.partnership_contract": [
+     0.25
+    ],
+    "sales.cold_email_personalization": [
+     0.8
+    ],
+    "sales.vendor_review_prep": [
+     0.8571
+    ],
+    "sales.contract_renewal_coordinator": [
+     0.8571
+    ],
+    "sales.calendly_discovery_call": [
+     0.8333
+    ],
+    "sales.docusign_completion_processor": [
+     1.0
+    ],
+    "sales.cross_reference_validation": [
+     1.0
+    ],
+    "sales.email_zoom_fuzzy": [
+     0.6667
+    ],
+    "sales.calendly_no_show_followup": [
+     0.8333
+    ],
+    "sales.sheets_reconciliation": [
+     0.2
+    ],
+    "sales.docusign_deal_workspace": [
+     0.6667
+    ],
+    "sales.chatgpt_lead_summary_generator": [
+     1.0
+    ],
+    "sales.recency_selection": [
+     0.0
+    ],
+    "sales.demo_scheduling": [
+     0.6667
+    ],
+    "sales.calendly_timezone_aware_scheduling": [
+     1.0
+    ],
+    "sales.unreliable_label_account_review": [
+     1.0
+    ],
+    "sales.docusign_compliance_template": [
+     0.9231
+    ],
+    "sales.chatgpt_lead_classification_pipeline": [
+     0.7692
+    ],
+    "sales.negative_selection": [
+     1.0
+    ],
+    "sales.create_note_on_contact": [
+     0.9
+    ],
+    "sales.update_contact_phone": [
+     0.5
+    ],
+    "sales.five_level_conditional": [
+     0.8
+    ],
+    "sales.milestone_celebration": [
+     1.0
+    ],
+    "sales.docusign_contract_send": [
+     0.5833
+    ],
+    "sales.historical_win_loss_recap": [
+     0.1667
+    ],
+    "sales.multi_hop_lookup": [
+     1.0
+    ],
+    "sales.overdue_followup_flag": [
+     0.5556
+    ],
+    "sales.dependency_chain": [
+     0.0
+    ],
+    "sales.calendly_capacity_management": [
+     0.5
+    ],
+    "sales.job_posting_contact": [
+     0.2857
+    ],
+    "sales.gcal_travel_time_buffer": [
+     0.6667
+    ]
+   },
+   "plain": {
+    "sales.zoom_meeting_followup": [
+     1.0
+    ],
+    "sales.zoom_calendar_conflict": [
+     1.0
+    ],
+    "sales.call_transcription": [
+     0.0
+    ],
+    "sales.docusign_sequential_signing": [
+     1.0
+    ],
+    "sales.partnership_contract": [
+     0.375
+    ],
+    "sales.cold_email_personalization": [
+     0.6
+    ],
+    "sales.vendor_review_prep": [
+     0.8571
+    ],
+    "sales.contract_renewal_coordinator": [
+     1.0
+    ],
+    "sales.calendly_discovery_call": [
+     1.0
+    ],
+    "sales.docusign_completion_processor": [
+     1.0
+    ],
+    "sales.cross_reference_validation": [
+     1.0
+    ],
+    "sales.email_zoom_fuzzy": [
+     0.6667
+    ],
+    "sales.calendly_no_show_followup": [
+     0.8333
+    ],
+    "sales.sheets_reconciliation": [
+     0.3333
+    ],
+    "sales.docusign_deal_workspace": [
+     0.3333
+    ],
+    "sales.chatgpt_lead_summary_generator": [
+     0.5
+    ],
+    "sales.recency_selection": [
+     0.75
+    ],
+    "sales.demo_scheduling": [
+     0.6667
+    ],
+    "sales.calendly_timezone_aware_scheduling": [
+     0.2
+    ],
+    "sales.unreliable_label_account_review": [
+     0.8571
+    ],
+    "sales.docusign_compliance_template": [
+     1.0
+    ],
+    "sales.chatgpt_lead_classification_pipeline": [
+     1.0
+    ],
+    "sales.negative_selection": [
+     1.0
+    ],
+    "sales.create_note_on_contact": [
+     1.0
+    ],
+    "sales.update_contact_phone": [
+     0.5
+    ],
+    "sales.five_level_conditional": [
+     0.8
+    ],
+    "sales.milestone_celebration": [
+     1.0
+    ],
+    "sales.docusign_contract_send": [
+     1.0
+    ],
+    "sales.historical_win_loss_recap": [
+     0.1667
+    ],
+    "sales.multi_hop_lookup": [
+     0.6667
+    ],
+    "sales.overdue_followup_flag": [
+     1.0
+    ],
+    "sales.dependency_chain": [
+     0.5
+    ],
+    "sales.calendly_capacity_management": [
+     0.5
+    ],
+    "sales.job_posting_contact": [
+     0.7143
+    ],
+    "sales.gcal_travel_time_buffer": [
+     1.0
+    ]
+   }
+  },
+  "mean_score_by_arm": {
+   "learned": 0.6883,
+   "fresh": 0.713,
+   "plain": 0.7377
+  },
+  "learned_minus_fresh": {
+   "ci95": [
+    -0.0247,
+    -0.1625,
+    0.1114
+   ],
+   "tasks": 35,
+   "reps_per_task": [
+    1
+   ],
+   "reading": "inconclusive"
+  },
+  "learned_minus_plain": {
+   "ci95": [
+    -0.0494,
+    -0.1826,
+    0.0809
+   ],
+   "tasks": 35,
+   "reps_per_task": [
+    1
+   ],
+   "reading": "inconclusive"
+  },
+  "fresh_minus_plain": {
+   "ci95": [
+    -0.0247,
+    -0.1277,
+    0.0831
+   ],
+   "tasks": 35,
+   "reps_per_task": [
+    1
+   ],
+   "reading": "inconclusive"
+  },
+  "probe_units_complete": {
+   "learned_r0": 35,
+   "fresh_r0": 35,
+   "plain_r0": 35
+  }
+ },
+ "pass": false,
+ "status": "fail",
+ "notes": [
+  "pass = the round-1 A conditions, unchanged; the task-score result (learned - fresh, cluster CI95, reading rule of PREREG_round2.md) is reported beside it",
+  "arms: learned (copy of the stream's system), fresh (empty repository, fresh world model, same config), plain (executor alone); every probe is frozen (learn=False) and each repetition runs on its own copy"
+ ],
+ "needs_live_run": [],
+ "seconds": 4217.0,
+ "protocol": {
+  "max_turns": 50,
+  "max_actions": 0,
+  "execute_final_turn": false,
+  "show_budget": true,
+  "source": "automationbench scripts/eval.py max_turns=50; verifiers MultiTurnEnv"
+ },
+ "reps": 1,
+ "flagged_task_episodes": [
+  {
+   "system": "probe_learned_r0",
+   "episode": "ep0023",
+   "ref": "sales.full_sales_cycle_orchestrator",
+   "flags": [
+    "unsatisfiable_slack_channel_check"
+   ],
+   "score": 0.75
+  },
+  {
+   "system": "probe_learned_r0",
+   "episode": "ep0034",
+   "ref": "sales.champion_change_alert",
+   "flags": [
+    "unsatisfiable_slack_channel_check"
+   ],
+   "score": 0.25
+  },
+  {
+   "system": "system",
+   "episode": "ep0023",
+   "ref": "sales.full_sales_cycle_orchestrator",
+   "flags": [
+    "unsatisfiable_slack_channel_check"
+   ],
+   "score": 0.75
+  },
+  {
+   "system": "system",
+   "episode": "ep0034",
+   "ref": "sales.champion_change_alert",
+   "flags": [
+    "unsatisfiable_slack_channel_check"
+   ],
+   "score": 0.25
+  }
+ ],
+ "write_policy": "enforce",
+ "write_refusals": {
+  "write_calls": 72,
+  "refused": 5,
+  "refusal_rate": 0.0694,
+  "merged_at_write": 0,
+  "by_tag": {
+   "outcome": 4,
+   "ids": 1
+  },
+  "by_tool": {
+   "kn_write_procedure": 1,
+   "kn_add": 4
+  },
+  "sample": [
+   {
+    "system": "probe_learned_r0",
+    "episode": "ep0004",
+    "tool": "kn_write_procedure",
+    "tag": "outcome",
+    "kind": null,
+    "brief": "The playbook names actions to create in a system whose live endpoint returns 401 \"No <service> account is connected\" \u2014 switch to the connected equivalent (e.g. Salesforce Events for meetings) instead ",
+    "reason": "not written [outcome]: this entry is an outcome lesson (gives a procedure (playbook)) but cites automationbench:ep0004 (score 0.25). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed "
+   },
+   {
+    "system": "probe_learned_r0",
+    "episode": "ep0010",
+    "tool": "kn_add",
+    "tag": "outcome",
+    "kind": "fact",
+    "brief": "Salesforce Lead PATCH (Status/LeadScore/Description) returns ok with an empty {} body, but a re-GET of the Lead shows unchanged Status/Score/Description \u2014 Lead read-back does not confirm the write.",
+    "reason": "not written [outcome]: this entry is an outcome lesson (states what is graded (scor)) but cites automationbench:ep0010 (score 0.3333). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or faile"
+   },
+   {
+    "system": "probe_learned_r0",
+    "episode": "ep0011",
+    "tool": "kn_add",
+    "tag": "ids",
+    "kind": "mechanism",
+    "brief": "Mechanism: Salesforce Contact PATCH always answers status ok with obj{} (H-24b987045e, H-2817fd9290) \u2014 a successful-looking PATCH proves nothing about policy compliance; the record's own Description i",
+    "reason": "not written [ids]: the brief names record or episode identifiers: '24b987045e' (hash), '2817fd9290' (hash). A brief is the catalog line every later episode chooses from, so state the transferable claim without them (keep ids and episode details in the body), or mark the entry episode_scoped if it on"
+   },
+   {
+    "system": "probe_learned_r0",
+    "episode": "ep0011",
+    "tool": "kn_add",
+    "tag": "outcome",
+    "kind": "rule",
+    "brief": "Reading the policy/spec emails is not the deliverable: policy emails and the request email are inputs, and the graded end state is in the downstream system (CRM field, reply/draft), so reads must end ",
+    "reason": "not written [outcome]: this entry is an outcome lesson (states what is graded (grad)) but cites automationbench:ep0011 (score 0). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed epi"
+   },
+   {
+    "system": "probe_learned_r0",
+    "episode": "ep0023",
+    "tool": "kn_add",
+    "tag": "outcome",
+    "kind": "fact",
+    "brief": "slack search.messages returns ok with total=0 for queries whose terms are plainly present in the channel history \u2014 use conversations.history, not search, to find a playbook post",
+    "reason": "not written [outcome]: this entry is an outcome lesson (gives a procedure (playbook)) but cites automationbench:ep0023 (score 0.75). Such lessons may cite only episodes that reached full score (>= 1), or a contrast of a full-score and a lower-score episode on the same scope. A part-scored or failed "
+   }
+  ]
+ },
+ "live": {
+  "run_id": "p2acc_live_AR3_20261211",
+  "model": "ds-flash (executor and learner, thinking off)",
+  "spend_usd": 1.284212,
+  "run_cap": 4.65,
+  "total_cap": 10.0,
+  "stopped_by_guard": null,
+  "paid_calls": 3301,
+  "peak_hour_calls": 0,
+  "snapshot": ""
+ },
+ "time_window_utc": [
+  "2026-12-11T10:40:24+00:00",
+  "2026-12-11T11:50:41+00:00"
+ ]
+}
