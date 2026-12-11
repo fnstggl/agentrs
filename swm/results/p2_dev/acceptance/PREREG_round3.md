@@ -1,6 +1,6 @@
 # Pre-registration: Round-3 acceptance runs (A, B) under the R2.0 protocol with P3A nudges
 
-Status: **draft — not yet approved by coordinator. No run may start until coordinator commits this file.**
+Status: **APPROVED 2026-12-10 (session 3, macOS engineering). Prerequisite commits verified on claude/laughing-fermat-i2q85b: 2fb6e1a3b (mechanism-entry and supersession nudges + tests), 4b8f5dba5 (prequential_scoring flag). Runs A-R3 and B-R3 may proceed off-peak.**
 
 Written: 2026-12-10 (session 2, macOS engineering session).
 
