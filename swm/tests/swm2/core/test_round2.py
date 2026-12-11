@@ -339,7 +339,7 @@ def test_procedure_tool_uses_the_write_policy_and_distinct_from(tmp_path):
 
 def test_l2_prompt_names_every_refusal_tag():
     from swm2.learner.levels import L2_INSTRUCTIONS
-    for word in ("[outcome]", "[ids]", "[duplicate]", "[scope]", "[promotion]", "kn_open_question", "same_as",
+    for word in ("[outcome]", "[ids]", "[duplicate]", "[scope]", "[promotion]", "kn_close_question", "same_as",
                  "distinct_from", "episode_scoped", "pending"):
         assert word in L2_INSTRUCTIONS, word
 

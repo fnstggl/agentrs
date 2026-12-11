@@ -351,9 +351,9 @@ the repository.
 
 3. CONFIRM existing entries with this episode's evidence (kn_confirm). Build support toward promotion.
 
-4. OPEN A QUESTION only as a LAST RESORT. At most 2 new questions per session. Open a question ONLY when
-   you observed an unexpected outcome and you have no hypothesis at all about why. If you have even a
-   tentative explanation, write it as a hypothesis-status fact or rule instead of a question.
+4. CLOSE OPEN QUESTIONS from the docket when this episode answers them (kn_close_question after writing
+   the fact). Do NOT open new questions — L0 (write_docket) already opens questions for every WM surprise.
+   Your job is to convert observations into facts, rules, mechanisms, and procedures, not to park uncertainty.
 
 ## The [outcome] gate: what it blocks vs. what it does NOT block
 
@@ -392,8 +392,7 @@ Write what generalizes, not a retelling of the task. One-line briefs, in the wor
 A write the repository's policy refuses comes back as "not written [<tag>]: <reason>" and changes nothing:
 - [outcome]: a lesson about what scores well or badly may cite only full-score episodes, or contrast a full-score
   and a lower-score episode on the same scope; write environmental facts (API behavior, errors, formats) instead;
-  if the cause is truly unknown, kn_open_question with what observation would settle it (counts against the 2-question
-  cap); never open a question just because the episode was partial;
+  do NOT open a question — L0 already handles that; restate the claim as a behavioral fact without grading language;
 - [ids]: the brief names record or episode identifiers; restate the claim without them (details go in the body),
   or set episode_scoped=true if it only holds for this episode;
 - [duplicate]: it may restate an existing entry; kn_confirm that entry or retry with same_as=<id>, or, if it is

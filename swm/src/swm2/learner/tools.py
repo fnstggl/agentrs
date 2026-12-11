@@ -587,15 +587,14 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
         return ToolResult(True, f"[{old}] superseded by [{nid}] (old version kept; commit {str(sid)[:10]})")
 
     def kn_open_question(s: Any, a: dict[str, Any]) -> ToolResult:
-        # Enforce per-session cap: at most 2 new questions opened by the learner in one L2 session.
-        # Questions from L0 (write_docket) are not counted here. This prevents the docket from being
-        # dominated by hedged uncertainty at the expense of actionable facts and mechanisms.
-        _Q_CAP = 2
-        q_opened = s.scratch.get("_questions_opened", 0) if s is not None else 0
-        if q_opened >= _Q_CAP:
-            return ToolResult(False,
-                              f"question budget exhausted ({_Q_CAP} new questions per session). "
-                              "Write a fact, rule or mechanism instead, or use kn_confirm / kn_close_question.")
+        # L2 never opens questions. L0 (write_docket) already opens questions for every genuine WM
+        # surprise cluster. L2's job is to convert observations into facts, rules, mechanisms, and
+        # procedures — not to park uncertainty. NeoCognition's SWM has no question kind at all.
+        # kn_close_question (a separate tool) is still available to close L0-opened questions.
+        return ToolResult(False,
+                          "L2 does not open questions. L0 (write_docket) handles question-writing for "
+                          "genuine WM surprises. Write a fact, rule, mechanism, or procedure instead. "
+                          "If an existing question is answered by this episode, use kn_close_question.")
         w = _Writer(lc, s, "kn_open_question")
         q = _one_line(a.get("question", ""), 600)
         settle = _one_line(a.get("settle", ""), 600)
@@ -706,9 +705,9 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
                  _obj({"old_id": _S, "brief": _S, "body": _S, "evidence": ev, "note": _S, "hypothesis_id": _S,
                        "scope_paths": _SL, "episode_scoped": {"type": "boolean"}}, ["old_id", "brief", "evidence"]),
                  kn_supersede),
-        ToolSpec("kn_open_question", "Open a docket question ONLY when you have no hypothesis about the cause "
-                 "(limit: 2 per session — budget is enforced). Prefer writing a fact or mechanism instead. "
-                 "settle = the observation that would resolve it (priority 0..1).",
+        ToolSpec("kn_open_question", "NOT available to L2 — always returns an error. "
+                 "L0 (write_docket) opens questions for WM surprises; L2 writes facts, rules, mechanisms, procedures. "
+                 "Use kn_close_question to close an L0-opened question once this episode answers it.",
                  _obj({"question": _S, "settle": _S, "probe": _S, "candidates": _SL, "about": _SL, "evidence": ev,
                        "priority": {"type": "number"}}, ["question", "settle"]), kn_open_question),
         ToolSpec("kn_close_question", "Close a docket question (write the settled fact first).",
