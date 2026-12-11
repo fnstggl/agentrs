@@ -1,0 +1,131 @@
+{
+ "criterion": "J",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "mechanisms": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G",
+   "H",
+   "I"
+  ]
+ },
+ "measured": {
+  "tasks": 40,
+  "mechanisms": {
+   "A": {
+    "fired": true,
+    "kinds": {
+     "contradiction": 15,
+     "episode": 40,
+     "fact": 10,
+     "mechanism": 10,
+     "question": 21,
+     "rule": 15,
+     "example": 40
+    },
+    "code": "swm2.learner.tools.knowledge_tools/_Writer.commit"
+   },
+   "B": {
+    "fired": true,
+    "predict_tool_calls": 49,
+    "code": "swm2.core.plugins.WorldModelRuntime.before_action / wm_predict tool"
+   },
+   "C": {
+    "fired": false,
+    "why": "skills slot empty"
+   },
+   "D": {
+    "fired": false,
+    "why": "skills slot empty"
+   },
+   "E": {
+    "fired": true,
+    "chains": 6,
+    "code": "swm2.learner.levels.InTaskLearner.run"
+   },
+   "F": {
+    "fired": true,
+    "supersede": 0,
+    "contradict": 24,
+    "code": "learner.tools kn_supersede/kn_contradict; Consolidator"
+   },
+   "G": {
+    "fired": true,
+    "l3_runs": 4,
+    "code": "swm2.learner.levels.Consolidator.run"
+   },
+   "H": {
+    "fired": true,
+    "note": "bounded briefing served every task (scale is criterion H's own run)",
+    "code": "swm2.core.plugins.KnowledgePlugin.brief"
+   },
+   "I": {
+    "fired": true,
+    "code": "swm2.core.system.SWMv2.save/__init__ (resume)"
+   }
+  },
+  "n_commits": 172,
+  "success_rate": null,
+  "usage": {
+   "executor": {
+    "prompt_tokens": 32821,
+    "cached_tokens": 0,
+    "completion_tokens": 2756,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 209,
+    "latency_s": 0.0
+   },
+   "learner_L1": {
+    "prompt_tokens": 9687,
+    "cached_tokens": 0,
+    "completion_tokens": 670,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 6,
+    "latency_s": 0.0
+   },
+   "learner_L2": {
+    "prompt_tokens": 274386,
+    "cached_tokens": 0,
+    "completion_tokens": 11384,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 80,
+    "latency_s": 0.0
+   },
+   "learner_L3": {
+    "prompt_tokens": 0,
+    "cached_tokens": 0,
+    "completion_tokens": 0,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 0,
+    "latency_s": 0.0
+   },
+   "learner_total": {
+    "prompt_tokens": 284073,
+    "cached_tokens": 0,
+    "completion_tokens": 12054,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
+    "calls": 86,
+    "latency_s": 0.0
+   }
+  }
+ },
+ "pass": false,
+ "status": "fail",
+ "notes": [
+  "C and D cannot fire until the skills component is integrated"
+ ],
+ "needs_live_run": [],
+ "seconds": 7.6
+}

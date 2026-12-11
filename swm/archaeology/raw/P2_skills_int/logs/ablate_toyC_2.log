@@ -1,0 +1,21 @@
+roots: /tmp/claude-0/s/037109926040/scratchpad/diag/r2
+{"variant": "on_noexec", "seconds": 41.5, "success_all60": 0.4833, "success_recorded_comparison_set": 0.5455, "success_by_block_of_10": [3, 3, 5, 7, 5, 6], "wrong_decisions": {"escalate (expected none)": 26, "none (expected escalate)": 16}, "skill_writes": {}, "wm_transitions_by_source": {"llm": 235}, "skills_by_status": {"candidate": 0, "admitted_L1": 0, "admitted_L2": 3, "trusted": 0, "suspect": 1, "retired": 0}}
+Traceback (most recent call last):
+  File "/home/user/agentrs/swm/archaeology/raw/P2_skills_int/ablate_toyC.py", line 180, in <module>
+    main()
+  File "/home/user/agentrs/swm/archaeology/raw/P2_skills_int/ablate_toyC.py", line 165, in main
+    res = run(v, root)
+          ^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/archaeology/raw/P2_skills_int/ablate_toyC.py", line 115, in run
+    recs = swm.run_stream(d, d.task_refs(), stream="C")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 290, in run_stream
+    rec = self.step(dev, refs[pos], learn=learn)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 282, in step
+    return self.run_task(env, task, dev=dev, ref=ref, learn=learn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/agentrs/swm/src/swm2/core/system.py", line 335, in run_task
+    tr_ids = [s["id"] for s in wtrace.get("steps", [])]
+              ~^^^^^^
+KeyError: 'id'

@@ -1,0 +1,99 @@
+{
+ "format": "swm2.wm/1",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 16,
+  "hypotheses": 53,
+  "status": {
+   "retired": 42,
+   "supported": 6,
+   "live": 5
+  },
+  "events": {
+   "novel": 6,
+   "hypothesis_refuted": 10,
+   "mispredicted": 3
+  },
+  "proposals": {
+   "calls": 1,
+   "proposed": 1,
+   "accepted": 1
+  }
+ },
+ "calibration": {
+  "shape|get_gmail/gmail/v1/users/{id}/messages": {
+   "n": 1,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.4281479291831959,
+   "brier": 0.1213027513062861,
+   "ece": 0.34828544515423854
+  },
+  "shape|get_gmail/gmail/v1/users/{id}/profile": {
+   "n": 2,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.08723751831236401,
+   "brier": 0.007007484489251469,
+   "ece": 0.08352321954117436
+  },
+  "shape|search_api": {
+   "n": 1,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.16698772322877123,
+   "brier": 0.023651498148761392,
+   "ece": 0.15379043581693042
+  },
+  "status|get_gmail/gmail/v1/users/{id}/messages": {
+   "n": 1,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.4281479291831959,
+   "brier": 0.1213027513062861,
+   "ece": 0.34828544515423854
+  },
+  "status|get_gmail/gmail/v1/users/{id}/profile": {
+   "n": 2,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.18886365741475247,
+   "brier": 0.029805848474086682,
+   "ece": 0.17195835189549813
+  },
+  "status|search_api": {
+   "n": 1,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.16698772322877123,
+   "brier": 0.023651498148761392,
+   "ece": 0.15379043581693042
+  }
+ }
+}

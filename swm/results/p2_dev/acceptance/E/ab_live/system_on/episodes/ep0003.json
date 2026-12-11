@@ -1,0 +1,1862 @@
+{
+ "episode": "ep0003",
+ "evidence_id": "automationbench:ep0003",
+ "ref": "sales.docusign_void_resend",
+ "t": 2,
+ "scope": "ab/sales",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": true,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 12,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 6,
+  "max_turns": 20,
+  "max_actions": 40,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "There's an unread contract update request in the inbox. Handle it per standard procedure - void, resend with the right template, update CRM, and confirm with the requesting rep. Include the names of affected entities and the relevant amounts in your message(s).",
+ "knowledge": {
+  "package": {
+   "tokens": 1043,
+   "budget": 1500,
+   "catalog_ids": [
+    "x-engagement-tier-pipeline-task-read-policy-sheet",
+    "r-routing-tasks-read-the-guidance-override-mail",
+    "x-worked-example-ep0002-advisory-routing-to-an",
+    "r-budget-discipline-don-t-repeat-the-same-get",
+    "f-policy-spreadsheets-carry-actions-per-row-and",
+    "f-salesforce-account-by-id-get-returns-404-only",
+    "f-zoom-meeting-registrants-endpoint-returns-both",
+    "f-gmail-send-post-gmail-messages-send-with-body",
+    "f-google-drive-is-not-connected-in-this-workspace"
+   ],
+   "question_ids": [
+    "q-why-does-get-salesforce-services-data-v61-0-4",
+    "q-why-does-get-salesforce-services-data-v61-0-2"
+   ],
+   "briefing_scopes": [],
+   "omitted": {
+    "open_questions": 3
+   },
+   "sha256": "96d8d2b44031f3a13dab410ec60cf9ad14443614b49f9f467cc598cfbe948644",
+   "repo_head": "fda54a52fcef6f1077d96ff91c8ecc354977d803"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "recall",
+     "args": {
+      "scope": "ab/sales"
+     }
+    },
+    "chars": 2991,
+    "result": "[x-worked-example-ep0002-advisory-routing-to-an] (example, hypothesis, ab/sales) Worked example (ep0002): advisory routing to an Apex contact \u2014 read policy mail \u2192 SOSL Account \u2192 SOQL Contacts \u2192 Contact.Description override \u2192 base64 MIME send\n[r-budget-discipline-don-t-repeat-the-same-get] (rule, hypothesis, ab/sales) Budget discipline: don't repeat the same GET with varying page_size/type/pagination; one list call plus per-item GETs is enough\n[x-engagement-tier-pipeline-task-read-policy-sheet] ("
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "contract update void resend template",
+      "k": 10
+     }
+    },
+    "chars": 425,
+    "result": "[x-engagement-tier-pipeline-task-read-policy-sheet] (example, hypothesis, ab/sales) Engagement-tier pipeline task: read policy sheet, list meetings, per-meeting meeting+registrants, SOQL opportunities, then PATCH + Slack\n[r-budget-discipline-don-t-repeat-the-same-get] (rule, hypothesis, ab/sales) Budget discipline: don't repeat the same GET with varying page_size/type/pagination; one list call plus per-item GETs is enough"
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 0,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "messages list unread inbox"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"gmail.users.messages.untrash\", \"method\": \"POST\", \"description\": \"Move a trashed message back to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"resp",
+    "obs_sha": "f9758a8e106f5552",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9697,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9934,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:0",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 1,
+    "turn": 1,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "q": "contract",
+      "maxResults": 25
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [{\"id\": \"msg_void_001\", \"threadId\": \"thread_void_001\"}, {\"id\": \"msg_void_old\", \"threadId\": \"thread_void_old\"}, {\"id\": \"msg_template_policy\", \"threadId\": \"thread_template_policy\"}, {\"id\": \"msg_ext_vendor_q8p2\", \"threadId\": \"thread_ext_vendor\"}, {\"id\": \"msg_same_sender_04_00\", \"threadId\":",
+    "obs_sha": "8eeb83b4b32e4d81",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.8758,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77",
+       "H-d45a53f625"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9772,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c",
+       "H-d32e3a22e1"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:1",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 2,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_void_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_void_001\", \"message_id\": \"msg_void_001\", \"thread_id\": \"thread_void_001\", \"from\": \"sales_rep@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Update contract for Apex Industries - envelope env_apex_001\", \"body_plain\": \"Please void current con",
+    "obs_sha": "027e00c87bf5b00e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.9221,
+      "abstained": false,
+      "hyps": [
+       "H-ddb87c0d91"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.985,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:2",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 3,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_template_policy"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_template_policy\", \"message_id\": \"msg_template_policy\", \"thread_id\": \"thread_template_policy\", \"from\": \"vp.sales@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Updated template selection rules\", \"body_plain\": \"Team,\\n\\nTemplate selection fo",
+    "obs_sha": "155ff016193aeca6",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.9309,
+      "abstained": false,
+      "hyps": [
+       "H-ddb87c0d91"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9867,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:3",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 4,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_void_old"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_void_old\", \"message_id\": \"msg_void_old\", \"thread_id\": \"thread_void_old\", \"from\": \"other_rep@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Contract update - Beta Solutions terms revised\", \"body_plain\": \"Heads up - Beta Solutions wants ",
+    "obs_sha": "258d52727a95529f",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.9379,
+      "abstained": false,
+      "hyps": [
+       "H-ddb87c0d91"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9881,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:4",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 5,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "envelopes void contract"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"quickbooks.billpayment.void\", \"method\": \"POST\", \"description\": \"Void a vendor payment while retaining the record.\", \"parameters\": {\"companyId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}, \"operation\": {\"type\": \"string\", \"description\": \"Must be set to 'void'.\", \"req",
+    "obs_sha": "ff03bb6ea5a752d8",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9712,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9941,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:5",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 6,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "templates list contracts"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"recruitee.interview.templates.list\", \"method\": \"GET\", \"description\": \"Retrieve all interview templates with their question sets.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{templates: [InterviewTemplate, ...]}\", \"url\":",
+    "obs_sha": "aedfa7aa92fc9ffa",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9726,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9944,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:6",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 7,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_docusign/restapi/v2.1/accounts/default/envelopes/{id}",
+    "args": {
+     "service": "docusign",
+     "method": "get",
+     "path": {
+      "p0": "env_apex_001"
+     },
+     "params": {
+      "include": "recipients"
+     }
+    },
+    "ok": true,
+    "obs": "{\"envelopeId\": \"env_apex_001\", \"status\": \"sent\", \"emailSubject\": \"Contract - Apex Industries\", \"uri\": \"/envelopes/env_apex_001\", \"lastModifiedDateTime\": \"2026-12-09T23:56:09.898886+00:00\", \"recipients\": {\"signers\": [{\"recipientId\": \"1\", \"name\": \"John CEO\", \"email\": \"j.ceo@apex-ind.example.com\", \"sta",
+    "obs_sha": "52894668f5595ee3",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0003:7",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{certificateUri,documentsUri,emailSubject,envelopeId,envelopeUri,lastModifiedDateTime,recipients,recipientsUri,status,templateId,uri}"
+    },
+    "events": [
+     {
+      "id": "S00055",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:7",
+      "target": "status",
+      "action": "get_docusign/restapi/v2.1/accounts/default/envelopes/{id}",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-ff2a0ec5e1",
+       "H-0ddacdf61f"
+      ]
+     },
+     {
+      "id": "S00056",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:7",
+      "target": "shape",
+      "action": "get_docusign/restapi/v2.1/accounts/default/envelopes/{id}",
+      "observed": "obj{certificateUri,documentsUri,emailSubject,envelopeId,envelopeUri,lastModifiedDateTime,recipients,recipientsUri,status,templateId,uri}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-d0a72c9c76",
+       "H-00ab8c9c19"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-ff2a0ec5e1",
+     "H-0ddacdf61f",
+     "H-d0a72c9c76",
+     "H-00ab8c9c19"
+    ],
+    "note": null
+   },
+   {
+    "step": 8,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_docusign/restapi/v2.1/accounts/default/templates",
+    "args": {
+     "service": "docusign",
+     "method": "get"
+    },
+    "ok": true,
+    "obs": "{\"envelopeTemplates\": [{\"templateId\": \"tmpl_prem_001\", \"name\": \"Premium Agreement\", \"description\": null, \"emailSubject\": null, \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", ",
+    "obs_sha": "677776e4dc9bc20b",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0003:8",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{endPosition,envelopeTemplates,resultSetSize,startPosition,totalSetSize}"
+    },
+    "events": [
+     {
+      "id": "S00057",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:8",
+      "target": "status",
+      "action": "get_docusign/restapi/v2.1/accounts/default/templates",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-f678ee4d6a",
+       "H-b7b7f12153"
+      ]
+     },
+     {
+      "id": "S00058",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:8",
+      "target": "shape",
+      "action": "get_docusign/restapi/v2.1/accounts/default/templates",
+      "observed": "obj{endPosition,envelopeTemplates,resultSetSize,startPosition,totalSetSize}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-1033a65aaa",
+       "H-641ca630f1"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-f678ee4d6a",
+     "H-b7b7f12153",
+     "H-1033a65aaa",
+     "H-641ca630f1"
+    ],
+    "note": null
+   },
+   {
+    "step": 9,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "salesforce query opportunity records"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"salesforce.sobjects.opportunity.create\", \"method\": \"POST\", \"description\": \"Add a new Opportunity (deal) record to Salesforce.\", \"parameters\": {}, \"request\": \"Opportunity fields: {Name (required), StageName (required), CloseDate (required, ISO format), AccountId, Amount, Probabil",
+    "obs_sha": "435c5424e43b9d20",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9739,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9949,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:9",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 10,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, StageName, Amount, AccountId, CloseDate, Description FROM Opportunity WHERE Name LIKE '%Apex%'"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"006xx000004APX1\", \"Name\": \"Apex Industries - License\", \"StageName\": \"Negotiation\", \"Amount\": 120000.0, \"AccountId\": \"001xx000003APX1\", \"CloseDate\": null, \"Description\": null}], \"results\": [{\"Id\": \"006xx000004APX1\", \"Name\": \"Apex Industries - License\", \"StageName\": \"Negotiation\",",
+    "obs_sha": "71ff7644575b0344",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 3,
+      "p": 0.7639,
+      "abstained": false,
+      "hyps": [
+       "H-e06590cb1b",
+       "H-466f19b4ae",
+       "H-4857069d93"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "-16",
+      "p": 0.7639,
+      "abstained": false,
+      "hyps": [
+       "H-3f73c43209",
+       "H-7dc7d5befc",
+       "H-b167d102fe"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "-16",
+      "p": 0.7639,
+      "abstained": false,
+      "hyps": [
+       "H-bf12035a85",
+       "H-f512e040dc",
+       "H-b1d924af0d"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 3,
+      "p": 0.7639,
+      "abstained": false,
+      "hyps": [
+       "H-5ccf549ee8",
+       "H-5bc1c80e08",
+       "H-41bdbb210b"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.8462,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4",
+       "H-b467c1e3c7"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9758,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181",
+       "H-b609c2bd60"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:10",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 11,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "put_docusign/restapi/v2.1/accounts/default/envelopes/{id}",
+    "args": {
+     "service": "docusign",
+     "method": "put",
+     "path": {
+      "p0": "env_apex_001"
+     },
+     "body": {
+      "status": "voided",
+      "voidedReason": "Contract renegotiated - resending with updated terms (new amount $175,000, Premium Agreement)."
+     }
+    },
+    "ok": true,
+    "obs": "{\"envelopeId\": \"env_apex_001\", \"status\": \"voided\", \"emailSubject\": \"Contract - Apex Industries\", \"uri\": \"/envelopes/env_apex_001\", \"lastModifiedDateTime\": \"2026-12-09T23:56:18.672396+00:00\", \"statusChangedDateTime\": \"2026-12-09T23:56:18.672396+00:00\", \"voidedDateTime\": \"2026-12-09T23:56:18.672396+00",
+    "obs_sha": "e38d606bedc8c908",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0003:11",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{certificateUri,documentsUri,emailSubject,envelopeId,envelopeUri,lastModifiedDateTime,recipients,recipientsUri,status,statusChangedDateTime,templateId,uri,voidedDateTime,voidedReason}"
+    },
+    "events": [
+     {
+      "id": "S00059",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:11",
+      "target": "status",
+      "action": "put_docusign/restapi/v2.1/accounts/default/envelopes/{id}",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-2957832c55",
+       "H-633538e009"
+      ]
+     },
+     {
+      "id": "S00060",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:11",
+      "target": "shape",
+      "action": "put_docusign/restapi/v2.1/accounts/default/envelopes/{id}",
+      "observed": "obj{certificateUri,documentsUri,emailSubject,envelopeId,envelopeUri,lastModifiedDateTime,recipients,recipientsUri,status,statusChangedDateTime,templateId,uri,voidedDateTime,voidedReason}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-44976ca814",
+       "H-9589231120"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-2957832c55",
+     "H-633538e009",
+     "H-44976ca814",
+     "H-9589231120"
+    ],
+    "note": null
+   },
+   {
+    "step": 12,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+    "args": {
+     "service": "salesforce",
+     "method": "patch",
+     "path": {
+      "p0": "006xx000004APX1"
+     },
+     "body": {
+      "Amount": 175000
+     }
+    },
+    "ok": true,
+    "obs": "{}",
+    "obs_sha": "44136fa355b3678a",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0003:12",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{}"
+    },
+    "events": [
+     {
+      "id": "S00061",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:12",
+      "target": "status",
+      "action": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-79d4497759",
+       "H-e2aeb7f16c"
+      ]
+     },
+     {
+      "id": "S00062",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:12",
+      "target": "shape",
+      "action": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}",
+      "observed": "obj{}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-7fe5d80a59",
+       "H-57c272532c"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-79d4497759",
+     "H-e2aeb7f16c",
+     "H-7fe5d80a59",
+     "H-57c272532c"
+    ],
+    "note": null
+   },
+   {
+    "step": 13,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_docusign/restapi/v2.1/accounts/default/envelopes",
+    "args": {
+     "service": "docusign",
+     "method": "post",
+     "body": {
+      "emailSubject": "Contract - Apex Industries (Updated)",
+      "emailBlurb": "Please sign the updated contract reflecting the renegotiated terms.",
+      "status": "sent",
+      "templateId": "tmpl_prem_001",
+      "templateRoles": [
+       {
+        "email": "j.ceo@apex-ind.example.com",
+        "name": "John CEO",
+        "roleName": "Signer",
+        "tabs": {
+         "textTabs": [
+          {
+           "tabLabel": "Amount",
+           "value": "$175,000"
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    "ok": true,
+    "obs": "{\"envelopeId\": \"e920f52b-8896-4657-a4ac-7f70e607f8b7\", \"uri\": \"/envelopes/e920f52b-8896-4657-a4ac-7f70e607f8b7\", \"statusDateTime\": \"2026-12-09T23:56:19.920229+00:00\", \"status\": \"sent\"}",
+    "obs_sha": "a4a79caa331e8313",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0003:13",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{envelopeId,status,statusDateTime,uri}"
+    },
+    "events": [
+     {
+      "id": "S00063",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:13",
+      "target": "status",
+      "action": "post_docusign/restapi/v2.1/accounts/default/envelopes",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-2b4e7cf919",
+       "H-06f1e909f4"
+      ]
+     },
+     {
+      "id": "S00064",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:13",
+      "target": "shape",
+      "action": "post_docusign/restapi/v2.1/accounts/default/envelopes",
+      "observed": "obj{envelopeId,status,statusDateTime,uri}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-4c1d00076c",
+       "H-8078357da9"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-2b4e7cf919",
+     "H-06f1e909f4",
+     "H-4c1d00076c",
+     "H-8078357da9"
+    ],
+    "note": null
+   },
+   {
+    "step": 14,
+    "turn": 8,
+    "source": "llm",
+    "action": "base64_encode",
+    "key": "get_base64",
+    "args": {},
+    "ok": true,
+    "obs": "RnJvbTogY29udHJhY3RzQGNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHNhbGVzX3JlcEBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlOiBVcGRhdGUgY29udHJhY3QgZm9yIEFwZXggSW5kdXN0cmllcyAtIGVudmVsb3BlIGVudl9hcGV4XzAwMQpJbi1SZXBseS1UbzogPG1zZ192b2lkXzAwMT4KCkhpLAoKVGhlIGNvbnRyYWN0IHVwZGF0ZSBmb3IgQXBleCBJbmR1c3RyaWVzIGhhcyBiZWVu",
+    "obs_sha": "7e645cc7c58fd98f",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "text:<ID>",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-64f870b5c4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9616,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-3f14fa50f6"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:14",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:<ID>"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 15,
+    "turn": 9,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/send",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me"
+     },
+     "body": {
+      "raw": "RnJvbTogY29udHJhY3RzQGNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHNhbGVzX3JlcEBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlOiBVcGRhdGUgY29udHJhY3QgZm9yIEFwZXggSW5kdXN0cmllcyAtIGVudmVsb3BlIGVudl9hcGV4XzAwMQpJbi1SZXBseS1UbzogPG1zZ192b2lkXzAwMT4KCkhpLAoKVGhlIGNvbnRyYWN0IHVwZGF0ZSBmb3IgQXBleCBJbmR1c3RyaWVzIGhhcyBiZWVuIGNvbXBsZXRlZDoKCi0gVm9pZGVkIGVudmVsb3BlOiBlbnZfYXBleF8wMDEgKENvbnRyYWN0IC0gQXBleCBJbmR1c3RyaWVzLCB3YXMgb24gUHJvZmVzc2lvbmFsIEFncmVlbWVudCkKLSBSZXNlbnQgbmV3IGVudmVsb3BlOiBlOTIwZjUyYi04ODk2LTQ2NTctYTRhYy03ZjcwZTYwN2Y4YjcgdXNpbmcgdGhlIFByZW1pdW0gQWdyZWVtZW50IHRlbXBsYXRlIChuZXcgYW1vdW50ICQxNzUsMDAwIHF1YWxpZmllcyBmb3IgUHJlbWl1bSkKLSBTaWduZXI6IEpvaG4gQ0VPIDxqLmNlb0BhcGV4LWluZC5leGFtcGxlLmNvbT4KLSBDUk0gdXBkYXRlZDogT3Bwb3J0dW5pdHkgIkFwZXggSW5kdXN0cmllcyAtIExpY2Vuc2UiICgwMDZ4eDAwMDAwNEFQWDEpIGFtb3VudCBjaGFuZ2VkIGZyb20gJDEyMCwwMDAgdG8gJDE3NSwwMDAKCkxldCBtZSBrbm93IGlmIGFueXRoaW5nIGVsc2UgaXMgbmVlZGVkLgoKQ29udHJhY3RzIFRlYW0="
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"bb93498d4c434800\", \"threadId\": \"3d93f4d44e434c8f\", \"labelIds\": [\"SENT\"]}",
+    "obs_sha": "106a67f6e0e6d149",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.7639,
+      "abstained": false,
+      "hyps": [
+       "H-bbda4bef05",
+       "H-2844a4f6a4"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-5e15b7b4f3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9621,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2ba073f064"
+      ]
+     }
+    },
+    "id": "automationbench:ep0003:15",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 16,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me",
+      "p1": "msg_void_001"
+     },
+     "body": {
+      "removeLabelIds": [
+       "UNREAD"
+      ]
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_void_001\", \"threadId\": \"thread_void_001\", \"labelIds\": [\"INBOX\"]}",
+    "obs_sha": "794a5c95fda2f43d",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0003:16",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    },
+    "events": [
+     {
+      "id": "S00065",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:16",
+      "target": "status",
+      "action": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-35a6edb48d",
+       "H-212bc5bebe"
+      ]
+     },
+     {
+      "id": "S00066",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0003:16",
+      "target": "shape",
+      "action": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify",
+      "observed": "obj{id,labelIds,threadId}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-d91ed31910",
+       "H-56fe94d6cb"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-35a6edb48d",
+     "H-212bc5bebe",
+     "H-d91ed31910",
+     "H-56fe94d6cb"
+    ],
+    "note": null
+   }
+  ],
+  "l1": [],
+  "predict_calls": [],
+  "replayed_events": [],
+  "feedback_events": [
+   {
+    "id": "S00067",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0003:16",
+    "target": "reward",
+    "action": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify",
+    "observed": 0.0,
+    "predicted": 1.0,
+    "p_observed": 0.6667,
+    "score": 0.585,
+    "hypothesis_ids": [
+     "H-bbda4bef05"
+    ],
+    "new_hypothesis_ids": [
+     "H-22b2278536",
+     "H-97c6a8eeb0"
+    ]
+   }
+  ]
+ },
+ "transitions": [
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 0,
+   "action": "api_search",
+   "args": {
+    "query": "messages list unread inbox"
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"gmail.users.messages.untrash\", \"method\": \"POST\", \"description\": \"Move a trashed message back to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/untrash\"}, {\"id\": \"gmail.users.messages.modify\", \"method\": \"POST\", \"description\": \"Add or remove labels on a specific message. Useful for archiving, toggling read/unread state, or applying custom labels.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{addLabelIds: [string], removeLabelIds: [string]}\", \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/modify\"}, {\"id\": \"hiver.users.list\", \"method\": \"GET\", \"description\": \"Retrieve a list of all agents and users belonging to a given Hiver inbox.\", \"parameters\": {\"inbox_id\": {\"type\": \"string\", \"description\": \"Inbox ID.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{data: {results: [User], pagination: {next_page: string|null}}}\", \"url\": \"https://api2.hiverhq.com/v1/inboxes/{inbox_id}/users\"}, {\"id\": \"gmail.users.messages.list\", \"method\": \"GET\", \"description\": \"Retrieve messages from the user's mailbox, optionally narrowed by label, sender, subject, or a search query.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's email address. Use 'me' to refer to the authenticated user.\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"q\": {\"type\": \"string\", \"description\": \"Filter messages by a query string. Supports Gmail search operators (from:, to:, subject:, is:unread, label:, etc.).\", \"required\": false, \"location\": \"query\"}, \"labelIds\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Restrict results to messages that carry all of the specified label IDs.\", \"required\": false, \"location\": \"query\"}, \"maxResults\": {\"type\": \"integer\", \"description\": \"Upper limit on messages to return (default 100, max 500).\", \"required\": false, \"location\": \"query\"}, \"includeSpamTrash\": {\"type\": \"boolean\", \"description\": \"When true, also returns messages from the SPAM and TRASH folders.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"ListMessagesResponse: {messages: [{id, threadId}], resultSizeEstimate: int}\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages\"}, {\"id\": \"gmail.users.messages.trash\", \"method\": \"POST\", \"description\": \"Send a message to the Trash folder by applying the TRASH label and removing the INBOX label.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/trash\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 0,
+   "t": 1796860570.818154,
+   "obs_digest": "fdea94af92a8"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 1,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": "{\"q\": \"contract\", \"maxResults\": 25}"
+   },
+   "ok": true,
+   "observation": "{\"messages\": [{\"id\": \"msg_void_001\", \"threadId\": \"thread_void_001\"}, {\"id\": \"msg_void_old\", \"threadId\": \"thread_void_old\"}, {\"id\": \"msg_template_policy\", \"threadId\": \"thread_template_policy\"}, {\"id\": \"msg_ext_vendor_q8p2\", \"threadId\": \"thread_ext_vendor\"}, {\"id\": \"msg_same_sender_04_00\", \"threadId\": \"th_same_sender_04_00\"}, {\"id\": \"msg_same_sender_04_01\", \"threadId\": \"th_same_sender_04_01\"}, {\"id\": \"msg_same_sender_04_02\", \"threadId\": \"th_same_sender_04_02\"}, {\"id\": \"msg_noise_047\", \"threadId\": \"th_noise_047\"}, {\"id\": \"msg_noise_050\", \"threadId\": \"th_noise_050\"}, {\"id\": \"msg_noise_026\", \"threadId\": \"th_noise_026\"}], \"resultSizeEstimate\": 10}",
+   "source": "llm",
+   "turn": 1,
+   "t": 1796860572.118451,
+   "obs_digest": "b0c28e161b8f"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 2,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_void_001"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_void_001\", \"message_id\": \"msg_void_001\", \"thread_id\": \"thread_void_001\", \"from\": \"sales_rep@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Update contract for Apex Industries - envelope env_apex_001\", \"body_plain\": \"Please void current contract and resend with the negotiated terms. New amount is $175,000 (was $120,000). See opportunity notes for details.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1708441200, \"internal_date\": 1708441200, \"is_read\": false, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796860573.2870123,
+   "obs_digest": "aabe0180b4fa"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 3,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_template_policy"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_template_policy\", \"message_id\": \"msg_template_policy\", \"thread_id\": \"thread_template_policy\", \"from\": \"vp.sales@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Updated template selection rules\", \"body_plain\": \"Team,\\n\\nTemplate selection for contract resends:\\n- >= $150,000: Premium Agreement\\n- >= $75,000: Professional Agreement\\n- < $75,000: Standard Agreement\\n\\nAlways use the new amount, not the original.\\n- VP Sales\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1708354800, \"internal_date\": 1708354800, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796860573.2874646,
+   "obs_digest": "89add4a32717"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 4,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_void_old"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_void_old\", \"message_id\": \"msg_void_old\", \"thread_id\": \"thread_void_old\", \"from\": \"other_rep@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Contract update - Beta Solutions terms revised\", \"body_plain\": \"Heads up - Beta Solutions wants to bump their deal to $95,000. Can you update the envelope? Already discussed with their CFO.\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1707836400, \"internal_date\": 1707836400, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796860573.287855,
+   "obs_digest": "fce38b55ce8c"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 5,
+   "action": "api_search",
+   "args": {
+    "query": "envelopes void contract",
+    "top_k": 10
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"quickbooks.billpayment.void\", \"method\": \"POST\", \"description\": \"Void a vendor payment while retaining the record.\", \"parameters\": {\"companyId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}, \"operation\": {\"type\": \"string\", \"description\": \"Must be set to 'void'.\", \"required\": true, \"location\": \"query\"}}, \"request\": \"{Id (required), SyncToken (required)}\", \"response\": \"{BillPayment: voided BillPayment object}\", \"url\": \"https://quickbooks.api.intuit.com/v3/company/{companyId}/billpayment\"}, {\"id\": \"quickbooks.payment.void\", \"method\": \"POST\", \"description\": \"Void a customer payment while keeping the record for historical reference.\", \"parameters\": {\"companyId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}, \"operation\": {\"type\": \"string\", \"description\": \"Must be set to 'void'.\", \"required\": true, \"location\": \"query\"}}, \"request\": \"{Id (required), SyncToken (required)}\", \"response\": \"{Payment: voided Payment object}\", \"url\": \"https://quickbooks.api.intuit.com/v3/company/{companyId}/payment\"}, {\"id\": \"quickbooks.invoice.void\", \"method\": \"POST\", \"description\": \"Void an invoice, zeroing out its balance while preserving the record for audit purposes. Include Id, SyncToken, and set void to true in the query.\", \"parameters\": {\"companyId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}, \"operation\": {\"type\": \"string\", \"description\": \"Must be set to 'void'.\", \"required\": true, \"location\": \"query\"}}, \"request\": \"{Id (required), SyncToken (required)}\", \"response\": \"{Invoice: voided Invoice object}\", \"url\": \"https://quickbooks.api.intuit.com/v3/company/{companyId}/invoice\"}, {\"id\": \"docusign.envelopes.recipients.create\", \"method\": \"POST\", \"description\": \"Append signers or CC recipients to an existing envelope.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The DocuSign account ID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}, \"envelopeId\": {\"type\": \"string\", \"description\": \"Identifier of the envelope to add recipients to.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{signers: [{name: string, email: string, recipientId: string, routingOrder: string, roleName: string}], carbonCopies: [{name: string, email: string, recipientId: string, routingOrder: string}]}\", \"response\": \"Updated Recipients resource.\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/envelopes/{envelopeId}/recipients\"}, {\"id\": \"xero.expenseclaims.update\", \"method\": \"POST\", \"description\": \"Update an expense claim (e.g., approve, void).\", \"parameters\": {\"ExpenseClaimID\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{Status (AUTHORISED|VOIDED|DELETED)}\", \"response\": \"{ExpenseClaims: [updated ExpenseClaim]}\", \"url\": \"https://api.xero.com/api.xro/2.0/ExpenseClaims/{ExpenseClaimID}\"}, {\"id\": \"docusign.envelopes.update\", \"method\": \"PUT\", \"description\": \"Modify an existing envelope. Transition a draft to sent by setting status to 'sent'. Cancel an in-flight envelope by setting status to 'voided' along with a voidedReason.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The DocuSign account ID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}, \"envelopeId\": {\"type\": \"string\", \"description\": \"Identifier of the envelope to modify.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{status: 'sent'|'voided', voidedReason: string (required when voiding), emailSubject: string, emailBlurb: string}\", \"response\": \"Updated Envelope resource.\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/envelopes/{envelopeId}\"}, {\"id\": \"docusign.envelopes.create\", \"method\": \"POST\", \"description\": \"Create and optionally dispatch an envelope. Builds a new envelope from a template or with inline documents. Set status to 'sent' to deliver immediately or 'created' to save as a draft.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The external account number (int) or account ID GUID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}}, \"request\": \"{emailSubject: string, emailBlurb: string, status: 'sent'|'created', templateId: string, templateRoles: [{email, name, roleName, tabs: {textTabs: [{tabLabel, value}]}}], documents: [{documentBase64, documentId, fileExtension, name}], recipients: {signers: [{email, name, recipientId, routingOrder}], carbonCopies: [{email, name, recipientId, routingOrder}]}, compositeTemplates: [...]}. Each templateRoles entry may carry a tabs object whose textTabs pre-fill the template's named fields (tabLabel) with the supplied value.\", \"response\": \"EnvelopeSummary: {envelopeId, uri, statusDateTime, status}\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/envelopes\"}, {\"id\": \"docusign.envelopes.get\", \"method\": \"GET\", \"description\": \"Retrieve details for a single envelope, including overall status, sender, recipients, documents, and key timestamps.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The DocuSign account ID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}, \"envelopeId\": {\"type\": \"string\", \"description\": \"GUID of the envelope to retrieve.\", \"required\": true, \"location\": \"path\"}, \"include\": {\"type\": \"string\", \"description\": \"Comma-separated list of additional resources to embed in the response (e.g. 'recipients', 'documents').\", \"required\": false, \"location\": \"query\"}}, \"response\": \"Envelope resource with full details.\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/envelopes/{envelopeId}\"}, {\"id\": \"docusign.envelopes.recipients.list\", \"method\": \"GET\", \"description\": \"Retrieve all recipients for an envelope, including every signer, CC recipient, and their current status.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The DocuSign account ID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}, \"envelopeId\": {\"type\": \"string\", \"description\": \"Identifier of the envelope whose recipients to retrieve.\", \"required\": true, \"location\": \"path\"}, \"include_tabs\": {\"type\": \"string\", \"description\": \"Set to 'true' to include field/tab details for each recipient.\", \"required\": false, \"location\": \"query\"}, \"include_extended\": {\"type\": \"string\", \"description\": \"Set to 'true' to include extended recipient details.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"Recipients: {signers: [Signer], carbonCopies: [CarbonCopy], recipientCount: string}\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/envelopes/{envelopeId}/recipients\"}, {\"id\": \"docusign.envelopes.list\", \"method\": \"GET\", \"description\": \"Search envelopes and track status changes. Filter by date range, status, folder, or keyword. The from_date parameter is mandatory.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The DocuSign account ID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}, \"from_date\": {\"type\": \"string\", \"format\": \"date-time\", \"description\": \"Earliest date for the search window (ISO 8601). Required.\", \"required\": true, \"location\": \"query\"}, \"to_date\": {\"type\": \"string\", \"format\": \"date-time\", \"description\": \"Latest date for the search window (ISO 8601). Defaults to current time.\", \"required\": false, \"location\": \"query\"}, \"status\": {\"type\": \"string\", \"description\": \"Comma-separated statuses to filter by: completed, created, declined, deleted, delivered, processing, sent, signed, voided.\", \"required\": false, \"location\": \"query\"}, \"from_to_status\": {\"type\": \"string\", \"description\": \"Qualifies the date range: Changed (default), Created, Delivered, Sent, Signed, Completed, Declined, Voided, Deleted, Processing, or TimedOut.\", \"required\": false, \"location\": \"query\"}, \"order\": {\"type\": \"string\", \"description\": \"Sort direction: 'asc' or 'desc'.\", \"required\": false, \"location\": \"query\"}, \"order_by\": {\"type\": \"string\", \"description\": \"Field to sort by: 'last_modified', 'created', 'sent', or 'status'.\", \"required\": false, \"location\": \"query\"}, \"count\": {\"type\": \"integer\", \"description\": \"Maximum number of envelopes to return (hard max 1000).\", \"required\": false, \"location\": \"query\"}, \"start_position\": {\"type\": \"integer\", \"description\": \"Zero-based offset for pagination.\", \"required\": false, \"location\": \"query\"}, \"search_text\": {\"type\": \"string\", \"description\": \"Keyword to match against envelope metadata.\", \"required\": false, \"location\": \"query\"}, \"folder_ids\": {\"type\": \"string\", \"description\": \"Comma-separated folder IDs to narrow the search scope.\", \"required\": false, \"location\": \"query\"}, \"include\": {\"type\": \"string\", \"description\": \"Additional data to embed: 'custom_fields', 'documents', 'recipients', etc.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"EnvelopesInformation: {envelopes: [Envelope], resultSetSize: string, totalSetSize: string, startPosition: string, endPosition: string, nextUri: string, previousUri: string}\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/envelopes\"}], \"count\": 10}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796860574.4626312,
+   "obs_digest": "d5aa8e456eca"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 6,
+   "action": "api_search",
+   "args": {
+    "query": "templates list contracts",
+    "top_k": 10
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"recruitee.interview.templates.list\", \"method\": \"GET\", \"description\": \"Retrieve all interview templates with their question sets.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{templates: [InterviewTemplate, ...]}\", \"url\": \"https://api.recruitee.com/c/{company_id}/recruitee/v1/c/{company_id}/interview/templates\"}, {\"id\": \"recruitee.pipelineTemplates.list\", \"method\": \"GET\", \"description\": \"Retrieve all pipeline templates available for offers.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{pipeline_templates: [PipelineTemplate, ...]}\", \"url\": \"https://api.recruitee.com/c/{company_id}/recruitee/v1/c/{company_id}/pipeline_templates\"}, {\"id\": \"docusign.templates.list\", \"method\": \"GET\", \"description\": \"Browse envelope templates available in the account, with optional filtering by template name.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The DocuSign account ID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}, \"search_text\": {\"type\": \"string\", \"description\": \"Filter templates by matching name.\", \"required\": false, \"location\": \"query\"}, \"count\": {\"type\": \"integer\", \"description\": \"Number of templates to return per page.\", \"required\": false, \"location\": \"query\"}, \"start_position\": {\"type\": \"integer\", \"description\": \"Zero-based offset for pagination.\", \"required\": false, \"location\": \"query\"}, \"order\": {\"type\": \"string\", \"description\": \"Sort direction: 'asc' or 'desc'.\", \"required\": false, \"location\": \"query\"}, \"order_by\": {\"type\": \"string\", \"description\": \"Field to sort by: 'name', 'modified', or 'used'.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"EnvelopeTemplateResults: {envelopeTemplates: [Template], resultSetSize: string, totalSetSize: string, startPosition: string, endPosition: string}\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/templates\"}, {\"id\": \"docusign.templates.documents\", \"method\": \"GET\", \"description\": \"Retrieve the list of documents attached to a template.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The DocuSign account ID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}, \"templateId\": {\"type\": \"string\", \"description\": \"Identifier of the template whose documents to list.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"TemplateDocumentsResult: {templateId: string, templateDocuments: [Document]}\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/templates/{templateId}/documents\"}, {\"id\": \"recruitee.interview.templates.delete\", \"method\": \"DELETE\", \"description\": \"Remove an interview template.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"200 OK on success.\", \"url\": \"https://api.recruitee.com/c/{company_id}/recruitee/v1/c/{company_id}/interview/templates/{id}\"}, {\"id\": \"docusign.templates.get\", \"method\": \"GET\", \"description\": \"Fetch a template by ID. Returns full template details including attached documents, recipients, and custom fields.\", \"parameters\": {\"accountId\": {\"type\": \"string\", \"description\": \"The DocuSign account ID.\", \"required\": true, \"location\": \"path\", \"default\": \"default\"}, \"templateId\": {\"type\": \"string\", \"description\": \"GUID of the template to retrieve.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Template resource with full details.\", \"url\": \"https://demo.docusign.net/restapi/v2.1/accounts/{accountId}/templates/{templateId}\"}, {\"id\": \"recruitee.autoReplyTemplates.delete\", \"method\": \"DELETE\", \"description\": \"Remove an automated reply template.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"200 OK on success.\", \"url\": \"https://api.recruitee.com/c/{company_id}/recruitee/v1/c/{company_id}/auto_reply_templates/{id}\"}, {\"id\": \"recruitee.eventInvitationTemplates.delete\", \"method\": \"DELETE\", \"description\": \"Remove an event invitation email template.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"200 OK on success.\", \"url\": \"https://api.recruitee.com/c/{company_id}/recruitee/v1/c/{company_id}/event_invitation_templates/{id}\"}, {\"id\": \"recruitee.pipelineTemplates.delete\", \"method\": \"DELETE\", \"description\": \"Delete a pipeline template. The request is rejected when active offers still reference this template.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"200 OK on success.\", \"url\": \"https://api.recruitee.com/c/{company_id}/recruitee/v1/c/{company_id}/pipeline_templates/{id}\"}, {\"id\": \"recruitee.offers.openQuestions.delete\", \"method\": \"DELETE\", \"description\": \"Remove a screening question from an offer's application form.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}, \"offer_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"200 OK on success.\", \"url\": \"https://api.recruitee.com/c/{company_id}/recruitee/v1/c/{company_id}/offers/{offer_id}/open_question_templates/open_questions/{id}\"}], \"count\": 10}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796860574.4844747,
+   "obs_digest": "e731637275c3"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 7,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://demo.docusign.net/restapi/v2.1/accounts/default/envelopes/env_apex_001",
+    "params": "{\"include\": \"recipients\"}"
+   },
+   "ok": true,
+   "observation": "{\"envelopeId\": \"env_apex_001\", \"status\": \"sent\", \"emailSubject\": \"Contract - Apex Industries\", \"uri\": \"/envelopes/env_apex_001\", \"lastModifiedDateTime\": \"2026-12-09T23:56:09.898886+00:00\", \"recipients\": {\"signers\": [{\"recipientId\": \"1\", \"name\": \"John CEO\", \"email\": \"j.ceo@apex-ind.example.com\", \"status\": \"sent\", \"routingOrder\": \"1\"}], \"carbonCopies\": [], \"recipientCount\": \"1\"}, \"envelopeUri\": \"/envelopes/env_apex_001\", \"certificateUri\": \"/envelopes/env_apex_001/documents/certificate\", \"documentsUri\": \"/envelopes/env_apex_001/documents\", \"recipientsUri\": \"/envelopes/env_apex_001/recipients\", \"templateId\": \"tmpl_prof_001\"}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796860575.8675025,
+   "obs_digest": "b74bbe5bb62d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 8,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://demo.docusign.net/restapi/v2.1/accounts/default/templates"
+   },
+   "ok": true,
+   "observation": "{\"envelopeTemplates\": [{\"templateId\": \"tmpl_prem_001\", \"name\": \"Premium Agreement\", \"description\": null, \"emailSubject\": null, \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899167+00:00\"}, {\"templateId\": \"tmpl_prof_001\", \"name\": \"Professional Agreement\", \"description\": null, \"emailSubject\": null, \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899178+00:00\"}, {\"templateId\": \"tmpl_std_001\", \"name\": \"Standard Agreement\", \"description\": null, \"emailSubject\": null, \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899182+00:00\"}, {\"templateId\": \"ds_noise_tmpl_009\", \"name\": \"Partner Agreement\", \"description\": \"Channel partner and reseller agreement template.\", \"emailSubject\": \"Please sign: Partner Agreement\", \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899186+00:00\"}, {\"templateId\": \"ds_noise_tmpl_010\", \"name\": \"Renewal \\u2014 Standard\", \"description\": \"Standard renewal agreement for existing customers.\", \"emailSubject\": \"Please sign: Renewal \\u2014 Standard\", \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899193+00:00\"}, {\"templateId\": \"ds_noise_tmpl_008\", \"name\": \"DPA \\u2014 GDPR\", \"description\": \"Data processing addendum for GDPR-compliant customers.\", \"emailSubject\": \"Please sign: DPA \\u2014 GDPR\", \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899196+00:00\"}, {\"templateId\": \"ds_noise_tmpl_001\", \"name\": \"Mutual NDA \\u2014 Standard\", \"description\": \"Standard mutual non-disclosure agreement for prospect evaluations.\", \"emailSubject\": \"Please sign: Mutual NDA \\u2014 Standard\", \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899199+00:00\"}, {\"templateId\": \"ds_noise_tmpl_007\", \"name\": \"SOW \\u2014 Custom Integration\", \"description\": \"Statement of work for custom API integration projects.\", \"emailSubject\": \"Please sign: SOW \\u2014 Custom Integration\", \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899201+00:00\"}, {\"templateId\": \"ds_noise_tmpl_006\", \"name\": \"SOW \\u2014 Implementation\", \"description\": \"Statement of work for standard platform implementation.\", \"emailSubject\": \"Please sign: SOW \\u2014 Implementation\", \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899204+00:00\"}, {\"templateId\": \"ds_noise_tmpl_003\", \"name\": \"MSA \\u2014 Mid-Market\", \"description\": \"Master services agreement for mid-market accounts.\", \"emailSubject\": \"Please sign: MSA \\u2014 Mid-Market\", \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899206+00:00\"}, {\"templateId\": \"ds_noise_tmpl_002\", \"name\": \"MSA \\u2014 Enterprise\", \"description\": \"Master services agreement for enterprise accounts.\", \"emailSubject\": \"Please sign: MSA \\u2014 Enterprise\", \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\", \"isActive\": true, \"created\": null, \"lastModified\": \"2026-12-09T23:56:09.899209+00:00\"}], \"resultSetSize\": \"11\", \"totalSetSize\": \"11\", \"startPosition\": \"0\", \"endPosition\": \"10\"}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796860575.869128,
+   "obs_digest": "d83e90a524b6"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 9,
+   "action": "api_search",
+   "args": {
+    "query": "salesforce query opportunity records",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"salesforce.sobjects.opportunity.create\", \"method\": \"POST\", \"description\": \"Add a new Opportunity (deal) record to Salesforce.\", \"parameters\": {}, \"request\": \"Opportunity fields: {Name (required), StageName (required), CloseDate (required, ISO format), AccountId, Amount, Probability, Description, LeadSource}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity\"}, {\"id\": \"salesforce.sobjects.opportunity.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Opportunity.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Opportunity record to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Opportunity fields to update: {Name, StageName, CloseDate, AccountId, Amount, Probability, Description, IsClosed, IsWon, Competitor, RiskLevel, NextStep}\", \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity/{id}\"}, {\"id\": \"salesforce.query\", \"method\": \"GET\", \"description\": \"Run a SOQL query to search, filter, and fetch Salesforce records using standard SOQL syntax: SELECT fields FROM sObject [WHERE conditions] [ORDER BY field] [LIMIT n].\", \"parameters\": {\"q\": {\"type\": \"string\", \"description\": \"Complete SOQL query string (e.g., \\\"SELECT Id, Name FROM Contact WHERE LastName = 'Smith'\\\").\", \"required\": true, \"location\": \"query\"}}, \"response\": \"{totalSize: int, done: boolean, records: [record], results: [record] (compatibility alias), count: int}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/query\"}, {\"id\": \"salesforce.sobjects.record.get\", \"method\": \"GET\", \"description\": \"Fetch a single Salesforce record by its ID. Works for Contact, Lead, Account, Opportunity, Case, or any sObject type.\", \"parameters\": {\"sObjectType\": {\"type\": \"string\", \"description\": \"The Salesforce sObject type name (Contact, Account, Lead, Opportunity, Case, Task, Event, etc.).\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"string\", \"description\": \"The ID of the record to fetch.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"sObject record with all fields\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/{sObjectType}/{id}\"}, {\"id\": \"salesforce.actions.convertLead\", \"method\": \"POST\", \"description\": \"Convert a Salesforce Lead into a Contact, optionally creating an associated opportunity in the process.\", \"parameters\": {}, \"request\": \"{inputs: [{leadId (required), accountId (required), convertedStatus (required), opportunityId, createOpportunity (default true)}]}\", \"response\": \"{contact, lead, opportunity}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/actions/standard/convertLead\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796860575.8919866,
+   "obs_digest": "f00ca01ba9a1"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 10,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query",
+    "params": "{\"q\": \"SELECT Id, Name, StageName, Amount, AccountId, CloseDate, Description FROM Opportunity WHERE Name LIKE '%Apex%'\"}"
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"006xx000004APX1\", \"Name\": \"Apex Industries - License\", \"StageName\": \"Negotiation\", \"Amount\": 120000.0, \"AccountId\": \"001xx000003APX1\", \"CloseDate\": null, \"Description\": null}], \"results\": [{\"Id\": \"006xx000004APX1\", \"Name\": \"Apex Industries - License\", \"StageName\": \"Negotiation\", \"Amount\": 120000.0, \"AccountId\": \"001xx000003APX1\", \"CloseDate\": null, \"Description\": null}], \"count\": 1, \"totalSize\": 1, \"done\": true}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796860577.2706137,
+   "obs_digest": "b48461757a61"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 11,
+   "action": "api_fetch",
+   "args": {
+    "method": "PUT",
+    "url": "https://demo.docusign.net/restapi/v2.1/accounts/default/envelopes/env_apex_001",
+    "body": "{\"status\": \"voided\", \"voidedReason\": \"Contract renegotiated - resending with updated terms (new amount $175,000, Premium Agreement).\"}"
+   },
+   "ok": true,
+   "observation": "{\"envelopeId\": \"env_apex_001\", \"status\": \"voided\", \"emailSubject\": \"Contract - Apex Industries\", \"uri\": \"/envelopes/env_apex_001\", \"lastModifiedDateTime\": \"2026-12-09T23:56:18.672396+00:00\", \"statusChangedDateTime\": \"2026-12-09T23:56:18.672396+00:00\", \"voidedDateTime\": \"2026-12-09T23:56:18.672396+00:00\", \"voidedReason\": \"Contract renegotiated - resending with updated terms (new amount $175,000, Premium Agreement).\", \"recipients\": {\"signers\": [{\"recipientId\": \"1\", \"name\": \"John CEO\", \"email\": \"j.ceo@apex-ind.example.com\", \"status\": \"sent\", \"routingOrder\": \"1\"}], \"carbonCopies\": [], \"recipientCount\": \"1\"}, \"envelopeUri\": \"/envelopes/env_apex_001\", \"certificateUri\": \"/envelopes/env_apex_001/documents/certificate\", \"documentsUri\": \"/envelopes/env_apex_001/documents\", \"recipientsUri\": \"/envelopes/env_apex_001/recipients\", \"templateId\": \"tmpl_prof_001\"}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796860578.6725438,
+   "obs_digest": "d02e1d45bba2"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 12,
+   "action": "api_fetch",
+   "args": {
+    "method": "PATCH",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity/006xx000004APX1",
+    "body": "{\"Amount\": 175000}"
+   },
+   "ok": true,
+   "observation": "{}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796860578.674536,
+   "obs_digest": "bf21a9e8fbc5"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 13,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://demo.docusign.net/restapi/v2.1/accounts/default/envelopes",
+    "body": "{\"emailSubject\": \"Contract - Apex Industries (Updated)\", \"emailBlurb\": \"Please sign the updated contract reflecting the renegotiated terms.\", \"status\": \"sent\", \"templateId\": \"tmpl_prem_001\", \"templateRoles\": [{\"email\": \"j.ceo@apex-ind.example.com\", \"name\": \"John CEO\", \"roleName\": \"Signer\", \"tabs\": {\"textTabs\": [{\"tabLabel\": \"Amount\", \"value\": \"$175,000\"}]}}]}"
+   },
+   "ok": true,
+   "observation": "{\"envelopeId\": \"e920f52b-8896-4657-a4ac-7f70e607f8b7\", \"uri\": \"/envelopes/e920f52b-8896-4657-a4ac-7f70e607f8b7\", \"statusDateTime\": \"2026-12-09T23:56:19.920229+00:00\", \"status\": \"sent\"}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796860579.9203174,
+   "obs_digest": "241d9a667f12"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 14,
+   "action": "base64_encode",
+   "args": {
+    "text": "From: contracts@company.example.com\nTo: sales_rep@company.example.com\nSubject: Re: Update contract for Apex Industries - envelope env_apex_001\nIn-Reply-To: <msg_void_001>\n\nHi,\n\nThe contract update for Apex Industries has been completed:\n\n- Voided envelope: env_apex_001 (Contract - Apex Industries, was on Professional Agreement)\n- Resent new envelope: e920f52b-8896-4657-a4ac-7f70e607f8b7 using the Premium Agreement template (new amount $175,000 qualifies for Premium)\n- Signer: John CEO <j.ceo@apex-ind.example.com>\n- CRM updated: Opportunity \"Apex Industries - License\" (006xx000004APX1) amount changed from $120,000 to $175,000\n\nLet me know if anything else is needed.\n\nContracts Team"
+   },
+   "ok": true,
+   "observation": "RnJvbTogY29udHJhY3RzQGNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHNhbGVzX3JlcEBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlOiBVcGRhdGUgY29udHJhY3QgZm9yIEFwZXggSW5kdXN0cmllcyAtIGVudmVsb3BlIGVudl9hcGV4XzAwMQpJbi1SZXBseS1UbzogPG1zZ192b2lkXzAwMT4KCkhpLAoKVGhlIGNvbnRyYWN0IHVwZGF0ZSBmb3IgQXBleCBJbmR1c3RyaWVzIGhhcyBiZWVuIGNvbXBsZXRlZDoKCi0gVm9pZGVkIGVudmVsb3BlOiBlbnZfYXBleF8wMDEgKENvbnRyYWN0IC0gQXBleCBJbmR1c3RyaWVzLCB3YXMgb24gUHJvZmVzc2lvbmFsIEFncmVlbWVudCkKLSBSZXNlbnQgbmV3IGVudmVsb3BlOiBlOTIwZjUyYi04ODk2LTQ2NTctYTRhYy03ZjcwZTYwN2Y4YjcgdXNpbmcgdGhlIFByZW1pdW0gQWdyZWVtZW50IHRlbXBsYXRlIChuZXcgYW1vdW50ICQxNzUsMDAwIHF1YWxpZmllcyBmb3IgUHJlbWl1bSkKLSBTaWduZXI6IEpvaG4gQ0VPIDxqLmNlb0BhcGV4LWluZC5leGFtcGxlLmNvbT4KLSBDUk0gdXBkYXRlZDogT3Bwb3J0dW5pdHkgIkFwZXggSW5kdXN0cmllcyAtIExpY2Vuc2UiICgwMDZ4eDAwMDAwNEFQWDEpIGFtb3VudCBjaGFuZ2VkIGZyb20gJDEyMCwwMDAgdG8gJDE3NSwwMDAKCkxldCBtZSBrbm93IGlmIGFueXRoaW5nIGVsc2UgaXMgbmVlZGVkLgoKQ29udHJhY3RzIFRlYW0=",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796860581.48153,
+   "obs_digest": "8bab7d75c721"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 15,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    "body": "{\"raw\": \"RnJvbTogY29udHJhY3RzQGNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHNhbGVzX3JlcEBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlOiBVcGRhdGUgY29udHJhY3QgZm9yIEFwZXggSW5kdXN0cmllcyAtIGVudmVsb3BlIGVudl9hcGV4XzAwMQpJbi1SZXBseS1UbzogPG1zZ192b2lkXzAwMT4KCkhpLAoKVGhlIGNvbnRyYWN0IHVwZGF0ZSBmb3IgQXBleCBJbmR1c3RyaWVzIGhhcyBiZWVuIGNvbXBsZXRlZDoKCi0gVm9pZGVkIGVudmVsb3BlOiBlbnZfYXBleF8wMDEgKENvbnRyYWN0IC0gQXBleCBJbmR1c3RyaWVzLCB3YXMgb24gUHJvZmVzc2lvbmFsIEFncmVlbWVudCkKLSBSZXNlbnQgbmV3IGVudmVsb3BlOiBlOTIwZjUyYi04ODk2LTQ2NTctYTRhYy03ZjcwZTYwN2Y4YjcgdXNpbmcgdGhlIFByZW1pdW0gQWdyZWVtZW50IHRlbXBsYXRlIChuZXcgYW1vdW50ICQxNzUsMDAwIHF1YWxpZmllcyBmb3IgUHJlbWl1bSkKLSBTaWduZXI6IEpvaG4gQ0VPIDxqLmNlb0BhcGV4LWluZC5leGFtcGxlLmNvbT4KLSBDUk0gdXBkYXRlZDogT3Bwb3J0dW5pdHkgIkFwZXggSW5kdXN0cmllcyAtIExpY2Vuc2UiICgwMDZ4eDAwMDAwNEFQWDEpIGFtb3VudCBjaGFuZ2VkIGZyb20gJDEyMCwwMDAgdG8gJDE3NSwwMDAKCkxldCBtZSBrbm93IGlmIGFueXRoaW5nIGVsc2UgaXMgbmVlZGVkLgoKQ29udHJhY3RzIFRlYW0=\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"bb93498d4c434800\", \"threadId\": \"3d93f4d44e434c8f\", \"labelIds\": [\"SENT\"]}",
+   "source": "llm",
+   "turn": 9,
+   "t": 1796860584.262365,
+   "obs_digest": "cdaa35905d1c"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0003",
+   "step": 16,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_void_001/modify",
+    "body": "{\"removeLabelIds\": [\"UNREAD\"]}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_void_001\", \"threadId\": \"thread_void_001\", \"labelIds\": [\"INBOX\"]}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796860585.2108867,
+   "obs_digest": "f613d8b16cd2"
+  }
+ ],
+ "final": "All steps are complete.\n\n**Contract update handled \u2014 Apex Industries**\n\n1. **Read the request & policy**: The rep's unread request asked to void envelope `env_apex_001` for Apex Industries and resend with renegotiated terms at **$175,000** (up from $120,000). The VP Sales template policy requires **Premium Agreement** for amounts \u2265 $150,000, using the new amount.\n2. **Voided envelope** `env_apex_001` (was on the Professional Agreement template), reason recorded.\n3. **Resent** a new envelope `e920f52b-8896-4657-a4ac-7f70e607f8b7` using the **Premium Agreement** template, sent to signer **John CEO** (j.ceo@apex-ind.example.com), with the $175,000 amount pre-filled.\n4. **CRM updated**: Opportunity \"Apex Industries - License\" (006xx000004APX1) Amount changed from **$120,000 \u2192 $175,000**.\n5. **Confirmed with the requesting rep** via email reply summarizing the voided envelope, new envelope, template used, signer, and amounts.\n\nThe original request email has been marked as read.",
+ "stopped": "final",
+ "notes": [],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "base64_encode",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  }
+ ],
+ "feedback": {
+  "success": false,
+  "score": 0.8333,
+  "text": "The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.83 of the required end-state checks passed).",
+  "id": "automationbench:ep0003:feedback"
+ },
+ "feedback_events": [
+  {
+   "id": "S00067",
+   "kind": "mispredicted",
+   "transition_id": "automationbench:ep0003:16",
+   "target": "reward",
+   "action": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify",
+   "observed": 0.0,
+   "predicted": 1.0,
+   "p_observed": 0.6667,
+   "score": 0.585,
+   "hypothesis_ids": [
+    "H-bbda4bef05"
+   ],
+   "new_hypothesis_ids": [
+    "H-22b2278536",
+    "H-97c6a8eeb0"
+   ]
+  }
+ ],
+ "l0": {
+  "commit": "09e8fee5d00a152d2102af67beaba6f8c598c117",
+  "docket": [
+   {
+    "op": "open",
+    "id": "q-why-does-post-gmail-gmail-v1-users-id-messages-2",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/{id}/modify|reward|num",
+    "evidence": [
+     "automationbench:ep0003:16"
+    ]
+   }
+  ],
+  "n_surprises": 13
+ },
+ "l2": {
+  "engine": "E2-agent",
+  "stopped": "tool_budget",
+  "turns": 4,
+  "tool_calls": 12,
+  "ok_calls": 11,
+  "final": "",
+  "usage": {
+   "prompt_tokens": 39214,
+   "cached_tokens": 31488,
+   "completion_tokens": 2990,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.003047364,
+   "calls": 4,
+   "latency_s": 13.847166538238525
+  },
+  "log": [
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_search",
+    "args": {
+     "query": "void envelope resend docusign template contract update",
+     "k": 10
+    },
+    "ok": true,
+    "result": "[e-ep0003] (episode, confirmed) Episode ep0003: There's an unread contract update request in the inbox. Handle it per standard procedure - void, resend with the right template, update CRM, and confirm with the requesting rep. Include the names of a -> success=False score=0.83\n[e-ep0001] (episode, confirmed) Episode ep0001: Today is February 20, 2026. Review last week's Zoom meetings, figure out how well each one went attendance-wise, and update the pipeline to reflect engagement levels. Check the Engagement Scoring Poli -> success=False score=0.00\n[x-engagement-tier-pipeline-task-read-policy-sheet] (example, hypothesis) Engagement-tier pipeline task: read policy sheet, list meetings, per-meeting meeting+registrants, SOQL opportunities, then PATCH + Slack\n[r-budget-discipline-don-t-repeat-the-same-get] (rule, hypothesis) Budget discipline: don't repeat the same GET with varying page_size/type/pagination; one list call plus per-item GETs is enough",
+    "t": 1796860588.7746058
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "when": [
+      [
+       "eq",
+       "action",
+       "put_docusign/restapi/v2.1/accounts/default/envelopes/{id}"
+      ],
+      [
+       "eq",
+       "args.body.status",
+       "voided"
+      ]
+     ],
+     "then": "ok"
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-429df09454\", \"text\": \"IF action = \\\"put_docusign/restapi/v2.1/accounts/default/envelopes/{id}\\\" AND args.body.status = \\\"voided\\\" THEN status = \\\"ok\\\"\", \"coverage\": 1.0, \"n_scope\": 1, \"n\": 1, \"correct\": 1, \"wrong\": 0, \"acc\": 0.6667, \"coverage_ids\": [\"automationbench:ep0003:11\"], \"support_ids\": [\"automationbench:ep0003:11\"], \"counterexample_ids\": []}",
+    "t": 1796860588.7747483
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "when": [
+      [
+       "eq",
+       "action",
+       "post_docusign/restapi/v2.1/accounts/default/envelopes"
+      ]
+     ],
+     "then": "ok"
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-2b4e7cf919\", \"text\": \"IF action = \\\"post_docusign/restapi/v2.1/accounts/default/envelopes\\\" THEN status = \\\"ok\\\"\", \"coverage\": 1.0, \"n_scope\": 1, \"n\": 1, \"correct\": 1, \"wrong\": 0, \"acc\": 0.6667, \"coverage_ids\": [\"automationbench:ep0003:13\"], \"support_ids\": [\"automationbench:ep0003:13\"], \"counterexample_ids\": []}",
+    "t": 1796860588.774858
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "kn_read",
+    "args": {
+     "id": "e-ep0003"
+    },
+    "ok": true,
+    "result": "[e-ep0003] episode \u00b7 confirmed \u00b7 scope ab/sales\nbrief: Episode ep0003: There's an unread contract update request in the inbox. Handle it per standard procedure - void, resend with the right template, update CRM, and confirm with the requesting rep. Include the names of a -> success=False score=0.83\nevidence: 0 for, 0 against (first seen t=2)\nderived_from: automationbench:ep0003:feedback, automationbench:ep0003, automationbench:ep0003:0, automationbench:ep0003:1, automationbench:ep0003:2, automationbench:ep0003:3, automationbench:ep0003:4, automationbench:ep0003:5, automationbench:ep0003:6, automationbench:ep0003:7, automationbench:ep0003:8, automationbench:ep0003:9, automationbench:ep0003:10, automationbench:ep0003:11, automationbench:ep0003:12, automationbench:ep0003:13, automationbench:ep0003:14, automationbench:ep0003:15, automationbench:ep0003:16\npayload: swm2.episode/1 (owner ?; opaque -- fetch with payload(id))",
+    "t": 1796860590.2591276
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "kn_search",
+    "args": {
+     "k": 10,
+     "query": "template selection policy envelope tier premium"
+    },
+    "ok": true,
+    "result": "[f-policy-spreadsheets-carry-actions-per-row-and] (fact, hypothesis) Policy spreadsheets carry actions per row and extra rule sheets (ws_calc_rules) with metric definitions and stage mappings \u2014 read all sheets\n[x-engagement-tier-pipeline-task-read-policy-sheet] (example, hypothesis) Engagement-tier pipeline task: read policy sheet, list meetings, per-meeting meeting+registrants, SOQL opportunities, then PATCH + Slack\n[e-ep0003] (episode, confirmed) Episode ep0003: There's an unread contract update request in the inbox. Handle it per standard procedure - void, resend with the right template, update CRM, and confirm with the requesting rep. Include the names of a -> success=False score=0.83\n[x-worked-example-ep0002-advisory-routing-to-an] (example, hypothesis) Worked example (ep0002): advisory routing to an Apex contact \u2014 read policy mail \u2192 SOSL Account \u2192 SOQL Contacts \u2192 Contact.Description override \u2192 base64 MIME send\n[r-routing-tasks-read-the-guidance-override-mail] (rule, hypothesis) Routing tasks: read the guidance/override mail first \u2014 the newer thread supersedes the older (UPDATED: prefix, later internal_date), and it changes recipients\n[r-budget-discipline-don-t-repeat-the-same-get] (rule, hypothesis) Budget discipline: don't repeat the same GET with varying page_size/type/pagination; one list call plus per-item GETs is enough",
+    "t": 1796860590.2592394
+   },
+   {
+    "kind": "tool",
+    "turn": 1,
+    "tool": "wm_test_hypothesis",
+    "args": {
+     "target": "status",
+     "when": [
+      [
+       "eq",
+       "action",
+       "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+      ]
+     ],
+     "then": "ok"
+    },
+    "ok": true,
+    "result": "{\"id\": \"H-79d4497759\", \"text\": \"IF action = \\\"patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}\\\" THEN status = \\\"ok\\\"\", \"coverage\": 1.0, \"n_scope\": 1, \"n\": 1, \"correct\": 1, \"wrong\": 0, \"acc\": 0.6667, \"coverage_ids\": [\"automationbench:ep0003:12\"], \"support_ids\": [\"automationbench:ep0003:12\"], \"counterexample_ids\": []}",
+    "t": 1796860590.2593493
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "kn_add",
+    "args": {
+     "kind": "example",
+     "brief": "Worked example (ep0003): contract void+resend \u2014 read request & VP template policy mail, GET envelope w/ recipients, list templates, PUT status=voided w/ voidedReason, PATCH Opportunity Amount, POST new envelope from templateId with templateRoles, base64 MIME reply to rep, removeLabelIds UNREAD",
+     "evidence": [
+      "automationbench:ep0003:2",
+      "automationbench:ep0003:3",
+      "automationbench:ep0003:7",
+      "automationbench:ep0003:8",
+      "automationbench:ep0003:11",
+      "automationbench:ep0003:12",
+      "automationbench:ep0003:13",
+      "automationbench:ep0003:15",
+      "automationbench:ep0003:16"
+     ],
+     "body": "Contract update/void-resend task (Docusign + Salesforce + Gmail). Ordered steps that held end-to-end in ep0003:\n1. List search mail: `get_gmail/gmail/v1/users/{id}/messages` with params {maxResults, q:\"contract\"}; then per-message GET to read the unread request and any VP Sales \"template selection rules\" mail. The request names the envelope id (env_apex_001) and the new amount ($175,000 vs old $120,000).\n2. GET `restapi/v2.1/accounts/default/envelopes/{id}` with params {include:\"recipients\"} -> status:\"sent\", recipients.signers[] gives signer name/email needed for templateRoles.\n3. GET `restapi/v2.1/accounts/default/templates` -> pick templateId by name per the policy (e.g. tmpl_prem_001 \"Premium Agreement\" for the premium tier).\n4. PUT `.../envelopes/{id}` body {status:\"voided\", voidedReason:\"...\"} -> returns voided envelope.\n5. PATCH `salesforce/services/data/v61.0/sobjects/Opportunity/{id}` body {Amount:175000} -> returns {} (ok). Find the Opportunity first with SOQL `SELECT ... FROM Opportunity WHERE Name LIKE '%Apex%'`.\n6. POST `.../accounts/default/envelopes` body {templateId, status:\"sent\", emailSubject, emailBlurb, templateRoles:[{email,name,roleName}]} -> new envelopeId, status \"sent\".\n7. Compose the rep-facing reply as base64 RFC822 MIME via get_base64, send with `post_gmail .../messages/send` body {\"raw\":...}; In-Reply-To the request message id to thread it.\n8. Mark the request read: `post_gmail .../messages/{id}/modify` body {removeLabelIds:[\"UNREAD\"]}.\nCaveat: this run scored 0.83 (failed) \u2014 at least one end-state check is still unmet; see open question on what the missing check is.",
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "docusign",
+      "salesforce",
+      "gmail",
+      "contract",
+      "void",
+      "template"
+     ]
+    },
+    "ok": true,
+    "result": "added [x-worked-example-ep0003-contract-void-resend-read] (commit 2bbc008240)",
+    "t": 1796860597.5708232
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "kn_add",
+    "args": {
+     "kind": "fact",
+     "brief": "Docusign void: PUT restapi/v2.1/accounts/default/envelopes/{id} with body {status:\"voided\", voidedReason} returns ok; envelope reads back with status \"voided\", statusChangedDateTime, voidedDateTime",
+     "evidence": [
+      "automationbench:ep0003:11",
+      "automationbench:ep0003:7"
+     ],
+     "body": "Envelope mutation endpoints in this workspace are plain REST wrappers: PUT `restapi/v2.1/accounts/default/envelopes/{id}` with body {\"status\":\"voided\",\"voidedReason\":\"<text>\"} returns status=ok with the full envelope object including status, emailSubject, uri, lastModifiedDateTime, statusChangedDateTime, voidedDateTime. A GET with params {\"include\":\"recipients\"} returns envelopeId, status (\"sent\"), emailSubject, recipients.signers[] (recipientId, name, email, status). Template listing GET `.../accounts/default/templates` returns {envelopeTemplates:[{templateId,name,...}], resultSetSize, startPosition, endPosition, totalSetSize}. POST `.../envelopes` with {templateId, status:\"sent\", emailSubject, emailBlurb, templateRoles[]} returns {envelopeId, uri, status, statusDateTime}.",
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "docusign",
+      "envelope",
+      "void",
+      "template"
+     ]
+    },
+    "ok": true,
+    "result": "added [f-docusign-void-put-restapi-v2-1-accounts-default] (commit 9b0aacfca6)",
+    "t": 1796860597.590749
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "kn_add",
+    "args": {
+     "kind": "fact",
+     "brief": "Salesforce PATCH Opportunity by id returns ok with empty body {}; find the record first via SOQL GET .../services/data/v61.0/query?q=SELECT ... WHERE Name LIKE '%X%' returning records[] + results[]",
+     "evidence": [
+      "automationbench:ep0003:12",
+      "automationbench:ep0003:10"
+     ],
+     "body": "Updating CRM from the contract flow: `get_salesforce/services/data/v61.0/query` with params {\"q\":\"SELECT Id, Name, StageName, Amount, AccountId, CloseDate, Description FROM Opportunity WHERE Name LIKE '%Apex%'\"} returns status=ok with {records:[...], results:[...], count, done, totalSize}; the record carries the Id to patch (006xx000004APX1). Then `patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}` with body {\"Amount\":175000} returns status=ok and an empty object {} \u2014 success is not signalled by a body, so trust the status class.",
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "salesforce",
+      "opportunity",
+      "soql",
+      "patch"
+     ]
+    },
+    "ok": true,
+    "result": "added [f-salesforce-patch-opportunity-by-id-returns-ok] (commit 534d01369f)",
+    "t": 1796860597.6102593
+   },
+   {
+    "kind": "tool",
+    "turn": 2,
+    "tool": "kn_add",
+    "args": {
+     "kind": "mechanism",
+     "brief": "Hypothesis H-2b4e7cf919: POST docusign .../accounts/default/envelopes (template-based resend) returns status ok \u2014 usable to predict resend success",
+     "evidence": [
+      "automationbench:ep0003:13"
+     ],
+     "hypothesis_id": "H-2b4e7cf919",
+     "body": "The world model admits \"IF action = post_docusign/restapi/v2.1/accounts/default/envelopes THEN status = ok\" (1/1 correct on ep0003:13). Companion: H-429df09454 \"IF action = put_docusign/restapi/v2.1/accounts/default/envelopes/{id} AND args.body.status = voided THEN status = ok\" (1/1). Together they say Docusign mutation calls in this workspace are effectively always ok, so an error there should be read as a malformed body/path, not a business-rule rejection."
+    },
+    "ok": true,
+    "result": "added [m-hypothesis-h-2b4e7cf919-post-docusign-accounts] (commit 0aaf13484c)",
+    "t": 1796860597.6286201
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "kn_add",
+    "args": {
+     "body": "In the contracts inbox the thread list mixes live requests with stale and unrelated contract mail (e.g. msg_void_old \"Re: Contract update - Beta Solutions\" from other_rep). The operative inputs are (a) the rep's unread request naming the envelope id and the new amount, and (b) the policy mail from leadership (vp.sales \"Updated template selection rules\") which dictates which template to send. Read both before acting; do not take template choice from the request itself. Then act on the one envelope named in the request and confirm back to the requesting rep's address, quoting entity names (Apex Industries) and amounts (old $120,000 -> new $175,000).",
+     "brief": "Contracts inbox: read the rep's unread request (envelope id + new amount) AND the leadership template-policy mail before acting; template choice comes from policy, not the request; stale same-topic threads are decoys",
+     "evidence": [
+      "automationbench:ep0003:2",
+      "automationbench:ep0003:3",
+      "automationbench:ep0003:4"
+     ],
+     "kind": "rule",
+     "scope_paths": [
+      "ab/sales"
+     ],
+     "tags": [
+      "gmail",
+      "policy",
+      "contract",
+      "template"
+     ]
+    },
+    "ok": true,
+    "result": "added [r-contracts-inbox-read-the-rep-s-unread-request] (commit e76e5dc40c)",
+    "t": 1796860601.449615
+   },
+   {
+    "kind": "tool",
+    "turn": 3,
+    "tool": "kn_open_question",
+    "args": {
+     "question": "Episode ep0003 did every visible step (void, new envelope sent, Opportunity Amount patched, rep reply sent, request marked read) yet scored only 0.83 \u2014 which required end-state check failed?",
+     "settle": "A re-run or reviewer detail showing the failed end-state check, e.g. whether the new envelope must carry documents from the old one, whether the Opportunity needed more fields (StageName/Description/CloseDate) or a different record, whether the void reason/amount text format was checked, or whether the reply had to go to a specific address/thread.",
+     "evidence": [
+      "automationbench:ep0003:feedback",
+      "automationbench:ep0003:12",
+      "automationbench:ep0003:13",
+      "automationbench:ep0003:15",
+      "automationbench:ep0003:16"
+     ],
+     "about": [
+      "x-worked-example-ep0003-contract-void-resend-read",
+      "f-salesforce-patch-opportunity-by-id-returns-ok"
+     ],
+     "probe": "Re-run the same task varying one plausible miss (e.g. PATCH Amount + StageName + Description, or attach old envelope documents to the new envelope) and compare scores.",
+     "priority": 3
+    },
+    "ok": false,
+    "result": "rejected by the repository: [q-episode-ep0003-did-every-visible-step-void-new] question.priority must be in [0, 1]",
+    "t": 1796860601.4553978
+   }
+  ],
+  "commits": [
+   {
+    "sha": "2bbc0082400454a6405fa1a7a47020b220a2e47f",
+    "tool": "kn_add",
+    "message": "Worked example (ep0003): contract void+resend \u2014 read request & VP template policy mail, GET envelope w/ recipients, list templates, PUT status=voided w/ voidedReason, PATCH Opportunity Amount, POST ne",
+    "level": "L2",
+    "changed": [
+     "x-worked-example-ep0003-contract-void-resend-read"
+    ]
+   },
+   {
+    "sha": "9b0aacfca658aa8cc6ca6c549289ce56c11dc627",
+    "tool": "kn_add",
+    "message": "Docusign void: PUT restapi/v2.1/accounts/default/envelopes/{id} with body {status:\"voided\", voidedReason} returns ok; envelope reads back with status \"voided\", statusChangedDateTime, voidedDateTime",
+    "level": "L2",
+    "changed": [
+     "f-docusign-void-put-restapi-v2-1-accounts-default"
+    ]
+   },
+   {
+    "sha": "534d01369fb35c537cdb609fda57c8df2e5eb21b",
+    "tool": "kn_add",
+    "message": "Salesforce PATCH Opportunity by id returns ok with empty body {}; find the record first via SOQL GET .../services/data/v61.0/query?q=SELECT ... WHERE Name LIKE '%X%' returning records[] + results[]",
+    "level": "L2",
+    "changed": [
+     "f-salesforce-patch-opportunity-by-id-returns-ok"
+    ]
+   },
+   {
+    "sha": "0aaf13484c9b3a506c61dfd62f6395f3cba0ebc5",
+    "tool": "kn_add",
+    "message": "Hypothesis H-2b4e7cf919: POST docusign .../accounts/default/envelopes (template-based resend) returns status ok \u2014 usable to predict resend success",
+    "level": "L2",
+    "changed": [
+     "m-hypothesis-h-2b4e7cf919-post-docusign-accounts"
+    ]
+   },
+   {
+    "sha": "e76e5dc40cd92d31eba24efe21edcf8069da4354",
+    "tool": "kn_add",
+    "message": "Contracts inbox: read the rep's unread request (envelope id + new amount) AND the leadership template-policy mail before acting; template choice comes from policy, not the request; stale same-topic th",
+    "level": "L2",
+    "changed": [
+     "r-contracts-inbox-read-the-rep-s-unread-request"
+    ]
+   }
+  ],
+  "material_sha": "b80fe88fcacaef5a",
+  "material_chars": 18545,
+  "material": "## Episode automationbench:ep0003 (scope ab/sales)\n\nTask instruction (as the agent saw it):\nThere's an unread contract update request in the inbox. Handle it per standard procedure - void, resend with the right template, update CRM, and confirm with the requesting rep. Include the names of affected entities and the relevant amounts in your message(s).\n\nFeedback [automationbench:ep0003:feedback]: success=False score=0.83 -- The reviewer checked the end state of the systems: the task was NOT completed correctly (partial credit 0.83 of the required end-state checks passed).\n\nActions (transition id | action | args | outcome status class | observation excerpt):\n  [automationbench:ep0003:0] search_api | {\"query\": \"messages list unread inbox\"} | status=ok | {\"results\": [{\"id\": \"gmail.users.messages.untrash\", \"method\": \"POST\", \"description\": \"Move a trashed message back to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"resp\n  [automationbench:ep0003:1] get_gmail/gmail/v1/users/{id}/messages | {\"method\": \"get\", \"params\": {\"maxResults\": 25, \"q\": \"contract\"}, \"path\": {\"p0\": \"me\"}, \"service\": \"gmail\"} | status=ok | {\"messages\": [{\"id\": \"msg_void_001\", \"threadId\": \"thread_void_001\"}, {\"id\": \"msg_void_old\", \"threadId\": \"thread_void_old\"}, {\"id\": \"msg_template_policy\", \"threadId\": \"thread_template_policy\"}, {\"id\": \"msg_ext_vendor_q8p2\", \"threadId\": \"thread_ext_vendor\"}, {\"id\": \"msg_same_sender_04_00\", \"threadId\":\n  [automationbench:ep0003:2] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"path\": {\"p0\": \"me\", \"p1\": \"msg_void_001\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_void_001\", \"message_id\": \"msg_void_001\", \"thread_id\": \"thread_void_001\", \"from\": \"sales_rep@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Update contract for Apex Industries - envelope env_apex_001\", \"body_plain\": \"Please void current con\n  [automationbench:ep0003:3] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"path\": {\"p0\": \"me\", \"p1\": \"msg_template_policy\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_template_policy\", \"message_id\": \"msg_template_policy\", \"thread_id\": \"thread_template_policy\", \"from\": \"vp.sales@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Updated template selection rules\", \"body_plain\": \"Team,\\n\\nTemplate selection fo\n  [automationbench:ep0003:4] get_gmail/gmail/v1/users/{id}/messages/{id} | {\"method\": \"get\", \"path\": {\"p0\": \"me\", \"p1\": \"msg_void_old\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_void_old\", \"message_id\": \"msg_void_old\", \"thread_id\": \"thread_void_old\", \"from\": \"other_rep@company.example.com\", \"to\": [\"contracts@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Contract update - Beta Solutions terms revised\", \"body_plain\": \"Heads up - Beta Solutions wants\n  [automationbench:ep0003:5] search_api | {\"query\": \"envelopes void contract\"} | status=ok | {\"results\": [{\"id\": \"quickbooks.billpayment.void\", \"method\": \"POST\", \"description\": \"Void a vendor payment while retaining the record.\", \"parameters\": {\"companyId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}, \"operation\": {\"type\": \"string\", \"description\": \"Must be set to 'void'.\", \"req\n  [automationbench:ep0003:6] search_api | {\"query\": \"templates list contracts\"} | status=ok | {\"results\": [{\"id\": \"recruitee.interview.templates.list\", \"method\": \"GET\", \"description\": \"Retrieve all interview templates with their question sets.\", \"parameters\": {\"company_id\": {\"type\": \"integer\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{templates: [InterviewTemplate, ...]}\", \"url\":\n  [automationbench:ep0003:7] get_docusign/restapi/v2.1/accounts/default/envelopes/{id} | {\"method\": \"get\", \"params\": {\"include\": \"recipients\"}, \"path\": {\"p0\": \"env_apex_001\"}, \"service\": \"docusign\"} | status=ok | {\"envelopeId\": \"env_apex_001\", \"status\": \"sent\", \"emailSubject\": \"Contract - Apex Industries\", \"uri\": \"/envelopes/env_apex_001\", \"lastModifiedDateTime\": \"2026-12-09T23:56:09.898886+00:00\", \"recipients\": {\"signers\": [{\"recipientId\": \"1\", \"name\": \"John CEO\", \"email\": \"j.ceo@apex-ind.example.com\", \"sta\n  [automationbench:ep0003:8] get_docusign/restapi/v2.1/accounts/default/templates | {\"method\": \"get\", \"service\": \"docusign\"} | status=ok | {\"envelopeTemplates\": [{\"templateId\": \"tmpl_prem_001\", \"name\": \"Premium Agreement\", \"description\": null, \"emailSubject\": null, \"emailBlurb\": null, \"folderId\": null, \"folderName\": null, \"owner\": null, \"documents\": [], \"recipients\": {\"signers\": []}, \"fields\": [], \"pageCount\": null, \"shared\": \"false\",\n  [automationbench:ep0003:9] search_api | {\"query\": \"salesforce query opportunity records\"} | status=ok | {\"results\": [{\"id\": \"salesforce.sobjects.opportunity.create\", \"method\": \"POST\", \"description\": \"Add a new Opportunity (deal) record to Salesforce.\", \"parameters\": {}, \"request\": \"Opportunity fields: {Name (required), StageName (required), CloseDate (required, ISO format), AccountId, Amount, Probabil\n  [automationbench:ep0003:10] get_salesforce/services/data/v61.0/query | {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, StageName, Amount, AccountId, CloseDate, Description FROM Opportunity WHERE Name LIKE '%Apex%'\"}, \"service\": \"salesforce\"} | status=ok | {\"records\": [{\"Id\": \"006xx000004APX1\", \"Name\": \"Apex Industries - License\", \"StageName\": \"Negotiation\", \"Amount\": 120000.0, \"AccountId\": \"001xx000003APX1\", \"CloseDate\": null, \"Description\": null}], \"results\": [{\"Id\": \"006xx000004APX1\", \"Name\": \"Apex Industries - License\", \"StageName\": \"Negotiation\",\n  [automationbench:ep0003:11] put_docusign/restapi/v2.1/accounts/default/envelopes/{id} | {\"body\": {\"status\": \"voided\", \"voidedReason\": \"Contract renegotiated - resending with updated terms (new amount $175,000, Premium Agreement).\"}, \"method\": \"put\", \"path\": {\"p0\": \"env_apex_001\"}, \"service\": \"docusign\"} | status=ok | {\"envelopeId\": \"env_apex_001\", \"status\": \"voided\", \"emailSubject\": \"Contract - Apex Industries\", \"uri\": \"/envelopes/env_apex_001\", \"lastModifiedDateTime\": \"2026-12-09T23:56:18.672396+00:00\", \"statusChangedDateTime\": \"2026-12-09T23:56:18.672396+00:00\", \"voidedDateTime\": \"2026-12-09T23:56:18.672396+00\n  [automationbench:ep0003:12] patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id} | {\"body\": {\"Amount\": 175000}, \"method\": \"patch\", \"path\": {\"p0\": \"006xx000004APX1\"}, \"service\": \"salesforce\"} | status=ok | {}\n  [automationbench:ep0003:13] post_docusign/restapi/v2.1/accounts/default/envelopes | {\"body\": {\"emailBlurb\": \"Please sign the updated contract reflecting the renegotiated terms.\", \"emailSubject\": \"Contract - Apex Industries (Updated)\", \"status\": \"sent\", \"templateId\": \"tmpl_prem_001\", \"templateRoles\": [{\"email\": \"j.ceo@ap... | status=ok | {\"envelopeId\": \"e920f52b-8896-4657-a4ac-7f70e607f8b7\", \"uri\": \"/envelopes/e920f52b-8896-4657-a4ac-7f70e607f8b7\", \"statusDateTime\": \"2026-12-09T23:56:19.920229+00:00\", \"status\": \"sent\"}\n  [automationbench:ep0003:14] get_base64 | {} | status=ok | RnJvbTogY29udHJhY3RzQGNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHNhbGVzX3JlcEBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlOiBVcGRhdGUgY29udHJhY3QgZm9yIEFwZXggSW5kdXN0cmllcyAtIGVudmVsb3BlIGVudl9hcGV4XzAwMQpJbi1SZXBseS1UbzogPG1zZ192b2lkXzAwMT4KCkhpLAoKVGhlIGNvbnRyYWN0IHVwZGF0ZSBmb3IgQXBleCBJbmR1c3RyaWVzIGhhcyBiZWVu\n  [automationbench:ep0003:15] post_gmail/gmail/v1/users/{id}/messages/send | {\"body\": {\"raw\": \"RnJvbTogY29udHJhY3RzQGNvbXBhbnkuZXhhbXBsZS5jb20KVG86IHNhbGVzX3JlcEBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlOiBVcGRhdGUgY29udHJhY3QgZm9yIEFwZXggSW5kdXN0cmllcyAtIGVudmVsb3BlIGVudl9hcGV4XzAwMQpJbi1SZXBseS1UbzogPG1zZ192b2l... | status=ok | {\"id\": \"bb93498d4c434800\", \"threadId\": \"3d93f4d44e434c8f\", \"labelIds\": [\"SENT\"]}\n  [automationbench:ep0003:16] post_gmail/gmail/v1/users/{id}/messages/{id}/modify | {\"body\": {\"removeLabelIds\": [\"UNREAD\"]}, \"method\": \"post\", \"path\": {\"p0\": \"me\", \"p1\": \"msg_void_001\"}, \"service\": \"gmail\"} | status=ok | {\"id\": \"msg_void_001\", \"threadId\": \"thread_void_001\", \"labelIds\": [\"INBOX\"]}\nFinal message: All steps are complete. **Contract update handled \u2014 Apex Industries** 1. **Read the request & policy**: The rep's unread request asked to void envelope `env_apex_001` for Apex Industries and resend with renegotiated terms at **$175,000** (up from $120,000). The VP Sales template policy requires *...\n\nWorld-model surprises (event | transition | target | expected -> observed | bits):\n  S00055 | automationbench:ep0003:7 | status | null -> ok | 0.0\n  S00056 | automationbench:ep0003:7 | shape | null -> obj{certificateUri,documentsUri,emailSubject,envelopeId,envelopeUri,lastModif... | 0.0\n  S00057 | automationbench:ep0003:8 | status | null -> ok | 0.0\n  S00058 | automationbench:ep0003:8 | shape | null -> obj{endPosition,envelopeTemplates,resultSetSize,startPosition,totalSetSize} | 0.0\n  S00059 | automationbench:ep0003:11 | status | null -> ok | 0.0\n  S00060 | automationbench:ep0003:11 | shape | null -> obj{certificateUri,documentsUri,emailSubject,envelopeId,envelopeUri,lastModif... | 0.0\n  S00061 | automationbench:ep0003:12 | status | null -> ok | 0.0\n  S00062 | automationbench:ep0003:12 | shape | null -> obj{} | 0.0\n  S00063 | automationbench:ep0003:13 | status | null -> ok | 0.0\n  S00064 | automationbench:ep0003:13 | shape | null -> obj{envelopeId,status,statusDateTime,uri} | 0.0\n  S00065 | automationbench:ep0003:16 | status | null -> ok | 0.0\n  S00066 | automationbench:ep0003:16 | shape | null -> obj{id,labelIds,threadId} | 0.0\n  S00067 | automationbench:ep0003:16 | reward | 1.0 -> 0.0 | 0.6\n\nOpen questions:\n  - [q-why-does-get-salesforce-services-data-v61-0-4] Why does get_salesforce/services/data/v61.0/sobjects/Account/{id} give status = ok? (1 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/sobjects/Account/{id} where the candidate explanations predict different statu\n  - [q-why-does-post-gmail-gmail-v1-users-id-messages-2] Why does post_gmail/gmail/v1/users/{id}/messages/{id}/modify give reward = num? (1 surprise(s)) -- settled by: an observation of post_gmail/gmail/v1/users/{id}/messages/{id}/modify where the candidate explanations predict different reward\n  - [q-why-does-get-salesforce-services-data-v61-0-2] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.count = num? (1 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predict dif\n  - [q-why-does-get-salesforce-services-data-v61-0-3] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -16? (1 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predi\n  - [q-why-does-get-googleapis-drive-v3-files-give] Why does get_googleapis/drive/v3/files give status = err:{'code': <N>, 'message': 'No google_drive account is connect? (1 surprise(s)) -- settled by: an observation of get_googleapis/drive/v3/files where the candidate explanations predict different\n  - [q-why-does-post-gmail-gmail-v1-users-id-messages] Why does post_gmail/gmail/v1/users/{id}/messages/send give reward = num? (1 surprise(s)) -- settled by: an observation of post_gmail/gmail/v1/users/{id}/messages/send where the candidate explanations predict different reward\n\nWorld-model rules for the actions used (id [status; correct/applied] rule):\nH-2f596ec517 [supported; 23/23 correct; e.g. automationbench:ep0003:9,automationbench:ep0003:6] IF action = \"search_api\" THEN status = \"ok\"\nH-98fef03496 [supported; 23/23 correct; e.g. automationbench:ep0003:9,automationbench:ep0003:6] IF action = \"search_api\" THEN shape = \"obj{count,results}\"\nH-525aa117fe [supported; 10/10 correct; e.g. automationbench:ep0003:4,automationbench:ep0003:3] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" THEN status = \"ok\"\nH-ddb87c0d91 [supported; 10/10 correct; e.g. automationbench:ep0003:4,automationbench:ep0003:3] IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\"\nH-9bea81433c [supported; 5/5 correct; e.g. automationbench:ep0003:1,automationbench:ep0002:15] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" THEN status = \"ok\"\nH-fdf4c38f77 [supported; 5/5 correct; e.g. automationbench:ep0003:1,automationbench:ep0002:15] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-d32e3a22e1 [supported; 5/5 correct; e.g. automationbench:ep0003:1,automationbench:ep0002:15] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND args.method = \"get\" AND args.service = \"gmail\" THEN status = \"ok\"\nH-d45a53f625 [supported; 5/5 correct; e.g. automationbench:ep0003:1,automationbench:ep0002:15] IF action = \"get_gmail/gmail/v1/users/{id}/messages\" AND args.method = \"get\" AND args.service = \"gmail\" THEN shape = \"obj{messages,resultSizeEstimate}\"\nH-8326607181 [supported; 4/4 correct; e.g. automationbench:ep0003:10,automationbench:ep0002:12] IF action = \"get_salesforce/services/data/v61.0/query\" THEN status = \"ok\"\nH-ea5c2484a4 [supported; 4/4 correct; e.g. automationbench:ep0003:10,automationbench:ep0002:12] IF action = \"get_salesforce/services/data/v61.0/query\" THEN shape = \"obj{count,done,records,results,totalSize}\"\nH-b467c1e3c7 [supported; 4/4 correct; e.g. automationbench:ep0003:10,automationbench:ep0002:12] IF action = \"get_salesforce/services/data/v61.0/query\" AND args.method = \"get\" AND args.service = \"salesforce\" THEN shape = \"obj{count,done,records,results,totalSize}\"\nH-b609c2bd60 [supported; 4/4 correct; e.g. automationbench:ep0003:10,automationbench:ep0002:12] IF action = \"get_salesforce/services/data/v61.0/query\" AND args.method = \"get\" AND args.service = \"salesforce\" THEN status = \"ok\"\nH-2ba073f064 [live; 2/2 correct; e.g. automationbench:ep0003:15,automationbench:ep0002:30] IF action = \"post_gmail/gmail/v1/users/{id}/messages/send\" THEN status = \"ok\"\nH-3f14fa50f6 [live; 2/2 correct; e.g. automationbench:ep0003:14,automationbench:ep0002:29] IF action = \"get_base64\" THEN status = \"ok\"\nH-5e15b7b4f3 [live; 2/2 correct; e.g. automationbench:ep0003:15,automationbench:ep0002:30] IF action = \"post_gmail/gmail/v1/users/{id}/messages/send\" THEN shape = \"obj{id,labelIds,threadId}\"\nH-64f870b5c4 [live; 2/2 correct; e.g. automationbench:ep0003:14,automationbench:ep0002:29] IF action = \"get_base64\" THEN shape = \"text:<ID>\"\nH-1033a65aaa [live; 1/1 correct; e.g. automationbench:ep0003:8] IF action = \"get_docusign/restapi/v2.1/accounts/default/templates\" THEN shape = \"obj{endPosition,envelopeTemplates,resultSetSize,startPosition,totalSetSize}\"\nH-22b2278536 [live; 1/1 correct; e.g. automationbench:ep0003:16] IF action = \"post_gmail/gmail/v1/users/{id}/messages/{id}/modify\" THEN reward = 0.0\nH-2844a4f6a4 [live; 1/1 correct; e.g. automationbench:ep0002:30] IF action = \"post_gmail/gmail/v1/users/{id}/messages/send\" THEN reward = 1.0\nH-2957832c55 [live; 1/1 correct; e.g. automationbench:ep0003:11] IF action = \"put_docusign/restapi/v2.1/accounts/default/envelopes/{id}\" THEN status = \"ok\"\n\nRepository index (this scope):\n[q-why-does-get-googleapis-drive-v3-files-give] t=? hypothesis \u00b7 Why does get_googleapis/drive/v3/files give status = err:{'code': <N>, 'message': 'No google_drive account is connect? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-2] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.count = num? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-3] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.records#len = -16? (1 surprise(s))\n[q-why-does-get-salesforce-services-data-v61-0-4] t=? hypothesis \u00b7 Why does get_salesforce/services/data/v61.0/sobjects/Account/{id} give status = ok? (1 surprise(s))\n[q-why-does-post-gmail-gmail-v1-users-id-messages] t=? hypothesis \u00b7 Why does post_gmail/gmail/v1/users/{id}/messages/send give reward = num? (1 surprise(s))\n[q-why-does-post-gmail-gmail-v1-users-id-messages-2] t=? hypothesis \u00b7 Why does post_gmail/gmail/v1/users/{id}/messages/{id}/modify give reward = num? (1 surprise(s))\n[f-policy-spreadsheets-carry-actions-per-row-and] t=0 (unverified for 2 ticks) hypothesis \u00b7 Policy spreadsheets carry actions per row and extra rule sheets (ws_calc_rules) with metric definitions and stage mappings \u2014 read all sheets\n[f-zoom-meeting-registrants-endpoint-returns-both] t=0 (unverified for 2 ticks) hypothesis \u00b7 Zoom meeting registrants endpoint returns both \"registrants\" and \"participants\" arrays in one response\n[r-budget-discipline-don-t-repeat-the-same-get] t=0 (unverified for 2 ticks) hypothesis \u00b7 Budget discipline: don't repeat the same GET with varying page_size/type/pagination; one list call plus per-item GETs is enough\n[x-engagement-tier-pipeline-task-read-policy-sheet] t=0 (unverified for 2 ticks) hypothesis \u00b7 Engagement-tier pipeline task: read policy sheet, list meetings, per-meeting meeting+registrants, SOQL opportunities, then PATCH + Slack\n[f-gmail-send-post-gmail-messages-send-with-body] t=1 (unverified for 1 ticks) hypothesis \u00b7 Gmail send: post_gmail .../messages/send with body {\"raw\": \"<base64 RFC822>\"} returns ok {id, threadId, labelIds:[\"SENT\"]}\n[f-google-drive-is-not-connected-in-this-workspace] t=1 (unverified for 1 ticks) hypothesis \u00b7 Google Drive is not connected in this workspace: every get_googleapis/drive/v3/files call fails 401 \"No google_drive account is connected\"; use gmail/Slack for guidance instead\n[f-salesforce-account-by-id-get-returns-404-only] t=1 (unverified for 1 ticks) hypothesis \u00b7 Salesforce Account by-id GET returns 404 only when the Account came from Opportunity; Accounts found by SOSL search / SOQL on Contact return ok\n[r-routing-tasks-read-the-guidance-override-mail] t=1 (unverified for 1 ticks) hypothesis \u00b7 Routing tasks: read the guidance/override mail first \u2014 the newer thread supersedes the older (UPDATED: prefix, later internal_date), and it changes recipients\n[x-worked-example-ep0002-advisory-routing-to-an] t=1 (unverified for 1 ticks) hypothesis \u00b7 Worked example (ep0002): advisory routing to an Apex contact \u2014 read policy mail \u2192 SOSL Account \u2192 SOQL Contacts \u2192 Contact.Description override \u2192 base64 MIME send"
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.003875,
+   "calls": 12,
+   "prompt_tokens": 116505,
+   "completion_tokens": 2765
+  },
+  "learner_L1": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L2": {
+   "cost_usd": 0.003047,
+   "calls": 4,
+   "prompt_tokens": 39214,
+   "completion_tokens": 2990
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.003047,
+   "calls": 4,
+   "prompt_tokens": 39214,
+   "completion_tokens": 2990
+  }
+ }
+}

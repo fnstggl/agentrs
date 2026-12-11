@@ -1,0 +1,80 @@
+{
+ "criterion": "G",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "entries_drop_min": 0.3,
+  "tokens_drop_min": 0.3,
+  "accuracy_margin": 0.02,
+  "probe_score_margin": 0.05,
+  "removed_recoverable_share": 1.0
+ },
+ "measured": {
+  "entries": [
+   54,
+   26
+  ],
+  "tokens": [
+   2721,
+   951
+  ],
+  "entries_drop": 0.5185,
+  "tokens_drop": 0.6505,
+  "metrics_before": {
+   "wm": {
+    "n": 85,
+    "accuracy": 0.9882,
+    "logloss": 0.1469
+   },
+   "repo_predictor": {
+    "n": 85,
+    "accuracy": 0.9059,
+    "logloss": 0.3349,
+    "hypotheses": 24
+   },
+   "wm_live_hypotheses": 271,
+   "probe": null
+  },
+  "metrics_after": {
+   "wm": {
+    "n": 85,
+    "accuracy": 0.9882,
+    "logloss": 0.1469
+   },
+   "repo_predictor": {
+    "n": 85,
+    "accuracy": 0.9059,
+    "logloss": 0.3349,
+    "hypotheses": 24
+   },
+   "wm_live_hypotheses": 271,
+   "probe": null
+  },
+  "probe_score": [
+   0.875,
+   0.875
+  ],
+  "removed": 28,
+  "removed_recoverable": 28,
+  "head_before": "e5632c69eb1ad44e64a0633853325edebcf24e70",
+  "commit": "37f87809c4af41abe0bae0f901b1d8444c0077b0",
+  "wm_revision": {
+   "candidates": 398,
+   "refuted": 164,
+   "redundant": 234,
+   "applied": false,
+   "accuracy_trial": {
+    "n": 85,
+    "accuracy": 0.9529,
+    "logloss": 0.1904
+   },
+   "within_margin": false
+  }
+ },
+ "pass": true,
+ "status": "pass",
+ "notes": [],
+ "needs_live_run": [],
+ "seconds": 8.6
+}

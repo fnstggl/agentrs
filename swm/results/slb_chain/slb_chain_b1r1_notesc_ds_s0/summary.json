@@ -1,0 +1,102 @@
+{
+ "phases": {
+  "p1_banking_l1": {
+   "scenario": "banking_l1",
+   "overall": {
+    "hidden": 64.28571428571429,
+    "fully_specified": 95.74468085106383,
+    "n_test": 178
+   },
+   "per_window": {
+    "0": {
+     "hidden": 0.0,
+     "fully_specified": 92.0,
+     "n_test": 41
+    },
+    "1": {
+     "hidden": 75.0,
+     "fully_specified": 95.65217391304348,
+     "n_test": 47
+    },
+    "2": {
+     "hidden": 80.0,
+     "fully_specified": 100.0,
+     "n_test": 42
+    },
+    "3": {
+     "hidden": 83.33333333333333,
+     "fully_specified": 95.83333333333333,
+     "n_test": 48
+    }
+   }
+  },
+  "p2_retail_l1": {
+   "scenario": "retail_l1",
+   "overall": {
+    "hidden": 18.333333333333332,
+    "fully_specified": 95.83333333333333,
+    "n_test": 108
+   },
+   "per_window": {
+    "0": {
+     "hidden": 15.0,
+     "fully_specified": 91.66666666666667,
+     "n_test": 44
+    },
+    "1": {
+     "hidden": 20.0,
+     "fully_specified": 100.0,
+     "n_test": 64
+    }
+   }
+  },
+  "p3_retest_banking_l1_w3": {
+   "scenario": "banking_l1",
+   "overall": {
+    "hidden": 83.33333333333333,
+    "fully_specified": 95.83333333333333,
+    "n_test": 48
+   },
+   "per_window": {
+    "3": {
+     "hidden": 83.33333333333333,
+     "fully_specified": 95.83333333333333,
+     "n_test": 48
+    }
+   }
+  }
+ },
+ "status": "ok",
+ "elapsed_s": 693.2,
+ "exec": {
+  "prompt_tokens": 7469391,
+  "cached_tokens": 7115904,
+  "completion_tokens": 201380,
+  "reasoning_tokens": 132069,
+  "cost_usd": 0.3903975239999999,
+  "calls": 1172
+ },
+ "learn": {
+  "prompt_tokens": 95005,
+  "cached_tokens": 27136,
+  "completion_tokens": 59067,
+  "reasoning_tokens": 58465,
+  "cost_usd": 0.09140391599999999,
+  "calls": 10,
+  "latency_s": 257.0656759738922
+ },
+ "total_usd": 0.48180143999999986,
+ "retention": {
+  "window": 3,
+  "before": {
+   "hidden": 83.33333333333333,
+   "fully_specified": 95.83333333333333,
+   "n_test": 48
+  },
+  "after": {
+   "hidden": 83.33333333333333,
+   "fully_specified": 95.83333333333333,
+   "n_test": 48
+  }
+ }
+}

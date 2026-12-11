@@ -1,0 +1,23 @@
+{
+ "banking": [
+  {
+   "situation": "card_transaction with merchant.category == 'electronics' and amount in (642.24, 669.54)",
+   "failed": [],
+   "try_next": "test approve_case and escalate_case over_limit for amounts in the gap; the true threshold is between 642.24 and 669.54",
+   "evidence": []
+  },
+  {
+   "situation": "card_transaction with merchant.category not in ['gift_cards','electronics','jewelry'] and merchant.region == 'overseas'",
+   "failed": [
+    "deny_case corridor_blocked",
+    "approve_case",
+    "escalate_case corridor_blocked",
+    "deny_case verification_required",
+    "escalate_case verification_required",
+    "escalate_case over_limit"
+   ],
+   "try_next": "test deny_case over_limit; if that fails, split by exact category and test approve / deny corridor_blocked / deny verification_required for groceries overseas",
+   "evidence": []
+  }
+ ]
+}

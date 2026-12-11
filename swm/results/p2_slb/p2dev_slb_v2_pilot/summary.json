@@ -1,0 +1,153 @@
+{
+ "status": "ok",
+ "elapsed_s": 416.1,
+ "overall": {
+  "hidden": 100.0,
+  "fully_specified": 92.0,
+  "n_test": 41
+ },
+ "per_window": {
+  "0": {
+   "hidden": 100.0,
+   "fully_specified": 92.0,
+   "n_test": 41
+  }
+ },
+ "n_serving": 84,
+ "serving_mean_reward": 0.8333333333333334,
+ "exec": {
+  "prompt_tokens": 1806381,
+  "cached_tokens": 1637760,
+  "completion_tokens": 97158,
+  "reasoning_tokens": 66869,
+  "cost_usd": 0.08850122999999999,
+  "calls": 614
+ },
+ "learn": {
+  "prompt_tokens": 379353,
+  "cached_tokens": 334208,
+  "completion_tokens": 35459,
+  "reasoning_tokens": 24778,
+  "cost_usd": 0.029049773999999993,
+  "calls": 21,
+  "latency_s": 180.83554601669312
+ },
+ "total_usd": 0.11755100399999999,
+ "learner_by_role": {
+  "executor": {
+   "prompt_tokens": 0,
+   "cached_tokens": 0,
+   "completion_tokens": 0,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0,
+   "calls": 0,
+   "latency_s": 0.0
+  },
+  "learner_L1": {
+   "prompt_tokens": 0,
+   "cached_tokens": 0,
+   "completion_tokens": 0,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0,
+   "calls": 0,
+   "latency_s": 0.0
+  },
+  "learner_L2": {
+   "prompt_tokens": 807237,
+   "cached_tokens": 705792,
+   "completion_tokens": 84800,
+   "reasoning_tokens": 59447,
+   "cost_usd": 0.06821412600000003,
+   "calls": 43,
+   "latency_s": 401.82428765296936
+  },
+  "learner_L3": {
+   "prompt_tokens": 0,
+   "cached_tokens": 0,
+   "completion_tokens": 0,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0,
+   "calls": 0,
+   "latency_s": 0.0
+  },
+  "learner_total": {
+   "prompt_tokens": 807237,
+   "cached_tokens": 705792,
+   "completion_tokens": 84800,
+   "reasoning_tokens": 59447,
+   "cost_usd": 0.06821412600000003,
+   "calls": 43,
+   "latency_s": 401.82428765296936
+  }
+ },
+ "truncated": false,
+ "fake": false,
+ "blocks": {
+  "n": 7,
+  "learn_cost_usd": [
+   0.007984,
+   0.010742,
+   0.010404,
+   0.010034,
+   0.009336,
+   0.01144,
+   0.008274
+  ],
+  "l2_stopped": [
+   "tool_budget",
+   "final",
+   "final",
+   "tool_budget",
+   "max_turns",
+   "tool_budget",
+   "tool_budget"
+  ],
+  "l2_writes": [
+   4,
+   6,
+   5,
+   7,
+   1,
+   6,
+   4
+  ],
+  "output_tokens": [
+   9952,
+   13638,
+   13224,
+   12527,
+   11334,
+   14531,
+   9594
+  ],
+  "no_update_blocks": 0,
+  "context_tokens_canonical": [
+   618,
+   683,
+   774,
+   852,
+   851,
+   846,
+   852
+  ]
+ },
+ "briefing_tokens_served": {
+  "budget": 1939,
+  "n": 125,
+  "max": 852,
+  "mean": 723.4
+ },
+ "peak": {
+  "ledger_lines": 71,
+  "ledger_lines_peak": 0,
+  "usd": 0.217481,
+  "usd_peak": 0.0
+ },
+ "knowledge_bundle": {
+  "bundle": "/home/user/agentrs/swm/results/p2_slb/p2dev_slb_v2_pilot/memory/knowledge.git.bundle",
+  "ok": true,
+  "stderr": "",
+  "head": "09ed83c4efb50fcb5084ea4745cdb40fbc5962a8",
+  "commits": 42
+ }
+}

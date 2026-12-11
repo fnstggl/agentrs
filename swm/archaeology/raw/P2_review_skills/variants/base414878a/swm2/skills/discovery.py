@@ -1,0 +1,375 @@
+"""Stage 2, discovery: LLM-free segmentation of traces into effect units (diagnosis §4.2 stage 2, §2.5).
+
+An **effect unit** is one successful write (2xx) plus the backward data-flow slice of the steps whose observations
+supplied values that appear in its request (the ``literal_provenance.py`` primitive of the diagnosis, reversed).
+Every value of the write request carries its *literal provenance*: the task instruction, an earlier observation
+(step index), text the agent wrote in an earlier action, or text composed at the write itself.
+
+Units are keyed by the catalogue id of the write plus the sorted top-level body fields (``unit_key``). A **family**
+is a key seen in two or more traces (any outcome; L2 prefers units of successful episodes).
+Whole-task candidates are unit-key sequences that recur in two or more traces. Action-key Jaccard is deliberately not
+used (it pairs every AB task that reads sheets and mail; diagnosis §1.5).
+
+``classify_literals`` is the over-fitting check for synthesised code: each string literal of a skill is classed by
+where it occurs in the source trace(s) -- "observation" (instance data copied from what the agent read: holds the
+candidate at stage 4 when there is a single instance), "label" (a field name: JSON key, table header or key column),
+"instruction", "agent-arg", "catalogue" (documented vocabulary), "syntax", or "unseen". It ports CUAWright's
+``_memorized_answer`` idea (SF/update.py:311-331, MIT) to tool traces; see NOTICE.
+"""
+from __future__ import annotations
+
+import collections
+import dataclasses
+import json
+import re
+from typing import Any, Iterable
+
+from .capture import Trace
+from .dialect import extract_literals
+
+SYNTAX_TOKENS = {"post", "get", "put", "patch", "delete", "true", "false", "none", "null", "json", "utf-8"}
+MIN_VALUE_LEN = 3
+
+
+@dataclasses.dataclass
+class ValueOrigin:
+    path: str                     # where in the normalised request ("body.message.raw.to", "url[5]", "params.q")
+    value: Any
+    origin: str                   # "instruction" | "observation" | "agent-arg" | "agent"
+    step: int | None = None
+
+
+@dataclasses.dataclass
+class EffectUnit:
+    unit_id: str                  # "<trace_id>#<write step>"
+    trace_id: str
+    instance_ref: str
+    write_step: int
+    key: str                      # unit key: "<catalogue id>|<sorted body fields>"
+    catalogue_id: str
+    action_key: str
+    request: dict[str, Any]       # normalised request (adapter.normalize_request)
+    slice_steps: list[int]
+    values: list[ValueOrigin]
+    episode_success: bool
+    has_readback: bool
+
+    def ref(self) -> str:
+        return f"trace:{self.unit_id}"
+
+
+@dataclasses.dataclass
+class Family:
+    key: str
+    units: list[EffectUnit]
+
+    @property
+    def traces(self) -> list[str]:
+        return sorted({u.trace_id for u in self.units})
+
+    @property
+    def instances(self) -> list[str]:
+        return sorted({u.instance_ref for u in self.units})
+
+
+@dataclasses.dataclass
+class RecurringSequence:
+    keys: tuple[str, ...]
+    traces: list[str]
+
+
+# ----------------------------------------------------------------------------------------------- leaves
+def leaves(x: Any, path: str = "") -> Iterable[tuple[str, Any]]:
+    if isinstance(x, dict):
+        for k, v in x.items():
+            yield from leaves(v, f"{path}.{k}" if path else str(k))
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from leaves(v, f"{path}[{i}]")
+    else:
+        yield path, x
+
+
+def get_path(x: Any, path: str) -> Any:
+    """Value at a leaves()-style path, or KeyError."""
+    if not path:
+        return x
+    for tok in re.findall(r"[^.\[\]]+|\[\d+\]", path):
+        if tok.startswith("["):
+            x = x[int(tok[1:-1])]
+        else:
+            if not isinstance(x, dict):
+                raise KeyError(path)
+            x = x[tok]
+    return x
+
+
+def _obs_json(obs: str) -> Any:
+    s = obs.strip()
+    if s[:1] in "{[":
+        try:
+            return json.loads(s)
+        except ValueError:
+            return None
+    return None
+
+
+def _significant(v: Any) -> bool:
+    if isinstance(v, bool) or v is None:
+        return False
+    if isinstance(v, (int, float)):
+        return len(str(v)) >= 2
+    if isinstance(v, str):
+        s = v.strip()
+        return len(s) >= MIN_VALUE_LEN and s.lower() not in SYNTAX_TOKENS
+    return False
+
+
+def request_values(req: dict[str, Any], template_segments: set[int] | None = None) -> list[tuple[str, Any]]:
+    """Significant leaves of a normalised request. URL segments count only where the catalogue template has a
+    parameter (``template_segments``); with no template every segment after the host counts."""
+    out = []
+    segs = str(req.get("url", "")).split("/")
+    for i, s in enumerate(segs):
+        if i == 0:
+            continue
+        if (template_segments is None or i in template_segments) and _significant(s):
+            out.append((f"url[{i}]", s))
+    for part in ("params", "body", "args"):
+        if part in req and req[part] not in (None, {}, []):
+            for p, v in leaves(req[part], part):
+                if _significant(v):
+                    out.append((p, v))
+    return out
+
+
+def _occurs(value: Any, obs: str, obs_json: Any) -> bool:
+    if isinstance(value, str):
+        if obs_json is not None:
+            for _, v in leaves(obs_json):
+                if v == value or (isinstance(v, (int, float)) and str(v) == value):
+                    return True
+            if len(value) >= 6:
+                return value in obs
+            return False
+        return len(value) >= 6 and value in obs
+    if isinstance(value, (int, float)):
+        if obs_json is not None:
+            return any(v == value or (isinstance(v, str) and v == str(value)) for _, v in leaves(obs_json))
+        return False
+    return False
+
+
+def trace_origin(value: Any, trace: Trace, before: int) -> tuple[str, int | None]:
+    """Where an action value first came from, looking at steps before ``before``."""
+    if isinstance(value, str) and value and value in trace.instruction:
+        return "instruction", None
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and re.search(
+            rf"(?<!\d){re.escape(str(value))}(?!\d)", trace.instruction):
+        return "instruction", None
+    for st in trace.steps[:before]:
+        if not st.ok:
+            continue
+        if _occurs(value, st.obs, _obs_json(st.obs)):
+            return "observation", st.i
+    for st in trace.steps[:before]:
+        if isinstance(value, str) and len(value) >= 4 and value in json.dumps(st.args, ensure_ascii=False):
+            return "agent-arg", st.i
+    return "agent", None
+
+
+def _index(trace: Trace) -> dict[int, int]:
+    return {s.i: n for n, s in enumerate(trace.steps)}
+
+
+def backward_slice(trace: Trace, pos: int, values: list[tuple[str, Any]], depth: int = 3) -> tuple[list[int],
+                                                                                                   list[ValueOrigin]]:
+    """Steps (by index i) whose observations supplied the values used at step position ``pos``, recursively."""
+    origins: list[ValueOrigin] = []
+    in_slice: set[int] = set()
+    frontier = [(pos, values)]
+    idx = _index(trace)
+    for level in range(depth):
+        nxt = []
+        for p, vals in frontier:
+            for path, v in vals:
+                o, k = trace_origin(v, trace, p)
+                if level == 0:
+                    origins.append(ValueOrigin(path, v, o, k))
+                if o in ("observation", "agent-arg") and k is not None and k not in in_slice:
+                    in_slice.add(k)
+                    st = trace.steps[idx[k]]
+                    vs = [(pp, vv) for pp, vv in leaves(st.args, "args") if _significant(vv)]
+                    if st.action == "api_fetch":
+                        url = str(st.args.get("url", ""))
+                        vs += [(f"url[{i}]", s) for i, s in enumerate(re.sub(r"^https?://", "", url).split("?")[0]
+                                                                     .split("/")) if i > 0 and _significant(s)]
+                    nxt.append((idx[k], vs))
+        frontier = nxt
+        if not frontier:
+            break
+    return sorted(in_slice), origins
+
+
+# ----------------------------------------------------------------------------------------------- units
+def effect_units(trace: Trace, adapter: Any) -> list[EffectUnit]:
+    """Every successful write of the trace as an effect unit."""
+    cat = adapter.catalogue()
+    out = []
+    for pos, st in enumerate(trace.steps):
+        if not st.ok or st.source.startswith("probe") or not adapter.is_write(st.action, st.args):
+            continue
+        req = adapter.normalize_request(st.action, st.args)
+        ak = adapter.action_key(st.action, st.args)
+        entry = None
+        tmpl_segments: set[int] | None = None
+        if " " in ak:
+            m, u = ak.split(" ", 1)
+            ents = cat.match(m, u)
+            entry = ents[0] if len(ents) == 1 else None
+            if entry is not None:
+                tmpl_segments = {i for i, s in enumerate(entry.url.split("/")) if s.startswith("{")}
+        cid = entry.id if entry is not None else ak
+        body = req.get("body") if isinstance(req.get("body"), dict) else (req.get("args") or {})
+        fields = sorted(body) if isinstance(body, dict) else []
+        key = f"{cid}|{','.join(fields)}"
+        vals = request_values(req, tmpl_segments)
+        sl, origins = backward_slice(trace, pos, vals)
+        out.append(EffectUnit(f"{trace.trace_id}#{st.i}", trace.trace_id, trace.instance_ref, st.i, key, cid, ak, req,
+                              sl, origins, trace.success, adapter.has_readback(cid)))
+    return out
+
+
+def discover(traces: Iterable[Trace], adapter: Any) -> list[EffectUnit]:
+    out: list[EffectUnit] = []
+    for t in traces:
+        out.extend(effect_units(t, adapter))
+    return out
+
+
+def families(units: Iterable[EffectUnit], min_traces: int = 2) -> list[Family]:
+    by: dict[str, list[EffectUnit]] = collections.defaultdict(list)
+    for u in units:
+        by[u.key].append(u)
+    fams = [Family(k, us) for k, us in by.items() if len({u.trace_id for u in us}) >= min_traces]
+    return sorted(fams, key=lambda f: (-len(f.traces), f.key))
+
+
+def recurring_sequences(units: Iterable[EffectUnit], *, min_traces: int = 2, max_n: int = 4) -> list[RecurringSequence]:
+    """Unit-key n-grams (2 <= n <= max_n, consecutive in write order, repeats collapsed) present in >= min_traces
+    traces: the whole-task (composite) candidates."""
+    per: dict[str, list[str]] = collections.defaultdict(list)
+    for u in sorted(units, key=lambda u: (u.trace_id, u.write_step)):
+        seq = per[u.trace_id]
+        if not seq or seq[-1] != u.key:
+            seq.append(u.key)
+    seen: dict[tuple[str, ...], set[str]] = collections.defaultdict(set)
+    for tid, seq in per.items():
+        for n in range(2, max_n + 1):
+            for i in range(len(seq) - n + 1):
+                seen[tuple(seq[i:i + n])].add(tid)
+    out = [RecurringSequence(k, sorted(v)) for k, v in seen.items() if len(v) >= min_traces]
+    return sorted(out, key=lambda r: (-len(r.traces), -len(r.keys), r.keys))
+
+
+def rank_units(units: list[EffectUnit]) -> list[EffectUnit]:
+    """Synthesis order: units of recurring families first (more traces), read-back-able first, successful
+    episodes first; one representative per (key, trace)."""
+    fam_size = collections.Counter()
+    for k in {(u.key, u.trace_id) for u in units}:
+        fam_size[k[0]] += 1
+    seen = set()
+    out = []
+    for u in sorted(units, key=lambda u: (-fam_size[u.key], not u.has_readback, not u.episode_success, u.unit_id)):
+        if (u.key, u.trace_id) in seen:
+            continue
+        seen.add((u.key, u.trace_id))
+        out.append(u)
+    return out
+
+
+# ----------------------------------------------------------------------------------------------- literal provenance
+def _label_strings(x: Any, out: set[str]) -> None:
+    """Field names in an observation: JSON keys, the header row and the key column of value tables."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            out.add(str(k).lower())
+            if k == "values" and isinstance(v, list) and v and all(isinstance(r, list) for r in v):
+                for c in v[0]:
+                    out.add(str(c).lower())
+                if all(len(r) <= 2 for r in v):
+                    for r in v[1:]:
+                        if r:
+                            out.add(str(r[0]).lower())
+            _label_strings(v, out)
+    elif isinstance(x, list):
+        for v in x:
+            _label_strings(v, out)
+
+
+def _content_strings(x: Any, labels: set[str], out: list[str]) -> None:
+    for _, v in leaves(x):
+        if isinstance(v, str) and v.lower() not in labels:
+            out.append(v.lower())
+
+
+def _norm_label(s: str) -> str:
+    return re.sub(r"[\s_\-]+", " ", s.lower()).strip()
+
+
+def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = None,
+                      catalogue_text: str = "") -> list[dict[str, Any]]:
+    """Class of every string literal of a skill (see module docstring). Returns dicts
+    {value, cls, where, context}. ``catalogue_text``: documentation the agent read (api_search results)."""
+    traces = list(traces)
+    instr = " ".join(t.instruction.lower() for t in traces)
+    labels: set[str] = set()
+    contents: list[str] = []
+    arg_text = []
+    search_text = [catalogue_text.lower()]
+    for t in traces:
+        for s in t.steps:
+            arg_text.append(json.dumps(s.args, ensure_ascii=False).lower())
+            if s.action == "api_search":
+                search_text.append(s.obs.lower())
+                continue
+            j = _obs_json(s.obs)
+            if j is None:
+                contents.append(s.obs.lower())
+                continue
+            lab: set[str] = set()
+            _label_strings(j, lab)
+            labels |= lab
+            _content_strings(j, lab, contents)
+    labels_n = {_norm_label(x) for x in labels}
+    args_all = " ".join(arg_text)
+    search_all = " ".join(search_text)
+    out = []
+    for lit in extract_literals(code, name):
+        if lit.context in ("message", "url", "method"):
+            continue
+        c = lit.value.lower().strip()
+        where: list[str] = []
+        if len(c) < 4 or c in SYNTAX_TOKENS or "/" in c or "{" in c or c.startswith(("http", "select ")):
+            cls = "syntax"
+        elif c in instr:
+            cls = "instruction"
+        elif c in labels or _norm_label(c) in labels_n:
+            cls = "label"
+        elif c in args_all:          # text the agent itself wrote (order as in the diagnosis' literal_provenance.py)
+            cls = "agent-arg"
+        elif c in search_all:
+            cls = "catalogue"
+        elif any(c in v for v in contents):
+            hits = [v for v in contents if c in v]
+            where = [h[:80] for h in hits[:3]]
+            cls = "observation"
+        else:
+            cls = "unseen"
+        out.append({"value": lit.value, "cls": cls, "where": where, "context": lit.context})
+    return out
+
+
+__all__ = ["ValueOrigin", "EffectUnit", "Family", "RecurringSequence", "leaves", "get_path", "request_values",
+           "trace_origin", "backward_slice", "effect_units", "discover", "families", "recurring_sequences",
+           "rank_units", "classify_literals"]

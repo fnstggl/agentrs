@@ -1,0 +1,11 @@
+roots: /tmp/claude-0/s/037109926040/scratchpad/diag/r1
+{"variant": "off", "seconds": 16.2, "success_all60": 0.4833, "success_recorded_comparison_set": 0.5455, "success_by_block_of_10": [3, 3, 5, 7, 5, 6], "wrong_decisions": {"escalate (expected none)": 26, "none (expected escalate)": 16}, "skill_writes": {}, "wm_transitions_by_source": {"llm": 235}, "skills_by_status": null}
+{"variant": "on", "seconds": 42.4, "success_all60": 0.2667, "success_recorded_comparison_set": 0.2727, "success_by_block_of_10": [3, 2, 3, 3, 1, 4], "wrong_decisions": {"escalate (expected none)": 46, "none (expected escalate)": 10}, "skill_writes": {"skill:do_escalate": 9, "skill:do_refund": 7}, "wm_transitions_by_source": {"llm": 272, "skill:do_escalate": 27, "probe:skills": 13, "skill:do_refund": 18}, "skills_by_status": {"candidate": 0, "admitted_L1": 0, "admitted_L2": 2, "trusted": 0, "suspect": 1, "retired": 0}}
+{
+ "on": {
+  "(False,False)": 30,
+  "(True,True)": 15,
+  "(False,True)": 14,
+  "(True,False)": 1
+ }
+}

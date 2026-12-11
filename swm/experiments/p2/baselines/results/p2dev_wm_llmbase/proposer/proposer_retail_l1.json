@@ -1,0 +1,315 @@
+{
+ "stream": "proposer_retail_l1",
+ "n_transitions": 1550,
+ "seconds": 129.2,
+ "llm": {
+  "calls": 40,
+  "proposed": 151,
+  "programs_proposed": 21,
+  "invalid_at_parse": 1,
+  "parse_failures": 0,
+  "stopped": null,
+  "accepted": 19,
+  "gate_pass_rate": 0.1258,
+  "accepted_live_at_end": 18,
+  "accepted_programs": 3,
+  "slots_where_an_llm_hypothesis_was_among_the_top2": 140,
+  "rejection_reasons": [
+   "inconsistent with records (1/10)",
+   "inconsistent with records (1/2)",
+   "inconsistent with records (1/3)",
+   "inconsistent with records (1/4)",
+   "inconsistent with records (1/7)",
+   "inconsistent with records (1/8)",
+   "inconsistent with records (11/22)",
+   "inconsistent with records (12/22)",
+   "inconsistent with records (13/21)",
+   "inconsistent with records (2/3)",
+   "inconsistent with records (3/6)",
+   "inconsistent with records (4/7)",
+   "inconsistent with records (7/19)",
+   "inconsistent with records (9/18)",
+   "program evaluation errors on 12 recorded case(s)",
+   "program evaluation errors on 14 recorded case(s)",
+   "program evaluation errors on 15 recorded case(s)",
+   "program evaluation errors on 16 recorded case(s)",
+   "program evaluation errors on 20 recorded case(s)",
+   "program evaluation errors on 21 recorded case(s)",
+   "program evaluation errors on 6 recorded case(s)",
+   "wrong or silent on the triggering transition"
+  ],
+  "spent_usd": 0.034713,
+  "tokens": {
+   "prompt": 164435,
+   "cached": 0,
+   "completion": 16747
+  }
+ },
+ "programs": {
+  "evaluated_on_records": 2011,
+  "rejected_for_errors": 7,
+  "retired_for_errors": 0,
+  "sandbox": {
+   "workers_started": 21,
+   "requests": 2944,
+   "evaluations": 2966,
+   "errors": 7,
+   "worker_deaths": 0,
+   "isolation_runs": 0,
+   "seconds": 2.317523717880249
+  },
+  "sandbox_unavailable": null
+ },
+ "enumerative_only": {
+  "overall": {
+   "n": 3405,
+   "acc": 0.9245,
+   "logloss": 0.1489,
+   "brier": 0.0283,
+   "ece": 0.0275,
+   "coverage": 0.958,
+   "acc_covered": 0.9589
+  },
+  "by_group": {
+   "effect": {
+    "n": 524,
+    "acc": 0.8053,
+    "logloss": 0.3891,
+    "brier": 0.0245,
+    "ece": 0.0636,
+    "coverage": 0.8053,
+    "acc_covered": 0.9858
+   },
+   "reward": {
+    "n": 219,
+    "acc": 0.8904,
+    "logloss": 0.2748,
+    "brier": 0.0769,
+    "ece": 0.0607,
+    "coverage": 0.9772,
+    "acc_covered": 0.9019
+   },
+   "shape": {
+    "n": 1331,
+    "acc": 0.9023,
+    "logloss": 0.1793,
+    "brier": 0.0496,
+    "ece": 0.036,
+    "coverage": 0.9745,
+    "acc_covered": 0.9175
+   },
+   "status": {
+    "n": 1331,
+    "acc": 0.9992,
+    "logloss": 0.0033,
+    "brier": 0.0005,
+    "ece": 0.003,
+    "coverage": 0.9985,
+    "acc_covered": 1.0
+   }
+  }
+ },
+ "enumerative_plus_llm": {
+  "overall": {
+   "n": 3405,
+   "acc": 0.9433,
+   "logloss": 0.1101,
+   "brier": 0.0268,
+   "ece": 0.0241,
+   "coverage": 0.9762,
+   "acc_covered": 0.9606
+  },
+  "by_group": {
+   "effect": {
+    "n": 524,
+    "acc": 0.9275,
+    "logloss": 0.137,
+    "brier": 0.0147,
+    "ece": 0.0412,
+    "coverage": 0.9237,
+    "acc_covered": 0.9938
+   },
+   "reward": {
+    "n": 219,
+    "acc": 0.8904,
+    "logloss": 0.2748,
+    "brier": 0.0769,
+    "ece": 0.0607,
+    "coverage": 0.9772,
+    "acc_covered": 0.9019
+   },
+   "shape": {
+    "n": 1331,
+    "acc": 0.9023,
+    "logloss": 0.1793,
+    "brier": 0.0496,
+    "ece": 0.036,
+    "coverage": 0.9745,
+    "acc_covered": 0.9175
+   },
+   "status": {
+    "n": 1331,
+    "acc": 0.9992,
+    "logloss": 0.0033,
+    "brier": 0.0005,
+    "ece": 0.003,
+    "coverage": 0.9985,
+    "acc_covered": 1.0
+   }
+  }
+ },
+ "llm_hypotheses": [
+  {
+   "id": "H-880830a24a",
+   "kind": "rule",
+   "status": "supported",
+   "text": "IF action = \"modify_pending_order_items\" AND has(order.order_id) THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 53,
+   "c": 53
+  },
+  {
+   "id": "H-19b4edcbd7",
+   "kind": "rule",
+   "status": "supported",
+   "text": "IF action = \"modify_pending_order_items\" AND args.item_ids#len = 1 AND args.new_item_ids#len = 1 THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 53,
+   "c": 53
+  },
+  {
+   "id": "H-a5117f7f75",
+   "kind": "rule",
+   "status": "supported",
+   "text": "IF action = \"modify_pending_order_items\" AND order.status = \"pending\" THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 53,
+   "c": 53
+  },
+  {
+   "id": "H-f0dc51b566",
+   "kind": "rule",
+   "status": "supported",
+   "text": "IF action = \"return_delivered_order_items\" AND args.reason = \"no longer needed\" THEN reward = 1.0",
+   "n": 68,
+   "c": 68
+  },
+  {
+   "id": "H-9616e208d1",
+   "kind": "rule",
+   "status": "supported",
+   "text": "IF action = \"return_delivered_order_items\" AND order.status = \"delivered\" THEN reward = 1.0",
+   "n": 68,
+   "c": 68
+  },
+  {
+   "id": "H-b01ca13403",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"get_order_details\" AND args.order_id = \"#W8249601\" THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 1,
+   "c": 1
+  },
+  {
+   "id": "H-0e4e9e2506",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"get_order_details\" AND ret.find_user_id_by_name_zip = \"chen_fischer_4202\" THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 2,
+   "c": 1
+  },
+  {
+   "id": "H-9fa3ff8455",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"get_order_details\" AND t = 28 THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 1,
+   "c": 1
+  },
+  {
+   "id": "P-f370d0ea32",
+   "kind": "program",
+   "status": "supported",
+   "text": "[program P-f370d0ea32] effect:order.exchange_price_difference: Same price-difference mechanism expressed as a program, robust to any item category/options; predicts the exact observed value for every ",
+   "n": 31,
+   "c": 31
+  },
+  {
+   "id": "H-21c1abb063",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"get_order_details\" AND args.order_id = \"#W0831544\" THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 1,
+   "c": 1
+  },
+  {
+   "id": "H-bdd8b66fba",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"get_order_details\" AND ret.find_user_id_by_name_zip = \"freya_moreau_7636\" THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 1,
+   "c": 1
+  },
+  {
+   "id": "H-82dfe58f51",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"get_order_details\" AND t = 55 THEN shape = \"obj{address,items,order_id,payment_history,placed_at,status,user_id}\"",
+   "n": 1,
+   "c": 1
+  },
+  {
+   "id": "P-b950cfa63f",
+   "kind": "program",
+   "status": "live",
+   "text": "[program P-b950cfa63f] shape: Order-specific mechanism: this particular order lacks a delivered_at field, unlike the other recorded orders which all include it.",
+   "n": 1,
+   "c": 1
+  },
+  {
+   "id": "H-6782c66134",
+   "kind": "rule",
+   "status": "supported",
+   "text": "IF action = \"return_delivered_order_items\" AND arg.item_ids.options.color = \"gold\" THEN effect:order.return_refund_amount = 302.04",
+   "n": 3,
+   "c": 3
+  },
+  {
+   "id": "P-3ea6afa75c",
+   "kind": "program",
+   "status": "supported",
+   "text": "[program P-3ea6afa75c] effect:order.return_refund_amount: Refund amount is a membership-tier-dependent fraction of the item price: bronze ~85%, silver ~90%, gold ~95%. This generalizes across all obse",
+   "n": 68,
+   "c": 68
+  },
+  {
+   "id": "H-aa858d8bc4",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"cancel_pending_order\" AND order.user_id = \"kenji_garcia_6417\" THEN reward = 0.0",
+   "n": 1,
+   "c": 1
+  },
+  {
+   "id": "H-b0f30dd0da",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"cancel_pending_order\" AND order.address.zip = \"33432\" THEN reward = 0.0",
+   "n": 1,
+   "c": 1
+  },
+  {
+   "id": "H-39b5378e32",
+   "kind": "rule",
+   "status": "refuted",
+   "text": "IF action = \"finish\" AND args.decision = \"refuse\" AND args.reason = \"service_not_offered\" AND missing(order.status) THEN reward = 0.0",
+   "n": 3,
+   "c": 1
+  },
+  {
+   "id": "H-1a00b881d3",
+   "kind": "rule",
+   "status": "live",
+   "text": "IF action = \"cancel_pending_order\" AND order.address.zip = \"68116\" THEN reward = 1.0",
+   "n": 1,
+   "c": 1
+  }
+ ]
+}

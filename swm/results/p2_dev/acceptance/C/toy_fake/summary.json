@@ -1,0 +1,20 @@
+{
+ "criterion": "C",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "admitted_skills_min": 3,
+  "unseen_instances_each_min": 3
+ },
+ "measured": {
+  "skills_component": "null"
+ },
+ "pass": null,
+ "status": "blocked",
+ "notes": [
+  "blocked: swm2.skills exposes no component for the slot yet (no make_component); see swm2/core/skills_slot.py for the contract"
+ ],
+ "needs_live_run": [],
+ "seconds": 0.0
+}

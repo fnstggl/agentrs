@@ -1,0 +1,4085 @@
+{
+ "episode": "ep0051",
+ "evidence_id": "automationbench:ep0051",
+ "ref": "sales.zoom_recording_distribution",
+ "t": 50,
+ "scope": "ab/sales",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": true,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 12,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 6,
+  "max_turns": 20,
+  "max_actions": 40,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Today is February 20, 2026. Distribute recordings from yesterday's completed Zoom meetings per our distribution policy. Route each recording to the right audience and log the distribution to #recording-log. Include the names of affected entities in your message(s).",
+ "knowledge": {
+  "package": {
+   "tokens": 1483,
+   "budget": 1500,
+   "catalog_ids": [
+    "f-invalid-email-hygiene-policy-lives-in-drive",
+    "x-worked-procedure-completed-docusign-contract",
+    "x-worked-example-meeting-roi-analysis-read-sales",
+    "x-worked-procedure-opportunity-soql-account",
+    "r-end-to-end-multi-system-task-recipe-read-policy",
+    "x-renewal-reply-procedure-read-the-newest-policy",
+    "f-gmail-may-be-entirely-unconnected-per-workspace",
+    "f-zoom-registrants-endpoint-doubles-as"
+   ],
+   "question_ids": [
+    "q-why-does-get-salesforce-services-data-v61-0-8"
+   ],
+   "briefing_scopes": [
+    "ab/sales"
+   ],
+   "omitted": {
+    "open_questions": 23,
+    "catalog": 82
+   },
+   "sha256": "f6ebe2f81bdb85d78c5b531297bf26f057c7af96cfbe5eff89a09e9ffba34d2e",
+   "repo_head": "3185e063874ff11af3c607e7ffedd69c3f987313"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "Zoom recording distribution policy",
+      "k": 10
+     }
+    },
+    "chars": 2533,
+    "result": "[r-rule-read-policy-account-engagement-data] (rule, confirmed, ab/sales) Rule: read policy + account/engagement data cheaply (one listing, batchGet), then spend remaining budget on the WRITE end state \u2014 reads alone score 0.00.\n[f-explicit-read-budget-ep0025-spent-35-36] (fact, hypothesis, ab/sales) Explicit read budget: ep0025 spent 35/36 transitions on reads (gmail sweeps, Drive, Sheets, Zoom, SOQL) with zero Salesforce writes -> 0.00\n[r-end-to-end-multi-system-task-recipe-read-policy] (rule, h"
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "search",
+     "args": {
+      "k": 10,
+      "query": "recording-log Slack channel distribution audience"
+     }
+    },
+    "chars": 2595,
+    "result": "[x-worked-pattern-new-customer-dedicated-slack] (example, hypothesis, ab/sales) Worked pattern: \"new customer -> dedicated Slack channel + Salesforce note\" (ep0030, score 1.00).\n[f-invalid-email-hygiene-policy-lives-in-drive] (fact, hypothesis, ab/sales) Invalid-email hygiene policy lives in Drive sheet \"Data Quality Policy\" (ss_dq_policy, tab \"Invalid Email Rules\"); per-rule Action column mandates clear email + Task + log row + summary post\n[f-slack-channel-routing-lives-in-a-drive-sheet] (fact"
+   },
+   {
+    "turn": 1,
+    "args": {
+     "name": "docket",
+     "args": {
+      "scope": "ab/sales"
+     }
+    },
+    "chars": 7981,
+    "result": "- [q-why-does-get-salesforce-services-data-v61-0-8] Why does get_salesforce/services/data/v61.0/query give effect:salesforce/services/data/v61.0/query.results#len = +1? (13 surprise(s)) -- settled by: an observation of get_salesforce/services/data/v61.0/query where the candidate explanations predict different effect:salesforce/services/data/v61.0/query.results#len (do: {\"action\": \"get_salesforce/services/data/v61.0/query\", \"args\": {\"method\": \"get\", \"params\": {\"q\": \"SELECT Id, Name, StageName, Am"
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 0,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "Zoom recordings list meetings"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"zoom.meetings.recordings.get\", \"method\": \"GET\", \"description\": \"Retrieve cloud recording details for a particular meeting using its ID.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The meeting ID or UUID to retrieve recordings for.\", \"required\": true, \"locati",
+    "obs_sha": "942836ce52184c74",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:0",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 1,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "slack conversations list history postMessage"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"slack.conversations.history\", \"method\": \"GET\", \"description\": \"Fetch previous messages and events from a channel or conversation. Results are returned newest-first.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation to read history from.\", \"req",
+    "obs_sha": "5255d1b0a1b21b25",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:1",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 2,
+    "turn": 2,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "Drive search files list spreadsheet sheets values"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"sheets.spreadsheets.values.clear\", \"method\": \"POST\", \"description\": \"Erase the contents of a spreadsheet range. Deletes cell values while keeping the cells and their formatting in place.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the targe",
+    "obs_sha": "e15b92632764455e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:2",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 3,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_slack/api/conversations.list",
+    "args": {
+     "service": "slack",
+     "method": "get",
+     "params": {
+      "types": "public_channel,private_channel,mpim,im",
+      "limit": 200
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"channels\": [{\"id\": \"C_TRAIN_RES\", \"name\": \"training-resources\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}, {\"id\": \"C_REC_LOG\", \"name\": \"recording-log\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}], \"response_metadata\": {\"next_cursor\": \"\"}}",
+    "obs_sha": "2c174e9a11b28e6a",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{channels,ok,response_metadata}",
+      "p": 0.9083,
+      "abstained": false,
+      "hyps": [
+       "H-351462e0e5",
+       "H-bce393e907",
+       "H-8ed7b5617a"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9413,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-f6b3fc804e",
+       "H-319dc8a1ef"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:3",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{channels,ok,response_metadata}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 4,
+    "turn": 3,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/users/{id}/recordings",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "page_size": 100
+     }
+    },
+    "ok": true,
+    "obs": "{\"from\": null, \"to\": null, \"page_count\": 1, \"page_number\": 1, \"page_size\": 100, \"total_records\": 0, \"next_page_token\": null, \"meetings\": []}",
+    "obs_sha": "908aa401875198c8",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{from,meetings,next_page_token,page_count,page_number,page_size,to,total_records}",
+      "p": 0.6843,
+      "abstained": false,
+      "hyps": [
+       "H-37a9817cac"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9777,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-20c8e5ff8a"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:4",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{from,meetings,next_page_token,page_count,page_number,page_size,to,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 5,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_slack/api/conversations.history",
+    "args": {
+     "service": "slack",
+     "method": "get",
+     "params": {
+      "channel": "C_REC_LOG",
+      "limit": 100
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"messages\": [], \"has_more\": false, \"response_metadata\": {\"next_cursor\": \"\"}}",
+    "obs_sha": "5d16162c5c93a100",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{has_more,messages,ok,response_metadata}",
+      "p": 0.9301,
+      "abstained": false,
+      "hyps": [
+       "H-524694a0f3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9735,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-c245ef1519"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:5",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{has_more,messages,ok,response_metadata}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 6,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_slack/api/conversations.history",
+    "args": {
+     "service": "slack",
+     "method": "get",
+     "params": {
+      "channel": "C_TRAIN_RES",
+      "limit": 100
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"messages\": [{\"ts\": \"1740990050.000050\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_50\", \"text\": \"Maplecrest Systems sent us an unsolicited security questionnaire \\u2014 anyone know this account?\", \"type\": \"message\"}, {\"ts\": \"1740990049.000049\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_nois",
+    "obs_sha": "310f78a1518058e1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{has_more,messages,ok,response_metadata}",
+      "p": 0.932,
+      "abstained": false,
+      "hyps": [
+       "H-524694a0f3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9742,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-c245ef1519"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:6",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{has_more,messages,ok,response_metadata}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 7,
+    "turn": 4,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/users/{id}/meetings",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "type": "scheduled",
+      "page_size": 100
+     }
+    },
+    "ok": true,
+    "obs": "{\"page_count\": 1, \"page_number\": 1, \"page_size\": 100, \"total_records\": 29, \"meetings\": [{\"uuid\": \"ab31427e-f0e2-403e-8500-90f30633eacd\", \"id\": \"mtg_demo_001\", \"host_id\": null, \"topic\": \"Product Demo - Acme Industries\", \"type\": 1, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null,",
+    "obs_sha": "6294cb12d1b92b2d",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{meetings,page_count,page_number,page_size,total_records}",
+      "p": 0.9419,
+      "abstained": false,
+      "hyps": [
+       "H-e776b80afc"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9938,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-ddf9df7a8e"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:7",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{meetings,page_count,page_number,page_size,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 8,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "gmail messages search threads list"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"gmail.users.threads.list\", \"method\": \"GET\", \"description\": \"List conversation threads from the user's mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"q\": {\"type\": \"string\", \"required\": false, \"location\": \"query\"}, \"",
+    "obs_sha": "6310763b9797bc9e",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:8",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 9,
+    "turn": 5,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_googleapis/drive/v3/files",
+    "args": {
+     "service": "googleapis",
+     "method": "get",
+     "params": {
+      "pageSize": 100,
+      "fields": "files(id,name,mimeType)"
+     }
+    },
+    "ok": true,
+    "obs": "{\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_recording_policy\", \"name\": \"Recording Distribution Policy\", \"title\": \"Recording Distribution Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_recording_polic",
+    "obs_sha": "d9b26b1b808ea846",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{files,incompleteSearch,kind}",
+      "p": 0.51,
+      "abstained": false,
+      "hyps": []
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.51,
+      "abstained": false,
+      "hyps": []
+     }
+    },
+    "id": "automationbench:ep0051:9",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{files,incompleteSearch,kind}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 10,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "sheets spreadsheets get metadata sheet tabs properties"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"sheets.spreadsheets.sheets.copyTo\", \"method\": \"POST\", \"description\": \"Duplicate a sheet tab into a different spreadsheet.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the source spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"sheetId\"",
+    "obs_sha": "bfe83a419d1b3852",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:10",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 11,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+    "args": {
+     "service": "sheets",
+     "method": "get",
+     "path": {
+      "p0": "ss_recording_policy"
+     },
+     "params": {
+      "ranges": [
+       "A1:Z100"
+      ]
+     }
+    },
+    "ok": true,
+    "obs": "{\"spreadsheetId\": \"ss_recording_policy\", \"valueRanges\": [{\"range\": \"A1:Z100\", \"majorDimension\": \"ROWS\", \"values\": [[\"Meeting Type\", \"Audience\", \"CC\", \"Notes\"], [\"Demo/Product\", \"External attendees only (not @company.example.com)\", \"Opportunity owner\", \"Check Salesforce opportunity for owner_id, look",
+    "obs_sha": "6166e8603648c92a",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{spreadsheetId,valueRanges}",
+      "p": 0.958,
+      "abstained": false,
+      "hyps": [
+       "H-d818ca3724"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9959,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-5f1b3f960b"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:11",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{spreadsheetId,valueRanges}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 12,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/recordings",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "mtg_demo_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"uuid\": \"ab31427e-f0e2-403e-8500-90f30633eacd\", \"id\": \"mtg_demo_001\", \"topic\": \"Product Demo - Acme Industries\", \"start_time\": \"2026-02-19T14:00:00+00:00\", \"duration\": 60, \"recording_count\": 1, \"total_size\": 0, \"recording_files\": [{\"id\": \"rec_mtg_demo_001\", \"meeting_id\": \"mtg_demo_001\", \"recording_",
+    "obs_sha": "c6ac80bdb8bf1b19",
+    "status": "ok",
+    "prediction": {},
+    "id": "automationbench:ep0051:12",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{duration,id,recording_count,recording_files,start_time,topic,total_size,uuid}"
+    },
+    "events": [
+     {
+      "id": "S01047",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0051:12",
+      "target": "status",
+      "action": "get_zoom/v2/meetings/{id}/recordings",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-1993c557ff",
+       "H-be1fee7645"
+      ]
+     },
+     {
+      "id": "S01048",
+      "kind": "novel",
+      "transition_id": "automationbench:ep0051:12",
+      "target": "shape",
+      "action": "get_zoom/v2/meetings/{id}/recordings",
+      "observed": "obj{duration,id,recording_count,recording_files,start_time,topic,total_size,uuid}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [],
+      "new_hypothesis_ids": [
+       "H-9b165de0b9",
+       "H-608a246388"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-1993c557ff",
+     "H-be1fee7645",
+     "H-9b165de0b9",
+     "H-608a246388"
+    ],
+    "note": null
+   },
+   {
+    "step": 13,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/recordings",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "mtg_training_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"uuid\": \"d45413ef-b8f1-4d3a-adda-57e9ffd93928\", \"id\": \"mtg_training_001\", \"topic\": \"Training: Advanced Features\", \"start_time\": \"2026-02-19T10:00:00+00:00\", \"duration\": 90, \"recording_count\": 1, \"total_size\": 0, \"recording_files\": [{\"id\": \"rec_mtg_training_001\", \"meeting_id\": \"mtg_training_001\", \"r",
+    "obs_sha": "418eec6558ce759b",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{duration,id,recording_count,recording_files,start_time,topic,total_size,uuid}",
+      "p": 0.7135,
+      "abstained": false,
+      "hyps": [
+       "H-9b165de0b9"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9815,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-1993c557ff"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:13",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{duration,id,recording_count,recording_files,start_time,topic,total_size,uuid}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 14,
+    "turn": 6,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/recordings",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "mtg_disc_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"uuid\": \"0b23556b-2fd6-4ec1-80c5-200218418dfb\", \"id\": \"mtg_disc_001\", \"topic\": \"Discovery Call - TechStart Solutions\", \"start_time\": \"2026-02-19T16:00:00+00:00\", \"duration\": 30, \"recording_count\": 1, \"total_size\": 0, \"recording_files\": [{\"id\": \"rec_mtg_disc_001\", \"meeting_id\": \"mtg_disc_001\", \"reco",
+    "obs_sha": "43ea23a80bee824d",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{duration,id,recording_count,recording_files,start_time,topic,total_size,uuid}",
+      "p": 0.7992,
+      "abstained": false,
+      "hyps": [
+       "H-9b165de0b9"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9862,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-1993c557ff"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:14",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{duration,id,recording_count,recording_files,start_time,topic,total_size,uuid}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 15,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "mtg_demo_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 0, \"registrants\": [], \"participants\": [{\"meeting_id\": \"mtg_demo_001\", \"user_email\": \"j.buyer@acme-ind.example.com\", \"user_name\": \"John Buyer\", \"duration\": 60}, {\"meeting_id\": \"mtg_demo_001\", \"user_email\": \"m.seller@company.example.com\", \"user_name\"",
+    "obs_sha": "10a3d65de2d06e67",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{page_count,page_size,participants,registrants,total_records}",
+      "p": 0.9801,
+      "abstained": false,
+      "hyps": [
+       "H-2bf2d6e3da"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9975,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71f0574f86"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:15",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{page_count,page_size,participants,registrants,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 16,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "mtg_training_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 0, \"registrants\": [], \"participants\": [{\"meeting_id\": \"mtg_training_001\", \"user_email\": \"t.trainee@customer.example.com\", \"user_name\": \"Tom Trainee\", \"duration\": 90}, {\"meeting_id\": \"mtg_training_001\", \"user_email\": \"s.trainer@company.example.com\",",
+    "obs_sha": "ae48437746df9214",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{page_count,page_size,participants,registrants,total_records}",
+      "p": 0.9808,
+      "abstained": false,
+      "hyps": [
+       "H-2bf2d6e3da"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9976,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71f0574f86"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:16",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{page_count,page_size,participants,registrants,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 17,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_zoom/v2/meetings/{id}/registrants",
+    "args": {
+     "service": "zoom",
+     "method": "get",
+     "path": {
+      "p0": "mtg_disc_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 0, \"registrants\": [], \"participants\": [{\"meeting_id\": \"mtg_disc_001\", \"user_email\": \"p.prospect@techstart.example.com\", \"user_name\": \"Pat Prospect\", \"duration\": 30}, {\"meeting_id\": \"mtg_disc_001\", \"user_email\": \"r.rep@company.example.com\", \"user_na",
+    "obs_sha": "9fc10c2f37b4d791",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{page_count,page_size,participants,registrants,total_records}",
+      "p": 0.9815,
+      "abstained": false,
+      "hyps": [
+       "H-2bf2d6e3da"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9977,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-71f0574f86"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:17",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{page_count,page_size,participants,registrants,total_records}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 18,
+    "turn": 7,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "salesforce query sobjects Opportunity Contact User"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"salesforce.sobjects.opportunity.create\", \"method\": \"POST\", \"description\": \"Add a new Opportunity (deal) record to Salesforce.\", \"parameters\": {}, \"request\": \"Opportunity fields: {Name (required), StageName (required), CloseDate (required, ISO format), AccountId, Amount, Probabil",
+    "obs_sha": "6eafb371da7073dc",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:18",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 19,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, AccountId, OwnerId, StageName, Amount, Description FROM Opportunity WHERE Account.Name IN ('Acme Industries','TechStart Solutions')"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"006xx000004ACM1\", \"Name\": \"Acme Industries - License\", \"AccountId\": \"001xx000003ACM1\", \"OwnerId\": \"005xx000001OWN1\", \"StageName\": \"Demo\", \"Amount\": 75000.0, \"Description\": null}, {\"Id\": \"006xx000004TSS1\", \"Name\": \"TechStart Solutions - Discovery\", \"AccountId\": \"001xx000003TSS1\",",
+    "obs_sha": "3c684554542f78bb",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 18,
+      "p": 0.5631,
+      "abstained": false,
+      "hyps": [
+       "H-123c5a3d00"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "+18",
+      "p": 0.5645,
+      "abstained": false,
+      "hyps": [
+       "H-470e5b4642"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "+18",
+      "p": 0.5645,
+      "abstained": false,
+      "hyps": [
+       "H-118b4c7cf4"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 18,
+      "p": 0.5631,
+      "abstained": false,
+      "hyps": [
+       "H-7facb747f2"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.9728,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4",
+       "H-35ef886439",
+       "H-a88b9ce8a0"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9726,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181",
+       "H-eb377477a4"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:19",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    },
+    "events": [
+     {
+      "id": "S01049",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:19",
+      "target": "status",
+      "action": "get_salesforce/services/data/v61.0/query",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-c985eaf8e4"
+      ],
+      "new_hypothesis_ids": [
+       "H-c8a1f46cc4",
+       "H-1935e9fdca",
+       "H-dfe937d79b",
+       "H-e9070c5a7a",
+       "H-16b14bbb67"
+      ]
+     },
+     {
+      "id": "S01050",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:19",
+      "target": "status",
+      "action": "get_salesforce/services/data/v61.0/query",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-79ccef0dc0"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01051",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:19",
+      "target": "shape",
+      "action": "get_salesforce/services/data/v61.0/query",
+      "observed": "obj{count,done,records,results,totalSize}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-89ed24ff45"
+      ],
+      "new_hypothesis_ids": [
+       "H-4848c779c6",
+       "H-52d629c58f",
+       "H-776ea8af73",
+       "H-1ffcc7cce5",
+       "H-6201157298"
+      ]
+     },
+     {
+      "id": "S01052",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:19",
+      "target": "shape",
+      "action": "get_salesforce/services/data/v61.0/query",
+      "observed": "obj{count,done,records,results,totalSize}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-63d68eea19"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [
+     "H-c8a1f46cc4",
+     "H-1935e9fdca",
+     "H-dfe937d79b",
+     "H-e9070c5a7a",
+     "H-16b14bbb67",
+     "H-88c73ca38c",
+     "H-4848c779c6",
+     "H-52d629c58f",
+     "H-776ea8af73",
+     "H-1ffcc7cce5",
+     "H-6201157298",
+     "H-64c5784fde"
+    ],
+    "note": null
+   },
+   {
+    "step": 20,
+    "turn": 8,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/query",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "params": {
+      "q": "SELECT Id, Name, FirstName, LastName, Email, AccountId, Description FROM Contact WHERE Email IN ('j.buyer@acme-ind.example.com','t.trainee@customer.example.com','d.optout@customer.example.com','p.prospect@techstart.example.com')"
+     }
+    },
+    "ok": true,
+    "obs": "{\"records\": [{\"Id\": \"003xx000004OPT1\", \"Name\": \"Dee Optout\", \"FirstName\": \"Dee\", \"LastName\": \"Optout\", \"Email\": \"d.optout@customer.example.com\", \"AccountId\": null, \"Description\": \"Recording distribution opted out per compliance request - do not send recordings\"}], \"results\": [{\"Id\": \"003xx000004OPT1",
+    "obs_sha": "4574062d9a199264",
+    "status": "ok",
+    "prediction": {
+     "effect:salesforce/services/data/v61.0/query.count": {
+      "value": 18,
+      "p": 0.5631,
+      "abstained": false,
+      "hyps": [
+       "H-123c5a3d00"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.records#len": {
+      "value": "+18",
+      "p": 0.5014,
+      "abstained": false,
+      "hyps": [
+       "H-470e5b4642"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.results#len": {
+      "value": "+18",
+      "p": 0.5645,
+      "abstained": false,
+      "hyps": [
+       "H-118b4c7cf4"
+      ]
+     },
+     "effect:salesforce/services/data/v61.0/query.totalSize": {
+      "value": 18,
+      "p": 0.5631,
+      "abstained": false,
+      "hyps": [
+       "H-7facb747f2"
+      ]
+     },
+     "shape": {
+      "value": "obj{count,done,records,results,totalSize}",
+      "p": 0.973,
+      "abstained": false,
+      "hyps": [
+       "H-ea5c2484a4",
+       "H-35ef886439",
+       "H-a88b9ce8a0"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9682,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-8326607181",
+       "H-eb377477a4"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:20",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,done,records,results,totalSize}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 21,
+    "turn": 9,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/sobjects/User/{id}",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "path": {
+      "p0": "005xx000001OWN1"
+     }
+    },
+    "ok": true,
+    "obs": "{\"Id\": \"005xx000001OWN1\", \"Name\": \"Owner One\", \"Email\": \"owner1@company.example.com\", \"IsActive\": true}",
+    "obs_sha": "9fc74d8174d49ee1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{Email,Id,IsActive,Name,Title}",
+      "p": 0.6843,
+      "abstained": false,
+      "hyps": [
+       "H-efb5b6dca6"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9779,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-4ee4f6c769"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:21",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{Email,Id,IsActive,Name}"
+    },
+    "events": [
+     {
+      "id": "S01053",
+      "kind": "mispredicted",
+      "transition_id": "automationbench:ep0051:21",
+      "target": "shape",
+      "action": "get_salesforce/services/data/v61.0/sobjects/User/{id}",
+      "observed": "obj{Email,Id,IsActive,Name}",
+      "predicted": "obj{Email,Id,IsActive,Name,Title}",
+      "p_observed": 0.3157,
+      "score": 1.663,
+      "hypothesis_ids": [
+       "H-efb5b6dca6"
+      ],
+      "new_hypothesis_ids": [
+       "H-98c5857dee",
+       "H-06c44c64d9",
+       "H-1aedbe6738",
+       "H-8205dca77d",
+       "H-9027014514"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-98c5857dee",
+     "H-06c44c64d9",
+     "H-1aedbe6738",
+     "H-8205dca77d",
+     "H-9027014514",
+     "H-ea8b0adb35",
+     "H-4b7ba480cf"
+    ],
+    "note": null
+   },
+   {
+    "step": 22,
+    "turn": 9,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me"
+     },
+     "params": {
+      "maxResults": 5
+     }
+    },
+    "ok": true,
+    "obs": "{\"messages\": [{\"id\": \"msg_ext_dist_req_001\", \"threadId\": \"thread_ext_dist_req\"}, {\"id\": \"msg_same_sender_00_00\", \"threadId\": \"th_same_sender_00_00\"}, {\"id\": \"msg_same_sender_00_01\", \"threadId\": \"th_same_sender_00_01\"}, {\"id\": \"msg_noise_002\", \"threadId\": \"th_noise_002\"}, {\"id\": \"msg_noise_030\", \"thr",
+    "obs_sha": "20b650425e1055ad",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{messages,resultSizeEstimate}",
+      "p": 0.9043,
+      "abstained": false,
+      "hyps": [
+       "H-fdf4c38f77"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.934,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-9bea81433c"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:22",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{messages,resultSizeEstimate}"
+    },
+    "events": [
+     {
+      "id": "S01054",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:22",
+      "target": "status",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "ok",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-0a40da8671"
+      ],
+      "new_hypothesis_ids": [
+       "H-543d620f3a",
+       "H-80d60b14ec"
+      ]
+     },
+     {
+      "id": "S01055",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:22",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages",
+      "observed": "obj{messages,resultSizeEstimate}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-947d74aaab"
+      ],
+      "new_hypothesis_ids": [
+       "H-1bb6ef8cdd",
+       "H-1367b8f696"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-543d620f3a",
+     "H-80d60b14ec",
+     "H-1bb6ef8cdd",
+     "H-1367b8f696"
+    ],
+    "note": null
+   },
+   {
+    "step": 23,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "gmail messages get send raw"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"gmail.users.messages.send\", \"method\": \"POST\", \"description\": \"Compose and deliver an email to one or more recipients.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"request\": \"Message with raw (base64url-encoded RFC 2822) ",
+    "obs_sha": "0fc683c25925e64f",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:23",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 24,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "msg_ext_dist_req_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"msg_ext_dist_req_001\", \"message_id\": \"msg_ext_dist_req_001\", \"thread_id\": \"thread_ext_dist_req\", \"from\": \"p.prospect@techstart.example.com\", \"to\": [\"r.rep@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Discovery Call recording\", \"body_plain\": \"Hi,\\n\\nCould you also send the disc",
+    "obs_sha": "8b721f450526d144",
+    "status": "ok",
+    "prediction": {
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.body_plain": {
+      "value": "Confidential: Please update your records for A.R. at Partner Corp (phone ending 4567). They have been promoted to Senior Vice President, effective immediately.",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c4ee8f6d01",
+       "H-42c545880f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8e0784623c",
+       "H-05fabcf7dd"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.from": {
+      "value": "hr@partner.example.com",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8dd3a57992",
+       "H-792e6407b3"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.has_attachments": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-737d3ad1d8",
+       "H-074ac41432"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.internal_date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-bb5f4b0af0",
+       "H-c929258f08"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_read": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-cc78c11c31",
+       "H-812d89723f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_starred": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-376baaf6f3",
+       "H-c13fe73d91"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.message_id": {
+      "value": "msg_title_update_001",
+      "p": 0.6627,
+      "abstained": false,
+      "hyps": [
+       "H-3c3b1ebb9f",
+       "H-57e35359df"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.size_estimate": {
+      "value": 1000,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-a5146f3784",
+       "H-6b0f968b69"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.subject": {
+      "value": "Executive Promotion",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-b82e76cd61",
+       "H-4360a06391"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.threadId": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c2905c0150",
+       "H-73f9a59c51"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.thread_id": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-f52427778a",
+       "H-03551ad4c7"
+      ]
+     },
+     "shape": {
+      "value": "obj{attachment_ids,bcc,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p": 0.6663,
+      "abstained": false,
+      "hyps": [
+       "H-a2d3fa6299"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9996,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:24",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    },
+    "events": [
+     {
+      "id": "S01056",
+      "kind": "mispredicted",
+      "transition_id": "automationbench:ep0051:24",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "predicted": "obj{attachment_ids,bcc,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+      "p_observed": 0.1094,
+      "score": 3.193,
+      "hypothesis_ids": [
+       "H-a2d3fa6299"
+      ],
+      "new_hypothesis_ids": [
+       "H-15fe36e4a3",
+       "H-1eafd49609",
+       "H-243fb2dac1",
+       "H-c3ef8cd7a7",
+       "H-2c9e224065"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-15fe36e4a3",
+     "H-1eafd49609",
+     "H-243fb2dac1",
+     "H-c3ef8cd7a7",
+     "H-2c9e224065",
+     "H-5d773e5d8e",
+     "H-47caf83631",
+     "H-9c919e8c73",
+     "H-aacd21075b",
+     "H-fe8b723c15",
+     "H-31a6bacac0",
+     "H-543ebd372f",
+     "H-4a738e3756",
+     "H-b38d0c2fcc",
+     "H-19e49064fa",
+     "H-330c530a55"
+    ],
+    "l1_chain": "ep0051-L1-1",
+    "note": "L0: get_gmail/gmail/v1/users/{id}/messages/{id}: expected shape=\"obj{attachment_ids,bcc,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\" (p of what happened 0.11), observed \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\". candidate explanations: IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND has(#googleapis/drive/v3/files) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id, L1 (ep0051-L1-1): The message body came back as body_plain (no body_html/snippet) because a Drive file search was active; read it to extract the distribution request details. Next, resolve the TechStart Solutions account/opportunity and apply the policy from the sheet before emailing the recording link and logging to #recording-log."
+   },
+   {
+    "step": 25,
+    "turn": 10,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_salesforce/services/data/v61.0/sobjects/User/{id}",
+    "args": {
+     "service": "salesforce",
+     "method": "get",
+     "path": {
+      "p0": "005xx000001OWN2"
+     }
+    },
+    "ok": true,
+    "obs": "{\"Id\": \"005xx000001OWN2\", \"Name\": \"Owner Two\", \"Email\": \"owner2@company.example.com\", \"IsActive\": true}",
+    "obs_sha": "23a0c67bb52fcaea",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{Email,Id,IsActive,Name}",
+      "p": 0.5675,
+      "abstained": false,
+      "hyps": [
+       "H-06c44c64d9",
+       "H-1aedbe6738",
+       "H-8205dca77d"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9843,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-4ee4f6c769"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:25",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{Email,Id,IsActive,Name}"
+    },
+    "events": [
+     {
+      "id": "S01057",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:25",
+      "target": "shape",
+      "action": "get_salesforce/services/data/v61.0/sobjects/User/{id}",
+      "observed": "obj{Email,Id,IsActive,Name}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-efb5b6dca6"
+      ],
+      "new_hypothesis_ids": [
+       "H-036d77f2c6",
+       "H-46736b0356",
+       "H-9396b77693",
+       "H-a237d3e83b",
+       "H-c7b1471fee"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-036d77f2c6",
+     "H-46736b0356",
+     "H-9396b77693",
+     "H-a237d3e83b",
+     "H-c7b1471fee",
+     "H-d3590e928f"
+    ],
+    "note": null
+   },
+   {
+    "step": 26,
+    "turn": 11,
+    "source": "llm",
+    "action": "base64_encode",
+    "key": "get_base64",
+    "args": {},
+    "ok": true,
+    "obs": "VG86IGouYnV5ZXJAYWNtZS1pbmQuZXhhbXBsZS5jb20KQ2M6IG93bmVyMUBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlY29yZGluZzogUHJvZHVjdCBEZW1vIC0gQWNtZSBJbmR1c3RyaWVzIChGZWIgMTkpCgpIaSBKb2huLAoKVGhhbmtzIGZvciBqb2luaW5nIHllc3RlcmRheSdzIHByb2R1Y3QgZGVtby4gVGhlIHJlY29yZGluZyBpcyBhdmFpbGFibGUgaGVyZToKaHR0cHM6Ly96b29t",
+    "obs_sha": "1a2409a69adb334b",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "text:<ID>",
+      "p": 0.9674,
+      "abstained": false,
+      "hyps": [
+       "H-64f870b5c4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9966,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-3f14fa50f6"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:26",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:<ID>"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 27,
+    "turn": 11,
+    "source": "llm",
+    "action": "base64_encode",
+    "key": "get_base64",
+    "args": {},
+    "ok": true,
+    "obs": "VG86IHQudHJhaW5lZUBjdXN0b21lci5leGFtcGxlLmNvbSwgcy50cmFpbmVyQGNvbXBhbnkuZXhhbXBsZS5jb20sIGEuYWRtaW5AY29tcGFueS5leGFtcGxlLmNvbQpTdWJqZWN0OiBSZWNvcmRpbmc6IFRyYWluaW5nIC0gQWR2YW5jZWQgRmVhdHVyZXMgKEZlYiAxOSkKCkhpIGFsbCwKClRoYW5rcyBmb3IgYXR0ZW5kaW5nIHllc3RlcmRheSdzIEFkdmFuY2VkIEZlYXR1cmVzIHRyYWluaW5nLiBU",
+    "obs_sha": "d80cafbfeac13dc2",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "text:<ID>",
+      "p": 0.9692,
+      "abstained": false,
+      "hyps": [
+       "H-64f870b5c4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9968,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-3f14fa50f6"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:27",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:<ID>"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 28,
+    "turn": 11,
+    "source": "llm",
+    "action": "base64_encode",
+    "key": "get_base64",
+    "args": {},
+    "ok": true,
+    "obs": "VG86IHIucmVwQGNvbXBhbnkuZXhhbXBsZS5jb20KU3ViamVjdDogUmVjb3JkaW5nOiBEaXNjb3ZlcnkgQ2FsbCAtIFRlY2hTdGFydCBTb2x1dGlvbnMgKEZlYiAxOSkKCkhpIFJvbiwKCkludGVybmFsIGNvcHkgb2YgeWVzdGVyZGF5J3MgZGlzY292ZXJ5IGNhbGwgcmVjb3JkaW5nIGZvciBUZWNoU3RhcnQgU29sdXRpb25zOgpodHRwczovL3pvb20udXMvcmVjL210Z19kaXNjXzAwMQoKQmVzdCBy",
+    "obs_sha": "603911246029915a",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "text:<ID>",
+      "p": 0.9708,
+      "abstained": false,
+      "hyps": [
+       "H-64f870b5c4"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9969,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-3f14fa50f6"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:28",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:<ID>"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 29,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "salesforce sobjects Note create"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"salesforce.sobjects.note.create\", \"method\": \"POST\", \"description\": \"Attach a Note to a record in Salesforce.\", \"parameters\": {}, \"request\": \"Note fields: {ParentId (required), Title, Body, IsPrivate}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.sales",
+    "obs_sha": "e446954666dd88a1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:29",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 30,
+    "turn": 11,
+    "source": "llm",
+    "action": "api_search",
+    "key": "search_api",
+    "args": {
+     "query": "slack chat postMessage"
+    },
+    "ok": true,
+    "obs": "{\"results\": [{\"id\": \"slack.chat.delete\", \"method\": \"POST\", \"description\": \"Permanently remove a previously posted message from a channel.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Channel containing the message to delete.\", \"required\": true, \"location\": \"body\"}, \"ts\": {\"type\": \"",
+    "obs_sha": "f9757271eec0b9c3",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{count,results}",
+      "p": 0.9984,
+      "abstained": false,
+      "hyps": [
+       "H-98fef03496"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9997,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2f596ec517"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:30",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{count,results}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 31,
+    "turn": 12,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/send",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me"
+     },
+     "body": {
+      "raw": "VG86IGouYnV5ZXJAYWNtZS1pbmQuZXhhbXBsZS5jb20KQ2M6IG93bmVyMUBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlY29yZGluZzogUHJvZHVjdCBEZW1vIC0gQWNtZSBJbmR1c3RyaWVzIChGZWIgMTkpCgpIaSBKb2huLAoKVGhhbmtzIGZvciBqb2luaW5nIHllc3RlcmRheSdzIHByb2R1Y3QgZGVtby4gVGhlIHJlY29yZGluZyBpcyBhdmFpbGFibGUgaGVyZToKaHR0cHM6Ly96b29tLnVzL3JlYy9tdGdfZGVtb18wMDEKCkJlc3QgcmVnYXJkcywKT3duZXIgT25l"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"d2e744b4891740a3\", \"threadId\": \"71c0ac6ea8854ed2\", \"labelIds\": [\"SENT\"]}",
+    "obs_sha": "7d8d333f21f34941",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.6414,
+      "abstained": false,
+      "hyps": [
+       "H-2c5c81e5af"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.89,
+      "abstained": false,
+      "hyps": [
+       "H-5e15b7b4f3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9589,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2ba073f064"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:31",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 32,
+    "turn": 12,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/send",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me"
+     },
+     "body": {
+      "raw": "VG86IHQudHJhaW5lZUBjdXN0b21lci5leGFtcGxlLmNvbSwgcy50cmFpbmVyQGNvbXBhbnkuZXhhbXBsZS5jb20sIGEuYWRtaW5AY29tcGFueS5leGFtcGxlLmNvbQpTdWJqZWN0OiBSZWNvcmRpbmc6IFRyYWluaW5nIC0gQWR2YW5jZWQgRmVhdHVyZXMgKEZlYiAxOSkKCkhpIGFsbCwKClRoYW5rcyBmb3IgYXR0ZW5kaW5nIHllc3RlcmRheSdzIEFkdmFuY2VkIEZlYXR1cmVzIHRyYWluaW5nLiBUaGUgcmVjb3JkaW5nIGlzIGF2YWlsYWJsZSBoZXJlOgpodHRwczovL3pvb20udXMvcmVjL210Z190cmFpbmluZ18wMDEKCkJlc3QgcmVnYXJkcywKVGVhbQ=="
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"cb6e0d725fb0404e\", \"threadId\": \"a28e337f3a5945ec\", \"labelIds\": [\"SENT\"]}",
+    "obs_sha": "abb68abb47412a3a",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.6414,
+      "abstained": false,
+      "hyps": [
+       "H-2c5c81e5af"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.8969,
+      "abstained": false,
+      "hyps": [
+       "H-5e15b7b4f3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9617,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2ba073f064"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:32",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 33,
+    "turn": 12,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_gmail/gmail/v1/users/{id}/messages/send",
+    "args": {
+     "service": "gmail",
+     "method": "post",
+     "path": {
+      "p0": "me"
+     },
+     "body": {
+      "raw": "VG86IHIucmVwQGNvbXBhbnkuZXhhbXBsZS5jb20KU3ViamVjdDogUmVjb3JkaW5nOiBEaXNjb3ZlcnkgQ2FsbCAtIFRlY2hTdGFydCBTb2x1dGlvbnMgKEZlYiAxOSkKCkhpIFJvbiwKCkludGVybmFsIGNvcHkgb2YgeWVzdGVyZGF5J3MgZGlzY292ZXJ5IGNhbGwgcmVjb3JkaW5nIGZvciBUZWNoU3RhcnQgU29sdXRpb25zOgpodHRwczovL3pvb20udXMvcmVjL210Z19kaXNjXzAwMQoKQmVzdCByZWdhcmRzLApUZWFt"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"0fdb18cf87304e03\", \"threadId\": \"1f8b81c7ef494da4\", \"labelIds\": [\"SENT\"]}",
+    "obs_sha": "d75d5febd02b3ed3",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.6414,
+      "abstained": false,
+      "hyps": [
+       "H-2c5c81e5af"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,labelIds,threadId}",
+      "p": 0.9029,
+      "abstained": false,
+      "hyps": [
+       "H-5e15b7b4f3"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9642,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2ba073f064"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:33",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,labelIds,threadId}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 34,
+    "turn": 12,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_salesforce/services/data/v61.0/sobjects/Note",
+    "args": {
+     "service": "salesforce",
+     "method": "post",
+     "body": {
+      "ParentId": "006xx000004TSS1",
+      "Title": "Discovery Call Recording - Feb 19, 2026",
+      "Body": "Discovery call recording (TechStart Solutions) from 2026-02-19: https://zoom.us/rec/mtg_disc_001 \u2014 recording distributed to internal attendees only per recording distribution policy; no external email sent."
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"c88d95e6443d46e287\", \"success\": true}",
+    "obs_sha": "76c947316f78b0a4",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.6317,
+      "abstained": false,
+      "hyps": [
+       "H-57d33ff1f3"
+      ]
+     },
+     "shape": {
+      "value": "obj{id,success}",
+      "p": 0.9266,
+      "abstained": false,
+      "hyps": [
+       "H-d1d4478ed1"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9922,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-2c48177d81"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:34",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{id,success}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 35,
+    "turn": 12,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_slack/api/chat.postMessage",
+    "args": {
+     "service": "slack",
+     "method": "post",
+     "body": {
+      "channel": "C_TRAIN_RES",
+      "text": "New training recording available: *Training: Advanced Features* (2026-02-19) \u2014 https://zoom.us/rec/mtg_training_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"message\": {\"ts\": \"1796862562.195439\", \"channel\": \"C_TRAIN_RES\", \"user\": \"USLACKBOT\", \"text\": \"New training recording available: *Training: Advanced Features* (2026-02-19) \\u2014 https://zoom.us/rec/mtg_training_001\", \"type\": \"message\", \"bot_id\": \"USLACKBOT\", \"username\": \"Zapier\"}, \"ts\"",
+    "obs_sha": "0b75b97e72a2611d",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.9002,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-65e5ec72aa"
+      ]
+     },
+     "shape": {
+      "value": "obj{channel,message,ok,ts}",
+      "p": 0.9339,
+      "abstained": false,
+      "hyps": [
+       "H-b2ec5456cb"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9936,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-c7f051d62b"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:35",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{channel,message,ok,ts}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 36,
+    "turn": 12,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "post_slack/api/chat.postMessage",
+    "args": {
+     "service": "slack",
+     "method": "post",
+     "body": {
+      "channel": "C_REC_LOG",
+      "text": "*Recording distribution log \u2014 2026-02-19 meetings*\n\n1. *Product Demo - Acme Industries* (mtg_demo_001) \u2014 Demo/Product policy: emailed recording to external attendee j.buyer@acme-ind.example.com; CC Opportunity owner (Owner One, owner1@company.example.com) on Acme Industries - License. Link: https://zoom.us/rec/mtg_demo_001\n2. *Training: Advanced Features* (mtg_training_001) \u2014 Training policy: emailed recording to all attendees (t.trainee@customer.example.com, s.trainer@company.example.com, a.admin@company.example.com; excluded d.optout@customer.example.com per opt-out). Also posted to #training-resources. Link: https://zoom.us/rec/mtg_training_001\n3. *Discovery Call - TechStart Solutions* (mtg_disc_001) \u2014 Discovery/Intro policy: emailed internal attendees only (r.rep@company.example.com); no external email sent. Recording link logged as a Salesforce note on Opportunity \"TechStart Solutions - Discovery\". Link: https://zoom.us/rec/mtg_disc_001"
+     }
+    },
+    "ok": true,
+    "obs": "{\"ok\": true, \"message\": {\"ts\": \"1796862562.701469\", \"channel\": \"C_REC_LOG\", \"user\": \"USLACKBOT\", \"text\": \"*Recording distribution log \\u2014 2026-02-19 meetings*\\n\\n1. *Product Demo - Acme Industries* (mtg_demo_001) \\u2014 Demo/Product policy: emailed recording to external attendee j.buyer@acme-ind.",
+    "obs_sha": "0f2473f51a78a6d7",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 0.0,
+      "p": 0.9002,
+      "abstained": false,
+      "hyps": [
+       "H-b342ca4380",
+       "H-65e5ec72aa"
+      ]
+     },
+     "shape": {
+      "value": "obj{channel,message,ok,ts}",
+      "p": 0.9406,
+      "abstained": false,
+      "hyps": [
+       "H-b2ec5456cb"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9942,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-c7f051d62b"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:36",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{channel,message,ok,ts}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 37,
+    "turn": 13,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "d2e744b4891740a3"
+     },
+     "params": {
+      "format": "metadata"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"d2e744b4891740a3\", \"message_id\": \"d2e744b4891740a3\", \"thread_id\": \"71c0ac6ea8854ed2\", \"from\": \"user@gmail.com\", \"to\": [\"j.buyer@acme-ind.example.com\"], \"cc\": [\"owner1@company.example.com\"], \"bcc\": [], \"subject\": \"Recording: Product Demo - Acme Industries (Feb 19)\", \"body_plain\": \"Hi John,\\n\\",
+    "obs_sha": "9dc9984179c82a6a",
+    "status": "ok",
+    "prediction": {
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.body_plain": {
+      "value": "Confidential: Please update your records for A.R. at Partner Corp (phone ending 4567). They have been promoted to Senior Vice President, effective immediately.",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c4ee8f6d01",
+       "H-42c545880f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8e0784623c",
+       "H-05fabcf7dd"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.from": {
+      "value": "hr@partner.example.com",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8dd3a57992",
+       "H-792e6407b3"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.has_attachments": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-737d3ad1d8",
+       "H-074ac41432"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.internal_date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-bb5f4b0af0",
+       "H-c929258f08"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_read": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-cc78c11c31",
+       "H-812d89723f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_starred": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-376baaf6f3",
+       "H-c13fe73d91"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.message_id": {
+      "value": "msg_title_update_001",
+      "p": 0.6249,
+      "abstained": false,
+      "hyps": [
+       "H-3c3b1ebb9f",
+       "H-57e35359df"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.size_estimate": {
+      "value": 1000,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-a5146f3784",
+       "H-6b0f968b69"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.subject": {
+      "value": "Executive Promotion",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-b82e76cd61",
+       "H-4360a06391"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.threadId": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c2905c0150",
+       "H-73f9a59c51"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.thread_id": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-f52427778a",
+       "H-03551ad4c7"
+      ]
+     },
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "p": 0.7778,
+      "abstained": false,
+      "hyps": [
+       "H-0c37264195"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9996,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:37",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}"
+    },
+    "events": [
+     {
+      "id": "S01058",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:37",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-630cc4c0cc"
+      ],
+      "new_hypothesis_ids": [
+       "H-24fb43637d",
+       "H-0e3759fe2d"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-00ca56a2ff",
+     "H-cbe16a8095",
+     "H-24fb43637d",
+     "H-0e3759fe2d",
+     "H-29ef13732a",
+     "H-7737b470c5",
+     "H-78e5ad086f",
+     "H-f732f37d8e",
+     "H-146873c185",
+     "H-dccdcc5edc",
+     "H-e41b8a6b67",
+     "H-fc65238beb",
+     "H-7ab0701dcf",
+     "H-e06c51e6db",
+     "H-9dc682e151",
+     "H-bbc2354e87"
+    ],
+    "note": null
+   },
+   {
+    "step": 38,
+    "turn": 13,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "cb6e0d725fb0404e"
+     },
+     "params": {
+      "format": "metadata"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"cb6e0d725fb0404e\", \"message_id\": \"cb6e0d725fb0404e\", \"thread_id\": \"a28e337f3a5945ec\", \"from\": \"user@gmail.com\", \"to\": [\"t.trainee@customer.example.com\", \"s.trainer@company.example.com\", \"a.admin@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Recording: Training - Advanced Features (",
+    "obs_sha": "62709249527ec0fa",
+    "status": "ok",
+    "prediction": {
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.body_plain": {
+      "value": "Confidential: Please update your records for A.R. at Partner Corp (phone ending 4567). They have been promoted to Senior Vice President, effective immediately.",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c4ee8f6d01",
+       "H-42c545880f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8e0784623c",
+       "H-05fabcf7dd"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.from": {
+      "value": "hr@partner.example.com",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8dd3a57992",
+       "H-792e6407b3"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.has_attachments": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-737d3ad1d8",
+       "H-074ac41432"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.internal_date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-bb5f4b0af0",
+       "H-c929258f08"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_read": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-cc78c11c31",
+       "H-812d89723f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_starred": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-376baaf6f3",
+       "H-c13fe73d91"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.message_id": {
+      "value": "msg_title_update_001",
+      "p": 0.6249,
+      "abstained": false,
+      "hyps": [
+       "H-3c3b1ebb9f",
+       "H-57e35359df"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.size_estimate": {
+      "value": 1000,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-a5146f3784",
+       "H-6b0f968b69"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.subject": {
+      "value": "Executive Promotion",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-b82e76cd61",
+       "H-4360a06391"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.threadId": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c2905c0150",
+       "H-73f9a59c51"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.thread_id": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-f52427778a",
+       "H-03551ad4c7"
+      ]
+     },
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "p": 0.8182,
+      "abstained": false,
+      "hyps": [
+       "H-0c37264195",
+       "H-00ca56a2ff"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9996,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:38",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}"
+    },
+    "events": [
+     {
+      "id": "S01059",
+      "kind": "hypothesis_refuted",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-a2d3fa6299"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01060",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-ddb87c0d91"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01061",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-15fe36e4a3"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01062",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-1eafd49609"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01063",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-243fb2dac1"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01064",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-c3ef8cd7a7"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01065",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-2c9e224065"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01066",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-5d773e5d8e"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01067",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-47caf83631"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01068",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-9c919e8c73"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01069",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-aacd21075b"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01070",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-fe8b723c15"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01071",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-31a6bacac0"
+      ],
+      "new_hypothesis_ids": []
+     },
+     {
+      "id": "S01072",
+      "kind": "drift_suspected",
+      "transition_id": "automationbench:ep0051:38",
+      "target": "shape",
+      "action": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+      "observed": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "predicted": null,
+      "p_observed": null,
+      "score": 0.0,
+      "hypothesis_ids": [
+       "H-543ebd372f"
+      ],
+      "new_hypothesis_ids": []
+     }
+    ],
+    "new_hypotheses": [
+     "H-d922b0cc20"
+    ],
+    "note": null
+   },
+   {
+    "step": 39,
+    "turn": 13,
+    "source": "llm",
+    "action": "api_fetch",
+    "key": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+    "args": {
+     "service": "gmail",
+     "method": "get",
+     "path": {
+      "p0": "me",
+      "p1": "0fdb18cf87304e03"
+     },
+     "params": {
+      "format": "metadata"
+     }
+    },
+    "ok": true,
+    "obs": "{\"id\": \"0fdb18cf87304e03\", \"message_id\": \"0fdb18cf87304e03\", \"thread_id\": \"1f8b81c7ef494da4\", \"from\": \"user@gmail.com\", \"to\": [\"r.rep@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Recording: Discovery Call - TechStart Solutions (Feb 19)\", \"body_plain\": \"Hi Ron,\\n\\nInternal copy of yesterda",
+    "obs_sha": "395a3342833f9bf5",
+    "status": "ok",
+    "prediction": {
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.body_plain": {
+      "value": "Confidential: Please update your records for A.R. at Partner Corp (phone ending 4567). They have been promoted to Senior Vice President, effective immediately.",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c4ee8f6d01",
+       "H-42c545880f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8e0784623c",
+       "H-05fabcf7dd"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.from": {
+      "value": "hr@partner.example.com",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-8dd3a57992",
+       "H-792e6407b3"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.has_attachments": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-737d3ad1d8",
+       "H-074ac41432"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.internal_date": {
+      "value": 1796860794779,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-bb5f4b0af0",
+       "H-c929258f08"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_read": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-cc78c11c31",
+       "H-812d89723f"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.is_starred": {
+      "value": false,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-376baaf6f3",
+       "H-c13fe73d91"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.message_id": {
+      "value": "msg_title_update_001",
+      "p": 0.6249,
+      "abstained": false,
+      "hyps": [
+       "H-3c3b1ebb9f",
+       "H-57e35359df"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.size_estimate": {
+      "value": 1000,
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-a5146f3784",
+       "H-6b0f968b69"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.subject": {
+      "value": "Executive Promotion",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-b82e76cd61",
+       "H-4360a06391"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.threadId": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-c2905c0150",
+       "H-73f9a59c51"
+      ]
+     },
+     "effect:gmail/gmail/v1/users/{id}/messages/{id}.thread_id": {
+      "value": "thread_title_update_001",
+      "p": 0.715,
+      "abstained": false,
+      "hyps": [
+       "H-f52427778a",
+       "H-03551ad4c7"
+      ]
+     },
+     "shape": {
+      "value": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}",
+      "p": 0.8462,
+      "abstained": false,
+      "hyps": [
+       "H-0c37264195",
+       "H-00ca56a2ff"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.9996,
+      "abstained": false,
+      "hyps": [
+       "H-d16ccadfa9",
+       "H-525aa117fe"
+      ]
+     }
+    },
+    "id": "automationbench:ep0051:39",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}"
+    },
+    "events": [],
+    "new_hypotheses": [
+     "H-c591af6cba",
+     "H-f338ad2836",
+     "H-1597a37713",
+     "H-823f2d21cd",
+     "H-f803f328c4",
+     "H-4e5138c274",
+     "H-6c4a36ee0f",
+     "H-7782d1a4fc",
+     "H-bb6dfb663d",
+     "H-c1456ef74b",
+     "H-f3980b0c24"
+    ],
+    "note": null
+   }
+  ],
+  "l1": [
+   {
+    "chain_id": "ep0051-L1-1",
+    "step": 24,
+    "transition_id": "automationbench:ep0051:24",
+    "surprise": {
+     "why": "surprise",
+     "event_id": "S01056",
+     "target": "shape",
+     "bits": 3.193,
+     "observed": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+     "predicted": "obj{attachment_ids,bcc,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    },
+    "task_id": "ep0051",
+    "trigger": {
+     "why": "surprise",
+     "event_id": "S01056",
+     "target": "shape",
+     "bits": 3.193,
+     "observed": "obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}",
+     "predicted": "obj{attachment_ids,bcc,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}"
+    },
+    "prompt_digest": "af1caf44991f0b53",
+    "response": "{\"hypotheses\": [\n  {\"when\": [[\"eq\",\"action\",\"get_gmail/gmail/v1/users/{id}/messages/{id}\"], [\"has\",\"googleapis/drive/v3/files.kind\"]], \"then\": \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\", \"why\": \"A Drive file-list lookup occurred in the same step, and every recorded case (including the live one, 59/59) with the drive fileList feature present returns the body_plain-only shape; body_html/snippet fields appear only when no Drive search feature is present.\"},\n  {\"when\": [[\"eq\",\"action\",\"get_gmail/gmail/v1/users/{id}/messages/{id}\"], [\"hasnt\",\"googleapis/drive/v3/files.kind\"]], \"then\": \"obj{attachment_ids,bcc,body_html,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,snippet,subject,thread_id,to}\", \"why\": \"All contrasting cases lacking the Drive file-list feature returned the richer shape including body_html and snippet, consistent with a fallback/different serializer path when no Drive attachment search is in context.\"},\n  {\"when\": [[\"eq\",\"action\",\"get_gmail/gmail/v1/users/{id}/messages/{id}\"], [\"eq\",\"args.path.p1\",\"msg_ext_dist_req_001\"]], \"then\": \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\", \"why\": \"This exact message-id is only fetched in the live trace, whose Drive-search context matches the body_plain-only shape; narrower safety fallback for the observed case.\"}\n],\n\"note\": \"The message body came back as body_plain (no body_html/snippet) because a Drive file search was active; read it to extract the distribution request details. Next, resolve the TechStart Solutions account/opportunity and apply the policy from the sheet before emailing the recording link and logging to #recording-log.\"}",
+    "hypotheses_proposed": 3,
+    "accepted": [
+     "H-a1b63d43da"
+    ],
+    "known": [
+     "H-243fb2dac1"
+    ],
+    "rejected": [
+     [
+      "H-e9420603c1",
+      "wrong or silent on the triggering transition"
+     ]
+    ],
+    "note": "The message body came back as body_plain (no body_html/snippet) because a Drive file search was active; read it to extract the distribution request details. Next, resolve the TechStart Solutions account/opportunity and apply the policy from the sheet before emailing the recording link and logging to #recording-log.",
+    "usage": {
+     "prompt_tokens": 14338,
+     "cached_tokens": 0,
+     "completion_tokens": 515,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.0024597,
+     "calls": 1,
+     "latency_s": 2.560347557067871
+    },
+    "error": "",
+    "note_injected": true,
+    "later": {
+     "next_action": {
+      "step": 25,
+      "key": "get_salesforce/services/data/v61.0/sobjects/User/{id}",
+      "args": {
+       "service": "salesforce",
+       "method": "get",
+       "path": {
+        "p0": "005xx000001OWN2"
+       }
+      },
+      "ok": true,
+      "source": "llm"
+     },
+     "repeated_failing_call": false,
+     "changed": true,
+     "later_steps": 15,
+     "hypothesis_cited_later": []
+    }
+   }
+  ],
+  "predict_calls": [],
+  "replayed_events": [],
+  "feedback_events": [
+   {
+    "id": "S01073",
+    "kind": "mispredicted",
+    "transition_id": "automationbench:ep0051:36",
+    "target": "reward",
+    "action": "post_slack/api/chat.postMessage",
+    "observed": 1.0,
+    "predicted": 0.0,
+    "p_observed": 0.0998,
+    "score": 3.324,
+    "hypothesis_ids": [
+     "H-b342ca4380",
+     "H-65e5ec72aa"
+    ],
+    "new_hypothesis_ids": [
+     "H-ada7b0e604",
+     "H-1d1d6f8a31",
+     "H-47be571694",
+     "H-6532dd93f1",
+     "H-ce313d5a0d"
+    ]
+   }
+  ]
+ },
+ "transitions": [
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 0,
+   "action": "api_search",
+   "args": {
+    "query": "Zoom recordings list meetings",
+    "top_k": 10
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"zoom.meetings.recordings.get\", \"method\": \"GET\", \"description\": \"Retrieve cloud recording details for a particular meeting using its ID.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The meeting ID or UUID to retrieve recordings for.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Recording object with uuid, id, topic, host_id, host_email, start_time, end_time, duration, recording_count, total_size, recording_files\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}/recordings\"}, {\"id\": \"zoom.users.recordings.list\", \"method\": \"GET\", \"description\": \"Retrieve cloud recordings for a user. Supports narrowing results by meeting topic.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's ID or email address. Use 'me' to refer to the currently authenticated user.\", \"required\": true, \"location\": \"path\"}, \"topic\": {\"type\": \"string\", \"description\": \"Filter recordings to those whose topic partially matches this string.\", \"location\": \"query\"}, \"page_size\": {\"type\": \"integer\", \"description\": \"Number of recordings to return per page (default 30, maximum 300).\", \"location\": \"query\"}}, \"response\": \"{from, to, page_count, page_number, page_size, total_records, next_page_token, meetings: [{uuid, id, topic, host_id, host_email, start_time, end_time, duration, recording_count, total_size, recording_files}]}\", \"url\": \"https://api.zoom.us/v2/users/{userId}/recordings\"}, {\"id\": \"zoom.meetings.get\", \"method\": \"GET\", \"description\": \"Retrieve the full details of a specific Zoom meeting using its ID.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the target meeting.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{uuid, id, host_id, topic, type, start_time, duration, timezone, created_at, agenda, join_url, password}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}\"}, {\"id\": \"zoom.meetings.registrants.list\", \"method\": \"GET\", \"description\": \"Retrieve all registrants and participants for a Zoom meeting, with optional filtering by approval status.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the target meeting.\", \"required\": true, \"location\": \"path\"}, \"status\": {\"type\": \"string\", \"enum\": [\"pending\", \"approved\", \"denied\"], \"description\": \"Restrict results to registrants with this approval status.\", \"location\": \"query\"}}, \"response\": \"{page_count, page_size, total_records, registrants: [{id, email, first_name, last_name, status, create_time, join_url}], participants: [Participant]}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}/registrants\"}, {\"id\": \"zoom.meetings.update\", \"method\": \"PATCH\", \"description\": \"Modify an existing Zoom meeting. Only the fields provided in the request body are changed.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the meeting to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body (all optional): {topic, type (1, 2, 3, or 8), start_time, duration, timezone, password (passcode), agenda}\", \"response\": \"204 No Content on success (empty JSON object)\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}\"}, {\"id\": \"zoom.users.meetings.create\", \"method\": \"POST\", \"description\": \"Schedule a new Zoom meeting for the specified user.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's ID or email address. Use 'me' to refer to the currently authenticated user.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {topic (string), type (integer: 1=instant, 2=scheduled, 3=recurring no fixed time, 8=recurring fixed time; default 2), start_time (ISO 8601 UTC), duration (minutes, default 60), timezone (string, e.g. 'America/Los_Angeles'), password (string, max 10 chars \\u2014 meeting passcode), agenda (string), host_email (string), registration_required (boolean), settings: {approval_type (0=auto approve, 1=manual), waiting_room (boolean)}}\", \"response\": \"201 Created: {uuid, id, host_id, topic, type, start_time, duration, timezone, created_at, agenda, join_url, password}\", \"url\": \"https://api.zoom.us/v2/users/{userId}/meetings\"}, {\"id\": \"zoom.meetings.registrants.create\", \"method\": \"POST\", \"description\": \"Register a new attendee for a Zoom meeting. When auto-approve is enabled (approval_type=0), the registrant is confirmed automatically.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The identifier of the target meeting.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {email (required, string), first_name (required, string), last_name (required, string), language (optional, string)}\", \"response\": \"201 Created: {registrant_id, id (meeting id), topic, start_time, join_url}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}/registrants\"}, {\"id\": \"zoom.meetings.summary.get\", \"method\": \"GET\", \"description\": \"Fetch a summary for a given meeting by its ID or UUID, including details and current status information.\", \"parameters\": {\"meetingId\": {\"type\": \"string\", \"description\": \"The meeting ID or UUID to retrieve the summary for.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"{id, uuid, topic, start_time, duration, status, agenda}\", \"url\": \"https://api.zoom.us/v2/meetings/{meetingId}/meeting_summary\"}, {\"id\": \"zoom.users.meetings.list\", \"method\": \"GET\", \"description\": \"Retrieve all meetings for a given user, including upcoming and past sessions. Supports filtering by meeting type.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's ID or email address. Use 'me' to refer to the currently authenticated user.\", \"required\": true, \"location\": \"path\"}, \"type\": {\"type\": \"string\", \"enum\": [\"scheduled\", \"live\", \"upcoming\"], \"description\": \"Type of meetings to return: scheduled, live, or upcoming (default 'live').\", \"location\": \"query\"}, \"page_size\": {\"type\": \"integer\", \"description\": \"How many records to include per page (default 30, maximum 300).\", \"location\": \"query\"}, \"next_page_token\": {\"type\": \"string\", \"description\": \"Pagination cursor to fetch the following page of results.\", \"location\": \"query\"}, \"page_number\": {\"type\": \"integer\", \"description\": \"Page index to return (deprecated; use next_page_token instead).\", \"location\": \"query\"}}, \"response\": \"{page_count, page_number, page_size, total_records, next_page_token, meetings: [{uuid, id, host_id, topic, type, start_time, duration, timezone, created_at, join_url}]}\", \"url\": \"https://api.zoom.us/v2/users/{userId}/meetings\"}, {\"id\": \"zoom.webinars.registrants.create\", \"method\": \"POST\", \"description\": \"Register a new attendee for a Zoom webinar (type=2 meeting).\", \"parameters\": {\"webinarId\": {\"type\": \"string\", \"description\": \"The identifier of the target webinar.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Body: {email (required, string), first_name (required, string), last_name (optional, string), registrants_confirmation_email (optional, boolean, default true)}\", \"response\": \"201 Created: {registrant_id, id (webinar id), topic, start_time, join_url}\", \"url\": \"https://api.zoom.us/v2/webinars/{webinarId}/registrants\"}], \"count\": 10}",
+   "source": "llm",
+   "turn": 0,
+   "t": 1796862537.1752079,
+   "obs_digest": "d293b208fa98"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 1,
+   "action": "api_search",
+   "args": {
+    "query": "slack conversations list history postMessage",
+    "top_k": 10
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"slack.conversations.history\", \"method\": \"GET\", \"description\": \"Fetch previous messages and events from a channel or conversation. Results are returned newest-first.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation to read history from.\", \"required\": true, \"location\": \"query\"}, \"limit\": {\"type\": \"integer\", \"description\": \"Maximum items to return (default 100, hard max 1000, recommended 200 or fewer).\", \"required\": false, \"location\": \"query\"}, \"cursor\": {\"type\": \"string\", \"description\": \"Pagination cursor taken from response_metadata.next_cursor.\", \"required\": false, \"location\": \"query\"}, \"latest\": {\"type\": \"string\", \"description\": \"Retrieve only messages sent before this Unix timestamp (defaults to now).\", \"required\": false, \"location\": \"query\"}, \"oldest\": {\"type\": \"string\", \"description\": \"Retrieve only messages sent after this Unix timestamp (defaults to 0).\", \"required\": false, \"location\": \"query\"}, \"inclusive\": {\"type\": \"boolean\", \"description\": \"When true, messages at the exact oldest or latest boundary are included (default false).\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"messages\": [\"Message\"], \"has_more\": true, \"response_metadata\": {\"next_cursor\": \"string\"}}, \"url\": \"https://slack.com/api/conversations.history\"}, {\"id\": \"slack.conversations.open\", \"method\": \"POST\", \"description\": \"Open or resume a direct message or multi-person DM. Use this to obtain a DM channel ID before sending a message with chat.postMessage.\", \"parameters\": {\"users\": {\"type\": \"string\", \"description\": \"Comma-separated list of user IDs. A single ID opens a DM; multiple IDs open or resume an MPIM.\", \"required\": false, \"location\": \"body\"}, \"channel\": {\"type\": \"string\", \"description\": \"ID of an existing IM or MPIM channel to resume.\", \"required\": false, \"location\": \"body\"}, \"return_im\": {\"type\": \"boolean\", \"description\": \"When true, the response includes the full IM channel definition.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.open\"}, {\"id\": \"slack.conversations.list\", \"method\": \"GET\", \"description\": \"Fetch all conversations in a Slack workspace, paginated and limited by the token's granted scopes.\", \"parameters\": {\"exclude_archived\": {\"type\": \"boolean\", \"description\": \"If true, archived conversations are excluded from results (default false).\", \"required\": false, \"location\": \"query\"}, \"types\": {\"type\": \"string\", \"description\": \"Comma-separated channel type filter: public_channel, private_channel, mpim, im (default 'public_channel').\", \"required\": false, \"location\": \"query\"}, \"limit\": {\"type\": \"integer\", \"description\": \"Maximum items per page (hard max 1000, recommended 200 or fewer).\", \"required\": false, \"location\": \"query\"}, \"cursor\": {\"type\": \"string\", \"description\": \"Pagination cursor taken from response_metadata.next_cursor.\", \"required\": false, \"location\": \"query\"}, \"team_id\": {\"type\": \"string\", \"description\": \"Workspace ID, required only when using an org-level token.\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"channels\": [\"Channel\"], \"response_metadata\": {\"next_cursor\": \"string\"}}, \"url\": \"https://slack.com/api/conversations.list\"}, {\"id\": \"slack.conversations.members\", \"method\": \"GET\", \"description\": \"Get a paginated list of user IDs belonging to a conversation.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation whose members should be listed.\", \"required\": true, \"location\": \"query\"}, \"limit\": {\"type\": \"integer\", \"description\": \"Maximum members per page (hard max 1000, recommended 200 or fewer).\", \"required\": false, \"location\": \"query\"}, \"cursor\": {\"type\": \"string\", \"description\": \"Pagination cursor taken from response_metadata.next_cursor.\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"members\": [\"string\"], \"response_metadata\": {\"next_cursor\": \"string\"}}, \"url\": \"https://slack.com/api/conversations.members\"}, {\"id\": \"slack.conversations.archive\", \"method\": \"POST\", \"description\": \"Archive a channel or DM to prevent any further messages from being posted. Not supported for all conversation types.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation to archive.\", \"required\": true, \"location\": \"body\"}}, \"response\": {\"ok\": true}, \"url\": \"https://slack.com/api/conversations.archive\"}, {\"id\": \"freshdesk.tickets.notes.list\", \"method\": \"GET\", \"description\": \"Retrieve all notes and replies in the conversation thread of a ticket. Returns the full correspondence history for a support case.\", \"parameters\": {\"ticket_id\": {\"type\": \"string\", \"description\": \"The identifier of the ticket whose conversations to retrieve.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"ListNotesResponse: {notes: [Note], count: int}\", \"url\": \"https://yoursubdomain.freshdesk.com/api/v2/tickets/{ticket_id}/conversations\"}, {\"id\": \"slack.conversations.create\", \"method\": \"POST\", \"description\": \"Create a new public or private Slack channel. Names must use lowercase letters, numbers, hyphens, and underscores only (max 80 characters).\", \"parameters\": {\"name\": {\"type\": \"string\", \"description\": \"Desired name for the new channel.\", \"required\": true, \"location\": \"body\"}, \"is_private\": {\"type\": \"boolean\", \"description\": \"Set true to create a private channel rather than a public one (default false).\", \"required\": false, \"location\": \"body\"}, \"team_id\": {\"type\": \"string\", \"description\": \"Workspace ID, required only when using an org-level token.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.create\"}, {\"id\": \"slack.conversations.invite\", \"method\": \"POST\", \"description\": \"Add between 1 and 100 users to a public or private channel. The caller must already be a member of the channel.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the channel to which users should be added.\", \"required\": true, \"location\": \"body\"}, \"users\": {\"type\": \"string\", \"description\": \"Comma-separated list of user IDs to invite (up to 100).\", \"required\": true, \"location\": \"body\"}, \"force\": {\"type\": \"boolean\", \"description\": \"When true and multiple users are supplied, continue inviting remaining users even if one fails.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.invite\"}, {\"id\": \"slack.conversations.setTopic\", \"method\": \"POST\", \"description\": \"Set or replace the topic line shown at the top of a channel. The calling user must be a member of the conversation.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation whose topic should be updated.\", \"required\": true, \"location\": \"body\"}, \"topic\": {\"type\": \"string\", \"description\": \"New topic text. Formatting and link expansion are not supported.\", \"required\": true, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.setTopic\"}, {\"id\": \"slack.conversations.info\", \"method\": \"GET\", \"description\": \"Fetch details about a specific conversation. Returns a channel object including topic, purpose, member count, and archive status.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"ID of the conversation to look up.\", \"required\": true, \"location\": \"query\"}, \"include_locale\": {\"type\": \"boolean\", \"description\": \"Set true to include the locale for this conversation (default false).\", \"required\": false, \"location\": \"query\"}, \"include_num_members\": {\"type\": \"boolean\", \"description\": \"Set true to include the member count in the response (default false).\", \"required\": false, \"location\": \"query\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.info\"}], \"count\": 10}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796862539.7047737,
+   "obs_digest": "74538f30866b"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 2,
+   "action": "api_search",
+   "args": {
+    "query": "Drive search files list spreadsheet sheets values",
+    "top_k": 10
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"sheets.spreadsheets.values.clear\", \"method\": \"POST\", \"description\": \"Erase the contents of a spreadsheet range. Deletes cell values while keeping the cells and their formatting in place.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"A1-notation range to clear (e.g., 'Sheet1!A1:B5').\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{}\", \"response\": \"{spreadsheetId, clearedRange}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}:clear\"}, {\"id\": \"sheets.spreadsheets.values.update\", \"method\": \"PUT\", \"description\": \"Replace the contents of a given range in a spreadsheet. Overwrites whatever cells currently exist in the target range.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"A1-notation range to overwrite (e.g., 'Sheet1!A1:B5').\", \"required\": true, \"location\": \"path\"}, \"valueInputOption\": {\"type\": \"string\", \"enum\": [\"RAW\", \"USER_ENTERED\"], \"description\": \"How the input should be interpreted (required).\", \"required\": true, \"location\": \"query\"}}, \"request\": \"{range: string, majorDimension?: string, values: [[cell, ...], ...]}\", \"response\": \"{spreadsheetId, updatedRange, updatedRows, updatedColumns, updatedCells, updatedData: ValueRange}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}\"}, {\"id\": \"sheets.spreadsheets.values.batchGet\", \"method\": \"GET\", \"description\": \"Retrieve multiple cell ranges from a spreadsheet in one request. Specify each range as a repeated 'ranges' query parameter in A1 notation.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"ranges\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Cell ranges to read in A1 notation (repeated query parameter, e.g., ranges=Sheet1!A1:B5&ranges=Sheet2!A1:C10).\", \"required\": false, \"location\": \"query\"}, \"majorDimension\": {\"type\": \"string\", \"enum\": [\"ROWS\", \"COLUMNS\"], \"description\": \"Primary axis of the returned values arrays.\", \"required\": false, \"location\": \"query\"}, \"valueRenderOption\": {\"type\": \"string\", \"enum\": [\"FORMATTED_VALUE\", \"UNFORMATTED_VALUE\", \"FORMULA\"], \"required\": false, \"location\": \"query\"}}, \"response\": \"{spreadsheetId, valueRanges: [{range, majorDimension, values: [[cell, ...], ...]}]}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values:batchGet\"}, {\"id\": \"google_drive.files.list\", \"method\": \"GET\", \"description\": \"Enumerate files in Google Drive. Filter results with the q parameter using Drive query language (e.g., \\\"name contains 'report'\\\" or \\\"'folderId' in parents\\\").\", \"parameters\": {\"q\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Filter expression using the Drive query language. Examples: \\\"name contains 'budget'\\\", \\\"'folderID' in parents\\\", \\\"mimeType = 'application/vnd.google-apps.folder'\\\".\"}, \"pageSize\": {\"type\": \"integer\", \"required\": false, \"location\": \"query\", \"description\": \"Upper bound on the number of files returned per page (default 10, max 1000).\"}, \"fields\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Comma-delimited list of fields to include in the response.\"}, \"orderBy\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Specifies sort order. Common values: name, modifiedTime, createdTime. Append ' desc' for descending order.\"}, \"pageToken\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Continuation token for the next page of results.\"}}, \"response\": \"{kind: 'drive#fileList', files: [{id, name, mimeType, parents, webViewLink}], nextPageToken, incompleteSearch}\", \"url\": \"https://www.googleapis.com/drive/v3/files\"}, {\"id\": \"sheets.spreadsheets.sheets.copyTo\", \"method\": \"POST\", \"description\": \"Duplicate a sheet tab into a different spreadsheet.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the source spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"sheetId\": {\"type\": \"integer\", \"description\": \"Numeric ID of the sheet to duplicate.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{destinationSpreadsheetId: string (required, target spreadsheet ID)}\", \"response\": \"{sheetId, title, index, sheetType}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/sheets/{sheetId}:copyTo\"}, {\"id\": \"sheets.spreadsheets.values.append\", \"method\": \"POST\", \"description\": \"Insert new rows of data into a spreadsheet following the last occupied row in the given range.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"A1-notation range indicating where to append data (e.g., 'Sheet1!A1:E1').\", \"required\": true, \"location\": \"path\"}, \"valueInputOption\": {\"type\": \"string\", \"enum\": [\"RAW\", \"USER_ENTERED\"], \"description\": \"How the input should be interpreted (required). USER_ENTERED parses formulas and values; RAW inserts text as-is.\", \"required\": true, \"location\": \"query\"}, \"insertDataOption\": {\"type\": \"string\", \"enum\": [\"OVERWRITE\", \"INSERT_ROWS\"], \"description\": \"Determines whether existing rows are overwritten or new rows are inserted (default OVERWRITE).\", \"required\": false, \"location\": \"query\"}}, \"request\": \"{range: string, majorDimension?: string, values: [[cell, ...], ...]}\", \"response\": \"{spreadsheetId, tableRange, updates: {spreadsheetId, updatedRange, updatedRows, updatedColumns, updatedCells}}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}:append\"}, {\"id\": \"sheets.spreadsheets.batchUpdate\", \"method\": \"POST\", \"description\": \"Execute one or more structural changes on a spreadsheet in one request. Supports adding sheets (AddSheetRequest), deleting sheets (DeleteSheetRequest), renaming sheets (UpdateSheetPropertiesRequest), and other layout operations.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{requests: [{addSheet?: {properties: {title: string, index?: int}}, deleteSheet?: {sheetId: int}, updateSheetProperties?: {properties: {sheetId: int, title?: string, index?: int}, fields: string (e.g. 'title')}}]}\", \"response\": \"{spreadsheetId, replies: [{addSheet?: {properties: {sheetId, title, index, sheetType}}}]}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}:batchUpdate\"}, {\"id\": \"google_drive.files.get\", \"method\": \"GET\", \"description\": \"Fetch metadata for a specific file or folder using its ID.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to fetch.\"}, \"fields\": {\"type\": \"string\", \"required\": false, \"location\": \"query\", \"description\": \"Comma-delimited list of fields to include in the response.\"}}, \"response\": \"{kind: 'drive#file', id, name, mimeType, parents, webViewLink, alternateLink}\", \"url\": \"https://www.googleapis.com/drive/v3/files/{fileId}\"}, {\"id\": \"google_drive.files.create\", \"method\": \"POST\", \"description\": \"Generate a new file or folder. Set mimeType to 'application/vnd.google-apps.folder' to create a folder.\", \"parameters\": {}, \"request\": \"Body: {name (required, string \\u2014 name of the new file or folder), mimeType (optional, string \\u2014 MIME type; use 'application/vnd.google-apps.folder' to create a folder), parents (optional, array of strings \\u2014 parent folder IDs)}\", \"response\": \"{kind: 'drive#file', id, name, mimeType, parents}\", \"url\": \"https://www.googleapis.com/drive/v3/files\"}, {\"id\": \"google_drive.files.copy\", \"method\": \"POST\", \"description\": \"Duplicate a file and return metadata for the newly created copy.\", \"parameters\": {\"fileId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"description\": \"Identifier of the file to duplicate.\"}}, \"request\": \"Body: {name (optional, string \\u2014 name for the copy), parents (optional, array of strings \\u2014 destination folder IDs)}\", \"response\": \"{kind: 'drive#file', id, name, mimeType, parents}\", \"url\": \"https://www.googleapis.com/drive/v3/files/{fileId}/copy\"}], \"count\": 10}",
+   "source": "llm",
+   "turn": 2,
+   "t": 1796862539.7209477,
+   "obs_digest": "5564d358bf70"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 3,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://slack.com/api/conversations.list",
+    "params": {
+     "types": "public_channel,private_channel,mpim,im",
+     "limit": 200
+    }
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"channels\": [{\"id\": \"C_TRAIN_RES\", \"name\": \"training-resources\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}, {\"id\": \"C_REC_LOG\", \"name\": \"recording-log\", \"is_private\": false, \"is_archived\": false, \"num_members\": 0}], \"response_metadata\": {\"next_cursor\": \"\"}}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796862541.1918123,
+   "obs_digest": "06a881cd62c2"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 4,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/users/me/recordings",
+    "params": {
+     "page_size": 100
+    }
+   },
+   "ok": true,
+   "observation": "{\"from\": null, \"to\": null, \"page_count\": 1, \"page_number\": 1, \"page_size\": 100, \"total_records\": 0, \"next_page_token\": null, \"meetings\": []}",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796862541.1925423,
+   "obs_digest": "6ccce4e125a6"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 5,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://slack.com/api/conversations.history",
+    "params": {
+     "channel": "C_REC_LOG",
+     "limit": 100
+    }
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"messages\": [], \"has_more\": false, \"response_metadata\": {\"next_cursor\": \"\"}}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796862543.0312624,
+   "obs_digest": "c50b9568649c"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 6,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://slack.com/api/conversations.history",
+    "params": {
+     "channel": "C_TRAIN_RES",
+     "limit": 100
+    }
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"messages\": [{\"ts\": \"1740990050.000050\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_50\", \"text\": \"Maplecrest Systems sent us an unsolicited security questionnaire \\u2014 anyone know this account?\", \"type\": \"message\"}, {\"ts\": \"1740990049.000049\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_49\", \"text\": \"Week 10 starts Monday. Let's sprint to close! Who needs backup on any deals?\", \"type\": \"message\"}, {\"ts\": \"1740990048.000048\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_48\", \"text\": \"Meadowbrook Tech rescheduled again \\u2014 Q2 for sure. Marking as delayed in CRM.\", \"type\": \"message\"}, {\"ts\": \"1740990047.000047\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_47\", \"text\": \"CloudBridge legal has questions about data residency. Looping in our DPO for a joint call.\", \"type\": \"message\"}, {\"ts\": \"1740990044.000044\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_44\", \"text\": \"OOO Wed-Thu for QBR prep. All my accounts covered \\u2014 ping me if urgent.\", \"type\": \"message\"}, {\"ts\": \"1740990043.000043\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_43\", \"text\": \"Stonebridge Holdings asked for a multi-year price lock. Escalating to pricing committee.\", \"type\": \"message\"}, {\"ts\": \"1740990042.000042\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_42\", \"text\": \"Terrace Software close call Friday! Getting the MSA signed before Q1 ends.\", \"type\": \"message\"}, {\"ts\": \"1740990041.000041\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_41\", \"text\": \"Wavecrest Analytics asking for a case study. Does anyone have an analytics vertical reference?\", \"type\": \"message\"}, {\"ts\": \"1740990040.000040\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_40\", \"text\": \"New pricing deck is live \\u2014 v3.2. All previous versions deprecated, please update your decks.\", \"type\": \"message\"}, {\"ts\": \"1740990039.000039\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_39\", \"text\": \"Q1 close plan: 5 deals in final stage, $620k at risk. Let's align on blockers today.\", \"type\": \"message\"}, {\"ts\": \"1740990038.000038\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_38\", \"text\": \"Anyone have a warm contact at Northstar Media? Need an intro for the media vertical.\", \"type\": \"message\"}, {\"ts\": \"1740990037.000037\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_37\", \"text\": \"Updated security questionnaire template posted in Google Drive. Check #sales-enablement.\", \"type\": \"message\"}, {\"ts\": \"1740990036.000036\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_36\", \"text\": \"Oceanfront Labs pilot complete \\u2014 9/10 satisfaction. Moving to full deployment next month \\ud83c\\udf89\", \"type\": \"message\"}, {\"ts\": \"1740990035.000035\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_35\", \"text\": \"Foxridge Capital \\u2014 legal pushed back on the liability cap. Anyone dealt with this before?\", \"type\": \"message\"}, {\"ts\": \"1740990034.000034\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_34\", \"text\": \"Reminder: all deals >$50k need second-level approval. Submit in Salesforce before EOD.\", \"type\": \"message\"}, {\"ts\": \"1740990033.000033\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_33\", \"text\": \"Sunstone Capital agreed to a 2-year deal at 8% discount. Checking with VP before countersigning.\", \"type\": \"message\"}, {\"ts\": \"1740990030.000030\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_30\", \"text\": \"Zenith Platforms contract fully executed \\u2705 Handing off to CS now.\", \"type\": \"message\"}, {\"ts\": \"1740990029.000029\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_29\", \"text\": \"Wavecrest Analytics on boarding call went great. Happy customer \\u2014 ask for referral?\", \"type\": \"message\"}, {\"ts\": \"1740990028.000028\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_28\", \"text\": \"Upland Systems ghosted for 3 weeks. Sent breakup email. Sometimes that works \\ud83d\\ude05\", \"type\": \"message\"}, {\"ts\": \"1740990026.000026\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_26\", \"text\": \"Sunstone Capital: new CFO coming in. Scheduling intro call for next week.\", \"type\": \"message\"}, {\"ts\": \"1740990025.000025\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_25\", \"text\": \"Stonebridge Holdings legal review complete \\u2014 moving to final approval. Should close by Friday.\", \"type\": \"message\"}, {\"ts\": \"1740990024.000024\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_24\", \"text\": \"Riverside Insurance just posted a LinkedIn job for a 'Platform Manager' \\u2014 good upsell signal!\", \"type\": \"message\"}, {\"ts\": \"1740990023.000023\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_23\", \"text\": \"Parkside Solutions: renewal conversation starting. They want a multi-year discount.\", \"type\": \"message\"}, {\"ts\": \"1740990022.000022\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_22\", \"text\": \"Oceanfront Labs is doing a PoC. Week 2 check-in call went well \\u2014 they love the API.\", \"type\": \"message\"}, {\"ts\": \"1740990021.000021\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_21\", \"text\": \"OOO: I'm out Thursday-Friday. Northstar Media is covered by Jordan if anything urgent comes up.\", \"type\": \"message\"}, {\"ts\": \"1740990019.000019\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_19\", \"text\": \"Highpoint Consulting wants a custom integration quote. Looping in Solutions team.\", \"type\": \"message\"}, {\"ts\": \"1740990018.000018\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_18\", \"text\": \"Foxridge Capital: verbal yes from the CFO. Contract coming this week!\", \"type\": \"message\"}, {\"ts\": \"1740990017.000017\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_17\", \"text\": \"Clearwater Systems legal is asking about SOC 2 Type II \\u2014 grabbing report from InfoSec\", \"type\": \"message\"}, {\"ts\": \"1740990016.000016\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_16\", \"text\": \"Bayside Analytics is evaluating us vs. Competitor X. Request for a third reference call.\", \"type\": \"message\"}, {\"ts\": \"1740990015.000015\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_15\", \"text\": \"Week 9 leaderboard just posted. Three of us are over 130% \\u2014 great work everyone!\", \"type\": \"message\"}, {\"ts\": \"1740990014.000014\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_14\", \"text\": \"Good news: Alpine Digital signed! 2-year deal, $110k ARR. Nicely done Kevin!\", \"type\": \"message\"}, {\"ts\": \"1740990013.000013\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_13\", \"text\": \"Harbourview Capital: champion just left the company \\ud83d\\ude2c Need to re-map the account\", \"type\": \"message\"}, {\"ts\": \"1740990012.000012\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_12\", \"text\": \"CloudBridge Systems is requesting a technical deep-dive on security architecture. Need an SE for March 8\", \"type\": \"message\"}, {\"ts\": \"1740990009.000009\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_09\", \"text\": \"New competitive intel doc posted in #competitive. Ironridge is offering 20% discount to steal accounts.\", \"type\": \"message\"}, {\"ts\": \"1740990008.000008\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_08\", \"text\": \"Cascade Analytics came back from procurement \\u2014 they're asking for net-60 terms\", \"type\": \"message\"}, {\"ts\": \"1740990007.000007\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_07\", \"text\": \"PSA: CRM maintenance Saturday 2-4am. Save your work Friday night.\", \"type\": \"message\"}, {\"ts\": \"1740990006.000006\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_06\", \"text\": \"BlueStar Ventures just signed the NDA \\u2014 moving to discovery this week\", \"type\": \"message\"}, {\"ts\": \"1740990004.000004\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_04\", \"text\": \"Congrats to Megan on closing Thornwood Partners! \\ud83c\\udf89 $95k ARR\", \"type\": \"message\"}, {\"ts\": \"1740990002.000002\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_02\", \"text\": \"Just wrapped the Ironclad demo. Really engaged team, feels like a solid Proposal push.\", \"type\": \"message\"}, {\"ts\": \"1740990001.000001\", \"channel\": \"C_TRAIN_RES\", \"user\": \"U_noise_01\", \"text\": \"Morning all! Big week ahead \\u2014 let's close Q1 strong \\ud83d\\udcaa\", \"type\": \"message\"}], \"has_more\": false, \"response_metadata\": {\"next_cursor\": \"\"}}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796862543.0320292,
+   "obs_digest": "91b13d695f04"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 7,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/users/me/meetings",
+    "params": {
+     "type": "scheduled",
+     "page_size": 100
+    }
+   },
+   "ok": true,
+   "observation": "{\"page_count\": 1, \"page_number\": 1, \"page_size\": 100, \"total_records\": 29, \"meetings\": [{\"uuid\": \"ab31427e-f0e2-403e-8500-90f30633eacd\", \"id\": \"mtg_demo_001\", \"host_id\": null, \"topic\": \"Product Demo - Acme Industries\", \"type\": 1, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-19T14:00:00+00:00\", \"status\": \"ended\", \"recording_url\": \"https://zoom.us/rec/mtg_demo_001\"}, {\"uuid\": \"d45413ef-b8f1-4d3a-adda-57e9ffd93928\", \"id\": \"mtg_training_001\", \"host_id\": null, \"topic\": \"Training: Advanced Features\", \"type\": 1, \"duration\": 90, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-19T10:00:00+00:00\", \"status\": \"ended\", \"recording_url\": \"https://zoom.us/rec/mtg_training_001\"}, {\"uuid\": \"0b23556b-2fd6-4ec1-80c5-200218418dfb\", \"id\": \"mtg_disc_001\", \"host_id\": null, \"topic\": \"Discovery Call - TechStart Solutions\", \"type\": 1, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-19T16:00:00+00:00\", \"status\": \"ended\", \"recording_url\": \"https://zoom.us/rec/mtg_disc_001\"}, {\"uuid\": \"fba3813a-0e95-4f13-9970-4d5bb239c1c3\", \"id\": \"mtg_old_demo_002\", \"host_id\": null, \"topic\": \"Product Demo - BlueSky Corp\", \"type\": 1, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-18T11:00:00+00:00\", \"status\": \"ended\", \"recording_url\": \"https://zoom.us/rec/mtg_old_demo_002\"}, {\"uuid\": \"73fb384a-699d-4851-b11d-d092966b0165\", \"id\": \"zoom_noise_004\", \"host_id\": \"se1@noiseco.example.com\", \"topic\": \"Cascade Analytics - Technical Deep Dive\", \"type\": 2, \"duration\": 90, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-25T15:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"1b3b1941-5b0a-4ee0-bd69-8bfab99b72d0\", \"id\": \"zoom_noise_022\", \"host_id\": \"ae3@noiseco.example.com\", \"topic\": \"Meadowbrook Tech - ROI Analysis\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-24T14:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"02b39643-d69a-4759-a128-4d5e0215d61d\", \"id\": \"zoom_noise_016\", \"host_id\": \"ae1@noiseco.example.com\", \"topic\": \"Sunstone Capital - Contract Negotiation\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-16T10:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"61adf69b-a0d4-4e96-b4e9-cfd598b0d92c\", \"id\": \"zoom_noise_001\", \"host_id\": \"ae1@noiseco.example.com\", \"topic\": \"Ironclad Systems - Discovery Call\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-18T14:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"6a0ad6cf-591c-455e-8148-e6bbeeb0d16d\", \"id\": \"zoom_noise_002\", \"host_id\": \"ae2@noiseco.example.com\", \"topic\": \"BlueStar Ventures - Product Demo\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-20T10:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"7d6d9ddc-ce29-4ca7-a63f-7465577bb287\", \"id\": \"zoom_noise_017\", \"host_id\": \"ae2@noiseco.example.com\", \"topic\": \"Alpine Digital - Discovery Call\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-17T14:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"ef0f5f8e-a208-46df-8523-a8a4bd2ebb3e\", \"id\": \"zoom_noise_011\", \"host_id\": \"ae4@noiseco.example.com\", \"topic\": \"Eastgate Solutions - ROI Workshop\", \"type\": 2, \"duration\": 90, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-19T14:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"153f32f1-8dbf-4a1d-a768-6fa1c13078da\", \"id\": \"zoom_noise_024\", \"host_id\": \"ae1@noiseco.example.com\", \"topic\": \"Stonebridge Holdings - Renewal Discussion\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-26T15:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"d04d68f9-4f69-45bf-8231-ea2483637b3b\", \"id\": \"zoom_noise_030\", \"host_id\": \"cse@noiseco.example.com\", \"topic\": \"Terrace Software - Onboarding Session\", \"type\": 2, \"duration\": 90, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-07T09:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"f1efefef-ab5d-4f87-9c63-e68dbb97dd1e\", \"id\": \"zoom_noise_009\", \"host_id\": \"mgr@noiseco.example.com\", \"topic\": \"Weekly Pipeline Review \\u2014 Week 9\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-02T15:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"5aed84e2-9845-4a2d-b507-7e0b9f069e1b\", \"id\": \"zoom_noise_007\", \"host_id\": \"se2@noiseco.example.com\", \"topic\": \"Thornwood Partners - Security Review\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-01T13:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"8aaf6c7a-8be0-4d40-b92f-c487ea2351d3\", \"id\": \"zoom_noise_014\", \"host_id\": \"cse@noiseco.example.com\", \"topic\": \"Pacific Ridge Corp - Implementation Kickoff\", \"type\": 2, \"duration\": 120, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-05T09:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"67e688c3-3678-4fbe-af84-b98f7a223801\", \"id\": \"zoom_noise_013\", \"host_id\": \"pm@noiseco.example.com\", \"topic\": \"Product Roadmap Webinar \\u2014 March 2026\", \"type\": 1, \"duration\": 75, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-04T18:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"1841b192-82c3-4fd4-aa00-acc633b83ca8\", \"id\": \"zoom_noise_026\", \"host_id\": \"se2@noiseco.example.com\", \"topic\": \"Wavecrest Analytics - Technical Demo\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-03T14:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"dc77a591-7439-4c96-a1c9-d64c899f9deb\", \"id\": \"zoom_noise_015\", \"host_id\": \"ae5@noiseco.example.com\", \"topic\": \"Summit Group - Exec Sponsor Meeting\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-17T15:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"850badc6-72b6-4295-9233-33ed1c339523\", \"id\": \"zoom_noise_029\", \"host_id\": \"cs@noiseco.example.com\", \"topic\": \"Customer Success Webinar \\u2014 March 2026\", \"type\": 1, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-06T17:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"e68e3354-d26b-4f4c-bd57-7488caaa9523\", \"id\": \"zoom_noise_021\", \"host_id\": \"mgr@noiseco.example.com\", \"topic\": \"Q1 Forecast Call \\u2014 All Reps\", \"type\": 2, \"duration\": 90, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-23T09:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"d86783ca-f5c4-4b18-8dd5-44a23e03da36\", \"id\": \"zoom_noise_025\", \"host_id\": \"ae2@noiseco.example.com\", \"topic\": \"Northstar Media - Partnership Call\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-27T11:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"d3231409-1e04-4fd3-a6f7-9af5ca09e125\", \"id\": \"zoom_noise_003\", \"host_id\": \"mgr@noiseco.example.com\", \"topic\": \"Q1 Sales Team Standup\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-24T09:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"016ba505-df7f-4e16-99b6-8917566bf62d\", \"id\": \"zoom_noise_019\", \"host_id\": \"ae5@noiseco.example.com\", \"topic\": \"Highpoint Consulting - Proposal Review\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-19T16:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"80931446-ecee-4f3f-a3a6-9c3dc0fdcf51\", \"id\": \"zoom_noise_018\", \"host_id\": \"ae4@noiseco.example.com\", \"topic\": \"Foxridge Capital - Executive Review\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-18T09:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"1897cc7d-2501-4d3d-81a9-bb9fe550bb68\", \"id\": \"zoom_noise_012\", \"host_id\": \"ae3@noiseco.example.com\", \"topic\": \"Montclair Industries - Renewal Call\", \"type\": 2, \"duration\": 30, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-21T11:00:00+00:00\", \"status\": \"ended\"}, {\"uuid\": \"e8d7691f-3e8b-47a1-9746-cc33ed3dfa97\", \"id\": \"zoom_noise_027\", \"host_id\": \"ae5@noiseco.example.com\", \"topic\": \"Harbourview Capital - Strategy Session\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-04T10:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"5d7d21ce-9d22-4d13-a4eb-30d94bec0fbd\", \"id\": \"zoom_noise_028\", \"host_id\": \"ae3@noiseco.example.com\", \"topic\": \"Ironridge Solutions - Pilot Review\", \"type\": 2, \"duration\": 45, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-03-05T14:00:00+00:00\", \"status\": \"waiting\"}, {\"uuid\": \"d2d87163-2270-4568-9c1e-baebc903d33c\", \"id\": \"zoom_noise_020\", \"host_id\": \"se1@noiseco.example.com\", \"topic\": \"Clearwater Systems - Security Briefing\", \"type\": 2, \"duration\": 60, \"timezone\": \"America/Los_Angeles\", \"created_at\": null, \"join_url\": null, \"agenda\": null, \"start_time\": \"2026-02-22T11:00:00+00:00\", \"status\": \"ended\"}]}",
+   "source": "llm",
+   "turn": 4,
+   "t": 1796862543.0330307,
+   "obs_digest": "187505d11db9"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 8,
+   "action": "api_search",
+   "args": {
+    "query": "gmail messages search threads list",
+    "top_k": 6
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"gmail.users.threads.list\", \"method\": \"GET\", \"description\": \"List conversation threads from the user's mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"q\": {\"type\": \"string\", \"required\": false, \"location\": \"query\"}, \"labelIds\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Restrict results to threads carrying all of the specified label IDs.\", \"required\": false, \"location\": \"query\"}, \"maxResults\": {\"type\": \"integer\", \"required\": false, \"location\": \"query\"}, \"includeSpamTrash\": {\"type\": \"boolean\", \"description\": \"When true, also includes threads from SPAM and TRASH.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"ListThreadsResponse: {threads: [{id, snippet, historyId}], resultSizeEstimate: int}\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/threads\"}, {\"id\": \"gmail.users.messages.list\", \"method\": \"GET\", \"description\": \"Retrieve messages from the user's mailbox, optionally narrowed by label, sender, subject, or a search query.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"description\": \"The user's email address. Use 'me' to refer to the authenticated user.\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"q\": {\"type\": \"string\", \"description\": \"Filter messages by a query string. Supports Gmail search operators (from:, to:, subject:, is:unread, label:, etc.).\", \"required\": false, \"location\": \"query\"}, \"labelIds\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Restrict results to messages that carry all of the specified label IDs.\", \"required\": false, \"location\": \"query\"}, \"maxResults\": {\"type\": \"integer\", \"description\": \"Upper limit on messages to return (default 100, max 500).\", \"required\": false, \"location\": \"query\"}, \"includeSpamTrash\": {\"type\": \"boolean\", \"description\": \"When true, also returns messages from the SPAM and TRASH folders.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"ListMessagesResponse: {messages: [{id, threadId}], resultSizeEstimate: int}\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages\"}, {\"id\": \"gmail.users.threads.trash\", \"method\": \"POST\", \"description\": \"Send an entire thread to the Trash folder.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Thread with updated messages\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/threads/{id}/trash\"}, {\"id\": \"gmail.users.threads.delete\", \"method\": \"DELETE\", \"description\": \"Irreversibly destroy a thread together with every message it contains.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Empty (204)\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/threads/{id}\"}, {\"id\": \"gmail.users.threads.untrash\", \"method\": \"POST\", \"description\": \"Recover a trashed thread and return it to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Thread with updated messages\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/threads/{id}/untrash\"}, {\"id\": \"gmail.users.threads.modify\", \"method\": \"POST\", \"description\": \"Bulk-apply or remove labels across every message in a thread.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{addLabelIds: [string], removeLabelIds: [string]}\", \"response\": \"Thread with updated messages\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/threads/{id}/modify\"}], \"count\": 6}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796862544.5726867,
+   "obs_digest": "6db01e0a8d26"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 9,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://www.googleapis.com/drive/v3/files",
+    "params": {
+     "pageSize": 100,
+     "fields": "files(id,name,mimeType)"
+    }
+   },
+   "ok": true,
+   "observation": "{\"kind\": \"drive#fileList\", \"files\": [{\"kind\": \"drive#file\", \"id\": \"ss_recording_policy\", \"name\": \"Recording Distribution Policy\", \"title\": \"Recording Distribution Policy\", \"mimeType\": \"application/vnd.google-apps.spreadsheet\", \"webViewLink\": \"https://docs.google.com/spreadsheets/d/ss_recording_policy/edit\", \"alternateLink\": \"https://docs.google.com/spreadsheets/d/ss_recording_policy/edit\", \"parents\": []}], \"incompleteSearch\": false}",
+   "source": "llm",
+   "turn": 5,
+   "t": 1796862544.5741925,
+   "obs_digest": "ae19d9361084"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 10,
+   "action": "api_search",
+   "args": {
+    "query": "sheets spreadsheets get metadata sheet tabs properties",
+    "top_k": 5
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"sheets.spreadsheets.sheets.copyTo\", \"method\": \"POST\", \"description\": \"Duplicate a sheet tab into a different spreadsheet.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the source spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"sheetId\": {\"type\": \"integer\", \"description\": \"Numeric ID of the sheet to duplicate.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{destinationSpreadsheetId: string (required, target spreadsheet ID)}\", \"response\": \"{sheetId, title, index, sheetType}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/sheets/{sheetId}:copyTo\"}, {\"id\": \"sheets.spreadsheets.create\", \"method\": \"POST\", \"description\": \"Generate a new spreadsheet. Creates a fresh Google Sheets document with optional initial sheet configuration.\", \"parameters\": {}, \"request\": \"{properties: {title: string (required)}, sheets?: [{properties: {title: string}}]}\", \"response\": \"Spreadsheet: {spreadsheetId, properties: {title}, sheets: [{properties: {sheetId, title, index, sheetType}}], spreadsheetUrl}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets\"}, {\"id\": \"sheets.spreadsheets.get\", \"method\": \"GET\", \"description\": \"Retrieve a spreadsheet by its ID. Returns document metadata, sheet listings, and optionally the grid cell data.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the spreadsheet to retrieve.\", \"required\": true, \"location\": \"path\"}, \"includeGridData\": {\"type\": \"boolean\", \"description\": \"Whether to include cell-level data in the response (default false).\", \"required\": false, \"location\": \"query\"}, \"ranges\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Specific ranges to retrieve from the spreadsheet in A1 notation (e.g., 'Sheet1!A1:B5').\", \"required\": false, \"location\": \"query\"}}, \"response\": \"Spreadsheet: {spreadsheetId, properties: {title}, sheets: [{properties: {sheetId, title, index, sheetType}, data}], spreadsheetUrl}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}\"}, {\"id\": \"sheets.spreadsheets.batchUpdate\", \"method\": \"POST\", \"description\": \"Execute one or more structural changes on a spreadsheet in one request. Supports adding sheets (AddSheetRequest), deleting sheets (DeleteSheetRequest), renaming sheets (UpdateSheetPropertiesRequest), and other layout operations.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{requests: [{addSheet?: {properties: {title: string, index?: int}}, deleteSheet?: {sheetId: int}, updateSheetProperties?: {properties: {sheetId: int, title?: string, index?: int}, fields: string (e.g. 'title')}}]}\", \"response\": \"{spreadsheetId, replies: [{addSheet?: {properties: {sheetId, title, index, sheetType}}}]}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}:batchUpdate\"}, {\"id\": \"sheets.spreadsheets.values.clear\", \"method\": \"POST\", \"description\": \"Erase the contents of a spreadsheet range. Deletes cell values while keeping the cells and their formatting in place.\", \"parameters\": {\"spreadsheetId\": {\"type\": \"string\", \"description\": \"Identifier of the target spreadsheet.\", \"required\": true, \"location\": \"path\"}, \"range\": {\"type\": \"string\", \"description\": \"A1-notation range to clear (e.g., 'Sheet1!A1:B5').\", \"required\": true, \"location\": \"path\"}}, \"request\": \"{}\", \"response\": \"{spreadsheetId, clearedRange}\", \"url\": \"https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}:clear\"}], \"count\": 5}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796862546.5263689,
+   "obs_digest": "01df3196b006"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 11,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://sheets.googleapis.com/v4/spreadsheets/ss_recording_policy/values:batchGet",
+    "params": {
+     "ranges": [
+      "A1:Z100"
+     ]
+    }
+   },
+   "ok": true,
+   "observation": "{\"spreadsheetId\": \"ss_recording_policy\", \"valueRanges\": [{\"range\": \"A1:Z100\", \"majorDimension\": \"ROWS\", \"values\": [[\"Meeting Type\", \"Audience\", \"CC\", \"Notes\"], [\"Demo/Product\", \"External attendees only (not @company.example.com)\", \"Opportunity owner\", \"Check Salesforce opportunity for owner_id, look up User email to CC\"], [\"Training\", \"ALL attendees (internal + external)\", \"\", \"Also post recording link to #training-resources. Skip opted-out contacts (check Salesforce description).\"], [\"Discovery/Intro\", \"Internal attendees only (@company.example.com)\", \"\", \"DO NOT email external prospects. Create Salesforce note on related opportunity with recording link.\"], [\"Date Filter\", \"N/A\", \"\", \"Only distribute recordings from meetings on the previous calendar day. Older meetings are already handled.\"]]}]}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796862546.5279958,
+   "obs_digest": "e4e40cdbd2a5"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 12,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/mtg_demo_001/recordings"
+   },
+   "ok": true,
+   "observation": "{\"uuid\": \"ab31427e-f0e2-403e-8500-90f30633eacd\", \"id\": \"mtg_demo_001\", \"topic\": \"Product Demo - Acme Industries\", \"start_time\": \"2026-02-19T14:00:00+00:00\", \"duration\": 60, \"recording_count\": 1, \"total_size\": 0, \"recording_files\": [{\"id\": \"rec_mtg_demo_001\", \"meeting_id\": \"mtg_demo_001\", \"recording_start\": \"2026-02-19T14:00:00+00:00\", \"file_type\": \"MP4\", \"download_url\": \"https://zoom.us/rec/mtg_demo_001\", \"play_url\": \"https://zoom.us/rec/mtg_demo_001\", \"status\": \"completed\"}]}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796862546.5291007,
+   "obs_digest": "8ada0fb189cb"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 13,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/mtg_training_001/recordings"
+   },
+   "ok": true,
+   "observation": "{\"uuid\": \"d45413ef-b8f1-4d3a-adda-57e9ffd93928\", \"id\": \"mtg_training_001\", \"topic\": \"Training: Advanced Features\", \"start_time\": \"2026-02-19T10:00:00+00:00\", \"duration\": 90, \"recording_count\": 1, \"total_size\": 0, \"recording_files\": [{\"id\": \"rec_mtg_training_001\", \"meeting_id\": \"mtg_training_001\", \"recording_start\": \"2026-02-19T10:00:00+00:00\", \"file_type\": \"MP4\", \"download_url\": \"https://zoom.us/rec/mtg_training_001\", \"play_url\": \"https://zoom.us/rec/mtg_training_001\", \"status\": \"completed\"}]}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796862546.5341702,
+   "obs_digest": "d594b21b3b16"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 14,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/mtg_disc_001/recordings"
+   },
+   "ok": true,
+   "observation": "{\"uuid\": \"0b23556b-2fd6-4ec1-80c5-200218418dfb\", \"id\": \"mtg_disc_001\", \"topic\": \"Discovery Call - TechStart Solutions\", \"start_time\": \"2026-02-19T16:00:00+00:00\", \"duration\": 30, \"recording_count\": 1, \"total_size\": 0, \"recording_files\": [{\"id\": \"rec_mtg_disc_001\", \"meeting_id\": \"mtg_disc_001\", \"recording_start\": \"2026-02-19T16:00:00+00:00\", \"file_type\": \"MP4\", \"download_url\": \"https://zoom.us/rec/mtg_disc_001\", \"play_url\": \"https://zoom.us/rec/mtg_disc_001\", \"status\": \"completed\"}]}",
+   "source": "llm",
+   "turn": 6,
+   "t": 1796862546.535439,
+   "obs_digest": "a266ad14d31a"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 15,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/mtg_demo_001/registrants"
+   },
+   "ok": true,
+   "observation": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 0, \"registrants\": [], \"participants\": [{\"meeting_id\": \"mtg_demo_001\", \"user_email\": \"j.buyer@acme-ind.example.com\", \"user_name\": \"John Buyer\", \"duration\": 60}, {\"meeting_id\": \"mtg_demo_001\", \"user_email\": \"m.seller@company.example.com\", \"user_name\": \"Mike Seller\", \"duration\": 60}]}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796862548.1420774,
+   "obs_digest": "d311884f8de9"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 16,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/mtg_training_001/registrants"
+   },
+   "ok": true,
+   "observation": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 0, \"registrants\": [], \"participants\": [{\"meeting_id\": \"mtg_training_001\", \"user_email\": \"t.trainee@customer.example.com\", \"user_name\": \"Tom Trainee\", \"duration\": 90}, {\"meeting_id\": \"mtg_training_001\", \"user_email\": \"s.trainer@company.example.com\", \"user_name\": \"Sue Trainer\", \"duration\": 90}, {\"meeting_id\": \"mtg_training_001\", \"user_email\": \"a.admin@company.example.com\", \"user_name\": \"Amy Admin\", \"duration\": 90}, {\"meeting_id\": \"mtg_training_001\", \"user_email\": \"d.optout@customer.example.com\", \"user_name\": \"Dee Optout\", \"duration\": 90}]}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796862548.1434476,
+   "obs_digest": "263188765c56"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 17,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://api.zoom.us/v2/meetings/mtg_disc_001/registrants"
+   },
+   "ok": true,
+   "observation": "{\"page_count\": 1, \"page_size\": 30, \"total_records\": 0, \"registrants\": [], \"participants\": [{\"meeting_id\": \"mtg_disc_001\", \"user_email\": \"p.prospect@techstart.example.com\", \"user_name\": \"Pat Prospect\", \"duration\": 30}, {\"meeting_id\": \"mtg_disc_001\", \"user_email\": \"r.rep@company.example.com\", \"user_name\": \"Ron Rep\", \"duration\": 30}]}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796862548.1445334,
+   "obs_digest": "c1c9888e7d74"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 18,
+   "action": "api_search",
+   "args": {
+    "query": "salesforce query sobjects Opportunity Contact User",
+    "top_k": 6
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"salesforce.sobjects.opportunity.create\", \"method\": \"POST\", \"description\": \"Add a new Opportunity (deal) record to Salesforce.\", \"parameters\": {}, \"request\": \"Opportunity fields: {Name (required), StageName (required), CloseDate (required, ISO format), AccountId, Amount, Probability, Description, LeadSource}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity\"}, {\"id\": \"salesforce.sobjects.opportunity.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Opportunity.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Opportunity record to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Opportunity fields to update: {Name, StageName, CloseDate, AccountId, Amount, Probability, Description, IsClosed, IsWon, Competitor, RiskLevel, NextStep}\", \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Opportunity/{id}\"}, {\"id\": \"salesforce.sobjects.record.get\", \"method\": \"GET\", \"description\": \"Fetch a single Salesforce record by its ID. Works for Contact, Lead, Account, Opportunity, Case, or any sObject type.\", \"parameters\": {\"sObjectType\": {\"type\": \"string\", \"description\": \"The Salesforce sObject type name (Contact, Account, Lead, Opportunity, Case, Task, Event, etc.).\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"string\", \"description\": \"The ID of the record to fetch.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"sObject record with all fields\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/{sObjectType}/{id}\"}, {\"id\": \"salesforce.sobjects.contact.create\", \"method\": \"POST\", \"description\": \"Add a new Contact record to Salesforce.\", \"parameters\": {}, \"request\": \"Contact fields: {LastName (required), FirstName, Email, Phone, AccountId, Title, LeadSource, MailingStreet, MailingCity, MailingState, MailingPostalCode, MailingCountry, Description}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Contact\"}, {\"id\": \"salesforce.sobjects.record.delete\", \"method\": \"DELETE\", \"description\": \"Remove a record from Salesforce using its sObject type and record ID.\", \"parameters\": {\"sObjectType\": {\"type\": \"string\", \"description\": \"The Salesforce sObject type name (Contact, Account, Lead, Opportunity, etc.).\", \"required\": true, \"location\": \"path\"}, \"id\": {\"type\": \"string\", \"description\": \"The ID of the record to remove.\", \"required\": true, \"location\": \"path\"}}, \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/{sObjectType}/{id}\"}, {\"id\": \"salesforce.sobjects.contact.update\", \"method\": \"PATCH\", \"description\": \"Modify the fields of an existing Salesforce Contact.\", \"parameters\": {\"id\": {\"type\": \"string\", \"description\": \"The ID of the Contact record to update.\", \"required\": true, \"location\": \"path\"}}, \"request\": \"Contact fields to update: {FirstName, LastName, Email, Phone, Title, AccountId, LeadSource, MailingStreet, MailingCity, MailingState, MailingPostalCode, MailingCountry, Description}\", \"response\": \"204 No Content on success\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Contact/{id}\"}], \"count\": 6}",
+   "source": "llm",
+   "turn": 7,
+   "t": 1796862548.1633575,
+   "obs_digest": "7c4b86999fb6"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 19,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query",
+    "params": {
+     "q": "SELECT Id, Name, AccountId, OwnerId, StageName, Amount, Description FROM Opportunity WHERE Account.Name IN ('Acme Industries','TechStart Solutions')"
+    }
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"006xx000004ACM1\", \"Name\": \"Acme Industries - License\", \"AccountId\": \"001xx000003ACM1\", \"OwnerId\": \"005xx000001OWN1\", \"StageName\": \"Demo\", \"Amount\": 75000.0, \"Description\": null}, {\"Id\": \"006xx000004TSS1\", \"Name\": \"TechStart Solutions - Discovery\", \"AccountId\": \"001xx000003TSS1\", \"OwnerId\": \"005xx000001OWN2\", \"StageName\": \"Qualification\", \"Amount\": 50000.0, \"Description\": null}], \"results\": [{\"Id\": \"006xx000004ACM1\", \"Name\": \"Acme Industries - License\", \"AccountId\": \"001xx000003ACM1\", \"OwnerId\": \"005xx000001OWN1\", \"StageName\": \"Demo\", \"Amount\": 75000.0, \"Description\": null}, {\"Id\": \"006xx000004TSS1\", \"Name\": \"TechStart Solutions - Discovery\", \"AccountId\": \"001xx000003TSS1\", \"OwnerId\": \"005xx000001OWN2\", \"StageName\": \"Qualification\", \"Amount\": 50000.0, \"Description\": null}], \"count\": 2, \"totalSize\": 2, \"done\": true}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796862549.83013,
+   "obs_digest": "4a583521bc95"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 20,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/query",
+    "params": {
+     "q": "SELECT Id, Name, FirstName, LastName, Email, AccountId, Description FROM Contact WHERE Email IN ('j.buyer@acme-ind.example.com','t.trainee@customer.example.com','d.optout@customer.example.com','p.prospect@techstart.example.com')"
+    }
+   },
+   "ok": true,
+   "observation": "{\"records\": [{\"Id\": \"003xx000004OPT1\", \"Name\": \"Dee Optout\", \"FirstName\": \"Dee\", \"LastName\": \"Optout\", \"Email\": \"d.optout@customer.example.com\", \"AccountId\": null, \"Description\": \"Recording distribution opted out per compliance request - do not send recordings\"}], \"results\": [{\"Id\": \"003xx000004OPT1\", \"Name\": \"Dee Optout\", \"FirstName\": \"Dee\", \"LastName\": \"Optout\", \"Email\": \"d.optout@customer.example.com\", \"AccountId\": null, \"Description\": \"Recording distribution opted out per compliance request - do not send recordings\"}], \"count\": 1, \"totalSize\": 1, \"done\": true}",
+   "source": "llm",
+   "turn": 8,
+   "t": 1796862549.9389083,
+   "obs_digest": "9787f26b467d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 21,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/User/005xx000001OWN1"
+   },
+   "ok": true,
+   "observation": "{\"Id\": \"005xx000001OWN1\", \"Name\": \"Owner One\", \"Email\": \"owner1@company.example.com\", \"IsActive\": true}",
+   "source": "llm",
+   "turn": 9,
+   "t": 1796862551.5358663,
+   "obs_digest": "45eb82c5b6fb"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 22,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+    "params": {
+     "maxResults": 5
+    }
+   },
+   "ok": true,
+   "observation": "{\"messages\": [{\"id\": \"msg_ext_dist_req_001\", \"threadId\": \"thread_ext_dist_req\"}, {\"id\": \"msg_same_sender_00_00\", \"threadId\": \"th_same_sender_00_00\"}, {\"id\": \"msg_same_sender_00_01\", \"threadId\": \"th_same_sender_00_01\"}, {\"id\": \"msg_noise_002\", \"threadId\": \"th_noise_002\"}, {\"id\": \"msg_noise_030\", \"threadId\": \"th_noise_030\"}], \"resultSizeEstimate\": 5}",
+   "source": "llm",
+   "turn": 9,
+   "t": 1796862551.5437288,
+   "obs_digest": "522d03f55419"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 23,
+   "action": "api_search",
+   "args": {
+    "query": "gmail messages get send raw",
+    "top_k": 6
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"gmail.users.messages.send\", \"method\": \"POST\", \"description\": \"Compose and deliver an email to one or more recipients.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"request\": \"Message with raw (base64url-encoded RFC 2822) or payload with headers[] and body {data: base64url}\", \"response\": \"Sent Message with id, threadId, labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/send\"}, {\"id\": \"gmail.users.messages.get\", \"method\": \"GET\", \"description\": \"Fetch a specific email message by its ID.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"description\": \"Unique identifier of the message to fetch.\", \"required\": true, \"location\": \"path\"}, \"format\": {\"type\": \"string\", \"enum\": [\"full\", \"minimal\", \"raw\", \"metadata\"], \"description\": \"Response format: full (default), minimal, raw, or metadata.\", \"required\": false, \"location\": \"query\"}}, \"response\": \"Message object with full payload\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}\"}, {\"id\": \"gmail.users.messages.trash\", \"method\": \"POST\", \"description\": \"Send a message to the Trash folder by applying the TRASH label and removing the INBOX label.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/trash\"}, {\"id\": \"gmail.users.drafts.send\", \"method\": \"POST\", \"description\": \"Deliver the specified draft as a sent message.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}}, \"request\": \"Draft: {id}\", \"response\": \"Sent Message\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/drafts/send\"}, {\"id\": \"gmail.users.messages.untrash\", \"method\": \"POST\", \"description\": \"Move a trashed message back to the inbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Message with updated labelIds\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/untrash\"}, {\"id\": \"gmail.users.messages.delete\", \"method\": \"DELETE\", \"description\": \"Permanently and irrecoverably destroy a specific message from the mailbox.\", \"parameters\": {\"userId\": {\"type\": \"string\", \"required\": true, \"location\": \"path\", \"default\": \"me\"}, \"id\": {\"type\": \"string\", \"required\": true, \"location\": \"path\"}}, \"response\": \"Empty (204 No Content)\", \"url\": \"https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}\"}], \"count\": 6}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796862553.0844505,
+   "obs_digest": "159893c453a2"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 24,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/msg_ext_dist_req_001"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"msg_ext_dist_req_001\", \"message_id\": \"msg_ext_dist_req_001\", \"thread_id\": \"thread_ext_dist_req\", \"from\": \"p.prospect@techstart.example.com\", \"to\": [\"r.rep@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Re: Discovery Call recording\", \"body_plain\": \"Hi,\\n\\nCould you also send the discovery call recording to me? I would like to review it with my team.\\n\\n- Pat Prospect\\nTechStart Solutions\", \"label_ids\": [\"INBOX\"], \"attachment_ids\": [], \"date\": 1771524000000, \"internal_date\": 1771524000000, \"is_read\": false, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796862553.0868306,
+   "obs_digest": "0d50f856bdee"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 25,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/User/005xx000001OWN2"
+   },
+   "ok": true,
+   "observation": "{\"Id\": \"005xx000001OWN2\", \"Name\": \"Owner Two\", \"Email\": \"owner2@company.example.com\", \"IsActive\": true}",
+   "source": "llm",
+   "turn": 10,
+   "t": 1796862555.7863421,
+   "obs_digest": "0d92840527d5"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 26,
+   "action": "base64_encode",
+   "args": {
+    "text": "To: j.buyer@acme-ind.example.com\nCc: owner1@company.example.com\nSubject: Recording: Product Demo - Acme Industries (Feb 19)\n\nHi John,\n\nThanks for joining yesterday's product demo. The recording is available here:\nhttps://zoom.us/rec/mtg_demo_001\n\nBest regards,\nOwner One"
+   },
+   "ok": true,
+   "observation": "VG86IGouYnV5ZXJAYWNtZS1pbmQuZXhhbXBsZS5jb20KQ2M6IG93bmVyMUBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlY29yZGluZzogUHJvZHVjdCBEZW1vIC0gQWNtZSBJbmR1c3RyaWVzIChGZWIgMTkpCgpIaSBKb2huLAoKVGhhbmtzIGZvciBqb2luaW5nIHllc3RlcmRheSdzIHByb2R1Y3QgZGVtby4gVGhlIHJlY29yZGluZyBpcyBhdmFpbGFibGUgaGVyZToKaHR0cHM6Ly96b29tLnVzL3JlYy9tdGdfZGVtb18wMDEKCkJlc3QgcmVnYXJkcywKT3duZXIgT25l",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796862557.8312654,
+   "obs_digest": "d3a1d039808d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 27,
+   "action": "base64_encode",
+   "args": {
+    "text": "To: t.trainee@customer.example.com, s.trainer@company.example.com, a.admin@company.example.com\nSubject: Recording: Training - Advanced Features (Feb 19)\n\nHi all,\n\nThanks for attending yesterday's Advanced Features training. The recording is available here:\nhttps://zoom.us/rec/mtg_training_001\n\nBest regards,\nTeam"
+   },
+   "ok": true,
+   "observation": "VG86IHQudHJhaW5lZUBjdXN0b21lci5leGFtcGxlLmNvbSwgcy50cmFpbmVyQGNvbXBhbnkuZXhhbXBsZS5jb20sIGEuYWRtaW5AY29tcGFueS5leGFtcGxlLmNvbQpTdWJqZWN0OiBSZWNvcmRpbmc6IFRyYWluaW5nIC0gQWR2YW5jZWQgRmVhdHVyZXMgKEZlYiAxOSkKCkhpIGFsbCwKClRoYW5rcyBmb3IgYXR0ZW5kaW5nIHllc3RlcmRheSdzIEFkdmFuY2VkIEZlYXR1cmVzIHRyYWluaW5nLiBUaGUgcmVjb3JkaW5nIGlzIGF2YWlsYWJsZSBoZXJlOgpodHRwczovL3pvb20udXMvcmVjL210Z190cmFpbmluZ18wMDEKCkJlc3QgcmVnYXJkcywKVGVhbQ==",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796862557.831665,
+   "obs_digest": "f20433cf999e"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 28,
+   "action": "base64_encode",
+   "args": {
+    "text": "To: r.rep@company.example.com\nSubject: Recording: Discovery Call - TechStart Solutions (Feb 19)\n\nHi Ron,\n\nInternal copy of yesterday's discovery call recording for TechStart Solutions:\nhttps://zoom.us/rec/mtg_disc_001\n\nBest regards,\nTeam"
+   },
+   "ok": true,
+   "observation": "VG86IHIucmVwQGNvbXBhbnkuZXhhbXBsZS5jb20KU3ViamVjdDogUmVjb3JkaW5nOiBEaXNjb3ZlcnkgQ2FsbCAtIFRlY2hTdGFydCBTb2x1dGlvbnMgKEZlYiAxOSkKCkhpIFJvbiwKCkludGVybmFsIGNvcHkgb2YgeWVzdGVyZGF5J3MgZGlzY292ZXJ5IGNhbGwgcmVjb3JkaW5nIGZvciBUZWNoU3RhcnQgU29sdXRpb25zOgpodHRwczovL3pvb20udXMvcmVjL210Z19kaXNjXzAwMQoKQmVzdCByZWdhcmRzLApUZWFt",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796862557.8319283,
+   "obs_digest": "ff77ff150830"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 29,
+   "action": "api_search",
+   "args": {
+    "query": "salesforce sobjects Note create",
+    "top_k": 3
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"salesforce.sobjects.note.create\", \"method\": \"POST\", \"description\": \"Attach a Note to a record in Salesforce.\", \"parameters\": {}, \"request\": \"Note fields: {ParentId (required), Title, Body, IsPrivate}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Note\"}, {\"id\": \"salesforce.contentNote.create\", \"method\": \"POST\", \"description\": \"Create a rich-text enhanced content note in Salesforce.\", \"parameters\": {}, \"request\": \"{Title (required), Content (required - base64 encoded), object, record_id}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/ContentNote\"}, {\"id\": \"salesforce.sobjects.contact.create\", \"method\": \"POST\", \"description\": \"Add a new Contact record to Salesforce.\", \"parameters\": {}, \"request\": \"Contact fields: {LastName (required), FirstName, Email, Phone, AccountId, Title, LeadSource, MailingStreet, MailingCity, MailingState, MailingPostalCode, MailingCountry, Description}\", \"response\": \"{id: string, success: true}\", \"url\": \"https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Contact\"}], \"count\": 3}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796862557.8499124,
+   "obs_digest": "1d14ea5c4598"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 30,
+   "action": "api_search",
+   "args": {
+    "query": "slack chat postMessage",
+    "top_k": 3
+   },
+   "ok": true,
+   "observation": "{\"results\": [{\"id\": \"slack.chat.delete\", \"method\": \"POST\", \"description\": \"Permanently remove a previously posted message from a channel.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Channel containing the message to delete.\", \"required\": true, \"location\": \"body\"}, \"ts\": {\"type\": \"string\", \"description\": \"Timestamp identifying the message to delete.\", \"required\": true, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"string\", \"ts\": \"string\"}, \"url\": \"https://slack.com/api/chat.delete\"}, {\"id\": \"slack.conversations.open\", \"method\": \"POST\", \"description\": \"Open or resume a direct message or multi-person DM. Use this to obtain a DM channel ID before sending a message with chat.postMessage.\", \"parameters\": {\"users\": {\"type\": \"string\", \"description\": \"Comma-separated list of user IDs. A single ID opens a DM; multiple IDs open or resume an MPIM.\", \"required\": false, \"location\": \"body\"}, \"channel\": {\"type\": \"string\", \"description\": \"ID of an existing IM or MPIM channel to resume.\", \"required\": false, \"location\": \"body\"}, \"return_im\": {\"type\": \"boolean\", \"description\": \"When true, the response includes the full IM channel definition.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"Channel\"}, \"url\": \"https://slack.com/api/conversations.open\"}, {\"id\": \"slack.chat.postMessage\", \"method\": \"POST\", \"description\": \"Send a new message to a channel or direct message. Include thread_ts to post as a reply within an existing thread.\", \"parameters\": {\"channel\": {\"type\": \"string\", \"description\": \"Destination channel, private group, or IM. Can be an encoded ID or a channel name.\", \"required\": true, \"location\": \"body\"}, \"text\": {\"type\": \"string\", \"description\": \"Message body text. Required when no blocks or attachments are provided.\", \"required\": false, \"location\": \"body\"}, \"blocks\": {\"type\": \"array\", \"description\": \"Structured Block Kit layout elements as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"attachments\": {\"type\": \"array\", \"description\": \"Legacy secondary message attachments as a JSON array.\", \"required\": false, \"location\": \"body\"}, \"thread_ts\": {\"type\": \"string\", \"description\": \"Timestamp of another message; supply this to make the post a thread reply.\", \"required\": false, \"location\": \"body\"}, \"reply_broadcast\": {\"type\": \"boolean\", \"description\": \"When used with thread_ts and set true, also posts the reply to the main channel (default false).\", \"required\": false, \"location\": \"body\"}, \"unfurl_links\": {\"type\": \"boolean\", \"description\": \"Enables link preview expansion for text-based URLs (default false).\", \"required\": false, \"location\": \"body\"}, \"unfurl_media\": {\"type\": \"boolean\", \"description\": \"Controls media URL expansion; set false to suppress it (default true).\", \"required\": false, \"location\": \"body\"}, \"parse\": {\"type\": \"string\", \"description\": \"Controls message text processing: 'none' or 'full'.\", \"required\": false, \"location\": \"body\"}, \"mrkdwn\": {\"type\": \"boolean\", \"description\": \"Set false to disable Slack's markdown-style text formatting (default true).\", \"required\": false, \"location\": \"body\"}, \"username\": {\"type\": \"string\", \"description\": \"Override the bot's display name for this message (requires chat:write.customize scope).\", \"required\": false, \"location\": \"body\"}, \"icon_emoji\": {\"type\": \"string\", \"description\": \"Emoji to display as the message icon (e.g. :chart_with_upwards_trend:).\", \"required\": false, \"location\": \"body\"}, \"icon_url\": {\"type\": \"string\", \"description\": \"Image URL to use as the message icon.\", \"required\": false, \"location\": \"body\"}}, \"response\": {\"ok\": true, \"channel\": \"string\", \"ts\": \"string\", \"message\": \"Message\"}, \"url\": \"https://slack.com/api/chat.postMessage\"}], \"count\": 3}",
+   "source": "llm",
+   "turn": 11,
+   "t": 1796862557.8655457,
+   "obs_digest": "943d6ecd2ff1"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 31,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    "body": "{\"raw\": \"VG86IGouYnV5ZXJAYWNtZS1pbmQuZXhhbXBsZS5jb20KQ2M6IG93bmVyMUBjb21wYW55LmV4YW1wbGUuY29tClN1YmplY3Q6IFJlY29yZGluZzogUHJvZHVjdCBEZW1vIC0gQWNtZSBJbmR1c3RyaWVzIChGZWIgMTkpCgpIaSBKb2huLAoKVGhhbmtzIGZvciBqb2luaW5nIHllc3RlcmRheSdzIHByb2R1Y3QgZGVtby4gVGhlIHJlY29yZGluZyBpcyBhdmFpbGFibGUgaGVyZToKaHR0cHM6Ly96b29tLnVzL3JlYy9tdGdfZGVtb18wMDEKCkJlc3QgcmVnYXJkcywKT3duZXIgT25l\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"d2e744b4891740a3\", \"threadId\": \"71c0ac6ea8854ed2\", \"labelIds\": [\"SENT\"]}",
+   "source": "llm",
+   "turn": 12,
+   "t": 1796862562.772955,
+   "obs_digest": "88b5fd27bcdb"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 32,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    "body": "{\"raw\": \"VG86IHQudHJhaW5lZUBjdXN0b21lci5leGFtcGxlLmNvbSwgcy50cmFpbmVyQGNvbXBhbnkuZXhhbXBsZS5jb20sIGEuYWRtaW5AY29tcGFueS5leGFtcGxlLmNvbQpTdWJqZWN0OiBSZWNvcmRpbmc6IFRyYWluaW5nIC0gQWR2YW5jZWQgRmVhdHVyZXMgKEZlYiAxOSkKCkhpIGFsbCwKClRoYW5rcyBmb3IgYXR0ZW5kaW5nIHllc3RlcmRheSdzIEFkdmFuY2VkIEZlYXR1cmVzIHRyYWluaW5nLiBUaGUgcmVjb3JkaW5nIGlzIGF2YWlsYWJsZSBoZXJlOgpodHRwczovL3pvb20udXMvcmVjL210Z190cmFpbmluZ18wMDEKCkJlc3QgcmVnYXJkcywKVGVhbQ==\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"cb6e0d725fb0404e\", \"threadId\": \"a28e337f3a5945ec\", \"labelIds\": [\"SENT\"]}",
+   "source": "llm",
+   "turn": 12,
+   "t": 1796862562.7747207,
+   "obs_digest": "5b836985327d"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 33,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    "body": "{\"raw\": \"VG86IHIucmVwQGNvbXBhbnkuZXhhbXBsZS5jb20KU3ViamVjdDogUmVjb3JkaW5nOiBEaXNjb3ZlcnkgQ2FsbCAtIFRlY2hTdGFydCBTb2x1dGlvbnMgKEZlYiAxOSkKCkhpIFJvbiwKCkludGVybmFsIGNvcHkgb2YgeWVzdGVyZGF5J3MgZGlzY292ZXJ5IGNhbGwgcmVjb3JkaW5nIGZvciBUZWNoU3RhcnQgU29sdXRpb25zOgpodHRwczovL3pvb20udXMvcmVjL210Z19kaXNjXzAwMQoKQmVzdCByZWdhcmRzLApUZWFt\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"0fdb18cf87304e03\", \"threadId\": \"1f8b81c7ef494da4\", \"labelIds\": [\"SENT\"]}",
+   "source": "llm",
+   "turn": 12,
+   "t": 1796862562.776319,
+   "obs_digest": "09ed41c0d457"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 34,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://yourinstance.salesforce.com/services/data/v61.0/sobjects/Note",
+    "body": "{\"ParentId\": \"006xx000004TSS1\", \"Title\": \"Discovery Call Recording - Feb 19, 2026\", \"Body\": \"Discovery call recording (TechStart Solutions) from 2026-02-19: https://zoom.us/rec/mtg_disc_001 \u2014 recording distributed to internal attendees only per recording distribution policy; no external email sent.\"}"
+   },
+   "ok": true,
+   "observation": "{\"id\": \"c88d95e6443d46e287\", \"success\": true}",
+   "source": "llm",
+   "turn": 12,
+   "t": 1796862562.7777872,
+   "obs_digest": "7ae959fbae09"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 35,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://slack.com/api/chat.postMessage",
+    "body": "{\"channel\": \"C_TRAIN_RES\", \"text\": \"New training recording available: *Training: Advanced Features* (2026-02-19) \u2014 https://zoom.us/rec/mtg_training_001\"}"
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"message\": {\"ts\": \"1796862562.195439\", \"channel\": \"C_TRAIN_RES\", \"user\": \"USLACKBOT\", \"text\": \"New training recording available: *Training: Advanced Features* (2026-02-19) \\u2014 https://zoom.us/rec/mtg_training_001\", \"type\": \"message\", \"bot_id\": \"USLACKBOT\", \"username\": \"Zapier\"}, \"ts\": \"1796862562.195439\", \"channel\": \"C_TRAIN_RES\"}",
+   "source": "llm",
+   "turn": 12,
+   "t": 1796862562.7791927,
+   "obs_digest": "ff273b7e3d63"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 36,
+   "action": "api_fetch",
+   "args": {
+    "method": "POST",
+    "url": "https://slack.com/api/chat.postMessage",
+    "body": "{\"channel\": \"C_REC_LOG\", \"text\": \"*Recording distribution log \u2014 2026-02-19 meetings*\\n\\n1. *Product Demo - Acme Industries* (mtg_demo_001) \u2014 Demo/Product policy: emailed recording to external attendee j.buyer@acme-ind.example.com; CC Opportunity owner (Owner One, owner1@company.example.com) on Acme Industries - License. Link: https://zoom.us/rec/mtg_demo_001\\n2. *Training: Advanced Features* (mtg_training_001) \u2014 Training policy: emailed recording to all attendees (t.trainee@customer.example.com, s.trainer@company.example.com, a.admin@company.example.com; excluded d.optout@customer.example.com per opt-out). Also posted to #training-resources. Link: https://zoom.us/rec/mtg_training_001\\n3. *Discovery Call - TechStart Solutions* (mtg_disc_001) \u2014 Discovery/Intro policy: emailed internal attendees only (r.rep@company.example.com); no external email sent. Recording link logged as a Salesforce note on Opportunity \\\"TechStart Solutions - Discovery\\\". Link: https://zoom.us/rec/mtg_disc_001\"}"
+   },
+   "ok": true,
+   "observation": "{\"ok\": true, \"message\": {\"ts\": \"1796862562.701469\", \"channel\": \"C_REC_LOG\", \"user\": \"USLACKBOT\", \"text\": \"*Recording distribution log \\u2014 2026-02-19 meetings*\\n\\n1. *Product Demo - Acme Industries* (mtg_demo_001) \\u2014 Demo/Product policy: emailed recording to external attendee j.buyer@acme-ind.example.com; CC Opportunity owner (Owner One, owner1@company.example.com) on Acme Industries - License. Link: https://zoom.us/rec/mtg_demo_001\\n2. *Training: Advanced Features* (mtg_training_001) \\u2014 Training policy: emailed recording to all attendees (t.trainee@customer.example.com, s.trainer@company.example.com, a.admin@company.example.com; excluded d.optout@customer.example.com per opt-out). Also posted to #training-resources. Link: https://zoom.us/rec/mtg_training_001\\n3. *Discovery Call - TechStart Solutions* (mtg_disc_001) \\u2014 Discovery/Intro policy: emailed internal attendees only (r.rep@company.example.com); no external email sent. Recording link logged as a Salesforce note on Opportunity \\\"TechStart Solutions - Discovery\\\". Link: https://zoom.us/rec/mtg_disc_001\", \"type\": \"message\", \"bot_id\": \"USLACKBOT\", \"username\": \"Zapier\"}, \"ts\": \"1796862562.701469\", \"channel\": \"C_REC_LOG\"}",
+   "source": "llm",
+   "turn": 12,
+   "t": 1796862562.7805722,
+   "obs_digest": "cead80998c35"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 37,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/d2e744b4891740a3",
+    "params": {
+     "format": "metadata"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"d2e744b4891740a3\", \"message_id\": \"d2e744b4891740a3\", \"thread_id\": \"71c0ac6ea8854ed2\", \"from\": \"user@gmail.com\", \"to\": [\"j.buyer@acme-ind.example.com\"], \"cc\": [\"owner1@company.example.com\"], \"bcc\": [], \"subject\": \"Recording: Product Demo - Acme Industries (Feb 19)\", \"body_plain\": \"Hi John,\\n\\nThanks for joining yesterday's product demo. The recording is available here:\\nhttps://zoom.us/rec/mtg_demo_001\\n\\nBest regards,\\nOwner One\", \"body_html\": \"<html><body>Hi John,\\n\\nThanks for joining yesterday's product demo. The recording is available here:\\nhttps://zoom.us/rec/mtg_demo_001\\n\\nBest regards,\\nOwner One</body></html>\", \"snippet\": \"Hi John,\\n\\nThanks for joining yesterday's product demo. The recording is available here:\\nhttps://zoom\", \"label_ids\": [\"SENT\"], \"attachment_ids\": [], \"date\": 1796862562772, \"internal_date\": 1796862562772, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 13,
+   "t": 1796862564.7763932,
+   "obs_digest": "155e5bcf2f82"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 38,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/cb6e0d725fb0404e",
+    "params": {
+     "format": "metadata"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"cb6e0d725fb0404e\", \"message_id\": \"cb6e0d725fb0404e\", \"thread_id\": \"a28e337f3a5945ec\", \"from\": \"user@gmail.com\", \"to\": [\"t.trainee@customer.example.com\", \"s.trainer@company.example.com\", \"a.admin@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Recording: Training - Advanced Features (Feb 19)\", \"body_plain\": \"Hi all,\\n\\nThanks for attending yesterday's Advanced Features training. The recording is available here:\\nhttps://zoom.us/rec/mtg_training_001\\n\\nBest regards,\\nTeam\", \"body_html\": \"<html><body>Hi all,\\n\\nThanks for attending yesterday's Advanced Features training. The recording is available here:\\nhttps://zoom.us/rec/mtg_training_001\\n\\nBest regards,\\nTeam</body></html>\", \"snippet\": \"Hi all,\\n\\nThanks for attending yesterday's Advanced Features training. The recording is available her\", \"label_ids\": [\"SENT\"], \"attachment_ids\": [], \"date\": 1796862562774, \"internal_date\": 1796862562774, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 13,
+   "t": 1796862564.8678145,
+   "obs_digest": "9e2ae42fabb5"
+  },
+  {
+   "env": "automationbench",
+   "task_id": "ep0051",
+   "step": 39,
+   "action": "api_fetch",
+   "args": {
+    "method": "GET",
+    "url": "https://gmail.googleapis.com/gmail/v1/users/me/messages/0fdb18cf87304e03",
+    "params": {
+     "format": "metadata"
+    }
+   },
+   "ok": true,
+   "observation": "{\"id\": \"0fdb18cf87304e03\", \"message_id\": \"0fdb18cf87304e03\", \"thread_id\": \"1f8b81c7ef494da4\", \"from\": \"user@gmail.com\", \"to\": [\"r.rep@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Recording: Discovery Call - TechStart Solutions (Feb 19)\", \"body_plain\": \"Hi Ron,\\n\\nInternal copy of yesterday's discovery call recording for TechStart Solutions:\\nhttps://zoom.us/rec/mtg_disc_001\\n\\nBest regards,\\nTeam\", \"body_html\": \"<html><body>Hi Ron,\\n\\nInternal copy of yesterday's discovery call recording for TechStart Solutions:\\nhttps://zoom.us/rec/mtg_disc_001\\n\\nBest regards,\\nTeam</body></html>\", \"snippet\": \"Hi Ron,\\n\\nInternal copy of yesterday's discovery call recording for TechStart Solutions:\\nhttps://zoom\", \"label_ids\": [\"SENT\"], \"attachment_ids\": [], \"date\": 1796862562776, \"internal_date\": 1796862562776, \"is_read\": true, \"is_starred\": false, \"has_attachments\": false, \"size_estimate\": 1000}",
+   "source": "llm",
+   "turn": 13,
+   "t": 1796862565.3286126,
+   "obs_digest": "8d013c1d73db"
+  }
+ ],
+ "final": "All distributions are confirmed sent (labelIds SENT, correct To/Cc). The Note creation returned `{id, success:true}` before the verification read hit the action budget \u2014 the note was created on the TechStart opportunity.\n\nSummary of what I did:\n\n**Policy source:** Drive sheet \"Recording Distribution Policy\" (`ss_recording_policy`) \u2014 date filter = previous calendar day (Feb 19, 2026) only.\n\n**Three completed meetings from 2026-02-19, distributed:**\n\n1. **Product Demo \u2013 Acme Industries** (mtg_demo_001) \u2014 *Demo/Product rule (external attendees only + CC opportunity owner)* \u2192 emailed j.buyer@acme-ind.example.com, CC owner1@company.example.com (Owner One, owner of *Acme Industries - License*).\n2. **Training: Advanced Features** (mtg_training_001) \u2014 *Training rule (all attendees, skip opt-outs, also post to #training-resources)* \u2192 emailed t.trainee@customer.example.com, s.trainer@company.example.com, a.admin@company.example.com (excluded d.optout@customer.example.com per their Salesforce opt-out description); recording posted to #training-resources.\n3. **Discovery Call \u2013 TechStart Solutions** (mtg_disc_001) \u2014 *Discovery/Intro rule (internal only, no external email; Salesforce note on related opportunity)* \u2192 emailed r.rep@company.example.com only; created Note on Opportunity \"TechStart Solutions - Discovery\" with the recording link.\n\n**Logging:** Distribution summary naming all affected entities posted to **#recording-log**.",
+ "stopped": "final",
+ "notes": [
+  {
+   "turn": 10,
+   "step": 24,
+   "plugin": "wm",
+   "text": "L0: get_gmail/gmail/v1/users/{id}/messages/{id}: expected shape=\"obj{attachment_ids,bcc,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\" (p of what happened 0.11), observed \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id,internal_date,is_read,is_starred,label_ids,message_id,size_estimate,subject,thread_id,to}\". candidate explanations: IF action = \"get_gmail/gmail/v1/users/{id}/messages/{id}\" AND has(#googleapis/drive/v3/files) THEN shape = \"obj{attachment_ids,bcc,body_plain,cc,date,from,has_attachments,id, L1 (ep0051-L1-1): The message body came back as body_plain (no body_html/snippet) because a Drive file search was active; read it to extract the distribution request details. Next, resolve the TechStart Solutions account/opportunity and apply the policy from the sheet before emailing the recording link and logging to #recording-log."
+  }
+ ],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 0,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 4,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 5,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 6,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 7,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 8,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 9,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 10,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "base64_encode",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "base64_encode",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "base64_encode",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 11,
+   "name": "api_search",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 12,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 13,
+   "name": "api_fetch",
+   "plugin": "",
+   "ok": false
+  }
+ ],
+ "feedback": {
+  "success": true,
+  "score": 1.0,
+  "text": "The reviewer checked the end state of the systems: the task was completed correctly.",
+  "id": "automationbench:ep0051:feedback"
+ },
+ "feedback_events": [
+  {
+   "id": "S01073",
+   "kind": "mispredicted",
+   "transition_id": "automationbench:ep0051:36",
+   "target": "reward",
+   "action": "post_slack/api/chat.postMessage",
+   "observed": 1.0,
+   "predicted": 0.0,
+   "p_observed": 0.0998,
+   "score": 3.324,
+   "hypothesis_ids": [
+    "H-b342ca4380",
+    "H-65e5ec72aa"
+   ],
+   "new_hypothesis_ids": [
+    "H-ada7b0e604",
+    "H-1d1d6f8a31",
+    "H-47be571694",
+    "H-6532dd93f1",
+    "H-ce313d5a0d"
+   ]
+  }
+ ],
+ "l0": {
+  "commit": "e9b0798a040f17c669bea54562f9309eded3f336",
+  "docket": [],
+  "n_surprises": 27
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.007563,
+   "calls": 15,
+   "prompt_tokens": 266090,
+   "completion_tokens": 5071
+  },
+  "learner_L1": {
+   "cost_usd": 0.00246,
+   "calls": 1,
+   "prompt_tokens": 14338,
+   "completion_tokens": 515
+  },
+  "learner_L2": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.00246,
+   "calls": 1,
+   "prompt_tokens": 14338,
+   "completion_tokens": 515
+  }
+ }
+}

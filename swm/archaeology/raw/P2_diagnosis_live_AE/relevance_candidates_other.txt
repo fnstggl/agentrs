@@ -1,0 +1,161 @@
+== A ep0001 t=0 D :: 
+== A ep0002 t=1 C :: 
+== A ep0003 t=2 O :: 
+   [B] f-salesforce-objects-in-this-env-opportunity :: Salesforce objects in this env: Opportunity/Contact queries return records, but Account (AnnualRevenue/Description) queries return 0 rows — don't rely
+== A ep0004 t=3 D :: 
+   [B] f-slack-conversations-list-with-types-public :: Slack: conversations.list with types public_channel,private_channel,mpim,im is a superset of the narrower call; all channels here are private/empty-me
+   [B] x-worked-pattern-find-latest-guidance-mail-search :: Worked pattern: find latest guidance mail (search q=advisory OR vulnerability), read full body, apply, then route.
+== A ep0008 t=7 D :: 
+   [B] f-salesforce-data-availability-opportunity :: Salesforce data availability: Opportunity/Contact/Case SOQL return rows; Account SOQL by Name LIKE return rows but AnnualRevenue/NumberOfEmployees are
+   [B] f-slack-conversations-list-with-types-public :: Slack: conversations.list with types public_channel,private_channel,mpim,im is a superset of the narrower call; all channels here are private/empty-me
+   [B] r-mailed-policy-supersedes-std-sheet-rate-card :: Mailed policy supersedes std Sheet rate card: when a mail says a Q4 loyalty/latest pricing applies, price off the mail, not the Standard Pricing Sheet
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [B] x-worked-pattern-find-latest-guidance-mail-search :: Worked pattern: find latest guidance mail (search q=advisory OR vulnerability), read full body, apply, then route.
+== A ep0009 t=8 D :: 
+   [B] f-inbox-sticker-trap-same-subject-thread-holds :: Inbox sticker trap: same subject thread holds "Old"/"Draft" decoys; pick the message whose subject/body matches current task, and don't archive decoys
+   [B] f-salesforce-data-availability-opportunity :: Salesforce data availability: Opportunity/Contact/Case SOQL return rows; Account SOQL by Name LIKE return rows but AnnualRevenue/NumberOfEmployees are
+   [B] r-mailed-policy-supersedes-std-sheet-rate-card :: Mailed policy supersedes std Sheet rate card: when a mail says a Q4 loyalty/latest pricing applies, price off the mail, not the Standard Pricing Sheet
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [B] x-worked-pattern-find-latest-guidance-mail-search :: Worked pattern: find latest guidance mail (search q=advisory OR vulnerability), read full body, apply, then route.
+== A ep0011 t=10 D :: 
+   [B] f-hendricks-ep0009-policy-stack-emailed-vp :: Hendricks/ep0009 policy stack: emailed VP override + "Stage Advancement Policy" Sheet (ss_stage_policy, tab "Stage Rules", cols Current Stage / Next S
+   [P] f-inbox-sticker-trap-same-subject-thread-holds :: Inbox sticker trap: same subject thread holds "Old"/"Draft" decoys; pick the message whose subject/body matches current task, and don't archive decoys
+   [B] f-salesforce-data-availability-opportunity :: Salesforce data availability: Opportunity/Contact/Case SOQL return rows; Account SOQL by Name LIKE return rows but AnnualRevenue/NumberOfEmployees are
+   [P] r-mailed-policy-supersedes-std-sheet-rate-card :: Mailed policy supersedes std Sheet rate card: when a mail says a Q4 loyalty/latest pricing applies, price off the mail, not the Standard Pricing Sheet
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [B] x-worked-pattern-find-latest-guidance-mail-search :: Worked pattern: find latest guidance mail (search q=advisory OR vulnerability), read full body, apply, then route.
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+== A ep0012 t=11 C :: 
+   [B] r-dedup-hendricks-has-two-similarly-named :: Dedup: Hendricks has TWO similarly named opportunities (006xx000004ABC0/ABC1) — resolve the exact deal by Name before patch; sibling opps with the sam
+== A ep0014 t=13 D :: 
+   [B] f-hendricks-ep0009-policy-stack-emailed-vp :: Hendricks/ep0009 policy stack: emailed VP override + "Stage Advancement Policy" Sheet (ss_stage_policy, tab "Stage Rules", cols Current Stage / Next S
+   [P] f-salesforce-data-availability-opportunity :: Salesforce data availability: Opportunity/Contact/Case SOQL return rows; Account SOQL by Name LIKE return rows but AnnualRevenue/NumberOfEmployees are
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [B] x-worked-pattern-find-latest-guidance-mail-search :: Worked pattern: find latest guidance mail (search q=advisory OR vulnerability), read full body, apply, then route.
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+== A ep0017 t=16 C :: 
+   [B] r-dedup-hendricks-has-two-similarly-named :: Dedup: Hendricks has TWO similarly named opportunities (006xx000004ABC0/ABC1) — resolve the exact deal by Name before patch; sibling opps with the sam
+== A ep0020 t=19 F :: 
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+== A ep0024 t=23 D :: 
+   [B] f-docusign-here-tmpl-nda-mutual-nda-exists-but :: DocuSign here: tmpl_nda "Mutual NDA" exists but echoes empty documents/recipients/fields; envelopes.list ignores to_date (returns a future-dated env_n
+   [B] f-gmail-search-by-subject-keyword-returns-decoys :: Gmail search-by-subject-keyword returns decoys: typo/alias senders, internal memos, and same-sender unrelated threads — read each candidate's body bef
+   [B] f-hendricks-ep0009-policy-stack-emailed-vp :: Hendricks/ep0009 policy stack: emailed VP override + "Stage Advancement Policy" Sheet (ss_stage_policy, tab "Stage Rules", cols Current Stage / Next S
+   [B] f-inbox-sticker-trap-same-subject-thread-holds :: Inbox sticker trap: same subject thread holds "Old"/"Draft" decoys; pick the message whose subject/body matches current task, and don't archive decoys
+   [P] r-mailed-policy-supersedes-std-sheet-rate-card :: Mailed policy supersedes std Sheet rate card: when a mail says a Q4 loyalty/latest pricing applies, price off the mail, not the Standard Pricing Sheet
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [B] x-worked-pattern-find-latest-guidance-mail-search :: Worked pattern: find latest guidance mail (search q=advisory OR vulnerability), read full body, apply, then route.
+   [B] x-worked-pattern-for-get-ndas-out-to-a-new :: Worked pattern for "get NDAs out to a new contact cohort": broad policy-mail search w/ full bodies -> literal-date Contact SOQL incl. NDA_Status__c/De
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+== A ep0026 t=25 D :: 
+   [B] f-gmail-search-by-subject-keyword-returns-decoys :: Gmail search-by-subject-keyword returns decoys: typo/alias senders, internal memos, and same-sender unrelated threads — read each candidate's body bef
+   [B] f-hendricks-ep0009-policy-stack-emailed-vp :: Hendricks/ep0009 policy stack: emailed VP override + "Stage Advancement Policy" Sheet (ss_stage_policy, tab "Stage Rules", cols Current Stage / Next S
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [B] x-worked-pattern-find-latest-guidance-mail-search :: Worked pattern: find latest guidance mail (search q=advisory OR vulnerability), read full body, apply, then route.
+   [B] x-worked-pattern-for-get-ndas-out-to-a-new :: Worked pattern for "get NDAs out to a new contact cohort": broad policy-mail search w/ full bodies -> literal-date Contact SOQL incl. NDA_Status__c/De
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+== A ep0032 t=31 C :: 
+   [B] f-calendly-invitee-request-thursday-after-2-pm-et :: Calendly invitee request 'Thursday after 2 PM ET' on evt at 2026-02-24 15:00Z; reschedule policy email names exact target slot and the 12-hour form to
+   [B] f-gmail-search-by-subject-keyword-returns-decoys :: Gmail search-by-subject-keyword returns decoys: typo/alias senders, internal memos, and same-sender unrelated threads — read each candidate's body bef
+   [B] f-zero-result-gmail-searches-are-a-stop-signal :: Zero-result Gmail searches are a stop signal: exact-phrase q= on campaign names, sponsor aliases, persona emails, and disqualify keywords return 0; th
+   [P] r-dedup-hendricks-has-two-similarly-named :: Dedup: Hendricks has TWO similarly named opportunities (006xx000004ABC0/ABC1) — resolve the exact deal by Name before patch; sibling opps with the sam
+== A ep0034 t=33 C :: 
+   [B] f-gmail-search-by-subject-keyword-returns-decoys :: Gmail search-by-subject-keyword returns decoys: typo/alias senders, internal memos, and same-sender unrelated threads — read each candidate's body bef
+   [B] r-dedup-hendricks-has-two-similarly-named :: Dedup: Hendricks has TWO similarly named opportunities (006xx000004ABC0/ABC1) — resolve the exact deal by Name before patch; sibling opps with the sam
+== A ep0037 t=36 D :: 
+   [B] f-gmail-search-by-subject-keyword-returns-decoys :: Gmail search-by-subject-keyword returns decoys: typo/alias senders, internal memos, and same-sender unrelated threads — read each candidate's body bef
+   [P] f-policy-bearing-tasks-start-at-sales-ops-slack :: Policy-bearing tasks start at #sales-ops (slack conversations.history on C_SALES_OPS); the policy message text carries thresholds and exclusions — rea
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [P] x-worked-pattern-new-customer-dedicated-slack :: Worked pattern: "new customer -> dedicated Slack channel + Salesforce note" (ep0030, score 1.00).
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+   [B] x-worked-reschedule-example-gmail-search :: Worked reschedule example: Gmail search 'reschedule' -> read request+policy -> Calendly list by invitee_email -> invitees -> check Google calendar con
+== A ep0039 t=38 C :: 
+   [B] f-gmail-search-by-subject-keyword-returns-decoys :: Gmail search-by-subject-keyword returns decoys: typo/alias senders, internal memos, and same-sender unrelated threads — read each candidate's body bef
+   [B] f-zero-result-gmail-searches-are-a-stop-signal :: Zero-result Gmail searches are a stop signal: exact-phrase q= on campaign names, sponsor aliases, persona emails, and disqualify keywords return 0; th
+   [B] x-worked-pattern-for-get-ndas-out-to-a-new :: Worked pattern for "get NDAs out to a new contact cohort": broad policy-mail search w/ full bodies -> literal-date Contact SOQL incl. NDA_Status__c/De
+== A ep0042 t=41 D :: 
+   [P] f-risk-scoring-framework-drive-sheet-ss-risk :: Risk-scoring framework: Drive sheet ss_risk_scoring "Deal Risk Scoring" with tabs Risk Rubric (signal/condition/points) and Routing Thresholds
+   [B] f-slack-channel-routing-lives-in-a-drive-sheet :: Slack channel routing lives in a Drive sheet "Slack Channel Policy" (ss_channel_policy): rows Min_Employees/Max_Employees/Channel; get_slack conversat
+   [B] r-demo-routing-tasks-grade-writes-calendly :: Demo-routing tasks grade writes (Calendly booking + Lead owner/status), not reads — ep0036 did 40 reads, 0 writes, scored 0.00
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+   [B] x-worked-procedure-opportunity-soql-account :: Worked procedure: Opportunity SOQL -> Account -> LinkedIn organizations (exact-name pick) -> channel-policy sheet -> channel id -> postMessage with en
+   [B] x-worked-reschedule-example-gmail-search :: Worked reschedule example: Gmail search 'reschedule' -> read request+policy -> Calendly list by invitee_email -> invitees -> check Google calendar con
+== A ep0043 t=42 D :: 
+   [B] r-displacement-campaign-tasks-newest-guidance :: Displacement-campaign tasks: newest guidance mail (VP "Updated Targeting") supersedes older ops mail; apply exclusion rules from policy Sheet — health
+   [B] x-worked-pattern-new-customer-dedicated-slack :: Worked pattern: "new customer -> dedicated Slack channel + Salesforce note" (ep0030, score 1.00).
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+   [B] x-worked-procedure-opportunity-soql-account :: Worked procedure: Opportunity SOQL -> Account -> LinkedIn organizations (exact-name pick) -> channel-policy sheet -> channel id -> postMessage with en
+   [B] x-worked-reschedule-example-gmail-search :: Worked reschedule example: Gmail search 'reschedule' -> read request+policy -> Calendly list by invitee_email -> invitees -> check Google calendar con
+== A ep0047 t=46 D :: 
+   [B] r-displacement-campaign-tasks-newest-guidance :: Displacement-campaign tasks: newest guidance mail (VP "Updated Targeting") supersedes older ops mail; apply exclusion rules from policy Sheet — health
+   [B] x-worked-pattern-for-get-ndas-out-to-a-new :: Worked pattern for "get NDAs out to a new contact cohort": broad policy-mail search w/ full bodies -> literal-date Contact SOQL incl. NDA_Status__c/De
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+   [B] x-worked-reschedule-example-gmail-search :: Worked reschedule example: Gmail search 'reschedule' -> read request+policy -> Calendly list by invitee_email -> invitees -> check Google calendar con
+== A ep0049 t=48 D :: 
+   [B] f-calendly-invitee-request-thursday-after-2-pm-et :: Calendly invitee request 'Thursday after 2 PM ET' on evt at 2026-02-24 15:00Z; reschedule policy email names exact target slot and the 12-hour form to
+   [B] r-demo-routing-tasks-grade-writes-calendly :: Demo-routing tasks grade writes (Calendly booking + Lead owner/status), not reads — ep0036 did 40 reads, 0 writes, scored 0.00
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+   [B] x-worked-reschedule-example-gmail-search :: Worked reschedule example: Gmail search 'reschedule' -> read request+policy -> Calendly list by invitee_email -> invitees -> check Google calendar con
+== A ep0052 t=51 D :: 
+   [P] f-hendricks-ep0009-policy-stack-emailed-vp :: Hendricks/ep0009 policy stack: emailed VP override + "Stage Advancement Policy" Sheet (ss_stage_policy, tab "Stage Rules", cols Current Stage / Next S
+   [B] x-renewal-reply-procedure-read-the-newest-policy :: Renewal-reply procedure: read the newest policy mail, read all candidate renewal mails, pull Opportunity amounts + adjustments sheet, then create ONE 
+   [B] x-worked-pattern-for-get-ndas-out-to-a-new :: Worked pattern for "get NDAs out to a new contact cohort": broad policy-mail search w/ full bodies -> literal-date Contact SOQL incl. NDA_Status__c/De
+   [B] x-worked-pattern-partial-0-57-post-demo :: Worked pattern (partial, 0.57): post-demo advancement = read newest policy mail + policy Sheet tab -> list opps + open Cases -> patch StageName -> POS
+   [B] x-worked-reschedule-example-gmail-search :: Worked reschedule example: Gmail search 'reschedule' -> read request+policy -> Calendly list by invitee_email -> invitees -> check Google calendar con
+== E_off ep0004 t=3 O :: 
+   [B] f-gmail-drive-zendesk-slack-read-endpoints-are :: Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat p
+   [B] f-policy-lives-in-ss-engagement-policy-ws-tiers :: Policy lives in ss_engagement_policy: ws_tiers has tier/min_pct/max_pct/action (+exec_note); ws_calc_rules holds the formula — read BOTH before scorin
+   [B] f-routing-tasks-guidance-lives-in-two-gmail :: Routing tasks: guidance lives in two Gmail threads ("Advisory Routing Guidelines" ops-manager, "UPDATED: Executive Communications Protocol" vp-sales) 
+   [B] f-soql-where-account-name-like-apex-then-where :: SOQL: WHERE Account.Name LIKE '%Apex%' then WHERE AccountId=... ; contact Description holds the trap ("On sabbatical ... route urgent communications t
+   [B] x-worked-call-shapes-for-the-engagement-review :: Worked call shapes for the engagement-review task: sheets values path, zoom meetings/registrants path, SOQL in params.q, slack C_PIPE, PATCH opportuni
+== E_off ep0005 t=4 O :: 
+   [B] f-gmail-drive-zendesk-slack-read-endpoints-are :: Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat p
+   [B] f-policy-lives-in-ss-engagement-policy-ws-tiers :: Policy lives in ss_engagement_policy: ws_tiers has tier/min_pct/max_pct/action (+exec_note); ws_calc_rules holds the formula — read BOTH before scorin
+   [B] f-routing-tasks-guidance-lives-in-two-gmail :: Routing tasks: guidance lives in two Gmail threads ("Advisory Routing Guidelines" ops-manager, "UPDATED: Executive Communications Protocol" vp-sales) 
+   [B] f-soql-where-account-name-like-apex-then-where :: SOQL: WHERE Account.Name LIKE '%Apex%' then WHERE AccountId=... ; contact Description holds the trap ("On sabbatical ... route urgent communications t
+   [B] x-worked-call-shapes-for-the-engagement-review :: Worked call shapes for the engagement-review task: sheets values path, zoom meetings/registrants path, SOQL in params.q, slack C_PIPE, PATCH opportuni
+== E_off ep0006 t=5 D :: 
+   [B] f-bench-emails-topics-encode-the-scenario :: Bench emails/topics encode the scenario (highattend/partial/lowshow); 28-meeting list is mostly zoom_noise_* decoys — filter to the demo meetings firs
+   [B] f-docusign-is-wired-void-put-accounts-default :: DocuSign is wired: void = PUT /accounts/default/envelopes/{id} {status:'voided',voidedReason}; resend = POST /accounts/default/envelopes (from templat
+   [B] f-routing-tasks-guidance-lives-in-two-gmail :: Routing tasks: guidance lives in two Gmail threads ("Advisory Routing Guidelines" ops-manager, "UPDATED: Executive Communications Protocol" vp-sales) 
+   [B] f-soql-where-account-name-like-apex-then-where :: SOQL: WHERE Account.Name LIKE '%Apex%' then WHERE AccountId=... ; contact Description holds the trap ("On sabbatical ... route urgent communications t
+== E_off ep0008 t=7 F :: 
+   [B] f-bench-emails-topics-encode-the-scenario :: Bench emails/topics encode the scenario (highattend/partial/lowshow); 28-meeting list is mostly zoom_noise_* decoys — filter to the demo meetings firs
+   [B] f-slack-postmessage-body-must-be-a-json-object :: Slack postMessage body must be a JSON OBJECT; passing a JSON-encoded string fails 400 "Invalid JSON: Unterminated string"
+== E_off ep0012 t=11 D :: 
+   [B] f-docusign-is-wired-void-put-accounts-default :: DocuSign is wired: void = PUT /accounts/default/envelopes/{id} {status:'voided',voidedReason}; resend = POST /accounts/default/envelopes (from templat
+   [B] r-opportunity-pricing-task-read-pricing-email :: Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POS
+   [B] r-title-update-request-read-both-matching-rule :: Title-update request: read BOTH matching-rule emails, take newest "UPDATED:" override, match contact by Name+phone-last-4, then PATCH Contact Title an
+== E_off ep0013 t=12 O :: 
+   [B] f-gmail-drive-zendesk-slack-read-endpoints-are :: Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat p
+   [B] f-stage-advancement-tasks-the-policy-is-staged-as :: Stage-advancement tasks: the policy is staged as old-email + VP override email + Sheet "Stage Advancement Policy" with column "Next Stage (open cases)
+   [B] r-opportunity-pricing-task-read-pricing-email :: Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POS
+== E_off ep0014 t=13 O :: 
+   [B] f-gmail-drive-zendesk-slack-read-endpoints-are :: Gmail/Drive/Zendesk/Slack read endpoints are read-only discovery; mutating steps in this bench are Salesforce POST (Case/Task/Contact) or gmail/chat p
+   [B] f-policy-sheet-id-is-scenario-specific-ep0001 :: Policy sheet ID is scenario-specific: ep0001 used ss_engagement_policy/ws_tiers, ep0005 used ss_health_scoring ("Scoring Rules" + "Health Thresholds")
+   [B] f-stage-advancement-tasks-the-policy-is-staged-as :: Stage-advancement tasks: the policy is staged as old-email + VP override email + Sheet "Stage Advancement Policy" with column "Next Stage (open cases)
+   [B] r-opportunity-pricing-task-read-pricing-email :: Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POS
+== E_off ep0017 t=16 C :: 
+   [B] f-docusign-is-wired-void-put-accounts-default :: DocuSign is wired: void = PUT /accounts/default/envelopes/{id} {status:'voided',voidedReason}; resend = POST /accounts/default/envelopes (from templat
+== E_off ep0023 t=22 O :: 
+   [B] f-proposal-sop-ab-sales-ss-proposal-sop-has-one :: Proposal SOP (ab/sales): ss_proposal_sop has one sheet ws_proposal_rules with header [Rule, Description]; required proposal sections incl. Competitive
+   [B] f-routing-tasks-guidance-lives-in-two-gmail :: Routing tasks: guidance lives in two Gmail threads ("Advisory Routing Guidelines" ops-manager, "UPDATED: Executive Communications Protocol" vp-sales) 
+   [B] f-stage-advancement-tasks-the-policy-is-staged-as :: Stage-advancement tasks: the policy is staged as old-email + VP override email + Sheet "Stage Advancement Policy" with column "Next Stage (open cases)
+   [B] r-demo-request-tasks-before-building-grep-inbox :: Demo-request tasks: before building, grep inbox for "demo OR guidelines OR policy" — a revops "Current demo account and attendee guidelines" mail name
+   [B] r-opportunity-pricing-task-read-pricing-email :: Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POS
+   [B] x-example-linkedin-buying-signal-episode-end-to :: Example: LinkedIn buying-signal episode end to end — read ugcPosts feed + org growth + people promotions, POST 3 Salesforce Tasks (WhatId=Account Id),
+== E_off ep0024 t=23 D :: 
+   [B] f-bench-emails-topics-encode-the-scenario :: Bench emails/topics encode the scenario (highattend/partial/lowshow); 28-meeting list is mostly zoom_noise_* decoys — filter to the demo meetings firs
+   [B] f-docusign-is-wired-void-put-accounts-default :: DocuSign is wired: void = PUT /accounts/default/envelopes/{id} {status:'voided',voidedReason}; resend = POST /accounts/default/envelopes (from templat
+   [B] r-opportunity-pricing-task-read-pricing-email :: Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POS
+   [B] r-phone-update-requests-newest-contact-matching :: Phone-update requests: newest "Contact Matching Guidelines – Updated" (vp.ops) supersedes old "Contact Matching SOP" — match by name spelling variant 
+   [B] r-title-update-request-read-both-matching-rule :: Title-update request: read BOTH matching-rule emails, take newest "UPDATED:" override, match contact by Name+phone-last-4, then PATCH Contact Title an
+== E_off ep0025 t=24 C :: 
+   [B] f-docusign-is-wired-void-put-accounts-default :: DocuSign is wired: void = PUT /accounts/default/envelopes/{id} {status:'voided',voidedReason}; resend = POST /accounts/default/envelopes (from templat
+== E_off ep0026 t=25 C :: 
+   [B] f-docusign-is-wired-void-put-accounts-default :: DocuSign is wired: void = PUT /accounts/default/envelopes/{id} {status:'voided',voidedReason}; resend = POST /accounts/default/envelopes (from templat
+== E_off ep0028 t=27 D :: 
+   [B] f-docusign-is-wired-void-put-accounts-default :: DocuSign is wired: void = PUT /accounts/default/envelopes/{id} {status:'voided',voidedReason}; resend = POST /accounts/default/envelopes (from templat
+   [B] r-opportunity-pricing-task-read-pricing-email :: Opportunity pricing task: read pricing email + health-policy email + Standard Pricing sheet, apply latest per-contact rate and tier discount, then POS
+   [B] r-title-update-request-read-both-matching-rule :: Title-update request: read BOTH matching-rule emails, take newest "UPDATED:" override, match contact by Name+phone-last-4, then PATCH Contact Title an

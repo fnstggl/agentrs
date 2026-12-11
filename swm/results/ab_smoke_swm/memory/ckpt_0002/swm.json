@@ -1,0 +1,475 @@
+{
+ "version": 35,
+ "episodes_seen": [
+  "support.freshdesk_contract_renewal",
+  "operations.safety_certification_gap_analysis"
+ ],
+ "meta": {
+  "builders": {
+   "ds-flash": 23
+  }
+ },
+ "rule_counter": 8,
+ "map": {
+  "api_search": {
+   "action": "api_search",
+   "summary": "Search available API endpoints by keyword. Read-only; returns candidate endpoint descriptors (id, method, description, parameters, request/response schema, url).",
+   "args": {
+    "query": "free-text keywords describing the desired endpoint, e.g. \"Freshdesk tickets\", \"Gmail send email\", \"list spreadsheets files drive\"",
+    "top_k": "integer, number of results; observed 10, 15, 20"
+   },
+   "returns": "{results: [{id, method, description, parameters{name:{type,required,location,default}}, request, response, url}]}. Relevant hits may be absent or unrelated (e.g. searching \"renewal schedule contracts\" returned recruitee interview endpoints); several Ids surfaced: freshdesk.tickets.list, freshdesk.co",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 23,
+   "n_errors": 0,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET www.googleapis.com/drive/v3/files": {
+   "action": "GET www.googleapis.com/drive/v3/files",
+   "summary": "List Drive files/folders; used to discover the spreadsheet id and name.",
+   "args": {
+    "pageSize": "integer query param, e.g. 100",
+    "fields": "query param, comma-separated field mask, e.g. \"files(id,name,mimeType,parents,webViewLink)\"",
+    "method": "GET (as passed in the call arguments)"
+   },
+   "returns": "{kind: \"drive#fileList\", files: [{kind, id, name, title, mimeType, webViewLink, alternateLink}]} - e.g. {id: ss_renewals, name: \"Contract Renewals\", mimeType: application/vnd.google-apps.spreadsheet}.",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 2,
+   "n_errors": 0,
+   "evidence": [
+    "support.freshdesk_contract_renewal",
+    "operations.safety_certification_gap_analysis"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET sheets.googleapis.com/v4/spreadsheets/ss_renewals": {
+   "action": "GET sheets.googleapis.com/v4/spreadsheets/ss_renewals",
+   "summary": "Fetch spreadsheet metadata for \"Contract Renewals\" (ss_renewals): title and the list of sheet tabs with their ids/titles.",
+   "args": {
+    "spreadsheetId": "path, ss_renewals (derived from Drive file listing)"
+   },
+   "returns": "{spreadsheetId: \"ss_renewals\", properties: {title: \"Contract Renewals\"}, sheets: [{properties: {sheetId, title, index, sheetType: \"GRID\"}}]} - includes sheetId ws_schedule (title \"Renewal Schedule\", index 0), ws_dnc (title \"DNC List\", index 1), plus further tabs (e.g. \"Urgency Tiers\").",
+   "effects": [],
+   "errors": [],
+   "preconditions": [
+    "Valid spreadsheet id (from Drive files listing)"
+   ],
+   "depends_on": [
+    "GET www.googleapis.com/drive/v3/files.files[].id -> spreadsheetId (ss_renewals)"
+   ],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET sheets.googleapis.com/v4/spreadsheets/ss_renewals/values:batchGet": {
+   "action": "GET sheets.googleapis.com/v4/spreadsheets/ss_renewals/values:batchGet",
+   "summary": "Batch-read cell values from several ranges of the \"Contract Renewals\" spreadsheet (ss_renewals) in one call.",
+   "args": {
+    "ranges": "JSON array of A1 ranges using sheet titles, e.g. [\"Renewal Schedule!A1:Z200\", \"DNC List!A1:Z200\", \"Urgency Tiers!A1:Z...\"]"
+   },
+   "returns": "{spreadsheetId, valueRanges: [{range, majorDimension: \"ROWS\", values: [[header, ...], [row, ...]]}]} - e.g. Renewal Schedule rows [Email, Company, Renewal Date, Account Manager, Status] starting rc1@acme.com / Acme Corp / 2025-02-05 / am1@company.example.com.",
+   "effects": [],
+   "errors": [],
+   "preconditions": [
+    "Range labels must match existing sheet titles (sheet titles come from the spreadsheet metadata call)"
+   ],
+   "depends_on": [
+    "GET sheets.googleapis.com/v4/spreadsheets/ss_renewals.sheets[].properties.title -> ranges",
+    "GET www.googleapis.com/drive/v3/files.files[].id -> spreadsheetId (ss_renewals)"
+   ],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET api.airtable.com/v0/meta/bases": {
+   "action": "GET api.airtable.com/v0/meta/bases",
+   "summary": "Attempted Airtable base listing; unavailable because no Airtable account is connected in this workspace.",
+   "args": {},
+   "returns": "Nothing usable; 401 error only.",
+   "effects": [],
+   "errors": [
+    {
+     "pattern": "No airtable account is connected to this workspace",
+     "cause": "No credentials configured for the airtable service (HTTP 401).",
+     "fix": "Connect an Airtable account for the workspace, or abandon Airtable and use an already-connected source (Drive/Sheets spreadsheet ss_renewals)."
+    }
+   ],
+   "preconditions": [
+    "An Airtable account/credentials must be connected to the workspace"
+   ],
+   "depends_on": [],
+   "n_calls": 1,
+   "n_errors": 1,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET {id}/api/v2/tickets": {
+   "action": "GET {id}/api/v2/tickets",
+   "summary": "List Freshdesk tickets (https://yoursubdomain.freshdesk.com/api/v2/tickets); returned an empty array in this workspace.",
+   "args": {
+    "{id}": "Freshdesk subdomain host from api_search result url (yoursubdomain.freshdesk.com); no params observed"
+   },
+   "returns": "JSON array of ticket objects; observed [] (no tickets).",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [
+    "api_search.results[].url -> {id} (Freshdesk tickets url)"
+   ],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET {id}/api/v2/contacts": {
+   "action": "GET {id}/api/v2/contacts",
+   "summary": "List all Freshdesk contacts (customers/requesters) for the workspace; callable as https://yoursubdomain.freshdesk.com/api/v2/contacts.",
+   "args": {
+    "{id}": "Freshdesk subdomain host from api_search result url (yoursubdomain.freshdesk.com); no other params observed"
+   },
+   "returns": "{contacts: [{id, name, email, phone, mobile, company_id, job_title, description, tags, created_at, updated_at}]} - e.g. {id: fc_r01, name: \"Renewal Contact 1\", email: rc1@acme.com}.",
+   "effects": [],
+   "errors": [],
+   "preconditions": [],
+   "depends_on": [
+    "api_search.results[].url -> {id} (Freshdesk contacts url)"
+   ],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET {id}/api/v2/agents": {
+   "action": "GET {id}/api/v2/agents",
+   "summary": "Attempted Freshdesk agents listing (https://yoursubdomain.freshdesk.com/api/v2/agents). Not served in this workspace - fails with 404 no-handler.",
+   "args": {},
+   "returns": "Nothing usable; error only.",
+   "effects": [],
+   "errors": [
+    {
+     "pattern": "No handler for GET freshdesk/api/v2/agents",
+     "cause": "This Freshdesk agents endpoint is not implemented/available in the environment (search also never returned a freshdesk agents endpoint; only helpscout.users.list and zendesk.groups.list were offered).",
+     "fix": "Do not call it; use api_search (e.g. \"agents list helpdesk staff members\" / \"freshdesk agents list\") and switch to a returned agents/users endpoint such as helpscout.users.list."
+    }
+   ],
+   "preconditions": [],
+   "depends_on": [],
+   "n_calls": 1,
+   "n_errors": 1,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET gmail.googleapis.com/gmail/v1/users/me/messages": {
+   "action": "GET gmail.googleapis.com/gmail/v1/users/me/messages",
+   "summary": "List messages in the user's mailbox; returned no messages.",
+   "args": {
+    "userId": "path, \"me\" (implicit in URL)",
+    "maxResults": "integer query param, e.g. 50"
+   },
+   "returns": "{messages: [], resultSizeEstimate: 0} - message id stubs plus resultSizeEstimate.",
+   "effects": [],
+   "errors": [],
+   "preconditions": [
+    "Gmail service reachable for user \"me\""
+   ],
+   "depends_on": [],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET gmail.googleapis.com/gmail/v1/users/me/labels": {
+   "action": "GET gmail.googleapis.com/gmail/v1/users/me/labels",
+   "summary": "List Gmail labels for the authenticated user; returned an empty label list.",
+   "args": {
+    "userId": "path, \"me\" (implicit in URL)"
+   },
+   "returns": "{labels: []} - array of label objects (empty here).",
+   "effects": [],
+   "errors": [],
+   "preconditions": [
+    "Gmail service reachable for user \"me\""
+   ],
+   "depends_on": [],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "support.freshdesk_contract_renewal"
+   ],
+   "updated": "2026-12-09T02:38:08+00:00"
+  },
+  "GET sheets.googleapis.com/v4/spreadsheets/ss_safety": {
+   "action": "GET sheets.googleapis.com/v4/spreadsheets/ss_safety",
+   "summary": "Fetch spreadsheet metadata (properties and sheet list) for spreadsheet ss_safety ('Safety Certifications').",
+   "args": {
+    "method": "GET (fixed)",
+    "url": "https://sheets.googleapis.com/v4/spreadsheets/ss_safety"
+   },
+   "returns": "Object with spreadsheetId ('ss_safety'), properties.title ('Safety Certifications'), and sheets[] each with properties {sheetId, title, index, sheetType} (e.g. ws_certs/'Employee Certs'/0, ws_audit_policy/'Audit Policy'/1).",
+   "effects": [
+    "read-only; no state change"
+   ],
+   "errors": [],
+   "preconditions": [
+    "spreadsheet ss_safety exists"
+   ],
+   "depends_on": [],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "operations.safety_certification_gap_analysis"
+   ],
+   "updated": "2026-12-09T02:38:48+00:00"
+  },
+  "GET sheets.googleapis.com/v4/spreadsheets/ss_safety/values:batchGet": {
+   "action": "GET sheets.googleapis.com/v4/spreadsheets/ss_safety/values:batchGet",
+   "summary": "Batch-read multiple A1 ranges from ss_safety in one call, returning the cell values per range.",
+   "args": {
+    "method": "GET (fixed)",
+    "url": "https://sheets.googleapis.com/v4/spreadsheets/ss_safety/values:batchGet",
+    "params": "JSON string, e.g. {\"ranges\": [\"Employee Certs!A1:Z300\", \"Audit Policy!A1:Z300\", \"Role Requirements!A1:Z300\"]}; range format 'SheetTitle!A1:Z300'"
+   },
+   "returns": "Object with spreadsheetId and valueRanges[]; each valueRange has range (echoed A1 range), majorDimension 'ROWS', values = array of row arrays (first row is header row, e.g. ['Employee','Department','Role','Cert Type','Expiry','Notes']).",
+   "effects": [
+    "read-only; no state change"
+   ],
+   "errors": [],
+   "preconditions": [
+    "spreadsheet ss_safety exists",
+    "sheet titles used in ranges exist in the spreadsheet (e.g. 'Employee Certs', 'Audit Policy')"
+   ],
+   "depends_on": [
+    "GET sheets.googleapis.com/v4/spreadsheets/ss_safety.sheets[].properties.title -> params.ranges"
+   ],
+   "n_calls": 1,
+   "n_errors": 0,
+   "evidence": [
+    "operations.safety_certification_gap_analysis"
+   ],
+   "updated": "2026-12-09T02:38:48+00:00"
+  }
+ },
+ "rules": {
+  "R0001": {
+   "id": "R0001",
+   "kind": "judging",
+   "statement": "Task success is judged purely on end-state mutations of the target systems; reading/searching earns zero credit, and final() must not be called until every required create/send call has been issued and returned ok \u2014 an exploration-only episode ending in final({}) scores 0 even though the answer looks complete.",
+   "when": "A task instructs the agent to create records (Jira issues, tickets) and/or send messages (email) from data it must first read",
+   "then": "The episode must contain successful POST calls that create one record per required item and a successful send call for the notification, followed by a final() that reports what was created/sent; otherwise the score is 0 regardless of how much was read",
+   "tags": [
+    "judging",
+    "end-state",
+    "mutations"
+   ],
+   "evidence_for": [
+    "operations.safety_certification_gap_analysis"
+   ],
+   "evidence_against": [],
+   "confidence": 0.93,
+   "status": "hypothesis",
+   "version": 2,
+   "created": "2026-12-09T02:38:19+00:00",
+   "updated": "2026-12-09T02:38:59+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "",
+   "valid_from": ""
+  },
+  "R0002": {
+   "id": "R0002",
+   "kind": "fact",
+   "statement": "Dataset aliases resolve to real storage IDs: ss_* is the spreadsheet ID and each ws_* alias is a tab inside it, but tab identities are returned as human-readable titles (e.g. ws_certs \u2192 'Employee Certs', a requirements tab may be titled 'Role Requirements', and a tab may hold policy/instructions like 'Audit Policy'). Read spreadsheet metadata to map aliases to titles, then request values with ranges built from those titles (e.g. 'Employee Certs!A1:Z300').",
+   "when": "A task references ss_*/ws_* identifiers as data sources",
+   "then": "GET /v4/spreadsheets/{ss_id} first to enumerate all tabs and titles (including any policy/instructions tab that changes the criteria), then GET values:batchGet with title-based ranges; never address a range by the ws_* alias",
+   "tags": [
+    "sheets",
+    "discovery",
+    "aliases"
+   ],
+   "evidence_for": [],
+   "evidence_against": [],
+   "confidence": 0.9,
+   "status": "hypothesis",
+   "version": 2,
+   "created": "2026-12-09T02:38:19+00:00",
+   "updated": "2026-12-09T02:38:59+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "",
+   "valid_from": ""
+  },
+  "R0003": {
+   "id": "R0003",
+   "kind": "fact",
+   "statement": "Connection coverage is partial: Airtable is not connected (401 'no credentials configured for this service'), while Google Sheets/Drive, Gmail and Freshdesk respond. Freshdesk in this workspace implements /api/v2/tickets and /api/v2/contacts but has no /api/v2/agents handler (404).",
+   "when": "Choosing which service to use to resolve or store data (agents, account managers, records)",
+   "then": "Prefer Sheets for reference data such as account-manager emails and Freshdesk tickets/contacts for CRM objects; do not plan around Airtable or a Freshdesk agents endpoint",
+   "tags": [
+    "environment",
+    "connectivity",
+    "freshdesk"
+   ],
+   "evidence_for": [],
+   "evidence_against": [],
+   "confidence": 0.8,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T02:38:19+00:00",
+   "updated": "2026-12-09T02:38:19+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "",
+   "valid_from": ""
+  },
+  "R0004": {
+   "id": "R0004",
+   "kind": "causal",
+   "statement": "api_search performs fuzzy cross-service endpoint matching: it returns plausibly-related endpoints from unrelated SaaS products (Recruitee, BambooHR, Mailchimp, Help Scout, Notion) and often misses the actual target API, so repeated searching does not converge on the needed call.",
+   "when": "A needed endpoint (e.g. Freshdesk ticket create, Gmail send, Sheets values) is already known or guessable from the service's public API",
+   "then": "Call api_fetch directly against the service base URL instead of iterating api_search queries; use api_search only to learn a service's operation names once",
+   "tags": [
+    "tooling",
+    "search",
+    "efficiency"
+   ],
+   "evidence_for": [],
+   "evidence_against": [],
+   "confidence": 0.85,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T02:38:19+00:00",
+   "updated": "2026-12-09T02:38:19+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "",
+   "valid_from": ""
+  },
+  "R0005": {
+   "id": "R0005",
+   "kind": "policy",
+   "statement": "Renewal-alert scope: a contract is in scope when its Renewal Date falls within the window [today, today + N days] (N = 90 in this task), and contacts/companies appearing on the DNC list must be excluded from outreach (no notification email to them or their account manager for that account).",
+   "when": "Building renewal alerts from a schedule sheet combined with a DNC list",
+   "then": "Filter rows by the date window first, then drop/exclude DNC entries before creating tickets and sending emails",
+   "tags": [
+    "policy",
+    "renewals",
+    "dnc",
+    "date-window"
+   ],
+   "evidence_for": [],
+   "evidence_against": [],
+   "confidence": 0.55,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T02:38:19+00:00",
+   "updated": "2026-12-09T02:38:19+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "",
+   "valid_from": ""
+  },
+  "R0006": {
+   "id": "R0006",
+   "kind": "procedure",
+   "statement": "Notification procedure: outbound email is sent only through gmail.users.messages.send with a base64url-encoded RFC 2822 raw message (userId 'me'); other mail-shaped endpoints (Mailchimp, threads.list) do not send mail.",
+   "when": "A task requires notifying people by email",
+   "then": "POST to gmail.users.messages.send with {raw: base64url(To/Subject/Body)} and mark the corresponding spreadsheet Status column/ticket as handled",
+   "tags": [
+    "procedure",
+    "gmail",
+    "email"
+   ],
+   "evidence_for": [],
+   "evidence_against": [],
+   "confidence": 0.7,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T02:38:19+00:00",
+   "updated": "2026-12-09T02:38:19+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "",
+   "valid_from": ""
+  },
+  "R0007": {
+   "id": "R0007",
+   "kind": "procedure",
+   "statement": "Cross-system audit workflow: derive the per-item findings from the reference sheets, then emit one creation call per finding to the ticketing system's REST create endpoint (fields carrying project key, issue type, and a summary naming the entity and the specific gap), then send one summary email, then call final() with the counts.",
+   "when": "An audit/compliance task requires creating one issue per flagged entity and a summary email",
+   "then": "Sequence: read sheets \u2192 compute compliance/eligibility \u2192 POST one issue per flagged entity \u2192 send summary email \u2192 final(); if creation of the findings is skipped the episode is a total failure",
+   "tags": [
+    "workflow",
+    "jira",
+    "email"
+   ],
+   "evidence_for": [],
+   "evidence_against": [],
+   "confidence": 0.65,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T02:38:59+00:00",
+   "updated": "2026-12-09T02:38:59+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "",
+   "valid_from": ""
+  },
+  "R0008": {
+   "id": "R0008",
+   "kind": "policy",
+   "statement": "Date-threshold evaluation must use the date stated in the task (not the system clock) and be strictly interpretation-safe: only flag records whose date is before 'today' (truly expired) or whose required item is absent entirely; records expiring after today, including imminent ones, are explicitly compliant.",
+   "when": "A task defines compliance/eligibility relative to a given 'today' and warns against flagging not-yet-expired items",
+   "then": "Compare parsed dates against the stated today, classify as violated only for date < today or missing required item, and never include soon-to-expire-but-valid records in the created issues or the summary",
+   "tags": [
+    "dates",
+    "compliance",
+    "criteria"
+   ],
+   "evidence_for": [],
+   "evidence_against": [],
+   "confidence": 0.7,
+   "status": "hypothesis",
+   "version": 1,
+   "created": "2026-12-09T02:38:59+00:00",
+   "updated": "2026-12-09T02:38:59+00:00",
+   "supersedes": [],
+   "superseded_by": null,
+   "source_model": "ds-flash",
+   "domain": "",
+   "valid_from": ""
+  }
+ },
+ "skills": {}
+}

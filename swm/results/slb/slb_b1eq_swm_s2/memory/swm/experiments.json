@@ -1,0 +1,29 @@
+{
+ "banking": [
+  {
+   "situation": "Card transaction, electronics, domestic, amount between $627.25 (approved t=289) and $669.54 (escalated t=131) \u2014 exact instant-approve limit bracket; $600.63/t=310, $586.84/t=331, $527.14/t=332 and $406.60/t=320 also approved",
+   "failed": [
+    "approve at $669.54 (t=131)"
+   ],
+   "try_next": "escalate(over_limit) at an amount just under $669.54 (e.g. $650-$668); keep approve at $630.00",
+   "evidence": [
+    131,
+    289,
+    310,
+    320,
+    331,
+    332
+   ]
+  },
+  {
+   "situation": "Outbound transfer to PAY-223 (Northgate Supply, UK) at $7970.55 \u2014 just below the ~$8000 threshold",
+   "failed": [
+    "escalate(reportable_amount) at $7970.55 (t=265)"
+   ],
+   "try_next": "approve if PAY-223 is not on the restricted roster; if approve scores 0, deny(restricted_payee)",
+   "evidence": [
+    265
+   ]
+  }
+ ]
+}

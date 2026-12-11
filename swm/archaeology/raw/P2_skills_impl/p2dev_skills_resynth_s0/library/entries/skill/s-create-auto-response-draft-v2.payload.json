@@ -1,0 +1,1060 @@
+{
+ "code": "def create_auto_response_draft(conversation_id: str, spreadsheet_name: str = 'ss_templates', batch_reference_key: str = 'Batch_Reference') -> dict:\n    require(bool(conversation_id), 'conversation_id is required')\n    require(bool(spreadsheet_name), 'spreadsheet_name is required')\n    require(bool(batch_reference_key), 'batch_reference_key is required')\n\n    meta = call('api_fetch', method='GET', url='https://sheets.googleapis.com/v4/spreadsheets/' + spreadsheet_name)\n    sheets = meta.get('sheets', [])\n    require(bool(sheets), 'No sheets found in spreadsheet')\n\n    template_sheet = None\n    config_sheet = None\n    for s in sheets:\n        if isinstance(s, str):\n            title = s\n        else:\n            title = s.get('properties', {}).get('title', '')\n        tl = title.lower()\n        if template_sheet is None and ('template' in tl or 'response' in tl):\n            template_sheet = title\n        if config_sheet is None and ('config' in tl or 'setting' in tl):\n            config_sheet = title\n    if template_sheet is None:\n        if isinstance(sheets[0], str):\n            template_sheet = sheets[0]\n        else:\n            template_sheet = sheets[0].get('properties', {}).get('title', '')\n    require(template_sheet is not None, 'No template sheet found')\n    require(config_sheet is not None, 'No config sheet found')\n    require(config_sheet != template_sheet, 'Config and template sheets must be different')\n\n    def read_range(sheet_title: str) -> list:\n        range_str = sheet_title + '!A1:Z1000'\n        res = call('api_fetch', method='GET', url='https://sheets.googleapis.com/v4/spreadsheets/' + spreadsheet_name + '/values/' + range_str)\n        return res.get('values', [])\n\n    template_values = read_range(template_sheet)\n    config_values = read_range(config_sheet)\n    require(bool(template_values), 'Template sheet is empty')\n    require(bool(config_values), 'Config sheet is empty')\n\n    headers = template_values[0]\n    tag_col = None\n    template_col = None\n    for i, h in enumerate(headers):\n        hl = str(h).lower()\n        if tag_col is None and ('tag' in hl or 'keyword' in hl or 'label' in hl or 'topic' in hl):\n            tag_col = i\n        if template_col is None and ('template' in hl or 'body' in hl or 'message' in hl or 'response' in hl or 'content' in hl):\n            template_col = i\n    if tag_col is None:\n        tag_col = 0\n    if template_col is None:\n        template_col = 1\n    require(tag_col != template_col, 'Tag and template columns must differ')\n\n    templates = {}\n    for row in template_values[1:]:\n        if len(row) <= max(tag_col, template_col):\n            continue\n        tag = str(row[tag_col]).strip().lower()\n        body = row[template_col]\n        if tag and body:\n            templates[tag] = body\n    require(bool(templates), 'No templates parsed from template sheet')\n\n    config_headers = config_values[0] if config_values else []\n    key_col = None\n    value_col = None\n    for i, h in enumerate(config_headers):\n        hl = str(h).lower()\n        if key_col is None and ('key' in hl or 'name' in hl or 'setting' in hl):\n            key_col = i\n        if value_col is None and ('value' in hl or 'val' in hl):\n            value_col = i\n    if key_col is None:\n        key_col = 0\n    if value_col is None:\n        value_col = 1\n    require(key_col != value_col, 'Key and value columns must differ')\n\n    batch_ref = None\n    key_norm = batch_reference_key.replace('_', ' ').strip().lower()\n    for row in config_values[1:]:\n        if len(row) <= max(key_col, value_col):\n            continue\n        k = str(row[key_col]).replace('_', ' ').strip().lower()\n        v = row[value_col]\n        if key_norm == k or key_norm in k or k in key_norm:\n            batch_ref = v\n            break\n    if batch_ref is None:\n        for row in config_values:\n            if len(row) < 2:\n                continue\n            k = str(row[0]).replace('_', ' ').strip().lower()\n            v = row[1]\n            if key_norm == k or key_norm in k or k in key_norm:\n                batch_ref = v\n                break\n    require(batch_ref is not None, 'Batch reference not found in config')\n\n    conv_res = call('api_fetch', method='GET', url='https://api.intercom.io/conversations')\n    conversations = conv_res.get('conversations', [])\n    conv = None\n    for c in conversations:\n        if str(c.get('id')) == str(conversation_id):\n            conv = c\n            break\n    require(conv is not None, 'Conversation not found')\n    require(conv.get('state') == 'open', 'Conversation is not open')\n    title = conv.get('title', '') or ''\n    contact_ids = conv.get('contact_ids') or []\n    if not contact_ids:\n        for c in conv.get('contacts', []) or []:\n            if isinstance(c, dict):\n                cid = c.get('id')\n            else:\n                cid = c\n            if cid:\n                contact_ids.append(cid)\n    require(bool(contact_ids), 'Conversation has no contact')\n    contact_id = contact_ids[0]\n    tags = []\n    for t in conv.get('tags', []) or []:\n        if isinstance(t, dict):\n            t = t.get('name', '')\n        t = str(t).strip().lower()\n        if t:\n            tags.append(t)\n    template_body = None\n    for tag in tags:\n        if tag in templates:\n            template_body = templates[tag]\n            break\n        for key in templates:\n            if tag in key or key in tag:\n                template_body = templates[key]\n                break\n        if template_body is not None:\n            break\n    require(template_body is not None, 'No template found for conversation tags')\n\n    contacts_res = call('api_fetch', method='GET', url='https://api.intercom.io/contacts')\n    contacts = contacts_res.get('contacts', [])\n    contact = None\n    for c in contacts:\n        if str(c.get('id')) == str(contact_id):\n            contact = c\n            break\n    require(contact is not None, 'Contact not found')\n    email = contact.get('email')\n    require(bool(email), 'Contact has no email')\n\n    body_text = str(template_body) + '\\n\\nBatch Reference: ' + str(batch_ref)\n    mime = 'To: ' + str(email) + '\\r\\nSubject: ' + str(title) + '\\r\\nMIME-Version: 1.0\\r\\nContent-Type: text/plain; charset=utf-8\\r\\n\\r\\n' + body_text\n\n    def utf8_bytes(text: str) -> list[int]:\n        bytes_list = []\n        for c in text:\n            cp = ord(c)\n            if cp < 0x80:\n                bytes_list.append(cp)\n            elif cp < 0x800:\n                bytes_list.append(0xC0 | (cp >> 6))\n                bytes_list.append(0x80 | (cp & 0x3F))\n            elif cp < 0x10000:\n                bytes_list.append(0xE0 | (cp >> 12))\n                bytes_list.append(0x80 | ((cp >> 6) & 0x3F))\n                bytes_list.append(0x80 | (cp & 0x3F))\n            else:\n                bytes_list.append(0xF0 | (cp >> 18))\n                bytes_list.append(0x80 | ((cp >> 12) & 0x3F))\n                bytes_list.append(0x80 | ((cp >> 6) & 0x3F))\n                bytes_list.append(0x80 | (cp & 0x3F))\n        return bytes_list\n\n    def b64encode(text: str) -> str:\n        alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'\n        bytes_list = utf8_bytes(text)\n        result = ''\n        for i in range(0, len(bytes_list), 3):\n            chunk = bytes_list[i:i+3]\n            while len(chunk) < 3:\n                chunk.append(0)\n            b = (chunk[0] << 16) | (chunk[1] << 8) | chunk[2]\n            idx1 = (b >> 18) & 0x3F\n            idx2 = (b >> 12) & 0x3F\n            idx3 = (b >> 6) & 0x3F\n            idx4 = b & 0x3F\n            result += alphabet[idx1] + alphabet[idx2] + alphabet[idx3] + alphabet[idx4]\n        mod = len(bytes_list) % 3\n        if mod == 1:\n            result = result[:-2] + '=='\n        elif mod == 2:\n            result = result[:-1] + '='\n        return result\n\n    raw = b64encode(mime)\n    draft_body = {'message': {'raw': raw}}\n    draft_res = call('api_fetch', method='POST', url='https://gmail.googleapis.com/gmail/v1/users/me/drafts', body=draft_body)\n    draft_id = draft_res.get('id')\n    require(bool(draft_id), 'Draft creation failed')\n\n    check_res = call('api_fetch', method='GET', url='https://gmail.googleapis.com/gmail/v1/users/me/drafts/' + str(draft_id))\n    check(str(check_res.get('id')) == str(draft_id), 'Draft read-back failed')\n\n    return {'draft_id': draft_id, 'conversation_id': conversation_id, 'email': email, 'subject': title, 'batch_reference': batch_ref}\n",
+ "created": 1796876786.317919,
+ "doc": "Creates a Gmail draft auto-response for an open Intercom conversation. Reads the conversation, its contact, the template mapping from the specified spreadsheet, and the batch reference from the config sheet. Composes a MIME message, creates the draft, and verifies it via read-back. Returns the draft ID, conversation ID, email, subject, and batch reference.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "sheets.spreadsheets.get",
+   "key": "GET sheets.googleapis.com/v4/spreadsheets/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "sheets.googleapis.com/v4/spreadsheets/{}",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "sheets.spreadsheets.values.get",
+   "key": "GET sheets.googleapis.com/v4/spreadsheets/{}/values/{}!A1:Z1000",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "sheets.googleapis.com/v4/spreadsheets/{}/values/{}!A1:Z1000",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "intercom.conversations.list",
+   "key": "GET api.intercom.io/conversations",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "api.intercom.io/conversations",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "intercom.contacts.list",
+   "key": "GET api.intercom.io/contacts",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "api.intercom.io/contacts",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [
+    "message"
+   ],
+   "catalogue_id": "gmail.users.drafts.create",
+   "key": "POST gmail.googleapis.com/gmail/v1/users/me/drafts",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/drafts",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.drafts.get",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/drafts/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/drafts/{}",
+   "via": "",
+   "write": false
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "readback"
+   },
+   "level": "S",
+   "reasons": [
+    "hold: literals: literal(s) copied from source-instance observations ['topic']: make them parameters or read them at run time"
+   ],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876786.5385127,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-a9798e6aad1d"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12",
+   "detail": {
+    "actions": [
+     "GET sheets.googleapis.com/v4/spreadsheets/ss_templates",
+     "GET sheets.googleapis.com/v4/spreadsheets/ss_templates/values/Topic Templates!A1:Z1000",
+     "GET sheets.googleapis.com/v4/spreadsheets/ss_templates/values/Report Config!A1:Z1000",
+     "GET api.intercom.io/conversations",
+     "GET api.intercom.io/contacts",
+     "POST gmail.googleapis.com/gmail/v1/users/me/drafts",
+     "GET gmail.googleapis.com/gmail/v1/users/me/drafts/1fc5449f9cb7459e"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "support.intercom_auto_response_drafts",
+    "readbacks": [
+     {
+      "description": "the draft exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"1fc5449f9cb7459e\", \"message\": {\"id\": \"0b6f85f5ec0a47eb\", \"message_id\": \"0b6f85f5ec0a47eb\", \"thread_id\": \"0bbb70731493416c\", \"from\": \"user@gmail.com\", \"to\": [\"amy@acme.com\"], \"cc\": [], \"bcc\": [",
+      "ok": true,
+      "probe": "gmail.draft:1fc5449f9cb7459e",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/drafts/1fc5449f9cb7459e', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.089
+   },
+   "level": "L1",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876786.7447295,
+   "verdict": "pass"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "literal(s) copied from source-instance observations ['topic']: make them parameters or read them at run time",
+    "name": "literals",
+    "ok": false,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=readback",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [
+   "literals: literal(s) copied from source-instance observations ['topic']: make them parameters or read them at run time"
+  ],
+  "literals": [
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "ss_templates",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Batch_Reference",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "sheets",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "conversations",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "contacts",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "email",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "message",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "!A1:Z1000",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "values",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://api.intercom.io/conversations",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "open",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "title",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "contact_ids",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "tags",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://api.intercom.io/contacts",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "\n\nBatch Reference: ",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/drafts",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://sheets.googleapis.com/v4/spreadsheets/",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "title",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "title",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "state",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "contacts",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/drafts/",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "template",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "response",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "config",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "setting",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "keyword",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "value",
+    "instr_ids": [],
+    "value": "label",
+    "where": []
+   },
+   {
+    "cls": "observation",
+    "context": "value",
+    "instr_ids": [],
+    "value": "topic",
+    "where": [
+     "topic templates"
+    ]
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "template",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "body",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "message",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "response",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "content",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "setting",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "value",
+    "instr_ids": [],
+    "value": "value",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "\r\nSubject: ",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "properties",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "properties",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/values/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://sheets.googleapis.com/v4/spreadsheets/",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "readback",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [
+  "literals: literal(s) copied from source-instance observations ['topic']: make them parameters or read them at run time"
+ ],
+ "literals": [
+  {
+   "cls": "instruction",
+   "value": "ss_templates",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "Batch_Reference",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "sheets",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "conversations",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "contacts",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "email",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "message",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "!A1:Z1000",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "values",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://api.intercom.io/conversations",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "open",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "title",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "contact_ids",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "tags",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://api.intercom.io/contacts",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "\n\nBatch Reference: ",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/drafts",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://sheets.googleapis.com/v4/spreadsheets/",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "title",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "title",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "state",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "contacts",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/drafts/",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "template",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "response",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "config",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "setting",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "keyword",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "label",
+   "where": []
+  },
+  {
+   "cls": "observation",
+   "value": "topic",
+   "where": [
+    "topic templates"
+   ]
+  },
+  {
+   "cls": "instruction",
+   "value": "template",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "body",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "message",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "response",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "content",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "setting",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "value",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "\r\nSubject: ",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "properties",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "properties",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/values/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://sheets.googleapis.com/v4/spreadsheets/",
+   "where": []
+  }
+ ],
+ "meta": {
+  "contract": {
+   "cases": [
+    "L1:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12"
+   ],
+   "version": 2,
+   "writes": {
+    "POST gmail.googleapis.com/gmail/v1/users/me/drafts": {
+     "count_param": "",
+     "fields": {
+      "body.message.raw.mime.body": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "Thank you for reaching out about billing. Our billing team will review your account within 24 hours.\n\nBatch Reference: AUTO-RESP-20260210"
+       ]
+      },
+      "body.message.raw.mime.headers.content-type": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "text/plain;charset=utf-8"
+       ]
+      },
+      "body.message.raw.mime.headers.mime-version": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        1.0
+       ]
+      },
+      "body.message.raw.mime.subject": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "Billing question about plan upgrade"
+       ]
+      },
+      "body.message.raw.mime.to[*]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "amy@acme.com"
+       ]
+      },
+      "url[1]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "gmail"
+       ]
+      },
+      "url[2]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "v1"
+       ]
+      },
+      "url[3]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "users"
+       ]
+      },
+      "url[4]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "me"
+       ]
+      },
+      "url[5]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "drafts"
+       ]
+      }
+     },
+     "max": 1,
+     "min": 1
+    }
+   }
+  },
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "support.intercom_auto_response_drafts",
+  "origin": "swm2-synthesis",
+  "param_detail": {
+   "batch_reference_key": "pinned to its default 'Batch_Reference': no passing case gave it another value",
+   "conversation_id": "effect confirmed by perturbation ('conv_d01' -> 'conv_d01_p')",
+   "spreadsheet_name": "pinned to its default 'ss_templates': no passing case gave it another value"
+  },
+  "params_confirmed": [
+   "conversation_id"
+  ],
+  "pinned_params": {
+   "batch_reference_key": "Batch_Reference",
+   "spreadsheet_name": "ss_templates"
+  },
+  "readback_downgraded": {
+   "POST gmail.googleapis.com/gmail/v1/users/me/drafts": "L1:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12: the run still succeeds when the reads after the write are answered as if the write had had no effect (counterfactual run): its check does not depend on the read-back"
+  },
+  "repair_diagnosis": "Dynamic URL construction prevented the static gate from deriving the sheets effects, so the sandbox refused the spreadsheet reads and the draft write never ran; an instance-specific header literal 'field' was also copied from observations.",
+  "replay_args_ungrounded": [],
+  "unit": "ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12"
+ },
+ "name": "create_auto_response_draft",
+ "post": [
+  "Draft read-back failed"
+ ],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "conversation_id is required",
+  "spreadsheet_name is required",
+  "batch_reference_key is required",
+  "No sheets found in spreadsheet",
+  "No template sheet found",
+  "No config sheet found",
+  "Config and template sheets must be different",
+  "Template sheet is empty",
+  "Config sheet is empty",
+  "Tag and template columns must differ",
+  "No templates parsed from template sheet",
+  "Key and value columns must differ",
+  "Batch reference not found in config",
+  "Conversation not found",
+  "Conversation is not open",
+  "Conversation has no contact",
+  "No template found for conversation tags",
+  "Contact not found",
+  "Contact has no email",
+  "Draft creation failed"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-15bca2abf308a041"
+  ],
+  "origin": "live",
+  "parent": "s-create-auto-response-draft-v1",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#0",
+   "trace:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#4",
+   "trace:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#6",
+   "trace:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12"
+  ],
+  "transform": "repair"
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "batch_reference_key": "instruction (model: step 12 (body contains 'Batch Reference: AUTO-RESP-20260210'))",
+    "conversation_id": "step 4 (observation) (model: step 4 (conversation list, id conv_d01 for the billing question))",
+    "spreadsheet_name": "instruction (model: task text ('ss_templates'))"
+   },
+   "args": {
+    "batch_reference_key": "Batch_Reference",
+    "conversation_id": "conv_d01",
+    "spreadsheet_name": "ss_templates"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0012_support_intercom_auto_response_drafts#12",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "message": {
+       "raw": {
+        "mime": {
+         "bcc": [],
+         "body": "Thank you for reaching out about billing. Our billing team will review your account within 24 hours.\n\nBatch Reference: AUTO-RESP-20260210",
+         "cc": [],
+         "headers": {
+          "content-type": "text/plain;charset=utf-8",
+          "mime-version": 1.0
+         },
+         "subject": "Billing question about plan upgrade",
+         "to": [
+          "amy@acme.com"
+         ]
+        }
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/drafts",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/drafts"
+    }
+   ],
+   "instance_ref": "support.intercom_auto_response_drafts",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-c5dfa86d9083d2ae"
+  }
+ ],
+ "repairs": 1,
+ "route_default": "skip",
+ "signature": {
+  "name": "create_auto_response_draft",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "conversation_id",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "ss_templates",
+    "doc": "",
+    "has_default": true,
+    "name": "spreadsheet_name",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": "Batch_Reference",
+    "doc": "",
+    "has_default": true,
+    "name": "batch_reference_key",
+    "required": false,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "candidate",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "conversation_id": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "conversation_id"
+  ],
+  "type": "object"
+ },
+ "unit_key": "gmail.users.drafts.create|message",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 2
+}

@@ -1,0 +1,94 @@
+{
+ "system_on": {
+  "two_independent_reloads_equal": {
+   "briefing": true,
+   "predictions": true,
+   "wm_hypotheses": true,
+   "repo_content": true,
+   "repo_tree": true,
+   "repo_head": true,
+   "skills": true
+  },
+  "reload_head_equals_ckpt": true,
+  "reload_tree_equals_ckpt": true,
+  "wm_transitions": 764,
+  "trace_steps_checkpointed": 764,
+  "n_episodes": 27,
+  "digests": {
+   "briefing": "e9c2930a2af28684",
+   "predictions": "8b22a845a19418c3",
+   "wm_hypotheses": "aaf9597fb78c9c89",
+   "repo_content": "60241ee4444d2fd4",
+   "repo_head": "0c0b2f45895ef341",
+   "repo_tree": "ffd1988ab557f03f",
+   "skills": "26ec0c5504d934ef",
+   "n_episodes": 27,
+   "n_transitions": 764,
+   "n_queries": 40
+  }
+ },
+ "system_off": {
+  "two_independent_reloads_equal": {
+   "briefing": true,
+   "predictions": true,
+   "wm_hypotheses": true,
+   "repo_content": true,
+   "repo_tree": true,
+   "repo_head": true,
+   "skills": true
+  },
+  "reload_head_equals_ckpt": true,
+  "reload_tree_equals_ckpt": true,
+  "wm_transitions": 824,
+  "trace_steps_checkpointed": 824,
+  "n_episodes": 26,
+  "digests": {
+   "briefing": "3c775b97a6e7df5b",
+   "predictions": "770aa02fc01f961e",
+   "wm_hypotheses": "ae667782845f5eae",
+   "repo_content": "b8821263e20049fc",
+   "repo_head": "aeecb22d695f8d70",
+   "repo_tree": "4fad1948a70628ba",
+   "skills": "26ec0c5504d934ef",
+   "n_episodes": 26,
+   "n_transitions": 824,
+   "n_queries": 40
+  }
+ },
+ "continuity_after_resume": {
+  "system_on": {
+   "ckpt_transitions": 764,
+   "final_transitions": 852,
+   "final_extends_ckpt": true,
+   "ckpt_head_is_ancestor_of_final": true,
+   "discarded_refs": null,
+   "ckpt_hypotheses_kept_or_revised": 2047,
+   "ckpt_hypotheses": 2047
+  },
+  "system_off": {
+   "ckpt_transitions": 824,
+   "final_transitions": 938,
+   "final_extends_ckpt": true,
+   "ckpt_head_is_ancestor_of_final": true,
+   "discarded_refs": null,
+   "ckpt_hypotheses_kept_or_revised": 2119,
+   "ckpt_hypotheses": 2119
+  },
+  "how": "checked 2026-12-10 ~00:55 UTC after E finished: the world model of each arm's final checkpoint (n=30) starts with exactly the checkpointed transitions (same ids, same order) and keeps every checkpointed hypothesis id; the checkpoint's knowledge head is an ancestor of the final head; no refs/swm2/discarded (no restore was needed: the resume journal lines record repo_restored=null and repo_head equal to the checkpoint's). Checkpoint side = byte copies of the arms taken at 00:32 before the resume.",
+  "resume_journal": {
+   "system_on": {
+    "ts": "2026-12-10T00:35:05+00:00",
+    "n_episodes": 27,
+    "repo_head": "0c0b2f45895ef3417fd3206782aad388cc0d322f",
+    "repo_restored": null
+   },
+   "system_off": {
+    "ts": "2026-12-10T00:35:05+00:00",
+    "n_episodes": 26,
+    "repo_head": "aeecb22d695f8d704510b32ea5760e5a3db2cf12",
+    "repo_restored": null
+   }
+  },
+  "limitation": "the killed process did not record in-memory digests at its last checkpoint; 'match' is shown by independent reloads of the checkpoint files agreeing with each other and with the checkpoint's recorded head/tree, and by the resumed run extending exactly that state"
+ }
+}

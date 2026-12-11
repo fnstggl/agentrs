@@ -1,0 +1,15 @@
+# run_id                 method              cap   extra
+# Trimmed 03:34 UTC before launch: banking_l1 is at ceiling for both learners (GLM runs) and was the development
+# scenario, so its third seeds and ablations (swm_s2, notesc_s2, swm_rules, swm_noexp, append-only notes) and the
+# DeepSeek RAG reproduction (paper reports it; we ran RAG with GLM; ~$3 at DeepSeek miss prices) were dropped to fund
+# the held-out banking_l2 comparison and a retention test against unscoped notes. Nothing below had started.
+slb_b1_blind_s0          blind               0.40
+slb_b1_oracle_s0         oracle              0.40
+slb_b1_swm_s0            swm                 1.50
+slb_b1_swm_s1            swm                 1.50
+slb_b1_notesc_s0         notes_consolidated  1.50
+slb_b1_notesc_s1         notes_consolidated  1.50
+# builder x executor: DeepSeek-Pro builds, DeepSeek-Flash executes
+slb_b1_swm_pro_s0        swm                 2.50  --learn ds-pro --learn-effort medium --learn-max-tokens 32000
+# slb_b1_g_swm_pro_s0 (DS-Pro builds, GLM executes) dropped 03:35: GLM self-built memory already scores 95-100 here, so a
+# stronger builder can add at most ~5 points; its OpenRouter share funds GLM on held-out banking_l2 instead.

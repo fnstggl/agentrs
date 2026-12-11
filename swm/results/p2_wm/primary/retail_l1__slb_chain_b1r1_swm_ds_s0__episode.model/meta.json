@@ -1,0 +1,333 @@
+{
+ "format": "swm2.wm/1",
+ "config": {
+  "min_support": 1,
+  "abstain_below": 0.5,
+  "lam": 1.0,
+  "temporal_min_support": 3,
+  "override_acc": 0.9,
+  "recent_window": 300,
+  "old_weight": 0.5,
+  "refute_min_wrong": 2,
+  "refute_acc": 0.5,
+  "supported_n": 3,
+  "supported_acc": 0.8,
+  "accept_acc": 0.75,
+  "max_new_per_event": 12,
+  "max_per_bucket": 400,
+  "max_compare": 160,
+  "drift_min_support": 4,
+  "drift_streak": 2,
+  "propose_on_uncertain": true,
+  "propose_on_contradiction": true,
+  "max_reexplain": 2,
+  "unseen_mass": 0.02,
+  "doc_actions": [
+   "read_docs"
+  ]
+ },
+ "constants": [],
+ "summary": {
+  "transitions": 1550,
+  "hypotheses": 3044,
+  "status": {
+   "supported": 387,
+   "live": 1400,
+   "refuted": 349,
+   "retired": 908
+  },
+  "events": {
+   "novel": 16,
+   "mispredicted": 239,
+   "hypothesis_refuted": 2515,
+   "drift_suspected": 101
+  },
+  "proposals": {
+   "calls": 1091,
+   "proposed": 15115,
+   "accepted": 3044
+  }
+ },
+ "calibration": {
+  "effect:order.cancel_reason|cancel_pending_order": {
+   "n": 25,
+   "coverage": 0.96,
+   "acc_covered": 1.0,
+   "logloss": 0.3284123937904284,
+   "brier": 0.004958885733661252,
+   "ece": 0.04931235934259214
+  },
+  "effect:order.exchange_payment_method_id|exchange_delivered_order_items": {
+   "n": 31,
+   "coverage": 0.9354838709677419,
+   "acc_covered": 0.9655172413793104,
+   "logloss": 0.41515707956141296,
+   "brier": 0.02869592804249292,
+   "ece": 0.11542648435927398
+  },
+  "effect:order.exchange_price_difference|exchange_delivered_order_items": {
+   "n": 31,
+   "coverage": 0.3548387096774194,
+   "acc_covered": 0.0,
+   "logloss": 4.410861335141117,
+   "brier": 0.222370568255589,
+   "ece": 0.442409727740351
+  },
+  "effect:order.payment_history#len|cancel_pending_order": {
+   "n": 25,
+   "coverage": 0.96,
+   "acc_covered": 1.0,
+   "logloss": 0.05298121190933979,
+   "brier": 0.018178367955296308,
+   "ece": 0.035491810516904775
+  },
+  "effect:order.payment_history#len|exchange_delivered_order_items": {
+   "n": 31,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.029477947360395492,
+   "brier": 0.006737977624469747,
+   "ece": 0.024773632335839374
+  },
+  "effect:order.payment_history#len|modify_pending_order_items": {
+   "n": 53,
+   "coverage": 0.9811320754716981,
+   "acc_covered": 1.0,
+   "logloss": 0.14170937417475174,
+   "brier": 0.0010289134477519124,
+   "ece": 0.010792758140557043
+  },
+  "effect:order.payment_history#len|return_delivered_order_items": {
+   "n": 68,
+   "coverage": 0.9852941176470589,
+   "acc_covered": 1.0,
+   "logloss": 0.017435626394901618,
+   "brier": 0.004585560510413425,
+   "ece": 0.013774139594215605
+  },
+  "effect:order.return_reason|return_delivered_order_items": {
+   "n": 68,
+   "coverage": 0.9852941176470589,
+   "acc_covered": 1.0,
+   "logloss": 0.1257222359106192,
+   "brier": 0.001774326601176211,
+   "ece": 0.023140346577848993
+  },
+  "effect:order.return_refund_amount|return_delivered_order_items": {
+   "n": 68,
+   "coverage": 0.1323529411764706,
+   "acc_covered": 0.3333333333333333,
+   "logloss": 4.174478834269585,
+   "brier": 0.12590315238091984,
+   "ece": 0.2688819998266341
+  },
+  "effect:order.status|cancel_pending_order": {
+   "n": 25,
+   "coverage": 0.96,
+   "acc_covered": 1.0,
+   "logloss": 0.355962501080234,
+   "brier": 0.009412689970230653,
+   "ece": 0.07424298475818604
+  },
+  "effect:order.status|exchange_delivered_order_items": {
+   "n": 31,
+   "coverage": 0.967741935483871,
+   "acc_covered": 1.0,
+   "logloss": 0.07444787176680535,
+   "brier": 0.008651946281087767,
+   "ece": 0.06947612594276344
+  },
+  "effect:order.status|return_delivered_order_items": {
+   "n": 68,
+   "coverage": 0.9852941176470589,
+   "acc_covered": 1.0,
+   "logloss": 0.04280696955553426,
+   "brier": 0.004977965843328002,
+   "ece": 0.039828806299983366
+  },
+  "reward|cancel_pending_order": {
+   "n": 25,
+   "coverage": 0.92,
+   "acc_covered": 0.6521739130434783,
+   "logloss": 0.7113908498587854,
+   "brier": 0.2385173399150339,
+   "ece": 0.24438964644187272
+  },
+  "reward|exchange_delivered_order_items": {
+   "n": 31,
+   "coverage": 0.967741935483871,
+   "acc_covered": 1.0,
+   "logloss": 0.07899576901773846,
+   "brier": 0.010366325611455764,
+   "ece": 0.07286960664484167
+  },
+  "reward|finish": {
+   "n": 42,
+   "coverage": 0.9761904761904762,
+   "acc_covered": 0.8048780487804879,
+   "logloss": 0.6817851372503939,
+   "brier": 0.1637996289628728,
+   "ece": 0.15098665088968138
+  },
+  "reward|modify_pending_order_items": {
+   "n": 53,
+   "coverage": 0.9622641509433962,
+   "acc_covered": 0.9803921568627451,
+   "logloss": 0.20517036103680086,
+   "brier": 0.05073363317093106,
+   "ece": 0.13112724444071933
+  },
+  "reward|return_delivered_order_items": {
+   "n": 68,
+   "coverage": 0.9852941176470589,
+   "acc_covered": 1.0,
+   "logloss": 0.040682507581448375,
+   "brier": 0.004120027321000219,
+   "ece": 0.03830508123206675
+  },
+  "shape|cancel_pending_order": {
+   "n": 25,
+   "coverage": 0.96,
+   "acc_covered": 1.0,
+   "logloss": 0.355962501080234,
+   "brier": 0.009412689970230653,
+   "ece": 0.07424298475818604
+  },
+  "shape|exchange_delivered_order_items": {
+   "n": 31,
+   "coverage": 0.967741935483871,
+   "acc_covered": 1.0,
+   "logloss": 0.29008050814319014,
+   "brier": 0.007361623700442606,
+   "ece": 0.06302451303953763
+  },
+  "shape|find_user_id_by_name_zip": {
+   "n": 216,
+   "coverage": 0.9953703703703703,
+   "acc_covered": 1.0,
+   "logloss": 0.0464276490643316,
+   "brier": 0.0010561438364923984,
+   "ece": 0.013842050198922148
+  },
+  "shape|get_order_details": {
+   "n": 218,
+   "coverage": 0.9770642201834863,
+   "acc_covered": 0.49295774647887325,
+   "logloss": 0.7223262767364627,
+   "brier": 0.25903684969502433,
+   "ece": 0.07884309548402324
+  },
+  "shape|get_product_details": {
+   "n": 165,
+   "coverage": 0.9939393939393939,
+   "acc_covered": 1.0,
+   "logloss": 0.059909654518225025,
+   "brier": 0.001381314557183439,
+   "ece": 0.017252814751671983
+  },
+  "shape|get_user_details": {
+   "n": 154,
+   "coverage": 0.9935064935064936,
+   "acc_covered": 1.0,
+   "logloss": 0.06396076989524987,
+   "brier": 0.0014797606535226476,
+   "ece": 0.018257105438215418
+  },
+  "shape|modify_pending_order_items": {
+   "n": 53,
+   "coverage": 0.9811320754716981,
+   "acc_covered": 1.0,
+   "logloss": 0.17507616307457688,
+   "brier": 0.004284973722088439,
+   "ece": 0.042283560279296105
+  },
+  "shape|read_docs": {
+   "n": 401,
+   "coverage": 0.9825436408977556,
+   "acc_covered": 0.9873096446700508,
+   "logloss": 0.0996996112012699,
+   "brier": 0.014652209194151973,
+   "ece": 0.0458060725596832
+  },
+  "shape|return_delivered_order_items": {
+   "n": 68,
+   "coverage": 0.9852941176470589,
+   "acc_covered": 1.0,
+   "logloss": 0.13842889118603205,
+   "brier": 0.0033439789152234275,
+   "ece": 0.03492684551566965
+  },
+  "status|cancel_pending_order": {
+   "n": 25,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.00299500806476755,
+   "brier": 0.00012087689692384051,
+   "ece": 0.00293232330148939
+  },
+  "status|exchange_delivered_order_items": {
+   "n": 31,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.001594723336970575,
+   "brier": 1.7885354060060156e-05,
+   "ece": 0.0015857428171283429
+  },
+  "status|find_user_id_by_name_zip": {
+   "n": 216,
+   "coverage": 0.9953703703703703,
+   "acc_covered": 1.0,
+   "logloss": 0.03325857480675567,
+   "brier": 8.989823538525426e-05,
+   "ece": 0.0012294268191707005
+  },
+  "status|get_order_details": {
+   "n": 218,
+   "coverage": 0.9954128440366973,
+   "acc_covered": 1.0,
+   "logloss": 0.00503647727533946,
+   "brier": 0.0015694965569589422,
+   "ece": 0.0037324587825548748
+  },
+  "status|get_product_details": {
+   "n": 165,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.00491630617005974,
+   "brier": 0.0013628677255719225,
+   "ece": 0.003912371063416969
+  },
+  "status|get_user_details": {
+   "n": 154,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.0026717208693423228,
+   "brier": 0.00039202851322091726,
+   "ece": 0.0024398907356405768
+  },
+  "status|modify_pending_order_items": {
+   "n": 53,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.0028531687406265246,
+   "brier": 0.00016893354695307812,
+   "ece": 0.0027634262260630644
+  },
+  "status|read_docs": {
+   "n": 401,
+   "coverage": 0.9975062344139651,
+   "acc_covered": 1.0,
+   "logloss": 0.00387881354751079,
+   "brier": 0.0011871029091241971,
+   "ece": 0.0027588983783904965
+  },
+  "status|return_delivered_order_items": {
+   "n": 68,
+   "coverage": 1.0,
+   "acc_covered": 1.0,
+   "logloss": 0.0009353953223708233,
+   "brier": 1.4353089668032598e-05,
+   "ece": 0.0009280452818492121
+  }
+ }
+}

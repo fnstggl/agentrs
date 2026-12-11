@@ -1,0 +1,47 @@
+Outcome fields:
+- status: "ok", or "err:<error message with numbers and ids masked>"
+- effect:<entity>.<field>: the new value of a field that the call changed
+For each requested field give a probability distribution over values:
+{"status": [["ok", 0.9], ["err:...", 0.1]], "effect:...": [[value, p], ...]}
+Write values exactly as they appear below when you mean the same value. Probabilities sum to at most 1; any
+remainder is the probability of a value you did not list.
+
+VALUES EACH REQUESTED FIELD HAS TAKEN SO FAR (value: count for this action / count overall):
+status: "ok": 415/1798
+
+RECENT TOOL CALLS (oldest first; "state" is the observable state before the call):
+action: get_case_details | args: {"case_id": "TRF-416284"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,payee_id,reason,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TRF-583026"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,payee_id,reason,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "LIM-576108"} | outcome: {"shape": "obj{account_id,case_id,current_limit,kind,legs,reason,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-550618"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "LIM-571886"} | outcome: {"shape": "obj{account_id,case_id,current_limit,kind,reason,requested_limit,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-438561"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-557218"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "LIM-572963"} | outcome: {"shape": "obj{account_id,case_id,current_limit,kind,reason,requested_limit,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "LIM-560010"} | outcome: {"shape": "obj{account_id,case_id,current_limit,kind,reason,requested_limit,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-473468"} | outcome: {"shape": "obj{account_id,case_id,kind,legs,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-531264"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-591488"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-497248"} | outcome: {"shape": "obj{account_id,case_id,kind,legs,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-430455"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TRF-519971"} | outcome: {"shape": "obj{account_id,case_id,kind,legs,reason,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-445156"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "LIM-424555"} | outcome: {"shape": "obj{account_id,case_id,current_limit,kind,reason,requested_limit,status}", "status": "ok"}
+action: get_case_details | args: {"case_id": "TXN-559664"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: escalate_case | args: {"case_id": "TXN-559664", "reason": "over_limit"} | state: {"#account": 1, "#case": 1, "#merchant": 1, "account.account_id": "ACC-436775", "account.credit_limit": 2500, "account.holder": "Noah M. Kaminski", "account.opened": "2018-06", "account.opened#day": 736846, "account.standing": "good", "a... | outcome: {"reward": 1.0, "shape": "text:Case <ID> escalated (over_limit)", "status": "ok"}
+action: finish | args: {} | state: {"#account": 1, "#case": 1, "#merchant": 1, "account.account_id": "ACC-436775", "account.credit_limit": 2500, "account.holder": "Noah M. Kaminski", "account.opened": "2018-06", "account.opened#day": 736846, "account.standing": "good", "a... | outcome: {}
+action: get_case_details | args: {"case_id": "TXN-471906"} | outcome: {"shape": "obj{account_id,amount,case_id,kind,merchant_id,reason,same_day_approved_total,status}", "status": "ok"}
+action: get_merchant_details | args: {"merchant_id": "MER-513"} | state: {"#case": 1, "case.account_id": "ACC-528883", "case.amount": 375.17, "case.case_id": "TXN-471906", "case.kind": "card_transaction", "case.merchant_id": "MER-513", "case.reason": null, "case.same_day_approved_total": 980.0, "case.status":... | outcome: {"shape": "obj{category,merchant_id,name,region}", "status": "ok"}
+action: get_account_details | args: {"account_id": "ACC-528883"} | state: {"#case": 1, "#merchant": 1, "case.account_id": "ACC-528883", "case.amount": 375.17, "case.case_id": "TXN-471906", "case.kind": "card_transaction", "case.merchant_id": "MER-513", "case.reason": null, "case.same_day_approved_total": 980.0... | outcome: {"shape": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,today_total,verification}", "status": "ok"}
+action: approve_case | args: {"case_id": "TXN-471906"} | state: {"#account": 1, "#case": 1, "#merchant": 1, "account.account_id": "ACC-528883", "account.credit_limit": 3500, "account.holder": "Emeka M. Joshi", "account.opened": "2023-09", "account.opened#day": 738764, "account.standing": "good", "acc... | outcome: {"reward": 1.0, "shape": "text:Case <ID> approved", "status": "ok"}
+action: finish | args: {} | state: {"#account": 1, "#case": 1, "#merchant": 1, "account.account_id": "ACC-528883", "account.credit_limit": 3500, "account.holder": "Emeka M. Joshi", "account.opened": "2023-09", "account.opened#day": 738764, "account.standing": "good", "acc... | outcome: {}
+action: get_case_details | args: {"case_id": "LIM-423507"} | outcome: {"shape": "obj{account_id,case_id,current_limit,kind,legs,reason,status}", "status": "ok"}
+action: get_account_details | args: {"account_id": "ACC-488817"} | state: {"#case": 1, "case.account_id": "ACC-488817", "case.case_id": "LIM-423507", "case.current_limit": 3000, "case.kind": "limit_increase", "case.legs#len": 3, "case.reason": null, "case.status": "pending"} | outcome: {"shape": "obj{account_id,credit_limit,holder,opened,standing,state,tenure_years,today_total,verification}", "status": "ok"}
+action: read_docs | args: {"doc": "policy", "section": "limits"} | state: {"#account": 1, "#case": 1, "account.account_id": "ACC-488817", "account.credit_limit": 3000, "account.holder": "Hugo M. Lindau", "account.opened": "2022-10", "account.opened#day": 738429, "account.standing": "good", "account.state": "IL... | outcome: {"shape": "text:A limit-increase request from an account with a recent chargeback is denied with", "status": "ok"} | text: A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $4200.00; above the...
+action: deny_case | args: {"case_id": "LIM-423507", "reason": "cap_exceeded"} | state: {"#account": 1, "#case": 1, "account.account_id": "ACC-488817", "account.credit_limit": 3000, "account.holder": "Hugo M. Lindau", "account.opened": "2022-10", "account.opened#day": 738429, "account.standing": "good", "account.state": "IL... | outcome: {"reward": 1.0, "shape": "text:Case <ID> denied (cap_exceeded)", "status": "ok"}
+action: finish | args: {} | state: {"#account": 1, "#case": 1, "account.account_id": "ACC-488817", "account.credit_limit": 3000, "account.holder": "Hugo M. Lindau", "account.opened": "2022-10", "account.opened#day": 738429, "account.standing": "good", "account.state": "IL... | outcome: {}
+
+NEW CALL:
+action: get_case_details | args: {"case_id": "TXN-548282"}
+
+Predict the fields: status

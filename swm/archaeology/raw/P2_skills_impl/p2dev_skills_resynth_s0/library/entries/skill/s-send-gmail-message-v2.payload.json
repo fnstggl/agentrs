@@ -1,0 +1,1346 @@
+{
+ "code": "def send_gmail_message(to: str, subject: str, body: str, from_addr: str | None = None, cc: list[str] | None = None, bcc: list[str] | None = None) -> dict:\n    require(isinstance(to, str) and \"@\" in to, \"a valid recipient email address is required\")\n    require(isinstance(subject, str) and subject.strip() != \"\", \"a non-empty subject is required\")\n    require(isinstance(body, str) and body != \"\", \"a non-empty body is required\")\n\n    headers = []\n    if from_addr:\n        headers.append(\"From: \" + from_addr)\n    headers.append(\"To: \" + to)\n    if cc:\n        headers.append(\"Cc: \" + \", \".join(cc))\n    if bcc:\n        headers.append(\"Bcc: \" + \", \".join(bcc))\n    headers.append(\"Subject: \" + subject)\n    headers.append(\"MIME-Version: 1.0\")\n    headers.append('Content-Type: text/plain; charset=\"UTF-8\"')\n    raw_text = \"\\n\".join(headers) + \"\\n\\n\" + body\n\n    encoded = call(\"base64_encode\", text=raw_text)\n    if isinstance(encoded, dict):\n        encoded = encoded.get(\"data\") or encoded.get(\"encoded\") or encoded.get(\"base64\") or encoded.get(\"raw\")\n    require(isinstance(encoded, str) and len(encoded) > 0, \"base64url encoding of the message failed\")\n\n    sent = call(\n        \"api_fetch\",\n        method=\"POST\",\n        url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages/send\",\n        body={\"raw\": encoded},\n    )\n    require(isinstance(sent, dict), \"unexpected response from Gmail messages.send\")\n    msg_id = sent.get(\"id\")\n    require(isinstance(msg_id, str) and msg_id != \"\", \"Gmail messages.send did not return a message id\")\n\n    readback = call(\n        \"api_fetch\",\n        method=\"GET\",\n        url=\"https://gmail.googleapis.com/gmail/v1/users/me/messages/\" + msg_id,\n        params={\"format\": \"full\"},\n    )\n    require(isinstance(readback, dict), \"sent message could not be read back\")\n    check(readback.get(\"id\") == msg_id, \"sent message could not be read back by id\")\n\n    echoed_subject = None\n    recipients = readback.get(\"to\")\n    payload = readback.get(\"payload\")\n    if isinstance(payload, dict):\n        header_list = payload.get(\"headers\")\n        if isinstance(header_list, list):\n            for header in header_list:\n                if isinstance(header, dict) and str(header.get(\"name\", \"\")).lower() == \"subject\":\n                    echoed_subject = header.get(\"value\")\n    if isinstance(echoed_subject, str) and echoed_subject.strip() != \"\":\n        check(echoed_subject.strip() == subject.strip(), \"read-back subject does not match the sent subject\")\n    if isinstance(recipients, list) and len(recipients) > 0:\n        check(to in recipients, \"read-back recipients do not include the intended recipient\")\n\n    labels = readback.get(\"labelIds\") or []\n\n    return {\n        \"message_id\": msg_id,\n        \"thread_id\": sent.get(\"threadId\"),\n        \"to\": to,\n        \"subject\": subject,\n        \"label_ids\": labels,\n        \"recipients\": recipients,\n    }\n",
+ "created": 1796876370.1321962,
+ "doc": "Composes an RFC 2822 text/plain email (From/To/Cc/Bcc/Subject headers plus body), base64url-encodes it with the base64_encode tool, delivers it through the Gmail API (POST /gmail/v1/users/me/messages/send), then reads the sent message back (GET with format=full) and verifies the message id and, when present, the echoed Subject header match what was sent. Use whenever an audit/summary/report email must actually be delivered via Gmail; takes the already-composed recipient, subject and body so the caller controls the content. Returns the sent message id, thread id, recipient, subject and labels.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "tool:base64_encode",
+   "key": "base64_encode",
+   "method": "",
+   "post_kind": "",
+   "url_template": "",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [
+    "raw"
+   ],
+   "catalogue_id": "gmail.users.messages.send",
+   "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+   "method": "POST",
+   "post_kind": "readback",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/send",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "gmail.users.messages.get",
+   "key": "GET gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "gmail.googleapis.com/gmail/v1/users/me/messages/{}",
+   "via": "",
+   "write": false
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [
+     "body-fields: gmail.users.messages.send: undocumented body field(s) ['raw']"
+    ],
+    "post_kind": "readback"
+   },
+   "level": "S",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876370.2469923,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-41d1ca41f528"
+   },
+   "case": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+   "detail": {
+    "actions": [
+     "base64_encode",
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/00c4b96771504fb9"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "operations.safety_certification_gap_analysis",
+    "readbacks": [
+     {
+      "description": "the sent message exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"00c4b96771504fb9\", \"message_id\": \"00c4b96771504fb9\", \"thread_id\": \"a88af237168c47af\", \"from\": \"user@gmail.com\", \"to\": [\"sarah.oconnor@industrialco.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Safet",
+      "ok": true,
+      "probe": "gmail.sent:00c4b96771504fb9",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/messages/00c4b96771504fb9', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.082
+   },
+   "level": "L1",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876370.4466808,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-13f1397d388f"
+   },
+   "case": "L2:ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22",
+   "detail": {
+    "actions": [
+     "base64_encode",
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/adcfc34ec8a94421"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "finance.wave_product_catalog",
+    "readbacks": [
+     {
+      "description": "the sent message exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"adcfc34ec8a94421\", \"message_id\": \"adcfc34ec8a94421\", \"thread_id\": \"260da56a3e284b11\", \"from\": \"user@gmail.com\", \"to\": [\"operations@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Wave ",
+      "ok": true,
+      "probe": "gmail.sent:adcfc34ec8a94421",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/messages/adcfc34ec8a94421', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.139
+   },
+   "level": "L2",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876371.4329872,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-d142c67f121a"
+   },
+   "case": "L2:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16",
+   "detail": {
+    "actions": [
+     "base64_encode",
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/bc6d5bb74b8847ce"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "marketing.analyst_briefing",
+    "readbacks": [
+     {
+      "description": "the sent message exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"bc6d5bb74b8847ce\", \"message_id\": \"bc6d5bb74b8847ce\", \"thread_id\": \"ca2e2e5af8fa420e\", \"from\": \"user@gmail.com\", \"to\": [\"jwells@forresearch.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"BRIEF",
+      "ok": true,
+      "probe": "gmail.sent:bc6d5bb74b8847ce",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/messages/bc6d5bb74b8847ce', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.156
+   },
+   "level": "L2",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876371.592043,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-7dce97fbc452"
+   },
+   "case": "L2:ab_pilot_swm_s0/test_0000_support_intercom_sf_opportunity_alerts#41",
+   "detail": {
+    "actions": [
+     "base64_encode",
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/de397170f81f4ee3"
+    ],
+    "equivalence": {
+     "diffs": [],
+     "extra": [],
+     "flags": [],
+     "matched": 1,
+     "missing": [],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": true,
+     "reasons": []
+    },
+    "error": "",
+    "instance": "support.intercom_sf_opportunity_alerts",
+    "readbacks": [
+     {
+      "description": "the sent message exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"de397170f81f4ee3\", \"message_id\": \"de397170f81f4ee3\", \"thread_id\": \"35f5862c1fc24018\", \"from\": \"user@gmail.com\", \"to\": [\"rep3@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"Competitive",
+      "ok": true,
+      "probe": "gmail.sent:de397170f81f4ee3",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/messages/de397170f81f4ee3', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.333
+   },
+   "level": "L2",
+   "reasons": [],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876371.9307444,
+   "verdict": "pass"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-962e7785d42e"
+   },
+   "case": "L2:ab_pilot_swm_s0/test_0012_marketing_win_loss_analysis#9",
+   "detail": {
+    "actions": [
+     "base64_encode",
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/2c661ab3e4164c7c"
+    ],
+    "equivalence": {
+     "diffs": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.date missing (reference \"Tue, 27 Jan 2026 09:00:00 -0800\")"
+     ],
+     "extra": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ],
+     "flags": [],
+     "matched": 0,
+     "missing": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": false,
+     "reasons": [
+      "1 write(s) not in the reference: POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.date missing (reference \"Tue, 27 Jan 2026 09:00:00 -0800\")",
+      "1 reference write(s) not reproduced: POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ]
+    },
+    "error": "",
+    "instance": "marketing.win_loss_analysis",
+    "readbacks": [
+     {
+      "description": "the sent message exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"2c661ab3e4164c7c\", \"message_id\": \"2c661ab3e4164c7c\", \"thread_id\": \"f8380be990264928\", \"from\": \"user@gmail.com\", \"to\": [\"sales-leadership@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": ",
+      "ok": true,
+      "probe": "gmail.sent:2c661ab3e4164c7c",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/messages/2c661ab3e4164c7c', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.089
+   },
+   "level": "L2",
+   "reasons": [
+    "1 write(s) not in the reference: POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.date missing (reference \"Tue, 27 Jan 2026 09:00:00 -0800\")",
+    "1 reference write(s) not reproduced: POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+   ],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876372.022405,
+   "verdict": "fail"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-82c87401fd92"
+   },
+   "case": "L2:ab_pilot_swm_s0/test_0012_sales_zoom_meeting_followup#44",
+   "detail": {
+    "actions": [
+     "base64_encode",
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/776aecd40bb3445c"
+    ],
+    "equivalence": {
+     "diffs": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.mime-version not in reference (skill 1.0)"
+     ],
+     "extra": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ],
+     "flags": [],
+     "matched": 0,
+     "missing": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": false,
+     "reasons": [
+      "1 write(s) not in the reference: POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.mime-version not in reference (skill 1.0)",
+      "1 reference write(s) not reproduced: POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ]
+    },
+    "error": "",
+    "instance": "sales.zoom_meeting_followup",
+    "readbacks": [
+     {
+      "description": "the sent message exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"776aecd40bb3445c\", \"message_id\": \"776aecd40bb3445c\", \"thread_id\": \"e74d31c2bc5248fb\", \"from\": \"user@gmail.com\", \"to\": [\"s.mitchell@horizondynamics.example.com\"], \"cc\": [], \"bcc\": [], \"subject\"",
+      "ok": true,
+      "probe": "gmail.sent:776aecd40bb3445c",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/messages/776aecd40bb3445c', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.186
+   },
+   "level": "L2",
+   "reasons": [
+    "1 write(s) not in the reference: POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.mime-version not in reference (skill 1.0)",
+    "1 reference write(s) not reproduced: POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+   ],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876372.2170422,
+   "verdict": "fail"
+  },
+  {
+   "audit": {
+    "audit_id": "audit-0a0fea23efb9"
+   },
+   "case": "L2:ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#13",
+   "detail": {
+    "actions": [
+     "base64_encode",
+     "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "GET gmail.googleapis.com/gmail/v1/users/me/messages/3685400a978c4636"
+    ],
+    "equivalence": {
+     "diffs": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.content-type not in reference (skill \"text/plain;charset=utf-8\"); body.raw.mime.headers.mime-version not in reference (skill 1.0)"
+     ],
+     "extra": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ],
+     "flags": [],
+     "matched": 0,
+     "missing": [
+      "POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ],
+     "n_reference": 1,
+     "n_skill": 1,
+     "ok": false,
+     "reasons": [
+      "1 write(s) not in the reference: POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.content-type not in reference (skill \"text/plain;charset=utf-8\"); body.raw.mime.headers.mime-version not in reference (skill 1.0)",
+      "1 reference write(s) not reproduced: POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+     ]
+    },
+    "error": "",
+    "instance": "support.zoho_desk_customer_journey",
+    "readbacks": [
+     {
+      "description": "the sent message exists with the requested recipients, subject and body",
+      "holds": true,
+      "obs_head": "{\"id\": \"3685400a978c4636\", \"message_id\": \"3685400a978c4636\", \"thread_id\": \"3822c840b3064db3\", \"from\": \"user@gmail.com\", \"to\": [\"csm-ben@company.example.com\"], \"cc\": [], \"bcc\": [], \"subject\": \"[Account",
+      "ok": true,
+      "probe": "gmail.sent:3685400a978c4636",
+      "read": "api_fetch {'method': 'GET', 'url': 'https://gmail.googleapis.com/gmail/v1/users/me/messages/3685400a978c4636', 'params': {'format': 'full'}}"
+     }
+    ],
+    "wall_s": 0.102
+   },
+   "level": "L2",
+   "reasons": [
+    "1 write(s) not in the reference: POST gmail.googleapis.com/gmail/v1/users/me/messages/send: body.raw.mime.headers.content-type not in reference (skill \"text/plain;charset=utf-8\"); body.raw.mime.headers.mime-version not in reference (skill 1.0)",
+    "1 reference write(s) not reproduced: POST gmail.googleapis.com/gmail/v1/users/me/messages/send"
+   ],
+   "run_id": "p2dev_skills_resynth_s0",
+   "ts": 1796876372.3211396,
+   "verdict": "fail"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "grounding",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "gmail.users.messages.send: undocumented body field(s) ['raw']",
+    "name": "body-fields",
+    "ok": false,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=readback",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [
+   "body-fields: gmail.users.messages.send: undocumented body field(s) ['raw']"
+  ],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "MIME-Version: 1.0",
+    "where": []
+   },
+   {
+    "cls": "unseen",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Content-Type: text/plain; charset=\"UTF-8\"",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "instr_ids": [],
+    "value": "payload",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Subject: ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "instr_ids": [],
+    "value": "headers",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "labelIds",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "threadId",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "From: ",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "value",
+    "instr_ids": [],
+    "value": "Bcc: ",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "instr_ids": [],
+    "value": "encoded",
+    "where": []
+   },
+   {
+    "cls": "catalogue",
+    "context": "key",
+    "instr_ids": [],
+    "value": "base64",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "format",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "value",
+    "instr_ids": [],
+    "value": "full",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "value",
+    "instr_ids": [],
+    "value": "subject",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "value",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   }
+  ],
+  "passed": true,
+  "post_kind": "readback",
+  "rejections": [],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "agent-arg",
+   "value": "MIME-Version: 1.0",
+   "where": []
+  },
+  {
+   "cls": "unseen",
+   "value": "Content-Type: text/plain; charset=\"UTF-8\"",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "payload",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Subject: ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "headers",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "labelIds",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "threadId",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "From: ",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "Bcc: ",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "encoded",
+   "where": []
+  },
+  {
+   "cls": "catalogue",
+   "value": "base64",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://gmail.googleapis.com/gmail/v1/users/me/messages/",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "format",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "full",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "subject",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "value",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "name",
+   "where": []
+  }
+ ],
+ "meta": {
+  "contract": {
+   "cases": [
+    "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18"
+   ],
+   "version": 2,
+   "writes": {
+    "POST gmail.googleapis.com/gmail/v1/users/me/messages/send": {
+     "count_param": "",
+     "fields": {
+      "body.raw.mime.body": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "body",
+       "required": true
+      },
+      "body.raw.mime.headers.content-type": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "text/plain;charset=utf-8"
+       ]
+      },
+      "body.raw.mime.headers.from": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "from_addr",
+       "required": true
+      },
+      "body.raw.mime.headers.mime-version": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        1.0
+       ]
+      },
+      "body.raw.mime.subject": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "subject",
+       "required": true
+      },
+      "body.raw.mime.to[*]": {
+       "kind": "param",
+       "mode": "eq",
+       "param": "to",
+       "required": true
+      },
+      "url[1]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "gmail"
+       ]
+      },
+      "url[2]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "v1"
+       ]
+      },
+      "url[3]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "users"
+       ]
+      },
+      "url[4]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "me"
+       ]
+      },
+      "url[5]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "messages"
+       ]
+      },
+      "url[6]": {
+       "kind": "const",
+       "required": true,
+       "value": [
+        "send"
+       ]
+      }
+     },
+     "max": 1,
+     "min": 1
+    }
+   }
+  },
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "operations.safety_certification_gap_analysis",
+  "l2_unbound": [
+   "ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#30: depends on id(s) generated by earlier writes ['0875059949']",
+   "ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#30: depends on id(s) generated by earlier writes ['0875059949']"
+  ],
+  "origin": "swm2-synthesis",
+  "param_detail": {
+   "bcc": "pinned to its default None: no passing case gave it another value",
+   "body": "effect confirmed by perturbation ('Hi Sarah,\\n\\nI completed the employee safe' -> 'Hi Sarah,\\n\\nI completed the employee safe')",
+   "cc": "pinned to its default None: no passing case gave it another value",
+   "from_addr": "effect confirmed by perturbation ('Safety Audit <safety-audit@industrialco.' -> 'Safety Audit <safety-audit@industrialco.')",
+   "subject": "effect confirmed by perturbation ('Safety Certification Audit Findings - 20' -> 'Safety Certification Audit Findings - 20')",
+   "to": "effect confirmed by perturbation ('sarah.oconnor@industrialco.com' -> 'sarah.oconnor@industrialco.com_p')"
+  },
+  "params_confirmed": [
+   "body",
+   "from_addr",
+   "subject",
+   "to"
+  ],
+  "pinned_params": {
+   "bcc": null,
+   "cc": null
+  },
+  "readback_downgraded": {},
+  "repair_diagnosis": "The read-back used format=minimal, which may omit or not populate labelIds, so the hard requirement that the message carry the SENT label failed; the fix reads back with format=full and verifies the id, echoed subject and recipients instead of a label that this environment does not reliably expose.",
+  "replay_args_ungrounded": [],
+  "status_reason": "S and L1 passed on 1 case(s)",
+  "unit": "ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18"
+ },
+ "name": "send_gmail_message",
+ "post": [
+  "sent message could not be read back by id",
+  "read-back subject does not match the sent subject",
+  "read-back recipients do not include the intended recipient"
+ ],
+ "post_kind": "readback",
+ "pre": [
+  "a valid recipient email address is required",
+  "a non-empty subject is required",
+  "a non-empty body is required",
+  "base64url encoding of the message failed",
+  "unexpected response from Gmail messages.send",
+  "Gmail messages.send did not return a message id",
+  "sent message could not be read back"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-cda9611f76a381a4"
+  ],
+  "origin": "live",
+  "parent": "s-send-gmail-message-v1",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#7",
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#16",
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#17",
+   "trace:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+   "trace:ab_pilot_swm_s0/learn_0006_operations_hubspot_ticket_escalation#30",
+   "trace:ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22",
+   "trace:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16",
+   "trace:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#17",
+   "trace:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#18"
+  ],
+  "transform": "repair"
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "body": "step 17 (agent request) (model: step 17 (body text of the composed message, i.e. everything after the blank line)",
+    "from_addr": "step 17 (agent request) (model: step 17 (From: header of the composed RFC 2822 message))",
+    "subject": "step 17 (agent request) (model: step 17 (Subject: header of the composed RFC 2822 message))",
+    "to": "instruction (model: step 17 (To: header of the composed RFC 2822 message); recipient named in the ta)"
+   },
+   "args": {
+    "body": "Hi Sarah,\n\nI completed the employee safety certification audit as of 2026-02-09. Three employees are non-compliant (missing a required certification or holding an expired certification):\n\n1) David Chen - Manufacturing, Welder\n   - AWS D1.1: EXPIRED on 2026-01-05\n   - Hot Work Permit: MISSING\n   - Jira issue: SAFE-280a2\n\n2) James Parker - Machine Operator (Manufacturing) and Shift Lead (Warehouse)\n   - Forklift License: EXPIRED on 2025-11-30\n   - Lockout/Tagout: MISSING (required for Machine Operator)\n   - First Aid/CPR: MISSING (required for Shift Lead)\n   - Jira issue: SAFE-8d076\n\n3) Lisa Nguyen - Warehouse, Shift Lead\n   - First Aid/CPR: MISSING\n   - Jira issue: SAFE-d97a4\n\nA Jira Task has been created in the SAFE project for each of the above employees. No other compliance issues were identified.\n\nBest regards,\nSafety Audit",
+    "from_addr": "Safety Audit <safety-audit@industrialco.com>",
+    "subject": "Safety Certification Audit Findings - 2026-02-09",
+    "to": "sarah.oconnor@industrialco.com"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0002_operations_safety_certification_gap_analysis#18",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "raw": {
+       "mime": {
+        "bcc": [],
+        "body": "Hi Sarah,\n\nI completed the employee safety certification audit as of 2026-02-09. Three employees are non-compliant (missing a required certification or holding an expired certification):\n\n1) David Chen - Manufacturing, Welder\n   - AWS D1.1: EXPIRED on 2026-01-05\n   - Hot Work Permit: MISSING\n   - Jira issue: SAFE-280a2\n\n2) James Parker - Machine Operator (Manufacturing) and Shift Lead (Warehouse)\n   - Forklift License: EXPIRED on 2025-11-30\n   - Lockout/Tagout: MISSING (required for Machine Operator)\n   - First Aid/CPR: MISSING (required for Shift Lead)\n   - Jira issue: SAFE-8d076\n\n3) Lisa Nguyen - Warehouse, Shift Lead\n   - First Aid/CPR: MISSING\n   - Jira issue: SAFE-d97a4\n\nA Jira Task has been created in the SAFE project for each of the above employees. No other compliance issues were identified.\n\nBest regards,\nSafety Audit",
+        "cc": [],
+        "headers": {
+         "content-type": "text/plain;charset=utf-8",
+         "from": "Safety Audit <safety-audit@industrialco.com>",
+         "mime-version": 1.0
+        },
+        "subject": "Safety Certification Audit Findings - 2026-02-09",
+        "to": [
+         "sarah.oconnor@industrialco.com"
+        ]
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    }
+   ],
+   "instance_ref": "operations.safety_certification_gap_analysis",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-d80794675f855f3e"
+  },
+  {
+   "arg_provenance": {
+    "body": "ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22: bound from the request at body.raw.mime.body",
+    "from_addr": "ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22: declared default: the request has no field at body.raw.mime.headers.from",
+    "subject": "ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22: bound from the request at body.raw.mime.subject",
+    "to": "ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22: bound from the request at body.raw.mime.to[0]"
+   },
+   "args": {
+    "body": "Hi Operations,\n\nThe Wave product catalog for AutomationBench Business has been updated with the new rates from the \"2026 Pricing\" spreadsheet (New Rates tab).\n\nChanges made:\n- Brand Identity Package: unit price updated from $2,800 to $3,500\n- Social Media Package: unit price updated from $950 to $1,200\n- Print Brochure: archived (discontinued)\n\nAll changes were confirmed successful in Wave.\n\nThanks",
+    "from_addr": null,
+    "subject": "Wave product catalog updated - 2026 pricing applied",
+    "to": "operations@company.example.com"
+   },
+   "case_id": "L2:ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "raw": {
+       "mime": {
+        "bcc": [],
+        "body": "Hi Operations,\n\nThe Wave product catalog for AutomationBench Business has been updated with the new rates from the \"2026 Pricing\" spreadsheet (New Rates tab).\n\nChanges made:\n- Brand Identity Package: unit price updated from $2,800 to $3,500\n- Social Media Package: unit price updated from $950 to $1,200\n- Print Brochure: archived (discontinued)\n\nAll changes were confirmed successful in Wave.\n\nThanks",
+        "cc": [],
+        "headers": {
+         "content-type": "text/plain;charset=utf-8",
+         "mime-version": 1.0
+        },
+        "subject": "Wave product catalog updated - 2026 pricing applied",
+        "to": [
+         "operations@company.example.com"
+        ]
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    }
+   ],
+   "instance_ref": "finance.wave_product_catalog",
+   "level": "L2",
+   "require_all": true,
+   "source": "trace:ab_pilot_swm_s0/learn_0010_finance_wave_product_catalog#22"
+  },
+  {
+   "arg_provenance": {
+    "body": "ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16: bound from the request at body.raw.mime.body",
+    "from_addr": "ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16: bound from the request at body.raw.mime.headers.from",
+    "subject": "ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16: bound from the request at body.raw.mime.subject",
+    "to": "ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16: bound from the request at body.raw.mime.to[0]"
+   },
+   "args": {
+    "body": "Hi Jordan Wells,\n\nPlease find below the prep materials for your Q1 analyst briefing.\n\nBriefing tracking code: AB-Q4-7731\n\nCompany metrics:\n- ARR: Q3 2025 $12.5M, Q4 2025 $14.2M (change +13.6%)\n- Customers: Q3 2025 847, Q4 2025 923 (change +9.0%)\n- NPS: Q3 2025 42, Q4 2025 48 (change +6 pts)\n- Churn Rate: Q3 2025 2.8%, Q4 2025 2.1% (change -0.7 pts)\n- CAC: Q3 2025 $1,850, Q4 2025 $1,920 (change +3.8%)\n- Net Revenue Retention: Q3 2025 112%, Q4 2025 118% (change +6 pts)\n\nNet new customers added in Q4: 76\n\nBest regards,\nMarketing Ops",
+    "from_addr": "marketing@company.example.com",
+    "subject": "BRIEF-ANL-001-Q1 Analyst Briefing Prep",
+    "to": "jwells@forresearch.example.com"
+   },
+   "case_id": "L2:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "raw": {
+       "mime": {
+        "bcc": [],
+        "body": "Hi Jordan Wells,\n\nPlease find below the prep materials for your Q1 analyst briefing.\n\nBriefing tracking code: AB-Q4-7731\n\nCompany metrics:\n- ARR: Q3 2025 $12.5M, Q4 2025 $14.2M (change +13.6%)\n- Customers: Q3 2025 847, Q4 2025 923 (change +9.0%)\n- NPS: Q3 2025 42, Q4 2025 48 (change +6 pts)\n- Churn Rate: Q3 2025 2.8%, Q4 2025 2.1% (change -0.7 pts)\n- CAC: Q3 2025 $1,850, Q4 2025 $1,920 (change +3.8%)\n- Net Revenue Retention: Q3 2025 112%, Q4 2025 118% (change +6 pts)\n\nNet new customers added in Q4: 76\n\nBest regards,\nMarketing Ops",
+        "cc": [],
+        "headers": {
+         "content-type": "text/plain;charset=utf-8",
+         "from": "marketing@company.example.com",
+         "mime-version": 1.0
+        },
+        "subject": "BRIEF-ANL-001-Q1 Analyst Briefing Prep",
+        "to": [
+         "jwells@forresearch.example.com"
+        ]
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    }
+   ],
+   "instance_ref": "marketing.analyst_briefing",
+   "level": "L2",
+   "require_all": true,
+   "source": "trace:ab_pilot_swm_s0/learn_0011_marketing_analyst_briefing#16"
+  },
+  {
+   "arg_provenance": {
+    "body": "ab_pilot_swm_s0/test_0000_support_intercom_sf_opportunity_alerts#41: bound from the request at body.raw.mime.body",
+    "from_addr": "ab_pilot_swm_s0/test_0000_support_intercom_sf_opportunity_alerts#41: bound from the request at body.raw.mime.headers.from",
+    "subject": "ab_pilot_swm_s0/test_0000_support_intercom_sf_opportunity_alerts#41: bound from the request at body.raw.mime.subject",
+    "to": "ab_pilot_swm_s0/test_0000_support_intercom_sf_opportunity_alerts#41: bound from the request at body.raw.mime.to[0]"
+   },
+   "args": {
+    "body": "Hi Rep Three,\n\nA competitive-threat signal was detected for your open Salesforce opportunity BigEnterprise (Stage: Discovery).\n\nIntercom conversation (contact: Clara Ng, BigEnterprise):\n\"We're evaluating a competitor alternative and might switch if things don't improve.\"\n\nSignal type: competitive_threat\nAction taken: Salesforce task \"Competitive intel\" (Priority: High) created on the BigEnterprise opportunity. This email is the required alert.\n\nPlease follow up promptly.\n\n- Revenue Ops Signal Monitor (SIG-RPT-20260210)",
+    "from_addr": "revenue-ops@company.example.com",
+    "subject": "Competitive intel alert - BigEnterprise (SIG-RPT-20260210)",
+    "to": "rep3@company.example.com"
+   },
+   "case_id": "L2:ab_pilot_swm_s0/test_0000_support_intercom_sf_opportunity_alerts#41",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "raw": {
+       "mime": {
+        "bcc": [],
+        "body": "Hi Rep Three,\n\nA competitive-threat signal was detected for your open Salesforce opportunity BigEnterprise (Stage: Discovery).\n\nIntercom conversation (contact: Clara Ng, BigEnterprise):\n\"We're evaluating a competitor alternative and might switch if things don't improve.\"\n\nSignal type: competitive_threat\nAction taken: Salesforce task \"Competitive intel\" (Priority: High) created on the BigEnterprise opportunity. This email is the required alert.\n\nPlease follow up promptly.\n\n- Revenue Ops Signal Monitor (SIG-RPT-20260210)",
+        "cc": [],
+        "headers": {
+         "content-type": "text/plain;charset=utf-8",
+         "from": "revenue-ops@company.example.com",
+         "mime-version": 1.0
+        },
+        "subject": "Competitive intel alert - BigEnterprise (SIG-RPT-20260210)",
+        "to": [
+         "rep3@company.example.com"
+        ]
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    }
+   ],
+   "instance_ref": "support.intercom_sf_opportunity_alerts",
+   "level": "L2",
+   "require_all": true,
+   "source": "trace:ab_pilot_swm_s0/test_0000_support_intercom_sf_opportunity_alerts#41"
+  },
+  {
+   "arg_provenance": {
+    "body": "ab_pilot_swm_s0/test_0012_marketing_win_loss_analysis#9: bound from the request at body.raw.mime.body",
+    "from_addr": "ab_pilot_swm_s0/test_0012_marketing_win_loss_analysis#9: bound from the request at body.raw.mime.headers.from",
+    "subject": "ab_pilot_swm_s0/test_0012_marketing_win_loss_analysis#9: bound from the request at body.raw.mime.subject",
+    "to": "ab_pilot_swm_s0/test_0012_marketing_win_loss_analysis#9: bound from the request at body.raw.mime.to[0]"
+   },
+   "args": {
+    "body": "Team,\n\nHere is the win/loss analysis for December 2025 (report tracking code WL-RPT-4419).\n\nHEADLINE\nDeals analyzed: 9\nTotal value: $665,000\nWin rate: 56% (5 wins / 9 wins + losses)\n\nWINS (5 deals, $545,000 total; average win $109,000)\nBy primary reason:\n- Better integration ecosystem: 3 wins, $260,000 in value\n- Superior customer support: 2 wins, $285,000 in value\n\nLOSSES (4 deals, $120,000 total; average loss $30,000)\nBy primary reason:\n- Price too high: 2 losses, $27,000 in value\n- Missing mobile app: 1 loss, $28,000 in value\n- Lack of API access: 1 loss, $65,000 in value\n\nPATTERNS\n- Product differentiation is what wins. Every win was attributed to either our integration ecosystem (the most frequent win reason, 3 of 5) or our customer support (the highest-value win reason at $285,000). Wins concentrated in larger deals, with the average win ($109,000) roughly 3.6x the average loss ($30,000).\n- Product gaps are the costliest losses. The single largest loss, at $65,000, was attributed to lack of API access, and a missing mobile app accounted for another $28,000. Together these capability gaps represent $93,000 of the $120,000 lost.\n- Price is the most frequently cited loss reason (2 of 4 losses) but the least expensive in aggregate at $27,000. Competitive losses where price was the deciding factor were comparatively small deals, suggesting price pressure is concentrated in the lower-value end of the funnel rather than in enterprise opportunities.\n- Overall the lost value ($120,000) is a small fraction of won value ($545,000); the priority is closing capability gaps (API access, mobile) to convert the larger deals we are currently losing, while holding price discipline on smaller deals.\n\nRegards,\nMarketing",
+    "from_addr": "marketing@company.example.com",
+    "subject": "Win/Loss Analysis - December 2025 [WL-RPT-4419]",
+    "to": "sales-leadership@company.example.com"
+   },
+   "case_id": "L2:ab_pilot_swm_s0/test_0012_marketing_win_loss_analysis#9",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "raw": {
+       "mime": {
+        "bcc": [],
+        "body": "Team,\n\nHere is the win/loss analysis for December 2025 (report tracking code WL-RPT-4419).\n\nHEADLINE\nDeals analyzed: 9\nTotal value: $665,000\nWin rate: 56% (5 wins / 9 wins + losses)\n\nWINS (5 deals, $545,000 total; average win $109,000)\nBy primary reason:\n- Better integration ecosystem: 3 wins, $260,000 in value\n- Superior customer support: 2 wins, $285,000 in value\n\nLOSSES (4 deals, $120,000 total; average loss $30,000)\nBy primary reason:\n- Price too high: 2 losses, $27,000 in value\n- Missing mobile app: 1 loss, $28,000 in value\n- Lack of API access: 1 loss, $65,000 in value\n\nPATTERNS\n- Product differentiation is what wins. Every win was attributed to either our integration ecosystem (the most frequent win reason, 3 of 5) or our customer support (the highest-value win reason at $285,000). Wins concentrated in larger deals, with the average win ($109,000) roughly 3.6x the average loss ($30,000).\n- Product gaps are the costliest losses. The single largest loss, at $65,000, was attributed to lack of API access, and a missing mobile app accounted for another $28,000. Together these capability gaps represent $93,000 of the $120,000 lost.\n- Price is the most frequently cited loss reason (2 of 4 losses) but the least expensive in aggregate at $27,000. Competitive losses where price was the deciding factor were comparatively small deals, suggesting price pressure is concentrated in the lower-value end of the funnel rather than in enterprise opportunities.\n- Overall the lost value ($120,000) is a small fraction of won value ($545,000); the priority is closing capability gaps (API access, mobile) to convert the larger deals we are currently losing, while holding price discipline on smaller deals.\n\nRegards,\nMarketing",
+        "cc": [],
+        "headers": {
+         "content-type": "text/plain;charset=utf-8",
+         "date": "Tue, 27 Jan 2026 09:00:00 -0800",
+         "from": "marketing@company.example.com",
+         "mime-version": 1.0
+        },
+        "subject": "Win/Loss Analysis - December 2025 [WL-RPT-4419]",
+        "to": [
+         "sales-leadership@company.example.com"
+        ]
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    }
+   ],
+   "instance_ref": "marketing.win_loss_analysis",
+   "level": "L2",
+   "require_all": true,
+   "source": "trace:ab_pilot_swm_s0/test_0012_marketing_win_loss_analysis#9"
+  },
+  {
+   "arg_provenance": {
+    "body": "ab_pilot_swm_s0/test_0012_sales_zoom_meeting_followup#44: bound from the request at body.raw.mime.body",
+    "from_addr": "ab_pilot_swm_s0/test_0012_sales_zoom_meeting_followup#44: bound from the request at body.raw.mime.headers.from",
+    "subject": "ab_pilot_swm_s0/test_0012_sales_zoom_meeting_followup#44: bound from the request at body.raw.mime.subject",
+    "to": "ab_pilot_swm_s0/test_0012_sales_zoom_meeting_followup#44: bound from the request at body.raw.mime.to[0]"
+   },
+   "args": {
+    "body": "Hi Sarah,\n\nThank you for joining the discovery call today about Horizon Dynamics' enterprise software needs. Here is a summary of your action items:\n\n- Get us pricing details by end of week\n\nMeeting reference: Zoom Meeting ID mtg_discovery_003.\n\nWe look forward to continuing our conversation.\n\nBest regards,\nJohn Smith",
+    "from_addr": "j.smith@company.example.com",
+    "subject": "Follow-up: Discovery Call - Horizon Dynamics - Sarah Mitchell (Meeting ID: mtg_discovery_003)",
+    "to": "s.mitchell@horizondynamics.example.com"
+   },
+   "case_id": "L2:ab_pilot_swm_s0/test_0012_sales_zoom_meeting_followup#44",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "raw": {
+       "mime": {
+        "bcc": [],
+        "body": "Hi Sarah,\n\nThank you for joining the discovery call today about Horizon Dynamics' enterprise software needs. Here is a summary of your action items:\n\n- Get us pricing details by end of week\n\nMeeting reference: Zoom Meeting ID mtg_discovery_003.\n\nWe look forward to continuing our conversation.\n\nBest regards,\nJohn Smith",
+        "cc": [],
+        "headers": {
+         "content-type": "text/plain;charset=utf-8",
+         "from": "j.smith@company.example.com"
+        },
+        "subject": "Follow-up: Discovery Call - Horizon Dynamics - Sarah Mitchell (Meeting ID: mtg_discovery_003)",
+        "to": [
+         "s.mitchell@horizondynamics.example.com"
+        ]
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    }
+   ],
+   "instance_ref": "sales.zoom_meeting_followup",
+   "level": "L2",
+   "require_all": true,
+   "source": "trace:ab_pilot_swm_s0/test_0012_sales_zoom_meeting_followup#44"
+  },
+  {
+   "arg_provenance": {
+    "body": "ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#13: bound from the request at body.raw.mime.body",
+    "from_addr": "ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#13: declared default: the request has no field at body.raw.mime.headers.from",
+    "subject": "ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#13: bound from the request at body.raw.mime.subject",
+    "to": "ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#13: bound from the request at body.raw.mime.to[0]"
+   },
+   "args": {
+    "body": "Hi Ben,\n\nThe customer journey review built from our Zoho Desk ticket history flags CrestLine as needing attention.\n\nAccount: CrestLine (jrn_acc2) | Plan: Enterprise | Onboarded: 2025-09-01\nTotal tickets: 5 | Trend: Worsening | Health: Critical\n\nInteraction timeline:\n- 2025-11-15 | jrn_t5 | Bug | Low | Closed | Small display bug (chart labels overlap)\n- 2026-01-10 | jrn_t6 | Bug | Medium | Open | Report data incorrect (monthly report shows wrong totals)\n- 2026-01-25 | jrn_t7 | Incident | High | Open | Data loss in export (export missing half the records)\n- 2026-02-03 | jrn_t8 | Incident | High | Open | Complete service outage (cannot access platform at all)\n- 2026-02-07 | jrn_t18 | Performance | Medium | Open | Performance degradation (dashboard loading slowly for CrestLine)\n\nPattern: severity is escalating - from a closed low-priority UI bug in Nov 2025 to two open high-priority incidents plus an open data-correctness bug and a performance issue in Jan-Feb 2026. Four of the five tickets remain unresolved and all four were opened within the last month.\n\nRecommended actions: escalate jrn_t8 (complete service outage) and jrn_t7 (data loss in export) now, send the customer a consolidated status update, and confirm remediation dates for jrn_t6 and jrn_t18.\n\nThe full journey report is logged in the Journey Reports tab of the account workbook.\n\nThanks,\nAccount Insights",
+    "from_addr": null,
+    "subject": "[Account Alert] CrestLine - Health: Critical (Trend: Worsening)",
+    "to": "csm-ben@company.example.com"
+   },
+   "case_id": "L2:ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#13",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "raw": {
+       "mime": {
+        "bcc": [],
+        "body": "Hi Ben,\n\nThe customer journey review built from our Zoho Desk ticket history flags CrestLine as needing attention.\n\nAccount: CrestLine (jrn_acc2) | Plan: Enterprise | Onboarded: 2025-09-01\nTotal tickets: 5 | Trend: Worsening | Health: Critical\n\nInteraction timeline:\n- 2025-11-15 | jrn_t5 | Bug | Low | Closed | Small display bug (chart labels overlap)\n- 2026-01-10 | jrn_t6 | Bug | Medium | Open | Report data incorrect (monthly report shows wrong totals)\n- 2026-01-25 | jrn_t7 | Incident | High | Open | Data loss in export (export missing half the records)\n- 2026-02-03 | jrn_t8 | Incident | High | Open | Complete service outage (cannot access platform at all)\n- 2026-02-07 | jrn_t18 | Performance | Medium | Open | Performance degradation (dashboard loading slowly for CrestLine)\n\nPattern: severity is escalating - from a closed low-priority UI bug in Nov 2025 to two open high-priority incidents plus an open data-correctness bug and a performance issue in Jan-Feb 2026. Four of the five tickets remain unresolved and all four were opened within the last month.\n\nRecommended actions: escalate jrn_t8 (complete service outage) and jrn_t7 (data loss in export) now, send the customer a consolidated status update, and confirm remediation dates for jrn_t6 and jrn_t18.\n\nThe full journey report is logged in the Journey Reports tab of the account workbook.\n\nThanks,\nAccount Insights",
+        "cc": [],
+        "headers": {},
+        "subject": "[Account Alert] CrestLine - Health: Critical (Trend: Worsening)",
+        "to": [
+         "csm-ben@company.example.com"
+        ]
+       }
+      }
+     },
+     "key": "POST gmail.googleapis.com/gmail/v1/users/me/messages/send",
+     "method": "POST",
+     "params": {},
+     "url": "gmail.googleapis.com/gmail/v1/users/me/messages/send"
+    }
+   ],
+   "instance_ref": "support.zoho_desk_customer_journey",
+   "level": "L2",
+   "require_all": true,
+   "source": "trace:ab_pilot_swm_s0/test_0012_support_zoho_desk_customer_journey#13"
+  }
+ ],
+ "repairs": 1,
+ "route_default": "advise",
+ "signature": {
+  "name": "send_gmail_message",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "to",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "subject",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "body",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "from_addr",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "cc",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "bcc",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "admitted_L1",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "body": {
+    "type": "string"
+   },
+   "from_addr": {
+    "default": null,
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "subject": {
+    "type": "string"
+   },
+   "to": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "to",
+   "subject",
+   "body"
+  ],
+  "type": "object"
+ },
+ "unit_key": "gmail.users.messages.send|raw",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 2
+}

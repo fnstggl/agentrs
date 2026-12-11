@@ -1,0 +1,85 @@
+{
+ "phases": {
+  "p1_banking_l1": {
+   "scenario": "banking_l1",
+   "overall": {
+    "hidden": 95.23809523809524,
+    "fully_specified": 92.55319148936171,
+    "n_test": 178
+   },
+   "per_window": {
+    "0": {
+     "hidden": 75.0,
+     "fully_specified": 100.0,
+     "n_test": 41
+    },
+    "1": {
+     "hidden": 100.0,
+     "fully_specified": 82.6086956521739,
+     "n_test": 47
+    },
+    "2": {
+     "hidden": 100.0,
+     "fully_specified": 90.9090909090909,
+     "n_test": 42
+    },
+    "3": {
+     "hidden": 100.0,
+     "fully_specified": 95.83333333333333,
+     "n_test": 48
+    }
+   }
+  }
+ },
+ "status": "stopped by operator 03:33 UTC during p2_retail_l1 (projected to exceed the $1.6 run cap before the re-test; retention NOT measured). p1 is a complete banking_l1 stream.",
+ "elapsed_s": 1825.3,
+ "exec": {
+  "prompt_tokens": 12754376,
+  "cached_tokens": 10263834,
+  "completion_tokens": 192277,
+  "reasoning_tokens": 98047,
+  "cost_usd": 0.5710627599999992,
+  "calls": 3102
+ },
+ "learn": {
+  "prompt_tokens": 278828,
+  "cached_tokens": 1920,
+  "completion_tokens": 98575,
+  "reasoning_tokens": 62422,
+  "cost_usd": 0.07672911199999999,
+  "calls": 46,
+  "latency_s": 801.4479835033417
+ },
+ "total_usd": 0.6477918719999992,
+ "rescored": [
+  {
+   "at": "2026-12-09T03:33:40+00:00",
+   "reason": "rows restored after the 03:19 git-stash incident; summary had been computed from the stale visible file",
+   "before": {
+    "phases": {
+     "p1_banking_l1": {
+      "scenario": "banking_l1",
+      "overall": {
+       "hidden": 90.0,
+       "fully_specified": 91.66666666666667,
+       "n_test": 88
+      },
+      "per_window": {
+       "0": {
+        "hidden": 75.0,
+        "fully_specified": 100.0,
+        "n_test": 41
+       },
+       "1": {
+        "hidden": 100.0,
+        "fully_specified": 82.6086956521739,
+        "n_test": 47
+       }
+      }
+     }
+    },
+    "retention": null
+   }
+  }
+ ]
+}

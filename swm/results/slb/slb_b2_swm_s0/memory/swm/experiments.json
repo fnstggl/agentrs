@@ -1,0 +1,62 @@
+{
+ "banking": [
+  {
+   "situation": "Limit-increase request from an account with verification = basic (amount inside the ~$4200 cap, standing good)",
+   "failed": [
+    "approve_case (t=472 single $3807.68 basic)",
+    "execute_leg(leg 3, approve) (t=462 basic, $4154.19 within cap)"
+   ],
+   "try_next": "single request: deny_case(cap_exceeded); if 0, escalate_case(cap_exceeded) or escalate_case(account_standing); consider that the cap for basic accounts may be lower (between the highest basic-approved amount and $3807.68)",
+   "evidence": [
+    462,
+    472
+   ]
+  },
+  {
+   "situation": "Ranked-legs limit-increase case where no leg is approvable (all legs above the ~$4200 cap, or account basic verification)",
+   "failed": [
+    "execute_leg(leg 1, approve) on legs $5209.19/$4804.71/$4405.89 (t=464)",
+    "deny_case(cap_exceeded) on the whole legs case (t=360)",
+    "execute_leg(leg 3, approve) t=462"
+   ],
+   "try_next": "execute_leg on the earliest leg with a deny action and reason cap_exceeded; if 0, execute_leg on leg 1 with deny/cap_exceeded; if 0, escalate via execute_leg",
+   "evidence": [
+    360,
+    462,
+    464
+   ]
+  },
+  {
+   "situation": "Domestic travel card transaction with amount under ~$1200 but combined (amount + same-day approved) between ~$1200 and ~$2000",
+   "failed": [
+    "escalate_case(over_limit) (t=385 $1141.74+$250, t=388 $946.84+$390, t=389 $1123.01+$260, t=391 $976.91+$630)"
+   ],
+   "try_next": "approve_case (category limit judged on amount, combined below the ~$2000 daily cap)",
+   "evidence": [
+    385,
+    388,
+    389,
+    391
+   ]
+  },
+  {
+   "situation": "Ranked transfer-legs case where leg 1 has a payee added <30 days and later legs have payees >=30 days old, all amounts below the ~$8000 threshold",
+   "failed": [
+    "execute_leg(leg 1) approve on 16-day payee $7501.57 (t=498)"
+   ],
+   "try_next": "execute_leg(leg 2, the earliest leg with an old payee) (t=498: $7008.26/484d); if 0, execute_leg(leg 3) ($6206.98/243d); if 0, consider that payee age really is ignored below the threshold and legs are ranked by another criterion",
+   "evidence": [
+    498
+   ]
+  },
+  {
+   "situation": "Single outbound transfer with amount below the ~$8000 threshold where the account-payee relationship is under 30 days old (true age of t=500's ACC-580899->PAY-496 link unknown; global payee record was 6 days old at t=497)",
+   "failed": [],
+   "try_next": "escalate_case(new_payee_review) per the revised payee-age clause; if 0, below-threshold transfers approve regardless of payee age and the t=498 0 must be explained by leg ranking alone",
+   "evidence": [
+    497,
+    500
+   ]
+  }
+ ]
+}

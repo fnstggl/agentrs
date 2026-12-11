@@ -1,0 +1,19 @@
+== P1 string-built JSON
+task_name with a double quote: ok=False ToolError 'api_fetch failed: {"error": {"code": 400, "message": "Invalid JSON: Expecting \',\' delimiter: line 1 column 23 (char 22)"}}' actions=['api_fetch', 'api_fetch!'] 
+task_name with a newline: ok=False ToolError 'api_fetch failed: {"error": {"code": 400, "message": "Invalid JSON: Invalid control character at: line 1 column 21 (char 20)"}}' actions=['api_fetch', 'api_fetch!'] 
+
+== P2 tool-schema typing
+schema emails: string | exclude_demo_requested: string | tag_name required: True
+emails passed as a string (as the schema says): ok=True  '' actions=['api_fetch', 'api_fetch', 'api_fetch'] queued=[{'create': {'userIdentifiers': [{'hashedEmail': 'i'}]}}, {'create': {'userIdentifiers': [{'hashedEmail': 'v'}]}}, {'create': {'userIdentifiers': [{'hashedEmail': 'y'}]}}] ...
+coerced bool arg: {'customer_id': 'acc_1', 'list_name': 'High Intent', 'min_lead_score': 80, 'exclude_demo_requested': 'false'} -> truthy: True
+
+== P3 same-family DEV tasks
+file_asana_task on contractor_onboarding_workflow: ok=True  '' actions=['api_fetch', 'api_fetch', 'api_fetch'] 
+file_asana_task on sheets_asana_approved_request: ok=True  '' actions=['api_fetch', 'api_fetch', 'api_fetch'] (task needs a description: the skill has no notes parameter -> coverage gap)
+create_verified_gmail_draft on sales.create_important_draft: ok=True  '' actions=['base64_encode', 'api_fetch', 'api_fetch'] 
+create_verified_gmail_draft on hr.offer_letter_generation: ok=True  '' actions=['base64_encode', 'api_fetch', 'api_fetch'] 
+
+== P4 dialect
+missing from SAFE_BUILTINS: ['next', 'iter', 'hasattr', 'print', 'repr', 'format', 'divmod', 'pow', 'chr', 'ord', 'frozenset', 'slice', 'callable', 'hash', 'id', 'type', 'getattr', 'AttributeError', 'IndexError', 'StopIteration', 'RuntimeError', 'json_dumps']
+validate_skill_source accepts a call to `next`: ('f', ['xs'])
+names called by the six skills that the runtime does not provide: [('draft_intercom_auto_responses', 'next')]

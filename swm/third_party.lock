@@ -1,0 +1,35 @@
+# Upstream sources used by the SWM research track, pinned to the commits we inspected and ran.
+# Format: name  url  commit  licence  use
+# Nothing here is vendored into this repo. scripts/fetch_upstream.sh clones them into $SWM_EXT (default /home/user/swm_ext).
+# AppWorld data must never be committed in plaintext (licence). EarlyExperience refs/pull/1/head contains
+# envs/appworld/.env, which may hold credentials: do not open it, copy it, or commit it.
+ServeLearnBench   https://github.com/Infini-AI-Lab/ServeLearnBench  57aa919b5ae71d60c38a7ed559262447406f1e8b  Apache-2.0  primary benchmark (official runner, agent, verifier)
+AutomationBench   https://github.com/zapier/AutomationBench        4a8e1061254004d9dac807054eed33fad7d1ff14  see repo LICENSE  secondary benchmark (tools + rubric imported)
+SkillWeaver       https://github.com/OSU-NLP-Group/SkillWeaver      f2a63d65d0f6ff46ac30e817cede8797f8f25b97  see repo  audited (Team B); skill-synthesis design reference
+HippoRAG          https://github.com/OSU-NLP-Group/HippoRAG.git     d5c8329422e0a0b834a15874545cb6a74b4f9b26  MIT  audited (Team E)
+EarlyExperience   https://github.com/OSU-NLP-Group/EarlyExperience  3810f05ef7d98465e3abefd38d1c0e7441d4dee0  see repo  audited (Team C); PR head f39f970dda153100078a9e1e9b6224580ac37102 read without its .env
+ACuRL             https://github.com/OSU-NLP-Group/ACuRL            fec0b4aeedc72c1c411878849538391d04facf11  see repo  audited (Team C)
+WebDreamer        https://github.com/OSU-NLP-Group/WebDreamer.git   e58941109170ca9f12658116d8e65bc70c1c57f3  see repo  audited (Team D)
+Mind2Web          https://github.com/OSU-NLP-Group/Mind2Web.git     33bd95caeee7bba22dd08ecc935845e15c5e5dc7  see repo  audited (Team F2)
+Mind2Web-2        https://github.com/OSU-NLP-Group/Mind2Web-2.git   1fcbfda98bf5c669daa2ed0a27f1d2f2499475ee  see repo  audited (Team F2)
+Online-Mind2Web   https://github.com/OSU-NLP-Group/Online-Mind2Web.git 1a8db93168d5d7870402b7f453160e1c557153c8  see repo  audited (Team F2)
+Neocognition-.github https://github.com/Neocognition/.github.git    cccc5c34c29f921eb8e35dd71bf59aaff5d23e66  -  org profile (Team A)
+hermit            https://github.com/Infini-AI-Lab/hermit           95164814ff01b6c3cdcc16b1d70f401c89432ef4  see repo  audited (Team I)
+CUAWright         https://github.com/microsoft/CUAWright            35dbcf389ce2d9a77eb22f539c79a1274ea53559  see repo  audited (Team J)
+REMem             https://github.com/intuit-ai-research/REMem      d87840be922c9815a3c97ec24d9c25e4af5c295a  see repo  audited (Team E)
+tool_desc_atomic  https://github.com/intuit-ai-research/tool_desc_atomic 4cb9beb5d13b1e6c886b04ada2b8f757471aa0a9  see repo  audited (Team E)
+agent-workflow-memory https://github.com/zorazrw/agent-workflow-memory 8c0ff8cd11d648c8fceb99e4e42f37e3b75381b1  see repo  audited (Team B/E)
+agent-skill-induction https://github.com/zorazrw/agent-skill-induction 377abe0623a37eaf7f03bdd26cb97bb5331acf47  see repo  audited (Team B)
+OSWorld-V2        https://github.com/xlang-ai/OSWorld-V2            3d778a3c9a34a079316f70df023b166700445792  see repo  audited (Team F2); infeasible here (needs KVM)
+webarena          https://github.com/web-arena-x/webarena           dce04686a56253aefba7b18a4fa0937cf1dc987b  Apache-2.0  audited (Team F2); infeasible here (~400 GB images)
+appworld          https://github.com/StonyBrookNLP/appworld         42b5bcf3cd334fee33f0c37c02070a9f5807add5  Apache-2.0 code; data licence restricts redistribution  audited (Team F2)
+tau-bench         https://github.com/sierra-research/tau-bench      59a200c6d575d595120f1cb70fea53cef0632f6b  MIT  audited (Team F2)
+apprenticebench-vision https://github.com/Aivoco-dev/apprenticebench-vision.git 0abb1e4de404db07233101e7f8384cc33530e3f1  see repo  audited (Team F2); NOT NeoCognition's ApprenticeBench
+vtrivedy-skills   https://github.com/vtrivedy/skills                0bfbf8cbc5f4f3d91c00c9a6d037879c20c8265b  see repo  research-depth skill (inspected as untrusted material)
+WorldCoder        https://github.com/haotang1995/WorldCoder         9d9fc8d55b7537e2cc1e667a13185a0f2c9d9404  MIT  audited (P2 predictive WM); design source only
+poe-world         https://github.com/topwasu/poe-world              b499fb16a60793840a8ad97b3739518c7505ca3a  MIT  audited (P2 predictive WM)
+onelife           https://github.com/codezakh/onelife               0c84b75732beec9130df93d77e53db4b19a5d91c  no licence  audited (P2 predictive WM); tests ran; nothing copied
+code-world-models https://github.com/nicoladainese96/code-world-models e17e787b41137793bcef9f860bdfe9e6fc07b768  Apache-2.0  audited (P2 predictive WM)
+TheoryCoder       https://github.com/ZerghamAhmed/TheoryCoder       3a955a4a315d6732ec7daaa24848a8317c0e295f  no licence  audited (P2 predictive WM); nothing copied
+Theory-based-RL   https://github.com/tsividis/Theory-based-RL       d0ec4929a91c5b644f9f1010d57d0662a808d1b5  MIT  audited (P2 predictive WM)
+AutumnSynth.jl    https://github.com/riadas/AutumnSynth.jl          e62edb9368c95c2271008ecb4e547afa4d2e393b  README only  audited (P2 predictive WM); no code published

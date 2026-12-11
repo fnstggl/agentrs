@@ -1,0 +1,248 @@
+{
+ "t": 30,
+ "head_before": "e5632c69eb1ad44e64a0633853325edebcf24e70",
+ "commit": "37f87809c4af41abe0bae0f901b1d8444c0077b0",
+ "ops": [
+  {
+   "op": "deduplicate",
+   "ids": [
+    "x-worked-example-escalate-with-outcomes-ok",
+    "x-worked-example-refund-then-escalate-with",
+    "x-worked-example-refund-then-escalate-with-2",
+    "x-worked-example-refund-then-escalate-with-3",
+    "x-worked-example-refund-then-escalate-with-4",
+    "x-worked-example-refund-then-escalate-with-5",
+    "x-worked-example-refund-with-outcomes-error",
+    "x-worked-example-refund-with-outcomes-error-10",
+    "x-worked-example-refund-with-outcomes-error-2",
+    "x-worked-example-refund-with-outcomes-error-3",
+    "x-worked-example-refund-with-outcomes-error-4",
+    "x-worked-example-refund-with-outcomes-error-5",
+    "x-worked-example-refund-with-outcomes-error-6",
+    "x-worked-example-refund-with-outcomes-error-7",
+    "x-worked-example-refund-with-outcomes-error-8",
+    "x-worked-example-refund-with-outcomes-error-9",
+    "x-worked-example-refund-with-outcomes-ok-reviewer",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-2",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-3",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-4",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-5",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-6",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-7",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-8",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-9"
+   ],
+   "keep": "x-worked-example-refund-then-escalate-with",
+   "summary": "deduplicate: active entries 25 -> 1, tokens 1696 -> 92 (catalog 751 -> 33)\n  merged x-worked-example-escalate-with-outcomes-ok, x-worked-example-refund-then-escalate-with-2, x-worked-example-refund-then-escalate-with-3, x-worked-example-refund-then-escalate-with-4, x-worked-example-refund-then-escalate-with-5, x-worked-example-refund-with-outcomes-error, x-worked-example-refund-with-outcomes-error-10, x-worked-example-refund-with-outcomes-error-2, x-worked-example-refund-with-outcomes-error-3, x-worked-example-refund-with-outcomes-error-4, x-worked-example-refund-with-outcomes-error-5, x-worked-example-refund-with-outcomes-error-6, x-worked-example-refund-with-outcomes-error-7, x-worked-example-refund-with-outcomes-error-8, x-worked-example-refund-with-outcomes-error-9, x-worked-example-refund-with-outcomes-ok-reviewer, x-worked-example-refund-with-outcomes-ok-reviewer-2, x-worked-example-refund-with-outcomes-ok-reviewer-3, x-worked-example-refund-with-outcomes-ok-reviewer-4, x-worked-example-refund-with-outcomes-ok-reviewer-5, x-worked-example-refund-with-outcomes-ok-reviewer-6, x-worked-example-refund-with-outcomes-ok-reviewer-7, x-worked-example-refund-with-outcomes-ok-reviewer-8, x-worked-example-refund-with-outcomes-ok-reviewer-9 -> x-worked-example-refund-then-escalate-with\n  provenance preserved"
+  },
+  {
+   "op": "deduplicate",
+   "ids": [
+    "x-worked-example-reads-only-with-outcomes",
+    "x-worked-example-reads-only-with-outcomes-2",
+    "x-worked-example-reads-only-with-outcomes-3",
+    "x-worked-example-reads-only-with-outcomes-4",
+    "x-worked-example-reads-only-with-outcomes-5"
+   ],
+   "keep": "x-worked-example-reads-only-with-outcomes",
+   "summary": "deduplicate: active entries 5 -> 1, tokens 207 -> 41 (catalog 140 -> 28)\n  merged x-worked-example-reads-only-with-outcomes-2, x-worked-example-reads-only-with-outcomes-3, x-worked-example-reads-only-with-outcomes-4, x-worked-example-reads-only-with-outcomes-5 -> x-worked-example-reads-only-with-outcomes\n  provenance preserved"
+  },
+  {
+   "op": "record_contradiction",
+   "ids": [
+    "f-if-action-escalate-and-args-order-id-prefix-o",
+    "f-if-action-get-order-and-args-order-id-prefix-o"
+   ],
+   "id": "c-f-if-action-escalate-and-args-order-id-prefix-o"
+  },
+  {
+   "op": "record_contradiction",
+   "ids": [
+    "f-if-action-refund-and-args-amount-100-then",
+    "f-if-action-refund-and-args-amount-200-then"
+   ],
+   "id": "c-f-if-action-refund-and-args-amount-100-then-vs"
+  },
+  {
+   "op": "record_contradiction",
+   "ids": [
+    "f-if-action-refund-and-args-amount-100-then",
+    "f-if-action-refund-and-order-status-delivered"
+   ],
+   "id": "c-f-if-action-refund-and-args-amount-100-then-vs-2"
+  },
+  {
+   "op": "record_contradiction",
+   "ids": [
+    "f-if-action-refund-and-args-amount-200-then",
+    "f-if-action-refund-and-order-status-delivered"
+   ],
+   "id": "c-f-if-action-refund-and-args-amount-200-then-vs"
+  },
+  {
+   "op": "record_contradiction",
+   "ids": [
+    "f-if-action-refund-and-args-order-id-prefix-o-and",
+    "f-if-action-refund-and-args-order-id-prefix-o-and-2"
+   ],
+   "id": "c-f-if-action-refund-and-args-order-id-prefix-o"
+  },
+  {
+   "op": "skip_contradiction",
+   "ids": [
+    "f-if-action-refund-and-order-status-delivered",
+    "f-if-action-refund-and-order-status-pending-then"
+   ],
+   "why": "per-run limit or docket full"
+  },
+  {
+   "op": "skip_contradiction",
+   "ids": [
+    "r-if-action-escalate-and-order-total-200-then",
+    "r-if-action-escalate-and-order-total-300-then"
+   ],
+   "why": "per-run limit or docket full"
+  },
+  {
+   "op": "briefings",
+   "scopes": [
+    "shop/refunds"
+   ]
+  }
+ ],
+ "compression": {
+  "before": {
+   "active": 54,
+   "tokens": 2721,
+   "catalog_tokens": 1704
+  },
+  "after": {
+   "active": 26,
+   "tokens": 951,
+   "catalog_tokens": 874
+  },
+  "merged": [
+   {
+    "into": "x-worked-example-reads-only-with-outcomes",
+    "from": [
+     "x-worked-example-reads-only-with-outcomes-2",
+     "x-worked-example-reads-only-with-outcomes-3",
+     "x-worked-example-reads-only-with-outcomes-4",
+     "x-worked-example-reads-only-with-outcomes-5"
+    ]
+   },
+   {
+    "into": "x-worked-example-refund-then-escalate-with",
+    "from": [
+     "x-worked-example-escalate-with-outcomes-ok",
+     "x-worked-example-refund-then-escalate-with-2",
+     "x-worked-example-refund-then-escalate-with-3",
+     "x-worked-example-refund-then-escalate-with-4",
+     "x-worked-example-refund-then-escalate-with-5",
+     "x-worked-example-refund-with-outcomes-error",
+     "x-worked-example-refund-with-outcomes-error-10",
+     "x-worked-example-refund-with-outcomes-error-2",
+     "x-worked-example-refund-with-outcomes-error-3",
+     "x-worked-example-refund-with-outcomes-error-4",
+     "x-worked-example-refund-with-outcomes-error-5",
+     "x-worked-example-refund-with-outcomes-error-6",
+     "x-worked-example-refund-with-outcomes-error-7",
+     "x-worked-example-refund-with-outcomes-error-8",
+     "x-worked-example-refund-with-outcomes-error-9",
+     "x-worked-example-refund-with-outcomes-ok-reviewer",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-2",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-3",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-4",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-5",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-6",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-7",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-8",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-9"
+    ]
+   }
+  ],
+  "superseded": [
+   "x-worked-example-escalate-with-outcomes-ok",
+   "x-worked-example-reads-only-with-outcomes-2",
+   "x-worked-example-reads-only-with-outcomes-3",
+   "x-worked-example-reads-only-with-outcomes-4",
+   "x-worked-example-reads-only-with-outcomes-5",
+   "x-worked-example-refund-then-escalate-with-2",
+   "x-worked-example-refund-then-escalate-with-3",
+   "x-worked-example-refund-then-escalate-with-4",
+   "x-worked-example-refund-then-escalate-with-5",
+   "x-worked-example-refund-with-outcomes-error",
+   "x-worked-example-refund-with-outcomes-error-10",
+   "x-worked-example-refund-with-outcomes-error-2",
+   "x-worked-example-refund-with-outcomes-error-3",
+   "x-worked-example-refund-with-outcomes-error-4",
+   "x-worked-example-refund-with-outcomes-error-5",
+   "x-worked-example-refund-with-outcomes-error-6",
+   "x-worked-example-refund-with-outcomes-error-7",
+   "x-worked-example-refund-with-outcomes-error-8",
+   "x-worked-example-refund-with-outcomes-error-9",
+   "x-worked-example-refund-with-outcomes-ok-reviewer",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-2",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-3",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-4",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-5",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-6",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-7",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-8",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-9"
+  ],
+  "retired": [],
+  "exceptions_kept": [],
+  "provenance_preserved": true,
+  "summary": "L3: active entries 54 -> 26, tokens 2721 -> 951 (catalog 1704 -> 874)\n  merged x-worked-example-reads-only-with-outcomes-2, x-worked-example-reads-only-with-outcomes-3, x-worked-example-reads-only-with-outcomes-4, x-worked-example-reads-only-with-outcomes-5 -> x-worked-example-reads-only-with-outcomes\n  merged x-worked-example-escalate-with-outcomes-ok, x-worked-example-refund-then-escalate-with-2, x-worked-example-refund-then-escalate-with-3, x-worked-example-refund-then-escalate-with-4, x-worked-example-refund-then-escalate-with-5, x-worked-example-refund-with-outcomes-error, x-worked-example-refund-with-outcomes-error-10, x-worked-example-refund-with-outcomes-error-2, x-worked-example-refund-with-outcomes-error-3, x-worked-example-refund-with-outcomes-error-4, x-worked-example-refund-with-outcomes-error-5, x-worked-example-refund-with-outcomes-error-6, x-worked-example-refund-with-outcomes-error-7, x-worked-example-refund-with-outcomes-error-8, x-worked-example-refund-with-outcomes-error-9, x-worked-example-refund-with-outcomes-ok-reviewer, x-worked-example-refund-with-outcomes-ok-reviewer-2, x-worked-example-refund-with-outcomes-ok-reviewer-3, x-worked-example-refund-with-outcomes-ok-reviewer-4, x-worked-example-refund-with-outcomes-ok-reviewer-5, x-worked-example-refund-with-outcomes-ok-reviewer-6, x-worked-example-refund-with-outcomes-ok-reviewer-7, x-worked-example-refund-with-outcomes-ok-reviewer-8, x-worked-example-refund-with-outcomes-ok-reviewer-9 -> x-worked-example-refund-then-escalate-with\n  provenance preserved"
+ },
+ "wm_revision": {
+  "candidates": 398,
+  "refuted": 164,
+  "redundant": 234,
+  "applied": false,
+  "accuracy_trial": {
+   "n": 85,
+   "accuracy": 0.9529,
+   "logloss": 0.1904
+  },
+  "within_margin": false
+ },
+ "skills_regression": {
+  "component": "null",
+  "regressed": 0,
+  "note": "skills slot empty (swm2.skills not integrated yet)"
+ },
+ "metrics_before": {
+  "wm": {
+   "n": 85,
+   "accuracy": 0.9882,
+   "logloss": 0.1469
+  },
+  "repo_predictor": {
+   "n": 85,
+   "accuracy": 0.9059,
+   "logloss": 0.3349,
+   "hypotheses": 24
+  },
+  "wm_live_hypotheses": 271,
+  "probe": null
+ },
+ "metrics_after": {
+  "wm": {
+   "n": 85,
+   "accuracy": 0.9882,
+   "logloss": 0.1469
+  },
+  "repo_predictor": {
+   "n": 85,
+   "accuracy": 0.9059,
+   "logloss": 0.3349,
+   "hypotheses": 24
+  },
+  "wm_live_hypotheses": 271,
+  "probe": null
+ },
+ "wall_s": 0.218,
+ "path": "/home/user/agentrs/swm/results/p2_dev/acceptance/G/toy_fake/system/l3/l3_001.json"
+}

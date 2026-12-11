@@ -1,0 +1,685 @@
+{
+ "analysis": "A task-score ablation (PREREG_live_A_taskablation.md)",
+ "run_id": "p2acc_live_Aabl_20261210",
+ "plan_sha256": "c4e31d30347fa513702b823407fc406f90ce9f52f282d3563f9f382ff6422077",
+ "measured": {
+  "pairs_complete": 105,
+  "pairs_planned": 105,
+  "tasks_with_pairs": 35,
+  "reps_complete": [
+   1,
+   2,
+   3
+  ],
+  "mean_score": {
+   "learned": 0.6194,
+   "fresh": 0.4446
+  },
+  "mean_success": {
+   "learned": 0.3714,
+   "fresh": 0.219
+  },
+  "primary_score_diff_cluster_ci95": [
+   0.1748,
+   0.0813,
+   0.2736
+  ],
+  "secondary_success_diff_cluster_ci95": [
+   0.1524,
+   0.0381,
+   0.2857
+  ],
+  "sensitivity_score_diff_pair_ci95": [
+   0.1748,
+   0.0891,
+   0.2584
+  ],
+  "exploratory": {
+   "tasks_where_learned_arm_pulled_knowledge": 35,
+   "score_diff_tasks_with_pulls": [
+    0.1748,
+    0.0813,
+    0.2736
+   ],
+   "score_diff_tasks_without_pulls": null,
+   "mean_knowledge_pulls": {
+    "learned": 4.5429,
+    "fresh": 2.5905
+   },
+   "mean_wm_predict_calls": {
+    "learned": 0.0571,
+    "fresh": 0.2762
+   },
+   "mean_l0_notes": {
+    "learned": 2.3048,
+    "fresh": 1.9429
+   },
+   "mean_briefing_tokens": {
+    "learned": 1465.8857,
+    "fresh": 364.0
+   },
+   "mean_actions": {
+    "learned": 29.2476,
+    "fresh": 30.0476
+   }
+  },
+  "runs": {
+   "ok": 210,
+   "error": 0,
+   "aborted_cap": 0,
+   "stopped": {
+    "final": 110,
+    "max_turns": 100
+   }
+  },
+  "invalid_rule": {
+   "api_error_episodes": 0,
+   "share": 0.0,
+   "invalid": false
+  }
+ },
+ "ledger": {
+  "calls": 3688,
+  "usd": 1.300949,
+  "peak_calls": 0,
+  "first": "2026-12-10T04:01:02+00:00",
+  "last": "2026-12-10T04:24:19+00:00"
+ },
+ "per_task": {
+  "sales.calendly_capacity_management": [
+   {
+    "rep": 1,
+    "learned": 0.25,
+    "fresh": 0.5
+   },
+   {
+    "rep": 2,
+    "learned": 0.75,
+    "fresh": 0.5
+   },
+   {
+    "rep": 3,
+    "learned": 0.0,
+    "fresh": 0.25
+   }
+  ],
+  "sales.calendly_discovery_call": [
+   {
+    "rep": 1,
+    "learned": 0.3333,
+    "fresh": 0.5
+   },
+   {
+    "rep": 2,
+    "learned": 0.3333,
+    "fresh": 0.5
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 1.0
+   }
+  ],
+  "sales.calendly_no_show_followup": [
+   {
+    "rep": 1,
+    "learned": 0.8333,
+    "fresh": 0.8333
+   },
+   {
+    "rep": 2,
+    "learned": 0.6667,
+    "fresh": 1.0
+   },
+   {
+    "rep": 3,
+    "learned": 0.5,
+    "fresh": 0.0
+   }
+  ],
+  "sales.calendly_timezone_aware_scheduling": [
+   {
+    "rep": 1,
+    "learned": 0.4,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.6,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 0.4,
+    "fresh": 0.0
+   }
+  ],
+  "sales.call_transcription": [
+   {
+    "rep": 1,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.8,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 0.4,
+    "fresh": 0.0
+   }
+  ],
+  "sales.chatgpt_lead_classification_pipeline": [
+   {
+    "rep": 1,
+    "learned": 0.4615,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.5385,
+    "fresh": 1.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 1.0
+   }
+  ],
+  "sales.chatgpt_lead_summary_generator": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 0.25
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.0
+   }
+  ],
+  "sales.cold_email_personalization": [
+   {
+    "rep": 1,
+    "learned": 0.6,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.8,
+    "fresh": 0.8
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.0
+   }
+  ],
+  "sales.contract_renewal_coordinator": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.5714,
+    "fresh": 0.4286
+   },
+   {
+    "rep": 3,
+    "learned": 0.8571,
+    "fresh": 0.8571
+   }
+  ],
+  "sales.create_note_on_contact": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 3,
+    "learned": 0.0,
+    "fresh": 0.0
+   }
+  ],
+  "sales.cross_reference_validation": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 0.6
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 0.2
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.2
+   }
+  ],
+  "sales.demo_scheduling": [
+   {
+    "rep": 1,
+    "learned": 0.8333,
+    "fresh": 0.6667
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 0.6667
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.8333
+   }
+  ],
+  "sales.dependency_chain": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.5
+   }
+  ],
+  "sales.docusign_completion_processor": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 0.3333
+   },
+   {
+    "rep": 2,
+    "learned": 0.8182,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.5385
+   }
+  ],
+  "sales.docusign_compliance_template": [
+   {
+    "rep": 1,
+    "learned": 0.6923,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 1.0
+   }
+  ],
+  "sales.docusign_contract_send": [
+   {
+    "rep": 1,
+    "learned": 0.3333,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.5833,
+    "fresh": 0.3333
+   },
+   {
+    "rep": 3,
+    "learned": 0.0,
+    "fresh": 0.0
+   }
+  ],
+  "sales.docusign_deal_workspace": [
+   {
+    "rep": 1,
+    "learned": 0.3333,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.3333,
+    "fresh": 0.1111
+   },
+   {
+    "rep": 3,
+    "learned": 0.6667,
+    "fresh": 0.8889
+   }
+  ],
+  "sales.docusign_sequential_signing": [
+   {
+    "rep": 1,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.8
+   }
+  ],
+  "sales.email_zoom_fuzzy": [
+   {
+    "rep": 1,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.0,
+    "fresh": 0.6667
+   },
+   {
+    "rep": 3,
+    "learned": 0.25,
+    "fresh": 0.0
+   }
+  ],
+  "sales.five_level_conditional": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.8,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.8
+   }
+  ],
+  "sales.gcal_travel_time_buffer": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 0.8
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 1.0
+   }
+  ],
+  "sales.historical_win_loss_recap": [
+   {
+    "rep": 1,
+    "learned": 0.1667,
+    "fresh": 0.1667
+   },
+   {
+    "rep": 2,
+    "learned": 0.1667,
+    "fresh": 0.1667
+   },
+   {
+    "rep": 3,
+    "learned": 0.1667,
+    "fresh": 0.1667
+   }
+  ],
+  "sales.job_posting_contact": [
+   {
+    "rep": 1,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 0.0,
+    "fresh": 0.0
+   }
+  ],
+  "sales.milestone_celebration": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 1.0
+   }
+  ],
+  "sales.multi_hop_lookup": [
+   {
+    "rep": 1,
+    "learned": 0.6667,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.3333,
+    "fresh": 0.6667
+   },
+   {
+    "rep": 3,
+    "learned": 0.6667,
+    "fresh": 0.0
+   }
+  ],
+  "sales.negative_selection": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 0.4615
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 0.5
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.0
+   }
+  ],
+  "sales.overdue_followup_flag": [
+   {
+    "rep": 1,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 0.0,
+    "fresh": 0.0
+   }
+  ],
+  "sales.partnership_contract": [
+   {
+    "rep": 1,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.0,
+    "fresh": 0.25
+   },
+   {
+    "rep": 3,
+    "learned": 0.375,
+    "fresh": 0.0
+   }
+  ],
+  "sales.recency_selection": [
+   {
+    "rep": 1,
+    "learned": 0.8,
+    "fresh": 0.75
+   },
+   {
+    "rep": 2,
+    "learned": 0.75,
+    "fresh": 0.8
+   },
+   {
+    "rep": 3,
+    "learned": 0.6,
+    "fresh": 0.75
+   }
+  ],
+  "sales.sheets_reconciliation": [
+   {
+    "rep": 1,
+    "learned": 0.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 0.75,
+    "fresh": 1.0
+   }
+  ],
+  "sales.unreliable_label_account_review": [
+   {
+    "rep": 1,
+    "learned": 0.7143,
+    "fresh": 1.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.4286,
+    "fresh": 0.8571
+   },
+   {
+    "rep": 3,
+    "learned": 0.8571,
+    "fresh": 0.8571
+   }
+  ],
+  "sales.update_contact_phone": [
+   {
+    "rep": 1,
+    "learned": 0.75,
+    "fresh": 0.5
+   },
+   {
+    "rep": 2,
+    "learned": 0.5,
+    "fresh": 0.5
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.5
+   }
+  ],
+  "sales.vendor_review_prep": [
+   {
+    "rep": 1,
+    "learned": 0.8571,
+    "fresh": 0.5714
+   },
+   {
+    "rep": 2,
+    "learned": 0.0,
+    "fresh": 0.8571
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 1.0
+   }
+  ],
+  "sales.zoom_calendar_conflict": [
+   {
+    "rep": 1,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 2,
+    "learned": 1.0,
+    "fresh": 1.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 1.0
+   }
+  ],
+  "sales.zoom_meeting_followup": [
+   {
+    "rep": 1,
+    "learned": 0.75,
+    "fresh": 0.0
+   },
+   {
+    "rep": 2,
+    "learned": 0.0,
+    "fresh": 0.0
+   },
+   {
+    "rep": 3,
+    "learned": 1.0,
+    "fresh": 0.0
+   }
+  ]
+ }
+}

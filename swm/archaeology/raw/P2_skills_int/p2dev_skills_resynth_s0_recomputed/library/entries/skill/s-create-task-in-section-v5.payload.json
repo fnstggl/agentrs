@@ -1,0 +1,727 @@
+{
+ "code": "def create_task_in_section(\n    workspace: str,\n    project_gid: str,\n    section_name: str,\n    task_name: str,\n    due_on: str | None = None,\n    tag_names: list[str] | None = None,\n) -> dict:\n    sections_resp = call(\"api_fetch\", method=\"GET\", url=f\"https://app.asana.com/api/1.0/projects/{project_gid}/sections\")\n    section_gid = None\n    for section in sections_resp.get(\"data\") or []:\n        if section.get(\"name\") == section_name:\n            section_gid = section.get(\"gid\")\n            break\n    require(section_gid is not None, f\"Section '{section_name}' not found in project {project_gid}\")\n\n    task_gid = None\n    already_in_section = False\n\n    section_tasks = call(\"api_fetch\", method=\"GET\", url=f\"https://app.asana.com/api/1.0/sections/{section_gid}/tasks\")\n    for task in section_tasks.get(\"data\") or []:\n        if task.get(\"name\") == task_name:\n            task_gid = task.get(\"gid\")\n            already_in_section = True\n            break\n\n    if task_gid is None:\n        project_tasks = call(\"api_fetch\", method=\"GET\", url=f\"https://app.asana.com/api/1.0/projects/{project_gid}/tasks\")\n        for task in project_tasks.get(\"data\") or []:\n            if task.get(\"name\") == task_name:\n                task_gid = task.get(\"gid\")\n                break\n\n    created = False\n    if task_gid is None:\n        body = {\n            \"name\": task_name,\n            \"projects\": [project_gid],\n            \"workspace\": workspace,\n        }\n        if due_on is not None:\n            body[\"due_on\"] = due_on\n        if tag_names:\n            tag_ids = {}\n            tags_resp = call(\"api_fetch\", method=\"GET\", url=f\"https://app.asana.com/api/1.0/workspaces/{workspace}/tags\")\n            for tag in tags_resp.get(\"data\") or []:\n                tag_ids[tag.get(\"name\")] = tag.get(\"gid\")\n            resolved = [tag_ids[name] for name in tag_names if name in tag_ids]\n            if resolved:\n                body[\"tags\"] = resolved\n        task_resp = call(\"api_fetch\", method=\"POST\", url=\"https://app.asana.com/api/1.0/tasks\", body=body)\n        task_gid = task_resp[\"data\"][\"gid\"]\n        created = True\n\n    if not already_in_section:\n        call(\"api_fetch\", method=\"POST\", url=f\"https://app.asana.com/api/1.0/sections/{section_gid}/addTask\", body={\"task\": task_gid})\n\n    verify = call(\"api_fetch\", method=\"GET\", url=f\"https://app.asana.com/api/1.0/sections/{section_gid}/tasks\")\n    section_task_gids = [task.get(\"gid\") for task in verify.get(\"data\") or []]\n    check(task_gid in section_task_gids, f\"Task {task_gid} not present in section {section_gid} after add\")\n\n    return {\n        \"task_gid\": task_gid,\n        \"section_gid\": section_gid,\n        \"task_name\": task_name,\n        \"project_gid\": project_gid,\n        \"created\": created,\n    }\n",
+ "created": 1796878886.8437667,
+ "doc": "Ensures a task with the given name exists in an Asana project and is placed in the named section. Resolves the section GID by name from the project's sections endpoint, looks for an existing task with the requested name first in the section's task list and then in the project's task list, otherwise creates the task in the project (optional due date, tag names resolved through the workspace's tags endpoint). It then adds the task to the section via the section's addTask endpoint and reads the section's task list back to confirm the task is present. Returns a summary with the task GID, section GID, task name, project GID and whether a new task was created.",
+ "effects": [
+  {
+   "body_fields": [],
+   "catalogue_id": "asana.sections.getForProject",
+   "key": "GET app.asana.com/api/1.0/projects/{}/sections",
+   "method": "GET",
+   "post_kind": "",
+   "url_template": "app.asana.com/api/1.0/projects/{}/sections",
+   "via": "",
+   "write": false
+  },
+  {
+   "body_fields": [],
+   "catalogue_id": "asana.tasks.create",
+   "key": "POST app.asana.com/api/1.0/tasks",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "app.asana.com/api/1.0/tasks",
+   "via": "",
+   "write": true
+  },
+  {
+   "body_fields": [
+    "task"
+   ],
+   "catalogue_id": "asana.sections.addTask",
+   "key": "POST app.asana.com/api/1.0/sections/{}/addTask",
+   "method": "POST",
+   "post_kind": "request-equivalence",
+   "url_template": "app.asana.com/api/1.0/sections/{}/addTask",
+   "via": "",
+   "write": true
+  }
+ ],
+ "evidence": [
+  {
+   "audit": {},
+   "case": "",
+   "detail": {
+    "flags": [],
+    "post_kind": "request-equivalence"
+   },
+   "level": "S",
+   "reasons": [
+    "grounding: route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/sections/{}/tasks -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/projects/{}/tasks -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/workspaces/{}/tags -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/sections/{}/tasks -> no endpoint"
+   ],
+   "run_id": "p2dev_skills_resynth_s0:recompute",
+   "ts": 1796878887.0186863,
+   "verdict": "fail"
+  }
+ ],
+ "gate": {
+  "checks": [
+   {
+    "detail": "",
+    "name": "dialect",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "names",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "helpers",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "signature",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "effects",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "post",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "tools",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/sections/{}/tasks -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/projects/{}/tasks -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/workspaces/{}/tags -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/sections/{}/tasks -> no endpoint",
+    "name": "grounding",
+    "ok": false,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "bodies",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "",
+    "name": "body-fields",
+    "ok": true,
+    "severity": "flag"
+   },
+   {
+    "detail": "",
+    "name": "literals",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-instruction-id",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "literals-arg-value",
+    "ok": true,
+    "severity": "hold"
+   },
+   {
+    "detail": "",
+    "name": "composition",
+    "ok": true,
+    "severity": "reject"
+   },
+   {
+    "detail": "post_kind=request-equivalence",
+    "name": "post",
+    "ok": true,
+    "severity": "info"
+   }
+  ],
+  "flags": [],
+  "holds": [],
+  "literals": [
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "projects",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "workspace",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/projects/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/sections",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/sections/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/tasks",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "due_on",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/tasks",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/sections/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/tasks",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/projects/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/tasks",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "agent-arg",
+    "context": "key",
+    "instr_ids": [],
+    "value": "tags",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/sections/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/addTask",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "task",
+    "where": []
+   },
+   {
+    "cls": "instruction",
+    "context": "key",
+    "instr_ids": [],
+    "value": "data",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "https://app.asana.com/api/1.0/workspaces/",
+    "where": []
+   },
+   {
+    "cls": "syntax",
+    "context": "url",
+    "instr_ids": [],
+    "value": "/tags",
+    "where": []
+   },
+   {
+    "cls": "label",
+    "context": "key",
+    "instr_ids": [],
+    "value": "name",
+    "where": []
+   }
+  ],
+  "passed": false,
+  "post_kind": "request-equivalence",
+  "rejections": [
+   "grounding: route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/sections/{}/tasks -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/projects/{}/tasks -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/workspaces/{}/tags -> no endpoint; route does not resolve to exactly one documented endpoint: GET app.asana.com/api/1.0/sections/{}/tasks -> no endpoint"
+  ],
+  "uses": []
+ },
+ "holds": [],
+ "literals": [
+  {
+   "cls": "instruction",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "projects",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "workspace",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/projects/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/sections",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/sections/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/tasks",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "due_on",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/tasks",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/sections/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/tasks",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/projects/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/tasks",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "agent-arg",
+   "value": "tags",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/sections/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/addTask",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "task",
+   "where": []
+  },
+  {
+   "cls": "instruction",
+   "value": "data",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "https://app.asana.com/api/1.0/workspaces/",
+   "where": []
+  },
+  {
+   "cls": "syntax",
+   "value": "/tags",
+   "where": []
+  },
+  {
+   "cls": "label",
+   "value": "name",
+   "where": []
+  }
+ ],
+ "meta": {
+  "gate_mode": "swm2",
+  "gate_namespace": "swm2",
+  "instance": "operations.asana_fire_drill",
+  "origin": "swm2-synthesis",
+  "repair_diagnosis": "The read calls were built as the bare /tasks and /tags collections with section/project/workspace stuffed into query parameters instead of the documented resource-scoped routes (/sections/{gid}/tasks, /projects/{gid}/tasks, /workspaces/{gid}/tags), so the routes did not ground to any documented endp",
+  "replay_args_ungrounded": [],
+  "unit": "ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19"
+ },
+ "name": "create_task_in_section",
+ "post": [
+  "task_gid in section_task_gids"
+ ],
+ "post_kind": "request-equivalence",
+ "pre": [
+  "section_gid is not None"
+ ],
+ "provenance": {
+  "artifact": "",
+  "kind": "llm",
+  "learner_run": "p2dev_skills_resynth_s0",
+  "llm_call_ids": [
+   "llm-9adeee82b3989bd1"
+  ],
+  "origin": "live",
+  "parent": "s-create-task-in-section-v4",
+  "source_transitions": [
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#0",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#2",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#10",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#18",
+   "trace:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19"
+  ],
+  "transform": "repair"
+ },
+ "regression_cases": [
+  {
+   "arg_provenance": {
+    "due_on": "step 6 (observation) (model: step 18 body: due_on field)",
+    "project_gid": "instruction (model: task text: 'project proj_facilities')",
+    "section_name": "instruction (model: task text: 'February section')",
+    "tag_names": "step 6 (observation) (model: step 18 body: tags field)",
+    "task_name": "step 6 (observation) (model: step 18 body: name field)",
+    "workspace": "instruction (model: task text: 'workspace ws_ops')"
+   },
+   "args": {
+    "due_on": "2026-02-18",
+    "project_gid": "proj_facilities",
+    "section_name": "February",
+    "tag_names": [
+     "Compliance"
+    ],
+    "task_name": "Monthly Fire Drill Checklist - February",
+    "workspace": "ws_ops"
+   },
+   "case_id": "L1:ab_pilot_swm_s0/learn_0003_operations_asana_fire_drill#19",
+   "env_fingerprint": "0b20eecaf85b5eed",
+   "expected_readbacks": [],
+   "expected_requests": [
+    {
+     "body": {
+      "task": "1208765432109876"
+     },
+     "key": "POST app.asana.com/api/1.0/sections/sec_feb/addTask",
+     "method": "POST",
+     "params": {},
+     "url": "app.asana.com/api/1.0/sections/sec_feb/addTask"
+    }
+   ],
+   "instance_ref": "operations.asana_fire_drill",
+   "level": "L1",
+   "require_all": true,
+   "source": "llm:llm-c0b64456d59c3893"
+  }
+ ],
+ "repairs": 1,
+ "route_default": "skip",
+ "signature": {
+  "name": "create_task_in_section",
+  "params": [
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "workspace",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "project_gid",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "section_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str",
+    "default": null,
+    "doc": "",
+    "has_default": false,
+    "name": "task_name",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "annotation": "str | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "due_on",
+    "required": false,
+    "schema": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   {
+    "annotation": "list[str] | None",
+    "default": null,
+    "doc": "",
+    "has_default": true,
+    "name": "tag_names",
+    "required": false,
+    "schema": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  ],
+  "returns": "dict",
+  "typed_from": "annotations",
+  "untyped": []
+ },
+ "status": "candidate",
+ "status_before_suspect": "",
+ "tool_schema": {
+  "additionalProperties": false,
+  "properties": {
+   "due_on": {
+    "default": null,
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "project_gid": {
+    "type": "string"
+   },
+   "section_name": {
+    "type": "string"
+   },
+   "tag_names": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "task_name": {
+    "type": "string"
+   },
+   "workspace": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "workspace",
+   "project_gid",
+   "section_name",
+   "task_name"
+  ],
+  "type": "object"
+ },
+ "unit_key": "asana.sections.addTask|task",
+ "uses": [],
+ "uses_failed": 0,
+ "uses_ok": 0,
+ "version": 5
+}

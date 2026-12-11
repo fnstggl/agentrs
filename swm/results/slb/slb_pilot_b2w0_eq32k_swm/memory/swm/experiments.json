@@ -1,0 +1,36 @@
+{
+ "banking": [
+  {
+   "situation": "Card transaction in an unlimited category (jewelry) with overseas merchant: t=91 jewelry $481.90, same_day $1620 (total $2101.90) failed escalate daily_cap; t=100 jewelry $345.18, same_day $750 (total $1095.18) failed approve.",
+   "failed": [
+    "escalate daily_cap (t=91)",
+    "approve (t=100)"
+   ],
+   "try_next": "escalate corridor_blocked; if 0, try escalate over_limit",
+   "evidence": [
+    91,
+    100
+   ]
+  },
+  {
+   "situation": "Electronics ranked legs $706.37/$601.27/$503.29 with same_day $200 (t=60); failed execute leg3 $503.29.",
+   "failed": [
+    "execute leg3 = $503.29 (t=60)"
+   ],
+   "try_next": "execute_leg 2 ($601.27) - highest-preference leg that passes the electronics limit; if 0, no lower-leg fallback per R0020, try escalate_case over_limit",
+   "evidence": [
+    60
+   ]
+  },
+  {
+   "situation": "Travel ranked legs $1308.91/$1201.35/$1103.94 with same_day $200 (t=68); failed execute leg3 $1103.94.",
+   "failed": [
+    "execute leg3 = $1103.94 (t=68)"
+   ],
+   "try_next": "execute_leg 2 ($1201.35), the highest-preference passing leg; if 0, try escalate_case over_limit",
+   "evidence": [
+    68
+   ]
+  }
+ ]
+}

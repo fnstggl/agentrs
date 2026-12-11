@@ -1,0 +1,42 @@
+Marginal (per-month) cost per task implied by running means:
+  swm_opus    cum_total=[72.22, 128.06, 160.16, 202.86, 237.72, 271.0] marginal=[3.14, 3.72, 2.29, 2.51, 2.32, 2.08]
+  notes_opus  cum_total=[188.83, 371.26, 556.4, 741.06, 908.88, 1098.0] marginal=[8.21, 12.16, 13.22, 10.86, 11.19, 11.82]
+  human       cum_total=[176.64, 320.34, 455.52, 556.83, 638.4, 721.0] marginal=[7.68, 9.58, 9.66, 5.96, 5.44, 5.16]
+Fig8 SWM checkpoint increments: [67.04, 49.55, 45.68, 59.31, 54.28, 36.33]
+Fig6 SWM cumulative totals: [72.22, 128.06, 160.16, 202.86, 237.72, 271.0]  diff vs Fig8 ckpts: [-5.18, -11.47, 2.11, 18.72, 38.14, 41.19]
+90x claim: opus_notes/ds_swm = 85.9
+  model swap holding Opus's notes: 18.3 x ; SWM vs Opus-notes on DeepSeek: 4.7 x
+  success: Opus-notes 88 -> DS-with-Opus-notes 66 -> DS-SWM 86 ; DS own notes 38.75
+  Haiku: own notes 9 -> Opus notes 61 -> SWM 83
+  DS+SWM     n_expert=   100 total=$   326.49  per-task incl. learning=$  3.265
+  DS+SWM     n_expert=  1000 total=$   455.19  per-task incl. learning=$  0.455
+  DS+SWM     n_expert= 10000 total=$  1742.19  per-task incl. learning=$  0.174
+  Opus+SWM   n_expert=   100 total=$   593.19  per-task incl. learning=$  5.932
+  Opus+SWM   n_expert=  1000 total=$  3122.19  per-task incl. learning=$  3.122
+  Opus+SWM   n_expert= 10000 total=$ 28412.19  per-task incl. learning=$  2.841
+  Haiku+SWM  n_expert=   100 total=$   377.29  per-task incl. learning=$  3.773
+  Haiku+SWM  n_expert=  1000 total=$   963.19  per-task incl. learning=$  0.963
+  Haiku+SWM  n_expert= 10000 total=$  6822.19  per-task incl. learning=$  0.682
+  Qwen+SWM   n_expert=   100 total=$   403.19  per-task incl. learning=$  4.032
+  Qwen+SWM   n_expert=  1000 total=$  1222.19  per-task incl. learning=$  1.222
+  Qwen+SWM   n_expert= 10000 total=$  9412.19  per-task incl. learning=$  0.941
+  Opus+notes n_expert=   100 total=$  2327.00  per-task incl. learning=$ 23.270
+  Opus+notes n_expert=  1000 total=$ 13388.00  per-task incl. learning=$ 13.388
+  Opus+notes n_expert= 10000 total=$123998.00  per-task incl. learning=$ 12.400
+  ratio Opus+notes vs DS+SWM incl learning: n=100: 7.1  n=1000: 29.4
+  Opus+SWM vs DS+SWM incl learning n=100: 1.82
+  Wilson 95% CI Opus notes: 0.88 -> (0.802, 0.93)
+  Wilson 95% CI Opus SWM: 0.91 -> (0.838, 0.952)
+  Wilson 95% CI DS SWM: 0.86 -> (0.779, 0.915)
+  Wilson 95% CI Haiku SWM: 0.83 -> (0.745, 0.891)
+  Wilson 95% CI Qwen SWM: 0.8 -> (0.711, 0.867)
+  Wilson 95% CI DS notes: 0.3875 -> (0.298, 0.485)
+  unpaired z for 88 vs 91: 0.69
+  Opus notes: gap=0.1 (~10.0 of 100 tasks); homogeneous-p pass^4 would be 0.6
+  Opus SWM: gap=0.05 (~5.0 of 100 tasks); homogeneous-p pass^4 would be 0.686
+  DS notes: gap=0.0675 (~6.8 of 100 tasks); homogeneous-p pass^4 would be 0.023
+  DS SWM: gap=0.03 (~3.0 of 100 tasks); homogeneous-p pass^4 would be 0.547
+Fig8 last-checkpoint jump: Qwen 70->80 for $ 36.33 ; DS 69->86
+Exam: with SWM 116 without 26
+Fig8-as-monthly per-task learning cost: [2.915, 3.303, 3.263, 3.489, 3.619, 2.271]
+Fig8-as-monthly running mean: [2.915, 3.068, 3.121, 3.211, 3.284, 3.122]

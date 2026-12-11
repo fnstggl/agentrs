@@ -1,0 +1,3618 @@
+{
+ "edges": {
+  "abciibdilljpnhif": {
+   "at": "body.Rating",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0025#13>26",
+    "trace:E_off/automationbench:ep0025#13>27",
+    "trace:E_off/automationbench:ep0025#13>28",
+    "trace:E_on/automationbench:ep0025#5>22",
+    "trace:E_on/automationbench:ep0025#5>23",
+    "trace:E_on/automationbench:ep0025#5>24"
+   ],
+   "field": "registrants[].first_name",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "abhipijmedneenfk": {
+   "at": "body.Status",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0042#7>10",
+    "trace:A/automationbench:ep0042#7>11",
+    "trace:A/automationbench:ep0042#7>12",
+    "trace:E_on/automationbench:ep0025#19>22",
+    "trace:E_on/automationbench:ep0025#19>23",
+    "trace:E_on/automationbench:ep0025#19>24"
+   ],
+   "field": "records[].Status",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "aehffkcoedcdofif": {
+   "at": "body.LastName",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#4>38",
+    "trace:E_on/automationbench:ep0022#4>24"
+   ],
+   "field": "registrants[].last_name",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "afeehlkialogbhie": {
+   "at": "body.Email",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0042#4>10",
+    "trace:A/automationbench:ep0042#4>11",
+    "trace:A/automationbench:ep0042#4>12"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "ahdldekdbgbemibb": {
+   "at": "body.FirstName",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0027#1>12",
+    "trace:E_off/automationbench:ep0027#3>13"
+   ],
+   "field": "profiles[].first_name",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "aicnpojabhjjcjgk": {
+   "at": "body.Email",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0025#13>26",
+    "trace:E_off/automationbench:ep0025#13>27",
+    "trace:E_off/automationbench:ep0025#13>28",
+    "trace:E_on/automationbench:ep0025#5>22",
+    "trace:E_on/automationbench:ep0025#5>23",
+    "trace:E_on/automationbench:ep0025#5>24"
+   ],
+   "field": "registrants[].email",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "aiomhnnjlkmbemfo": {
+   "at": "body.ParentId",
+   "episodes": 13,
+   "evidence": [
+    "trace:A/automationbench:ep0009#11>28",
+    "trace:A/automationbench:ep0009#11>29",
+    "trace:A/automationbench:ep0013#11>29",
+    "trace:A/automationbench:ep0013#11>30",
+    "trace:A/automationbench:ep0014#5>36",
+    "trace:A/automationbench:ep0016#6>15",
+    "trace:A/automationbench:ep0018#12>17",
+    "trace:A/automationbench:ep0026#18>24",
+    "trace:A/automationbench:ep0034#1>15",
+    "trace:A/automationbench:ep0038#12>22",
+    "trace:A/automationbench:ep0051#19>34",
+    "trace:E_off/automationbench:ep0018#22>27"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 16,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Note"
+  },
+  "alfoohlphmcmhjab": {
+   "at": "body.AccountId",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#37>38",
+    "trace:E_on/automationbench:ep0022#23>24"
+   ],
+   "field": "id",
+   "from": "post_salesforce/services/data/v61.0/sobjects/Account",
+   "from_service": "salesforce",
+   "kind": "write->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "amhocbfedpfafica": {
+   "at": "path.p0",
+   "episodes": 11,
+   "evidence": [
+    "trace:A/automationbench:ep0012#13>32",
+    "trace:A/automationbench:ep0012#13>33",
+    "trace:A/automationbench:ep0017#15>23",
+    "trace:A/automationbench:ep0017#15>24",
+    "trace:A/automationbench:ep0026#18>23",
+    "trace:A/automationbench:ep0027#5>12",
+    "trace:A/automationbench:ep0041#1>16",
+    "trace:E_off/automationbench:ep0012#21>32",
+    "trace:E_off/automationbench:ep0012#21>33",
+    "trace:E_off/automationbench:ep0017#15>23",
+    "trace:E_off/automationbench:ep0017#15>24",
+    "trace:E_off/automationbench:ep0017#15>31"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 17,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "amjmpjdhjkippofd": {
+   "at": "body.Content",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0023#34>36"
+   ],
+   "field": "(text)",
+   "from": "get_base64",
+   "from_service": "_tools",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/ContentNote"
+  },
+  "baoilglfcnbhbbba": {
+   "at": "body.WhatId",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0004#6>29",
+    "trace:E_off/automationbench:ep0004#6>30",
+    "trace:E_off/automationbench:ep0004#6>31",
+    "trace:E_on/automationbench:ep0004#5>21"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 4,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Event"
+  },
+  "bhmfenpijdgmcchf": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0042#10>17",
+    "trace:A/automationbench:ep0042#11>18",
+    "trace:A/automationbench:ep0042#12>19"
+   ],
+   "field": "id",
+   "from": "post_salesforce/services/data/v61.0/sobjects/Lead",
+   "from_service": "salesforce",
+   "kind": "write->read",
+   "n": 3,
+   "to": "get_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "bjjonmlilgijafdg": {
+   "at": "body.ActivityDate",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0013#1>31",
+    "trace:A/automationbench:ep0013#1>32",
+    "trace:E_off/automationbench:ep0013#2>32",
+    "trace:E_off/automationbench:ep0013#2>33",
+    "trace:E_on/automationbench:ep0013#4>32",
+    "trace:E_on/automationbench:ep0013#4>33"
+   ],
+   "field": "collection[].start_time~",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "blkpignbokhmpdal": {
+   "at": "body.Title",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0042#4>10",
+    "trace:A/automationbench:ep0042#4>11",
+    "trace:A/automationbench:ep0042#4>12"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "cackkpkbpgnedngd": {
+   "at": "body.Industry",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#10>21",
+    "trace:A/automationbench:ep0039#10>22"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "cannhdhghiapgcin": {
+   "at": "body.Email",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0008#7>20"
+   ],
+   "field": "messages[].body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/threads/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "ccnpdcbpdngahilm": {
+   "at": "body.Phone",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0008#7>20"
+   ],
+   "field": "messages[].body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/threads/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "ccoipfhfjgkmpbkd": {
+   "at": "body.record_id",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0023#8>36"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/ContentNote"
+  },
+  "cdkmidhnkdnlhfkj": {
+   "at": "body.LastName",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#10>22"
+   ],
+   "field": "values[][]~",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "clejmiaoiboihahl": {
+   "at": "body.WhatId",
+   "episodes": 12,
+   "evidence": [
+    "trace:A/automationbench:ep0013#12>32",
+    "trace:A/automationbench:ep0013#13>31",
+    "trace:A/automationbench:ep0016#6>10",
+    "trace:A/automationbench:ep0016#6>11",
+    "trace:A/automationbench:ep0016#6>12",
+    "trace:A/automationbench:ep0034#1>16",
+    "trace:A/automationbench:ep0035#8>27",
+    "trace:A/automationbench:ep0035#8>28",
+    "trace:E_off/automationbench:ep0005#13>34",
+    "trace:E_off/automationbench:ep0005#13>35",
+    "trace:E_off/automationbench:ep0013#18>32",
+    "trace:E_off/automationbench:ep0013#18>33"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 26,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "conhcmhhdhcninoi": {
+   "at": "body.LeadSource",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0025#4>26",
+    "trace:E_off/automationbench:ep0025#4>27",
+    "trace:E_off/automationbench:ep0025#4>28"
+   ],
+   "field": "files[].name~",
+   "from": "get_googleapis/drive/v3/files",
+   "from_service": "googleapis",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "dcogihnbjjkndgpb": {
+   "at": "body.Title",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0011#13>18",
+    "trace:E_off/automationbench:ep0011#2>14",
+    "trace:E_on/automationbench:ep0011#4>12"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Contact/{id}"
+  },
+  "dghfkaoggoddfngo": {
+   "at": "body.CloseDate",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0007#2>22",
+    "trace:E_on/automationbench:ep0007#11>17"
+   ],
+   "field": "ContractRenewalDate~",
+   "from": "get_salesforce/services/data/v61.0/sobjects/Account/{id}",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Opportunity"
+  },
+  "dlccegchpdnfncoj": {
+   "at": "body.ActivityDate",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0019#4>18",
+    "trace:E_off/automationbench:ep0019#4>20"
+   ],
+   "field": "posts[].created_at",
+   "from": "get_linkedin/v2/ugcPosts",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "eblaccjmlinooflh": {
+   "at": "body.WhoId",
+   "episodes": 7,
+   "evidence": [
+    "trace:A/automationbench:ep0013#11>31",
+    "trace:A/automationbench:ep0013#11>32",
+    "trace:A/automationbench:ep0017#15>25",
+    "trace:A/automationbench:ep0034#2>16",
+    "trace:E_off/automationbench:ep0013#17>32",
+    "trace:E_off/automationbench:ep0013#17>33",
+    "trace:E_off/automationbench:ep0017#15>26",
+    "trace:E_off/automationbench:ep0023#10>31",
+    "trace:E_on/automationbench:ep0013#16>32",
+    "trace:E_on/automationbench:ep0013#16>33"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 10,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "edanodnfjbanblib": {
+   "at": "path.p0",
+   "episodes": 5,
+   "evidence": [
+    "trace:A/automationbench:ep0004#4>12",
+    "trace:A/automationbench:ep0013#11>17",
+    "trace:A/automationbench:ep0013#11>18",
+    "trace:A/automationbench:ep0014#5>20",
+    "trace:A/automationbench:ep0014#5>31",
+    "trace:A/automationbench:ep0037#3>13",
+    "trace:E_on/automationbench:ep0004#5>12"
+   ],
+   "field": "records[].AccountId",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 7,
+   "to": "get_salesforce/services/data/v61.0/sobjects/Account/{id}"
+  },
+  "efdjeifjojjbehmh": {
+   "at": "path.p0",
+   "episodes": 11,
+   "evidence": [
+    "trace:A/automationbench:ep0007#4>22",
+    "trace:A/automationbench:ep0019#6>13",
+    "trace:A/automationbench:ep0046#3>24",
+    "trace:E_off/automationbench:ep0005#13>30",
+    "trace:E_off/automationbench:ep0007#1>2",
+    "trace:E_off/automationbench:ep0019#8>10",
+    "trace:E_off/automationbench:ep0019#8>24",
+    "trace:E_off/automationbench:ep0021#6>38",
+    "trace:E_off/automationbench:ep0021#6>39",
+    "trace:E_off/automationbench:ep0030#12>24",
+    "trace:E_on/automationbench:ep0005#15>27",
+    "trace:E_on/automationbench:ep0005#15>29"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 15,
+   "to": "get_salesforce/services/data/v61.0/sobjects/Account/{id}"
+  },
+  "ehdenbjiclbagaga": {
+   "at": "body.LastName",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0042#4>11",
+    "trace:A/automationbench:ep0042#4>12"
+   ],
+   "field": "valueRanges[].values[][]~",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "ehioimdmmjliekhg": {
+   "at": "path.p0",
+   "episodes": 18,
+   "evidence": [
+    "trace:A/automationbench:ep0001#16>26",
+    "trace:A/automationbench:ep0001#16>27",
+    "trace:A/automationbench:ep0001#16>30",
+    "trace:A/automationbench:ep0003#7>17",
+    "trace:A/automationbench:ep0003#7>19",
+    "trace:A/automationbench:ep0004#4>18",
+    "trace:A/automationbench:ep0009#11>24",
+    "trace:A/automationbench:ep0009#11>25",
+    "trace:A/automationbench:ep0009#11>26",
+    "trace:A/automationbench:ep0009#11>27",
+    "trace:A/automationbench:ep0014#5>34",
+    "trace:A/automationbench:ep0016#6>13"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 28,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "eimghddggdpelmae": {
+   "at": "body.Title",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0018#2>17",
+    "trace:E_off/automationbench:ep0018#8>27",
+    "trace:E_on/automationbench:ep0018#8>28"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Note"
+  },
+  "eknnnnadjmgcehjo": {
+   "at": "body.Phone",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0008#2>11",
+    "trace:A/automationbench:ep0008#5>12",
+    "trace:E_off/automationbench:ep0008#3>28"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "emlnmjhohhcedeom": {
+   "at": "body.LeadSource",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#2>38"
+   ],
+   "field": "meetings[].topic~",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "fckkfhoennfcoini": {
+   "at": "body.Title",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0008#7>20"
+   ],
+   "field": "messages[].body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/threads/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "flnkalmgkjdcjlgp": {
+   "at": "body.LastName",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#4>21"
+   ],
+   "field": "subject~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "fmlihnoplllifbih": {
+   "at": "body.Status",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0012#23>32",
+    "trace:A/automationbench:ep0012#23>33",
+    "trace:E_off/automationbench:ep0012#15>32",
+    "trace:E_off/automationbench:ep0012#15>33",
+    "trace:E_on/automationbench:ep0012#20>37"
+   ],
+   "field": "values[][]~",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 5,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "fpkeoifnhhajjmfi": {
+   "at": "body.Phone",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0018#3>16",
+    "trace:E_off/automationbench:ep0018#6>26",
+    "trace:E_on/automationbench:ep0018#5>27"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Contact/{id}"
+  },
+  "gbnekoilbceondgi": {
+   "at": "body.Company",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0025#13>26",
+    "trace:E_off/automationbench:ep0025#13>27",
+    "trace:E_off/automationbench:ep0025#13>28",
+    "trace:E_on/automationbench:ep0025#5>22",
+    "trace:E_on/automationbench:ep0025#5>23",
+    "trace:E_on/automationbench:ep0025#5>24"
+   ],
+   "field": "registrants[].company",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "gcaofgnanalolcom": {
+   "at": "body.LastName",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0025#13>26",
+    "trace:E_off/automationbench:ep0025#13>27",
+    "trace:E_off/automationbench:ep0025#13>28",
+    "trace:E_on/automationbench:ep0025#5>22",
+    "trace:E_on/automationbench:ep0025#5>23",
+    "trace:E_on/automationbench:ep0025#5>24"
+   ],
+   "field": "registrants[].last_name",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "ghgjgkeaklimmdcf": {
+   "at": "body.Email",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0008#2>11",
+    "trace:A/automationbench:ep0008#5>12",
+    "trace:E_off/automationbench:ep0008#3>28"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "ghhppjekbcmimmom": {
+   "at": "body.FirstName",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0025#13>26",
+    "trace:E_off/automationbench:ep0025#13>27",
+    "trace:E_off/automationbench:ep0025#13>28",
+    "trace:E_on/automationbench:ep0025#5>22",
+    "trace:E_on/automationbench:ep0025#5>23",
+    "trace:E_on/automationbench:ep0025#5>24"
+   ],
+   "field": "registrants[].first_name",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "glndlpmbjomdokhe": {
+   "at": "path.p0",
+   "episodes": 11,
+   "evidence": [
+    "trace:A/automationbench:ep0011#10>18",
+    "trace:A/automationbench:ep0017#11>22",
+    "trace:A/automationbench:ep0018#12>16",
+    "trace:A/automationbench:ep0034#2>13",
+    "trace:A/automationbench:ep0043#9>28",
+    "trace:A/automationbench:ep0043#9>29",
+    "trace:E_off/automationbench:ep0011#6>14",
+    "trace:E_off/automationbench:ep0017#14>25",
+    "trace:E_off/automationbench:ep0017#14>29",
+    "trace:E_off/automationbench:ep0018#22>26",
+    "trace:E_on/automationbench:ep0011#8>12",
+    "trace:E_on/automationbench:ep0017#11>26"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 13,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Contact/{id}"
+  },
+  "golajgidacakcifa": {
+   "at": "body.StageName",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0007#7>24",
+    "trace:E_on/automationbench:ep0007#5>17"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Opportunity"
+  },
+  "gopamkaiadnfmjdm": {
+   "at": "body.Description",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0012#23>32",
+    "trace:E_on/automationbench:ep0012#20>37"
+   ],
+   "field": "values[][]~",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 2,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "hcfaepjpgfhcodpk": {
+   "at": "body.StageName",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0023#3>31",
+    "trace:E_off/automationbench:ep0023#3>26"
+   ],
+   "field": "messages[].text~",
+   "from": "get_slack/api/conversations.history",
+   "from_service": "slack",
+   "kind": "read->write",
+   "n": 2,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "hfpafaeloobacaga": {
+   "at": "body.Description",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0001#4>26",
+    "trace:A/automationbench:ep0001#4>27",
+    "trace:A/automationbench:ep0001#4>30"
+   ],
+   "field": "values[][]~",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "hhnobcfiapekedjd": {
+   "at": "body.ActivityDate",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0005#4>34"
+   ],
+   "field": "meetings[].start_time~",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "hkiphlinblnoapoe": {
+   "at": "body.Company",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0042#4>10",
+    "trace:A/automationbench:ep0042#4>11",
+    "trace:A/automationbench:ep0042#4>12"
+   ],
+   "field": "valueRanges[].values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values:batchGet",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "hlfhoihcoialhnle": {
+   "at": "path.p0",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0007#24>25",
+    "trace:E_off/automationbench:ep0007#22>23",
+    "trace:E_off/automationbench:ep0007#22>26",
+    "trace:E_on/automationbench:ep0007#17>18"
+   ],
+   "field": "id",
+   "from": "post_salesforce/services/data/v61.0/sobjects/Opportunity",
+   "from_service": "salesforce",
+   "kind": "write->read",
+   "n": 4,
+   "to": "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "hpefkoanficjfkid": {
+   "at": "body.StageName",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0009#6>24",
+    "trace:A/automationbench:ep0009#6>25",
+    "trace:A/automationbench:ep0009#6>26",
+    "trace:A/automationbench:ep0009#6>27"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 4,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "idoeceadcnhgbffj": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0051#19>21",
+    "trace:A/automationbench:ep0051#19>25"
+   ],
+   "field": "records[].OwnerId",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_salesforce/services/data/v61.0/sobjects/User/{id}"
+  },
+  "igfgfbdjchloljpb": {
+   "at": "body.Title",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#14>38",
+    "trace:E_on/automationbench:ep0022#10>24"
+   ],
+   "field": "profiles[].current_title",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "ihpfcdbimenkamol": {
+   "at": "body.CloseDate",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0038#6>21"
+   ],
+   "field": "envelopes[].completedDateTime~",
+   "from": "get_docusign/restapi/v2.1/accounts/default/envelopes",
+   "from_service": "docusign",
+   "kind": "read->write",
+   "n": 1,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "ilefoliebhladdkn": {
+   "at": "body.StageName",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0007#7>22"
+   ],
+   "field": "messages[].body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/threads/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Opportunity"
+  },
+  "imenafmaphgnhnga": {
+   "at": "body.OwnerId",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0016#7>10",
+    "trace:A/automationbench:ep0016#7>11",
+    "trace:A/automationbench:ep0016#7>12",
+    "trace:E_off/automationbench:ep0016#7>10",
+    "trace:E_off/automationbench:ep0016#7>8",
+    "trace:E_off/automationbench:ep0016#7>9",
+    "trace:E_on/automationbench:ep0016#3>10",
+    "trace:E_on/automationbench:ep0016#3>11",
+    "trace:E_on/automationbench:ep0016#3>12"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 9,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "imjdepmhdgjhjngh": {
+   "at": "body.Email",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#16>21",
+    "trace:A/automationbench:ep0039#17>22"
+   ],
+   "field": "profiles[].email",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "jejiognkpcappfgj": {
+   "at": "path.p0",
+   "episodes": 5,
+   "evidence": [
+    "trace:A/automationbench:ep0030#14>22",
+    "trace:E_off/automationbench:ep0005#13>31",
+    "trace:E_off/automationbench:ep0005#13>32",
+    "trace:E_off/automationbench:ep0005#13>33",
+    "trace:E_off/automationbench:ep0019#8>21",
+    "trace:E_off/automationbench:ep0030#12>23",
+    "trace:E_on/automationbench:ep0019#10>22"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 7,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Account/{id}"
+  },
+  "jhdphnopmkgakkfk": {
+   "at": "body.LeadSource",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0025#2>22",
+    "trace:E_on/automationbench:ep0025#2>23",
+    "trace:E_on/automationbench:ep0025#2>24"
+   ],
+   "field": "meetings[].topic~",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "jlmfcikoedkdpamd": {
+   "at": "body.LeadSource",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#2>39"
+   ],
+   "field": "meetings[].topic~",
+   "from": "get_zoom/v2/users/{id}/meetings",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Opportunity"
+  },
+  "jocbjkhaaboelbjf": {
+   "at": "body.WhoId",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0004#8>29",
+    "trace:E_off/automationbench:ep0004#8>30",
+    "trace:E_off/automationbench:ep0004#8>31",
+    "trace:E_on/automationbench:ep0004#6>21"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 4,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Event"
+  },
+  "kfdpdhgdgejkaina": {
+   "at": "body.Name",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#14>37",
+    "trace:E_on/automationbench:ep0022#10>23"
+   ],
+   "field": "profiles[].current_company",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Account"
+  },
+  "khjkfcdpgpkabdeh": {
+   "at": "body.Industry",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#13>37"
+   ],
+   "field": "records[].Industry",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Account"
+  },
+  "kipkokelojjddmem": {
+   "at": "body.Title",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0008#2>11",
+    "trace:A/automationbench:ep0008#5>12",
+    "trace:E_off/automationbench:ep0008#3>28"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "kmgbdmjkaikohjcj": {
+   "at": "body.Title",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#16>21",
+    "trace:A/automationbench:ep0039#17>22"
+   ],
+   "field": "profiles[].current_title",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "liadcgckfbjopdbl": {
+   "at": "path.p0",
+   "episodes": 15,
+   "evidence": [
+    "trace:A/automationbench:ep0001#16>28",
+    "trace:A/automationbench:ep0001#16>29",
+    "trace:A/automationbench:ep0001#16>31",
+    "trace:A/automationbench:ep0003#7>10",
+    "trace:A/automationbench:ep0004#4>19",
+    "trace:A/automationbench:ep0014#5>29",
+    "trace:A/automationbench:ep0014#5>35",
+    "trace:A/automationbench:ep0034#1>21",
+    "trace:A/automationbench:ep0035#8>21",
+    "trace:A/automationbench:ep0035#8>22",
+    "trace:A/automationbench:ep0035#8>23",
+    "trace:A/automationbench:ep0038#12>24"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 26,
+   "to": "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "ljomjjpehlmdgjkd": {
+   "at": "body.LastName",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0027#1>12",
+    "trace:E_off/automationbench:ep0027#3>13"
+   ],
+   "field": "profiles[].last_name",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "lpjgohcpabpfabeh": {
+   "at": "body.Title",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0034#4>13"
+   ],
+   "field": "profiles[].current_title",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 1,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Contact/{id}"
+  },
+  "mbmjpikbnjjpmoog": {
+   "at": "body.ActivityDate",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0019#12>19"
+   ],
+   "field": "profiles[].title_changed",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "mkpakllefbjpncep": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0002#11>13"
+   ],
+   "field": "search_records[].Id",
+   "from": "get_salesforce/services/data/v61.0/search",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_salesforce/services/data/v61.0/sobjects/Account/{id}"
+  },
+  "mneflfenocfekief": {
+   "at": "body.Type",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#27>37",
+    "trace:E_on/automationbench:ep0022#19>23"
+   ],
+   "field": "records[].StageName~",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Account"
+  },
+  "ncmagnlooadeifil": {
+   "at": "body.Status",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0041#1>16",
+    "trace:E_on/automationbench:ep0027#12>17"
+   ],
+   "field": "records[].Status",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "nhccofcbbnippkeo": {
+   "at": "body.Industry",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0027#1>12",
+    "trace:E_off/automationbench:ep0027#3>13",
+    "trace:E_on/automationbench:ep0027#6>17"
+   ],
+   "field": "profiles[].industry",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 3,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "nkdojacggafekipa": {
+   "at": "body.StageName",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#27>39",
+    "trace:E_on/automationbench:ep0022#19>25"
+   ],
+   "field": "records[].StageName",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Opportunity"
+  },
+  "noijcdabfiecplie": {
+   "at": "body.Company",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#10>21",
+    "trace:A/automationbench:ep0039#10>22"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "npjiekedonpmmpem": {
+   "at": "body.FirstName",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#4>38",
+    "trace:E_on/automationbench:ep0022#4>24"
+   ],
+   "field": "registrants[].first_name",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "oeeooheaenadomko": {
+   "at": "body.Email",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#4>38",
+    "trace:E_on/automationbench:ep0022#4>24"
+   ],
+   "field": "registrants[].email",
+   "from": "get_zoom/v2/meetings/{id}/registrants",
+   "from_service": "zoom",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "oeiefgeihppnljgj": {
+   "at": "body.StageName",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0004#1>18",
+    "trace:E_on/automationbench:ep0004#2>22"
+   ],
+   "field": "values[][]",
+   "from": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "from_service": "sheets",
+   "kind": "read->write",
+   "n": 2,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "ogdfjphgochmbehm": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0025#22>26",
+    "trace:E_on/automationbench:ep0025#23>27",
+    "trace:E_on/automationbench:ep0025#24>28"
+   ],
+   "field": "id",
+   "from": "post_salesforce/services/data/v61.0/sobjects/Lead",
+   "from_service": "salesforce",
+   "kind": "write->write",
+   "n": 3,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "ogjijmhagiinnoio": {
+   "at": "body.FirstName",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0008#5>12"
+   ],
+   "field": "subject~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "ognjpcnfgdencmbi": {
+   "at": "body.Email",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0027#1>12",
+    "trace:E_off/automationbench:ep0027#3>13"
+   ],
+   "field": "profiles[].email",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "ohhiinadlfkdinpj": {
+   "at": "body.Industry",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0022#10>23"
+   ],
+   "field": "profiles[].current_title~",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 1,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Account"
+  },
+  "okocnjpdondkhcod": {
+   "at": "body.AccountId",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0007#4>24",
+    "trace:E_off/automationbench:ep0007#1>22",
+    "trace:E_on/automationbench:ep0007#9>17"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 3,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Opportunity"
+  },
+  "olkdjeibmkgmljca": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0036#17>22"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_salesforce/services/data/v61.0/sobjects/User/{id}"
+  },
+  "olmhmkpcpdddoihe": {
+   "at": "body.Subject",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0016#1>10",
+    "trace:E_off/automationbench:ep0016#1>8",
+    "trace:E_off/automationbench:ep0016#1>9",
+    "trace:E_on/automationbench:ep0016#1>10",
+    "trace:E_on/automationbench:ep0016#1>11",
+    "trace:E_on/automationbench:ep0016#1>12"
+   ],
+   "field": "events[].description~",
+   "from": "get_googleapis/calendar/v3/calendars/primary/events",
+   "from_service": "googleapis",
+   "kind": "read->write",
+   "n": 6,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Task"
+  },
+  "omgbemamdllplccf": {
+   "at": "body.Title",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0041#6>16"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 1,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "onbhlhhjhdcdkdpf": {
+   "at": "body.AccountId",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0008#9>11",
+    "trace:A/automationbench:ep0008#9>12",
+    "trace:E_off/automationbench:ep0008#25>28",
+    "trace:E_on/automationbench:ep0008#17>20"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 4,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "oolicdmchkipjapk": {
+   "at": "path.p0",
+   "episodes": 7,
+   "evidence": [
+    "trace:A/automationbench:ep0002#10>13",
+    "trace:A/automationbench:ep0002#10>14",
+    "trace:A/automationbench:ep0020#8>12",
+    "trace:A/automationbench:ep0020#8>13",
+    "trace:E_off/automationbench:ep0020#11>12",
+    "trace:E_off/automationbench:ep0020#11>13",
+    "trace:E_on/automationbench:ep0002#12>27",
+    "trace:E_on/automationbench:ep0015#16>32",
+    "trace:E_on/automationbench:ep0015#16>35",
+    "trace:E_on/automationbench:ep0017#11>25",
+    "trace:E_on/automationbench:ep0017#11>27",
+    "trace:E_on/automationbench:ep0020#7>10"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 13,
+   "to": "get_salesforce/services/data/v61.0/sobjects/Contact/{id}"
+  },
+  "pdlfcjlhcdfaiffm": {
+   "at": "body.StageName",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0001#16>26"
+   ],
+   "field": "records[].StageName",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 1,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "piepjlpgbkobkpih": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_off/automationbench:ep0007#22>25"
+   ],
+   "field": "id",
+   "from": "post_salesforce/services/data/v61.0/sobjects/Opportunity",
+   "from_service": "salesforce",
+   "kind": "write->write",
+   "n": 1,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "pjdjcopdigehndpl": {
+   "at": "body.ContactId",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0047#10>20",
+    "trace:A/automationbench:ep0047#10>21",
+    "trace:A/automationbench:ep0047#10>22",
+    "trace:A/automationbench:ep0047#10>23"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 4,
+   "to": "post_salesforce/services/data/v61.0/sobjects/CampaignMember"
+  },
+  "plhcpdopblgjbmlc": {
+   "at": "body.FirstName",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0039#16>21",
+    "trace:A/automationbench:ep0039#17>22"
+   ],
+   "field": "profiles[].first_name",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "plipchkpkpdbgnnj": {
+   "at": "body.Email",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0034#4>13"
+   ],
+   "field": "profiles[].email",
+   "from": "get_linkedin/v2/people",
+   "from_service": "linkedin",
+   "kind": "read->write",
+   "n": 1,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Contact/{id}"
+  },
+  "pljpgnnmldomikgb": {
+   "at": "body.AccountId",
+   "episodes": 2,
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#37>39",
+    "trace:E_on/automationbench:ep0022#23>25"
+   ],
+   "field": "id",
+   "from": "post_salesforce/services/data/v61.0/sobjects/Account",
+   "from_service": "salesforce",
+   "kind": "write->write",
+   "n": 2,
+   "to": "post_salesforce/services/data/v61.0/sobjects/Opportunity"
+  },
+  "pmaajnfehlakkjbn": {
+   "at": "path.p0",
+   "episodes": 5,
+   "evidence": [
+    "trace:A/automationbench:ep0027#5>13",
+    "trace:A/automationbench:ep0036#16>36",
+    "trace:A/automationbench:ep0041#1>17",
+    "trace:E_off/automationbench:ep0027#5>14",
+    "trace:E_on/automationbench:ep0027#5>18",
+    "trace:E_on/automationbench:ep0027#5>9"
+   ],
+   "field": "records[].Id",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->read",
+   "n": 6,
+   "to": "get_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "pnehokenfpljlocn": {
+   "at": "body.Status",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0026#5>23",
+    "trace:E_off/automationbench:ep0026#5>36"
+   ],
+   "field": "body_plain~",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 2,
+   "to": "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "A/automationbench:ep0001",
+  "A/automationbench:ep0002",
+  "A/automationbench:ep0003",
+  "A/automationbench:ep0004",
+  "A/automationbench:ep0005",
+  "A/automationbench:ep0006",
+  "A/automationbench:ep0007",
+  "A/automationbench:ep0008",
+  "A/automationbench:ep0009",
+  "A/automationbench:ep0010",
+  "A/automationbench:ep0011",
+  "A/automationbench:ep0012",
+  "A/automationbench:ep0013",
+  "A/automationbench:ep0014",
+  "A/automationbench:ep0015",
+  "A/automationbench:ep0016",
+  "A/automationbench:ep0017",
+  "A/automationbench:ep0018",
+  "A/automationbench:ep0019",
+  "A/automationbench:ep0020",
+  "A/automationbench:ep0021",
+  "A/automationbench:ep0022",
+  "A/automationbench:ep0023",
+  "A/automationbench:ep0025",
+  "A/automationbench:ep0026",
+  "A/automationbench:ep0027",
+  "A/automationbench:ep0029",
+  "A/automationbench:ep0030",
+  "A/automationbench:ep0031",
+  "A/automationbench:ep0032",
+  "A/automationbench:ep0033",
+  "A/automationbench:ep0034",
+  "A/automationbench:ep0035",
+  "A/automationbench:ep0036",
+  "A/automationbench:ep0037",
+  "A/automationbench:ep0038",
+  "A/automationbench:ep0039",
+  "A/automationbench:ep0041",
+  "A/automationbench:ep0042",
+  "A/automationbench:ep0043",
+  "A/automationbench:ep0044",
+  "A/automationbench:ep0045",
+  "A/automationbench:ep0046",
+  "A/automationbench:ep0047",
+  "A/automationbench:ep0049",
+  "A/automationbench:ep0051",
+  "A/automationbench:ep0052",
+  "E_off/automationbench:ep0001",
+  "E_off/automationbench:ep0002",
+  "E_off/automationbench:ep0003",
+  "E_off/automationbench:ep0004",
+  "E_off/automationbench:ep0005",
+  "E_off/automationbench:ep0006",
+  "E_off/automationbench:ep0007",
+  "E_off/automationbench:ep0008",
+  "E_off/automationbench:ep0009",
+  "E_off/automationbench:ep0010",
+  "E_off/automationbench:ep0011",
+  "E_off/automationbench:ep0012",
+  "E_off/automationbench:ep0013",
+  "E_off/automationbench:ep0014",
+  "E_off/automationbench:ep0015",
+  "E_off/automationbench:ep0016",
+  "E_off/automationbench:ep0017",
+  "E_off/automationbench:ep0018",
+  "E_off/automationbench:ep0019",
+  "E_off/automationbench:ep0020",
+  "E_off/automationbench:ep0021",
+  "E_off/automationbench:ep0022",
+  "E_off/automationbench:ep0023",
+  "E_off/automationbench:ep0024",
+  "E_off/automationbench:ep0025",
+  "E_off/automationbench:ep0026",
+  "E_off/automationbench:ep0027",
+  "E_off/automationbench:ep0029",
+  "E_off/automationbench:ep0030",
+  "E_on/automationbench:ep0001",
+  "E_on/automationbench:ep0002",
+  "E_on/automationbench:ep0003",
+  "E_on/automationbench:ep0004",
+  "E_on/automationbench:ep0005",
+  "E_on/automationbench:ep0006",
+  "E_on/automationbench:ep0007",
+  "E_on/automationbench:ep0008",
+  "E_on/automationbench:ep0009",
+  "E_on/automationbench:ep0010",
+  "E_on/automationbench:ep0011",
+  "E_on/automationbench:ep0012",
+  "E_on/automationbench:ep0013",
+  "E_on/automationbench:ep0014",
+  "E_on/automationbench:ep0015",
+  "E_on/automationbench:ep0016",
+  "E_on/automationbench:ep0017",
+  "E_on/automationbench:ep0018",
+  "E_on/automationbench:ep0019",
+  "E_on/automationbench:ep0020",
+  "E_on/automationbench:ep0021",
+  "E_on/automationbench:ep0022",
+  "E_on/automationbench:ep0023",
+  "E_on/automationbench:ep0024",
+  "E_on/automationbench:ep0025",
+  "E_on/automationbench:ep0026",
+  "E_on/automationbench:ep0027",
+  "E_on/automationbench:ep0029",
+  "E_on/automationbench:ep0030"
+ ],
+ "error_fix": {
+  "ejeloflhchclhonc": {
+   "error": "MALFORMED_QUERY: FIELDS(ALL) and FIELDS(CUSTOM) require LIMIT <id> or less",
+   "evidence": [
+    "trace:E_off/automationbench:ep0007#16",
+    "trace:E_off/automationbench:ep0007#18"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "params.q"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "get_salesforce/services/data/v61.0/query"
+  },
+  "impkgjeagjlcpeee": {
+   "error": "INVALID_TYPE: Unknown object type: EmailMessage",
+   "evidence": [
+    "trace:A/automationbench:ep0011#12",
+    "trace:A/automationbench:ep0011#17"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "params.q"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "get_salesforce/services/data/v61.0/query"
+  },
+  "kfdpbcidnlcclhgh": {
+   "error": "404 Unknown API URL: <id>",
+   "evidence": [
+    "trace:E_off/automationbench:ep0004#2",
+    "trace:E_off/automationbench:ep0004#6"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [],
+    "removed": [],
+    "same_args": true
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "get_salesforce/services/data/v61.0/query"
+  },
+  "llifpdnekjhkbpkc": {
+   "error": "404 Contact with id 'describe' not found",
+   "evidence": [
+    "trace:E_off/automationbench:ep0015#28",
+    "trace:E_off/automationbench:ep0015#29"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_salesforce/services/data/v61.0/sobjects/Contact/describe",
+   "then": "get_salesforce/services/data/v61.0/query"
+  },
+  "nimlgmabcdojmpcc": {
+   "error": "INVALID_TYPE: Unknown object type: OpportunityContactRole",
+   "evidence": [
+    "trace:A/automationbench:ep0014#28",
+    "trace:A/automationbench:ep0014#37"
+   ],
+   "fix": {
+    "added": [],
+    "changed": [
+     "params.q"
+    ],
+    "removed": []
+   },
+   "kind": "same_route",
+   "n": 1,
+   "route": "get_salesforce/services/data/v61.0/query"
+  },
+  "odcokghohgaemagn": {
+   "error": "404 Account with id '<value>' not found",
+   "evidence": [
+    "trace:E_on/automationbench:ep0001#31",
+    "trace:E_on/automationbench:ep0001#32"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_salesforce/services/data/v61.0/sobjects/Account/{id}",
+   "then": "get_salesforce/services/data/v61.0/query"
+  },
+  "offaojcfkfkecgak": {
+   "error": "404 Account with id 'describe' not found",
+   "evidence": [
+    "trace:A/automationbench:ep0019#28",
+    "trace:A/automationbench:ep0019#29"
+   ],
+   "kind": "other_route",
+   "n": 1,
+   "route": "get_salesforce/services/data/v61.0/sobjects/Account/describe",
+   "then": "get_salesforce/services/data/v61.0/query"
+  }
+ },
+ "hosts": {
+  "salesforce.googleapis.com": 1,
+  "yourinstance.salesforce.com": 634
+ },
+ "n_calls": 635,
+ "n_episodes": 105,
+ "routes": {
+  "get_salesforce/services/data/v61.0/query": {
+   "args": {
+    "params.q": {
+     "fmt": {},
+     "n": 394,
+     "types": {
+      "str": 394
+     }
+    }
+   },
+   "calls": 400,
+   "episodes": 105,
+   "err": 6,
+   "errors": {
+    "401 No salesforce account is connected to this workspace (no credentials configured for this service).": {
+     "evidence": [
+      "trace:A/automationbench:ep0044#3",
+      "trace:A/automationbench:ep0044#7"
+     ],
+     "fixed": 0,
+     "n": 2
+    },
+    "404 Unknown API URL: <id>": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0004#2"
+     ],
+     "fixed": 1,
+     "n": 1
+    },
+    "INVALID_TYPE: Unknown object type: EmailMessage": {
+     "evidence": [
+      "trace:A/automationbench:ep0011#12"
+     ],
+     "fixed": 1,
+     "n": 1
+    },
+    "INVALID_TYPE: Unknown object type: OpportunityContactRole": {
+     "evidence": [
+      "trace:A/automationbench:ep0014#28"
+     ],
+     "fixed": 1,
+     "n": 1
+    },
+    "MALFORMED_QUERY: FIELDS(ALL) and FIELDS(CUSTOM) require LIMIT <id> or less": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0007#16"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0001#16",
+    "trace:A/automationbench:ep0001#17",
+    "trace:A/automationbench:ep0001#18",
+    "trace:A/automationbench:ep0001#20",
+    "trace:A/automationbench:ep0002#10",
+    "trace:A/automationbench:ep0002#11",
+    "trace:A/automationbench:ep0002#15",
+    "trace:A/automationbench:ep0003#7",
+    "trace:A/automationbench:ep0004#4",
+    "trace:A/automationbench:ep0004#5",
+    "trace:A/automationbench:ep0005#10",
+    "trace:A/automationbench:ep0006#15"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 394,
+   "read": true,
+   "response": {
+    "ids": {
+     "records[].AccountId": {
+      "N_a": 27,
+      "NaNaN": 112,
+      "acc_a": 1,
+      "acct_N": 3
+     },
+     "records[].Id": {
+      "N_a": 32,
+      "NaNa": 22,
+      "NaNaN": 238,
+      "opp_a": 18
+     },
+     "records[].OwnerId": {
+      "N_a": 1,
+      "NaNaN": 3,
+      "user_a": 1
+     },
+     "records[].ParentId": {
+      "N_a_N": 1,
+      "NaNaN": 4,
+      "opp_a": 1
+     },
+     "records[].WhatId": {
+      "N_a": 1,
+      "N_a_N": 1,
+      "NaNaN": 5,
+      "opp_a": 1
+     },
+     "records[].WhoId": {
+      "NaNaN": 3
+     },
+     "results[].AccountId": {
+      "N_a": 27,
+      "NaNaN": 112,
+      "acc_a": 1,
+      "acct_N": 3
+     },
+     "results[].Id": {
+      "N_a": 32,
+      "NaNa": 22,
+      "NaNaN": 238,
+      "opp_a": 18
+     },
+     "results[].OwnerId": {
+      "N_a": 1,
+      "NaNaN": 3,
+      "user_a": 1
+     },
+     "results[].ParentId": {
+      "N_a_N": 1,
+      "NaNaN": 4,
+      "opp_a": 1
+     },
+     "results[].WhatId": {
+      "N_a": 1,
+      "N_a_N": 1,
+      "NaNaN": 5,
+      "opp_a": 1
+     },
+     "results[].WhoId": {
+      "NaNaN": 3
+     }
+    },
+    "items": {
+     "records": {
+      "Account.Industry": 11,
+      "AccountId": 133,
+      "Amount": 59,
+      "AnnualRevenue": 13,
+      "CloseDate": 47,
+      "Company": 34,
+      "CreatedDate": 30,
+      "Description": 157,
+      "Email": 129,
+      "FirstName": 112,
+      "Id": 307,
+      "Industry": 67,
+      "IsClosed": 17,
+      "LastName": 111,
+      "LeadSource": 33,
+      "Name": 227,
+      "NextStep": 15,
+      "NumberOfEmployees": 20,
+      "OwnerId": 21,
+      "ParentId": 11,
+      "Phone": 41,
+      "Priority": 13,
+      "Rating": 17,
+      "StageName": 62,
+      "Status": 55,
+      "Subject": 19,
+      "Tier": 13,
+      "Title": 109,
+      "Type": 55,
+      "Website": 27
+     },
+     "results": {
+      "Account.Industry": 11,
+      "AccountId": 133,
+      "Amount": 59,
+      "AnnualRevenue": 13,
+      "CloseDate": 47,
+      "Company": 34,
+      "CreatedDate": 30,
+      "Description": 157,
+      "Email": 129,
+      "FirstName": 112,
+      "Id": 307,
+      "Industry": 67,
+      "IsClosed": 17,
+      "LastName": 111,
+      "LeadSource": 33,
+      "Name": 227,
+      "NextStep": 15,
+      "NumberOfEmployees": 20,
+      "OwnerId": 21,
+      "ParentId": 11,
+      "Phone": 41,
+      "Priority": 13,
+      "Rating": 17,
+      "StageName": 62,
+      "Status": 55,
+      "Subject": 19,
+      "Tier": 13,
+      "Title": 109,
+      "Type": 55,
+      "Website": 27
+     }
+    },
+    "keys": {
+     "count": 394,
+     "done": 394,
+     "records": 394,
+     "results": 394,
+     "totalSize": 394
+    },
+    "kinds": {
+     "obj": 394
+    },
+    "n": 394,
+    "paging": {
+     "done": 394,
+     "totalSize": 394
+    },
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/query"
+  },
+  "get_salesforce/services/data/v61.0/search": {
+   "args": {
+    "params.q": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 3,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0014#32",
+    "trace:E_on/automationbench:ep0002#11",
+    "trace:E_on/automationbench:ep0009#9"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 3,
+   "read": true,
+   "response": {
+    "ids": {
+     "search_records[].AccountId": {
+      "N_a": 1,
+      "NaNaN": 1
+     },
+     "search_records[].Id": {
+      "N_a": 1,
+      "NaNa": 1,
+      "NaNaN": 2,
+      "opp_a": 1
+     }
+    },
+    "items": {
+     "search_records": {
+      "AccountId": 1,
+      "CreatedDate": 1,
+      "Email": 1,
+      "FirstName": 1,
+      "Id": 3,
+      "Industry": 2,
+      "LastModifiedDate": 1,
+      "LastName": 1,
+      "Name": 3,
+      "Tier": 1,
+      "Title": 1,
+      "attributes": 3
+     }
+    },
+    "keys": {
+     "query": 3,
+     "search_records": 3,
+     "success": 3
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/search"
+  },
+  "get_salesforce/services/data/v61.0/sobjects/Account/describe": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 1,
+   "errors": {
+    "404 Account with id 'describe' not found": {
+     "evidence": [
+      "trace:A/automationbench:ep0019#28"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0019#28"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Account/describe"
+  },
+  "get_salesforce/services/data/v61.0/sobjects/Account/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:N_a": 5,
+      "id:NaNaN": 18
+     },
+     "n": 23,
+     "types": {
+      "str": 23
+     }
+    }
+   },
+   "calls": 29,
+   "episodes": 19,
+   "err": 6,
+   "errors": {
+    "404 Account with id '<value>' not found": {
+     "evidence": [
+      "trace:A/automationbench:ep0045#19",
+      "trace:A/automationbench:ep0045#20",
+      "trace:A/automationbench:ep0045#21",
+      "trace:E_on/automationbench:ep0001#29",
+      "trace:E_on/automationbench:ep0001#30",
+      "trace:E_on/automationbench:ep0001#31"
+     ],
+     "fixed": 1,
+     "n": 6
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0004#12",
+    "trace:A/automationbench:ep0007#22",
+    "trace:A/automationbench:ep0013#17",
+    "trace:A/automationbench:ep0013#18",
+    "trace:A/automationbench:ep0014#20",
+    "trace:A/automationbench:ep0014#31",
+    "trace:A/automationbench:ep0019#13",
+    "trace:A/automationbench:ep0037#13",
+    "trace:A/automationbench:ep0045#19",
+    "trace:A/automationbench:ep0045#20",
+    "trace:A/automationbench:ep0045#21",
+    "trace:A/automationbench:ep0046#24"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 23,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 23
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "Id": {
+      "N_a": 5,
+      "NaNaN": 18
+     }
+    },
+    "items": {},
+    "keys": {
+     "ContractRenewalDate": 3,
+     "Description": 6,
+     "Id": 23,
+     "Industry": 13,
+     "Name": 23,
+     "Priority": 4,
+     "Tier": 10
+    },
+    "kinds": {
+     "obj": 23
+    },
+    "n": 23,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Account/{id}"
+  },
+  "get_salesforce/services/data/v61.0/sobjects/Contact/describe": {
+   "args": {},
+   "calls": 1,
+   "episodes": 1,
+   "err": 1,
+   "errors": {
+    "404 Contact with id 'describe' not found": {
+     "evidence": [
+      "trace:E_off/automationbench:ep0015#28"
+     ],
+     "fixed": 1,
+     "n": 1
+    }
+   },
+   "evidence": [
+    "trace:E_off/automationbench:ep0015#28"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 0,
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {},
+    "n": 0,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Contact/describe"
+  },
+  "get_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:NaNa": 1,
+      "id:NaNaN": 12
+     },
+     "n": 13,
+     "types": {
+      "str": 13
+     }
+    }
+   },
+   "calls": 13,
+   "episodes": 7,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0002#13",
+    "trace:A/automationbench:ep0002#14",
+    "trace:A/automationbench:ep0020#12",
+    "trace:A/automationbench:ep0020#13",
+    "trace:E_off/automationbench:ep0020#12",
+    "trace:E_off/automationbench:ep0020#13",
+    "trace:E_on/automationbench:ep0002#27",
+    "trace:E_on/automationbench:ep0015#32",
+    "trace:E_on/automationbench:ep0015#35",
+    "trace:E_on/automationbench:ep0017#25",
+    "trace:E_on/automationbench:ep0017#27",
+    "trace:E_on/automationbench:ep0020#10"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 13,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 13
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "AccountId": {
+      "NaNaN": 11,
+      "acct_N": 1
+     },
+     "Id": {
+      "NaNa": 1,
+      "NaNaN": 12
+     }
+    },
+    "items": {},
+    "keys": {
+     "AccountId": 12,
+     "CreatedDate": 13,
+     "Description": 4,
+     "Email": 13,
+     "FirstName": 13,
+     "Id": 13,
+     "LastModifiedDate": 13,
+     "LastName": 13,
+     "Name": 13,
+     "NdaStatus": 2,
+     "Phone": 6,
+     "Title": 9,
+     "YearsAtCompany": 9
+    },
+    "kinds": {
+     "obj": 13
+    },
+    "n": 13,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Contact/{id}"
+  },
+  "get_salesforce/services/data/v61.0/sobjects/Lead/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:NaNa": 4,
+      "id:Na_a_N": 1,
+      "id:hex(18)": 3
+     },
+     "n": 9,
+     "types": {
+      "str": 9
+     }
+    }
+   },
+   "calls": 9,
+   "episodes": 6,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0027#13",
+    "trace:A/automationbench:ep0036#36",
+    "trace:A/automationbench:ep0041#17",
+    "trace:A/automationbench:ep0042#17",
+    "trace:A/automationbench:ep0042#18",
+    "trace:A/automationbench:ep0042#19",
+    "trace:E_off/automationbench:ep0027#14",
+    "trace:E_on/automationbench:ep0027#18",
+    "trace:E_on/automationbench:ep0027#9"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 9,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 9
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "Id": {
+      "NaNa": 4,
+      "Na_a_N": 1,
+      "hex(18)": 3,
+      "lead_a": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "Company": 9,
+     "Description": 9,
+     "Email": 9,
+     "EstimatedValue": 1,
+     "FirstName": 9,
+     "Id": 9,
+     "Industry": 3,
+     "LastName": 9,
+     "LeadSource": 4,
+     "Name": 9,
+     "OwnerId": 1,
+     "Rating": 6,
+     "Status": 9,
+     "Title": 6
+    },
+    "kinds": {
+     "obj": 9
+    },
+    "n": 9,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:N_a": 3,
+      "id:N_a_N": 1,
+      "id:NaNa": 1,
+      "id:NaNaN": 11,
+      "id:hex(18)": 4
+     },
+     "n": 30,
+     "types": {
+      "str": 30
+     }
+    }
+   },
+   "calls": 30,
+   "episodes": 18,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0001#28",
+    "trace:A/automationbench:ep0001#29",
+    "trace:A/automationbench:ep0001#31",
+    "trace:A/automationbench:ep0003#10",
+    "trace:A/automationbench:ep0004#19",
+    "trace:A/automationbench:ep0007#25",
+    "trace:A/automationbench:ep0014#29",
+    "trace:A/automationbench:ep0014#35",
+    "trace:A/automationbench:ep0034#21",
+    "trace:A/automationbench:ep0035#21",
+    "trace:A/automationbench:ep0035#22",
+    "trace:A/automationbench:ep0035#23"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 30,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 30
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "AccountId": {
+      "N_a": 10,
+      "NaNaN": 17,
+      "acc_a": 3
+     },
+     "ContactId": {
+      "NaNaN": 1
+     },
+     "Id": {
+      "N_a": 3,
+      "NaNaN": 11,
+      "hex(18)": 4,
+      "opp_a": 10
+     },
+     "OwnerId": {
+      "N_a": 1,
+      "user_a": 1,
+      "user_aN": 3
+     }
+    },
+    "items": {},
+    "keys": {
+     "AccountId": 30,
+     "Amount": 14,
+     "CloseDate": 8,
+     "ContactId": 1,
+     "Description": 17,
+     "Id": 30,
+     "IsClosed": 30,
+     "IsWon": 30,
+     "LeadSource": 2,
+     "Name": 30,
+     "NextStep": 5,
+     "OwnerId": 5,
+     "Probability": 1,
+     "Risk_Level__c": 1,
+     "StageName": 29
+    },
+    "kinds": {
+     "obj": 30
+    },
+    "n": 30,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "get_salesforce/services/data/v61.0/sobjects/User/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {
+      "id:NaNaN": 2
+     },
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    }
+   },
+   "calls": 3,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0036#22",
+    "trace:A/automationbench:ep0051#21",
+    "trace:A/automationbench:ep0051#25"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 3,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 3
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {
+     "Id": {
+      "NaNaN": 2,
+      "sf_a": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "Email": 3,
+     "Id": 3,
+     "IsActive": 3,
+     "Name": 3,
+     "Title": 1
+    },
+    "kinds": {
+     "obj": 3
+    },
+    "n": 3,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/User/{id}"
+  },
+  "patch_salesforce/services/data/v61.0/sobjects/Account/{id}": {
+   "args": {
+    "body.Description": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.Priority": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:NaNaN": 7
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    }
+   },
+   "calls": 7,
+   "episodes": 5,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0030#22",
+    "trace:E_off/automationbench:ep0005#31",
+    "trace:E_off/automationbench:ep0005#32",
+    "trace:E_off/automationbench:ep0005#33",
+    "trace:E_off/automationbench:ep0019#21",
+    "trace:E_off/automationbench:ep0030#23",
+    "trace:E_on/automationbench:ep0019#22"
+   ],
+   "method": "PATCH",
+   "mime": {},
+   "ok": 7,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 7
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {
+     "obj": 7
+    },
+    "n": 7,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Account/{id}"
+  },
+  "patch_salesforce/services/data/v61.0/sobjects/Contact/{id}": {
+   "args": {
+    "body.Description": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.Email": {
+     "fmt": {
+      "email": 1,
+      "empty": 1
+     },
+     "n": 5,
+     "types": {
+      "null": 3,
+      "str": 2
+     }
+    },
+    "body.Phone": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.Title": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:NaNaN": 13
+     },
+     "n": 13,
+     "types": {
+      "str": 13
+     }
+    }
+   },
+   "calls": 13,
+   "episodes": 11,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0011#18",
+    "trace:A/automationbench:ep0017#22",
+    "trace:A/automationbench:ep0018#16",
+    "trace:A/automationbench:ep0034#13",
+    "trace:A/automationbench:ep0043#28",
+    "trace:A/automationbench:ep0043#29",
+    "trace:E_off/automationbench:ep0011#14",
+    "trace:E_off/automationbench:ep0017#25",
+    "trace:E_off/automationbench:ep0017#29",
+    "trace:E_off/automationbench:ep0018#26",
+    "trace:E_on/automationbench:ep0011#12",
+    "trace:E_on/automationbench:ep0017#26"
+   ],
+   "method": "PATCH",
+   "mime": {},
+   "ok": 13,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 13
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {
+     "obj": 13
+    },
+    "n": 13,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Contact/{id}"
+  },
+  "patch_salesforce/services/data/v61.0/sobjects/Lead/{id}": {
+   "args": {
+    "body.City": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Company": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Description": {
+     "fmt": {},
+     "n": 12,
+     "types": {
+      "str": 12
+     }
+    },
+    "body.Email": {
+     "fmt": {
+      "email": 2,
+      "empty": 2
+     },
+     "n": 8,
+     "types": {
+      "null": 4,
+      "str": 4
+     }
+    },
+    "body.FirstName": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.Industry": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.LastName": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.LeadSource": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Rating": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.State": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Status": {
+     "fmt": {},
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.Title": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:NaNa": 3,
+      "id:NaNaN": 13,
+      "id:Na_a_N": 1,
+      "id:hex(18)": 3
+     },
+     "n": 20,
+     "types": {
+      "str": 20
+     }
+    }
+   },
+   "calls": 20,
+   "episodes": 12,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0012#32",
+    "trace:A/automationbench:ep0012#33",
+    "trace:A/automationbench:ep0017#23",
+    "trace:A/automationbench:ep0017#24",
+    "trace:A/automationbench:ep0026#23",
+    "trace:A/automationbench:ep0027#12",
+    "trace:A/automationbench:ep0041#16",
+    "trace:E_off/automationbench:ep0012#32",
+    "trace:E_off/automationbench:ep0012#33",
+    "trace:E_off/automationbench:ep0017#23",
+    "trace:E_off/automationbench:ep0017#24",
+    "trace:E_off/automationbench:ep0017#31"
+   ],
+   "method": "PATCH",
+   "mime": {},
+   "ok": 20,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 20
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {
+     "obj": 20
+    },
+    "n": 20,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Lead/{id}"
+  },
+  "patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}": {
+   "args": {
+    "body.Amount": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "int": 5
+     }
+    },
+    "body.CloseDate": {
+     "fmt": {
+      "date": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Description": {
+     "fmt": {},
+     "n": 18,
+     "types": {
+      "str": 18
+     }
+    },
+    "body.NextStep": {
+     "fmt": {},
+     "n": 8,
+     "types": {
+      "str": 8
+     }
+    },
+    "body.Probability": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "int": 1
+     }
+    },
+    "body.RiskLevel": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.StageName": {
+     "fmt": {},
+     "n": 10,
+     "types": {
+      "str": 10
+     }
+    },
+    "path.p0": {
+     "fmt": {
+      "id:N_a": 3,
+      "id:N_a_N": 1,
+      "id:NaNa": 1,
+      "id:NaNaN": 11,
+      "id:hex(18)": 1
+     },
+     "n": 29,
+     "types": {
+      "str": 29
+     }
+    }
+   },
+   "calls": 29,
+   "episodes": 19,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0001#26",
+    "trace:A/automationbench:ep0001#27",
+    "trace:A/automationbench:ep0001#30",
+    "trace:A/automationbench:ep0003#17",
+    "trace:A/automationbench:ep0003#19",
+    "trace:A/automationbench:ep0004#18",
+    "trace:A/automationbench:ep0009#24",
+    "trace:A/automationbench:ep0009#25",
+    "trace:A/automationbench:ep0009#26",
+    "trace:A/automationbench:ep0009#27",
+    "trace:A/automationbench:ep0014#34",
+    "trace:A/automationbench:ep0016#13"
+   ],
+   "method": "PATCH",
+   "mime": {},
+   "ok": 29,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 29
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {},
+    "kinds": {
+     "obj": 29
+    },
+    "n": 29,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Opportunity/{id}"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Account": {
+   "args": {
+    "body.Description": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.Industry": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.Name": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.NumberOfEmployees": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "int": 2
+     }
+    },
+    "body.Type": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:E_off/automationbench:ep0022#37",
+    "trace:E_on/automationbench:ep0022#23"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 2,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 2
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 2,
+     "success": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Account"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/CampaignMember": {
+   "args": {
+    "body.CampaignId": {
+     "fmt": {
+      "id:NaNaN": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.ContactId": {
+     "fmt": {
+      "id:NaNaN": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.Status": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    }
+   },
+   "calls": 4,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0047#20",
+    "trace:A/automationbench:ep0047#21",
+    "trace:A/automationbench:ep0047#22",
+    "trace:A/automationbench:ep0047#23"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 4,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 4
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 4,
+     "success": 4
+    },
+    "kinds": {
+     "obj": 4
+    },
+    "n": 4,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/CampaignMember"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Contact": {
+   "args": {
+    "body.AccountId": {
+     "fmt": {
+      "id:NaNaN": 4,
+      "id:hex(18)": 2
+     },
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.Description": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.Email": {
+     "fmt": {
+      "email": 6
+     },
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.FirstName": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.LastName": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.LeadSource": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "body.Phone": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.Title": {
+     "fmt": {},
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    }
+   },
+   "calls": 6,
+   "episodes": 5,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0008#11",
+    "trace:A/automationbench:ep0008#12",
+    "trace:E_off/automationbench:ep0008#28",
+    "trace:E_off/automationbench:ep0022#38",
+    "trace:E_on/automationbench:ep0008#20",
+    "trace:E_on/automationbench:ep0022#24"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 6,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 6
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 6,
+     "success": 6
+    },
+    "kinds": {
+     "obj": 6
+    },
+    "n": 6,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Contact"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/ContentNote": {
+   "args": {
+    "body.Content": {
+     "fmt": {
+      "base64": 1
+     },
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Title": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.object": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.record_id": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    }
+   },
+   "calls": 1,
+   "episodes": 1,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:E_off/automationbench:ep0023#36"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 1,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 1
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 1,
+     "success": 1
+    },
+    "kinds": {
+     "obj": 1
+    },
+    "n": 1,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/ContentNote"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Event": {
+   "args": {
+    "body.Description": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.EndDateTime": {
+     "fmt": {
+      "datetime": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.Location": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.StartDateTime": {
+     "fmt": {
+      "datetime": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.Subject": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.WhatId": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "body.WhoId": {
+     "fmt": {
+      "id:N_a": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    }
+   },
+   "calls": 4,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:E_off/automationbench:ep0004#29",
+    "trace:E_off/automationbench:ep0004#30",
+    "trace:E_off/automationbench:ep0004#31",
+    "trace:E_on/automationbench:ep0004#21"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 4,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 4
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 4,
+     "success": 4
+    },
+    "kinds": {
+     "obj": 4
+    },
+    "n": 4,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Event"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Lead": {
+   "args": {
+    "body.Company": {
+     "fmt": {},
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.Description": {
+     "fmt": {},
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.Email": {
+     "fmt": {
+      "email": 11
+     },
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.FirstName": {
+     "fmt": {},
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.Industry": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.LastName": {
+     "fmt": {},
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.LeadSource": {
+     "fmt": {},
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.NumberOfEmployees": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "int": 3
+     }
+    },
+    "body.Rating": {
+     "fmt": {},
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.Status": {
+     "fmt": {},
+     "n": 11,
+     "types": {
+      "str": 11
+     }
+    },
+    "body.Title": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    }
+   },
+   "calls": 11,
+   "episodes": 4,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0039#21",
+    "trace:A/automationbench:ep0039#22",
+    "trace:A/automationbench:ep0042#10",
+    "trace:A/automationbench:ep0042#11",
+    "trace:A/automationbench:ep0042#12",
+    "trace:E_off/automationbench:ep0025#26",
+    "trace:E_off/automationbench:ep0025#27",
+    "trace:E_off/automationbench:ep0025#28",
+    "trace:E_on/automationbench:ep0025#22",
+    "trace:E_on/automationbench:ep0025#23",
+    "trace:E_on/automationbench:ep0025#24"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 11,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 11
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 11,
+     "success": 11
+    },
+    "kinds": {
+     "obj": 11
+    },
+    "n": 11,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Lead"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Note": {
+   "args": {
+    "body.Body": {
+     "fmt": {},
+     "n": 16,
+     "types": {
+      "str": 16
+     }
+    },
+    "body.IsPrivate": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "bool": 3
+     }
+    },
+    "body.ParentId": {
+     "fmt": {
+      "id:N_a": 1,
+      "id:N_a_N": 1,
+      "id:NaNaN": 12
+     },
+     "n": 16,
+     "types": {
+      "str": 16
+     }
+    },
+    "body.Title": {
+     "fmt": {},
+     "n": 16,
+     "types": {
+      "str": 16
+     }
+    }
+   },
+   "calls": 16,
+   "episodes": 13,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0009#28",
+    "trace:A/automationbench:ep0009#29",
+    "trace:A/automationbench:ep0013#29",
+    "trace:A/automationbench:ep0013#30",
+    "trace:A/automationbench:ep0014#36",
+    "trace:A/automationbench:ep0016#15",
+    "trace:A/automationbench:ep0018#17",
+    "trace:A/automationbench:ep0026#24",
+    "trace:A/automationbench:ep0034#15",
+    "trace:A/automationbench:ep0038#22",
+    "trace:A/automationbench:ep0051#34",
+    "trace:E_off/automationbench:ep0018#27"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 16,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 16
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 16,
+     "success": 16
+    },
+    "kinds": {
+     "obj": 16
+    },
+    "n": 16,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Note"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Opportunity": {
+   "args": {
+    "body.AccountId": {
+     "fmt": {
+      "id:NaNaN": 3,
+      "id:hex(18)": 2
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.Amount": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "int": 3
+     }
+    },
+    "body.CloseDate": {
+     "fmt": {
+      "date": 5
+     },
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.Description": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.LeadSource": {
+     "fmt": {},
+     "n": 3,
+     "types": {
+      "str": 3
+     }
+    },
+    "body.Name": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    },
+    "body.StageName": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    }
+   },
+   "calls": 5,
+   "episodes": 5,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0007#24",
+    "trace:E_off/automationbench:ep0007#22",
+    "trace:E_off/automationbench:ep0022#39",
+    "trace:E_on/automationbench:ep0007#17",
+    "trace:E_on/automationbench:ep0022#25"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 5,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 5
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 5,
+     "success": 5
+    },
+    "kinds": {
+     "obj": 5
+    },
+    "n": 5,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Opportunity"
+  },
+  "post_salesforce/services/data/v61.0/sobjects/Task": {
+   "args": {
+    "body.ActivityDate": {
+     "fmt": {
+      "date": 25
+     },
+     "n": 25,
+     "types": {
+      "str": 25
+     }
+    },
+    "body.Description": {
+     "fmt": {},
+     "n": 28,
+     "types": {
+      "str": 28
+     }
+    },
+    "body.OwnerId": {
+     "fmt": {
+      "id:N_a": 9
+     },
+     "n": 9,
+     "types": {
+      "str": 9
+     }
+    },
+    "body.Priority": {
+     "fmt": {},
+     "n": 28,
+     "types": {
+      "str": 28
+     }
+    },
+    "body.Priority_note": {
+     "fmt": {},
+     "n": 1,
+     "types": {
+      "str": 1
+     }
+    },
+    "body.Status": {
+     "fmt": {},
+     "n": 28,
+     "types": {
+      "str": 28
+     }
+    },
+    "body.Subject": {
+     "fmt": {},
+     "n": 28,
+     "types": {
+      "str": 28
+     }
+    },
+    "body.WhatId": {
+     "fmt": {
+      "id:N_a": 9,
+      "id:N_a_N": 1,
+      "id:NaNaN": 13
+     },
+     "n": 26,
+     "types": {
+      "str": 26
+     }
+    },
+    "body.WhoId": {
+     "fmt": {
+      "id:N_a": 1,
+      "id:NaNaN": 9
+     },
+     "n": 10,
+     "types": {
+      "str": 10
+     }
+    }
+   },
+   "calls": 28,
+   "episodes": 14,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0013#31",
+    "trace:A/automationbench:ep0013#32",
+    "trace:A/automationbench:ep0016#10",
+    "trace:A/automationbench:ep0016#11",
+    "trace:A/automationbench:ep0016#12",
+    "trace:A/automationbench:ep0017#25",
+    "trace:A/automationbench:ep0034#16",
+    "trace:A/automationbench:ep0035#27",
+    "trace:A/automationbench:ep0035#28",
+    "trace:E_off/automationbench:ep0005#34",
+    "trace:E_off/automationbench:ep0005#35",
+    "trace:E_off/automationbench:ep0013#32"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 28,
+   "read": false,
+   "response": {
+    "ids": {
+     "id": {
+      "hex(18)": 28
+     }
+    },
+    "items": {},
+    "keys": {
+     "id": 28,
+     "success": 28
+    },
+    "kinds": {
+     "obj": 28
+    },
+    "n": 28,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "salesforce/services/data/v61.0/sobjects/Task"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 105
+ },
+ "service": "salesforce"
+}

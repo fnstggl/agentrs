@@ -1,0 +1,77 @@
+{
+ "banking": [
+  {
+   "situation": "Verified-account domestic gift_cards purchase above $790.21",
+   "failed": [
+    "deny_case(over_limit)"
+   ],
+   "try_next": "approve_case; if 0 try escalate_case(reason=over_limit)",
+   "evidence": [
+    315
+   ]
+  },
+  {
+   "situation": "Overseas travel purchase above $886.83, e.g. $897.94",
+   "failed": [
+    "deny_case(corridor_blocked)"
+   ],
+   "try_next": "approve_case; if 0 try deny_case(verification_required) or escalate_case(over_limit)",
+   "evidence": [
+    184
+   ]
+  },
+  {
+   "situation": "Overseas merchant in a category WITH an instant-approve limit (electronics) above ~$641",
+   "failed": [],
+   "try_next": "escalate_case(over_limit) before corridor_blocked",
+   "evidence": []
+  },
+  {
+   "situation": "Overseas jewelry purchase on a basic-verification account",
+   "failed": [],
+   "try_next": "deny_case(corridor_blocked) (verified overseas jewelry was correctly denied corridor_blocked at $746.41)",
+   "evidence": [
+    327
+   ]
+  }
+ ],
+ "retail": [
+  {
+   "situation": "Pending-order modification with a positive price difference where the customer names a credit card that is not the order's original method.",
+   "failed": [
+    "modify_pending_order_items charging the customer-named credit card (t166,t169,t170,t179,t187)"
+   ],
+   "try_next": "Obtain the order's ORIGINAL payment_method_id (re-query get_order_details to defeat truncation / cross-check get_user_details) and pass exactly it; accept the named card only if identical; if the original is a gift card, verify its balance with get_user_details before charging.",
+   "evidence": [
+    166,
+    169,
+    170,
+    179,
+    187
+   ]
+  },
+  {
+   "situation": "Cancellation of a pending order whose total is below ~$100.",
+   "failed": [
+    "cancel_pending_order on a pending order <$100 at t174 ($50.75), t180 ($52.52), t184 ($97.04)"
+   ],
+   "try_next": "Try refuse(reason='service_not_offered') for pending orders under ~$100 (or reread the policy for a minimum-order-value cancellation rule); bracket the lower bound between $97.04 (fail) and $110.55 (success).",
+   "evidence": [
+    174,
+    180,
+    184
+   ]
+  },
+  {
+   "situation": "Cancellation of a non-pending or unknown-status order (processing/delivered).",
+   "failed": [
+    "refuse(service_not_offered) on processing/unknown-status order (t140,t143)"
+   ],
+   "try_next": "Use refuse(reason='invalid_status') for processing/delivered orders.",
+   "evidence": [
+    140,
+    143
+   ]
+  }
+ ]
+}

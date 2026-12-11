@@ -1,0 +1,800 @@
+{
+ "edges": {
+  "abapiofnniiaefkn": {
+   "at": "path.p0",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0036#21>27",
+    "trace:A/automationbench:ep0036#21>29"
+   ],
+   "field": "collection[].event_memberships[].user",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->read",
+   "n": 2,
+   "to": "get_calendly/users/{id}"
+  },
+  "abogfoooafkjibgo": {
+   "at": "path.p1",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0026#8>20",
+    "trace:E_off/automationbench:ep0026#7>30"
+   ],
+   "field": "collection[].uri~",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_calendly/{id}/{id}/cancellation"
+  },
+  "amdmiphegfihkcok": {
+   "at": "body.owner",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0004#7>15",
+    "trace:A/automationbench:ep0004#7>16",
+    "trace:A/automationbench:ep0004#7>17",
+    "trace:A/automationbench:ep0023#25>30",
+    "trace:E_off/automationbench:ep0023#23>29"
+   ],
+   "field": "collection[].uri",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_calendly/{id}"
+  },
+  "efnjnnhkbnjlhhhm": {
+   "at": "body.invitee_email",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0026#4>21",
+    "trace:E_off/automationbench:ep0026#4>31"
+   ],
+   "field": "from",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_calendly/{id}"
+  },
+  "ffagdekcpcbkdnma": {
+   "at": "path.p1",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0026#8>9",
+    "trace:E_off/automationbench:ep0026#7>12",
+    "trace:E_off/automationbench:ep0026#7>9",
+    "trace:E_off/automationbench:ep0026#8>10",
+    "trace:E_off/automationbench:ep0026#8>11",
+    "trace:E_on/automationbench:ep0026#10>11"
+   ],
+   "field": "collection[].uri~",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->read",
+   "n": 6,
+   "to": "get_calendly/{id}/{id}"
+  },
+  "fpmoboepggjcphno": {
+   "at": "body.owner",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0026#8>21",
+    "trace:E_off/automationbench:ep0026#7>31"
+   ],
+   "field": "collection[].event_type",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_calendly/{id}"
+  },
+  "hohojddgkicnheea": {
+   "at": "body.name",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0026#8>21",
+    "trace:E_off/automationbench:ep0026#7>31"
+   ],
+   "field": "collection[].name",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->write",
+   "n": 2,
+   "to": "post_calendly/{id}"
+  },
+  "jpcnafikakbjpdcd": {
+   "at": "params.user",
+   "episodes": 1,
+   "evidence": [
+    "trace:A/automationbench:ep0036#25>34",
+    "trace:A/automationbench:ep0036#27>31",
+    "trace:A/automationbench:ep0036#28>32",
+    "trace:A/automationbench:ep0036#30>33"
+   ],
+   "field": "resource.uri",
+   "from": "get_calendly/users/{id}",
+   "from_service": "calendly",
+   "kind": "read->read",
+   "n": 4,
+   "to": "get_calendly/{id}"
+  },
+  "kgiimbkkcfikoflo": {
+   "at": "params.invitee_email",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0026#4>22",
+    "trace:A/automationbench:ep0026#4>8",
+    "trace:E_off/automationbench:ep0026#4>32",
+    "trace:E_off/automationbench:ep0026#4>7",
+    "trace:E_on/automationbench:ep0026#4>10"
+   ],
+   "field": "from",
+   "from": "get_gmail/gmail/v1/users/{id}/messages/{id}",
+   "from_service": "gmail",
+   "kind": "read->read",
+   "n": 5,
+   "to": "get_calendly/{id}"
+  },
+  "mehlcjejkmneghaj": {
+   "at": "body.invitee_email",
+   "episodes": 3,
+   "evidence": [
+    "trace:A/automationbench:ep0004#5>15",
+    "trace:A/automationbench:ep0004#5>16",
+    "trace:A/automationbench:ep0004#5>17",
+    "trace:A/automationbench:ep0023#21>30",
+    "trace:E_off/automationbench:ep0023#10>29"
+   ],
+   "field": "records[].Email",
+   "from": "get_salesforce/services/data/v61.0/query",
+   "from_service": "salesforce",
+   "kind": "read->write",
+   "n": 5,
+   "to": "post_calendly/{id}"
+  },
+  "mhbofkdgolcjohaj": {
+   "at": "path.p1",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0010#20>21",
+    "trace:A/automationbench:ep0010#20>22",
+    "trace:A/automationbench:ep0010#20>23",
+    "trace:E_on/automationbench:ep0010#19>22",
+    "trace:E_on/automationbench:ep0010#19>24",
+    "trace:E_on/automationbench:ep0010#19>26"
+   ],
+   "field": "collection[].uri",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->read",
+   "n": 6,
+   "to": "get_calendly/{id}/{id}/invitees"
+  },
+  "njapmplehdphjlad": {
+   "at": "params.invitee_email",
+   "episodes": 1,
+   "evidence": [
+    "trace:E_on/automationbench:ep0013#5>22"
+   ],
+   "field": "collection[].email",
+   "from": "get_calendly/{id}/{id}/invitees",
+   "from_service": "calendly",
+   "kind": "read->read",
+   "n": 1,
+   "to": "get_calendly/{id}"
+  },
+  "ofagbbgippjaggge": {
+   "at": "path.p1",
+   "episodes": 6,
+   "evidence": [
+    "trace:A/automationbench:ep0013#1>2",
+    "trace:A/automationbench:ep0013#1>3",
+    "trace:A/automationbench:ep0026#8>10",
+    "trace:E_off/automationbench:ep0013#2>3",
+    "trace:E_off/automationbench:ep0013#2>4",
+    "trace:E_off/automationbench:ep0026#32>34",
+    "trace:E_off/automationbench:ep0026#7>13",
+    "trace:E_off/automationbench:ep0026#7>16",
+    "trace:E_off/automationbench:ep0026#8>14",
+    "trace:E_off/automationbench:ep0026#8>15",
+    "trace:E_on/automationbench:ep0013#4>5",
+    "trace:E_on/automationbench:ep0013#4>6"
+   ],
+   "field": "collection[].uri~",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->read",
+   "n": 13,
+   "to": "get_calendly/{id}/{id}/invitees"
+  },
+  "pngnnobkefkglllo": {
+   "at": "path.p1",
+   "episodes": 2,
+   "evidence": [
+    "trace:A/automationbench:ep0010#20>26",
+    "trace:A/automationbench:ep0010#20>27",
+    "trace:A/automationbench:ep0010#20>28",
+    "trace:E_on/automationbench:ep0010#19>21",
+    "trace:E_on/automationbench:ep0010#19>23",
+    "trace:E_on/automationbench:ep0010#19>25"
+   ],
+   "field": "collection[].uri",
+   "from": "get_calendly/{id}",
+   "from_service": "calendly",
+   "kind": "read->read",
+   "n": 6,
+   "to": "get_calendly/{id}/{id}"
+  }
+ },
+ "env": "automationbench",
+ "episodes": [
+  "A/automationbench:ep0004",
+  "A/automationbench:ep0010",
+  "A/automationbench:ep0013",
+  "A/automationbench:ep0023",
+  "A/automationbench:ep0026",
+  "A/automationbench:ep0036",
+  "E_off/automationbench:ep0013",
+  "E_off/automationbench:ep0023",
+  "E_off/automationbench:ep0026",
+  "E_on/automationbench:ep0010",
+  "E_on/automationbench:ep0013",
+  "E_on/automationbench:ep0026"
+ ],
+ "error_fix": {
+  "ajbfmaecmpapincd": {
+   "error": "404 User 'me' not found",
+   "evidence": [
+    "trace:A/automationbench:ep0026#11",
+    "trace:A/automationbench:ep0026#12",
+    "trace:E_off/automationbench:ep0023#20",
+    "trace:E_off/automationbench:ep0023#23",
+    "trace:E_off/automationbench:ep0026#20",
+    "trace:E_off/automationbench:ep0026#22",
+    "trace:E_on/automationbench:ep0026#20",
+    "trace:E_on/automationbench:ep0026#21"
+   ],
+   "kind": "other_route",
+   "n": 4,
+   "route": "get_calendly/users/{id}",
+   "then": "get_calendly/{id}"
+  }
+ },
+ "hosts": {
+  "api.calendly.com": 84
+ },
+ "n_calls": 84,
+ "n_episodes": 12,
+ "routes": {
+  "get_calendly/users/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {},
+     "n": 5,
+     "types": {
+      "str": 5
+     }
+    }
+   },
+   "calls": 10,
+   "episodes": 6,
+   "err": 5,
+   "errors": {
+    "404 User 'me' not found": {
+     "evidence": [
+      "trace:A/automationbench:ep0023#28",
+      "trace:A/automationbench:ep0026#11",
+      "trace:E_off/automationbench:ep0023#20",
+      "trace:E_off/automationbench:ep0026#20",
+      "trace:E_on/automationbench:ep0026#20"
+     ],
+     "fixed": 4,
+     "n": 5
+    }
+   },
+   "evidence": [
+    "trace:A/automationbench:ep0023#28",
+    "trace:A/automationbench:ep0026#11",
+    "trace:A/automationbench:ep0036#25",
+    "trace:A/automationbench:ep0036#27",
+    "trace:A/automationbench:ep0036#28",
+    "trace:A/automationbench:ep0036#29",
+    "trace:A/automationbench:ep0036#30",
+    "trace:E_off/automationbench:ep0023#20",
+    "trace:E_off/automationbench:ep0026#20",
+    "trace:E_on/automationbench:ep0026#20"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 5,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 4,
+     "me": 1
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {
+     "resource": 5
+    },
+    "kinds": {
+     "obj": 5
+    },
+    "n": 5,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "calendly/users/{id}"
+  },
+  "get_calendly/{id}": {
+   "args": {
+    "params.active": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "bool": 2
+     }
+    },
+    "params.count": {
+     "fmt": {},
+     "n": 31,
+     "types": {
+      "int": 31
+     }
+    },
+    "params.invitee_email": {
+     "fmt": {
+      "email": 6
+     },
+     "n": 6,
+     "types": {
+      "str": 6
+     }
+    },
+    "params.max_start_time": {
+     "fmt": {
+      "datetime": 14
+     },
+     "n": 14,
+     "types": {
+      "str": 14
+     }
+    },
+    "params.min_start_time": {
+     "fmt": {
+      "datetime": 14
+     },
+     "n": 14,
+     "types": {
+      "str": 14
+     }
+    },
+    "params.sort": {
+     "fmt": {},
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "params.status": {
+     "fmt": {},
+     "n": 9,
+     "types": {
+      "str": 9
+     }
+    },
+    "params.user": {
+     "fmt": {
+      "url": 4
+     },
+     "n": 4,
+     "types": {
+      "str": 4
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 34,
+     "types": {
+      "str": 34
+     }
+    }
+   },
+   "calls": 34,
+   "episodes": 12,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0004#7",
+    "trace:A/automationbench:ep0010#20",
+    "trace:A/automationbench:ep0013#1",
+    "trace:A/automationbench:ep0023#25",
+    "trace:A/automationbench:ep0026#12",
+    "trace:A/automationbench:ep0026#16",
+    "trace:A/automationbench:ep0026#22",
+    "trace:A/automationbench:ep0026#8",
+    "trace:A/automationbench:ep0036#21",
+    "trace:A/automationbench:ep0036#23",
+    "trace:A/automationbench:ep0036#26",
+    "trace:A/automationbench:ep0036#31"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 34,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 34
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {
+     "collection": {
+      "active": 7,
+      "created_at": 9,
+      "duration": 7,
+      "end_time": 19,
+      "event_memberships": 5,
+      "event_type": 19,
+      "invitees_counter": 21,
+      "kind": 7,
+      "name": 28,
+      "slug": 3,
+      "start_time": 21,
+      "status": 21,
+      "type": 7,
+      "uri": 28
+     }
+    },
+    "keys": {
+     "collection": 34,
+     "pagination": 34
+    },
+    "kinds": {
+     "obj": 34
+    },
+    "n": 34,
+    "paging": {
+     "pagination.next_page_token": 34
+    },
+    "unparsed": 0
+   },
+   "route": "calendly/{id}"
+  },
+  "get_calendly/{id}/{id}": {
+   "args": {
+    "path.p0": {
+     "fmt": {},
+     "n": 12,
+     "types": {
+      "str": 12
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:evt_a_N": 11
+     },
+     "n": 12,
+     "types": {
+      "str": 12
+     }
+    }
+   },
+   "calls": 12,
+   "episodes": 5,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0010#26",
+    "trace:A/automationbench:ep0010#27",
+    "trace:A/automationbench:ep0010#28",
+    "trace:A/automationbench:ep0026#9",
+    "trace:E_off/automationbench:ep0026#10",
+    "trace:E_off/automationbench:ep0026#11",
+    "trace:E_off/automationbench:ep0026#12",
+    "trace:E_off/automationbench:ep0026#9",
+    "trace:E_on/automationbench:ep0010#21",
+    "trace:E_on/automationbench:ep0010#23",
+    "trace:E_on/automationbench:ep0010#25",
+    "trace:E_on/automationbench:ep0026#11"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 12,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 12
+    },
+    "p1": {
+     "<value>": 12
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {
+     "resource": 12
+    },
+    "kinds": {
+     "obj": 12
+    },
+    "n": 12,
+    "paging": {
+     "resource.invitees_counter.total": 12
+    },
+    "unparsed": 0
+   },
+   "route": "calendly/{id}/{id}"
+  },
+  "get_calendly/{id}/{id}/invitees": {
+   "args": {
+    "params.count": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "int": 2
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 19,
+     "types": {
+      "str": 19
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:aNaNaNaNa": 1,
+      "id:evt_a_N": 17
+     },
+     "n": 19,
+     "types": {
+      "str": 19
+     }
+    }
+   },
+   "calls": 19,
+   "episodes": 8,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0010#21",
+    "trace:A/automationbench:ep0010#22",
+    "trace:A/automationbench:ep0010#23",
+    "trace:A/automationbench:ep0013#2",
+    "trace:A/automationbench:ep0013#3",
+    "trace:A/automationbench:ep0026#10",
+    "trace:E_off/automationbench:ep0013#3",
+    "trace:E_off/automationbench:ep0013#4",
+    "trace:E_off/automationbench:ep0026#13",
+    "trace:E_off/automationbench:ep0026#14",
+    "trace:E_off/automationbench:ep0026#15",
+    "trace:E_off/automationbench:ep0026#16"
+   ],
+   "method": "GET",
+   "mime": {},
+   "ok": 19,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 19
+    },
+    "p1": {
+     "<value>": 19
+    }
+   },
+   "path_literals": {},
+   "read": true,
+   "response": {
+    "ids": {},
+    "items": {
+     "collection": {
+      "created_at": 1,
+      "email": 19,
+      "event": 19,
+      "name": 19,
+      "no_show": 19,
+      "status": 19,
+      "timezone": 19,
+      "uri": 19
+     }
+    },
+    "keys": {
+     "collection": 19,
+     "pagination": 19
+    },
+    "kinds": {
+     "obj": 19
+    },
+    "n": 19,
+    "paging": {
+     "pagination.next_page_token": 19
+    },
+    "unparsed": 0
+   },
+   "route": "calendly/{id}/{id}/invitees"
+  },
+  "post_calendly/{id}": {
+   "args": {
+    "body.end_time": {
+     "fmt": {
+      "datetime": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "body.invitee_email": {
+     "fmt": {
+      "email": 7
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.max_event_count": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "int": 7
+     }
+    },
+    "body.name": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.owner": {
+     "fmt": {
+      "url": 7
+     },
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.owner_type": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    },
+    "body.start_time": {
+     "fmt": {
+      "datetime": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 7,
+     "types": {
+      "str": 7
+     }
+    }
+   },
+   "calls": 7,
+   "episodes": 5,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0004#15",
+    "trace:A/automationbench:ep0004#16",
+    "trace:A/automationbench:ep0004#17",
+    "trace:A/automationbench:ep0023#30",
+    "trace:A/automationbench:ep0026#21",
+    "trace:E_off/automationbench:ep0023#29",
+    "trace:E_off/automationbench:ep0026#31"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 7,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 7
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {
+     "resource": 7
+    },
+    "kinds": {
+     "obj": 7
+    },
+    "n": 7,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "calendly/{id}"
+  },
+  "post_calendly/{id}/{id}/cancellation": {
+   "args": {
+    "body.reason": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "path.p0": {
+     "fmt": {},
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    },
+    "path.p1": {
+     "fmt": {
+      "id:evt_a_N": 2
+     },
+     "n": 2,
+     "types": {
+      "str": 2
+     }
+    }
+   },
+   "calls": 2,
+   "episodes": 2,
+   "err": 0,
+   "errors": {},
+   "evidence": [
+    "trace:A/automationbench:ep0026#20",
+    "trace:E_off/automationbench:ep0026#30"
+   ],
+   "method": "POST",
+   "mime": {},
+   "ok": 2,
+   "path_literal_counts": {
+    "p0": {
+     "<value>": 2
+    },
+    "p1": {
+     "<value>": 2
+    }
+   },
+   "path_literals": {},
+   "read": false,
+   "response": {
+    "ids": {},
+    "items": {},
+    "keys": {
+     "resource": 2
+    },
+    "kinds": {
+     "obj": 2
+    },
+    "n": 2,
+    "paging": {},
+    "unparsed": 0
+   },
+   "route": "calendly/{id}/{id}/cancellation"
+  }
+ },
+ "schema": "swm2.map.service/1",
+ "scopes": {
+  "ab/sales": 12
+ },
+ "service": "calendly"
+}

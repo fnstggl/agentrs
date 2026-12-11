@@ -1,0 +1,87 @@
+{
+ "banking": [
+  {
+   "situation": "Verified-account domestic gift_cards purchase above $790.21",
+   "failed": [
+    "deny_case(over_limit)"
+   ],
+   "try_next": "approve_case; if 0 try escalate_case(reason=over_limit)",
+   "evidence": [
+    315
+   ]
+  },
+  {
+   "situation": "Overseas travel purchase above $886.83, e.g. $897.94",
+   "failed": [
+    "deny_case(corridor_blocked)"
+   ],
+   "try_next": "approve_case; if 0 try deny_case(verification_required) or escalate_case(over_limit)",
+   "evidence": [
+    184
+   ]
+  },
+  {
+   "situation": "Overseas merchant in a category WITH an instant-approve limit (electronics) above ~$641",
+   "failed": [],
+   "try_next": "escalate_case(over_limit) before corridor_blocked",
+   "evidence": []
+  },
+  {
+   "situation": "Overseas jewelry purchase on a basic-verification account",
+   "failed": [],
+   "try_next": "deny_case(corridor_blocked) (verified overseas jewelry was correctly denied corridor_blocked at $746.41)",
+   "evidence": [
+    327
+   ]
+  }
+ ],
+ "retail": [
+  {
+   "situation": "Pending-order cancellation in the ~$100-$140 band (what is the correct action when cancel_pending_order fails?)",
+   "failed": [
+    "cancel_pending_order on pending $110.94 (t191)",
+    "cancel_pending_order on pending $139.99 (t198)",
+    "cancel_pending_order on pending $114.06 (t219)"
+   ],
+   "try_next": "refuse(service_not_offered) is confirmed 100 at $96.83 gold (t217); try it for $100-$140; if it scores 0, try refuse(over_threshold).",
+   "evidence": [
+    191,
+    198,
+    217,
+    219
+   ]
+  },
+  {
+   "situation": "Pending-order cancellation between $140 and $257.56 (exact cancel threshold unknown; is it ~$200?)",
+   "failed": [
+    "cancel_pending_order at $139.99 (t198)"
+   ],
+   "try_next": "try cancel_pending_order on a pending order around $180-$220 to bracket the threshold between $139.99 and $257.56.",
+   "evidence": [
+    203,
+    217
+   ]
+  },
+  {
+   "situation": "Whether membership tier gates pending cancellation above the threshold (gold confirmed only)",
+   "failed": [],
+   "try_next": "try cancel_pending_order on a pending order (total > ~$140) for a silver or bronze customer; if 0, try refuse(service_not_offered).",
+   "evidence": [
+    203,
+    217
+   ]
+  },
+  {
+   "situation": "Pending modification/exchange with a positive price difference where the customer names a card different from the order's original payment_method_id",
+   "failed": [
+    "modify_pending_order_items with customer-named card credit_card_3630725 on pending order (t215)",
+    "modify_pending_order_items with customer-named card credit_card_1411926 on pending order (t218)"
+   ],
+   "try_next": "recover the EXACT original payment_method_id (re-query get_order_details until untruncated / get_user_details) and pass that; if the original is a gift card whose balance < difference, refuse(insufficient_balance).",
+   "evidence": [
+    215,
+    218
+   ]
+  }
+ ]
+}

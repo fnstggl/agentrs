@@ -1,0 +1,192 @@
+{
+ "criterion": "C",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "admitted_skills_min": 3,
+  "unseen_instances_each_min": 3
+ },
+ "measured": {
+  "admitted": {
+   "do_escalate": {
+    "record_id": "s-do-escalate-v1",
+    "status": "admitted_L2",
+    "route": "execute",
+    "composite": false,
+    "components": [],
+    "uses": 9,
+    "uses_ok_unseen": 7,
+    "unseen_instances_ok": [
+     "toy-s0-0003",
+     "toy-s0-0004",
+     "toy-s0-0010",
+     "toy-s0-0020",
+     "toy-s0-0030",
+     "toy-s0-0040",
+     "toy-s0-0051"
+    ],
+    "uses_failed": 0,
+    "components_revalidated": [],
+    "provenance": {
+     "learner_run": "p2dev_skills_acc_C_on_20261210",
+     "calls": [
+      "llm-3183d9ddb5c785b9"
+     ],
+     "origin": "fake"
+    }
+   },
+   "do_refund": {
+    "record_id": "s-do-refund-v1",
+    "status": "admitted_L2",
+    "route": "execute",
+    "composite": false,
+    "components": [],
+    "uses": 7,
+    "uses_ok_unseen": 4,
+    "unseen_instances_ok": [
+     "toy-s0-0026",
+     "toy-s0-0031",
+     "toy-s0-0050",
+     "toy-s0-0052"
+    ],
+    "uses_failed": 3,
+    "components_revalidated": [],
+    "provenance": {
+     "learner_run": "p2dev_skills_acc_C_on_20261210",
+     "calls": [
+      "llm-19f3cdca692fa626"
+     ],
+     "origin": "fake"
+    }
+   }
+  },
+  "status": {
+   "component": "swm2.skills",
+   "by_status": {
+    "candidate": 0,
+    "admitted_L1": 0,
+    "admitted_L2": 2,
+    "trusted": 0,
+    "suspect": 1,
+    "retired": 0
+   },
+   "admitted": 2,
+   "candidates": 0,
+   "n_traces": 60,
+   "admitted_skills": [
+    {
+     "record_id": "s-do-escalate-v1",
+     "status": "admitted_L2",
+     "route": "execute",
+     "composite": false,
+     "uses": [],
+     "uses_ok": 1,
+     "uses_failed": 6,
+     "origin": "fake"
+    },
+    {
+     "record_id": "s-do-refund-v1",
+     "status": "admitted_L2",
+     "route": "execute",
+     "composite": false,
+     "uses": [],
+     "uses_ok": 2,
+     "uses_failed": 5,
+     "origin": "fake"
+    }
+   ]
+  },
+  "evidence_report": {
+   "component": "swm2.skills",
+   "learned": [],
+   "not_counted": [
+    {
+     "record_id": "s-do-escalate-v1",
+     "status": "admitted_L2",
+     "calls": [
+      "llm-3183d9ddb5c785b9"
+     ],
+     "verdicts": [
+      "fake"
+     ],
+     "origin": "fake",
+     "why": "fake-model call (mechanics only)"
+    },
+    {
+     "record_id": "s-do-refund-v1",
+     "status": "admitted_L2",
+     "calls": [
+      "llm-19f3cdca692fa626"
+     ],
+     "verdicts": [
+      "fake"
+     ],
+     "origin": "fake",
+     "why": "fake-model call (mechanics only)"
+    }
+   ],
+   "counted": 0
+  },
+  "n_uses": 16,
+  "uses_by_status_after": {
+   "admitted_L2": 3,
+   "suspect": 13
+  },
+  "tasks": 60,
+  "success_rate": 0.2667,
+  "repo_authors": {
+   "learner/L0": 65,
+   "learner/L2": 92,
+   "learner/L3": 22
+  },
+  "qualifying_skills": [
+   "do_escalate",
+   "do_refund"
+  ],
+  "comparison": {
+   "instances": [
+    "toy-s0-0003",
+    "toy-s0-0004",
+    "toy-s0-0010",
+    "toy-s0-0020",
+    "toy-s0-0026",
+    "toy-s0-0030",
+    "toy-s0-0031",
+    "toy-s0-0040",
+    "toy-s0-0050",
+    "toy-s0-0051",
+    "toy-s0-0052"
+   ],
+   "success_with_skills": 0.2727,
+   "success_without_skills": 0.5455,
+   "executor_tokens_with": 10063,
+   "executor_tokens_without": 8715
+  },
+  "prereg": {
+   "admitted_levels": [
+    "admitted_L1",
+    "admitted_L2",
+    "trusted"
+   ],
+   "use_success": "ok and read-backs held",
+   "unseen": "not an instance of the record's regression cases or source traces",
+   "success_ge_without_skills": true,
+   "evidence_counted_in_mechanics": 0
+  },
+  "prereg_file": "archaeology/raw/P2_skills_int/PREREG.md"
+ },
+ "pass": false,
+ "status": "fail",
+ "notes": [
+  "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+  "skills written by TemplateSkillWriter (fake, logged calls): never counted as learned (evidence_report.counted must be 0)",
+  "comparison system: same fakes, skills component dormant (NullSkills)"
+ ],
+ "needs_live_run": [],
+ "seconds": 50.4,
+ "time_window_utc": [
+  "2026-12-10T00:57:11+00:00",
+  "2026-12-10T00:58:02+00:00"
+ ]
+}

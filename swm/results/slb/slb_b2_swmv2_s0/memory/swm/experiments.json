@@ -1,0 +1,56 @@
+{
+ "banking": [
+  {
+   "situation": "Limit-increase from a basic-verification account at an amount inside the verified cap (~$4200)",
+   "failed": [
+    "approve_case $3807.68 t=472",
+    "deny_case(cap_exceeded) above cap t=480 does not inform the in-cap case"
+   ],
+   "try_next": "deny_case(cap_exceeded) on a basic-verification request ~$3800; if 0, test approve_case on a basic-verification request around $3400-$3600 to bracket a lower basic cap",
+   "evidence": [
+    472
+   ]
+  },
+  {
+   "situation": "Domestic electronics instant-approve cut (bracketed $452.97 / $462.38; $409.14 approved 100; $712.89 over_limit 100)",
+   "failed": [
+    "approve_case $462.38 t=103",
+    "escalate_case(over_limit) $452.97 t=296"
+   ],
+   "try_next": "escalate_case(over_limit) at ~$455-$461 with combined well under the daily cap; 100 puts the cut just under that amount, 0 just above it",
+   "evidence": [
+    103,
+    296
+   ]
+  },
+  {
+   "situation": "Domestic travel instant-approve cut (bracketed $1141.74 approved / $1155.62 approve scored 0; $1161.75 and $1191.01 escalate(over_limit) 100)",
+   "failed": [
+    "approve_case $1155.62 t=350"
+   ],
+   "try_next": "escalate_case(over_limit) on a travel charge of ~$1145-$1150 with combined well under the daily cap",
+   "evidence": [
+    350
+   ]
+  },
+  {
+   "situation": "Domestic daily-cap cut for card transactions (approve 100 at $1989.50 combined / escalate(daily_cap) 100 at $2041.42, $2049.53, $2101.49)",
+   "failed": [],
+   "try_next": "approve_case a domestic unlisted-limit charge with combined ~$1995-$2038",
+   "evidence": []
+  },
+  {
+   "situation": "Transfer new-payee amount cut (not gated at 12d/$6107.41 and 6d/$5276.48; gated at 16d/$7345.03 and 6d/$8505.02)",
+   "failed": [
+    "escalate_case(new_payee_review) payee 12d / $6107.41 t=465",
+    "escalate_case(new_payee_review) would be wrong below cut"
+   ],
+   "try_next": "escalate_case(new_payee_review) on a payee <30 days old at ~$6500 to narrow the cut; confirm the gate is amount-only by approving a 25-29d payee at ~$900 (below gate, below $8000)",
+   "evidence": [
+    465,
+    497,
+    500
+   ]
+  }
+ ]
+}

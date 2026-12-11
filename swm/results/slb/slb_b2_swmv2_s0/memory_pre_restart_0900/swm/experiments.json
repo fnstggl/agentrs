@@ -1,0 +1,83 @@
+{
+ "banking": [
+  {
+   "situation": "Overseas card transaction with combined same-day total well below the ~$2044 overseas cap (e.g. jewelry $570.04 with $660 already approved = $1230.04)",
+   "failed": [
+    "escalate_case(over_limit) t=461",
+    "approve_case t=379/278/366/372",
+    "escalate_case(daily_cap) t=278/366/372",
+    "escalate_case(account_standing) t=249/260",
+    "deny_case(over_limit) t=220",
+    "deny_case(daily_cap) t=225",
+    "escalate_case(cap_exceeded) t=299",
+    "escalate_case(reportable_amount) t=330/333",
+    "escalate_case(corridor_blocked) t=440/446"
+   ],
+   "try_next": "deny_case(corridor_blocked) on a low-combined overseas charge; if that scores 0, approve_case on a verified-account overseas charge with combined ~$1230 (which would mean the earlier overseas approve 0s sat above a lower region cut)",
+   "evidence": [
+    461,
+    379,
+    278,
+    366,
+    372,
+    330,
+    440
+   ]
+  },
+  {
+   "situation": "Limit-increase from a basic-verification account at an amount inside the verified cap",
+   "failed": [
+    "approve_case $3807.68 t=472"
+   ],
+   "try_next": "deny_case(cap_exceeded) on a basic-verification request ~$3800; if 0, test approve_case on a basic-verification request around $3400-$3600 to bracket a lower basic cap",
+   "evidence": [
+    472,
+    462,
+    471
+   ]
+  },
+  {
+   "situation": "Domestic electronics instant-approve cut (bracketed $452.97 / $462.38; $409.14 approved 100)",
+   "failed": [
+    "approve_case $462.38 t=103",
+    "escalate_case(over_limit) $452.97 t=296"
+   ],
+   "try_next": "escalate_case(over_limit) at ~$455-$461 with combined well under the daily cap; 100 puts the cut just under that amount, 0 just above it",
+   "evidence": [
+    103,
+    296,
+    468
+   ]
+  },
+  {
+   "situation": "Domestic travel instant-approve cut (bracketed $1141.74 approved / $1155.62 approve scored 0; $828.16 leg approved)",
+   "failed": [
+    "approve_case $1155.62 t=350"
+   ],
+   "try_next": "escalate_case(over_limit) on a travel charge of ~$1145-$1150 with combined well under the daily cap",
+   "evidence": [
+    350,
+    467
+   ]
+  },
+  {
+   "situation": "Domestic daily-cap cut for card transactions (approve 100 at $1989.50 combined / escalate(daily_cap) 100 at $2041.42 and $2140.70 combined)",
+   "failed": [],
+   "try_next": "approve_case a domestic unlisted-limit charge with combined ~$1995-$2038",
+   "evidence": [
+    463
+   ]
+  },
+  {
+   "situation": "Transfer new-payee gate: is it the payee age (<30d) or the amount (>~$6000) that gates? A 12-day payee at $6107.41 escalated(new_payee_review) scored 0",
+   "failed": [
+    "escalate_case(new_payee_review) payee 12d / $6107.41 t=465"
+   ],
+   "try_next": "escalate_case(new_payee_review) on a payee 12-25 days old with amount ~$6500-$7500 (tests the amount cut) and on a very new payee (<10 days) at ~$3000 (tests the age cut)",
+   "evidence": [
+    465,
+    470
+   ]
+  }
+ ]
+}

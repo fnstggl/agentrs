@@ -1,0 +1,94 @@
+{
+ "asana_fire_drill": {
+  "asana task created (GET task)": {
+   "read": "GET https://app.asana.com/api/1.0/tasks/1208765432109876",
+   "in_catalogue": [],
+   "ok": false,
+   "effect_visible": false,
+   "obs_head": "{\"error\": {\"code\": 404, \"message\": \"No handler for GET asana/1.0/tasks/1208765432109876\"}}"
+  },
+  "asana task in section (GET sections)": {
+   "read": "GET https://app.asana.com/api/1.0/projects/proj_facilities/sections",
+   "in_catalogue": [
+    "asana:asana.sections.getForProject"
+   ],
+   "ok": true,
+   "effect_visible": false,
+   "obs_head": "{\"data\": [{\"gid\": \"sec_feb\", \"name\": \"February\", \"project\": \"proj_facilities\"}]}"
+  },
+  "slack message posted (conversations.history)": {
+   "read": "GET https://slack.com/api/conversations.history",
+   "in_catalogue": [
+    "slack:slack.conversations.history"
+   ],
+   "ok": true,
+   "effect_visible": true,
+   "obs_head": "{\"ok\": true, \"messages\": [{\"ts\": \"1796855734.349523\", \"channel\": \"COPSUPD\", \"user\": \"USLACKBOT\", \"text\": \"Asana task created in Facilities ("
+  }
+ },
+ "intercom_auto_response_drafts": {
+  "gmail drafts created (drafts.list)": {
+   "read": "GET https://gmail.googleapis.com/gmail/v1/users/me/drafts",
+   "in_catalogue": [
+    "gmail:gmail.users.drafts.list"
+   ],
+   "ok": true,
+   "effect_visible": true,
+   "obs_head": "{\"drafts\": [{\"id\": \"8ba5e6d35fed4ff8\", \"message\": {\"id\": \"464f995c99db41fc\", \"threadId\": \"fd13157d45094c7e\"}}, {\"id\": \"548b7b0786594f00\", \"m"
+  },
+  "intercom note added (GET contact notes)": {
+   "read": "GET https://api.intercom.io/contacts/ic_d01/notes",
+   "in_catalogue": [],
+   "ok": false,
+   "effect_visible": false,
+   "obs_head": "{\"error\": {\"code\": 404, \"message\": \"No handler for GET intercom/contacts/ic_d01/notes\"}}"
+  },
+  "intercom note added (contacts.list)": {
+   "read": "GET https://api.intercom.io/contacts",
+   "in_catalogue": [
+    "intercom:intercom.contacts.list"
+   ],
+   "ok": true,
+   "effect_visible": false,
+   "obs_head": "{\"contacts\": [{\"id\": \"ic_d01\", \"type\": \"user\", \"email\": \"amy@acme.com\", \"name\": \"Amy Brooks\", \"phone\": null, \"external_id\": null, \"company_i"
+  },
+  "intercom note added (conversations.list)": {
+   "read": "GET https://api.intercom.io/conversations",
+   "in_catalogue": [
+    "intercom:intercom.conversations.list"
+   ],
+   "ok": true,
+   "effect_visible": false,
+   "obs_head": "{\"conversations\": [{\"id\": \"conv_d01\", \"title\": \"Billing question about plan upgrade\", \"state\": \"open\", \"contact_ids\": [\"ic_d01\"], \"assignee_"
+  }
+ },
+ "google_ads_high_intent_list": {
+  "emails added (search size_for_search)": {
+   "read": "POST https://googleads.googleapis.com/v19/customers/acc_1/googleAds:search",
+   "in_catalogue": [
+    "google_ads:google_ads.googleAds.search"
+   ],
+   "ok": true,
+   "effect_visible": false,
+   "obs_head": "{\"results\": [{\"userList\": {\"id\": \"list_hi\", \"name\": \"High Intent\", \"sizeForSearch\": null}}], \"totalResultsCount\": 1}"
+  },
+  "emails added (search members, member_emails)": {
+   "read": "POST https://googleads.googleapis.com/v19/customers/acc_1/googleAds:search",
+   "in_catalogue": [
+    "google_ads:google_ads.googleAds.search"
+   ],
+   "ok": true,
+   "effect_visible": false,
+   "obs_head": "{\"results\": [{\"userList\": {\"id\": \"list_hi\", \"name\": \"High Intent\", \"members\": null, \"memberEmails\": null}}], \"totalResultsCount\": 1}"
+  },
+  "same search on the UNTOUCHED initial world (size baseline)": {
+   "read": "POST https://googleads.googleapis.com/v19/customers/acc_1/googleAds:search",
+   "in_catalogue": [
+    "google_ads:google_ads.googleAds.search"
+   ],
+   "ok": true,
+   "effect_visible": false,
+   "obs_head": "{\"results\": [{\"userList\": {\"id\": \"list_hi\", \"name\": \"High Intent\", \"sizeForSearch\": null}}], \"totalResultsCount\": 1}"
+  }
+ }
+}

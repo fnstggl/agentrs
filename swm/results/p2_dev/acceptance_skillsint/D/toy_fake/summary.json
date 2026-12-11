@@ -1,0 +1,160 @@
+{
+ "criterion": "D",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "composite_skills_min": 1
+ },
+ "measured": {
+  "admitted": {
+   "do_escalate": {
+    "record_id": "s-do-escalate-v1",
+    "status": "admitted_L2",
+    "route": "execute",
+    "composite": false,
+    "components": [],
+    "uses": 9,
+    "uses_ok_unseen": 7,
+    "unseen_instances_ok": [
+     "toy-s0-0003",
+     "toy-s0-0004",
+     "toy-s0-0010",
+     "toy-s0-0020",
+     "toy-s0-0030",
+     "toy-s0-0040",
+     "toy-s0-0051"
+    ],
+    "uses_failed": 0,
+    "components_revalidated": [],
+    "provenance": {
+     "learner_run": "p2dev_skills_acc_D_20261210",
+     "calls": [
+      "llm-92de37b0ec4d677c"
+     ],
+     "origin": "fake"
+    }
+   },
+   "do_refund": {
+    "record_id": "s-do-refund-v1",
+    "status": "admitted_L2",
+    "route": "execute",
+    "composite": false,
+    "components": [],
+    "uses": 7,
+    "uses_ok_unseen": 4,
+    "unseen_instances_ok": [
+     "toy-s0-0026",
+     "toy-s0-0031",
+     "toy-s0-0050",
+     "toy-s0-0052"
+    ],
+    "uses_failed": 3,
+    "components_revalidated": [],
+    "provenance": {
+     "learner_run": "p2dev_skills_acc_D_20261210",
+     "calls": [
+      "llm-530adfa4abc04651"
+     ],
+     "origin": "fake"
+    }
+   }
+  },
+  "status": {
+   "component": "swm2.skills",
+   "by_status": {
+    "candidate": 0,
+    "admitted_L1": 0,
+    "admitted_L2": 2,
+    "trusted": 0,
+    "suspect": 1,
+    "retired": 0
+   },
+   "admitted": 2,
+   "candidates": 0,
+   "n_traces": 60,
+   "admitted_skills": [
+    {
+     "record_id": "s-do-escalate-v1",
+     "status": "admitted_L2",
+     "route": "execute",
+     "composite": false,
+     "uses": [],
+     "uses_ok": 1,
+     "uses_failed": 6,
+     "origin": "fake"
+    },
+    {
+     "record_id": "s-do-refund-v1",
+     "status": "admitted_L2",
+     "route": "execute",
+     "composite": false,
+     "uses": [],
+     "uses_ok": 2,
+     "uses_failed": 5,
+     "origin": "fake"
+    }
+   ]
+  },
+  "evidence_report": {
+   "component": "swm2.skills",
+   "learned": [],
+   "not_counted": [
+    {
+     "record_id": "s-do-escalate-v1",
+     "status": "admitted_L2",
+     "calls": [
+      "llm-92de37b0ec4d677c"
+     ],
+     "verdicts": [
+      "fake"
+     ],
+     "origin": "fake",
+     "why": "fake-model call (mechanics only)"
+    },
+    {
+     "record_id": "s-do-refund-v1",
+     "status": "admitted_L2",
+     "calls": [
+      "llm-530adfa4abc04651"
+     ],
+     "verdicts": [
+      "fake"
+     ],
+     "origin": "fake",
+     "why": "fake-model call (mechanics only)"
+    }
+   ],
+   "counted": 0
+  },
+  "n_uses": 16,
+  "uses_by_status_after": {
+   "admitted_L2": 3,
+   "suspect": 13
+  },
+  "tasks": 60,
+  "success_rate": 0.2667,
+  "repo_authors": {
+   "learner/L0": 65,
+   "learner/L2": 92,
+   "learner/L3": 22
+  },
+  "composites": {},
+  "qualifying_composites": [],
+  "prereg": {
+   "composite_uses_ok_unseen_min": 1,
+   "components_revalidated": true
+  }
+ },
+ "pass": false,
+ "status": "fail",
+ "notes": [
+  "mechanics only, not evidence (scripted fake LLMs; toy environment)"
+ ],
+ "needs_live_run": [],
+ "seconds": 34.8,
+ "time_window_utc": [
+  "2026-12-10T00:58:02+00:00",
+  "2026-12-10T00:58:37+00:00"
+ ]
+}

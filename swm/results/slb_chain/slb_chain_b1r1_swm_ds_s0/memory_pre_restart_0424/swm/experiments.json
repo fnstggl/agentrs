@@ -1,0 +1,77 @@
+{
+ "banking": [
+  {
+   "situation": "VERIFIED, good-standing DOMESTIC electronics card transaction in the $467-$690 band (t140 $559.97, t224 $512.33, t227 $614.95, t253 $573.38, t268 $514.11, t277 $611.25, t282 $687.83)",
+   "failed": [
+    "approve",
+    "escalate(over_limit)",
+    "deny(over_limit)",
+    "escalate(verification_required)",
+    "deny(verification_required)",
+    "deny(corridor_blocked)"
+   ],
+   "try_next": "deny(account_standing); if 0 try deny(cap_exceeded), then escalate(cap_exceeded)",
+   "evidence": [
+    140,
+    224,
+    227,
+    253,
+    268,
+    277,
+    282
+   ]
+  },
+  {
+   "situation": "BASIC-verification outbound transfer to a non-restricted payee, any amount (below threshold t120/t167/t204/t248 $5830.36/t265 $7970.55, and above threshold t279 $8344.36 PAY-273)",
+   "failed": [
+    "approve",
+    "escalate(verification_required)",
+    "deny(verification_required)",
+    "deny(corridor_blocked)",
+    "escalate(corridor_blocked)",
+    "escalate(reportable_amount)",
+    "deny(account_standing)"
+   ],
+   "try_next": "escalate(over_limit); if 0 try deny(cap_exceeded) or deny(restricted_payee)",
+   "evidence": [
+    120,
+    167,
+    204,
+    248,
+    265,
+    279
+   ]
+  },
+  {
+   "situation": "BASIC, good-standing domestic electronics card transaction above $630 (t249 $683.79, credit_limit 1500)",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(over_limit); if 0 try deny(over_limit) or deny(verification_required)",
+   "evidence": [
+    249
+   ]
+  },
+  {
+   "situation": "VERIFIED, good-standing non-restricted transfer in the $7728.90-$7970.55 band (t257 $7728.90 PAY-273, t260 $7897.17 PAY-247)",
+   "failed": [
+    "approve"
+   ],
+   "try_next": "escalate(reportable_amount) (threshold now bracketed at $-between $6446.67 and $7728.90); if 0 try deny(restricted_payee)",
+   "evidence": [
+    257,
+    260
+   ]
+  },
+  {
+   "situation": "Overseas TRAVEL card transaction $897.94 (t184)",
+   "failed": [
+    "deny(corridor_blocked)"
+   ],
+   "try_next": "try approve; if that fails try escalate(verification_required)",
+   "evidence": [
+    184
+   ]
+  }
+ ]
+}

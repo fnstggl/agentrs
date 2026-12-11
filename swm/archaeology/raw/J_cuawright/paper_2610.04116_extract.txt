@@ -1,0 +1,92 @@
+# arXiv 2610.04116v1 (2 Oct 2026) CUAWright: A Minimal Unified Interface for Digital Agents -- extracts (pdftotext -layout)
+## lines 5-40 (title/authors/abstract)
+
+                                        CUAW RIGHT: A M INIMAL U NIFIED I NTERFACE FOR
+                                        D IGITAL AGENTS
+
+                                             Yadong Lu1 , Theodore Lee2,† , Yifei Li3,† , Lawrence Keunho Jang4 , Tianci Xue3 , Yu Su3
+                                             Huan Sun3 , Ahmed Hassan Awadallah1
+                                         1                          2                                      3
+                                             Microsoft Research       National University of Singapore         The Ohio State University
+                                         4
+                                             Carnegie Mellon University
+arXiv:2610.04116v1 [cs.AI] 2 Oct 2026
+
+
+
+
+                                                                                          A BSTRACT
+
+                                                      The prevailing approach to computer-use agents couples a model with a domain-
+                                                      specific harness: a browser or desktop environment equipped with human engi-
+                                                      neered tools that are fixed before task execution. As models’ coding capabilities
+                                                      improve, the GUI native and static harness prevents them from direct program-
+                                                      matic operation on system state, as well as flexible construction of tools. To this
+                                                      end, we introduce CUAWright, a minimal terminal harness of roughly 3K lines of
+                                                      code that uses bash commands as its sole action interface, and a file system as its
+                                                      evolvable space for dynamically creating tools and managing the context. We con-
+                                                      duct comprehensive experiments across a wide range of digital tasks, and demon-
+                                                      strate that by giving the agent a minimal, programmable interface, it achieves sub-
+                                                      stantially stronger results compared to their GUI or hybrid CLI interface across
+                                                      a wide range of tasks. On OSWorld 2.0, CUAWright delivers a 33.2% relative
+                                                      improvement in partial reward while reducing estimated cost by 37.5% compared
+                                                      with the published GPT-5.5 baseline. On Online-Mind2Web and the long horizon
+                                                      Odysseys benchmark, CUAWright substantially outperforms GUI native harness
+                                                      by 4.7% and 44.0% in success rate, respectively. Furthermore, we found the gains
+                                                      extend to CAD applications that require accurate visual understanding and CLI
+                                                      interaction: on CADGenBench and BenchCAD, our unified harness yields 8.1%-
+                                                      41.6% relative improvements over other CLI based harnesses with GPT-5.5. To-
+## lines 290-305 (agent-created programs)
+text window: files remain available after context compaction and can be explicitly read again when
+needed.
+
+Dynamic tool construction in the workspace. The same workspace also serves as a substrate for
+constructing new executable capabilities during task execution. Let
+                                     Pt = Penv ∪ Pagent (wt ),
+where Penv contains programs initially supplied by the execution environment and Pagent (wt ) con-
+tains executable artifacts created by the agent in its workspace. Through ordinary terminal actions,
+the agent can write a script or program into wt , execute it, inspect its output, revise its implemen-
+tation, and subsequently invoke it with new arguments. Once executable through the terminal, the
+artifact becomes part of the agent’s effective program set Pt . For example, if a task repeatedly re-
+quires an operation that is inconvenient to express through existing programs, the agent may first
+implement that operation as a parameterized command-line program and then reuse it in later steps.
+This allows procedures discovered during interaction to be materialized as executable artifacts that
+can be directly tested, revised, and reused (Wang et al., 2024a;b; Zheng et al., 2025; Wang et al.,
+2025).
+## lines 340-360 (OSWorld 2.0 table)
+ CUAWright GPT-5.4 90.3 86.5                 88.8   88.1 [∆ +4.7]     95.6 78.3             69.7   77.5 [∆ +44.0]
+ CUAWright GPT-5.5 92.9 87.0                 90.5   89.4 [∆ +6.0]     93.3 89.1             85.3   88.0 [∆ +54.5]
+
+
+Table 2: OSWorld 2.0 desktop results and price–performance comparison. Scores are mean
+partial reward; higher is better. Costs are API cost per task; lower is better.
+           Model / harness                 Partial (%) ↑ Strict (%) ↑ Cost / task (USD) ↓
+             Published price–performance baselines
+            GPT-5.6 Luna Max            45.57             –                $7.79
+            Claude Opus 4.8 Max         54.80             20.6             $31.4
+            Claude Opus 5 Max           68.3              31.4             $28.4
+             GPT-5.5 xhigh
+            GPT-5.5, official             47.5           13.9           $16.1
+            CUAWright, multi-agent        60.4 (∆ +12.9) 23.8 (∆ +9.9) $9.6 (∆ -$6.5)
+            CUAWright                     63.2 (∆ +15.7) 25.7 (∆ +11.8) $10.1 (∆ -$6.0)
+             GPT-5.6 Sol max
+            GPT-5.6 Sol, official         62.7            27.3             $13.9
+            CUAWright, multi-agent        67.3 (∆ +4.6)   24.7 (∆ -2.6)    $5.3 (∆ -$8.6)
+            CUAWright, no file system     55.5 (∆ -7.2)   15.5 (∆ -11.8)   $4.9 (∆ -$9.0)
+            CUAWright                     67.9 (∆ +5.2)   27.6 (∆ +0.3)    $4.4 (∆ -$9.5)
+
+## lines 562-572 (tool creation/reuse stats)
+
+3.6.2   Q UALITATIVE A NALYSIS
+
+⃝3 Can agents craft their own tools during task execution to improve efficiency? One benefit
+of CUAWright is that it offers a local workspace where the agent can create tools during task execu-
+tion, and reuse them. In OSWorld 2 evaluation, we found in 89 (84.8%) tasks the GPT-5.6 Sol agent
+explicitly created at least one saved code or executable-like file. In total there are 776 executable
+files created, where 192 (24.7%) were reused (appeared in at least two distinct execution-command
+events). The created tools focus on inspection and extraction, interface automation, Artifact con-
+struction/editing and verification/testing.
+The figure 5 in the Appendix shows for task 005, the user needs to go through the files on Desktop
+## grep 'skill' (whole paper)
+816:  skills for agentic tasks, 2025. URL https://arxiv.org/abs/2504.06821.
+843:  et al. SkillWeaver: Web agents can self-improve by discovering and honing skills. arXiv preprint

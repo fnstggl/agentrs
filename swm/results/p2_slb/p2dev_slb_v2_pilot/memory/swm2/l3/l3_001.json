@@ -1,0 +1,82 @@
+{
+ "t": 36,
+ "head_before": "9220936cc392e88aa5883ef80856ed1a75c48b76",
+ "commit": "bf812c4c83a6b27b22703147688dd928759eb06b",
+ "ops": [
+  {
+   "op": "briefings",
+   "scopes": [
+    "banking/card_transaction",
+    "banking/limit_increase",
+    "banking/outbound_transfer"
+   ]
+  }
+ ],
+ "compression": {
+  "before": {
+   "active": 5,
+   "tokens": 1428,
+   "catalog_tokens": 433
+  },
+  "after": {
+   "active": 5,
+   "tokens": 1428,
+   "catalog_tokens": 433
+  },
+  "merged": [],
+  "superseded": [],
+  "retired": [],
+  "exceptions_kept": [],
+  "provenance_preserved": true,
+  "summary": "L3: active entries 5 -> 5, tokens 1428 -> 1428 (catalog 433 -> 433)\n  provenance preserved"
+ },
+ "wm_revision": {
+  "candidates": 350,
+  "refuted": 54,
+  "redundant": 296,
+  "applied": true,
+  "accuracy_trial": {
+   "n": 200,
+   "accuracy": 0.985,
+   "logloss": 0.0356
+  },
+  "within_margin": true
+ },
+ "skills_regression": {
+  "component": "null",
+  "regressed": 0,
+  "note": "skills slot empty (swm2.skills not integrated yet)"
+ },
+ "metrics_before": {
+  "wm": {
+   "n": 200,
+   "accuracy": 0.99,
+   "logloss": 0.0265
+  },
+  "repo_predictor": {
+   "n": 200,
+   "accuracy": 0.98,
+   "logloss": 0.0509,
+   "hypotheses": 2
+  },
+  "wm_live_hypotheses": 344,
+  "probe": null
+ },
+ "metrics_after": {
+  "wm": {
+   "n": 200,
+   "accuracy": 0.985,
+   "logloss": 0.0356
+  },
+  "repo_predictor": {
+   "n": 200,
+   "accuracy": 0.98,
+   "logloss": 0.0509,
+   "hypotheses": 2
+  },
+  "wm_live_hypotheses": 48,
+  "probe": null
+ },
+ "wall_s": 0.266,
+ "path": "/home/user/agentrs/swm/results/p2_slb/p2dev_slb_v2_pilot/memory/swm2/l3/l3_001.json"
+}

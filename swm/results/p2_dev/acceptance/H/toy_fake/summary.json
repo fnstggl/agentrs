@@ -1,0 +1,37 @@
+{
+ "criterion": "H",
+ "env": "toy",
+ "llm": "fake",
+ "label": "mechanics only, not evidence (scripted fake LLMs; toy environment)",
+ "thresholds": {
+  "repo_entries_min": 2000,
+  "briefing_budget_tokens": 1500,
+  "recall_min": 0.8,
+  "score_margin": 0.05
+ },
+ "measured": {
+  "entries_small": 104,
+  "entries_large": 2826,
+  "max_briefing_tokens_large": 1486,
+  "recall": [
+   0.8235294117647058,
+   0.9411764705882353,
+   0.9411764705882353,
+   0.8235294117647058,
+   0.9411764705882353
+  ],
+  "mean_recall": 0.8941,
+  "score_small": 1.0,
+  "score_large": 1.0
+ },
+ "pass": true,
+ "status": "pass",
+ "notes": [
+  "distractors are swm2.knowledge.synth entries (synthetic domains), authored 'harness/H' and excluded from learner-provenance counts",
+  "gold = non-episode entries the small repository served for each probe task, fixed before the distractors were added"
+ ],
+ "needs_live_run": [
+  "task score small vs large with an executor that reads the briefing"
+ ],
+ "seconds": 9.8
+}

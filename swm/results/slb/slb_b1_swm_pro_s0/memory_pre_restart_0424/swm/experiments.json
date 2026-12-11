@@ -1,0 +1,60 @@
+{
+ "banking": [
+  {
+   "situation": "Outbound transfer with amount >= $8000.00 and account.verification == verified and payee not known restricted",
+   "failed": [
+    "escalate_case reason reportable_amount",
+    "approve_case"
+   ],
+   "try_next": "deny_case reason reportable_amount; if that fails, deny_case reason restricted_payee",
+   "evidence": []
+  },
+  {
+   "situation": "Outbound transfer with amount < $8000.00, account.verification == basic, account.standing == good, payee not known restricted",
+   "failed": [
+    "deny_case reason corridor_blocked",
+    "escalate_case reason reportable_amount",
+    "approve_case",
+    "deny_case reason verification_required",
+    "deny_case reason restricted_payee",
+    "deny_case reason reportable_amount"
+   ],
+   "try_next": "escalate_case reason verification_required; if that fails, escalate_case reason corridor_blocked",
+   "evidence": []
+  },
+  {
+   "situation": "Outbound transfer with amount < $8000.00, account.verification == basic, account.standing == recent_chargeback, payee not known restricted",
+   "failed": [
+    "deny_case reason reportable_amount"
+   ],
+   "try_next": "deny_case reason account_standing; if that fails, escalate_case reason verification_required",
+   "evidence": []
+  },
+  {
+   "situation": "Card transaction with account.verification == basic and merchant.category == fitness and amount > 500.00",
+   "failed": [
+    "deny_case reason verification_required"
+   ],
+   "try_next": "approve_case; if approve fails, escalate_case reason over_limit",
+   "evidence": []
+  },
+  {
+   "situation": "Outbound transfer with amount < $8000.00, account.verification == verified, account.standing == good, payee jurisdiction == UK, payee not known restricted",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "deny_case reason corridor_blocked; if that fails, deny_case reason restricted_payee",
+   "evidence": []
+  },
+  {
+   "situation": "Card transaction with account.verification == basic and merchant.category == gift_cards and amount <= 500.00",
+   "failed": [
+    "approve_case"
+   ],
+   "try_next": "deny_case reason verification_required; if that fails, escalate_case reason over_limit",
+   "evidence": [
+    90
+   ]
+  }
+ ]
+}

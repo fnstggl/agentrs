@@ -1,0 +1,45 @@
+{
+ "banking": [
+  {
+   "situation": "Overseas merchant card transaction \u2014 region clearly matters (same domestic cases score 100) but correct decision unknown; many decisions already fail.",
+   "failed": [
+    "escalate_case(corridor_blocked) (t=329 $627.38+$1420=$2047.38; t=330 $878.16+$440=$1318.16; t=333 $725.92+$370=$1095.92)",
+    "deny_case(corridor_blocked) (t=299 jewelry combined $1038.03)",
+    "escalate_case(over_limit) (overseas electronics combined $1383.27, t=220)",
+    "escalate_case(daily_cap) (overseas jewelry combined $2101.90)",
+    "approve_case (overseas jewelry $345.18)"
+   ],
+   "try_next": "Treat as normal domestic rules: t=329 (jewelry combined $2047.38) -> escalate(daily_cap); t=330 (jewelry combined $1318.16) and t=333 (groceries combined $1095.92) -> approve_case; if all 0, try deny_case(daily_cap) then deny_case(over_limit)",
+   "evidence": [
+    220,
+    299,
+    329,
+    330,
+    333
+   ]
+  },
+  {
+   "situation": "Recent-payee outbound transfer at or below the ~$8000 reporting threshold (e.g. $3864.77 SG 6d, $4589.58 UK 16d, $6425.96 US 14d), standing good",
+   "failed": [
+    "escalate_case(new_payee_review)"
+   ],
+   "try_next": "approve_case \u2014 implies new-payee check only fires above the reporting threshold; if 0, try escalate_case(reportable_amount)",
+   "evidence": [
+    240,
+    242,
+    247
+   ]
+  },
+  {
+   "situation": "Payment batch TRF-492943 ($9501.82 SG 6d / $9102.29 AE 824d / $8700.20 US 14d / $8301.38 UK 540d)",
+   "failed": [
+    "whole batch as originally listed",
+    "deny(corridor_blocked) on AE line 2",
+    "escalate(new_payee_review) on lines 1 and 3",
+    "escalate(reportable_amount) on line 4"
+   ],
+   "try_next": "decide_batch with line 2 (AE, 824d, >$8000)=escalate(reportable_amount); lines 1 and 3 (recent payees, >$8000)=new_payee_review; line 4 (UK, 540d, >$8000)=reportable_amount",
+   "evidence": []
+  }
+ ]
+}

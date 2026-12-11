@@ -1,0 +1,554 @@
+{
+ "episode": "ep0003",
+ "evidence_id": "toyshop:ep0003",
+ "ref": "toy-s0-0002",
+ "t": 2,
+ "scope": "shop/refunds",
+ "config": {
+  "engine": "E4",
+  "l1": null,
+  "in_task_learning": true,
+  "l2": true,
+  "l3_every": 10,
+  "briefing_tokens": 1500,
+  "use_knowledge_plugin": true,
+  "use_wm_plugin": true,
+  "wm_predict_tool": true,
+  "note_bits": 2.0,
+  "l1_threshold_bits": 3.0,
+  "l1_max_calls": 2,
+  "l1_max_tokens": 1200,
+  "l2_max_turns": 6,
+  "l2_max_tool_calls": 16,
+  "l2_max_tokens": 3000,
+  "l2_max_writes": 8,
+  "max_turns": 30,
+  "max_actions": 200,
+  "obs_limit": 3000,
+  "exec_max_tokens": 4096,
+  "l3_margin": 0.02,
+  "l3_held_back": 200
+ },
+ "instruction": "Handle these customer refund requests with the tools (get_order, refund, escalate):\n- order O-36941: the customer asks for a refund of $60\nReply 'done' when every request is handled.",
+ "knowledge": {
+  "package": {
+   "tokens": 547,
+   "budget": 1500,
+   "catalog_ids": [
+    "x-worked-example-refund-with-outcomes-error",
+    "x-worked-example-refund-with-outcomes-error-2"
+   ],
+   "question_ids": [
+    "q-why-does-refund-give-reward-num-1-surprise-s",
+    "q-why-does-refund-give-status-err-error-order-is"
+   ],
+   "briefing_scopes": [],
+   "omitted": {},
+   "sha256": "81387dbb21be1e4bdc6d202abbb34a527d1fefcf1e6e1d6a853e40dab6480c09",
+   "repo_head": "5eb6f19f3004aa09ff05cc6087ab2efb40dd63b3"
+  },
+  "pulls": [
+   {
+    "turn": 0,
+    "args": {
+     "name": "search",
+     "args": {
+      "query": "refund escalate order"
+     }
+    },
+    "chars": 609,
+    "result": "[x-worked-example-refund-with-outcomes-error] (example, hypothesis, shop/refunds) Worked example: refund with outcomes error; reviewer verdict success\n[x-worked-example-refund-with-outcomes-error-2] (example, hypothesis, shop/refunds) Worked example: refund with outcomes error; reviewer verdict success\n[q-why-does-refund-give-status-err-error-order-is] (question, hypothesis, shop/refunds) Why does refund give status = err:Error: order is not delivered? (1 surprise(s))\n[q-why-does-refund-give-rew"
+   }
+  ]
+ },
+ "wm": {
+  "steps": [
+   {
+    "step": 0,
+    "turn": 1,
+    "source": "llm",
+    "action": "get_order",
+    "key": "get_order",
+    "args": {
+     "order_id": "O-36941"
+    },
+    "ok": true,
+    "obs": "{\"order_id\": \"O-36941\", \"status\": \"delivered\", \"total\": 120.0}",
+    "obs_sha": "0fd880c287cb6cb1",
+    "status": "ok",
+    "prediction": {
+     "shape": {
+      "value": "obj{order_id,status,total}",
+      "p": 0.7992,
+      "abstained": false,
+      "hyps": [
+       "H-508231716d",
+       "H-9f2be08b7c",
+       "H-2849fd6ef5"
+      ]
+     },
+     "status": {
+      "value": "ok",
+      "p": 0.7992,
+      "abstained": false,
+      "hyps": [
+       "H-df645433cf",
+       "H-d828871ce5",
+       "H-d16ccadfa9"
+      ]
+     }
+    },
+    "id": "toyshop:ep0003:0",
+    "outcome": {
+     "status": "ok",
+     "shape": "obj{order_id,status,total}"
+    },
+    "events": [],
+    "new_hypotheses": [],
+    "note": null
+   },
+   {
+    "step": 1,
+    "turn": 3,
+    "source": "llm",
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-36941",
+     "amount": 60.0
+    },
+    "ok": true,
+    "obs": "Refunded 60 on O-36941",
+    "obs_sha": "504f462110a6ca60",
+    "status": "ok",
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.8529,
+      "abstained": false,
+      "hyps": [
+       "H-bbda4bef05",
+       "H-33d296eb2a",
+       "H-710f7499af"
+      ]
+     },
+     "shape": {
+      "value": "text:Error: order is not delivered",
+      "p": 0.7992,
+      "abstained": false,
+      "hyps": [
+       "H-4cd6d094ce",
+       "H-9af3d7ee17"
+      ]
+     },
+     "status": {
+      "value": "err:Error: order is not delivered",
+      "p": 0.7992,
+      "abstained": false,
+      "hyps": [
+       "H-d2d2b5c910",
+       "H-3b01337358"
+      ]
+     }
+    },
+    "id": "toyshop:ep0003:1",
+    "outcome": {
+     "status": "ok",
+     "shape": "text:Refunded <N> on <ID>"
+    },
+    "events": [
+     {
+      "id": "S00006",
+      "kind": "mispredicted",
+      "transition_id": "toyshop:ep0003:1",
+      "target": "status",
+      "action": "refund",
+      "observed": "ok",
+      "predicted": "err:Error: order is not delivered",
+      "p_observed": 0.2008,
+      "score": 2.316,
+      "hypothesis_ids": [
+       "H-d2d2b5c910",
+       "H-3b01337358"
+      ],
+      "new_hypothesis_ids": [
+       "H-da1657cb01",
+       "H-30227140a3",
+       "H-72a9cdbef9",
+       "H-7d23829ea5",
+       "H-f00baaef58"
+      ]
+     },
+     {
+      "id": "S00007",
+      "kind": "mispredicted",
+      "transition_id": "toyshop:ep0003:1",
+      "target": "shape",
+      "action": "refund",
+      "observed": "text:Refunded <N> on <ID>",
+      "predicted": "text:Error: order is not delivered",
+      "p_observed": 0.2008,
+      "score": 2.316,
+      "hypothesis_ids": [
+       "H-4cd6d094ce",
+       "H-9af3d7ee17"
+      ],
+      "new_hypothesis_ids": [
+       "H-b358b079ee",
+       "H-523de2efe1",
+       "H-b9824132b0",
+       "H-cf122f6e7f",
+       "H-f350821a2c"
+      ]
+     }
+    ],
+    "new_hypotheses": [
+     "H-da1657cb01",
+     "H-30227140a3",
+     "H-72a9cdbef9",
+     "H-7d23829ea5",
+     "H-f00baaef58",
+     "H-8b092b6304",
+     "H-933addb9ec",
+     "H-18fa41fc79",
+     "H-5c00fceb7d",
+     "H-8ef9c0495f",
+     "H-b6f6d73239",
+     "H-2e1a6d4f8e",
+     "H-b358b079ee",
+     "H-523de2efe1",
+     "H-b9824132b0",
+     "H-cf122f6e7f",
+     "H-f350821a2c",
+     "H-9065fe7a68",
+     "H-93b41324b3",
+     "H-43211df139"
+    ],
+    "note": "L0: refund: expected status=\"err:Error: order is not delivered\" (p of what happened 0.20), observed \"ok\". candidate explanations: IF action = \"refund\" AND order.status = \"delivered\" THEN status = \"ok\" | IF action = \"refund\" AND args.amount <= 200 THEN status = \"ok\" refund: expected shape=\"text:Error: order is not delivered\" (p of what happened 0.20), observed \"text:Refunded <N> on <ID>\". candidate explanations: IF action = \"refund\" AND order.status = \"delivered\" THEN shape = \"text:Refunded <N> on <ID>\" | IF action = \"refund\" AND order.total <= 200 THEN shape = \"text:Refunded <N> on <ID>\""
+   }
+  ],
+  "l1": [],
+  "predict_calls": [
+   {
+    "turn": 2,
+    "after_step": 0,
+    "action": "refund",
+    "key": "refund",
+    "args": {
+     "order_id": "O-36941",
+     "amount": 60.0
+    },
+    "prediction": {
+     "reward": {
+      "value": 1.0,
+      "p": 0.8529,
+      "abstained": false,
+      "hyps": [
+       "H-bbda4bef05",
+       "H-33d296eb2a",
+       "H-710f7499af"
+      ]
+     },
+     "shape": {
+      "value": "text:Error: order is not delivered",
+      "p": 0.7992,
+      "abstained": false,
+      "hyps": [
+       "H-4cd6d094ce",
+       "H-9af3d7ee17"
+      ]
+     },
+     "status": {
+      "value": "err:Error: order is not delivered",
+      "p": 0.7992,
+      "abstained": false,
+      "hyps": [
+       "H-d2d2b5c910",
+       "H-3b01337358"
+      ]
+     }
+    },
+    "rule_ids": [
+     "H-33d296eb2a",
+     "H-3b01337358",
+     "H-4cd6d094ce",
+     "H-710f7499af",
+     "H-9af3d7ee17",
+     "H-bbda4bef05",
+     "H-d2d2b5c910"
+    ]
+   }
+  ],
+  "replayed_events": [],
+  "feedback_events": []
+ },
+ "transitions": [
+  {
+   "env": "toyshop",
+   "task_id": "ep0003",
+   "step": 0,
+   "action": "get_order",
+   "args": {
+    "order_id": "O-36941"
+   },
+   "ok": true,
+   "observation": "{\"order_id\": \"O-36941\", \"status\": \"delivered\", \"total\": 120.0}",
+   "source": "llm",
+   "turn": 1,
+   "t": 1796859886.8479726,
+   "obs_digest": "627bf2ee5626"
+  },
+  {
+   "env": "toyshop",
+   "task_id": "ep0003",
+   "step": 1,
+   "action": "refund",
+   "args": {
+    "order_id": "O-36941",
+    "amount": 60.0
+   },
+   "ok": true,
+   "observation": "Refunded 60 on O-36941",
+   "source": "llm",
+   "turn": 3,
+   "t": 1796859886.848535,
+   "obs_digest": "51c5265c10ff"
+  }
+ ],
+ "final": "done",
+ "stopped": "final",
+ "notes": [
+  {
+   "turn": 3,
+   "step": 1,
+   "plugin": "wm",
+   "text": "L0: refund: expected status=\"err:Error: order is not delivered\" (p of what happened 0.20), observed \"ok\". candidate explanations: IF action = \"refund\" AND order.status = \"delivered\" THEN status = \"ok\" | IF action = \"refund\" AND args.amount <= 200 THEN status = \"ok\" refund: expected shape=\"text:Error: order is not delivered\" (p of what happened 0.20), observed \"text:Refunded <N> on <ID>\". candidate explanations: IF action = \"refund\" AND order.status = \"delivered\" THEN shape = \"text:Refunded <N> on <ID>\" | IF action = \"refund\" AND order.total <= 200 THEN shape = \"text:Refunded <N> on <ID>\""
+  }
+ ],
+ "tool_calls": [
+  {
+   "turn": 0,
+   "name": "wm",
+   "plugin": "knowledge",
+   "ok": true
+  },
+  {
+   "turn": 1,
+   "name": "get_order",
+   "plugin": "",
+   "ok": true
+  },
+  {
+   "turn": 2,
+   "name": "wm_predict",
+   "plugin": "wm",
+   "ok": true
+  },
+  {
+   "turn": 3,
+   "name": "refund",
+   "plugin": "",
+   "ok": true
+  }
+ ],
+ "feedback": {
+  "success": true,
+  "score": 1.0,
+  "text": "The reviewer checked the end state of the systems: the task was completed correctly.",
+  "id": "toyshop:ep0003:feedback"
+ },
+ "feedback_events": [],
+ "l0": {
+  "commit": "ed6a473d9746977c114591c414b496eccac44b7f",
+  "docket": [
+   {
+    "op": "open",
+    "id": "q-why-does-refund-give-status-ok-1-surprise-s",
+    "key": "refund|status|ok",
+    "evidence": [
+     "toyshop:ep0003:1"
+    ]
+   }
+  ],
+  "n_surprises": 2
+ },
+ "l2": {
+  "engine": "E2-agent",
+  "stopped": "final",
+  "turns": 2,
+  "tool_calls": 5,
+  "ok_calls": 5,
+  "final": "Recorded the episode, promoted supported rules, revised refuted ones.",
+  "usage": {
+   "prompt_tokens": 3362,
+   "cached_tokens": 0,
+   "completion_tokens": 326,
+   "reasoning_tokens": 0,
+   "cost_usd": 0.0,
+   "calls": 2,
+   "latency_s": 0.0
+  },
+  "log": [
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_add",
+    "args": {
+     "kind": "example",
+     "brief": "Worked example: refund with outcomes ok; reviewer verdict success",
+     "evidence": [
+      "toyshop:ep0003:feedback",
+      "toyshop:ep0003:0",
+      "toyshop:ep0003:1"
+     ],
+     "body": "get_order {\"order_id\": \"O-36941\"} -> {\"order_id\": \"O-36941\", \"status\": \"delivered\", \"total\": 120.0} | refund {\"amount\": 60.0, \"order_id\": \"O-36941\"} -> Refunded 60 on O-36941"
+    },
+    "ok": true,
+    "result": "added [x-worked-example-refund-with-outcomes-ok-reviewer] (commit 4264f53e55)",
+    "t": 1796859886.8936634
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_add",
+    "args": {
+     "kind": "rule",
+     "brief": "IF action = \"refund\" THEN reward = 1.0",
+     "hypothesis_id": "H-33d296eb2a",
+     "evidence": [
+      "toyshop:ep0003:1",
+      "toyshop:ep0002:1",
+      "toyshop:ep0001:1"
+     ],
+     "body": "World-model rule H-33d296eb2a: 3/3 cases correct."
+    },
+    "ok": true,
+    "result": "added [r-if-action-refund-then-reward-1-0] (commit 2fc6eaf83a)",
+    "t": 1796859886.9135706
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_add",
+    "args": {
+     "kind": "mechanism",
+     "brief": "IF action = \"get_order\" THEN shape = \"obj{order_id,status,total}\"",
+     "hypothesis_id": "H-508231716d",
+     "evidence": [
+      "toyshop:ep0003:0",
+      "toyshop:ep0002:0",
+      "toyshop:ep0001:0"
+     ],
+     "body": "World-model rule H-508231716d: 3/3 cases correct."
+    },
+    "ok": true,
+    "result": "added [m-if-action-get-order-then-shape-obj-order-id] (commit 79157602e4)",
+    "t": 1796859886.9327426
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "kn_add",
+    "args": {
+     "kind": "fact",
+     "brief": "IF action = \"get_order\" THEN status = \"ok\"",
+     "hypothesis_id": "H-df645433cf",
+     "evidence": [
+      "toyshop:ep0003:0",
+      "toyshop:ep0002:0",
+      "toyshop:ep0001:0"
+     ],
+     "body": "World-model rule H-df645433cf: 3/3 cases correct."
+    },
+    "ok": true,
+    "result": "added [f-if-action-get-order-then-status-ok] (commit 2090f17432)",
+    "t": 1796859886.9515865
+   },
+   {
+    "kind": "tool",
+    "turn": 0,
+    "tool": "wm_retrieve",
+    "args": {
+     "action": "refund",
+     "k": 5
+    },
+    "ok": true,
+    "result": "H-4cd6d094ce [live; 2/3 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" THEN shape = \"text:Error: order is not delivered\"\nH-d2d2b5c910 [live; 2/3 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" THEN status = \"err:Error: order is not delivered\"\nH-b358b079ee [live; 1/1 correct; e.g. toyshop:ep0003:1] IF action = \"refund\" AND order.status = \"delivered\" THEN shape = \"text:Refunded <N> on <ID>\"\nH-da1657cb01 [live; 1/1 correct; e.g. toyshop:ep0003:1] IF action = \"refund\" AND order.status = \"delivered\" THEN status = \"ok\"\nH-30227140a3 [live; 1/1 correct; e.g. toyshop:ep0003:1] IF action = \"refund\" AND args.amount <= 200 THEN status = \"ok\"",
+    "t": 1796859886.9520116
+   }
+  ],
+  "commits": [
+   {
+    "sha": "4264f53e550d00b8487b6cea405caf336f4a277c",
+    "tool": "kn_add",
+    "message": "Worked example: refund with outcomes ok; reviewer verdict success",
+    "level": "L2",
+    "changed": [
+     "x-worked-example-refund-with-outcomes-ok-reviewer"
+    ]
+   },
+   {
+    "sha": "2fc6eaf83aa170f6506c59a293ee35e112345282",
+    "tool": "kn_add",
+    "message": "IF action = \"refund\" THEN reward = 1.0",
+    "level": "L2",
+    "changed": [
+     "r-if-action-refund-then-reward-1-0"
+    ]
+   },
+   {
+    "sha": "79157602e4a33192e6692ce53cbec9d5e1bbc0a5",
+    "tool": "kn_add",
+    "message": "IF action = \"get_order\" THEN shape = \"obj{order_id,status,total}\"",
+    "level": "L2",
+    "changed": [
+     "m-if-action-get-order-then-shape-obj-order-id"
+    ]
+   },
+   {
+    "sha": "2090f17432b02debee31733284a971eda4023656",
+    "tool": "kn_add",
+    "message": "IF action = \"get_order\" THEN status = \"ok\"",
+    "level": "L2",
+    "changed": [
+     "f-if-action-get-order-then-status-ok"
+    ]
+   }
+  ],
+  "material_sha": "b530aac6c297b2d8",
+  "material_chars": 13341,
+  "material": "## Episode toyshop:ep0003 (scope shop/refunds)\n\nTask instruction (as the agent saw it):\nHandle these customer refund requests with the tools (get_order, refund, escalate): - order O-36941: the customer asks for a refund of $60 Reply 'done' when every request is handled.\n\nFeedback [toyshop:ep0003:feedback]: success=True score=1.00 -- The reviewer checked the end state of the systems: the task was completed correctly.\n\nActions (transition id | action | args | outcome status class | observation excerpt):\n  [toyshop:ep0003:0] get_order | {\"order_id\": \"O-36941\"} | status=ok | {\"order_id\": \"O-36941\", \"status\": \"delivered\", \"total\": 120.0}\n  [toyshop:ep0003:1] refund | {\"amount\": 60.0, \"order_id\": \"O-36941\"} | status=ok | Refunded 60 on O-36941\nFinal message: done\n\nIn-task notes the agent received:\n  after step 1: L0: refund: expected status=\"err:Error: order is not delivered\" (p of what happened 0.20), observed \"ok\". candidate explanations: IF action = \"refund\" AND order.status = \"delivered\" THEN status = \"ok\" | IF action = \"refund\" AND args.amount <= 200 THEN status = \"ok\" refund: expected shape=\"text:Er...\n\nWorld-model surprises (event | transition | target | expected -> observed | bits):\n  S00006 | toyshop:ep0003:1 | status | err:Error: order is not delivered -> ok | 2.3\n  S00007 | toyshop:ep0003:1 | shape | text:Error: order is not delivered -> text:Refunded <N> on <ID> | 2.3\n\nOpen questions:\n  - [q-why-does-refund-give-status-ok-1-surprise-s] Why does refund give status = ok? (1 surprise(s)) -- settled by: an observation of refund where the candidate explanations predict different status\n  - [q-why-does-refund-give-reward-num-1-surprise-s] Why does refund give reward = num? (1 surprise(s)) -- settled by: an observation of refund where the candidate explanations predict different reward\n  - [q-why-does-refund-give-status-err-error-order-is] Why does refund give status = err:Error: order is not delivered? (1 surprise(s)) -- settled by: an observation of refund where the candidate explanations predict different status\n\nWorld-model rules for the actions used (id [status; correct/applied] rule):\nH-33d296eb2a [supported; 3/3 correct; e.g. toyshop:ep0003:1,toyshop:ep0002:1] IF action = \"refund\" THEN reward = 1.0\nH-508231716d [supported; 3/3 correct; e.g. toyshop:ep0003:0,toyshop:ep0002:0] IF action = \"get_order\" THEN shape = \"obj{order_id,status,total}\"\nH-df645433cf [supported; 3/3 correct; e.g. toyshop:ep0003:0,toyshop:ep0002:0] IF action = \"get_order\" THEN status = \"ok\"\nH-710f7499af [supported; 3/3 correct; e.g. toyshop:ep0003:1,toyshop:ep0002:1] IF action = \"refund\" AND args.order_id#prefix = \"O\" THEN reward = 1.0\nH-9f2be08b7c [supported; 3/3 correct; e.g. toyshop:ep0003:0,toyshop:ep0002:0] IF action = \"get_order\" AND args.order_id#prefix = \"O\" THEN shape = \"obj{order_id,status,total}\"\nH-d828871ce5 [supported; 3/3 correct; e.g. toyshop:ep0003:0,toyshop:ep0002:0] IF action = \"get_order\" AND args.order_id#prefix = \"O\" THEN status = \"ok\"\nH-4cd6d094ce [live; 2/3 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" THEN shape = \"text:Error: order is not delivered\"\nH-d2d2b5c910 [live; 2/3 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" THEN status = \"err:Error: order is not delivered\"\nH-3b01337358 [live; 2/3 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND args.order_id#prefix = \"O\" THEN status = \"err:Error: order is not delivered\"\nH-9af3d7ee17 [live; 2/3 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND args.order_id#prefix = \"O\" THEN shape = \"text:Error: order is not delivered\"\nH-5af43b5df9 [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND order.status = \"pending\" THEN shape = \"text:Error: order is not delivered\"\nH-e2fc678c1f [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND order.status = \"pending\" THEN status = \"err:Error: order is not delivered\"\nH-1aacb02dad [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND args.amount > 60.0 THEN shape = \"text:Error: order is not delivered\"\nH-21648afe5a [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND args.amount > 100 THEN status = \"err:Error: order is not delivered\"\nH-285adc12c2 [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND args.amount > 200 THEN status = \"err:Error: order is not delivered\"\nH-48349e846f [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND order.total > 200 THEN shape = \"text:Error: order is not delivered\"\nH-60dc233cab [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND order.total > 200 THEN status = \"err:Error: order is not delivered\"\nH-8f9277cc2a [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND args.amount > 200 THEN shape = \"text:Error: order is not delivered\"\nH-9f20f62fbd [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND args.amount > 60.0 THEN status = \"err:Error: order is not delivered\"\nH-beb15fd812 [live; 2/2 correct; e.g. toyshop:ep0002:1,toyshop:ep0001:1] IF action = \"refund\" AND args.amount > 100 THEN shape = \"text:Error: order is not delivered\"\n\nRepository index (this scope):\n[q-why-does-refund-give-reward-num-1-surprise-s] t=? hypothesis \u00b7 Why does refund give reward = num? (1 surprise(s))\n[q-why-does-refund-give-status-err-error-order-is] t=? hypothesis \u00b7 Why does refund give status = err:Error: order is not delivered? (1 surprise(s))\n[q-why-does-refund-give-status-ok-1-surprise-s] t=? hypothesis \u00b7 Why does refund give status = ok? (1 surprise(s))\n[x-worked-example-refund-with-outcomes-error] t=0 (unverified for 2 ticks) hypothesis \u00b7 Worked example: refund with outcomes error; reviewer verdict success\n[x-worked-example-refund-with-outcomes-error-2] t=1 (unverified for 1 ticks) hypothesis \u00b7 Worked example: refund with outcomes error; reviewer verdict success\n\nSTRUCTURED_JSON: {\"episode\": \"toyshop:ep0003\", \"feedback\": {\"success\": true, \"score\": 1.0, \"text\": \"The reviewer checked the end state of the systems: the task was completed correctly.\", \"id\": \"toyshop:ep0003:feedback\"}, \"transitions\": [{\"id\": \"toyshop:ep0003:0\", \"action\": \"get_order\", \"args\": {\"order_id\": \"O-36941\"}, \"ok\": true, \"status\": \"ok\", \"obs\": \"{\\\"order_id\\\": \\\"O-36941\\\", \\\"status\\\": \\\"delivered\\\", \\\"total\\\": 120.0}\"}, {\"id\": \"toyshop:ep0003:1\", \"action\": \"refund\", \"args\": {\"order_id\": \"O-36941\", \"amount\": 60.0}, \"ok\": true, \"status\": \"ok\", \"obs\": \"Refunded 60 on O-36941\"}], \"surprises\": [{\"id\": \"S00006\", \"kind\": \"mispredicted\", \"transition_id\": \"toyshop:ep0003:1\", \"target\": \"status\", \"action\": \"refund\", \"observed\": \"ok\", \"predicted\": \"err:Error: order is not delivered\", \"p_observed\": 0.2008, \"score\": 2.316, \"hypothesis_ids\": [\"H-d2d2b5c910\", \"H-3b01337358\"], \"new_hypothesis_ids\": [\"H-da1657cb01\", \"H-30227140a3\", \"H-72a9cdbef9\", \"H-7d23829ea5\", \"H-f00baaef58\"]}, {\"id\": \"S00007\", \"kind\": \"mispredicted\", \"transition_id\": \"toyshop:ep0003:1\", \"target\": \"shape\", \"action\": \"refund\", \"observed\": \"text:Refunded <N> on <ID>\", \"predicted\": \"text:Error: order is not delivered\", \"p_observed\": 0.2008, \"score\": 2.316, \"hypothesis_ids\": [\"H-4cd6d094ce\", \"H-9af3d7ee17\"], \"new_hypothesis_ids\": [\"H-b358b079ee\", \"H-523de2efe1\", \"H-b9824132b0\", \"H-cf122f6e7f\", \"H-f350821a2c\"]}], \"scope\": \"shop/refunds\", \"actions\": [\"get_order\", \"refund\"], \"rules\": [{\"id\": \"H-33d296eb2a\", \"status\": \"supported\", \"target\": \"reward\", \"action\": \"refund\", \"n\": 3, \"c\": 3, \"text\": \"IF action = \\\"refund\\\" THEN reward = 1.0\", \"support_ids\": [\"toyshop:ep0003:1\", \"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-508231716d\", \"status\": \"supported\", \"target\": \"shape\", \"action\": \"get_order\", \"n\": 3, \"c\": 3, \"text\": \"IF action = \\\"get_order\\\" THEN shape = \\\"obj{order_id,status,total}\\\"\", \"support_ids\": [\"toyshop:ep0003:0\", \"toyshop:ep0002:0\", \"toyshop:ep0001:0\"], \"counterexample_ids\": []}, {\"id\": \"H-df645433cf\", \"status\": \"supported\", \"target\": \"status\", \"action\": \"get_order\", \"n\": 3, \"c\": 3, \"text\": \"IF action = \\\"get_order\\\" THEN status = \\\"ok\\\"\", \"support_ids\": [\"toyshop:ep0003:0\", \"toyshop:ep0002:0\", \"toyshop:ep0001:0\"], \"counterexample_ids\": []}, {\"id\": \"H-710f7499af\", \"status\": \"supported\", \"target\": \"reward\", \"action\": \"refund\", \"n\": 3, \"c\": 3, \"text\": \"IF action = \\\"refund\\\" AND args.order_id#prefix = \\\"O\\\" THEN reward = 1.0\", \"support_ids\": [\"toyshop:ep0003:1\", \"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-9f2be08b7c\", \"status\": \"supported\", \"target\": \"shape\", \"action\": \"get_order\", \"n\": 3, \"c\": 3, \"text\": \"IF action = \\\"get_order\\\" AND args.order_id#prefix = \\\"O\\\" THEN shape = \\\"obj{order_id,status,total}\\\"\", \"support_ids\": [\"toyshop:ep0003:0\", \"toyshop:ep0002:0\", \"toyshop:ep0001:0\"], \"counterexample_ids\": []}, {\"id\": \"H-d828871ce5\", \"status\": \"supported\", \"target\": \"status\", \"action\": \"get_order\", \"n\": 3, \"c\": 3, \"text\": \"IF action = \\\"get_order\\\" AND args.order_id#prefix = \\\"O\\\" THEN status = \\\"ok\\\"\", \"support_ids\": [\"toyshop:ep0003:0\", \"toyshop:ep0002:0\", \"toyshop:ep0001:0\"], \"counterexample_ids\": []}, {\"id\": \"H-4cd6d094ce\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 3, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" THEN shape = \\\"text:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": [\"toyshop:ep0003:1\"]}, {\"id\": \"H-d2d2b5c910\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 3, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" THEN status = \\\"err:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": [\"toyshop:ep0003:1\"]}, {\"id\": \"H-3b01337358\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 3, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND args.order_id#prefix = \\\"O\\\" THEN status = \\\"err:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": [\"toyshop:ep0003:1\"]}, {\"id\": \"H-9af3d7ee17\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 3, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND args.order_id#prefix = \\\"O\\\" THEN shape = \\\"text:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": [\"toyshop:ep0003:1\"]}, {\"id\": \"H-5af43b5df9\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND order.status = \\\"pending\\\" THEN shape = \\\"text:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-e2fc678c1f\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND order.status = \\\"pending\\\" THEN status = \\\"err:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-1aacb02dad\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 60.0 THEN shape = \\\"text:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-21648afe5a\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 100 THEN status = \\\"err:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-285adc12c2\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 200 THEN status = \\\"err:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-48349e846f\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND order.total > 200 THEN shape = \\\"text:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-60dc233cab\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND order.total > 200 THEN status = \\\"err:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-8f9277cc2a\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 200 THEN shape = \\\"text:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-9f20f62fbd\", \"status\": \"live\", \"target\": \"status\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 60.0 THEN status = \\\"err:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}, {\"id\": \"H-beb15fd812\", \"status\": \"live\", \"target\": \"shape\", \"action\": \"refund\", \"n\": 2, \"c\": 2, \"text\": \"IF action = \\\"refund\\\" AND args.amount > 100 THEN shape = \\\"text:Error: order is not delivered\\\"\", \"support_ids\": [\"toyshop:ep0002:1\", \"toyshop:ep0001:1\"], \"counterexample_ids\": []}], \"entries\": []}"
+ },
+ "usage_delta": {
+  "executor": {
+   "cost_usd": 0.0,
+   "calls": 5,
+   "prompt_tokens": 564,
+   "completion_tokens": 63
+  },
+  "learner_L1": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_L2": {
+   "cost_usd": 0.0,
+   "calls": 2,
+   "prompt_tokens": 3362,
+   "completion_tokens": 326
+  },
+  "learner_L3": {
+   "cost_usd": 0.0,
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0
+  },
+  "learner_total": {
+   "cost_usd": 0.0,
+   "calls": 2,
+   "prompt_tokens": 3362,
+   "completion_tokens": 326
+  }
+ }
+}

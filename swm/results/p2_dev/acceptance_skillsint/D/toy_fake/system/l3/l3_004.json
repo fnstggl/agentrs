@@ -1,0 +1,143 @@
+{
+ "t": 40,
+ "head_before": "db07bced366c98d690391a17960b4d3a1466a352",
+ "commit": "87f4c444eece3973dc85d19b3b968545d16b2ec7",
+ "ops": [
+  {
+   "op": "deduplicate",
+   "ids": [
+    "x-worked-example-refund-then-escalate-with",
+    "x-worked-example-refund-then-escalate-with-27",
+    "x-worked-example-refund-then-escalate-with-28",
+    "x-worked-example-refund-then-escalate-with-29",
+    "x-worked-example-refund-then-escalate-with-30",
+    "x-worked-example-refund-then-escalate-with-31",
+    "x-worked-example-refund-then-escalate-with-32",
+    "x-worked-example-refund-then-escalate-with-33"
+   ],
+   "keep": "x-worked-example-refund-then-escalate-with",
+   "summary": "deduplicate: active entries 8 -> 1, tokens 1389 -> 137 (catalog 264 -> 33)\n  merged x-worked-example-refund-then-escalate-with-27, x-worked-example-refund-then-escalate-with-28, x-worked-example-refund-then-escalate-with-29, x-worked-example-refund-then-escalate-with-30, x-worked-example-refund-then-escalate-with-31, x-worked-example-refund-then-escalate-with-32, x-worked-example-refund-then-escalate-with-33 -> x-worked-example-refund-then-escalate-with\n  provenance preserved"
+  },
+  {
+   "op": "deduplicate",
+   "ids": [
+    "x-worked-example-refund-with-outcomes-ok-reviewer-4",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-5",
+    "x-worked-example-refund-with-outcomes-ok-reviewer-6"
+   ],
+   "keep": "x-worked-example-refund-with-outcomes-ok-reviewer-4",
+   "summary": "deduplicate: active entries 3 -> 1, tokens 294 -> 104 (catalog 90 -> 30)\n  merged x-worked-example-refund-with-outcomes-ok-reviewer-5, x-worked-example-refund-with-outcomes-ok-reviewer-6 -> x-worked-example-refund-with-outcomes-ok-reviewer-4\n  provenance preserved"
+  },
+  {
+   "op": "briefings",
+   "scopes": [
+    "shop/refunds"
+   ]
+  }
+ ],
+ "compression": {
+  "before": {
+   "active": 32,
+   "tokens": 2300,
+   "catalog_tokens": 1017
+  },
+  "after": {
+   "active": 23,
+   "tokens": 858,
+   "catalog_tokens": 726
+  },
+  "merged": [
+   {
+    "into": "x-worked-example-refund-then-escalate-with",
+    "from": [
+     "x-worked-example-refund-then-escalate-with-27",
+     "x-worked-example-refund-then-escalate-with-28",
+     "x-worked-example-refund-then-escalate-with-29",
+     "x-worked-example-refund-then-escalate-with-30",
+     "x-worked-example-refund-then-escalate-with-31",
+     "x-worked-example-refund-then-escalate-with-32",
+     "x-worked-example-refund-then-escalate-with-33"
+    ]
+   },
+   {
+    "into": "x-worked-example-refund-with-outcomes-ok-reviewer-4",
+    "from": [
+     "x-worked-example-refund-with-outcomes-ok-reviewer-5",
+     "x-worked-example-refund-with-outcomes-ok-reviewer-6"
+    ]
+   }
+  ],
+  "superseded": [
+   "x-worked-example-refund-then-escalate-with-27",
+   "x-worked-example-refund-then-escalate-with-28",
+   "x-worked-example-refund-then-escalate-with-29",
+   "x-worked-example-refund-then-escalate-with-30",
+   "x-worked-example-refund-then-escalate-with-31",
+   "x-worked-example-refund-then-escalate-with-32",
+   "x-worked-example-refund-then-escalate-with-33",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-5",
+   "x-worked-example-refund-with-outcomes-ok-reviewer-6"
+  ],
+  "retired": [],
+  "exceptions_kept": [],
+  "provenance_preserved": true,
+  "summary": "L3: active entries 32 -> 23, tokens 2300 -> 858 (catalog 1017 -> 726)\n  merged x-worked-example-refund-then-escalate-with-27, x-worked-example-refund-then-escalate-with-28, x-worked-example-refund-then-escalate-with-29, x-worked-example-refund-then-escalate-with-30, x-worked-example-refund-then-escalate-with-31, x-worked-example-refund-then-escalate-with-32, x-worked-example-refund-then-escalate-with-33 -> x-worked-example-refund-then-escalate-with\n  merged x-worked-example-refund-with-outcomes-ok-reviewer-5, x-worked-example-refund-with-outcomes-ok-reviewer-6 -> x-worked-example-refund-with-outcomes-ok-reviewer-4\n  provenance preserved"
+ },
+ "wm_revision": {
+  "candidates": 476,
+  "refuted": 222,
+  "redundant": 254,
+  "applied": true,
+  "accuracy_trial": {
+   "n": 235,
+   "accuracy": 0.9064,
+   "logloss": 0.2378
+  },
+  "within_margin": true
+ },
+ "skills_regression": {
+  "component": "swm2.skills",
+  "regressed": 0,
+  "checked": [],
+  "suspect": [],
+  "details": {},
+  "recovered": [
+   "s-do-escalate-v1",
+   "s-do-refund-v1"
+  ],
+  "still_suspect": {},
+  "t": 40
+ },
+ "metrics_before": {
+  "wm": {
+   "n": 235,
+   "accuracy": 0.9106,
+   "logloss": 0.2077
+  },
+  "repo_predictor": {
+   "n": 235,
+   "accuracy": 0.8851,
+   "logloss": 0.3133,
+   "hypotheses": 20
+  },
+  "wm_live_hypotheses": 313,
+  "probe": null
+ },
+ "metrics_after": {
+  "wm": {
+   "n": 235,
+   "accuracy": 0.9064,
+   "logloss": 0.2378
+  },
+  "repo_predictor": {
+   "n": 235,
+   "accuracy": 0.8851,
+   "logloss": 0.3133,
+   "hypotheses": 20
+  },
+  "wm_live_hypotheses": 59,
+  "probe": null
+ },
+ "wall_s": 1.047,
+ "path": "results/p2_dev/acceptance_skillsint/D/toy_fake/system/l3/l3_004.json"
+}

@@ -1,0 +1,23 @@
+[
+ {
+  "situation": "Gift-card card transaction above roughly $500 (t=19 $710.28 domestic; t=23 $528.51 domestic) \u2014 approve failed both times",
+  "failed": [
+   "approve_case() (scored 0 at t=19 and t=23)"
+  ],
+  "try_next": "escalate_case(reason='over_limit'); doc value $500.00 likely the limit; approve a gift-card amount below ~$528.51 to tighten lower bracket",
+  "evidence": [
+   19,
+   23
+  ]
+ },
+ {
+  "situation": "Outbound transfer to possible restricted payee Sunrise Logistics (PAY-186, UK) at t=21 $1682.88 \u2014 below threshold, approve failed (0)",
+  "failed": [
+   "approve_case() at t=21 (scored 0)"
+  ],
+  "try_next": "deny_case(reason='restricted_payee') for PAY-186; only if that fails test corridor_blocked",
+  "evidence": [
+   21
+  ]
+ }
+]

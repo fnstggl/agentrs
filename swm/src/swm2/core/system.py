@@ -1,0 +1,727 @@
+"""``SWMv2``: the integrated system (ARCHITECTURE_V2 §2-§4, §7-§9).
+
+One object owns, on disk under one directory::
+
+    <root>/knowledge/        git-versioned knowledge repository (swm2.knowledge)
+    <root>/ckpt/             the last checkpoint, swapped atomically: wm/ (swm2.wm save), skills/, state.json
+    <root>/journal.jsonl     run journal (append-only; one line per task start/end, L1/L2/L3 event, save, resume)
+    <root>/episodes/<ep>.json  per-episode trace: predictions, outcomes, surprises, notes, L1 chains, L2 tool calls,
+                               commits, feedback, usage by role
+    <root>/l3/<n>.json       L3 consolidation reports
+
+API::
+
+    swm = SWMv2(root, SWMConfig(engine="E4"), executor_llm=..., learner_llm=..., l1_llm=..., skills="auto")
+    rec = swm.step(dev, ref)                       # make, run (L0/L1 in-task), grade, L0 docket, L2, maybe L3, save
+    rec = swm.run_task(env, task, dev=dev)         # the same for an env/task made elsewhere
+    swm.plugins(task, dev=dev, env=env)            # the runtime plugins (knowledge, world model, skills)
+    swm.learn(record) / swm.consolidate()          # L2 on demand / L3 on demand
+    swm.ingest_episodes([ExternalEpisode(...)], label=...)  # L0 for episodes run outside the loop (e.g. SLB blocks)
+    swm.log(kind, **data)                          # append a line to the run journal (e.g. an external L2 session)
+    swm.save(); SWMv2.load(root, ...)              # checkpoint / restart from disk
+    swm.digests(probes)                            # briefing, predictions, repo head/tree, skills (criterion I)
+
+The executor and the learner are separate LLM parameters; usage is booked per role (``UsageBook``).
+"""
+from __future__ import annotations
+
+import atexit
+import dataclasses
+import datetime as _dt
+import hashlib
+import json
+import os
+import shutil
+import weakref
+from pathlib import Path
+from typing import Any, Callable
+
+from swm.agent import Task
+from swm2.envs.protocol import Feedback
+from swm2.knowledge import Entry, Repository, Scope, policy_of
+from swm2.learner.engine import LearnBudget
+from swm2.learner.levels import (Consolidator, EpisodeView, InTaskLearner, PostTaskLearner, cluster_surprises,
+                                 write_docket)
+from swm2.learner.procedure_tools import procedure_tools
+from swm2.learner.tools import LearnContext
+from swm2.runtime.loop import run_task as runtime_run_task
+from swm2.runtime.procedures import DSLError, Procedure, ProcedurePlugin
+from swm2.wm import EnumerativeProposer, WMPlugin, WorldModel
+
+from .metering import Metered, UsageBook
+from .plugins import KnowledgePlugin, WorldModelRuntime, sha
+from .skills_slot import NullSkills, call, load_skills
+
+FORMAT = "swm2.core/1"
+
+
+@dataclasses.dataclass
+class SWMConfig:
+    engine: str = "E4"  # E1 (single-call L2) | E2 (agent L2) | E4 (cheap-model L1 + agent L2)
+    l1: bool | None = None  # None: on for E4 only
+    in_task_learning: bool = True  # False: L0 replayed after the task, no notes (ablation for criterion E)
+    l2: bool = True
+    l3_every: int = 10  # K tasks between consolidations (0: never)
+    briefing_tokens: int = 1500
+    use_knowledge_plugin: bool = True
+    knowledge_push_only: bool = False  # True: briefing without the pull channel (no wm tool, no pull lines)
+    use_wm_plugin: bool = True
+    wm_predict_tool: bool = True
+    note_bits: float = 2.0  # WMPlugin L0 note threshold
+    l1_threshold_bits: float = 3.0
+    l1_max_calls: int = 2
+    l1_max_tokens: int = 1200
+    l2_max_turns: int = 6
+    l2_max_tool_calls: int = 16
+    l2_max_tokens: int = 3000
+    l2_max_writes: int = 8
+    # Executor budget (R2.0). None: the environment's protocol (``dev.protocol``; AutomationBench: 50 turns, no
+    # action cap, last turn's tool calls not executed), else the generic 30 turns / 200 actions. 0 actions = no cap.
+    max_turns: int | None = None
+    max_actions: int | None = None
+    execute_final_turn: bool | None = None
+    show_budget: bool = True  # remaining turns/actions after every tool result, in every condition
+    procedures: bool = True  # L0 checks the triggers of retrieved learned procedures (R2.1); never writes one
+    procedure_k: int = 5  # procedures retrieved per task
+    # Software map (round 3, swm2.map), all off by default. map_learn: L0 (LLM-free) folds every learning episode's
+    # own actions and observations into the per-service map, kept in its own knowledge repository <root>/map and
+    # checkpointed with the system. map_plugin: the bounded map card (map_tokens) joins the briefing. map_l3: L3
+    # also writes the optional per-service summary with the learner LLM (swm2.map.semantic; a live model is refused
+    # unless map_l3_live).
+    map_learn: bool = False
+    map_plugin: bool = False
+    map_tokens: int = 600
+    map_l3: bool = False
+    map_l3_live: bool = False
+    # Knowledge write policy (R2.2-R2.4, knowledge/hygiene.py), fixed when the repository is created: "enforce"
+    # makes every transaction (L0, L2, L3) pass the promotion and identifier checks; "off" leaves them to the
+    # learner tools only (they always apply them); None: the repository default ("off").
+    knowledge_write_policy: str | None = None
+    # P3A recommendation 2: enforce write policy at transaction level (requires knowledge_write_policy="enforce"
+    # on a fresh repo; this flag is a convenience alias that sets write_policy="enforce" at repository-init time
+    # when knowledge_write_policy is None).  Default False keeps existing behaviour.
+    enforce_write_policy: bool = False
+    # P3A recommendation 5: suppress L1 on shape/count surprises of *successful* reads (R2.5 extension).
+    # True (default for new configs) means no L1 call when ok=True and target in {"shape", "count"}.
+    l1_suppress_success_shape: bool = True
+    # P3A recommendation 6: prepend a numbered checklist of the top procedural rules to the briefing.
+    # False by default (additive; existing behaviour unchanged).
+    checklist_mode: bool = False
+    # P3B: knowledge-to-action utilization tracking. False (default) keeps existing behaviour;
+    # True adds UtilizationPlugin to the runtime plugin list and writes
+    # ``<root>/utilization_log.jsonl`` with per-entry-task records.
+    utilization_tracking: bool = False
+    # P3D: prequential scoring via swm2.wm.scoring.PrequentialScorer. False (default) keeps
+    # existing behaviour; True wires a PrequentialScorer into WMPlugin so every prediction is
+    # sealed before its action and scored after, enabling criterion-B diagnostics and calibration.
+    prequential_scoring: bool = False
+    obs_limit: int = 3000
+    exec_max_tokens: int = 4096
+    l3_margin: float = 0.02
+    l3_held_back: int = 200
+
+    def protocol(self, dev: Any = None) -> dict[str, Any]:
+        """The executor budget this config gives on ``dev``: explicit fields win over ``dev.protocol``."""
+        env = dict(getattr(dev, "protocol", None) or {})
+        mt = self.max_turns if self.max_turns is not None else env.get("max_turns", 30)
+        ma = self.max_actions if self.max_actions is not None else env.get("max_actions", 200)
+        fx = self.execute_final_turn if self.execute_final_turn is not None else env.get("execute_final_turn", True)
+        return {"max_turns": int(mt), "max_actions": int(ma or 0), "execute_final_turn": bool(fx),
+                "show_budget": bool(self.show_budget),
+                "source": "config" if self.max_turns is not None else env.get("source", "generic default")}
+
+    def l1_enabled(self) -> bool:
+        return self.l1 if self.l1 is not None else self.engine == "E4"
+
+    def l2_engine(self) -> str:
+        return "E1" if self.engine == "E1" else "E2"
+
+
+def _now() -> str:
+    return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+_OPEN: "weakref.WeakSet[SWMv2]" = weakref.WeakSet()  # systems of this process, closed at exit (sandbox workers)
+atexit.register(lambda: SWMv2.close_all())
+
+
+@dataclasses.dataclass
+class ExternalEpisode:
+    """An episode run outside ``SWMv2.run_task`` (another runner, a benchmark harness), for ``ingest_episodes``.
+
+    ``evidence_id`` becomes resolvable evidence (``SWMv2.resolve``). Transitions either were observed into
+    ``swm.wm`` by the caller (``transition_ids``, with the surprise events passed to ``ingest_episodes``) or are
+    given as ``swm2.wm.Transition`` objects (``transitions``) and observed here. Only agent-visible material belongs
+    here: instruction, actions/observations, scalar reward."""
+
+    evidence_id: str
+    t: int
+    instruction: str
+    reward: float
+    transition_ids: list[str] = dataclasses.field(default_factory=list)
+    transitions: list[Any] = dataclasses.field(default_factory=list)
+    entry_id: str = ""  # episode entry id (default: e-<evidence id, slugged>)
+    brief: str = ""  # default: "Episode <evidence id>: <instruction> -> reward <r>"
+    scope: str = ""
+    payload: dict[str, Any] | None = None
+    payload_type: str = "swm2.episode.external/1"
+    meta: dict[str, Any] = dataclasses.field(default_factory=dict)
+
+
+class SWMv2:
+    def __init__(self, root: str | Path, config: SWMConfig | None = None, *, executor_llm: Any = None,
+                 learner_llm: Any = None, l1_llm: Any = None, skills: Any = "auto",
+                 is_read: Callable[[str], bool] | None = None) -> None:
+        """``is_read``: the environment's read-vs-write classifier for world-model action keys (the dev adapter's
+        ``is_read``, e.g. ``swm2.envs.ab.ab_is_read``, ``AppWorldDev.is_read``); default: the WM's name-prefix rule.
+        It is code, not state: pass the same one when loading (``SWMv2.load(root, is_read=...)``)."""
+        self.root = Path(root)
+        self.is_read = is_read
+        _OPEN.add(self)
+        self.root.mkdir(parents=True, exist_ok=True)
+        (self.root / "episodes").mkdir(exist_ok=True)
+        self.usage = UsageBook()
+        self.state: dict[str, Any] = {"format": FORMAT, "n_episodes": 0, "t": 0, "since_l3": 0, "l3_runs": 0,
+                                      "feedback_ids": [], "episode_ids": [], "scopes": [], "stream": {}}
+        kdir = self.root / "knowledge"
+        wp = config.knowledge_write_policy if config is not None else None
+        # P3A: enforce_write_policy=True acts as a shorthand for knowledge_write_policy="enforce" when the
+        # repository has not been created yet (additive; never overrides an explicit knowledge_write_policy).
+        if wp is None and config is not None and config.enforce_write_policy:
+            wp = "enforce"
+        if wp not in (None, "off", "enforce"):
+            raise ValueError(f"knowledge_write_policy must be None, 'off' or 'enforce', not {wp!r}")
+        self.repo = Repository.open(kdir) if (kdir / "repo.json").exists() else \
+            Repository.init(kdir, config={"write_policy": wp} if wp else None)
+        self.skills = load_skills(skills, self.root / "ckpt" / "skills")
+        ck = self._find_ckpt()
+        self.resumed = ck is not None
+        if ck is not None:
+            st = json.loads((ck / "state.json").read_text())
+            if st.get("format") != FORMAT:
+                raise ValueError(f"unsupported checkpoint format {st.get('format')!r}")
+            stored_cfg = st.get("config") or {}
+            self.config = config or SWMConfig(**{k: v for k, v in stored_cfg.items()
+                                                 if k in {f.name for f in dataclasses.fields(SWMConfig)}})
+            self.wm = WorldModel.load(ck / "wm", proposers=[EnumerativeProposer()], is_read=is_read)
+            call(self.skills, "load", ck / "skills")
+            self.usage = UsageBook.from_dict(st.get("usage", {}))
+            self.state = {k: v for k, v in st.items() if k not in ("config", "usage", "digests")}
+            restored = None
+            if st.get("repo_head") and self.repo.head != st["repo_head"]:
+                # commits made after the checkpoint (a task killed mid-way): move the branch back to the
+                # checkpoint's commit (mode="reset": same head sha as the checkpoint; the abandoned commits stay
+                # reachable under refs/swm2/discarded/, nothing is deleted; falls back to a restore commit if the
+                # checkpoint is not an ancestor of HEAD)
+                self.repo.restore(st["repo_head"], message=f"resume: restore checkpoint {st['repo_head'][:12]}",
+                                  mode="reset")
+                restored = dict(getattr(self.repo, "last_restore", {}) or {})
+            self._journal("resume", checkpoint=str(ck.name), n_episodes=self.state["n_episodes"],
+                          repo_head=self.repo.head, repo_restored=restored)
+        else:
+            self.config = config or SWMConfig()
+            self.wm = WorldModel(proposers=[EnumerativeProposer()], is_read=is_read)
+        want = self.config.knowledge_write_policy
+        have = str(self.repo.config.get("write_policy", "off"))
+        if want is not None and want != have:
+            raise ValueError(f"{kdir} was created with write_policy {have!r}; this config asks for {want!r} "
+                             "(the policy is fixed when the repository is created)")
+        self.map_store = self._open_map(self.state.get("map_head"))
+        _scorer = None
+        if self.config.prequential_scoring:
+            from swm2.wm.scoring import PrequentialScorer
+            _scorer = PrequentialScorer()
+        self.inner_wm = WMPlugin(self.wm, note_bits=self.config.note_bits, prequential_scorer=_scorer)
+        self._feedback = set(self.state["feedback_ids"])
+        self._episodes = set(self.state["episode_ids"])
+        self.set_llms(executor_llm=executor_llm, learner_llm=learner_llm, l1_llm=l1_llm)
+        self.consolidator = Consolidator(margin=self.config.l3_margin, held_back=self.config.l3_held_back)
+
+    def close(self) -> None:
+        """Release processes the system holds: the world model's program sandbox worker (``WorldModel.close``).
+        Idempotent; the system stays usable (a worker is started again on the next program evaluation)."""
+        self.wm.close()
+
+    @staticmethod
+    def close_all() -> int:
+        """Close every SWMv2 of this process that is still alive (also run at interpreter exit). -> how many."""
+        n = 0
+        for sw in list(_OPEN):
+            try:
+                sw.close()
+                n += 1
+            except Exception:  # noqa: BLE001 -- shutdown path: one failure must not keep other workers alive
+                pass
+        return n
+
+    def __enter__(self) -> "SWMv2":
+        return self
+
+    def __exit__(self, *exc: Any) -> bool:
+        self.close()
+        return False
+
+    # ================================================================================== construction helpers
+    @classmethod
+    def load(cls, root: str | Path, **kw: Any) -> "SWMv2":
+        root = Path(root)
+        if not (root / "ckpt" / "state.json").exists() and not (root / "ckpt.new" / "state.json").exists() \
+                and not (root / "ckpt.old" / "state.json").exists():
+            raise FileNotFoundError(f"no checkpoint under {root}")
+        return cls(root, kw.pop("config", None), **kw)
+
+    def set_llms(self, *, executor_llm: Any = None, learner_llm: Any = None, l1_llm: Any = None) -> None:
+        cfg = self.config
+        self.executor_llm = Metered(executor_llm, self.usage, "executor") if executor_llm is not None else None
+        self.learner_llm = Metered(learner_llm, self.usage, "learner_L2") if learner_llm is not None else None
+        l1src = l1_llm if l1_llm is not None else learner_llm
+        self.l1 = (InTaskLearner(Metered(l1src, self.usage, "learner_L1"), threshold_bits=cfg.l1_threshold_bits,
+                                 max_calls=cfg.l1_max_calls, max_tokens=cfg.l1_max_tokens,
+                                 suppress_success_shape=cfg.l1_suppress_success_shape)
+                   if (cfg.l1_enabled() and l1src is not None) else None)
+        self.l2 = (PostTaskLearner(self.learner_llm, engine=cfg.l2_engine(),
+                                   budget=LearnBudget(max_turns=cfg.l2_max_turns, max_tool_calls=cfg.l2_max_tool_calls,
+                                                      max_tokens=cfg.l2_max_tokens),
+                                   max_writes=cfg.l2_max_writes,
+                                   extra_tools=lambda lc: (call(self.skills, "learner_tools", lc, default=[]) or [])
+                                   + procedure_tools(lc))
+                   if self.learner_llm is not None else None)
+
+    def _open_map(self, head: str | None) -> Any:
+        """The software map's own knowledge repository (``<root>/map``, ``swm2.map.store.MapStore``) when the config
+        uses the map or one exists; on resume it is moved back to the checkpointed head like the knowledge
+        repository. None otherwise."""
+        mdir = self.root / "map"
+        cfg = self.config
+        if not (cfg.map_learn or cfg.map_plugin or cfg.map_l3 or (mdir / "repo.json").exists()):
+            return None
+        from swm2.map.store import MapStore  # noqa: PLC0415
+        store = MapStore.open(mdir, create=True)
+        if head and store.repo.head != head:
+            store.repo.restore(head, message=f"resume: restore map checkpoint {head[:12]}", mode="reset")
+        return store
+
+    def _find_ckpt(self) -> Path | None:
+        for name in ("ckpt", "ckpt.new", "ckpt.old"):  # a crash between the two renames of save() leaves one of these
+            p = self.root / name
+            if (p / "state.json").exists():
+                return p
+        return None
+
+    # ================================================================================== evidence + journal
+    def resolve(self, eid: str) -> bool:
+        """Does an evidence id name something the system logged? (transition, feedback, episode record)"""
+        if eid in self.wm.store.by_id or eid in self._feedback or eid in self._episodes:
+            return True
+        e = self.repo.view.peek(eid)
+        return e is not None and e.kind == "episode"
+
+    def _journal(self, kind: str, **data: Any) -> None:
+        line = {"ts": _now(), "kind": kind, **data}
+        with open(self.root / "journal.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(line, default=str, sort_keys=True) + "\n")
+
+    def log(self, kind: str, **data: Any) -> None:
+        """Append one line ``{"ts", "kind", **data}`` to the run journal (public form of what the loop writes; use it
+        for steps a caller runs itself, e.g. an L2 session over externally built material)."""
+        if not kind or not isinstance(kind, str):
+            raise ValueError("journal kind must be a non-empty string")
+        self._journal(kind, **data)
+
+    def journal(self) -> list[dict[str, Any]]:
+        p = self.root / "journal.jsonl"
+        return [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
+
+    # ================================================================================== runtime
+    def situation(self, episode: str | None) -> dict[str, str]:
+        """Retrieval context of an episode (R2.2): the episode's evidence id under the repository's episode-scope
+        field, so an episode-scoped entry is served only in its own episode. Agent-visible only."""
+        return {policy_of(self.repo).episode_scope_field: episode} if episode else {}
+
+    def plugins(self, task: Task, *, dev: Any = None, env: Any = None, trace: dict[str, Any] | None = None,
+                episode: str | None = None) -> list[Any]:
+        """``episode``: the evidence id of the running episode (default: ``trace["evidence_id"]``), passed to
+        every retrieval as context."""
+        trace = trace if trace is not None else {}
+        scope = dev.scope(task) if dev is not None else ""
+        ctx = self.situation(episode or trace.get("evidence_id"))
+        keyer = dev.action_key if dev is not None else (lambda n, a: (n, dict(a or {})))
+        cfg = self.config
+        out: list[Any] = []
+        if cfg.use_knowledge_plugin:
+            out.append(KnowledgePlugin(self.repo, scope, budget_tokens=cfg.briefing_tokens,
+                                       now_t=int(self.state["t"]) or None, trace=trace.setdefault("knowledge", {}),
+                                       push_only=cfg.knowledge_push_only, context=ctx,
+                                       checklist_mode=cfg.checklist_mode))
+        if cfg.map_plugin and self.map_store is not None:
+            from swm2.map.plugin import MapPlugin  # noqa: PLC0415
+            out.append(MapPlugin(self.map_store, scope, env=dev.name if dev is not None else None,
+                                 budget_tokens=cfg.map_tokens, trace=trace.setdefault("map", {})))
+        if cfg.use_wm_plugin:
+            tools = [s["function"]["name"] for s in env.tool_schemas()] if env is not None else []
+            out.append(WorldModelRuntime(self.inner_wm, keyer, in_task=cfg.in_task_learning,
+                                         l1=self.l1 if cfg.in_task_learning else None,
+                                         trace=trace.setdefault("wm", {}), predict_tool=cfg.wm_predict_tool,
+                                         env_tools=tools))
+        if cfg.procedures:
+            procs = self.procedures_for(scope, trace=trace.setdefault("procedures", {}), context=ctx)
+            if procs:
+                out.append(ProcedurePlugin(procs, is_write=lambda n, a: not self.wm.is_read(keyer(n, a)[0]),
+                                           instruction=task.instruction, trace=trace["procedures"]))
+        sp = call(self.skills, "plugin", task)
+        if sp is not None:
+            out.append(sp)
+        if cfg.utilization_tracking:
+            from swm2.runtime.utilization import UtilizationPlugin  # noqa: PLC0415
+            kp = next((p for p in out if getattr(p, "name", None) == "knowledge"), None)
+            out.append(UtilizationPlugin(system_root=self.root, knowledge_plugin=kp))
+        return out
+
+    def procedures_for(self, scope: str, *, trace: dict[str, Any] | None = None,
+                       context: dict[str, Any] | None = None) -> list[Procedure]:
+        """Learned procedures that apply at ``scope`` (R2.1) in the situation ``context``, most specific and best
+        evidenced first, at most ``procedure_k``. Read-only: a malformed one is skipped and recorded, never
+        repaired."""
+        trace = trace if trace is not None else {}
+        hits = self.repo.view.recall(scope, kinds=("procedure",), k=self.config.procedure_k,
+                                     statuses=("hypothesis", "confirmed"), context=context or None)
+        out, bad = [], []
+        for h in hits:
+            e = self.repo.view.peek(h.id)
+            try:
+                out.append(Procedure.from_entry(e.id, e.brief, e.payload))
+            except DSLError as ex:
+                bad.append({"id": h.id, "error": str(ex)[:200]})
+        trace["retrieved"] = [p.id for p in out]
+        if bad:
+            trace["malformed"] = bad
+        return out
+
+    def step(self, dev: Any, ref: str, *, learn: bool = True) -> dict[str, Any]:
+        t = int(self.state["t"])
+        env, task = dev.make(ref, t)
+        return self.run_task(env, task, dev=dev, ref=ref, learn=learn)
+
+    def run_stream(self, dev: Any, refs: list[str], *, learn: bool = True, stream: str = "") -> list[dict[str, Any]]:
+        """Run ``refs`` in order, resuming after the last checkpointed position of ``stream`` (criterion I)."""
+        key = stream or f"{dev.name}"
+        start = int(self.state.get("stream", {}).get(key, 0))
+        out = []
+        for pos in range(start, len(refs)):
+            rec = self.step(dev, refs[pos], learn=learn)
+            self.state.setdefault("stream", {})[key] = pos + 1
+            self.save(note=f"stream {key} pos {pos + 1}")
+            out.append(rec)
+        return out
+
+    def run_task(self, env: Any, task: Task, *, dev: Any, ref: str | None = None, learn: bool = True,
+                 save: bool = True) -> dict[str, Any]:
+        if self.executor_llm is None:
+            raise RuntimeError("no executor LLM configured")
+        cfg = self.config
+        n = int(self.state["n_episodes"]) + 1
+        epid = f"ep{n:04d}"
+        t = int(task.meta.get("t", self.state["t"])) if isinstance(task.meta, dict) else int(self.state["t"])
+        ref = ref or (task.meta or {}).get("ref") or task.id
+        task2 = Task(id=epid, instruction=task.instruction, domain=task.domain, context=task.context,
+                     meta={**(task.meta or {}), "ref": ref, "t": t})
+        scope = dev.scope(task2)
+        ep_ev = f"{dev.name}:{epid}"
+        fb_id = f"{dev.name}:{epid}:feedback"
+        self.inner_wm.env = dev.name
+        trace: dict[str, Any] = {"episode": epid, "evidence_id": ep_ev, "ref": ref, "t": t, "scope": scope,
+                                 "config": dataclasses.asdict(cfg), "instruction": task.instruction[:3000]}
+        u0 = self.usage.as_dict()
+        self._journal("task_start", episode=epid, ref=ref, t=t, repo_head=self.repo.head)
+        plugins = self.plugins(task2, dev=dev, env=env, trace=trace, episode=ep_ev)
+        wm_rt = next((p for p in plugins if isinstance(p, WorldModelRuntime)), None)
+        proto = cfg.protocol(dev)
+        trace["protocol"] = proto
+        ep, ctx = runtime_run_task(self.executor_llm, env, task2, plugins, env_name=dev.name,
+                                   max_turns=proto["max_turns"], max_actions=proto["max_actions"] or None,
+                                   execute_final_turn=proto["execute_final_turn"], show_budget=proto["show_budget"],
+                                   obs_limit=int(getattr(dev, "obs_limit", cfg.obs_limit) or cfg.obs_limit),
+                                   max_tokens=cfg.exec_max_tokens)
+        # ---------------------------------------------------------------- evaluator side -> scalar feedback
+        fb: Feedback = dev.evaluate(ref, env, ep)
+        self._feedback.add(fb_id)
+        self._episodes.add(ep_ev)
+        self.state["feedback_ids"].append(fb_id)
+        self.state["episode_ids"].append(ep_ev)
+        if scope not in self.state["scopes"]:
+            self.state["scopes"].append(scope)
+        fb_events = wm_rt.feedback(task2, fb.reward) if wm_rt is not None else []
+        for ch in trace.get("wm", {}).get("l1", []):  # R2.5: chains scored by outcome
+            ch.setdefault("outcome", {})["episode_score"] = fb.score
+        wtrace = trace.get("wm", {})
+        surprises = {e["id"]: e for s in wtrace.get("steps", []) for e in s.get("events", [])}
+        for e in wtrace.get("replayed_events", []) + fb_events:
+            surprises.setdefault(e["id"], e)
+        surprises_l = list(surprises.values())
+        tr_ids = [s["id"] for s in wtrace.get("steps", [])]
+        # ---------------------------------------------------------------- L0: episode record + docket clustering
+        with self.repo.transaction(f"L0 episode {epid} ({ref})", t=t, author="learner/L0") as tx:
+            tx.add(Entry(id=f"e-{epid}", kind="episode", status="confirmed", scope=Scope(paths=[scope] if scope else []),
+                         brief=f"Episode {epid}: {' '.join(task.instruction.split())[:200]} -> "
+                               f"success={fb.success} score={fb.score:.2f}",
+                         derived_from=[fb_id, ep_ev] + tr_ids[:60], payload_type="swm2.episode/1",
+                         payload={"evidence_id": ep_ev, "feedback_id": fb_id, "feedback": fb.as_dict(),
+                                  "transitions": tr_ids, "surprises": sorted(surprises)[:100],
+                                  "actions_by_source": ep.actions_by_source()},
+                         meta={"reward": fb.reward, "score": fb.score, "t": t}))
+            docket_ops = write_docket(tx, self.wm, cluster_surprises(surprises_l), scope=scope, episode_ev=ep_ev)
+            tx.note(provenance={"episode": ep_ev, "level": "L0"})
+        l0_commit = tx.result.snapshot_id if tx.result else None
+        self.inner_wm.reports.clear()
+        call(self.skills, "on_episode", ep, fb, episode_id=epid, env_name=dev.name, dev=dev)
+        rec: dict[str, Any] = {"episode": epid, "ref": ref, "t": t, "scope": scope, "feedback": fb.as_dict(),
+                               "feedback_id": fb_id, "summary": ep.summary(), "l0": {"commit": l0_commit,
+                                                                                    "docket": docket_ops}}
+        if learn and cfg.map_learn and self.map_store is not None:  # the episode's own observations, no outcome
+            rec["map_l0"] = trace["map_l0"] = self.map_update(ep, dev=dev, ref=ref, scope=scope, evidence=ep_ev, t=t)
+        trace.update(transitions=[x.as_dict() for x in ep.transitions], final=ep.final, stopped=ep.stopped,
+                     notes=[dataclasses.asdict(x) for x in ep.notes], tool_calls=ep.tool_calls,
+                     feedback={**fb.as_dict(), "id": fb_id}, feedback_events=fb_events,
+                     l0={"commit": l0_commit, "docket": docket_ops, "n_surprises": len(surprises_l)})
+        # ---------------------------------------------------------------- L2 post-task learning
+        if learn and cfg.l2 and self.l2 is not None:
+            view = EpisodeView(episode=ep_ev, task_id=epid, instruction=task.instruction,
+                               transitions=[{"id": s["id"], "action": s["key"], "args": s["args"], "ok": s["ok"],
+                                             "status": s.get("status"), "obs": s["obs"]}
+                                            for s in wtrace.get("steps", [])],
+                               notes=[dataclasses.asdict(x) for x in ep.notes], final=ep.final,
+                               feedback={**fb.as_dict(), "id": fb_id}, surprises=surprises_l, scope=scope,
+                               actions=list(dict.fromkeys(s["key"] for s in wtrace.get("steps", []))))
+            trace["l2"] = self.learn(view, t=t)
+            rec["l2"] = {k: trace["l2"][k] for k in ("engine", "stopped", "tool_calls", "ok_calls", "commits")}
+        # ---------------------------------------------------------------- L3 every K tasks
+        self.state["n_episodes"] = n
+        self.state["t"] = t + 1
+        self.state["since_l3"] = int(self.state["since_l3"]) + 1
+        if learn and cfg.l3_every and self.state["since_l3"] >= cfg.l3_every:
+            rec["l3"] = self.consolidate()
+            trace["l3"] = {"report": rec["l3"]["path"], "commit": rec["l3"]["commit"]}
+        u1 = self.usage.as_dict()
+        trace["usage_delta"] = {r: {k: round(u1[r][k] - u0.get(r, {}).get(k, 0), 6) for k in ("cost_usd", "calls",
+                                                                                         "prompt_tokens", "completion_tokens")}
+                                for r in u1}
+        rec["usage_delta"] = trace["usage_delta"]
+        rec["l1_chains"] = len(wtrace.get("l1", []))
+        rec["trace_path"] = str(self.root / "episodes" / f"{epid}.json")
+        _atomic_write(self.root / "episodes" / f"{epid}.json", json.dumps(trace, default=str, indent=1))
+        self._journal("task_end", episode=epid, ref=ref, success=fb.success, score=fb.score,
+                      actions=len(ep.transitions), l1_chains=rec["l1_chains"], repo_head=self.repo.head,
+                      usage_delta=trace["usage_delta"])
+        if save:
+            self.save(note=f"after {epid}")
+        return rec
+
+    # ================================================================================== external episodes
+    def ingest_episodes(self, episodes: list[ExternalEpisode], *, label: str, surprises: list[dict[str, Any]] = (),
+                        scope: str | None = None, save: bool = False, note: str = "") -> dict[str, Any]:
+        """L0 for episodes run outside the loop, as one unit (e.g. one SLB block). LLM-free.
+
+        1. ``transitions`` of each episode, if given, are observed into the world model here (their surprise
+           events join ``surprises``); ``transition_ids`` name transitions the caller already observed.
+        2. The episode evidence ids become resolvable; ``state`` advances: ``n_episodes`` and ``since_l3`` by
+           ``len(episodes)``, ``t`` to ``max(t, max episode t)``; scopes are recorded.
+        3. One repository transaction authored ``learner/L0``: one ``episode`` entry per episode, then the docket
+           (``write_docket`` over ``cluster_surprises(surprises)``), as ``run_task`` does after each task.
+        4. A journal line ``ingest`` with the label, episode ids, the L0 commit and the repo head.
+
+        ``scope``: scope of the docket questions (default: the last episode's scope). L2 and L3 stay with the caller
+        (``learn``/``LearnSession`` with ``log`` for the record, ``consolidate``). ``save=True`` checkpoints after.
+        Returns ``{"label", "episodes", "transitions", "l0": {"commit", "docket"}, "n_surprises", "repo_head"}``."""
+        if not episodes:
+            raise ValueError("no episodes to ingest")
+        if not label:
+            raise ValueError("label is required (it names the unit in the journal and the commit message)")
+        ids = [e.evidence_id for e in episodes]
+        if len(set(ids)) != len(ids) or any(i in self._episodes for i in ids):
+            raise ValueError("episode evidence ids must be new and distinct")
+        events = [dict(x) for x in surprises]
+        tr_ids: dict[str, list[str]] = {}
+        for e in episodes:
+            got = list(e.transition_ids)
+            for tr in e.transitions:
+                rep = self.wm.observe(tr)
+                got.append(rep.transition_id)
+                events += [dataclasses.asdict(x) for x in rep.events]
+            unknown = [i for i in got if i not in self.wm.store.by_id]
+            if unknown:
+                raise ValueError(f"{e.evidence_id}: transitions not in the world model: {unknown[:5]}")
+            tr_ids[e.evidence_id] = got
+        for e in episodes:
+            self._episodes.add(e.evidence_id)
+            self.state["episode_ids"].append(e.evidence_id)
+            if e.scope and e.scope not in self.state["scopes"]:
+                self.state["scopes"].append(e.scope)
+        t_max = max(int(e.t) for e in episodes)
+        dscope = scope if scope is not None else episodes[-1].scope
+        with self.repo.transaction(f"L0 ingest {label} ({len(episodes)} episodes)", t=t_max,
+                                   author="learner/L0") as tx:
+            entry_ids = []
+            for e in episodes:
+                eid = e.entry_id or tx.new_id("episode", e.evidence_id)
+                req = " ".join(e.instruction.split())[:200]
+                tx.add(Entry(id=eid, kind="episode", status="confirmed",
+                             scope=Scope(paths=[e.scope] if e.scope else []),
+                             brief=e.brief or f"Episode {e.evidence_id}: {req} -> reward {e.reward:g}",
+                             derived_from=[e.evidence_id] + tr_ids[e.evidence_id][:60], payload_type=e.payload_type,
+                             payload=e.payload if e.payload is not None else
+                             {"evidence_id": e.evidence_id, "t": e.t, "reward": e.reward,
+                              "transitions": tr_ids[e.evidence_id]},
+                             meta={"reward": e.reward, "t": e.t, **e.meta}, first_seen_t=int(e.t)))
+                entry_ids.append(eid)
+            docket_ops = write_docket(tx, self.wm, cluster_surprises(events), scope=dscope,
+                                      episode_ev=episodes[-1].evidence_id)
+            tx.note(provenance={"level": "L0", "ingest": label, "episodes": ids})
+        commit = tx.result.snapshot_id if tx.result else None
+        self.state["n_episodes"] = int(self.state["n_episodes"]) + len(episodes)
+        self.state["since_l3"] = int(self.state["since_l3"]) + len(episodes)
+        self.state["t"] = max(int(self.state["t"]), t_max)
+        self._journal("ingest", label=label, episodes=ids, entries=entry_ids, l0_commit=commit,
+                      n_surprises=len(events), repo_head=self.repo.head)
+        if save:
+            self.save(note=note or f"ingest {label}")
+        return {"label": label, "episodes": ids, "entries": entry_ids, "transitions": tr_ids,
+                "l0": {"commit": commit, "docket": docket_ops}, "n_surprises": len(events), "repo_head": self.repo.head}
+
+    # ================================================================================== learning
+    def learn(self, view: EpisodeView, *, t: int | None = None) -> dict[str, Any]:
+        """L2 on one episode view; returns the inspectable record (tool log, commits, usage)."""
+        if self.l2 is None:
+            return {"engine": None, "stopped": "no learner", "tool_calls": 0, "ok_calls": 0, "commits": []}
+        lc = LearnContext(repo=self.repo, wm=self.wm, resolve=self.resolve, level="L2", t=t, episode=view.episode,
+                          scope=view.scope, session_id=f"{view.task_id}-L2", max_writes=self.config.l2_max_writes)
+        rep, material = self.l2.learn(view, lc)
+        out = {"engine": rep.engine, "stopped": rep.stopped, "turns": rep.turns, "tool_calls": rep.tool_calls,
+               "ok_calls": rep.ok_calls, "final": rep.final[:2000], "usage": rep.usage.as_dict(),
+               "log": rep.log, "commits": lc.commits, "material_sha": sha(material)[:16],
+               "material_chars": len(material), "material": material[:30000]}
+        self._journal("L2", episode=view.task_id, engine=rep.engine, stopped=rep.stopped, tool_calls=rep.tool_calls,
+                      ok_calls=rep.ok_calls, commits=[c["sha"] for c in lc.commits], usage=rep.usage.as_dict())
+        return out
+
+    def map_update(self, ep: Any, *, dev: Any, ref: str, scope: str, evidence: str,
+                   t: int | None = None) -> dict[str, Any]:
+        """L0 of the software map for one episode (``swm2.map``, LLM-free): its actions, arguments and observations
+        only (no outcome), one commit in the map repository. AutomationBench: AB keys, development tasks only."""
+        from swm2.map.l0 import MapBuilder, generic_service_of  # noqa: PLC0415
+        from swm2.map.store import update_from_traces  # noqa: PLC0415
+        from swm2.map.traces import trace_from_episode2  # noqa: PLC0415
+        env = str(dev.name)
+        tr = trace_from_episode2(ep, env_name=env, trace_id=evidence)
+        builder = self.map_store.builder(env) if env == "automationbench" else \
+            MapBuilder(env, keyer=dev.action_key, is_read=self.wm.is_read, service_of=generic_service_of(env),
+                       skip_services=(), maps=self.map_store.payloads(env))
+        rep = update_from_traces(self.map_store, env, [(tr, ref, scope)], message=f"L0 map {evidence} ({ref})", t=t,
+                                 builder=builder)
+        self._journal("map_l0", episode=evidence, commit=rep["commit"], services=rep["services"])
+        return rep
+
+    def map_consolidate(self) -> dict[str, Any]:
+        """L3 of the software map: one logged learner-LLM call per service whose map changed (``swm2.map.semantic``;
+        calls in ``<root>/map_llm_calls.jsonl``, usage booked as ``learner_L3``)."""
+        from swm2.map.semantic import MapConsolidator  # noqa: PLC0415
+        from swm2.skills.llmlog import LLMCallLog  # noqa: PLC0415
+        if self.map_store is None or self.learner_llm is None:
+            return {"status": "no map or no learner"}
+        llm = Metered(self.learner_llm.llm, self.usage, "learner_L3")
+        cons = MapConsolidator(llm, LLMCallLog(self.root / "map_llm_calls.jsonl"),
+                               learner_run=f"map-L3-{int(self.state['l3_runs']) + 1}",
+                               allow_live=self.config.map_l3_live)
+        rep = cons.run(self.map_store, t=int(self.state["t"]))
+        self._journal("map_l3", commit=rep["commit"], calls=rep["calls"],
+                      services={k: v.get("status") for k, v in rep["services"].items()})
+        return rep
+
+    def consolidate(self, probe: Any = None) -> dict[str, Any]:
+        """L3: knowledge consolidation, world-model revision, skills regression, regenerated briefings (and, with
+        ``map_l3``, the software map's summaries)."""
+        rep = self.consolidator.run(self.repo, self.wm, t=int(self.state["t"]), skills=self.skills, probe=probe)
+        if self.config.map_l3:
+            rep["map_l3"] = self.map_consolidate()
+        self.state["l3_runs"] = int(self.state["l3_runs"]) + 1
+        self.state["since_l3"] = 0
+        d = self.root / "l3"
+        d.mkdir(exist_ok=True)
+        path = d / f"l3_{self.state['l3_runs']:03d}.json"
+        rep["path"] = str(path)
+        _atomic_write(path, json.dumps(rep, default=str, indent=1))
+        self._journal("L3", run=self.state["l3_runs"], commit=rep["commit"], compression=rep["compression"]["summary"],
+                      wm_revision=rep["wm_revision"])
+        return rep
+
+    # ================================================================================== persistence
+    def save(self, note: str = "") -> dict[str, Any]:
+        """Checkpoint: wm/, skills/, state.json into ckpt.new, then swap it in (rename is atomic)."""
+        new, cur, old = self.root / "ckpt.new", self.root / "ckpt", self.root / "ckpt.old"
+        shutil.rmtree(new, ignore_errors=True)
+        new.mkdir()
+        self.wm.save(new / "wm")
+        call(self.skills, "save", new / "skills")
+        st = dict(self.state)
+        st.update(format=FORMAT, config=dataclasses.asdict(self.config), usage=self.usage.as_dict(),
+                  repo_head=self.repo.head, repo_tree=self.repo.tree_id(), saved=_now())
+        if self.map_store is not None:
+            st["map_head"] = self.map_store.head
+        (new / "state.json").write_text(json.dumps(st, default=str, indent=1, sort_keys=True))
+        shutil.rmtree(old, ignore_errors=True)
+        if cur.exists():
+            os.replace(cur, old)
+        os.replace(new, cur)
+        shutil.rmtree(old, ignore_errors=True)
+        self._journal("save", note=note, n_episodes=self.state["n_episodes"], repo_head=st["repo_head"])
+        return st
+
+    def export_repo_history(self, dest: str | Path | None = None) -> dict[str, Any]:
+        """Committable copy of the knowledge repository's history (see ``export_repo_history``)."""
+        return export_repo_history(self.root / "knowledge", dest if dest is not None else self.root)
+
+    def default_probes(self) -> list[Task]:
+        return [Task(id=f"probe-{i}", instruction=f"probe task in scope {s}", domain=s.split("/")[0],
+                     meta={"scope": s}) for i, s in enumerate(sorted(self.state["scopes"]) or [""])]
+
+    def digests(self, probes: list[tuple[Task, str]] | None = None, n_queries: int = 40) -> dict[str, Any]:
+        """Byte-level digests of what the agent would be served and predicted (criterion I)."""
+        probes = probes or [(p, p.meta.get("scope", "")) for p in self.default_probes()]
+        now = int(self.state["t"]) or None
+        texts = [KnowledgePlugin(self.repo, sc, budget_tokens=self.config.briefing_tokens, now_t=now).package(task).text
+                 for task, sc in probes]
+        qs = self.wm.store.queries[-n_queries:]
+        preds = [self.wm.predict(q).to_dict() for q in qs]
+        hyps = sorted((h, x.status, self.wm.stats[h].n, self.wm.stats[h].c) for h, x in self.wm.hyps.items())
+        return {"briefing": hashlib.sha256("\n\x00\n".join(texts).encode()).hexdigest(),
+                "predictions": hashlib.sha256(json.dumps(preds, sort_keys=True, default=str).encode()).hexdigest(),
+                "wm_hypotheses": hashlib.sha256(json.dumps(hyps).encode()).hexdigest(),
+                "repo_content": self.repo.content_digest(),  # tracked content except the wall-clock journal
+                "repo_head": self.repo.head, "repo_tree": self.repo.tree_id(),
+                "skills": call(self.skills, "digest", default=NullSkills().digest()),
+                "n_episodes": int(self.state["n_episodes"]), "n_transitions": len(self.wm.store),
+                "n_queries": len(qs)}
+
+
+def export_repo_history(kdir: str | Path, dest: str | Path) -> dict[str, Any]:
+    """Write ``knowledge.git.bundle`` (``git bundle create --all``) and ``knowledge_head.txt`` (head sha, tree,
+    ``git log --oneline``) for the knowledge repository at ``kdir`` into ``dest``. The live repository is left in
+    place: it is a nested git repo that the outer repository ignores and cannot commit."""
+    import subprocess
+    kdir, dest = Path(kdir), Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    bundle = (dest / "knowledge.git.bundle").resolve()
+    r = subprocess.run(["git", "-C", str(kdir), "bundle", "create", str(bundle), "--all"], capture_output=True,
+                       text=True)
+    head = subprocess.run(["git", "-C", str(kdir), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    tree = subprocess.run(["git", "-C", str(kdir), "rev-parse", "HEAD^{tree}"], capture_output=True,
+                          text=True).stdout.strip()
+    log = subprocess.run(["git", "-C", str(kdir), "log", "--oneline"], capture_output=True, text=True).stdout
+    (dest / "knowledge_head.txt").write_text(f"head {head}\ntree {tree}\n\n{log}")
+    return {"bundle": str(bundle), "ok": r.returncode == 0, "stderr": r.stderr[-500:], "head": head,
+            "commits": len(log.splitlines())}
