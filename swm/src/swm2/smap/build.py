@@ -1,7 +1,8 @@
 """``python -m swm2.smap.build <system_root> [--out DIR] [--env NAME]``: (re)build the structural map offline from
 saved episode traces (``<system_root>/episodes/*.json``, field ``transitions[]`` with action, args, ok, observation).
 Default output: ``<system_root>/smap``. The output map is rebuilt from scratch (deterministic for a given set of
-traces)."""
+traces), in two passes: the first gathers the routing knowledge (documented route templates, hosts, id formats) of
+all traces, the second replays them with it -- this is also how a map built by an older version migrates."""
 from __future__ import annotations
 
 import argparse
@@ -30,9 +31,16 @@ def build(system_root: str | Path, out: str | Path | None = None, env: str = "en
     store = SMapStore(out or root / "smap")
     for name in ("map.json", "changes.jsonl", "versions.jsonl"):
         (store.dir / name).unlink(missing_ok=True)
-    smap, adapter, n = SMap(), AutoAdapter(app=env), 0
-    for f in files:
-        ep, steps = episode_steps(f)
+    adapter, n = AutoAdapter(app=env), 0
+    eps = [episode_steps(f) for f in files]
+    # pass 1: routing knowledge only (documented templates, hosts, id formats, id positions) over ALL traces, so
+    # route templates do not depend on the order in which the evidence arrived (older templates migrate here)
+    scout = SMap()
+    for ep, steps in eps:
+        replay(scout, ep, steps, adapter)
+    smap = SMap()
+    smap.d["routing"] = json.loads(json.dumps(scout.routing))
+    for ep, steps in eps:
         replay(smap, ep, steps, adapter)
         smap["episodes"].append(ep)
         n += len(steps)

@@ -161,6 +161,9 @@ class SynthesisResult:
     arg_provenance: dict[str, str] = dataclasses.field(default_factory=dict)
     error: str = ""
     cost_usd: float = 0.0
+    # SWM3: predicates the model proposed for the contract ({"pre": [...], "post": [...]}); never trusted as given:
+    # skill_contract.admit_proposed keeps only those that hold on the passing validation cases
+    proposed_contract: dict[str, Any] | None = None
 
 
 def _parse(text: str) -> dict[str, Any] | None:
@@ -254,7 +257,8 @@ def synthesize(llm: Any, log: LLMCallLog, unit: EffectUnit, trace: Trace, adapte
     ra = d.get("replay_args") if isinstance(d.get("replay_args"), dict) else {}
     ap = d.get("arg_provenance") if isinstance(d.get("arg_provenance"), dict) else {}
     return SynthesisResult(unit.unit_id, "ok", ids, rec, dict(ra), {str(k): str(v) for k, v in ap.items()},
-                           cost_usd=cost)
+                           cost_usd=cost,
+                           proposed_contract=d.get("contract") if isinstance(d.get("contract"), dict) else None)
 
 
 # ----------------------------------------------------------------------------------------------- composition

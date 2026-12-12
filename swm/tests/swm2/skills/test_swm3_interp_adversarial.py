@@ -265,11 +265,12 @@ def test_uncaught_failed_check_and_helper_rebinding(backend):
     run, _, _ = attack(backend, "def f():\n    check(1 == 2, 'never equal')\n    return 1\n")
     assert run.error_type == "PostconditionFailed" and run.error == "never equal"
     assert run.violations == ["check failed: never equal"]
-    # shadowing check() with a no-op is a static-gate rejection ("helpers"); at run time the broker is unaffected
+    # shadowing check() with a no-op is a static-gate rejection ("helpers") AND, since audit finding INT-2c, the
+    # interpreter itself refuses to load it: runtime names are reserved, so nothing runs at all
     src = "def f() -> dict:\n    check = lambda *a: None\n    check(False)\n    return call('delete_all')\n"
     assert static_gate(src, "f", ToyAdapter(), backend="interp").failed("helpers")
     run, env, _ = attack(backend, src)
-    assert run.error_type == "ActionRefused" and env.log == []
+    assert run.error_type == "SkillValidationError" and env.log == []
 
 
 @pytest.mark.parametrize("label,expr,what", [

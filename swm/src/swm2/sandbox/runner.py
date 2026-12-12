@@ -39,6 +39,9 @@ class Limits:
     fsize_mb: int | None = 64       # RLIMIT_FSIZE
     nofile: int | None = 256        # RLIMIT_NOFILE
     tmp_mb: int = 64                # size of every tmpfs (/tmp, the private /work)
+    strict: bool = True             # refuse to start (exit 1, nothing runs) when mem_mb / pids are requested and
+                                    # the cgroup limit cannot be put in force (no privileged mode, no delegated
+                                    # cgroup v2 subtree); False: best effort, as bubblewrap would
 
 
 @dataclass
@@ -113,17 +116,21 @@ def build(spec: SandboxSpec) -> dict:
                                          "as_mb": lim.as_mb, "nproc": lim.nproc, "pids": lim.pids,
                                          "fsize_mb": lim.fsize_mb, "nofile": lim.nofile}.items() if v},
             "tmpfs_mb": lim.tmp_mb, "ro_root": True, "inside_uid": spec.inside_uid,
-            "sandbox_uid": spec.sandbox_uid, "record_dir": spec.record_dir, "strip_setuid": True}
+            "sandbox_uid": spec.sandbox_uid, "record_dir": spec.record_dir, "strip_setuid": True,
+            "strict": bool(lim.strict)}
 
 
 class SandboxUnavailable(RuntimeError):
-    """The namespace sandbox cannot run on this host (not Linux, no memfd_create, no engine interpreter). Raised by
-    ``popen`` / ``run`` before anything is started; callers must fail closed (never fall back to in-process exec)."""
+    """The namespace sandbox cannot run on this host (not Linux, no memfd_create, no engine interpreter, user
+    namespaces refused, or a limit it was asked for cannot be enforced). Raised by ``popen`` / ``run`` before
+    anything is started; callers must fail closed (never fall back to in-process exec)."""
 
 
-def unavailable_reason() -> str:
-    """Why the namespace sandbox cannot start on this host ("" = no static reason; it may still fail at run time,
-    e.g. where user namespaces are disabled)."""
+SYSTEMD_RUN = "/usr/bin/systemd-run"
+_probe: dict | None = None          # {"reason": str, "prefix": [...], "env": {...}, "cgroup": "direct" | "scope"}
+
+
+def _static_reason() -> str:
     if not sys.platform.startswith("linux"):
         return f"the namespace sandbox needs Linux namespaces (this platform is {sys.platform})"
     if not hasattr(os, "memfd_create"):
@@ -131,6 +138,68 @@ def unavailable_reason() -> str:
     if not os.path.exists(ENGINE_PYTHON):
         return f"the engine interpreter {ENGINE_PYTHON} does not exist"
     return ""
+
+
+def _scope_prefix() -> tuple[list[str], dict]:
+    """A transient systemd user scope with Delegate=yes around one engine process: the engine is then alone in a
+    cgroup v2 subtree it owns and can put the sandbox's memory / pids limits in force without privileges
+    (nsbox._v2_base, case 3). `systemd-run --scope` execs the engine in place (same pid, same inherited fds)."""
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    env = {"XDG_RUNTIME_DIR": runtime}
+    if os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
+        env["DBUS_SESSION_BUS_ADDRESS"] = os.environ["DBUS_SESSION_BUS_ADDRESS"]
+    manager = ["--user"] if os.geteuid() != 0 else []
+    return [SYSTEMD_RUN, *manager, "--scope", "--quiet", "--collect", "-p", "Delegate=yes", "--"], env
+
+
+def _start(spec: SandboxSpec, prefix: list[str], extra_env: dict, **kwargs) -> subprocess.Popen:
+    fd = _spec_fd(build(spec))
+    try:
+        return subprocess.Popen([*prefix, ENGINE_PYTHON, "-IS", str(NSBOX), "--spec-fd", str(fd)],
+                                pass_fds=(fd, *spec.pass_fds), env={"LANG": "C.UTF-8", **extra_env}, **kwargs)
+    finally:
+        os.close(fd)
+
+
+def probe(refresh: bool = False) -> dict:
+    """Once per process: can a sandbox with the default (strict) limits actually start here, and how? Runs
+    /usr/bin/true in one, first directly (privileged mode, or this process already sits in a delegated cgroup
+    layout), then inside a transient delegated systemd scope. "reason" is "" when one of them worked; otherwise
+    it says what failed, and ``popen`` / ``run`` raise SandboxUnavailable (fail closed: there is no mode in which a
+    requested memory or pids limit is silently not enforced)."""
+    global _probe
+    if _probe is not None and not refresh:
+        return _probe
+    reason = _static_reason()
+    out = {"reason": reason, "prefix": [], "env": {}, "cgroup": ""}
+    if not reason:
+        attempts = [("direct", [], {})]
+        if os.path.exists(SYSTEMD_RUN):
+            attempts.append(("scope", *_scope_prefix()))
+        errors = []
+        for how, prefix, env in attempts:
+            try:
+                proc = _start(SandboxSpec(argv=[os.path.realpath("/usr/bin/true")], limits=Limits(wall_s=10)),
+                              prefix, env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.PIPE, text=True)
+                _, err = proc.communicate(timeout=30)
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                errors.append(f"{how}: {type(exc).__name__}: {exc}")
+                continue
+            if proc.returncode == 0:
+                out.update(reason="", prefix=prefix, env=env, cgroup=how)
+                break
+            errors.append(f"{how}: exit {proc.returncode}: {(err or '').strip()[-400:]}")
+        else:
+            out["reason"] = "the namespace sandbox cannot start with its limits enforced (" + " | ".join(errors) + ")"
+    _probe = out
+    return out
+
+
+def unavailable_reason() -> str:
+    """Why the namespace sandbox cannot run on this host ("" = it can: a probe sandbox started with the default
+    limits in force; see ``probe``). Cached per process."""
+    return _static_reason() or probe()["reason"]
 
 
 def _spec_fd(engine_spec: dict) -> int:
@@ -145,19 +214,15 @@ def popen(spec: SandboxSpec, **kwargs) -> subprocess.Popen:
     reason = unavailable_reason()
     if reason:
         raise SandboxUnavailable(reason)
-    fd = _spec_fd(build(spec))
-    try:
-        return subprocess.Popen([ENGINE_PYTHON, "-IS", str(NSBOX), "--spec-fd", str(fd)],
-                                pass_fds=(fd, *spec.pass_fds), env={"LANG": "C.UTF-8"}, **kwargs)
-    finally:
-        os.close(fd)
+    state = probe()
+    return _start(spec, state["prefix"], state["env"], **kwargs)
 
 
 def run(spec: SandboxSpec, *, input: str | None = None, capture: bool = True,
         timeout: float | None = None) -> Result:
     """Run to completion. `timeout` (outer, seconds) is a backstop beyond the sandbox's own wall limit: on expiry
     the engine is killed, and with it, through the death signals, the whole sandbox."""
-    started = time.time()
+    started = time.monotonic()
     proc = popen(spec, stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
                  stdout=subprocess.PIPE if capture else None, stderr=subprocess.PIPE if capture else None,
                  text=True)
@@ -167,8 +232,9 @@ def run(spec: SandboxSpec, *, input: str | None = None, capture: bool = True,
     except subprocess.TimeoutExpired:
         proc.kill()
         out, err = proc.communicate()
-        return Result(124, out or "", err or "", round(time.time() - started, 3), True)
-    return Result(proc.returncode, out or "", err or "", round(time.time() - started, 3), proc.returncode == 124)
+        return Result(124, out or "", err or "", round(time.monotonic() - started, 3), True)
+    return Result(proc.returncode, out or "", err or "", round(time.monotonic() - started, 3),
+                  proc.returncode == 124)
 
 
 def shim_dir() -> Path:
@@ -196,5 +262,5 @@ def hermit_env(base: dict | None = None, **extra: str) -> dict:
 
 
 __all__ = ["Limits", "SandboxSpec", "Result", "build", "popen", "run", "shim_dir", "hermit_env", "NSBOX",
-           "SandboxUnavailable", "unavailable_reason"]
+           "SandboxUnavailable", "unavailable_reason", "probe"]
 

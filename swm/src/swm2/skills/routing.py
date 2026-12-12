@@ -60,7 +60,8 @@ class PreCheck:
 
 def pre_holds(rec: SkillRecord, sources: dict[str, str], args: dict[str, Any], adapter: Any,
               execute: Callable[[str, dict], "tuple[bool, Any]"], *, limits: SkillLimits | None = None,
-              max_actions: int = 20, backend: str | None = None) -> PreCheck:
+              max_actions: int = 20, backend: str | None = None,
+              log_out: list | None = None) -> PreCheck:
     try:
         a = coerce_args(Signature.from_dict(rec.signature), args) if rec.signature else dict(args)
     except ArgumentError as e:
@@ -70,6 +71,8 @@ def pre_holds(rec: SkillRecord, sources: dict[str, str], args: dict[str, Any], a
     run = run_sandboxed(sources, rec.name, a, broker, limits=limits or SkillLimits(wall_s=20, cpu_s=5),
                         backend=backend)
     reads = sum(1 for x in broker.log if x["verdict"] == "executed")
+    if log_out is not None:                  # SWM3: the dry run's reads are observations the contract check reuses
+        log_out.extend(broker.log)
     if broker.reached_write:
         return PreCheck(True, True, "reached its first write with every require() satisfied", reads)
     if run.ok:

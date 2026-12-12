@@ -27,6 +27,10 @@ def dump(smap: SMap, app: str | None = None, limit: int = 40, values: bool = Fal
             continue
         ev = m["apps"][a]["ev"]
         L.append(f"\n== app {a}  (actions ok {ev['n_for']}, failed {ev['n_against']})")
+        for sc, av in sorted((m["apps"][a].get("avail") or {}).items()):
+            if av.get("unavailable"):
+                L.append(f"  availability condition: {sc} not connected in {av['unavailable']} of "
+                         f"{av['unavailable'] + av['connected']} episodes")
         res = sorted(r for r, x in m["resources"].items() if x["app"] == a)
         for rid in res[:limit]:
             r = m["resources"][rid]
@@ -56,15 +60,21 @@ def dump(smap: SMap, app: str | None = None, limit: int = 40, values: bool = Fal
         ents = sorted(e for e, x in m["entities"].items() if x["app"] == a)
         for en in ents[:limit]:
             e = m["entities"][en]
+            if e.get("poly"):
+                L.append(f"  union {en} (polymorphic endpoint) members: {', '.join(sorted(e.get('members', {})))}")
+                continue
             L.append(f"  entity {en}  id_field={e['id_field']} records={e['ev']['n_for']} "
                      f"fields: {', '.join(sorted(e['fields'])[:14])}")
             for _, r in sorted(m["relations"].items()):
                 if r["src"] == en:
-                    L.append(f"     relation {r['field']} -> {r['dst']}  basis={r['basis']} conf={confidence(r)}")
+                    L.append(f"     relation {r['field']} -> {r['dst']}  basis={r['basis']} conf={confidence(r)}"
+                             f" [{m.relation_status(r)}]")
     if m["changes"]:
         L.append("\n== change events")
         for ch in m["changes"][-limit:]:
             L.append(f"  [{ch['clock']}] {ch['kind']} {ch.get('transition') or ch.get('operation')} ({ch['ref']})")
+    if m.d.get("reclassified"):
+        L.append(f"\nfailures of a stable edge NOT counted as regressions: {m.d['reclassified']}")
     return "\n".join(L)
 
 

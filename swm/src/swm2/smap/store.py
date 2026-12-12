@@ -7,6 +7,7 @@ the episodes it has absorbed, so merging the same episode twice is a no-op.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,11 @@ from typing import Any, Iterable
 
 from .adapters import AutoAdapter
 from .model import Learner, Session, SMap
+
+try:  # inter-process lock (POSIX); without it the store still works, single-writer
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None  # type: ignore[assignment]
 
 Step = tuple[str, dict, bool, str]
 
@@ -59,16 +65,37 @@ class SMapStore:
             f.write(json.dumps({"version": smap.d["version"], "note": note, "counts": smap.counts()},
                                sort_keys=True) + "\n")
 
+    @contextlib.contextmanager
+    def locked(self) -> Any:
+        """Exclusive inter-process lock on the store (``<dir>/.lock``, ``fcntl.flock``)."""
+        self.dir.mkdir(parents=True, exist_ok=True)
+        with open(self.dir / ".lock", "a+", encoding="utf-8") as f:
+            if fcntl is not None:
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                if fcntl is not None:
+                    fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+
     def merge_episode(self, episode: str, steps: list[Step], adapter: Any = None) -> dict[str, Any]:
-        """Task end: re-read the persistent map (another task may have saved meanwhile), fold this episode's steps
-        in, save atomically. -> {merged, version, counts}"""
+        """Task end: fold this episode's steps into the persistent map. Optimistic: replay on the map as loaded,
+        then -- under the store lock -- re-read; if another process saved meanwhile, replay again on ITS map
+        (re-read, merge, write), so no merge is lost; atomic write. -> {merged, version, counts}"""
         smap = self.load()
         if episode in smap["episodes"]:
             return {"merged": False, "version": smap.d["version"], "reason": "episode already in the map"}
-        n0 = len(smap["changes"])
+        v0, eps0, n0 = smap.d["version"], list(smap["episodes"]), len(smap["changes"])
         replay(smap, episode, steps, adapter)
-        smap["episodes"].append(episode)
-        self.save(smap, note=f"merge {episode}", logged_changes=n0)
+        with self.locked():
+            cur = self.load()
+            if cur.d["version"] != v0 or cur["episodes"] != eps0:  # someone else merged in between
+                if episode in cur["episodes"]:
+                    return {"merged": False, "version": cur.d["version"], "reason": "episode already in the map"}
+                smap, n0 = cur, len(cur["changes"])
+                replay(smap, episode, steps, adapter)
+            smap["episodes"].append(episode)
+            self.save(smap, note=f"merge {episode}", logged_changes=n0)
         return {"merged": True, "version": smap.d["version"], "steps": len(steps),
                 "changes": len(smap["changes"]) - n0}
 
@@ -81,7 +108,7 @@ def load_map(path: str | Path) -> SMap:
         raise ValueError(f"no structural map at {p}")
     try:
         return SMap.from_json(p.read_text())
-    except (json.JSONDecodeError, KeyError, AttributeError) as e:
+    except (json.JSONDecodeError, KeyError, AttributeError, TypeError) as e:
         raise ValueError(f"{p} is not a structural map: {e}") from e
 
 

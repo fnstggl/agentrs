@@ -4,7 +4,8 @@ The map itself is environment-agnostic; an adapter only says, for one interface 
 its parent resource, its parameters, the reached view and the records in the observation are.
 
 * ``api``    -- calls shaped like ``api_fetch(method, url, params, body)``: operation = ``<method>_<service>/<route>``
-               (``swm2.envs.ab.normalise_route``: record ids -> ``{id}``); resource = the route; documentation reads
+               (``routes.resolve``: a segment is ``{id}`` only with positive evidence; the learner re-derives the
+               event from the raw call against the map's routing knowledge); resource = the route; documentation reads
                (an observation ``{"results": [{"method", "url", "description", "parameters"}]}``) become documented
                operations.
 * ``screen`` -- observations shaped like ``{"title", "fields": {...}, "controls": [...], "error"?}``; actions
@@ -21,14 +22,14 @@ import json
 import re
 from typing import Any
 
-from swm2.envs.ab import normalise_route, split_url
 from swm2.map.l0 import is_error, mask_error
 
 from .model import Event, flat, is_id_key
+from .routes import is_method_segment, learn_doc, resolve, scope_of
 
 READ_METHODS = ("get", "head", "options")
 _READ_TOOL = re.compile(r"^(get|list|find|search|read|show|view|look|open)(_|$)")
-_TEMPLATE_SEG = re.compile(r"\{[^}/]+\}")
+_ERR_KEYS = {"code", "message", "status", "error", "errors", "detail", "details"}
 
 
 def obs_json(obs: Any) -> Any:
@@ -48,25 +49,69 @@ def _maybe(x: Any) -> Any:
     return j if j is not None else x
 
 
-def records_of(j: Any) -> tuple[list[dict[str, Any]], str]:
-    """Records in a response: a list of objects (top level or under the longest list-valued key), else the object."""
+def _norm(k: Any) -> str:
+    return re.sub(r"[_\-]", "", str(k)).lower()
+
+
+def _stem(name: str) -> str:
+    return re.split(r"[.:/#]", str(name))[-1].lower().rstrip("s")
+
+
+def _has_id(d: dict[str, Any]) -> bool:
+    return any(is_id_key(k) and not isinstance(v, (dict, list)) and v is not None for k, v in d.items())
+
+
+def unwrap(j: Any, hint: str = "", depth: int = 0) -> tuple[list[dict[str, Any]], str, str]:
+    """Records in a response, found by SHAPE (no list of wrapper names): -> (records, path, envelope key).
+
+    * a list of objects (top level, or under a key: the one named like the route if several, else the longest);
+    * an object with its own id-like field is the record itself (its lists are sub-collections);
+    * an envelope -- a single-key object, or an object whose only object-valued member carries an id-like field or
+      a record list (``{"ok": true, "channel": {"id": ...}}``, ``{"messages": {"total", "matches": [...]}}``) --
+      is unwrapped, recursively;
+    * an object with only empty lists and no id is an empty listing."""
     if isinstance(j, list):
-        return [x for x in j if isinstance(x, dict)][:50], "[]"
-    if isinstance(j, dict):
-        best, bk = [], ""
-        for k, v in j.items():
-            if isinstance(v, list) and v and all(isinstance(x, dict) for x in v[:5]) and len(v) > len(best):
-                best, bk = v, k
-        if best:
-            return best[:50], f"{bk}[]"
-        if any(isinstance(v, list) for v in j.values()) and not any(is_id_key(k) for k in j):
-            return [], ""  # an empty listing (paging wrapper), not a record
-        return ([j] if j else []), ""
-    return [], ""
+        return [x for x in j if isinstance(x, dict)][:50], "[]", ""
+    if not isinstance(j, dict) or not j:
+        return [], "", ""
+    lists = [(k, v) for k, v in j.items() if isinstance(v, list) and v and all(isinstance(x, dict) for x in v[:5])]
+    own = [k for k, v in j.items() if is_id_key(k) and not isinstance(v, (dict, list)) and v is not None]
+    if own and (not lists or any(k in ("id", "Id", "ID", "uuid") or (hint and _norm(k) == _stem(hint) + "id")
+                                 for k in own)):
+        return [j], "", ""  # the object is the record; its lists are sub-collections
+    if lists:
+        named = [kv for kv in lists if hint and _stem(kv[0]) == _stem(hint)]
+        k, v = named[0] if named else max(lists, key=lambda kv: len(kv[1]))
+        return v[:50], f"{k}[]", str(k)
+    if depth < 3:
+        dicts = [(k, v) for k, v in j.items() if isinstance(v, dict) and v]
+        inner = [(k, v, unwrap(v, hint, depth + 1)) for k, v in dicts]
+        cands = [(k, v, u) for k, v, u in inner if _has_id(v) or u[1].endswith("[]") or
+                 any(isinstance(x, list) for x in v.values())]
+        pick = None
+        if len(j) == 1 and dicts:
+            pick = inner[0]
+        elif len(cands) == 1 and len(dicts) == 1:
+            pick = cands[0]
+        if pick is not None:
+            k, v, (recs, path, key) = pick
+            return recs, (f"{k}.{path}" if path else str(k)), (key or str(k))
+    if any(isinstance(v, list) for v in j.values()):
+        return [], "", ""  # an empty listing (paging wrapper), not a record
+    return [j], "", ""
 
 
-def route_of(url: str) -> tuple[str, list[str]]:
-    return normalise_route(_TEMPLATE_SEG.sub("x_0", str(url or "")))
+def records_of(j: Any) -> tuple[list[dict[str, Any]], str]:
+    """Records in a response (see ``unwrap``)."""
+    recs, path, _ = unwrap(j)
+    return recs, path
+
+
+def route_of(url: str, routing: dict[str, Any] | None = None, known: Any = None) -> tuple[str, list[str]]:
+    """URL -> (``<service>/<route with {id}>``, [id values]). ``routing``: the map's routing knowledge
+    (``SMap.routing``: documented templates, hosts, id formats); without it only format evidence is used."""
+    r = resolve(str(url or ""), routing, known)
+    return r.route, r.ids
 
 
 def path_entities(route: str) -> dict[str, str]:
@@ -82,10 +127,17 @@ def path_entities(route: str) -> dict[str, str]:
     return out
 
 
-def api_event(action: str, args: dict[str, Any], ok: bool, obs: str) -> Event:
+def _error_shaped(j: Any) -> bool:
+    """``{"code": 404, "message": ...}`` answered with a success flag is still an error."""
+    return isinstance(j, dict) and 2 <= len(j) <= 3 and set(j) <= _ERR_KEYS and isinstance(j.get("code"), int) \
+        and j["code"] >= 400 and isinstance(j.get("message"), str)
+
+
+def api_event(action: str, args: dict[str, Any], ok: bool, obs: str, routing: dict[str, Any] | None = None,
+              known: Any = None, learn: bool = False) -> Event:
     method = str(args.get("method") or "GET").strip().lower() or "get"
-    route, ids = route_of(str(args.get("url", "")))
-    app = route.split("/", 1)[0]
+    rs = resolve(str(args.get("url", "")), routing, known, learn)
+    route, ids, app = rs.route, rs.ids, rs.service
     params: dict[str, Any] = {f"path.p{i}": v for i, v in enumerate(ids)}
     for part, name in (("params", "query"), ("body", "body")):
         v = _maybe(args.get(part))
@@ -93,43 +145,52 @@ def api_event(action: str, args: dict[str, Any], ok: bool, obs: str) -> Event:
             params.update({f"{name}.{k}": x for k, x in flat(v).items()})
         elif v not in (None, "", [], {}):
             params[name] = v if not isinstance(v, (list, dict)) else "<data>"
-    bad = is_error(bool(ok), str(obs))
+    j = obs_json(obs)
+    bad = is_error(bool(ok), str(obs)) or _error_shaped(j)
     url = str(args.get("url", "")).split("?", 1)[0]
-    host, segs0 = split_url(url)
-    left, tsegs = list(ids), []
-    for sg in segs0:  # the URL with its record ids as slots, so a planner's step can be issued again
-        if left and (sg == left[0] or sg.startswith(left[0] + ":")):
-            tsegs.append(f"{{p{len(ids) - len(left)}}}" + sg[len(left[0]):])
-            left.pop(0)
-        else:
-            tsegs.append(sg)
     scheme = url.split("://", 1)[0] + "://" if "://" in url else ""
     ev = Event(app=app, op=f"{method}_{route}", kind=method, src=route, ok=not bad, params=params,
                read=method in READ_METHODS, path_entities=path_entities(route), label=f"{method.upper()} {route}",
-               call={"tool": action, "method": method.upper(), "url": f"{scheme}{host}/" + "/".join(tsegs)})
+               call={"tool": action, "method": method.upper(), "url": f"{scheme}{rs.host}/" + "/".join(rs.tsegs)},
+               raw=(action, dict(args), ok, obs), scope=scope_of(route))
     if bad:
         ev.raw_error = str(obs)[:600]
         ev.error = mask_error(str(obs)) or "error"
         return ev
     ev.dst = route
-    recs, path = records_of(obs_json(obs))
-    names = [s for s in route.split("/")[1:] if not s.startswith("{id}")]
-    ent = f"{app}:{names[-1]}" if names else f"{app}:root"
     segs = route.split("/")
-    if not ev.read and len(segs) >= 3 and segs[-2].startswith("{id}") and ids and len(names) >= 2 and recs \
-            and any(str(v) == str(ids[-1]) for v in recs[0].values() if not isinstance(v, (dict, list))):
-        ent = f"{app}:{names[-2]}"  # an action on an item (``.../{id}/close``) answering with the item itself
+    names = [s for s in segs[1:] if not s.startswith("{id}")]
+    recs, path, key = unwrap(j, names[-1] if names else "")
+    ent = f"{app}:{names[-1]}" if names else f"{app}:root"
+    if names and is_method_segment(names[-1]) and key:
+        ent = f"{app}:{key if key.endswith('s') else key + 's'}"  # RPC method: the envelope names the record type
+    elif key and names and _stem(key) != _stem(names[-1]) and isinstance(j, dict) and \
+            any(_stem(k) == _stem(names[-1]) for k in j):
+        ent = f"{app}:{key}"  # the list the route names is there (empty); these records are something else
+    if not ev.read and len(segs) >= 3 and segs[-2].startswith("{id}") and ids and len(names) >= 2 and recs:
+        # an action on an item (``.../{id}/close``) answers with the item itself -- only when the record's OWN id
+        # is the path id; a child that merely carries the parent id as a foreign key stays the child type
+        rec, pid = recs[0], str(ids[-1])
+        child_key = any(_norm(k) == _stem(names[-1]) + "id" for k in rec)
+        generic = next((k for k in rec if k in ("id", "Id", "ID")), None)
+        if generic is not None:
+            own = str(rec[generic]) == pid
+        else:
+            own = any(_norm(k) == _stem(names[-2]) + "id" and str(v) == pid for k, v in rec.items()
+                      if not isinstance(v, (dict, list)))
+        if own and not child_key:
+            ent = f"{app}:{names[-2]}"
     ev.records = [(ent, r, path) for r in recs]
     return ev
 
 
-def doc_events(j: Any) -> list[dict[str, Any]]:
+def doc_events(j: Any, routing: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     out = []
     for d in (j.get("results") if isinstance(j, dict) else None) or []:
         if not (isinstance(d, dict) and d.get("method") and d.get("url")):
             continue
         method = str(d["method"]).lower()
-        route, _ = route_of(str(d["url"]))
+        _, route = learn_doc(routing if routing is not None else {}, str(d["url"]))
         params: dict[str, Any] = {}
         for k, v in (d.get("parameters") or {}).items() if isinstance(d.get("parameters"), dict) else []:
             v = v if isinstance(v, dict) else {}
@@ -160,14 +221,15 @@ def screen_signature(app: str, j: dict[str, Any]) -> tuple[str, str]:
 
 
 def screen_event(app: str, action: str, args: dict[str, Any], ok: bool, j: dict[str, Any]) -> Event:
-    ctl = args.get("control", args.get("target", args.get("id")))
+    key = next((k for k in ("control", "target", "id") if k in args), None)
+    ctl = args.get(key) if key else None
     op = f"{action}:{ctl}" if ctl is not None else action
     params = {k: v for k, v in args.items() if k not in ("control", "target", "id")}
     err = j.get("error")
     sig, label = screen_signature(app, j)
     ev = Event(app=app, op=op, kind=action, src=None, ok=bool(ok) and not err, params=params, located=True,
                read=bool(_READ_TOOL.match(action)), dst=sig, dst_label=label, label=op,
-               call={"tool": action, "args": ({"control": ctl} if ctl is not None else {})})
+               call={"tool": action, "args": ({key: ctl} if ctl is not None else {})})
     if not ev.ok:
         ev.raw_error = str(err or j)[:600]
         ev.error = mask_error(str(err or "error")) or "error"
@@ -213,7 +275,8 @@ class AutoAdapter:
             return api_event(action, args, ok, str(obs))
         j = obs_json(obs)
         if is_doc_obs(j):
-            return Event(app="_docs", op=action, kind="doc", src=None, docs=doc_events(j), read=True)
+            return Event(app="_docs", op=action, kind="doc", src=None, docs=doc_events(j), read=True,
+                         raw=(action, args, ok, obs))
         if isinstance(j, dict) and isinstance(j.get("controls"), list):
             return screen_event(self.app, action, args, ok, j)
         if action == "api_search":  # a documentation read with no (parsable) results
@@ -222,4 +285,4 @@ class AutoAdapter:
 
 
 __all__ = ["AutoAdapter", "api_event", "screen_event", "tool_event", "doc_events", "records_of", "route_of",
-           "screen_signature", "obs_json"]
+           "screen_signature", "obs_json", "unwrap", "path_entities"]

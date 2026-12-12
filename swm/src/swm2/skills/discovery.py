@@ -545,6 +545,15 @@ def classify_literals(code: str, traces: Iterable[Trace], *, name: str | None = 
     return out
 
 
+def mine_sequences(traces: Iterable[Trace], adapter: Any, **kw: Any) -> list[Any]:
+    """SWM3 (additive): recurring multi-action subsequences over normalised action signatures, with value-flow
+    closure, parameterisation, a usefulness score and near-duplicate suppression (mining.mine). Effect units above
+    are unchanged; ``mining.compare`` reports how the two differ on the same traces."""
+    from .mining import mine
+    return mine(traces, adapter, **kw)
+
+
 __all__ = ["ValueOrigin", "EffectUnit", "Family", "RecurringSequence", "leaves", "get_path", "request_values",
+           "mine_sequences",
            "trace_origin", "backward_slice", "effect_units", "discover", "families", "recurring_sequences",
            "rank_units", "classify_literals", "instance_fragment", "identifier_like", "instruction_identifiers"]

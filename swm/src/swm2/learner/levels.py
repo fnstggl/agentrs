@@ -428,6 +428,52 @@ Do not retry a refused write unchanged.
 At most {max_writes} writes. When finished, reply with a one-paragraph summary and no tool call."""
 
 
+# SWM3 (2026-12-12): diagnostic D1 showed that a store of task-strategy / business-policy knowledge transfers to
+# held-out tasks (+0.083 [+0.004, +0.166] vs fresh at 50 turns) while a store of API-behaviour facts and mechanism
+# cards does not. Worked examples and the software map are now acquired deterministically (swm2.experience,
+# swm2.smap), so this variant spends the learner on what only a reader of the episode can extract.
+L2_INSTRUCTIONS_SWM3 = """You maintain the business knowledge of an agent that does jobs in one software environment
+again and again. After each task you get the episode as the agent saw it (instruction, actions, observations,
+the longer text of the sources it read before acting), and the reviewer's scalar feedback (success and partial
+credit only, no reasons), plus an index of what is already known.
+
+Worked examples of successful action sequences and the map of the software (endpoints, argument formats, response
+shapes, error causes and their fixes) are recorded AUTOMATICALLY from the trace. Do not write those: no example
+entries, no mechanism entries, no facts that merely restate what an endpoint returned.
+
+Write what a colleague starting a similar task tomorrow would need to be told, and could not read off the API:
+- rule: a policy or convention of this organisation that decides what the right end state is -- thresholds,
+  exclusions, precedence ("the newest guidance mail overrides the older sheet"), who or what must be notified,
+  which record a write belongs on, what counts as done. Say WHEN it applies (the kind of task or situation).
+- fact: where the governing instructions and reference data live for a kind of task (which mailbox search,
+  channel, sheet or document holds the policy; which source is authoritative when two disagree), traps in the
+  data (decoys, look-alike records, stale versions), and environment behaviour that cost the agent actions and
+  is not obvious from one call.
+- procedure (kn_write_procedure): a rule about WHEN to act, stated as a condition on the agent's own action
+  trace; the agent sees it when the condition holds.
+- confirm or contradict existing entries with this episode's evidence; supersede an entry whose content changed.
+What the feedback teaches: on a full-score episode, state which decisions made the end state right. When this
+episode scored lower than an earlier full-score episode of the same kind of task, state the difference as a rule.
+From a failed or part-scored episode alone, record only what the sources and observations themselves establish
+(where the policy lives, what it says, which trap was present) -- not a guess about why it failed.
+Every entry must generalise: no record ids, names of people or companies, dates or amounts in the brief; state
+the claim for the kind of situation and put instance details in the body. One-line briefs, in the words a future
+reader would search. Cite evidence ONLY with ids that appear in the material (transition ids such as {example},
+the feedback id). Prefer two entries that will matter again over six that restate this task.
+A write the repository's policy refuses comes back as "not written [<tag>]: <reason>" and changes nothing:
+- [outcome]: a lesson about what scores well or badly may cite only full-score episodes, or contrast a full-score
+  and a lower-score episode on the same scope; otherwise restate it as what the sources establish, or drop it;
+- [ids]: the brief names record or episode identifiers; restate the claim without them (details go in the body);
+- [duplicate]: it may restate an existing entry; kn_confirm that entry or retry with same_as=<id>, or, if it is
+  a different claim, say what differs (when / not_when) or retry with distinct_from=[ids];
+- [scope]: the scope is wider than where the evidence was observed; keep it there or narrower;
+- [promotion]: "confirmed" needs support from more distinct episodes; leave it a hypothesis.
+Do not retry a refused write unchanged.
+At most {max_writes} writes. When finished, reply with a one-paragraph summary and no tool call."""
+
+L2_VARIANTS = {"default": None, "swm3": L2_INSTRUCTIONS_SWM3}
+
+
 @dataclasses.dataclass
 class EpisodeView:
     """What the post-task learner may see about one episode (agent-visible only)."""
@@ -441,10 +487,14 @@ class EpisodeView:
     surprises: list[dict[str, Any]]
     scope: str
     actions: list[str]  # world-model action keys used
+    sources: list[dict[str, Any]] = dataclasses.field(default_factory=list)  # SWM3: longer excerpts of
+    # the text-bearing reads before the first write ({action, args, obs}); empty: section omitted
 
 
 def build_material(view: EpisodeView, repo: Repository, wm: WorldModel, *, t: int | None, obs_chars: int = 300,
-                   max_steps: int = 40, structured: bool = False) -> str:
+                   max_steps: int = 40, structured: bool = False, lean: bool = False) -> str:
+    """``lean`` (SWM3 learner variant): adds the longer source excerpts and leaves out the world-model surprise,
+    open-question and hypothesis sections with their mechanism-writing directives."""
     lines = [f"## Episode {view.episode} (scope {view.scope or '-'})", "",
              "Task instruction (as the agent saw it):", _short(view.instruction, 1500), "",
              f"Feedback [{view.feedback['id']}]: success={view.feedback['success']} "
@@ -460,10 +510,15 @@ def build_material(view: EpisodeView, repo: Repository, wm: WorldModel, *, t: in
         lines.append(f"  [{r['id']}] {r['action']} | {_short(r['args'], 240)} | status={_short(st, 120)} | "
                      f"{_short(r['obs'], obs_chars)}")
     lines.append(f"Final message: {_short(view.final, 300)}")
+    if lean and view.sources:
+        lines += ["", "Sources the agent read before its first write (longer excerpts; instance data, not rules -- "
+                  "generalise before writing):"]
+        for i, src in enumerate(view.sources, 1):
+            lines.append(f"  S{i} {src['action']} | {_short(src['args'], 200)}\n      {_short(src['obs'], 1500)}")
     if view.notes:
         lines += ["", "In-task notes the agent received:"] + [f"  after step {n['step']}: {_short(n['text'], 300)}"
                                                              for n in view.notes[:8]]
-    if view.surprises:
+    if view.surprises and not lean:
         lines += ["", "World-model surprises (event | transition | target | expected -> observed | bits):"]
         for s in view.surprises[:15]:
             lines.append(f"  {s['id']} | {s['transition_id']} | {s['target']} | {_short(s.get('predicted'), 80)} -> "
@@ -486,7 +541,7 @@ def build_material(view: EpisodeView, repo: Repository, wm: WorldModel, *, t: in
                           "kn_contradict or kn_supersede if the new evidence changes what the entry claims): "
                           + ", ".join(flagged)]
     dk = repo.view.docket(scope=view.scope)
-    if dk:
+    if dk and not lean:
         # Mark questions whose topic matches actions used this episode (potentially answerable now).
         ep_actions = set(view.actions)
         answerable = []
@@ -507,7 +562,7 @@ def build_material(view: EpisodeView, repo: Repository, wm: WorldModel, *, t: in
     for a in view.actions[:12]:
         hs += [h for h in wm.live(action=a) if wm.stats[h.id].n > 0 and h.action == a]
     hs = sorted({h.id: h for h in hs}.values(), key=lambda h: (-wm.stats[h.id].c, h.dl(), h.id))[:20]
-    if hs:
+    if hs and not lean:
         lines += ["", "World-model rules for the actions used (id [status; correct/applied] rule):", wm.render(hs, 20)]
         mech_hids = {(e.meta or {}).get("wm_hypothesis")
                      for eid in repo.view.ids(statuses=ACTIVE_STATUSES)
@@ -552,7 +607,10 @@ class PostTaskLearner:
     """L2. ``engine``: "E1" (SingleCallEngine) or "E2" (AgentEngine)."""
 
     def __init__(self, llm: Any, *, engine: str = "E2", budget: LearnBudget | None = None, max_writes: int = 12,
-                 extra_tools: Callable[[LearnContext], list[Any]] | None = None) -> None:
+                 extra_tools: Callable[[LearnContext], list[Any]] | None = None, variant: str = "default") -> None:
+        if variant not in L2_VARIANTS:
+            raise ValueError(f"unknown L2 variant {variant!r}")
+        self.variant = variant
         self.llm = llm
         self.engine_name = engine
         self.budget = budget or LearnBudget(max_turns=8, max_tool_calls=20, max_tokens=3000)
@@ -565,12 +623,13 @@ class PostTaskLearner:
 
     def learn(self, view: EpisodeView, lc: LearnContext) -> tuple[LearnReport, str]:
         structured = bool(getattr(self.llm, "wants_structured", False))
-        material = build_material(view, lc.repo, lc.wm, t=lc.t, structured=structured)
+        material = build_material(view, lc.repo, lc.wm, t=lc.t, structured=structured,
+                                  lean=self.variant == "swm3")
         tools = learner_tools(lc, self.extra_tools(lc) if self.extra_tools else [])
         session = LearnSession("L2", material, tools, self.budget, meta={"episode": view.episode,
                                                                        "session": lc.session_id})
         ex = view.transitions[0]["id"] if view.transitions else f"{view.episode}:0"
-        instr = L2_INSTRUCTIONS.replace("{example}", ex).replace("{max_writes}", str(self.max_writes))
+        instr = (L2_VARIANTS[self.variant] or L2_INSTRUCTIONS).replace("{example}", ex).replace("{max_writes}", str(self.max_writes))
         rep = self.engine().learn(session, instr)
         self.usage.add(rep.usage)
         return rep, material

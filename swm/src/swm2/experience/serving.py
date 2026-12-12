@@ -4,7 +4,7 @@
     text = render(hit.experience, max_tokens)                     # compact parameterized procedure
 
 ``experiences_for`` reads ``example`` entries with payload type ``swm3.experience/1`` from the knowledge repository
-(active ones only). Score in [0, 1] = 0.55 lexical (cosine of stemmed instruction tokens against the goal, the
+(status ``hypothesis`` or ``confirmed`` only; a contradicted or retired experience is not served). Score in [0, 1] = 0.55 lexical (cosine of stemmed instruction tokens against the goal, the
 enrichment, services, entities and route words) + 0.25 scope closeness + 0.20 support (1 - 1/(1 + support));
 experiences whose scope is disjoint from the query scope are not returned. Deterministic; ties break on id.
 
@@ -29,6 +29,7 @@ from swm2.runtime.loop import BasePlugin
 
 from .extract import PAYLOAD_TYPE, route_tail
 
+SERVED_STATUSES = ("hypothesis", "confirmed")  # what experiences_for returns; dedup joins only these
 SECTION_TITLE = "=== Worked procedures from earlier runs (parameterized; <slots> are placeholders) ==="
 
 
@@ -69,7 +70,7 @@ def experiences_for(source: Any, instruction: str, scope: str = "", k: int = 3, 
     q = Counter(tokenize(instruction or ""))
     qs = norm_path(scope)
     out = []
-    for e in all_experiences(source):
+    for e in all_experiences(source, SERVED_STATUSES):
         p = e.payload
         if polarity and p.get("polarity") != polarity:
             continue
@@ -113,10 +114,27 @@ def _slot_line(name: str, d: dict[str, Any]) -> str:
         where = "given in the task"
     elif src == "earlier":
         where = "from an earlier lookup"
+    elif src == "documentation":
+        where = "from the API documentation"
+    elif src == "composed":
+        where = "composed"
     else:
         where = "composed by you"
-    ment = f", contains {', '.join('<' + m + '>' for m in d['mentions'])}" if d.get("mentions") else ""
+    if isinstance(src, dict) and src.get("part"):
+        where += ", part of that value"
+    if d.get("encoding"):
+        where += f" ({d['encoding']}-encoded)"
+    ment = (f"{' from' if src == 'composed' else ', contains'} {', '.join('<' + m + '>' for m in d['mentions'])}"
+            if d.get("mentions") else "")
     return f"<{name}>: {d.get('type')} {where}{ment}"
+
+
+def _consulted_line(n: int, c: dict[str, Any]) -> str:
+    rep = f" (x{c['repeat']})" if int(c.get("repeat") or 1) > 1 else ""
+    args = "{" + ", ".join(c.get("args") or []) + "}" if c.get("args") else ""
+    q = f" query: {c['query']}" if c.get("query") else ""
+    fields = f" in {', '.join(c['fields'])}" if c.get("fields") else ""
+    return f"{n}. {c.get('key')}{rep} {args}{q} -> {c.get('content', 'text')}{fields}".replace("  ", " ")
 
 
 def _pitfall_line(pf: dict[str, Any]) -> str:
@@ -139,7 +157,8 @@ def _pitfall_line(pf: dict[str, Any]) -> str:
     return line
 
 
-def _compose(p: dict[str, Any], *, returns: bool, slots: bool, values: bool, max_steps: int, pitfalls: int) -> str:
+def _compose(p: dict[str, Any], *, returns: bool, slots: bool, values: bool, max_steps: int, pitfalls: int,
+             consulted: int = 0) -> str:
     enr = p.get("enrichment") or {}
     neg = p.get("polarity") == "negative"
     lines = [("Pitfall seen while: " if neg else "Goal: ") + str(enr.get("goal") or p.get("goal") or "")]
@@ -148,6 +167,13 @@ def _compose(p: dict[str, Any], *, returns: bool, slots: bool, values: bool, max
     for c in (enr.get("applies_when") or [])[:3]:
         lines.append("Applies when: " + c["claim"])
     pat = p.get("pattern") or []
+    cons = (p.get("consulted") or [])[:consulted]
+    if cons:
+        lines.append("Consulted before the first write (read these sources first):")
+        lines += [_consulted_line(n + 1, c) for n, c in enumerate(cons)]
+        more_c = len(p.get("consulted") or []) - len(cons) + int(p.get("consulted_truncated") or 0)
+        if more_c > 0:
+            lines.append(f"(+{more_c} more consulted sources)")
     lines.append("What failed and what worked:" if neg else "Steps:")
     for n, s in enumerate(pat[:max_steps]):
         rep = f" (x{s['repeat']}, once per item)" if s.get("repeat", 1) > 1 else ""
@@ -183,9 +209,9 @@ def render(exp: Any, max_tokens: int = 400) -> str:
     """Compact parameterized procedure of an experience payload (or a ``ScoredExperience`` / entry)."""
     p = exp.experience if isinstance(exp, ScoredExperience) else (exp.payload if hasattr(exp, "payload") else exp)
     n = len(p.get("pattern") or [])
-    tiers = [dict(returns=True, slots=True, values=True, max_steps=n, pitfalls=2),
-             dict(returns=False, slots=True, values=True, max_steps=n, pitfalls=1),
-             dict(returns=False, slots=False, values=True, max_steps=n, pitfalls=1),
+    tiers = [dict(returns=True, slots=True, values=True, max_steps=n, pitfalls=2, consulted=12),
+             dict(returns=False, slots=True, values=True, max_steps=n, pitfalls=1, consulted=6),
+             dict(returns=False, slots=False, values=True, max_steps=n, pitfalls=1, consulted=4),
              dict(returns=False, slots=False, values=False, max_steps=n, pitfalls=1),
              dict(returns=False, slots=False, values=False, max_steps=min(n, 8), pitfalls=1),
              dict(returns=False, slots=False, values=False, max_steps=min(n, 3), pitfalls=0)]
@@ -229,7 +255,8 @@ def brief_of(p: dict[str, Any]) -> str:
 
 
 def body_of(p: dict[str, Any]) -> str:
-    src = "; ".join(f"{s['episode']} (score {s.get('score')}, {s.get('role', 'origin')})" for s in p.get("sources", []))
+    src = "; ".join(f"{s['episode']} (score {s.get('score')}, {s.get('role', 'origin')})"
+                    for s in list(p.get("sources", [])) + list(p.get("contrast") or []))
     return render(p, 1200) + f"\n\nSources: {src}\nSignature: {p.get('signature', '')[:16]}"
 
 

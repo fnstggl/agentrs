@@ -85,8 +85,10 @@ def rerun(library: Any, validator: Validator, *, endpoints: Iterable[str] | None
 
 
 def record_use(library: Any, rec: SkillRecord, *, ok: bool, readbacks_hold: bool | None, episode_ok: bool | None,
-               run_id: str, detail: dict[str, Any] | None = None) -> SkillRecord:
-    """One L3 use. ``readbacks_hold`` None = the use's writes had no read-back (request-equivalence only)."""
+               run_id: str, detail: dict[str, Any] | None = None, code: str = "") -> SkillRecord:
+    """One L3 use. ``readbacks_hold`` None = the use's writes had no read-back (request-equivalence only).
+    SWM3: a failed use quarantines the version (``code``: the machine-readable reason, default USE_FAILED) and the
+    version it had superseded, if any, is rolled back into service (``library.quarantine``)."""
     rec = library.get(rec.name, rec.version) or rec
     if rec.status not in ADMITTED:
         return rec
@@ -101,6 +103,10 @@ def record_use(library: Any, rec: SkillRecord, *, ok: bool, readbacks_hold: bool
             return library.set_status(rec, "trusted", f"{rec.uses_ok} successful uses")
         return library.save(rec, f"skill {rec.record_id}: L3 use ok ({rec.uses_ok})")
     rec.uses_failed += 1
+    if hasattr(library, "quarantine"):
+        reason = "failure in use" + (f": {code}" if code else "")
+        return library.quarantine(rec, code or "USE_FAILED", reason, evidence=[ev],
+                                  detail={"run_id": run_id, "failure": (detail or {}).get("failure")})
     return library.set_status(rec, "suspect", "failure in use", evidence=[ev])
 
 

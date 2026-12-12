@@ -119,10 +119,43 @@ class SkillsKit:
             rec.meta["case_holds"] = [f"replay args not found in the source trace: {ungrounded}"]
             rec.holds = list(rec.meta["case_holds"])
         rec.meta["replay_args_ungrounded"] = ungrounded
+        if getattr(self, "_mined_meta", None):
+            rec.meta.update(self._mined_meta)
+        if isinstance(res.proposed_contract, dict):
+            rec.meta["proposed_contract"] = res.proposed_contract     # SWM3: checked on the validation cases
         self.library.propose(rec)
         self.unit_of[rec.name] = unit_id
         return {"ok": True, "unit": unit_id, "record_id": rec.record_id, "name": rec.name, "calls": res.call_ids,
                 "cost": res.cost_usd, "replay_args": res.replay_args, "ungrounded_args": ungrounded}
+
+    # -------------------------------------------------------------------------------------------- SWM3: mining
+    def mined(self, k: int = 10, **kw: Any) -> list[Any]:
+        """Recurring multi-action patterns of the captured traces (mining.mine), best first."""
+        from .mining import mine
+        return mine(self.traces.all(), self.adapter, **kw)[:k]
+
+    def synthesize_mined(self, pattern_id: str, **kw: Any) -> dict[str, Any]:
+        """Synthesise a skill for a mined pattern: its anchor is the last write of the pattern's first occurrence
+        (an effect unit, so the prompt, the L1 case and the L2 cases are the usual ones); the pattern is recorded on
+        the candidate (``meta["mined_pattern"]``) before it is proposed."""
+        pat = next((m for m in self.mined(k=10 ** 6, **kw) if m.pattern_id == pattern_id), None)
+        if pat is None:
+            return {"ok": False, "error": f"no mined pattern {pattern_id}"}
+        known = {u.unit_id for u in self.units()}
+        occ = pat.occurrences[0]
+        anchors = [f"{occ['trace_id']}#{i}" for i, s in zip(occ["steps"], pat.sigs) if s.startswith("W:")]
+        anchors = [a for a in anchors if a in known]
+        if not anchors:
+            return {"ok": False, "error": f"pattern {pattern_id} has no write that is an effect unit"}
+        self._mined_meta = {"mined_pattern": pat.pattern_id,
+                            "mined": {"sigs": list(pat.sigs), "support": pat.support, "score": pat.score,
+                                      "params": [p["name"] for p in pat.params],
+                                      "prerequisites": pat.prerequisites, "state_change": pat.state_change}}
+        try:
+            out = self.synthesize(anchors[-1])
+        finally:
+            self._mined_meta = None
+        return {**out, "pattern": pat.pattern_id}
 
     # -------------------------------------------------------------------------------------------- composition
     def occurrences(self, keys: Iterable[str]) -> list[list[EffectUnit]]:

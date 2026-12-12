@@ -5,7 +5,7 @@ import pytest
 from swm.llm import ChatResult, Usage
 from xp_helpers import PEOPLE, Harness, ep_fix, ep_note, ep_task, lookup, raw, instruction, account, call
 
-from swm2.experience import POINTS, experience_id, experiences_for, extract, render
+from swm2.experience import POINTS, VERSION, experience_id, experiences_for, extract, render
 from swm2.experience.audit import audit, main as audit_main
 from swm2.experience.extract import (SKIP_FAILED_NO_CAUSE, SKIP_FAILED_NO_ERRORS, reusable_part)
 from swm2.experience.store import job_id
@@ -106,8 +106,9 @@ def test_failed_episode_with_error_then_fix_is_a_labelled_negative(tmp_path):
     h.run(ep_fix(2, "b", 1.0))
     (neg,) = h.exps("negative")
     assert neg.id == experience_id(c["signature"]) and "negative" in neg.tags and neg.brief.startswith("Pitfall")
-    assert [(s["episode"], s["role"]) for s in neg.payload["sources"]] == [("crm:ep0001", "origin"),
-                                                                           ("crm:ep0002", "contrast")]
+    assert [(s["episode"], s["role"]) for s in neg.payload["sources"]] == [("crm:ep0001", "origin")]
+    assert [(s["episode"], s["role"]) for s in neg.payload["contrast"]] == [("crm:ep0002", "contrast")]
+    assert neg.evidence_for == ["crm:ep0001", "crm:ep0002"]
     assert not h.xp.files.held() and h.xp.files.outcome("crm:ep0001")["results"][0]["outcome"] == "created"
     (pos,) = h.exps("positive")  # polarity separates records: the full-score run has its own positive experience
     assert pos.id != neg.id and pos.payload["pitfalls"][0]["signature"] == c["signature"]
@@ -162,7 +163,7 @@ def test_duplicate_events_create_no_duplicate_record(tmp_path):
     assert h.xp.drain()["done"] == []
     assert h.xp._extract_job(r)["results"] == [{"experience_id": h.exps()[0].id, "outcome": "created"}]  # redelivery
     job = h.jobs()[0]
-    assert job["id"] == job_id("crm:ep0001", "extract", "1") and len(h.jobs()) == 1
+    assert job["id"] == job_id("crm:ep0001", "extract", VERSION) and len(h.jobs()) == 1
     job.update(state="pending")  # a completion event that was lost: the job runs again
     h.xp.files.save_job(job)
     assert h.xp.drain()["done"] == [job["id"]]
@@ -321,8 +322,9 @@ def test_audit_invariant(tmp_path, capsys):
     h.l0(r4)
     h.xp.record(r4)
     bad = audit(tmp_path)
-    assert not bad["ok"] and bad["violations"] == [{"episode": "crm:ep0004", "problem": "unaccounted", "own": [],
-                                                    "association": [], "skip_reason": None}]
+    assert not bad["ok"] and bad["violations"] == [
+        {"episode": "crm:ep0004", "problem": "job_not_done", "state": "pending", "reason": ""},
+        {"episode": "crm:ep0004", "problem": "unaccounted", "own": [], "association": [], "skip_reason": None}]
     assert audit_main([str(tmp_path)]) == 1
     h.xp.drain()
     assert audit(tmp_path)["ok"]

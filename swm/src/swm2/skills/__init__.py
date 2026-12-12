@@ -24,6 +24,21 @@ version). ``SkillLibrary.propose`` refuses any record whose provenance does not 
 call log (llmlog.LLMCallLog), a verified parent (deterministic transform), or -- for the v1 pilot's six skills --
 the v1 store file and cost ledger (v1_pilot.py). Status changes only along record.TRANSITIONS.
 
+SWM3 (additive; nothing above is weakened):
+
+    predicates.py      a typed, serialisable predicate language over OBSERVABLE state (broker log, read probes,
+                       map overlay, capabilities) with TRUE / FALSE / UNKNOWN evaluation
+    skill_contract.py  the first-class contract of a record (``SkillRecord.contract``): typed parameters, pre /
+                       postconditions, effects, invariants, failure modes, dependencies, interface hash; derived
+                       from validation logs, the author's require / check calls and filtered proposals; an
+                       admission rung (admission._contract_rung)
+    enforce.py         pre / post / invariant checks and the recovery policy around one execution (plugin.invoke)
+    lifecycle.py       hash-chained lifecycle events on every status transition; the DISCOVERED ... REJECTED view
+    planner.py         bounded backward chaining over contracts; the ``skill_plan`` tool (flag, default off)
+    mining.py          discovery by sequence mining (recurring multi-action subsequences), next to effect units
+    library            status_errors (status integrity), quarantine, rollback, the revalidation queue
+    admission          revalidate (interface / dependency / backend change); component: wired into bind / regress
+
 Environment adapters implement envs.SkillEnv; ab.ABSkillEnv is AutomationBench (development tasks only: reserved
 held-out names are dropped before any task is parsed); adapters.ToyShopSkillEnv is the SWMv2 toy. Learner tools:
 learner_tools.SkillsKit(...).tools(). The SWMv2 slot: component.make_component (dormant until ``bind``); free

@@ -516,6 +516,8 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
         return stop("unexercised declared writes")
     # review 3 (R2.8b i, iii, iv): effect contract, parameter perturbation, log-based read-back
     rule_holds = _apply_rules(rec, l1, validator, sources, namespace=namespace, stage="L1")
+    # SWM3: the first-class contract is derived from the passing cases and must hold on them (a rung of its own)
+    rule_holds += _contract_rung(library, rec, l1, validator, sources, namespace=namespace, stage="L1")
     if rule_holds:
         rec.holds = list(rec.holds) + rule_holds
         rec.evidence.append(EvidenceItem("L1", "parameters", "fail", rule_holds[:3], validator.run_id))
@@ -544,6 +546,7 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
     if l2 and not failed:
         # review 3: the contract, the parameter rule and the read-back rule over every passing case (L1 + L2)
         l2_holds = _apply_rules(rec, l1 + l2, validator, sources, namespace=namespace, stage="L2")
+        l2_holds += _contract_rung(library, rec, l1 + l2, validator, sources, namespace=namespace, stage="L2")
     if failed:
         # a known failing regression case blocks promotion (maintain.rerun would mark the skill suspect anyway)
         reasons.append(f"L2 blocked: failed on {failed}; passed on {sorted(passed)}: "
@@ -589,7 +592,8 @@ def _note_backend(rec: SkillRecord, cases: Iterable[CaseResult], validator: Vali
 
 
 def revalidate_backend(library: Any, rec: SkillRecord, validator: Validator, *, namespace: str = "swm2",
-                       reference_traces: dict[str, Trace] | None = None) -> tuple[bool, list[str]]:
+                       reference_traces: dict[str, Trace] | None = None,
+                       _out: list | None = None, _clear: bool = True) -> tuple[bool, list[str]]:
     """Re-validate an admitted record under the validator's backend (after a change of backend: a library admitted
     under ``nsbox`` on Linux and now used with ``interp`` on macOS, or the reverse). Runs the static gate's
     interpretability check when the target is an interpreter backend, then every L1 / L2 regression case; the new
@@ -620,9 +624,91 @@ def revalidate_backend(library: Any, rec: SkillRecord, validator: Validator, *, 
         if not results:
             fails.append("no regression case to re-run")
     _note_backend(rec, results, validator, validated=not fails)
+    if _out is not None:
+        _out.extend(results)
     library.save(rec, f"skill {rec.record_id}: " + (f"re-validated under backend {target}" if not fails else
                                                     f"re-validation under backend {target} failed"))
+    if not fails and _clear and (rec.meta.get("revalidate") or {}).get("code") == "BACKEND_CHANGED" and \
+            hasattr(library, "clear_revalidation"):
+        # SWM3: this re-validation is what a queued backend change was waiting for
+        library.clear_revalidation(rec, f"BACKEND_CHANGED: regression cases pass under backend {target}")
     return not fails, fails
+
+
+# ----------------------------------------------------------------------------------------------- SWM3
+def derive_contract(library: Any, rec: SkillRecord, cases: Iterable[CaseResult], validator: Validator,
+                    sources: dict[str, str], *, namespace: str = "swm2", stage: str = "") -> dict[str, Any]:
+    """The record's first-class contract from its passing cases (skill_contract.build). A seam of its own so that
+    the rung below judges whatever contract is about to be stored, however it was derived."""
+    from . import skill_contract as sc
+    return sc.build(rec, cases, validator.adapter, validator=validator, sources=sources, library=library,
+                    smap=getattr(validator, "smap", None), namespace=namespace, stage=stage,
+                    run_id=validator.run_id)
+
+
+def _contract_rung(library: Any, rec: SkillRecord, cases: list[CaseResult], validator: Validator,
+                   sources: dict[str, str], *, namespace: str, stage: str) -> list[str]:
+    """Admission rung (SWM3): derive the contract, store it on the record, and check it independently on the
+    passing cases' broker logs (evidence level "C"). A contract that cannot be derived, or whose preconditions /
+    postconditions / effects / invariants do not hold on its own validation cases, is a hold: the record does not
+    advance. -> the holds."""
+    from . import skill_contract as sc
+    try:
+        contract = derive_contract(library, rec, cases, validator, sources, namespace=namespace, stage=stage)
+    except Exception as e:  # noqa: BLE001 -- fail closed: no contract, no admission
+        return [f"contract: could not be derived ({type(e).__name__}: {str(e)[:200]})"]
+    rec.contract = contract
+    fails = sc.check_on_cases(contract, cases)
+    holds = [f"contract does not hold on its own validation cases: {f}" for f in fails[:4]]
+    rec.evidence.append(EvidenceItem("C", f"contract:{stage}", "fail" if holds else "pass", holds[:3],
+                                     validator.run_id,
+                                     detail={"contract_version": contract.get("version"),
+                                             "pre": len(contract.get("pre") or []),
+                                             "post": len(contract.get("post") or []),
+                                             "interface": (contract.get("interface") or {}).get("hash"),
+                                             "backend": select_backend(validator.backend)}))
+    return holds
+
+
+def revalidate(library: Any, rec: SkillRecord, validator: Validator, *, reason: str, code: str = "",
+               namespace: str = "swm2", reference_traces: dict[str, Trace] | None = None
+               ) -> tuple[bool, list[str]]:
+    """Re-validate an admitted record after its environment changed: the interface (operation schemas) it relies on,
+    a dependency, or the skill backend. Re-runs every L1 / L2 regression case on fresh instances under the
+    validator's backend (``revalidate_backend``), then rebuilds the first-class contract from the cases that passed
+    (so its interface hash and dependency snapshot are the current ones) and checks it on them.
+
+    * everything passes -> the revalidation queue entry is cleared (``library.clear_revalidation``; lifecycle event
+      REVALIDATED) and the record is auto-executable again;
+    * the sandbox backend is unavailable -> nothing is concluded: the record stays queued;
+    * anything else -> the record is quarantined (``library.quarantine``, code REVALIDATION_FAILED) and the version
+      it superseded, if any, is rolled back into service.
+
+    Status thresholds are untouched: no case is added, removed or relaxed."""
+    stored = library.get(rec.name, rec.version)
+    if stored is None or stored.status not in ("admitted_L1", "admitted_L2", "trusted"):
+        return False, [f"{rec.record_id} is not an admitted record"]
+    rec = stored
+    code = code or str((rec.meta.get("revalidate") or {}).get("code") or "REVALIDATION")
+    results: list[CaseResult] = []
+    ok, fails = revalidate_backend(library, rec, validator, namespace=namespace, reference_traces=reference_traces,
+                                   _out=results, _clear=False)
+    if any(r.error_type == UNAVAILABLE for r in results):
+        return False, ["sandbox backend unavailable: still queued"] + fails
+    if ok:
+        try:
+            sources = library.sources_for(rec) if rec.uses else {rec.name: rec.code}
+            fails = _contract_rung(library, rec, [r for r in results if r.verdict == "pass"], validator, sources,
+                                   namespace=namespace, stage="revalidate")
+        except Exception as e:  # noqa: BLE001
+            fails = [str(e)]
+        ok = not fails
+    if ok:
+        library.clear_revalidation(rec, f"{code}: {reason}; {len(results)} regression case(s) pass again")
+        return True, []
+    library.quarantine(rec, "REVALIDATION_FAILED", f"revalidation ({code}: {reason}) failed: "
+                       + " | ".join(fails)[:200])
+    return False, fails
 
 
 def _caps(rec: SkillRecord) -> list[str]:
@@ -891,7 +977,7 @@ def l2_case_from_unit(rec: SkillRecord, unit_trace: Trace, unit_step: int, args:
 
 
 __all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Validator", "LadderResult", "admit",
-           "revalidate_backend",
+           "revalidate_backend", "revalidate", "derive_contract",
            "lift_l2",
            "unexercised_writes", "effect_contract", "parameter_rule", "readback_rule", "effect_view", "pinned_schema",
            "l1_case", "reference_writes", "trace_steps", "reexecute", "l2_case_from_proposer", "l2_case_from_unit",

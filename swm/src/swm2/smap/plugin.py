@@ -22,7 +22,7 @@ from typing import Any
 from swm2.runtime.loop import BasePlugin, ToolResult, ToolSpec
 
 from .adapters import AutoAdapter
-from .model import Learner, Session, SMap, confidence
+from .model import Learner, Session, SMap, canon_event, confidence
 from .query import QUERY_KINDS, MapQuery, toks
 from .store import SMapStore
 
@@ -175,8 +175,9 @@ class SMapPlugin(BasePlugin):
             if not obs[0]:
                 return {"recognized": False, "state": None, "reason": "no action taken yet in this task"}
             return q.where_am_i(*obs, session=self.session)
+        flags = {**self.session.flags, **{f"svc:{k}": v for k, v in self.session.svc.items()}}
         if kind == "how_to_reach":
-            res = q.how_to_reach(str(a.get("target") or a.get("goal") or ""), have=have, at=at, flags=self.session.flags)
+            res = q.how_to_reach(str(a.get("target") or a.get("goal") or ""), have=have, at=at, flags=flags)
             if res.get("steps"):
                 self.route = res
             return res
@@ -186,7 +187,7 @@ class SMapPlugin(BasePlugin):
         if kind == "what_happens":
             op = str(a.get("op") or a.get("operation") or "")
             if op not in self.view["operations"] and a.get("action"):
-                op = self.adapter.parse(a["action"], a.get("args") or {}, True, "").op
+                op = q.parse(a["action"], a.get("args") or {}, True, "", self.session).op
             if op not in self.view["operations"] and f"{op}@{st}" in self.view["operations"]:
                 op = f"{op}@{st}"
             return q.what_happens(op, a.get("args") if not a.get("action") else None)
@@ -195,7 +196,7 @@ class SMapPlugin(BasePlugin):
             if not goal:
                 return {"status": "unknown", "reason": "no goal given and no earlier how_to_reach in this task"}
             if not obs[0]:
-                return {"route": q.how_to_reach(goal, have=have, at=at, flags=self.session.flags)}
+                return {"route": q.how_to_reach(goal, have=have, at=at, flags=flags)}
             res = q.replan(goal, *obs, have=have, session=self.session)
             if res["route"].get("steps"):
                 self.route = res["route"]
@@ -224,7 +225,8 @@ class SMapPlugin(BasePlugin):
         return ToolResult(True, text)
 
     def after_action(self, ctx: Any, tr: Any) -> str | None:
-        ev = self.adapter.parse(tr.action, tr.args, tr.ok, tr.observation)
+        ev = canon_event(self.view if self.online else self.shadow,
+                         self.adapter.parse(tr.action, tr.args, tr.ok, tr.observation), self.session)
         if ev.located:
             ev.op = f"{ev.op}@{self.session.state or ev.app + '/@start'}"
         for it in self._open_hints:  # did this action do what the last hint suggested?

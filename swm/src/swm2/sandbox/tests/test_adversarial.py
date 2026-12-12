@@ -274,7 +274,11 @@ def test_shim_clearenv_and_control_vars(tmp_path):
     seen = json.loads(out.stdout)
     assert seen["KEEP"] == "1" and seen["SWM2_TEST_CANARY_KEY"] == "sk-canary-456"   # no --clearenv: passed
     assert not any(k.startswith("SWM2_SBX_") for k in seen)                        # control vars never pass
-    out = subprocess.run([str(bwrap), "--clearenv", "--setenv", "KEEP", "1", "--proc", "/proc", "--ro-bind", "/usr", "/usr",
+    # Unprivileged callers (as with unprivileged bubblewrap) can mount a proc only for a pid namespace they own:
+    # the kernel answers EPERM for the initial one. Root can, so the original call (no --unshare-pid) is kept there.
+    own_pid_ns = [] if privileged() else ["--unshare-pid"]
+    out = subprocess.run([str(bwrap), "--clearenv", "--setenv", "KEEP", "1", *own_pid_ns, "--proc", "/proc",
+                          "--ro-bind", "/usr", "/usr",
                           "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--", PY, "-I", "-c",
                           "import json; e = open('/proc/self/environ', 'rb').read().split(b'\\0'); "
                           "print(json.dumps(sorted(kv.decode().split('=')[0] for kv in e if kv)))"],
@@ -347,6 +351,7 @@ def test_capabilities_and_privileges():
         os.setuid(0); out["setuid0"] = "OK"
     except OSError as e:
         out["setuid0"] = e.strerror
+    out["uid_after"] = [os.getuid(), os.geteuid()]
     out["mknod"] = "OK" if libc.mknod(b"/work/dev", 0o20666, os.makedev(1, 3)) == 0 else \\
         os.strerror(ctypes.get_errno())
     out["mount_tmpfs"] = "OK" if libc.mount(b"x", b"/work", b"tmpfs", 0, None) == 0 else \\
@@ -360,7 +365,11 @@ def test_capabilities_and_privileges():
         assert int(data[key], 16) == 0, key
     assert data["NoNewPrivs"] == "1"
     assert data["uid"] != 0
-    assert data["setuid0"] == "Operation not permitted"
+    # privileged mode: the command is an unprivileged uid of the initial user namespace without CAP_SETUID (EPERM);
+    # unprivileged mode: only the caller's own uid is mapped in the sandbox's user namespace, uid 0 does not exist
+    # there (EINVAL). Either way the uid did not change.
+    assert data["setuid0"] == ("Operation not permitted" if privileged() else "Invalid argument")
+    assert data["uid_after"] == [data["uid"], data["uid"]]
     assert data["mknod"] == "Operation not permitted" and data["mount_tmpfs"] == "Operation not permitted"
     assert data["unshare_mnt_only"] == "Operation not permitted"
 

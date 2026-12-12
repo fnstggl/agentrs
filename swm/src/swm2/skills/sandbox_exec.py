@@ -104,17 +104,32 @@ class EffectBroker(Broker):
             ok, obs = self.execute(action, args)
         except Exception as exc:  # noqa: BLE001 - an env bug is a failed action
             ok, obs = False, f"{type(exc).__name__}: {exc}"
-        if not isinstance(obs, (str, int, float, bool, type(None), list, dict)):
-            obs = str(obs)
+        # audit INT-7: the executed action is in the log BEFORE anything is done with its observation, so nothing
+        # the environment returns can leave an executed write out of it (contract checking, read-back, accounting)
+        entry = {"action": action, "args": args, "verdict": "executed", "ok": bool(ok), "key": key, "write": write,
+                 "obs": ""}
+        self.log.append(entry)
+        unusable = ""
+        try:
+            if not isinstance(obs, (str, int, float, bool, type(None), list, dict)):
+                obs = str(obs)
+        except Exception as exc:  # noqa: BLE001 -- an object whose str() raises
+            unusable, obs = type(exc).__name__, ""
         if self.obs_filter is not None:
-            obs = self.obs_filter(action, args, bool(ok), obs, self.log)
-        text = obs if isinstance(obs, str) else json.dumps(obs, default=str)
+            obs = self.obs_filter(action, args, bool(ok), obs, self.log[:-1])
+        try:
+            text = obs if isinstance(obs, str) else json.dumps(obs, default=str)
+        except Exception as exc:  # noqa: BLE001 -- non-JSON keys, a cycle, too deep, an int json refuses
+            unusable, text = type(exc).__name__, ""
+        if unusable:
+            text = obs = f"<unusable observation: {unusable}>"
         if len(text) > self.max_obs_chars:
             obs = text[:self.max_obs_chars] + "...[truncated]"
-        self.log.append({"action": action, "args": args, "verdict": "executed", "ok": bool(ok), "key": key,
-                         "write": write, "obs": text[:self.max_obs_chars]})
+        entry["obs"] = text[:self.max_obs_chars]
         if self.checker is not None:
             self.checker.record(action, args, bool(ok), text[:self.max_obs_chars], write, key)
+        if unusable:                                    # fail safe: the action ran and is logged; the run stops
+            return {"refused": f"{action} was executed but its observation cannot be serialised ({unusable})"}
         return {"ok": bool(ok), "obs": obs}
 
 
@@ -127,8 +142,9 @@ class EffectBroker(Broker):
 #   interp       ``interp.py`` (a tree-walking interpreter of the dialect: no exec / eval, plain data only, fuel and
 #                size limits) in this process. Any OS. No OS isolation: the guarantee is the interpreter's.
 #   interp-proc  the same interpreter in a child process (``_interp_child.py``): scrubbed environment, own rlimits,
-#                wall-clock kill by this process and, on macOS, a ``sandbox-exec`` deny-default profile (no network,
-#                no file writes, no fork / exec). A second layer under the interpreter; opt-in.
+#                wall-clock kill and resident-memory watchdog by this process and, on macOS, a ``sandbox-exec``
+#                deny-default profile (no network, no file writes, no fork / exec, no stat outside the Python
+#                installation). A second layer under the interpreter; opt-in.
 #
 # Selection (``select_backend``): the ``backend`` argument, else ``set_backend(...)``, else $SWM2_SKILL_BACKEND, else
 # nsbox where a probe run works, else interp. A backend that was asked for by name and cannot run is an error
@@ -155,8 +171,12 @@ def set_backend(name: str | None) -> None:
 
 
 def backend_family(name: str | None) -> str:
-    """Backends with the same execution semantics validate for each other: "python" (nsbox) or "interp"."""
-    return "interp" if name in ("interp", "interp-proc") else "python"
+    """Backends with the same execution semantics validate for each other: "python" (nsbox) or "interp".
+    Anything else (empty, mis-cased, "mixed:...", garbage) is "unknown": it matches NO backend's family, so a
+    record that carries it is not executable until it is revalidated (audit INT-10)."""
+    if name in ("interp", "interp-proc"):
+        return "interp"
+    return "python" if name == "nsbox" else "unknown"
 
 
 def _null_broker() -> Broker:
@@ -205,7 +225,11 @@ def _interp_limits(limits: SkillLimits) -> InterpLimits:
                         max_str=getattr(limits, "max_str_chars", d.max_str),
                         max_collection=getattr(limits, "max_collection", d.max_collection),
                         max_int_bits=getattr(limits, "max_int_bits", d.max_int_bits),
-                        max_alloc=getattr(limits, "max_alloc", d.max_alloc), wall_s=float(limits.wall_s))
+                        # bytes; never above the interpreter's own default (audit INT-4: bounded memory)
+                        max_alloc=min(getattr(limits, "max_alloc", d.max_alloc), d.max_alloc),
+                        # the result / one request must fit one pipe line of interp-proc: same limit in both (INT-9)
+                        max_wire=max(1024, int(getattr(limits, "max_line_bytes", 1 << 20)) - 4096),
+                        wall_s=float(limits.wall_s))
 
 
 def run_sandboxed(sources: dict[str, str], entry: str, args: dict[str, Any], broker: Broker, *,
@@ -219,10 +243,14 @@ def run_sandboxed(sources: dict[str, str], entry: str, args: dict[str, Any], bro
     if namespace not in NAMESPACES:
         raise ValueError(f"unknown namespace {namespace!r}")
     name = select_backend(backend)
-    run = SkillRun(entry, dict(args), False, backend=name)
+    bad_args = _bad_args(args)
+    run = SkillRun(entry, {} if bad_args else dict(args), False, backend=name)
     started = time.time()
     if entry not in sources:
         run.error, run.error_type = f"skill {entry!r} not in the sources", "SkillValidationError"
+        return run
+    if bad_args:                                        # audit INT-11: a failed run, nothing executed, no exception
+        run.error, run.error_type = f"bad arguments or type error: {bad_args}", "TypeError"
         return run
     usable, why = (True, "") if name == "interp" else \
         ((not unavailable_reason(), unavailable_reason()) if name == "nsbox" else backend_status(name))
@@ -242,6 +270,18 @@ def run_sandboxed(sources: dict[str, str], entry: str, args: dict[str, Any], bro
     run.violations += [f"refused {e['action']}: {e['reason']}" for e in broker.refusals]
     run.ok = run.claimed_ok and not run.violations
     return run
+
+
+def _bad_args(args: Any) -> str:
+    """"" when ``args`` is a dict with string keys of plain JSON values; else why not. A non-JSON value (a set,
+    bytes, an object) is refused: it used to reach the skill as its ``str()`` (audit INT-11b)."""
+    if not isinstance(args, dict) or not all(isinstance(k, str) for k in args):
+        return "arguments must be a dict with string keys"
+    try:
+        json.dumps(args)
+    except (TypeError, ValueError, RecursionError) as e:
+        return f"arguments must be plain JSON data ({type(e).__name__}: {str(e)[:200]})"
+    return ""
 
 
 def _run_interp(run: SkillRun, sources: dict[str, str], entry: str, args: dict[str, Any], broker: Broker,
@@ -268,10 +308,12 @@ def _sandbox_exec_profile(python: str) -> str:
              '(subpath "/private/var/db/dyld")', '(literal "/")', '(literal "/dev/urandom")',
              '(literal "/dev/null")', '(literal "/dev/dtracehelper")',
              f"(literal {q(os.path.realpath(INTERP_CHILD))})", f"(literal {q(os.path.realpath(INTERP_SOURCE))})"]
+    # audit INT-8: no global (allow file-read-metadata) -- stat() of anything outside the paths above is denied
+    # too. Probed on this host: python -I -S -B starts and imports the child's modules without it.
     return ("(version 1)(deny default)"
             f"(allow process-exec (literal {q(python)}))"
             f"(allow file-read* {' '.join(reads)})"
-            "(allow file-read-metadata)(allow sysctl-read)")
+            "(allow sysctl-read)")
 
 
 def _run_interp_proc(run: SkillRun, sources: dict[str, str], entry: str, args: dict[str, Any], broker: Broker,
@@ -289,14 +331,14 @@ def _run_interp_proc(run: SkillRun, sources: dict[str, str], entry: str, args: d
     lim = _interp_limits(limits)
     job = {"sources": sources, "entry": entry, "args": args, "names": sorted(NAMESPACES[namespace]),
            "limits": dataclasses.asdict(lim),
-           "rlimits": {"cpu_s": limits.cpu_s, "nofile": limits.nofile, "fsize_mb": 0}}
+           "rlimits": {"cpu_s": limits.cpu_s, "nofile": limits.nofile, "fsize_mb": 0, "as_mb": limits.as_mb}}
 
     def start(to_parent_w: int, to_child_r: int) -> subprocess.Popen:
         return subprocess.Popen(argv + [str(to_parent_w), str(to_child_r), os.path.realpath(INTERP_SOURCE)],
                                 pass_fds=(to_parent_w, to_child_r), stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd="/",
                                 env={"LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"}, start_new_session=True)
-    _rpc(run, start, job, broker, limits, grace_s=2.0, timeout_code=None)
+    _rpc(run, start, job, broker, limits, grace_s=2.0, timeout_code=None, rss_limit_mb=limits.as_mb)
 
 
 def _run_nsbox(run: SkillRun, sources: dict[str, str], entry: str, args: dict[str, Any], broker: Broker,
@@ -319,11 +361,36 @@ def _run_nsbox(run: SkillRun, sources: dict[str, str], entry: str, args: dict[st
     _rpc(run, start, job, broker, limits, grace_s=5.0, timeout_code=124)
 
 
+_libproc: Any = None
+
+
+def _child_rss_mb(pid: int) -> float:
+    """Resident memory of a child process in MB (0.0 when it cannot be read): /proc on Linux, libproc on macOS."""
+    global _libproc
+    try:
+        if sys.platform.startswith("linux"):
+            with open(f"/proc/{pid}/statm") as fh:
+                return int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2 ** 20
+        if sys.platform == "darwin":
+            import ctypes
+            if _libproc is None:
+                _libproc = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+            buf = (ctypes.c_uint64 * 12)()              # struct proc_taskinfo: virtual size, resident size, ...
+            if _libproc.proc_pidinfo(int(pid), 4, ctypes.c_uint64(0), buf, 96) == 96:     # PROC_PIDTASKINFO
+                return buf[1] / 2 ** 20
+    except Exception:  # noqa: BLE001 -- the watchdog is a second layer; never an error of the run
+        pass
+    return 0.0
+
+
 def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict, broker: Broker,
-         limits: SkillLimits, *, grace_s: float, timeout_code: int | None) -> None:
+         limits: SkillLimits, *, grace_s: float, timeout_code: int | None,
+         rss_limit_mb: float | None = None) -> None:
     """Start the child with the two pipe ends it inherits and serve its requests (the loop of
     ``swm2.sandbox.skills.run_skill``). ``timeout_code``: the exit code that means the sandbox's own wall clock
-    fired (nsbox: 124); ``None``: this process is the wall clock (the child is killed at the deadline)."""
+    fired (nsbox: 124); ``None``: this process is the wall clock (the child is killed at the deadline).
+    ``rss_limit_mb`` (interp-proc; audit INT-4): this process is also the memory limit -- it polls the child's
+    resident size every 50 ms and kills it above the limit (macOS enforces no memory rlimit)."""
     to_parent_r, to_parent_w = os.pipe()
     to_child_r, to_child_w = os.pipe()
     started = time.time()
@@ -350,6 +417,7 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
     final: dict | None = None
     messages = 0
     killed = False
+    rss_mb, next_rss = 0.0, 0.0
     try:
         try:
             writer.write((json.dumps(job, default=str) + "\n").encode())
@@ -362,6 +430,14 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
                 run.violations.append("broker deadline passed")
                 killed = True
                 break
+            if rss_limit_mb:
+                if time.time() >= next_rss:
+                    next_rss = time.time() + 0.05
+                    rss_mb = _child_rss_mb(proc.pid)
+                    if rss_mb > rss_limit_mb:
+                        run.violations.append("memory limit exceeded")
+                        break
+                left = min(left, 0.05)
             ready, _, _ = select.select([reader], [], [], left)
             if not ready:
                 continue
@@ -397,6 +473,11 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
                     run.violations.append(f"check failed: {str(msg.get('msg'))[:200]}")
                 elif op == "result":
                     final = msg
+                    if timeout_code is None and msg.get("error_type") == "Timeout":
+                        # the child's own clock says one host operation cannot finish in time (interp.py
+                        # HostCallTimeout): this process is the wall clock -- it kills the child, as at the deadline
+                        killed = True
+                        proc.kill()
                 else:
                     run.violations.append(f"unknown message op {op!r}")
                     final = {}
@@ -426,6 +507,10 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
         run.error_type = str(final.get("error_type") or "")
         if run.error_type == "DeadlineExceeded":
             run.timed_out = True
+    elif "memory limit exceeded" in run.violations:
+        run.error_type = "MemoryLimitExceeded"
+        run.error = (f"the child's resident memory ({rss_mb:.0f} MB) exceeded the limit of {rss_limit_mb} MB: "
+                     "it was killed")
     elif not run.error:
         run.error_type = "Timeout" if run.timed_out else "SandboxError"
         run.error = ("wall-clock limit reached" if run.timed_out else

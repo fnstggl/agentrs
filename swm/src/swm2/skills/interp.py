@@ -15,9 +15,14 @@ What it enforces (all inside this module; the broker stays outside, in the calle
   call, and the method must be in the per-type whitelist below (no ``str.format`` / ``format_map``, nothing that
   returns a non-plain object). No host object other than those types is ever handed to skill code;
 * builtins are re-implemented with size caps; no builtin receives a skill closure through a host function;
-* resource limits: fuel (one unit per node evaluated and per item iterated), call depth, string / collection size,
-  int bit length, a cumulative allocation budget and a wall-clock deadline. Each raises its own ``ResourceError``
-  subclass; none can be caught by skill code;
+* the names of the runtime (helpers, builtins, exception types: ``RESERVED_NAMES``) are reserved: a source that binds
+  one in any position, and a skill loaded under one, is refused, and a runtime name always resolves to the runtime;
+* resource limits: fuel (one unit per node evaluated and per item iterated, plus the pre-computed cost of every
+  host operation that scans large operands), call depth, string / collection size, int bit length, nesting depth
+  (tuples / frozensets when they are built; every value where a host operation walks it), a cumulative allocation
+  budget in bytes and a wall-clock deadline (also checked after large host operations and at the end of the run).
+  Everything that enters (arguments, observations, ``json_loads``) gets the same caps. Each raises its own
+  ``ResourceError`` subclass; none can be caught by skill code;
 * ``call(action, **kw)`` goes to the ``handle`` function given (``EffectBroker.handle``): capabilities, action
   budget, dry run and the effect contract are enforced there, outside the skill. A refusal aborts the run (it is
   not catchable). A failed ``check`` is recorded by the interpreter before the exception is raised, so a skill
@@ -27,7 +32,7 @@ What it enforces (all inside this module; the broker stays outside, in the calle
 
 What it does NOT provide: operating-system isolation. It runs in the caller's process (backend ``interp``) or in a
 child process (backend ``interp-proc``, see ``_interp_child.py``); the limits are cooperative (checked between
-nodes), so a single long host operation is bounded only by the size caps on its operands.
+nodes): a single host operation is bounded by the cost computed from its operands before it starts (``_work``).
 
 Stdlib only and importable by file path (the ``interp-proc`` child loads it without the ``swm2`` package).
 """
@@ -44,7 +49,11 @@ from typing import Any, Callable, Iterable
 
 INTERP_VERSION = "interp/1"
 MAX_SOURCE_CHARS = 200_000
-MAX_NESTING = 100               # nesting depth of a value that is serialised (str, repr, JSON, call args, result)
+MAX_NESTING = 100               # nesting depth of any value a host operation walks recursively (compare, hash, sort,
+#                                 str, repr, JSON, call args, result) and of everything that enters the interpreter
+MAX_HASH_NESTING = 64           # nesting depth of tuples / frozensets, enforced when they are BUILT (audit INT-1)
+HOST_BYTES_PER_FUEL = 4096      # one fuel unit pays for this many bytes scanned by one host operation (audit INT-3)
+HOST_BYTES_PER_SECOND = 1 << 30 # pessimistic host throughput: an operation that would overrun at it never starts
 
 
 # ----------------------------------------------------------------------------------------------- errors (host side)
@@ -80,6 +89,12 @@ class IntTooLarge(ResourceError):
 
 class DeadlineExceeded(ResourceError):
     error_type = "DeadlineExceeded"
+
+
+class HostCallTimeout(DeadlineExceeded):
+    """One host operation whose pre-computed cost cannot finish before the wall-clock deadline: it is not started.
+    Reported as a timeout; under ``interp-proc`` the parent kills the child that reports it (it is the wall clock)."""
+    error_type = "Timeout"
 
 
 class ActionRefusedAbort(InterpError):
@@ -169,15 +184,21 @@ class LazyIter:
     generator expression). Every item costs fuel, also when a host function consumes it."""
     __slots__ = ("it", "interp")
 
-    def __init__(self, it, interp: "Interpreter"):
+    def __init__(self, it, interp: "Interpreter", cost: int = 160):
         self.it, self.interp = it, interp
+        interp._alloc(cost)                             # the iterator object itself (a generator: its frame too)
 
     def __iter__(self):
         return self
 
     def __next__(self):
         self.interp._tick()
-        return next(self.it)
+        v = next(self.it)
+        if type(v) is tuple:                            # zip / enumerate build tuples in the host
+            if len(v) > 4:
+                self.interp._alloc(8 * len(v))
+            self.interp._hdepth(v)
+        return v
 
     def __repr__(self) -> str:
         return "<iterator>"
@@ -229,8 +250,15 @@ class InterpLimits:
     max_str: int = 1_000_000        # characters of one string (and of any serialised value)
     max_collection: int = 100_000   # elements of one list / dict / tuple / set
     max_int_bits: int = 4096
-    max_alloc: int = 128_000_000    # cumulative allocation budget (chars of strings + 8 per collection slot)
+    # cumulative allocation budget in BYTES (never refunded): the real size of every string (1 byte per ASCII
+    # character, 4 otherwise), big int and collection slot a host operation or a literal creates. Worst-case memory
+    # of one run: max_alloc (accounted) + about 100 bytes per fuel unit for the small objects one evaluation step
+    # can keep alive (unaccounted: small ints, floats, pair tuples, closures, scopes) + transient copies of single
+    # values (each bounded by max_str / max_collection) -- under 512 MB with the defaults (tested).
+    max_alloc: int = 64_000_000
     max_deep: int = 1_000_000       # units of a nested value that is compared, hashed or sorted
+    max_wire: int = (1 << 20) - 4096  # bytes of ASCII JSON of the result and of one call() request: the same under
+    #                                   interp and interp-proc (whose pipe carries at most SkillLimits.max_line_bytes)
     wall_s: float = 20.0
 
 
@@ -290,7 +318,11 @@ _METHOD_HINTS = {
     "fromkeys": "use a dict comprehension",
 }
 _FORMAT_SPEC_RE = re.compile(r"(?:.?[<>=^])?[+\- ]?z?#?0?(\d{1,4})?[,_]?(?:\.(\d{1,4}))?[bcdeEfFgGnosxX%]?\Z")
-_PERCENT_RE = re.compile(r"%(?:\(\w+\))?[-+ #0]*\d{0,4}(?:\.\d{0,4})?[sdrifgeEGxX%]")
+_PERCENT_RE = re.compile(r"%(?:\((\w+)\))?[-+ #0]*(\d{0,4})(?:\.(\d{0,4}))?([sdrifgeEGxX%])")
+_STR_QUADRATIC = frozenset("rfind rindex rpartition rsplit strip lstrip rstrip".split())   # worst case len * len(arg)
+_KW_METHODS = {(list, "sort"): frozenset(("key", "reverse")), (str, "replace"): frozenset(("count",)),
+               (dict, "update"): None}                                   # the only methods that take keywords
+_SLOT = {list: 8, tuple: 8, dict: 80, set: 96, frozenset: 96}             # bytes per element charged to the budget
 
 
 def _parse(code: str) -> ast.Module:
@@ -385,6 +417,9 @@ def check_source(code: str, name: str | None = None, *, names: Iterable[str] | N
         elif t is ast.Name:
             if node.id.startswith("__"):
                 out.append(f"line {ln}: the name {node.id!r} is not available")
+        elif t is ast.Slice:
+            if not (isinstance(parent, ast.Subscript) and parent.slice is node):
+                out.append(f"line {ln}: a slice is only supported directly inside [...] (one slice per subscript)")
         elif t is ast.Constant:
             if type(node.value) not in _SCALARS:
                 out.append(f"line {ln}: a {type(node.value).__name__} literal is not supported (plain data only: "
@@ -407,6 +442,7 @@ def check_source(code: str, name: str | None = None, *, names: Iterable[str] | N
             visit(n, tree)
     except RecursionError:
         out.append("the source is too deeply nested")
+    out.extend(_reserved_bindings(tree, RESERVED_NAMES | (set(names) if names is not None else set())))
     if names is not None and len(fns) == 1:
         avail = set(names) | set(skills) | _bound_names(fns[0]) | {fns[0].name}
         seen: dict[str, int] = {}
@@ -419,6 +455,32 @@ def check_source(code: str, name: str | None = None, *, names: Iterable[str] | N
                          - IMPLEMENTED_NAMES - _bound_names(fns[0]))
         for nm in missing:
             out.append(f"the runtime name {nm!r} is not implemented by the skill interpreter")
+    return out
+
+
+def _reserved_bindings(tree: ast.AST, reserved) -> list[str]:
+    """Audit INT-2: the names of the skill runtime (helpers, builtins, exception types) are reserved. Binding one
+    in ANY position -- the skill's own name, a nested def, a parameter (def or lambda), an assignment / augmented /
+    annotated / for / comprehension / starred target, ``except ... as`` -- is refused, so ``check`` / ``call`` /
+    ``len`` always mean the runtime's (identifiers are NFKC-normalised by the parser, so lookalikes are the same
+    name). ``del name`` binds nothing: it stays a run-time NameError."""
+    out: list[str] = []
+
+    def bad(nm: str, ln: int, what: str) -> None:
+        out.append(f"line {ln}: {nm!r} is a name of the skill runtime and cannot be used as {what} (rename it)")
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name):
+            if isinstance(n.ctx, ast.Store) and n.id in reserved:
+                bad(n.id, n.lineno, "a variable")
+        elif isinstance(n, ast.FunctionDef):
+            if n.name in reserved:
+                bad(n.name, n.lineno, "a function or skill name")
+        elif isinstance(n, ast.arg):
+            if n.arg in reserved:
+                bad(n.arg, getattr(n, "lineno", 0), "a parameter")
+        elif isinstance(n, ast.ExceptHandler):
+            if n.name and n.name in reserved:
+                bad(n.name, n.lineno, "an exception variable")
     return out
 
 
@@ -507,6 +569,7 @@ class Interpreter:
         self.max_deep = int(lim.max_deep)
         self.alloc_left = int(lim.max_alloc)
         self.depth = 0
+        self._heavy = False                             # a pre-charged host operation ran: look at the clock after
         self.deadline = time.monotonic() + float(lim.wall_s)
         self._ticks = 0
         self.check_failures: list[str] = []
@@ -553,16 +616,67 @@ class Interpreter:
     def _alloc(self, n: int) -> None:
         self.alloc_left -= n
         if self.alloc_left < 0:
-            raise SizeExceeded(f"cumulative allocation budget of {self.limits.max_alloc} units exhausted")
+            raise SizeExceeded(f"cumulative allocation budget of {self.limits.max_alloc} bytes exhausted")
         if n >= 32768:                                  # a large host operation: look at the clock now
             self._check_deadline()
 
     def _big(self, v) -> None:
         """Before a host operation that scans ``v`` without allocating (count, find, index, in): large operands
-        make the clock check immediate instead of every 256 steps."""
+        make the clock check immediate instead of every 256 steps, and again right after the operation."""
         t = type(v)
         if (t is str and len(v) >= 32768) or (t in _CONTAINERS and len(v) >= 4096):
             self._check_deadline()
+            self._heavy = True
+
+    def _work(self, units: int) -> None:
+        """Audit INT-3: BEFORE one host operation that scans up to ``units`` bytes (count / find / replace / split /
+        strip / in / == / sort / min / max over large operands). The cost is bounded by the operand sizes and paid
+        in fuel (one unit per HOST_BYTES_PER_FUEL bytes); an operation that could not finish before the deadline
+        even at HOST_BYTES_PER_SECOND is not started at all. The clock is looked at again right after it."""
+        if units < HOST_BYTES_PER_FUEL:
+            return
+        left = self.deadline - time.monotonic()
+        if units > left * HOST_BYTES_PER_SECOND:
+            if left <= 0:
+                raise DeadlineExceeded(f"wall-clock limit of {self.limits.wall_s}s reached")
+            raise HostCallTimeout(f"one host operation over about {units} bytes cannot finish within the "
+                                  f"wall-clock limit of {self.limits.wall_s}s: not started")
+        self.fuel -= units // HOST_BYTES_PER_FUEL
+        if self.fuel < 0:
+            raise FuelExhausted(f"fuel exhausted ({self.limits.fuel} evaluation steps): one host operation over "
+                                f"about {units} bytes costs more than what is left")
+        self._heavy = True
+
+    def _after(self) -> None:
+        """Right after a host operation: one that was pre-charged or had large operands must not have overrun."""
+        if self._heavy:
+            self._heavy = False
+            self._check_deadline()
+
+    def _hdepth(self, v) -> None:
+        """Audit INT-1: called when a tuple / frozenset is BUILT. Hashing recurses on the C stack without a
+        recursion check, so a tuple nested 400,000 deep used as a key kills the process. Immutable containers can
+        only be built bottom-up, so bounding their nesting here means no hashable value deeper than
+        MAX_HASH_NESTING exists (lists / dicts are not hashable and cut the chain; values nested through MUTABLE
+        containers can be built top-down through aliases, so those are bounded where they are walked: _measure).
+        The walk follows tuple / frozenset children only and is paid in fuel."""
+        kinds = set(map(type, v))
+        if tuple not in kinds and frozenset not in kinds:
+            return
+        best: dict[int, int] = {}
+        stack = [(v, 1)]
+        scanned = 0
+        while stack:
+            x, d = stack.pop()
+            if d > MAX_HASH_NESTING:
+                raise DepthExceeded(f"tuple / frozenset nested deeper than {MAX_HASH_NESTING} levels")
+            scanned += len(x) + 1
+            for y in x:
+                ty = type(y)
+                if (ty is tuple or ty is frozenset) and best.get(id(y), 0) <= d:
+                    best[id(y)] = d + 1
+                    stack.append((y, d + 1))
+        self._work(scanned << 8)
 
     def _err(self, kind: str, msg: Any) -> SkillRaise:
         return SkillRaise(ExcValue(self.exc[kind], (msg,)))
@@ -592,19 +706,23 @@ class Interpreter:
             n = len(v)
             if n > self.max_str:
                 raise SizeExceeded(f"string of {n} characters exceeds the limit of {self.max_str}")
-            if n > 64:
-                self._alloc(n)
+            if n:
+                self._alloc(48 + (n if v.isascii() else 4 * n))         # real bytes, not characters (audit INT-4)
             return v
         if t is int:
-            if v.bit_length() > self.max_bits:
-                raise IntTooLarge(f"integer of {v.bit_length()} bits exceeds the limit of {self.max_bits}")
+            n = v.bit_length()
+            if n > self.max_bits:
+                raise IntTooLarge(f"integer of {n} bits exceeds the limit of {self.max_bits}")
+            if n > 64:
+                self._alloc(n >> 3)
             return v
         if t in _CONTAINERS:
             n = len(v)
             if n > self.max_coll:
                 raise SizeExceeded(f"{t.__name__} of {n} elements exceeds the limit of {self.max_coll}")
-            if n > 8:
-                self._alloc(8 * n)
+            self._alloc(56 + _SLOT[t] * n)
+            if n and (t is tuple or t is frozenset):
+                self._hdepth(v)
             return v
         if t in _INTERP_TYPES:
             return v
@@ -614,7 +732,8 @@ class Interpreter:
     def _measure(self, v, serialize: bool = False) -> tuple[int, int]:
         """Size of a nested value in units (iterative; aliased sub-values are counted every time they are
         reached, a cycle never ends): raises SizeExceeded past the limit. Bounds every host operation that walks a
-        value recursively (==, <, hash, sort, repr, JSON)."""
+        value recursively (==, <, hash, sort, repr, JSON): its size AND its nesting depth (MAX_NESTING), whatever
+        the operation (audit INT-1). When serialising, a big int counts its digits."""
         limit = self.max_str if serialize else self.max_deep
         n = 0
         deepest = 0
@@ -625,9 +744,15 @@ class Interpreter:
             n += 1
             if t is str:
                 n += len(x) if serialize else len(x) >> 6
+            elif t is int:
+                if serialize and x.bit_length() > 64:
+                    n += x.bit_length() * 309 >> 10
             elif t in _CONTAINERS or t is ExcValue:
-                if d >= MAX_NESTING and serialize:
-                    raise SizeExceeded(f"value nested deeper than {MAX_NESTING} levels (or cyclic)")
+                if d >= MAX_NESTING:
+                    if serialize:
+                        raise SizeExceeded(f"value nested deeper than {MAX_NESTING} levels (or cyclic)")
+                    raise DepthExceeded(f"value nested deeper than {MAX_NESTING} levels (or cyclic): too deep to "
+                                        "compare, hash or sort")
                 if d + 1 > deepest:
                     deepest = d + 1
                 if t is dict:
@@ -649,22 +774,87 @@ class Interpreter:
         return n, deepest
 
     def _key(self, k) -> None:
+        """Before ``k`` is hashed (every dict / set operation)."""
         t = type(k)
         if t in _SCALARS:
             return
         if t is tuple or t is frozenset:
             self._measure(k)
+        elif t is slice:                                # hashable on Python >= 3.12; never a key here (INT-5)
+            raise self._err("TypeError", "unhashable type: 'slice'")
 
     def _cmp_guard(self, a, b) -> None:
         if type(a) in _SCALARS or type(b) in _SCALARS:
             return
-        self._measure(a)
-        self._measure(b)
+        self._work(min(self._measure(a)[0], self._measure(b)[0]) << 8)
+
+    def _scan(self, container, x) -> None:
+        """Before ``x in container`` / count / index / remove on a list or tuple: the cost of comparing ``x`` with
+        every element (a str needle is compared byte by byte with every str of the same length)."""
+        t = type(x)
+        if t is str:
+            n = len(x)
+            if n >= 256 and n * len(container) >= 1 << 22:
+                same = 0
+                for e in container:
+                    if type(e) is str and len(e) == n:
+                        same += 1
+                self._work(4 * n * same)
+        elif t not in _SCALARS:
+            self._measure(x)
+            self._work(self._measure(container)[0] << 8)
+
+    def _admit(self, v):
+        """Audit INT-6: everything that ENTERS the interpreter from outside (the caller's arguments, the
+        observations ``call`` returns, ``json_loads`` results) gets the caps of a value built inside: JSON-plain
+        types only, max_str / max_collection / max_int_bits per value, MAX_NESTING, max_deep units in total, and
+        its real size is charged to the allocation budget."""
+        cost = units = 0
+        stack = [(v, 0)]
+        while stack:
+            x, d = stack.pop()
+            t = type(x)
+            units += 1
+            if t is str:
+                n = len(x)
+                if n > self.max_str:
+                    raise SizeExceeded(f"string of {n} characters exceeds the limit of {self.max_str}")
+                cost += 56 + (n if x.isascii() else 4 * n)
+                units += n >> 6
+            elif t is int:
+                if x.bit_length() > self.max_bits:
+                    raise IntTooLarge(f"integer of {x.bit_length()} bits exceeds the limit of {self.max_bits}")
+                cost += 32
+            elif t is float:
+                cost += 24
+            elif t is list or t is dict:
+                n = len(x)
+                if n > self.max_coll:
+                    raise SizeExceeded(f"{t.__name__} of {n} elements exceeds the limit of {self.max_coll}")
+                if d >= MAX_NESTING:
+                    raise SizeExceeded(f"value nested deeper than {MAX_NESTING} levels")
+                cost += 56 + _SLOT[t] * n
+                units += n
+                if t is dict:
+                    for k, val in x.items():
+                        if type(k) is not str:
+                            raise self._err("TypeError", "only JSON data can enter the skill runtime (dict keys "
+                                                         "must be strings)")
+                        cost += 56 + (len(k) if k.isascii() else 4 * len(k))
+                        stack.append((val, d + 1))
+                else:
+                    stack.extend((y, d + 1) for y in x)
+            elif t is not bool and t is not NoneType:
+                raise self._err("TypeError", f"only JSON data can enter the skill runtime, not a {t.__name__}")
+            if units > self.max_deep:
+                raise SizeExceeded(f"value larger than {self.max_deep} units")
+        self._alloc(cost)
+        return v
 
     def _grow(self, c, n: int = 1) -> None:
         if len(c) + n > self.max_coll:
             raise SizeExceeded(f"{type(c).__name__} would exceed the limit of {self.max_coll} elements")
-        self._alloc(8 * n)
+        self._alloc(_SLOT[type(c)] * n)
 
     def truth(self, v) -> bool:
         return bool(v)
@@ -713,7 +903,10 @@ class Interpreter:
     def _mat(self, v) -> list:
         """A new host list of the items of an iterable skill value (bounded)."""
         t = type(v)
-        if t is str or t in _CONTAINERS:
+        if t is str:                                    # one new str object per non-ASCII character
+            self._alloc(8 * len(v) if v.isascii() else 88 * len(v))
+            return list(v)
+        if t in _CONTAINERS:
             self._alloc(8 * len(v))
             return list(v)
         out: list = []
@@ -730,6 +923,8 @@ class Interpreter:
         # syntax / method whitelist only: an undefined name stays a run-time NameError where it is reached, as
         # under exec (the static gate's "names" check rejects it at S; parity with v1 / nsbox on the actions made
         # before the name is reached)
+        if not isinstance(name, str) or name in RESERVED_NAMES:        # audit INT-2: never under a runtime name
+            raise UnsupportedSyntax(f"{name!r} is a name of the skill runtime: a skill cannot be loaded under it")
         problems = check_source(code, name)
         if problems:
             raise UnsupportedSyntax("; ".join(problems[:6]))
@@ -901,7 +1096,8 @@ class Interpreter:
                 key = self.ev(tg.slice, sc)
                 if type(obj) not in (list, dict):
                     raise self._err("TypeError", f"'{_tname(obj)}' object does not support item deletion")
-                self._key(key)
+                if type(obj) is dict:
+                    self._key(key)
                 try:
                     del obj[key]
                 except _HOST_ERRORS as e:
@@ -916,6 +1112,7 @@ class Interpreter:
         loc = self._locals_cache.get(id(node))
         if loc is None:
             loc = self._locals_cache[id(node)] = _locals_of(node)
+        self._alloc(200 + 16 * (len(sc.vars) + len(defaults)))          # the closure and the scope it keeps alive
         return Closure(name, node, sc, defaults, kw_defaults, loc, is_lambda)
 
     # ------------------------------------------------------------------------------------------ assignment
@@ -983,6 +1180,9 @@ class Interpreter:
         raise self._err("TypeError", f"'{_tname(obj)}' object is not subscriptable")
 
     def _lookup(self, name: str, sc: _Scope | None):
+        v = self.builtins.get(name, _MISSING)           # audit INT-2: runtime names resolve to the runtime FIRST,
+        if v is not _MISSING:                           # whatever the scopes hold (load refuses to bind them)
+            return v
         s = sc
         while s is not None:
             v = s.vars.get(name, _MISSING)
@@ -992,9 +1192,6 @@ class Interpreter:
                 raise self._err("UnboundLocalError", f"local variable '{name}' is read before it is assigned")
             s = s.parent
         v = self.globals.get(name, _MISSING)
-        if v is not _MISSING:
-            return v
-        v = self.builtins.get(name, _MISSING)
         if v is not _MISSING:
             return v
         raise self._err("NameError", f"name '{name}' is not defined in the skill runtime")
@@ -1085,11 +1282,45 @@ class Interpreter:
             raise self._conv(e) from None
 
     def _percent(self, fmt: str, arg):
+        if len(fmt) >= 1024:                            # the format itself is scanned twice by the host
+            self._check_deadline()
+            self._work(len(fmt) << 8)
         rest = _PERCENT_RE.sub("", fmt)
         if "%" in rest:
             raise self._err("ValueError", "unsupported %-format (only %s %d %r %i %f %g %e %x with small widths; "
                                           "use an f-string)")
         self._measure(arg, True)
+        # audit INT-4: the size of the result is bounded BEFORE the host formats anything
+        bound = len(fmt)
+        vals = arg if type(arg) is tuple else (arg,)
+        i = 0
+        for m in _PERCENT_RE.finditer(fmt):
+            key, width, prec, conv = m.groups()
+            if conv == "%":
+                continue
+            if key is not None:
+                x = arg.get(key, _MISSING) if type(arg) is dict else _MISSING
+            else:
+                x = vals[i] if i < len(vals) else _MISSING
+                i += 1
+            if x is _MISSING:
+                continue                                # the host raises the TypeError / KeyError
+            tx = type(x)
+            if tx is int or tx is bool:
+                n = (x.bit_length() * 309 >> 10) + 4
+            elif tx is float:
+                n = 336
+            elif conv not in "sr":
+                n = 0                                   # a number conversion of a non-number: the host raises
+            elif tx is str and conv == "s":
+                n = len(x)
+            else:
+                n = len(self.srepr(x) if conv == "r" or tx is str else self.sstr(x))
+            if prec:
+                n = min(n, int(prec)) if conv in "sr" else n + int(prec)
+            bound += max(n, int(width or 0))
+        if bound > self.max_str:
+            raise SizeExceeded(f"%-format result of up to {bound} characters exceeds the limit of {self.max_str}")
         try:
             return self._out(fmt % arg)
         except _HOST_ERRORS as e:
@@ -1114,6 +1345,7 @@ class Interpreter:
                     r = bool(_CMP[ot](left, right))
             except _HOST_ERRORS as e:
                 raise self._conv(e) from None
+            self._after()
             if not r:
                 return False
             left = right
@@ -1126,13 +1358,13 @@ class Interpreter:
             self._key(x)
             return x in container
         if t is list or t is tuple:
-            if type(x) not in _SCALARS:
-                self._measure(x)
-                self._measure(container)
+            self._scan(container, x)
             return x in container
         if t is str:
             if type(x) is not str:
                 raise self._err("TypeError", f"'in <string>' requires string as left operand, not {_tname(x)}")
+            if len(container) >= 1024:
+                self._work(len(container) * min(max(len(x), 1), 128))
             return x in container
         if t is LazyIter:
             for item in self._each(container):
@@ -1143,9 +1375,11 @@ class Interpreter:
         raise self._err("TypeError", f"argument of type '{_tname(container)}' is not iterable")
 
     def _e_slice(self, node, sc):
-        return slice(None if node.lower is None else self.ev(node.lower, sc),
-                     None if node.upper is None else self.ev(node.upper, sc),
-                     None if node.step is None else self.ev(node.step, sc))
+        parts = [None if n is None else self.ev(n, sc) for n in (node.lower, node.upper, node.step)]
+        for x in parts:                                 # a slice never carries anything but ints (audit INT-5)
+            if x is not None and type(x) is not int and type(x) is not bool:
+                raise self._err("TypeError", "slice indices must be integers or None")
+        return slice(*parts)
 
     def _e_subscript(self, node, sc):
         return self._getitem(self.ev(node.value, sc), self.ev(node.slice, sc))
@@ -1254,7 +1488,7 @@ class Interpreter:
         def gen():
             for _ in self._comp(node.generators, 0, csc):
                 yield self.ev(node.elt, csc)
-        return LazyIter(gen(), self)
+        return LazyIter(gen(), self, 1024)
 
     def _e_lambda(self, node, sc):
         return self._closure(node, sc, "<lambda>", True)
@@ -1280,7 +1514,7 @@ class Interpreter:
         elif conv == 114:
             v = self.srepr(v)
         elif conv == 97:
-            v = self.srepr(v).encode("ascii", "backslashreplace").decode("ascii")
+            v = self._out(self.srepr(v).encode("ascii", "backslashreplace").decode("ascii"))
         spec = ""
         if node.format_spec is not None:
             spec = self.ev(node.format_spec, sc)
@@ -1311,6 +1545,8 @@ class Interpreter:
             if kw.arg is None:
                 if type(v) is not dict:
                     raise self._err("TypeError", f"argument after ** must be a dict, not {_tname(v)}")
+                self._alloc(_SLOT[dict] * len(v))       # the keyword dict the host builds (and **kwargs keeps)
+                self._work(len(v) << 8)
                 for k, x in v.items():
                     if type(k) is not str:
                         raise self._err("TypeError", "keywords must be strings")
@@ -1339,9 +1575,11 @@ class Interpreter:
             return self._call_closure(fn, args, kwargs)
         if t is BuiltinFn:
             try:
-                return fn.fn(*args, **kwargs)
+                r = fn.fn(*args, **kwargs)
             except _HOST_ERRORS as e:
                 raise self._conv(e) from None
+            self._after()
+            return r
         if t is ExcType:
             if kwargs:
                 raise self._err("TypeError", f"{fn.name}() takes no keyword arguments")
@@ -1373,7 +1611,11 @@ class Interpreter:
         for p, v in zip(pos, args):
             out[p.arg] = v
         if a.vararg is not None:
-            out[a.vararg.arg] = tuple(args[len(pos):])
+            out[a.vararg.arg] = rest = tuple(args[len(pos):])
+            if rest:
+                if len(rest) > 4:
+                    self._alloc(8 * len(rest))
+                self._hdepth(rest)
         posonly = {p.arg for p in a.posonlyargs}
         named = {p.arg for p in a.args + a.kwonlyargs}
         extra: dict = {}
@@ -1411,35 +1653,70 @@ class Interpreter:
         self._big(obj)
         try:
             if t is str and name in _STR_SIMPLE:
+                n = len(obj)
+                m = extra = 0
                 for x in args:
-                    self._scalar_arg(x)
+                    m, extra = self._scalar_arg(x, n, m, extra)
                 for x in kwargs.values():
-                    self._scalar_arg(x)
-                return self._out(getattr(obj, name)(*args, **kwargs))
-            return _METHOD_IMPL[(t if t is not bool else int, name)](self, obj, *args, **kwargs)
+                    m, extra = self._scalar_arg(x, n, m, extra)
+                if n >= 1024 or extra:                  # the scan is paid before it runs (audit INT-3)
+                    self._work(n * (max(m, 1) if name in _STR_QUADRATIC else min(max(m, 1), 128)) + extra)
+                r = getattr(obj, name)(*args, **kwargs)
+                if type(r) is list or type(r) is tuple:     # split / partition: one new str per element
+                    self._alloc(48 * len(r) + (n if obj.isascii() else 4 * n))
+                r = self._out(r)
+            else:
+                key = (t if t is not bool else int, name)
+                if kwargs:                              # keywords never reach an implementation's own parameters
+                    ok = _KW_METHODS.get(key, frozenset())
+                    if ok is not None and not ok.issuperset(kwargs):
+                        raise self._err("TypeError", f"{name}() got an unexpected keyword argument")
+                r = _METHOD_IMPL[key](self, obj, *args, **kwargs)
         except _HOST_ERRORS as e:
             raise self._conv(e) from None
+        self._after()
+        return r
 
-    def _scalar_arg(self, x) -> None:
+    def _scalar_arg(self, x, n: int, m: int, extra: int) -> tuple[int, int]:
+        """Type check of one argument of a str method on a str of ``n`` characters -> (longest str argument,
+        bytes compared for a tuple of prefixes / suffixes)."""
         t = type(x)
-        if t is str or t is int or t is NoneType or t is bool:
-            return
+        if t is str:
+            return (len(x) if len(x) > m else m), extra
+        if t is int or t is NoneType or t is bool:
+            return m, extra
         if t is tuple and all(type(y) is str for y in x):
-            return
+            return m, extra + 4 * min(sum(map(len, x)), n * len(x))
         raise self._err("TypeError", f"unsupported argument of type {_tname(x)} for a str method")
 
     def _sorted(self, items: list, key, reverse) -> list:
         if type(reverse) not in (bool, int):
             raise self._err("TypeError", "reverse must be a bool")
         keys = items if key is None else [self.call_value(key, [x], {}) for x in items]
-        if any(type(k) not in _SCALARS for k in keys):
-            self._measure(keys)
+        self._order_cost(keys, max(1, len(keys).bit_length()))
         self._alloc(8 * len(items))
         self.fuel -= len(items)
         if self.fuel < 0:
             raise FuelExhausted(f"fuel exhausted ({self.limits.fuel} evaluation steps)")
         order = sorted(range(len(items)), key=keys.__getitem__, reverse=bool(reverse))
         return [items[i] for i in order]
+
+    def _order_cost(self, keys: list, passes: int) -> None:
+        """Before the host orders ``keys`` (sort: about log2(n) passes; min / max: one): every pass can compare
+        every key with another one byte by byte."""
+        chars = 0
+        plain = True
+        for k in keys:
+            t = type(k)
+            if t is str:
+                chars += len(k)
+            elif t not in _SCALARS:
+                plain = False
+                break
+        if plain:
+            self._work(4 * chars * passes)
+        else:
+            self._work((self._measure(keys)[0] << 7) * passes)
 
     def _hashables(self, it) -> list:
         xs = self._mat(it)
@@ -1472,7 +1749,11 @@ class Interpreter:
                     raise NonPlainResult(msg)
                 raise self._err("TypeError", msg)
         try:
-            return json.loads(json.dumps(v))
+            # a result must be strict JSON: inf / nan are refused, not sent on as Infinity / NaN (audit INT-12)
+            text = json.dumps(v, allow_nan=not hard)
+            if len(text) > self.limits.max_wire:        # the same limit under interp and interp-proc (audit INT-9)
+                raise SizeExceeded(f"{what}: {len(text)} bytes of JSON exceed the limit of {self.limits.max_wire}")
+            return json.loads(text)
         except RecursionError:
             raise DepthExceeded(f"{what} is nested too deeply") from None
         except (TypeError, ValueError) as e:
@@ -1506,9 +1787,7 @@ class Interpreter:
                 raise ActionRefusedAbort(f"{a[0]}: {reply['refused']}")
             if not reply.get("ok"):
                 raise I._err("ToolError", f"{a[0]} failed: {str(reply.get('obs'))[:400]}")
-            obs = _maybe_json(reply.get("obs"))
-            I._alloc(I._measure(obs, False)[0] * 8)
-            return obs
+            return I._admit(_maybe_json(reply.get("obs")))         # the caps of any value (audit INT-6)
 
         def b_require(cond, msg="precondition failed"):
             if not cond:
@@ -1528,9 +1807,7 @@ class Interpreter:
         def b_json_loads(s):
             if type(s) is not str:
                 raise TypeError(f"json_loads() needs a str, not {_tname(s)}")
-            v = json.loads(s)
-            I._alloc(I._measure(v, False)[0] * 8)
-            return v
+            return I._admit(json.loads(s))                          # the caps of any value (audit INT-6)
 
         def b_json_dumps(obj, indent=None, sort_keys=False):
             if indent is not None and (type(indent) is not int or not 0 <= indent <= 8):
@@ -1614,6 +1891,7 @@ class Interpreter:
             r = range(*a)
             if len(r) > I.max_coll:
                 raise SizeExceeded(f"range of {len(r)} elements exceeds the limit of {I.max_coll}")
+            I._alloc(32 * len(r))                                    # one int object per element
             return I._out(list(r))
 
         def b_enumerate(it, start=0):
@@ -1632,7 +1910,7 @@ class Interpreter:
             def gen():
                 for xs in zip(*iters):
                     yield I.call_value(f, list(xs), {})
-            return LazyIter(gen(), I)
+            return LazyIter(gen(), I, 768)
 
         def b_filter(f, it):
             src = I._iter(it)
@@ -1641,7 +1919,7 @@ class Interpreter:
                 for x in src:
                     if (x if f is None else I.call_value(f, [x], {})):
                         yield x
-            return LazyIter(gen(), I)
+            return LazyIter(gen(), I, 768)
 
         def b_reversed(seq):
             if type(seq) not in (list, tuple, str):
@@ -1675,8 +1953,7 @@ class Interpreter:
                     raise ValueError(f"{name}() arg is an empty sequence")
                 return default
             keys = items if key is None else [I.call_value(key, [x], {}) for x in items]
-            if any(type(k) not in _SCALARS for k in keys):
-                I._measure(keys)
+            I._order_cost(keys, 1)
             return items[pick(range(len(items)), key=keys.__getitem__)]
 
         def b_min(*a, key=None, default=_MISSING):
@@ -1813,9 +2090,11 @@ def _s_zfill(I, o, w):
     return I._out(o.zfill(w))
 
 
-def _s_replace(I, o, old, new, count=-1):
+def _s_replace(I, o, old, new, /, count=-1):
     if type(old) is not str or type(new) is not str or type(count) not in (int, bool):
         raise TypeError("replace() needs (str, str[, int])")
+    if len(o) >= 1024:
+        I._work(len(o) * min(max(len(old), 1), 128))
     if len(new) > len(old):
         n = o.count(old)
         if count >= 0:
@@ -1835,12 +2114,6 @@ def _s_join(I, o, it):
     if total + len(o) * max(0, len(xs) - 1) > I.max_str:
         raise SizeExceeded(f"join() result exceeds the limit of {I.max_str} characters")
     return I._out(o.join(xs))
-
-
-def _needle(I, x, container) -> None:
-    if type(x) not in _SCALARS:
-        I._measure(x)
-        I._measure(container)
 
 
 def _l_append(I, o, x):
@@ -1864,21 +2137,21 @@ def _l_pop(I, o, *i):
 
 
 def _l_remove(I, o, x):
-    _needle(I, x, o)
+    I._scan(o, x)
     o.remove(x)
 
 
 def _l_index(I, o, x, *rest):
-    _needle(I, x, o)
+    I._scan(o, x)
     return o.index(x, *rest)
 
 
 def _l_count(I, o, x):
-    _needle(I, x, o)
+    I._scan(o, x)
     return o.count(x)
 
 
-def _l_sort(I, o, *, key=None, reverse=False):
+def _l_sort(I, o, /, *, key=None, reverse=False):
     o[:] = I._sorted(list(o), key, reverse)
 
 
@@ -1908,6 +2181,7 @@ def _d_values(I, o):
 
 
 def _d_items(I, o):
+    I._alloc(72 * len(o))                                                # one pair tuple per item
     return I._out(list(o.items()))
 
 
@@ -1927,7 +2201,7 @@ def _d_setdefault(I, o, k, d=None):
     return o.setdefault(k, d)
 
 
-def _d_update(I, o, *a, **kw):
+def _d_update(I, o, /, *a, **kw):
     new = I._all["dict"].fn(*a, **kw)
     if len(o) + len(new) > I.max_coll:
         raise SizeExceeded(f"dict would exceed the limit of {I.max_coll} elements")
@@ -1993,6 +2267,8 @@ assert all((t if t is not bool else int, n) in _METHOD_IMPL
            for t, ns in METHODS.items() for n in ns if not (t is str and n in _STR_SIMPLE))
 
 IMPLEMENTED_NAMES = frozenset(Interpreter(lambda a, k: {"refused": "no broker"})._all)
+# audit INT-2: every name of the runtime is reserved -- never bound by skill code, never the name of a skill
+RESERVED_NAMES = IMPLEMENTED_NAMES
 
 
 # ----------------------------------------------------------------------------------------------- one run
@@ -2027,7 +2303,8 @@ def run_interp(sources: dict[str, str], entry: str, args: dict, handle: Callable
 
     def done(ok, result=None, error_type="", error=""):
         return {"ok": ok, "result": result, "error_type": error_type, "error": str(error)[:500],
-                "check_failed": list(it.check_failures), "timed_out": error_type == "DeadlineExceeded",
+                "check_failed": list(it.check_failures),
+                "timed_out": error_type in ("DeadlineExceeded", "Timeout"),
                 "fuel_used": int(lim.fuel) - max(it.fuel, 0)}
 
     if entry not in sources:
@@ -2043,10 +2320,17 @@ def run_interp(sources: dict[str, str], entry: str, args: dict, handle: Callable
                 return done(False, None, "SkillValidationError", "not interpretable: too deeply nested")
     try:
         try:
-            call_args = json.loads(json.dumps(args, default=str))        # detached from the caller's objects
-            if not isinstance(call_args, dict) or not all(isinstance(k, str) for k in call_args):
-                return done(False, None, "TypeError", "bad arguments or type error: arguments must be a dict")
+            if not isinstance(args, dict) or not all(isinstance(k, str) for k in args):
+                return done(False, None, "TypeError", "bad arguments or type error: arguments must be a dict "
+                                                      "with string keys")
+            try:                                        # detached from the caller's objects; strict: a non-JSON
+                call_args = json.loads(json.dumps(args))    # value is refused, never stringified (audit INT-11b)
+            except (TypeError, ValueError, RecursionError) as e:
+                return done(False, None, "TypeError", f"bad arguments or type error: arguments must be plain JSON "
+                                                      f"data ({type(e).__name__}: {e})")
+            it._admit(call_args)
             result = it.run(entry, call_args)
+            it._check_deadline()                        # an overrun inside the last host call fails the run (INT-3)
             result = it.plain_json(result, "the value the skill returns", True)
             return done(True, result)
         except SkillRaise as sr:
@@ -2076,5 +2360,5 @@ def run_interp(sources: dict[str, str], entry: str, args: dict, handle: Callable
 
 __all__ = ["INTERP_VERSION", "InterpLimits", "Interpreter", "run_interp", "check_source", "InterpError",
            "UnsupportedSyntax", "ResourceError", "FuelExhausted", "DepthExceeded", "SizeExceeded", "IntTooLarge",
-           "DeadlineExceeded", "ActionRefusedAbort", "NonPlainResult", "METHODS", "ALL_METHODS",
-           "IMPLEMENTED_NAMES", "NAMEABLE_EXCEPTIONS"]
+           "DeadlineExceeded", "HostCallTimeout", "ActionRefusedAbort", "NonPlainResult", "METHODS", "ALL_METHODS",
+           "IMPLEMENTED_NAMES", "RESERVED_NAMES", "NAMEABLE_EXCEPTIONS"]

@@ -95,7 +95,7 @@ class RegressionCase:
 
 @dataclasses.dataclass
 class EvidenceItem:
-    level: str                    # "S" | "L1" | "L2" | "L3"
+    level: str                    # "S" | "L1" | "L2" | "L3" | "C" (SWM3: the contract rung)
     case: str                     # case id or "" (S)
     verdict: str                  # "pass" | "fail" | "inconclusive"
     reasons: list[str] = dataclasses.field(default_factory=list)
@@ -156,6 +156,11 @@ class SkillRecord:
     holds: list[str] = dataclasses.field(default_factory=list)              # reasons the candidate may not advance
     created: float = dataclasses.field(default_factory=time.time)
     meta: dict[str, Any] = dataclasses.field(default_factory=dict)
+    # SWM3: the first-class contract (skill_contract.py: typed parameters, capabilities, pre / postconditions,
+    # effects, invariants, failure modes, dependencies, interface hash, provenance, validation history), versioned
+    # and serialised with the record; and the lifecycle events (lifecycle.py), appended by SkillLibrary only
+    contract: dict[str, Any] = dataclasses.field(default_factory=dict)
+    history: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
     # -------------------------------------------------------------------------------------------- identity
     @property
@@ -165,6 +170,21 @@ class SkillRecord:
     @property
     def digest(self) -> str:
         return code_digest(self.code)
+
+    @property
+    def contract_digest(self) -> str:
+        """Digest of the contract's normative part ("" without a contract); see skill_contract.contract_digest."""
+        if not self.contract:
+            return ""
+        from .skill_contract import contract_digest
+        return contract_digest(self.contract)
+
+    @property
+    def full_digest(self) -> str:
+        """Code + contract: what a listing pins and what the component digest covers (SWM3)."""
+        if not self.contract:
+            return self.digest
+        return hashlib.sha256((self.digest + ":" + self.contract_digest).encode()).hexdigest()
 
     @property
     def admitted(self) -> bool:

@@ -2,7 +2,9 @@
 
 Planning model. Facts: ``at:<resource>`` (a view was reached), ``have:<entity>.<field>`` (the agent holds a value
 of that entity field, e.g. a record id), ``done:<operation>``. Every observed transition is a hyper-edge
-``preconditions -> effects`` with cost ``1/p (+2 if the edge regressed)``, p = the edge's confidence:
+``preconditions -> effects`` with cost ``1/p (+2 if the edge regressed, +WRITE_COST for a write)``, p = the edge's
+confidence (``model.confidence``: posterior over the outcomes of its argument pattern; argument-content failures
+weigh little, "service not connected" failures not at all; only environment-class failures make it "regressed"):
 
 * preconditions: being at the source view (located operations, i.e. GUI controls); for each parameter of the arg
   pattern whose values were observed to come from earlier responses (value flow) or that is a path id of an entity
@@ -21,9 +23,12 @@ import re
 from typing import Any
 
 from .adapters import AutoAdapter, path_entities
-from .model import Session, SMap, confidence, is_flag, is_id_key, laplace
+from .model import Session, SMap, canon_event, confidence, explain_split, is_flag, is_id_key
+from .routes import scope_of
 
 DOC_P = 0.4
+WRITE_COST = 0.25   # extra cost of a write used on the way (a read is the cheaper way to obtain an id)
+_STRUCTURED = re.compile(r"[/:@{}~|]|^(get|post|put|patch|delete|head|options)_", re.I)
 _SET = re.compile(r"^(.+?): .*->(.+)$")  # side effect "entity.field: old->new" -> fact set:entity.field=new
 _STOP = {"the", "a", "an", "of", "to", "for", "in", "on", "and", "or", "with", "id", "have", "get", "is", "by",
          "from", "that", "this", "it", "all", "any", "me", "my", "v1", "v2", "v3", "api"}
@@ -48,6 +53,12 @@ class MapQuery:
     def __init__(self, smap: SMap, adapter: Any = None) -> None:
         self.m = smap
         self.adapter = adapter or AutoAdapter()
+        self._prod: tuple[tuple[int, int], dict[str, list[str]]] | None = None
+
+    def parse(self, action: str, args: dict[str, Any] | None, ok: bool, observation: Any,
+              session: Session | None = None) -> Any:
+        """Adapter event of a raw step, re-derived against this map's routing knowledge (read-only)."""
+        return canon_event(self.m, self.adapter.parse(action, args or {}, ok, observation), session)
 
     # ============================================================================================ describing
     def param_source(self, o: dict[str, Any], k: str) -> dict[str, Any]:
@@ -81,8 +92,16 @@ class MapQuery:
 
     def producers(self, fact: str) -> list[str]:
         y = fact.removeprefix("have:")
-        return sorted((o for o, x in self.m["operations"].items() if x.get("yields", {}).get(y)),
-                      key=lambda o: (-self.m["operations"][o]["yields"][y], o))
+        stamp = (self.m.d["clock"], len(self.m["operations"]))
+        if self._prod is None or self._prod[0] != stamp:
+            idx: dict[str, list[str]] = {}
+            for o, x in self.m["operations"].items():
+                for yy, n in x.get("yields", {}).items():
+                    if n:
+                        idx.setdefault(yy, []).append(o)
+            self._prod = (stamp, idx)
+        ops = self.m["operations"]
+        return sorted(self._prod[1].get(y, []), key=lambda o: (-ops[o]["yields"][y], o))
 
     def _from(self, ef: str) -> str:
         prods = self.producers(f"have:{ef}")
@@ -113,12 +132,31 @@ class MapQuery:
                 out[f"doc.{k}"] = f"{d.get('type') or '?'}, {'required' if d.get('required') else 'optional'} (docs only)"
         return out
 
+    def service_condition(self, op: str) -> dict[str, Any] | None:
+        """The availability condition of the operation's service, if one was learned: in some episodes the first
+        call to it answered "not connected" and nothing of it worked. Observable flag: that first call's outcome."""
+        o = self.m["operations"][op]
+        if o["located"]:
+            return None
+        scope = scope_of(o["resource"])
+        a = ((self.m["apps"].get(o["app"]) or {}).get("avail") or {}).get(scope)
+        if not a or a.get("unavailable", 0) <= 0:
+            return None
+        err = max(sorted(a["errors"]), key=lambda k: a["errors"][k]) if a["errors"] else ""
+        return {"scope": scope, "flag": f"svc:{scope}", "connected_episodes": a["connected"],
+                "unavailable_episodes": a["unavailable"], "error": err[:100],
+                "own_failures": ((o.get("avail") or {}).get("svc") or {}).get("unavailable", 0)}
+
     def availability(self, op: str) -> list[str]:
         o = self.m["operations"][op]
         out = []
         if o["located"]:
             out.append(f"only on {o['resource']}")
-        from .model import explain_split
+        sc = self.service_condition(op)
+        if sc:
+            out.append(f"only when {sc['scope']} is connected in this workspace: in {sc['unavailable_episodes']} of "
+                       f"{sc['unavailable_episodes'] + sc['connected_episodes']} episodes its first call answered "
+                       f"\"{sc['error'][:70]}\" and no call to it worked (check with one cheap read first)")
         av = o.get("avail") or {}
         sp = explain_split(av.get("ctx", {}), av.get("n", 0)) if av else None
         if sp:
@@ -152,7 +190,7 @@ class MapQuery:
     # ============================================================================================ 1. where_am_i
     def where_am_i(self, action: str, args: dict[str, Any] | None, ok: bool, observation: Any,
                    session: Session | None = None) -> dict[str, Any]:
-        e = self.adapter.parse(action, args or {}, ok, observation)
+        e = self.parse(action, args, ok, observation, session)
         sig = (e.dst if (e.ok or e.located) else None) or e.src or (session.state if session else None)
         if sig is None:
             return {"recognized": False, "state": None, "reason": "the observation names no resource"}
@@ -177,7 +215,11 @@ class MapQuery:
                 "parent": r.get("parent"), "operations": self.m.ops_of(sig)[:10], "flags": flags}
 
     # ============================================================================================ planning graph
-    def edges(self, flags: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    def edges(self, flags: dict[str, Any] | None = None, at: str | None = None) -> list[dict[str, Any]]:
+        """The planning hyper-graph. ``flags``: observed flags of the state the agent is in (``at``) and
+        ``svc:<scope>`` availability flags of this episode. A flag condition is applied only where it was observed:
+        to the located edges leaving ``at`` (a control known to fail in the current state can only be used after
+        arriving there again, e.g. with another record), and to non-located edges."""
         m, flags, out = self.m, flags or {}, []
         used = set()
         for tkey, t in sorted(m["transitions"].items()):
@@ -191,29 +233,55 @@ class MapQuery:
                 if b.get("fact") and b["fact"] not in pre:
                     pre.append(b["fact"])
             pre += [f"done:{x}" for x in sorted(o.get("requires_ops", {})) if x in m["operations"]]
-            eff = [f"done:{t['op']}"] + sorted({f"at:{oc['dst']}" for oc in t["outcomes"].values() if oc["ok"]})
+            dsts = sorted({oc["dst"] for oc in t["outcomes"].values() if oc["ok"]})
+            eff = [f"done:{t['op']}"] + [f"at:{d}" for d in dsts]
+            if o["located"]:
+                eff += [f"arr:{d}" for d in dsts if d != t["src"]]  # arriving (not: already being there)
             eff += [f"have:{y}" for y in sorted(o["yields"])]
             eff += sorted({f"set:{mm.group(1)}={mm.group(2)}" for se in t["side_effects"]
                            for mm in [_SET.match(se)] if mm})
-            p, cond = confidence(t), None
+            p, cond, cstruct = confidence(t), None, None
             sp = m.split_of(t)
             if sp:
                 okv = sorted(v for v, c in sp[1].items() if c == "ok")
-                cond = f"only when {sp[0]} in {okv}"
-                if sp[0] in flags:
-                    p = m.conf(t) if str(flags[sp[0]]) in okv else 0.02
+                cond, cstruct = f"only when {sp[0]} in {okv}", {"flag": sp[0], "ok": okv}
+                here = (not o["located"]) or at == t["src"]
+                if sp[0] in flags and here:
+                    if str(flags[sp[0]]) in okv:
+                        p = m.conf(t)
+                    elif o["located"]:  # known to fail in the state the agent is in: only after arriving anew
+                        p = min(m.conf(t), 0.6)
+                        pre = [f"arr:{t['src']}" if f == f"at:{t['src']}" else f for f in pre]
+                    else:
+                        p = 0.02
                 else:
                     p = min(m.conf(t), 0.6)  # the condition is not known to hold
+            sc = self.service_condition(t["op"])
+            if sc and str(flags.get(sc["flag"], "")) == "unavailable":
+                p = 0.02  # the service is known not to be connected in this episode
+            cost = 1.0 / max(p, 0.02) + (2.0 if t["regressed"] else 0.0) + (0.0 if o["read"] or o["located"]
+                                                                               else WRITE_COST)
             out.append({"id": tkey, "op": t["op"], "src": t["src"], "pre": pre, "eff": eff, "p": p, "binds": binds,
-                        "cost": round(1.0 / max(p, 0.02) + (2.0 if t["regressed"] else 0.0), 3), "verified": True,
-                        "cond": cond, "regressed": t["regressed"],
+                        "cost": round(cost, 3), "verified": True,
+                        "cond": cond, "cstruct": cstruct, "regressed": t["regressed"], "avail": sc,
                         "evidence": f"ok {t['ev']['n_for']}/{t['ev']['n_for'] + t['ev']['n_against']}"})
-        for _, r in sorted(m["relations"].items()):  # two entity types observed to share record ids: same ids
-            if r["basis"].get("same_id") and r["field"] == (m["entities"].get(r["src"]) or {}).get("id_field"):
+        for _, r in sorted(m["relations"].items()):  # two entity types OBSERVED to share record ids: same ids
+            if r["basis"].get("same_id") and m.relation_status(r) == "observed" \
+                    and r["field"] == (m["entities"].get(r["src"]) or {}).get("id_field") \
+                    and not (m["entities"].get(r["src"]) or {}).get("poly"):
                 dst_id = (m["entities"].get(r["dst"]) or {}).get("id_field") or "id"
                 out.append({"id": f"same:{r['src']}={r['dst']}", "op": None, "src": None, "p": 1.0, "cost": 0.01,
                             "pre": [f"have:{r['src']}.{r['field']}"], "eff": [f"have:{r['dst']}.{dst_id}"],
                             "binds": {}, "verified": True, "cond": None, "regressed": False, "evidence": ""})
+        for un, x in sorted(m["entities"].items()):  # a typed record id is also an id of the union it came from
+            if not x.get("poly") or not x.get("id_field"):
+                continue
+            for mem in sorted(x.get("members", {})):
+                mid = (m["entities"].get(mem) or {}).get("id_field")
+                if mid:
+                    out.append({"id": f"member:{mem}<{un}", "op": None, "src": None, "p": 1.0, "cost": 0.01,
+                                "pre": [f"have:{mem}.{mid}"], "eff": [f"have:{un}.{x['id_field']}"], "binds": {},
+                                "verified": True, "cond": None, "regressed": False, "evidence": ""})
         for op, o in sorted(m["operations"].items()):  # known to exist (docs / advertised control), never executed
             if op in used or o["ev"]["n_for"] + o["ev"]["n_against"] > 0:
                 continue
@@ -280,6 +348,7 @@ class MapQuery:
             if best[f] not in order:
                 order.append(best[f])
         expand(goal)
+        needed = {goal} | {f for i in order for f in edges[i]["pre"]}
         steps, conf = [], 1.0
         for i in order:
             e = edges[i]
@@ -293,9 +362,19 @@ class MapQuery:
                   "needs": [f for f in e["pre"] if f not in init]}
             if e["cond"]:
                 st["condition"] = e["cond"]
+                st["cond"] = e.get("cstruct")
+            if e.get("avail"):
+                st["available_when"] = f"{e['avail']['scope']} is connected in this workspace"
+            yw = {y: w for y, w in (o.get("yields_when") or {}).items() if f"have:{y}" in needed}
+            if yw:  # a polymorphic endpoint: the step yields THIS entity only under this constraint
+                st["entity_constraint"] = {y.rpartition(".")[0]: _constraint(w["basis"], y.rpartition(".")[0])
+                                           for y, w in sorted(yw.items())}
+            if o["creates"] and not o["read"]:
+                st["creates"] = sorted(o["creates"])
             if e["regressed"]:
                 st["warning"] = "this step used to work and failed last time (contradiction recorded)"
-            fails = sorted(o["failures"].items(), key=lambda kv: -kv[1]["n"])[:1]
+            fails = sorted(((k, f) for k, f in o["failures"].items() if f.get("class") != "avail"),
+                           key=lambda kv: -kv[1]["n"])[:1]
             if fails:
                 err, f = fails[0]
                 fix = sorted(f["fixes"].items(), key=lambda kv: -kv[1])[:1]
@@ -307,6 +386,49 @@ class MapQuery:
                 **({} if verified else {"note": "steps marked verified=false were never executed; not guaranteed"})}
 
     # ============================================================================================ 2. how_to_reach
+    def services_named(self, text: str) -> set[str]:
+        """Apps the text names: by app name or by a product of a gateway app (``drive`` -> its app)."""
+        words = {w.lower() for w in re.split(r"[^A-Za-z0-9]+", str(text)) if w}
+        out = {a for a in self.m["apps"] if a.lower() in words}
+        for a, x in self.m["apps"].items():
+            for scope in (x.get("avail") or {}):
+                if "/" in scope and scope.split("/", 1)[1].lower() in words:
+                    out.add(a)
+        return out
+
+    def rank_operations(self, intent: str = "", *, entity: str = "", verb: str = "") -> list[tuple[float, str]]:
+        """Operations matching a free-text intent, best first. A service named in the text CONSTRAINS the
+        candidates (never an operation of another service); the action verb must fit the operation; ties are
+        broken by evidence (executed more often first)."""
+        m = self.m
+        svc = self.services_named(f"{intent} {entity}")
+        svc_toks = {t for a in svc for t in toks(a)}
+        q = set(toks(f"{intent} {entity}")) - svc_toks
+        vq = set(toks(f"{intent} {verb}"))
+        classes = {cls for cls, syn in VERBS.items() if cls in vq or vq & set(syn)}
+        methods = {v for cls in classes for v in VERBS[cls]} | classes
+        write_only = bool(classes) and "read" not in classes
+        scored = []
+        for op, o in m["operations"].items():
+            if svc and o["app"] not in svc:
+                continue
+            name, purpose = set(toks(o["label"] + " " + op)), set(toks(o["purpose"]))
+            ent = set(toks((m["resources"].get(o["resource"]) or {}).get("entity") or ""))
+            s = sum(2.0 if t in name else (1.0 if t in purpose else 0.0) for t in q)
+            s += 1.0 * len(q & ent)
+            if s <= 0:
+                continue
+            fits = o["kind"] in methods or bool(name & methods)
+            if fits:
+                s += 1.5
+            elif classes and (write_only and o["read"] or not (purpose & methods)):
+                s *= 0.6  # the verb asked for is not what this operation does
+            n = o["ev"]["n_for"] + o["ev"]["n_against"]
+            s *= 0.5 + (confidence(o) if n else DOC_P)
+            scored.append((round(s, 3), op))
+        scored.sort(key=lambda x: (-x[0], -m["operations"][x[1]]["ev"]["n_for"], x[1]))
+        return scored
+
     def goal_fact(self, target: str) -> tuple[str | None, str]:
         m, t = self.m, str(target or "").strip()
         bare = t[5:] if t.startswith("done:") else t
@@ -326,21 +448,39 @@ class MapQuery:
             return f"at:{t}", "resource"
         if t in m["entities"]:
             return f"have:{t}.{m['entities'][t]['id_field'] or 'id'}", "entity id"
+        if located:  # the same control on several views: the one used most
+            best = sorted(located, key=lambda o: (-m["operations"][o]["ev"]["n_for"], o))[0]
+            return f"done:{best}", "operation (control on several views; the most used one)"
+        if _STRUCTURED.search(t):  # it NAMES a resource / operation / entity, and the map has no such node
+            return None, f"{t!r} is not a resource, operation or entity in the map"
         q = set(toks(t))
         if not q:
             return None, "empty target"
-        cands: list[tuple[float, int, str, str]] = []
+        svc = self.services_named(t)
+        vq = set(toks(t))
+        if any(cls in vq or vq & set(syn) for cls, syn in VERBS.items()):  # an action: an operation is meant
+            ranked = self.rank_operations(t)
+            if ranked and ranked[0][0] >= 1:
+                return f"done:{ranked[0][1]}", "operation (matched by name within the named service)" if svc \
+                    else "operation (matched by name)"
+            return None, "no operation" + (f" of {', '.join(sorted(svc))}" if svc else "") + " matches the target"
+        q -= {x for a in svc for x in toks(a)}
+        cands: list[tuple[float, int, int, str, str]] = []
         for e, x in m["entities"].items():
+            if svc and x["app"] not in svc:
+                continue
             cands.append((len(q & set(toks(e.split(":")[-1]))) + 0.5 * len(q & set(toks(e.split(":")[0]))), 0,
-                          f"have:{e}.{x['id_field'] or 'id'}", "entity id (matched by name)"))
+                          -x["ev"]["n_for"], f"have:{e}.{x['id_field'] or 'id'}", "entity id (matched by name)"))
         for o, x in m["operations"].items():
-            cands.append((len(q & set(toks(o))) * 0.9 + 0.3 * len(q & set(toks(x["purpose"]))), 1, f"done:{o}",
-                          "operation (matched by name)"))
+            if svc and x["app"] not in svc:
+                continue
+            cands.append((len(q & set(toks(o))) * 0.9 + 0.3 * len(q & set(toks(x["purpose"]))), 1, -x["ev"]["n_for"],
+                          f"done:{o}", "operation (matched by name)"))
         cands = [c for c in cands if c[0] >= 1]
         if not cands:
-            return None, "nothing in the map matches the target"
-        cands.sort(key=lambda c: (-c[0], c[1], c[2]))
-        return cands[0][2], cands[0][3]
+            return None, f"nothing in {', '.join(sorted(svc)) if svc else 'the map'} matches the target"
+        cands.sort(key=lambda c: (-c[0], c[1], c[2], c[3]))
+        return cands[0][3], cands[0][4]
 
     def how_to_reach(self, target: str, *, have: Any = (), at: str | None = None, flags: dict[str, Any] | None = None,
                      banned: Any = (), k: int = 3) -> dict[str, Any]:
@@ -352,7 +492,7 @@ class MapQuery:
         init |= {f"at:{a}/@start" for a in apps} if at is None else {f"at:{at}"}
         if goal in init:
             return {"status": "known", "goal": goal, "steps": [], "cost": 0, "confidence": 1.0, "note": "already holds"}
-        edges = self.edges(flags)
+        edges = self.edges(flags, at)
         banned = set(banned)
         first = self._route(goal, edges, init, banned)
         if first is None:
@@ -381,23 +521,7 @@ class MapQuery:
 
     # ============================================================================================ 3. which_operation
     def which_operation(self, intent: str = "", *, entity: str = "", verb: str = "", k: int = 5) -> dict[str, Any]:
-        q = toks(f"{intent} {entity}")
-        vq = set(toks(f"{intent} {verb}"))
-        methods = {v for cls, syn in VERBS.items() for v in syn if (cls in vq or vq & set(syn))}
-        scored = []
-        for op, o in self.m["operations"].items():
-            name, purpose = set(toks(o["label"] + " " + op)), set(toks(o["purpose"]))
-            ent = set(toks((self.m["resources"].get(o["resource"]) or {}).get("entity") or ""))
-            s = sum(2.0 if t in name else (1.0 if t in purpose else 0.0) for t in set(q))
-            s += 1.0 * len(set(q) & ent)
-            if s <= 0:
-                continue
-            if o["kind"] in methods or name & methods:
-                s += 1.5
-            n = o["ev"]["n_for"] + o["ev"]["n_against"]
-            s *= 0.5 + (confidence(o) if n else DOC_P)
-            scored.append((round(s, 3), op))
-        scored.sort(key=lambda x: (-x[0], x[1]))
+        scored = self.rank_operations(intent, entity=entity, verb=verb)
         if not scored:
             return {"status": "unknown", "reason": "no operation in the map matches", "candidates": []}
         return {"status": "known", "candidates": [dict(self.op_card(op), score=s) for s, op in scored[:k]]}
@@ -441,10 +565,14 @@ class MapQuery:
                                 "history": t["history"][-3:]}
             out.append(d)
         res: dict[str, Any] = {"status": "known", "op": op, "transitions": out}
-        fm = {e[:90]: {"n": f["n"], "fixes": dict(sorted(f["fixes"].items(), key=lambda kv: -kv[1])[:3])}
+        fm = {e[:90]: {"n": f["n"], "fixes": dict(sorted(f["fixes"].items(), key=lambda kv: -kv[1])[:3]),
+                       **({"class": f["class"]} if f.get("class") else {})}
               for e, f in sorted(o["failures"].items(), key=lambda kv: -kv[1]["n"])[:4]}
         if fm:
             res["failure_modes"] = fm
+        av = self.availability(op)
+        if av:
+            res["availability"] = av
         if o["creates"]:
             res["creates"] = sorted(o["creates"])
         return res
@@ -454,7 +582,7 @@ class MapQuery:
                have: Any = (), session: Session | None = None) -> dict[str, Any]:
         """After an unexpected observation: locate, explain the failure if it is a known one, and plan again from
         here without the edge that just failed."""
-        e = self.adapter.parse(action, args or {}, ok, observation)
+        e = self.parse(action, args, ok, observation, session)
         return self.replan_event(goal, e, self.where_am_i(action, args, ok, observation, session), have=have,
                                  session=session)
 
@@ -499,12 +627,25 @@ class MapQuery:
                              "fields": {k: max(f["types"], key=f["types"].get) +
                                         (f" in {sorted(f['values'])}" if f["values"] and len(f["values"]) <= 6 else "")
                                         for k, f in list(sorted(e["fields"].items()))[:25]},
-                             "relations": [f"{r['field']} -> {r['dst']} ({', '.join(f'{b} x{n}' for b, n in sorted(r['basis'].items()))})"
+                             "relations": [f"{r['field']} -> {r['dst']} ({', '.join(f'{b} x{n}' for b, n in sorted(r['basis'].items()))}"
+                                           f"; {m.relation_status(r)})"
                                            for _, r in sorted(m["relations"].items()) if r["src"] == ent][:8],
                              "referenced_by": [f"{r['src']}.{r['field']}" for _, r in sorted(m["relations"].items())
                                                if r["dst"] == ent][:8],
                              "yielded_by": self.producers(f"have:{ent}.{e['id_field'] or 'id'}")[:5]}
+            if e.get("poly"):  # a query / search endpoint's union: its records are typed as these entities
+                out["entity"]["union_of"] = sorted(e.get("members", {}))
         return out
+
+
+def _constraint(basis: str, ent: str) -> str:
+    kind, _, arg = str(basis).partition(":")
+    name = ent.split(":")[-1]
+    if kind == "query":
+        return f"{arg} must name {name}"
+    if kind == "discriminator":
+        return f"records whose {arg} is {name}"
+    return f"records typed {name} by {kind.replace('_', ' ')}"
 
 
 QUERY_KINDS = ("where_am_i", "how_to_reach", "which_operation", "what_happens", "replan", "describe")

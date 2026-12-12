@@ -8,7 +8,16 @@ run time goes through *plugins*, so the loop knows nothing about knowledge, worl
 * ``before_action(ctx, a)``  -> called before every primitive environment action (L0: record a prediction);
 * ``after_action(ctx, t)``   -> called after it with the ``Transition``; may return an *in-task note* that is
                                 appended to the observation the executor sees next (L0/L1, criterion E);
-* ``on_task_end(ctx, ep)``   -> post-task hook (L2 learning happens there, outside the executor's budget).
+* ``on_task_end(ctx, ep)``   -> post-task hook (L2 learning happens there, outside the executor's budget);
+* ``before_turn(ctx)``       -> optional, only with ``online_context=True``: called at every decision boundary (before
+                                each executor turn); may return a short note of dynamic context. Notes are APPENDED
+                                to the conversation (to the newest, not yet sent message, or as a message of their
+                                own with ``context_role``); the system prompt and everything already sent are never
+                                rewritten, so a provider's prompt cache keeps hitting.
+
+Runtime events (``swm2.control.events``): when a plugin carries an event bus (attribute ``bus``) or one is passed to
+``run_task``, the loop publishes ``ObservationReceived`` for every tool result, ``ActionExecuted`` for every
+primitive action (after the ``after_action`` hooks, so plugin state is current) and ``TaskCompleted``.
 
 Every primitive action -- whether the LLM issued it or a skill did -- goes through ``RunContext.execute``, so
 the transition log, the System-1 accounting (actions by source) and the plugin hooks see all of them. The
@@ -33,6 +42,7 @@ SYSTEM_BASE = (
     "complete (or impossible), reply with a final message and no tool call."
 )
 NOTE_HEADER = "[note from your world model]"
+CONTEXT_HEADER = "[context update]"
 BUDGET_HEADER = "[budget]"
 
 
@@ -121,6 +131,9 @@ class BasePlugin:
     def on_task_end(self, ctx: "RunContext", episode: "Episode2") -> None:
         return None
 
+    def before_turn(self, ctx: "RunContext") -> str | None:
+        return None
+
 
 @dataclasses.dataclass
 class NoteEvent:
@@ -148,6 +161,15 @@ class RunContext:
         self._pending_notes: list[tuple[str, str]] = []
         self.scratch: dict[str, Any] = {}  # per-task plugin state (keyed by plugin name by convention)
         self.events: list[dict[str, Any]] = []  # free-form plugin events for the trace bundle
+        self.bus: Any = None  # swm2.control.events.EventBus when a plugin (or the caller) provides one
+        self.context_notes: list[NoteEvent] = []  # notes injected at decision boundaries (online_context)
+
+    def emit(self, kind: str, **data: Any) -> None:
+        """Publish a typed runtime event on the task's bus (no-op without a bus)."""
+        if self.bus is None:
+            return
+        from swm2.control import events as _ev  # noqa: PLC0415 -- only when a bus exists
+        self.bus.publish(getattr(_ev, kind)(action_index=len(self.transitions) - 1, turn=self.turn, **data))
 
     def execute(self, action: str, args: dict[str, Any], *, source: str = "llm") -> tuple[bool, str]:
         """Run one primitive environment action, record it and fire the plugin hooks."""
@@ -164,6 +186,8 @@ class RunContext:
             if note:
                 self._pending_notes.append((p.name, note))
                 self.notes.append(NoteEvent(self.turn, tr.step, p.name, note))
+        self.emit("ActionExecuted", action=action, args=dict(args), ok=tr.ok, observation=tr.observation,
+                  source=source)
         return tr.ok, tr.observation
 
     def log(self, plugin: str, kind: str, **data: Any) -> None:
@@ -222,7 +246,8 @@ class ChatModel(Protocol):
 def run_task(llm: ChatModel, env: ToolEnvironment, task: Task, plugins: list[Plugin] | None = None, *,
              env_name: str = "", system: str | None = None, max_turns: int = 30, max_actions: int | None = 200,
              obs_limit: int = 3000, max_tokens: int = 4096, call_end_hooks: bool = True,
-             execute_final_turn: bool = True, show_budget: bool = False) -> tuple[Episode2, RunContext]:
+             execute_final_turn: bool = True, show_budget: bool = False, online_context: bool = False,
+             context_role: str = "tool", bus: Any = None) -> tuple[Episode2, RunContext]:
     """Run one task with the executor LLM. Returns the episode record and the context (for the trace bundle).
 
     Plugin tools are dispatched by name; any other tool name goes to the environment as a primitive action.
@@ -232,11 +257,19 @@ def run_task(llm: ChatModel, env: ToolEnvironment, task: Task, plugins: list[Plu
     ``execute_final_turn=False`` follows ``verifiers.MultiTurnEnv``: the rollout stops once ``max_turns`` responses
     exist, so tool calls in the last allowed response are not executed. ``show_budget`` appends the remaining
     turn and action budget to every tool result (``budget_line``).
+
+    ``online_context`` (default off): before every executor turn each plugin's ``before_turn(ctx)`` may return a
+    short note; the notes are appended under ``CONTEXT_HEADER`` -- ``context_role="tool"`` (default) to the newest
+    message, which the executor has not seen yet (the last tool result; the user message before the first turn),
+    else as a separate message of that role (``"system"`` / ``"user"``). Nothing already sent is changed.
+    ``bus``: event bus for the typed runtime events (default: the first plugin attribute ``bus`` that is set).
     """
     plugins = list(plugins or [])
     t0 = time.time()
     ctx = RunContext(env, task, plugins, env_name=env_name, obs_limit=obs_limit, max_actions=max_actions)
     ctx.max_turns = max_turns
+    ctx.bus = bus if bus is not None else next((b for b in (getattr(p, "bus", None) for p in plugins)
+                                                if b is not None), None)
     sys_txt = system or task.meta.get("system") or SYSTEM_BASE
     briefs = [b for b in (p.brief(task) for p in plugins) if b]
     brief = "\n\n".join(briefs)
@@ -262,6 +295,25 @@ def run_task(llm: ChatModel, env: ToolEnvironment, task: Task, plugins: list[Plu
     for turn in range(max_turns):
         ctx.turn = turn
         n_turns = turn + 1
+        if online_context:
+            fresh = []
+            for p in plugins:
+                hook = getattr(p, "before_turn", None)
+                try:
+                    note = hook(ctx) if callable(hook) else None
+                except Exception as e:  # noqa: BLE001 -- a plugin bug costs its note, not the task
+                    note = None
+                    ctx.log(getattr(p, "name", "?"), "before_turn_exception", error=str(e)[:500])
+                if note:
+                    fresh.append(NoteEvent(turn, len(ctx.transitions) - 1, p.name, str(note)))
+            if fresh:
+                text = "\n".join(f"{CONTEXT_HEADER} {n.text}" for n in fresh)
+                if context_role == "tool":
+                    messages[-1] = {**messages[-1], "content": f"{messages[-1].get('content') or ''}\n\n{text}"}
+                else:
+                    messages.append({"role": context_role, "content": text})
+                ctx.context_notes += fresh
+                ctx.notes += fresh
         try:
             res = llm.chat(messages, purpose="act", tools=tools or None, max_tokens=max_tokens,
                            meta={"task": task.id, "turn": turn})
@@ -304,6 +356,7 @@ def run_task(llm: ChatModel, env: ToolEnvironment, task: Task, plugins: list[Plu
                     plugin = ""
                     ok, obs = ctx.execute(name, args, source="llm")
             calls.append({"turn": turn, "name": name, "plugin": plugin, "ok": ok})
+            ctx.emit("ObservationReceived", tool=name, ok=bool(ok), chars=len(str(obs)), primitive=not plugin)
             content = str(obs)[:obs_limit]
             notes = ctx.take_notes()
             if notes:
@@ -312,6 +365,7 @@ def run_task(llm: ChatModel, env: ToolEnvironment, task: Task, plugins: list[Plu
                 content += "\n\n" + budget_line(turn + 1, max_turns, len(ctx.transitions), ctx.max_actions,
                                                   final_turn_executes=execute_final_turn)
             messages.append({"role": "tool", "tool_call_id": tc.get("id", ""), "content": content})
+    ctx.emit("TaskCompleted", stopped=stopped, turns=n_turns, actions=len(ctx.transitions))
     ep = Episode2(task, ctx.transitions, final, stopped, usage, n_turns, calls, ctx.notes, ctx.events,
                   len(brief), time.time() - t0, messages)
     if call_end_hooks:

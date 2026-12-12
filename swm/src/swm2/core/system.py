@@ -144,6 +144,31 @@ class SWMConfig:
     experience_k: int = 2
     experience_tokens: int = 400
     experience_enrich_max_tokens: int = 700
+    # SWM3 consolidation (swm2.consolidation). consolidation_v2: the knowledge pass of L3 is the evidence-driven
+    # consolidation (layers E/H/A, confidence, abstraction validated on held-out episodes, contradiction decisions,
+    # quarantine, regression gate, one transaction per run with a report under <root>/consolidation/ and
+    # swm2.consolidation.rollback(repo, run_id)). Off (default): the lexical L3 pass, unchanged.
+    consolidation_v2: bool = False
+    # SWM3 learner variant: "default" (the L2 instructions as they were) or "swm3" (business rules, where the
+    # governing instructions live, traps; no examples / mechanism cards -- those are acquired deterministically --
+    # and the learner is shown longer excerpts of the text sources read before the first write).
+    l2_variant: str = "default"
+    # SWM3 utilization controller and online context (swm2.control), all off by default.
+    # controller: ``swm2.control.Controller`` REPLACES the static knowledge package (KnowledgePlugin and its ``wm``
+    # tool), the experience briefing, the map card / brief and the ``map`` tool: it selects a few typed items per
+    # decision point under a token budget, injects nothing when nothing clears the floor, offers at most one lookup
+    # tool (``recall``) and writes <root>/control/utilization.jsonl plus per-item utility statistics. The structural
+    # map still LEARNS with smap_learn. ``control``: overrides of ``swm2.control.ControlConfig`` (weights, budgets,
+    # floors, what is served). online_context: the executor loop calls the plugins' ``before_turn`` at every decision
+    # boundary, so the controller can inject a short update resolved from the persistent snapshot plus the
+    # task-local overlay (off: the controller acts at task start only; the overlay is still built and logged).
+    # notes_memory: the conventional-notes baseline (``swm2.control.notes``): one learner call per task appends
+    # free text to <root>/notes.md, and the file (cut to notes_tokens) is put in the next task's prompt.
+    controller: bool = False
+    online_context: bool = False
+    control: dict[str, Any] = dataclasses.field(default_factory=dict)
+    notes_memory: bool = False
+    notes_tokens: int = 800
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
         """The executor budget this config gives on ``dev``: explicit fields win over ``dev.protocol``."""
@@ -197,6 +222,26 @@ class ExternalEpisode:
     payload: dict[str, Any] | None = None
     payload_type: str = "swm2.episode.external/1"
     meta: dict[str, Any] = dataclasses.field(default_factory=dict)
+
+
+def _text_sources(transitions: list[Any], *, max_sources: int = 6, min_chars: int = 400) -> list[dict[str, Any]]:
+    """The text-bearing successful reads before the episode's first write, as {action, args, obs} (SWM3 learner
+    variant). A write is an action whose arguments carry method POST/PUT/PATCH/DELETE; documentation lookups
+    (api_search) are skipped. Longest first, at most ``max_sources``; observations are the agent's own."""
+    out: list[dict[str, Any]] = []
+    for x in transitions:
+        d = x.as_dict() if hasattr(x, "as_dict") else dict(x)
+        args = d.get("args") or {}
+        method = str(args.get("method", "")).upper() if isinstance(args, dict) else ""
+        if method in ("POST", "PUT", "PATCH", "DELETE"):
+            break
+        obs = d.get("observation")
+        obs = obs if isinstance(obs, str) else json.dumps(obs, default=str)
+        if not d.get("ok") or d.get("action") in ("api_search", "base64_encode") or len(obs) < min_chars:
+            continue
+        out.append({"action": d.get("action"), "args": args, "obs": obs})
+    out.sort(key=lambda r: -len(r["obs"]))
+    return out[:max_sources]
 
 
 class SWMv2:
@@ -340,7 +385,7 @@ class SWMv2:
         self.l2 = (PostTaskLearner(self.learner_llm, engine=cfg.l2_engine(),
                                    budget=LearnBudget(max_turns=cfg.l2_max_turns, max_tool_calls=cfg.l2_max_tool_calls,
                                                       max_tokens=cfg.l2_max_tokens),
-                                   max_writes=cfg.l2_max_writes,
+                                   max_writes=cfg.l2_max_writes, variant=cfg.l2_variant,
                                    extra_tools=lambda lc: (call(self.skills, "learner_tools", lc, default=[]) or [])
                                    + procedure_tools(lc))
                    if self.learner_llm is not None else None)
@@ -417,6 +462,12 @@ class SWMv2:
         keyer = dev.action_key if dev is not None else (lambda n, a: (n, dict(a or {})))
         cfg = self.config
         out: list[Any] = []
+        if cfg.notes_memory:  # baseline R1: the whole notes file in the prompt (swm2.control.notes)
+            from swm2.control.notes import NotesMemory  # noqa: PLC0415
+            out.append(NotesMemory(self.root, cfg.notes_tokens).plugin(trace.setdefault("notes_memory", {})))
+        if cfg.controller:  # SWM3: the controller replaces every static serving plugin below
+            return out + self._controlled_plugins(task, dev=dev, env=env, trace=trace, scope=scope, ctx=ctx,
+                                                  keyer=keyer)
         if cfg.use_knowledge_plugin:
             out.append(KnowledgePlugin(self.repo, scope, budget_tokens=cfg.briefing_tokens,
                                        now_t=int(self.state["t"]) or None, trace=trace.setdefault("knowledge", {}),
@@ -454,6 +505,54 @@ class SWMv2:
             from swm2.runtime.utilization import UtilizationPlugin  # noqa: PLC0415
             kp = next((p for p in out if getattr(p, "name", None) == "knowledge"), None)
             out.append(UtilizationPlugin(system_root=self.root, knowledge_plugin=kp))
+        return out
+
+    def _controlled_plugins(self, task: Task, *, dev: Any, env: Any, trace: dict[str, Any], scope: str,
+                            ctx: dict[str, Any], keyer: Any) -> list[Any]:
+        """Runtime plugins with ``controller=True``: the world model runtime (learning, optional ``wm_predict``),
+        learned-procedure trigger checks, skills, the structural map in learn-only mode, and the ``Controller`` --
+        the only plugin that serves stored knowledge."""
+        from swm2.control import ControlConfig, Controller  # noqa: PLC0415
+        cfg = self.config
+        ccfg = ControlConfig.from_dict(cfg.control)
+        out: list[Any] = []
+        tools = [s["function"]["name"] for s in env.tool_schemas()] if env is not None else []
+        wm_rt = None
+        if cfg.use_wm_plugin:
+            wm_rt = WorldModelRuntime(self.inner_wm, keyer, in_task=cfg.in_task_learning,
+                                      l1=self.l1 if cfg.in_task_learning else None, trace=trace.setdefault("wm", {}),
+                                      predict_tool=cfg.wm_predict_tool, env_tools=tools)
+            out.append(wm_rt)
+        if cfg.procedures:
+            procs = self.procedures_for(scope, trace=trace.setdefault("procedures", {}), context=ctx)
+            if procs:
+                out.append(ProcedurePlugin(procs, is_write=lambda n, a: not self.wm.is_read(keyer(n, a)[0]),
+                                           instruction=task.instruction, trace=trace["procedures"]))
+        sp = call(self.skills, "plugin", task)
+        skill_tools: list[Any] = []
+        if sp is not None:
+            out.append(sp)
+            if ccfg.skill_hints:
+                try:
+                    skill_tools = list(sp.tools(task))
+                except Exception:  # noqa: BLE001 -- hints are optional; the skills plugin itself is unaffected
+                    skill_tools = []
+        smap = None
+        if cfg.smap_learn:
+            from swm2.smap.plugin import smap_plugin_for  # noqa: PLC0415
+            smap = smap_plugin_for(self.root, learn=True, serve=False, online=cfg.smap_online,
+                                   trace=trace.setdefault("smap", {}),
+                                   env_name=str(getattr(dev, "name", "") or "env"))
+            smap.brief(task)  # loads the persistent map now, so the controller snapshots it (the loop calls it again)
+            out.append(smap)
+        predictor = (lambda a, kw: wm_rt._predict(*keyer(a, kw))) if (wm_rt is not None and ccfg.predictions) else None
+        out.append(Controller(self.root, self.repo, scope, cfg=ccfg, keyer=keyer,
+                              is_read=lambda k: bool(self.wm.is_read(k)), context=ctx,
+                              now_t=int(self.state["t"]) or None, smap_plugin=smap,
+                              episode=trace.get("evidence_id") or str(task.id),
+                              env_name=str(getattr(dev, "name", "") or "env"), env_tools=tools,
+                              trace=trace.setdefault("controller", {}), predictor=predictor,
+                              skill_tools=skill_tools, online=cfg.online_context))
         return out
 
     def procedures_for(self, scope: str, *, trace: dict[str, Any] | None = None,
@@ -521,7 +620,8 @@ class SWMv2:
                                    max_turns=proto["max_turns"], max_actions=proto["max_actions"] or None,
                                    execute_final_turn=proto["execute_final_turn"], show_budget=proto["show_budget"],
                                    obs_limit=int(getattr(dev, "obs_limit", cfg.obs_limit) or cfg.obs_limit),
-                                   max_tokens=cfg.exec_max_tokens)
+                                   max_tokens=cfg.exec_max_tokens, online_context=cfg.online_context)
+        ctl = next((p for p in plugins if getattr(p, "name", None) == "controller"), None) if cfg.controller else None
         # ---------------------------------------------------------------- evaluator side -> scalar feedback
         fb: Feedback = dev.evaluate(ref, env, ep)
         self._feedback.add(fb_id)
@@ -547,7 +647,8 @@ class SWMv2:
                 final=ep.final, stopped=ep.stopped, usage=ep.usage.as_dict(),
                 provenance={"source": "run_task", "repo_head": self.repo.head, "protocol": proto},
                 keyer=dev.action_key, is_read=self.wm.is_read,
-                ids={s["step"]: s["id"] for s in wtrace.get("steps", []) if "id" in s})))
+                ids={s["step"]: s["id"] for s in wtrace.get("steps", []) if "id" in s},
+                learn=learn)))  # learn=False (a frozen probe run): recorded, no experience extracted
         # ---------------------------------------------------------------- L0: episode record + docket clustering
         with self.repo.transaction(f"L0 episode {epid} ({ref})", t=t, author="learner/L0") as tx:
             tx.add(Entry(id=f"e-{epid}", kind="episode", status="confirmed", scope=Scope(paths=[scope] if scope else []),
@@ -561,6 +662,14 @@ class SWMv2:
             docket_ops = write_docket(tx, self.wm, cluster_surprises(surprises_l), scope=scope, episode_ev=ep_ev)
             tx.note(provenance={"episode": ep_ev, "level": "L0"})
         l0_commit = tx.result.snapshot_id if tx.result else None
+        if ctl is not None:  # SWM3 controller: gated promotion of observed overlay facts, then the utilization log
+            try:
+                if learn:
+                    ids = {s["step"]: s["id"] for s in wtrace.get("steps", []) if "id" in s}
+                    ctl.promote(self.repo, t=t, episode_ev=ep_ev, evidence_id=lambda i: ids.get(i, ""))
+                ctl.finish(fb.score, fb.success, learn=learn)
+            except Exception as ex:  # noqa: BLE001 -- bookkeeping must not lose the episode
+                self._journal("controller_error", episode=epid, error=f"{type(ex).__name__}: {ex}"[:500])
         xp_out = None
         if self.experience is not None:  # deterministic extraction: needs no LLM and does not wait for L2
             self._xp("extract", lambda xp: xp.drain(("extract",)))
@@ -584,7 +693,8 @@ class SWMv2:
                                             for s in wtrace.get("steps", [])],
                                notes=[dataclasses.asdict(x) for x in ep.notes], final=ep.final,
                                feedback={**fb.as_dict(), "id": fb_id}, surprises=surprises_l, scope=scope,
-                               actions=list(dict.fromkeys(s["key"] for s in wtrace.get("steps", []))))
+                               actions=list(dict.fromkeys(s["key"] for s in wtrace.get("steps", []))),
+                               sources=_text_sources(ep.transitions) if cfg.l2_variant == "swm3" else [])
             trace["l2"] = self.learn(view, t=t)
             rec["l2"] = {k: trace["l2"][k] for k in ("engine", "stopped", "tool_calls", "ok_calls", "commits")}
         if self.experience is not None:
@@ -593,6 +703,13 @@ class SWMv2:
             rec["experience"] = trace["experience"] = (
                 {"skip_reason": xp_out.get("skip_reason"), "results": xp_out.get("results", [])}
                 if xp_out is not None else {"pending": True})
+        if learn and cfg.notes_memory and self.learner_llm is not None:  # baseline R1: one free-text notes call
+            from swm2.control.notes import NotesMemory  # noqa: PLC0415
+            rec["notes_memory"] = trace.setdefault("notes_memory", {})["update"] = NotesMemory(
+                self.root, cfg.notes_tokens).update(
+                    Metered(self.learner_llm.llm, self.usage, "learner_notes"), episode=epid,
+                    instruction=task.instruction, transitions=[x.as_dict() for x in ep.transitions], final=ep.final,
+                    feedback_text=fb.text)
         # ---------------------------------------------------------------- L3 every K tasks
         self.state["n_episodes"] = n
         self.state["t"] = t + 1
@@ -738,7 +855,12 @@ class SWMv2:
     def consolidate(self, probe: Any = None) -> dict[str, Any]:
         """L3: knowledge consolidation, world-model revision, skills regression, regenerated briefings (and, with
         ``map_l3``, the software map's summaries)."""
-        rep = self.consolidator.run(self.repo, self.wm, t=int(self.state["t"]), skills=self.skills, probe=probe)
+        kpass = None
+        if self.config.consolidation_v2:
+            from swm2.consolidation import system_knowledge_pass  # noqa: PLC0415
+            kpass = system_knowledge_pass(self)
+        rep = self.consolidator.run(self.repo, self.wm, t=int(self.state["t"]), skills=self.skills, probe=probe,
+                                    **({"knowledge_pass": kpass} if kpass is not None else {}))
         if self.config.map_l3:
             rep["map_l3"] = self.map_consolidate()
         self.state["l3_runs"] = int(self.state["l3_runs"]) + 1

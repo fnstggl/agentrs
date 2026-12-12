@@ -106,7 +106,10 @@ def esc():
     run, _ = go("escape_control", src, {})
     assert run.ok, run
     assert run.result["pid"] == 2 and run.result["uid"] != 0 and run.result["cwd"] == "/work"
-    assert run.result["root"] == ["bin", "dev", "etc", "lib", "lib64", "sbin", "skill", "tmp", "usr", "work"]
+    # /lib64 exists on x86_64 (the dynamic loader lives there) and not on aarch64 Debian/Ubuntu; the sandbox
+    # mirrors the host's /lib, /lib64, /bin, /sbin links (runner.SYSTEM_LINKS) and nothing else of the host root
+    system = [d for d in ("bin", "lib", "lib64", "sbin") if os.path.lexists("/" + d)]
+    assert run.result["root"] == sorted(system + ["dev", "etc", "skill", "tmp", "usr", "work"])
 
 
 # ----------------------------------------------------------------------------------------------- probes

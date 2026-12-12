@@ -1,4 +1,4 @@
-#!/usr/bin/python3.13 -IS
+#!/usr/bin/python3.12 -IS
 """swm2 namespace sandbox: a bubblewrap-compatible launcher built only from kernel primitives that already exist
 on this machine (unshare(2) user/mount/pid/net/ipc/uts namespaces, pivot_root(2), bind and idmapped mounts,
 prlimit/setrlimit, cgroup pids/memory controllers). No bubblewrap code is used or installed.
@@ -27,8 +27,10 @@ Guarantees (each is exercised by tests/test_adversarial.py):
   - environment: exactly what the caller passes (bwrap --clearenv / --setenv / --unsetenv); control variables of
     this launcher (SWM2_SBX_*) are removed;
   - resource limits: setrlimit (cpu, address space, file size, open files, processes) on the command, a cgroup
-    (pids.max, memory limit) around the whole sandbox in privileged mode, a size cap on every tmpfs, and a wall
-    clock enforced by the monitor, which kills the pid namespace;
+    (pids.max, memory limit) around the whole sandbox (privileged mode; unprivileged mode on cgroup v2 when the
+    caller has a delegated subtree, see _v2_base), a size cap on every tmpfs, and a wall clock enforced by the
+    monitor, which kills the pid namespace. Strict (spec "strict", the Python API's default; SWM2_SBX_STRICT=1
+    for the shim): a requested cgroup limit that cannot be put in force is a setup error, nothing runs;
   - killed with the parent: the monitor gets PR_SET_PDEATHSIG(SIGKILL) relative to its caller (--die-with-parent),
     pid 1 of the sandbox gets it relative to the monitor, and the death of pid 1 kills the whole pid namespace.
 
@@ -73,6 +75,7 @@ DEV_NODES = ("null", "zero", "full", "random", "urandom", "tty")
 PROC_COVER = ("sys", "sysrq-trigger", "irq", "bus")      # covered only when the command's host uid would be 0
 CONTROL_PREFIX = "SWM2_SBX_"
 EXIT_SETUP, EXIT_TIMEOUT = 1, 124
+CG_LEAF = "box"                  # cgroup v2: the processes live in <sandbox cgroup>/box, the limits are one level up
 
 _libc = ctypes.CDLL(None, use_errno=True)
 _libc.mount.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_ulong, ctypes.c_char_p]
@@ -219,7 +222,7 @@ def default_spec() -> dict:
                                                 "uts": False, "cgroup": False},
             "chdir": None, "env": dict(os.environ), "die_with_parent": False, "new_session": False,
             "hostname": None, "limits": {}, "ro_root": True, "tmpfs_mb": 1024, "record_dir": None,
-            "sandbox_uid": None, "inside_uid": 65534, "strip_setuid": True}
+            "sandbox_uid": None, "inside_uid": 65534, "strip_setuid": True, "strict": False}
 
 
 def _env_int(env, name):
@@ -247,6 +250,8 @@ def apply_control_env(spec: dict, env: dict) -> None:
         spec["record_dir"] = env[CONTROL_PREFIX + "RECORD_DIR"]
     if env.get(CONTROL_PREFIX + "RW_ROOT") == "1":
         spec["ro_root"] = False
+    if env.get(CONTROL_PREFIX + "STRICT") == "1":
+        spec["strict"] = True
     if _env_int(env, "UID") is not None:
         spec["sandbox_uid"] = _env_int(env, "UID")
     inside = env.get(CONTROL_PREFIX + "INSIDE_UID")
@@ -377,19 +382,86 @@ def _sweep_stale(base: str) -> None:
     for n in names:
         pid = n[len("swm2-sbx-"):]
         if pid.isdigit() and not os.path.exists(f"/proc/{pid}"):
-            try:
-                os.rmdir(os.path.join(base, n))
-            except OSError:
-                pass
+            for sub in (os.path.join(n, CG_LEAF), n):
+                try:
+                    os.rmdir(os.path.join(base, sub))
+                except OSError:
+                    pass
+
+
+def _cg_read(path: str) -> str:
+    with open(path) as f:
+        return f.read().strip()
+
+
+def _v2_base(own: str, need: set[str], notes: list[str]) -> str | None:
+    """cgroup v2: the directory under which this sandbox's cgroup is made, i.e. one that we may write and whose
+    cgroup.subtree_control hands `need` to its children. In order:
+      1. our own cgroup, when it already distributes the controllers (the root cgroup);
+      2. the parent of our own cgroup, when our cgroup is a leaf named swm2-* of a delegated subtree prepared for
+         this (scripts/vm/run.sh: a systemd scope with Delegate=yes, the caller in <scope>/swm2-main, and
+         "+memory +pids" in <scope>/cgroup.subtree_control);
+      3. our own cgroup, when it is delegated to us and we are alone in it (the runner started this engine in a
+         transient `systemd-run --scope -p Delegate=yes`): cgroup v2 forbids processes in a cgroup that
+         distributes controllers, so the monitor first moves itself into a leaf (swm2-mon-<pid>).
+    None (with a note) when there is no such place: the limits cannot be enforced by a cgroup here."""
+    def distributes(d: str) -> bool:
+        try:
+            return need <= set(_cg_read(f"{d}/cgroup.subtree_control").split())
+        except OSError:
+            return False
+
+    def writable(d: str) -> bool:
+        return os.access(d, os.W_OK | os.X_OK) and os.access(f"{d}/cgroup.procs", os.W_OK)
+    if distributes(own) and writable(own):
+        return own
+    parent = os.path.dirname(own.rstrip("/"))
+    if os.path.basename(own.rstrip("/")).startswith("swm2-") and distributes(parent) and writable(parent):
+        return parent
+    try:
+        if not (writable(own) and os.access(f"{own}/cgroup.subtree_control", os.W_OK)):
+            notes.append(f"cgroup {own} is not delegated to uid {os.geteuid()} (no systemd scope with Delegate=yes "
+                         f"around this process, and it is not in a swm2-* leaf of one)")
+            return None
+        if not need <= set(_cg_read(f"{own}/cgroup.controllers").split()):
+            notes.append(f"cgroup {own} does not have the controllers {sorted(need)}")
+            return None
+        me = os.getpid()
+        others = [p for p in _cg_read(f"{own}/cgroup.procs").split() if int(p) != me]
+        if others:
+            notes.append(f"cgroup {own} is delegated but holds other processes ({len(others)}); it needs a leaf "
+                         f"for them before it can distribute controllers")
+            return None
+        leaf = f"{own}/swm2-mon-{me}"
+        os.mkdir(leaf, 0o755)
+        _write(f"{leaf}/cgroup.procs", str(me))
+        _write(f"{own}/cgroup.subtree_control", " ".join("+" + c for c in sorted(need)))
+        return own
+    except (OSError, ValueError) as exc:
+        notes.append(f"cannot prepare the delegated cgroup {own}: {exc}")
+        return None
 
 
 class Cgroups:
-    """A child cgroup per controller under the caller's own (so the caller's limits still apply above ours)."""
+    """The sandbox's cgroup: pids.max and a memory limit around everything the sandbox runs.
+
+    cgroup v1 (privileged mode): a child cgroup per controller under the caller's own.
+    cgroup v2 (privileged, or unprivileged inside a delegated subtree; see _v2_base): two levels,
+    <base>/swm2-sbx-<pid> carries the limits and <base>/swm2-sbx-<pid>/box holds the processes. The sandbox's cgroup
+    namespace is rooted at .../box, so the directory with the limit files is not reachable from inside, whoever
+    owns it (in unprivileged mode the command has the uid that created the cgroup, and it can mount a cgroup2 of
+    its own namespace from a nested user namespace: it then sees box and below, never the limits above).
+
+    `missing` lists every requested limit that is NOT in force (not created, not written, read back different, or
+    the sandbox is not a member); a strict launch refuses to start with a non-empty list."""
 
     def __init__(self, name: str, limits: dict):
-        self.made: list[tuple[int, str, str]] = []      # (parent dir fd, name, controller)
+        self.made: list[tuple[int, str, str]] = []      # (parent dir fd, name, controller)   [v1]
         self.notes: list[str] = []
-        want = {}
+        self.missing: list[str] = []
+        self.v2: str | None = None                      # <base>/swm2-sbx-<pid>                [v2]
+        self.want: dict[str, list[tuple[str, str]]] = {}
+        want = self.want
         if limits.get("pids"):
             want["pids"] = [("pids.max", str(int(limits["pids"])))]
         if limits.get("mem_mb"):
@@ -402,11 +474,16 @@ class Cgroups:
             dirs = _cgroup_dirs()
         except OSError as exc:
             self.notes.append(f"cgroups unavailable: {exc}")
+            self.missing = sorted(want)
+            return
+        if "" in dirs and not any(c in dirs for c in want):
+            self._init_v2(dirs[""], name)
             return
         for controller, files in want.items():
-            base = dirs.get(controller, dirs.get(""))
+            base = dirs.get(controller)
             if base is None:
                 self.notes.append(f"no {controller} cgroup controller")
+                self.missing.append(controller)
                 continue
             _sweep_stale(base)
             try:
@@ -414,15 +491,64 @@ class Cgroups:
                 os.mkdir(name, 0o755, dir_fd=parent)
             except OSError as exc:
                 self.notes.append(f"{controller}: cannot create cgroup under {base}: {exc}")
+                self.missing.append(controller)
                 continue
             self.made.append((parent, name, controller))
+            applied = False
             for fname, value in files:
                 try:
                     _write(f"{name}/{fname}", value, dir_fd=parent)
+                    applied = applied or fname in ("pids.max", "memory.limit_in_bytes")
                 except OSError:
                     pass
+            if not applied:
+                self.notes.append(f"{controller}: the limit could not be written")
+                self.missing.append(controller)
+
+    def _init_v2(self, own: str, name: str) -> None:
+        want = self.want
+        base = _v2_base(own, set(want), self.notes)
+        if base is None:
+            self.missing = sorted(want)
+            return
+        _sweep_stale(base)
+        top = f"{base}/{name}"
+        for stale in (f"{top}/{CG_LEAF}", top):            # a dead monitor that had our pid (the sweep skips live pids)
+            try:
+                os.rmdir(stale)
+            except OSError:
+                pass
+        try:
+            os.mkdir(top, 0o755)
+            self.v2 = top
+            os.mkdir(f"{top}/{CG_LEAF}", 0o755)
+        except OSError as exc:
+            self.notes.append(f"cannot create cgroup {top}: {exc}")
+            self.missing = sorted(want)
+            return
+        settings = {"pids": [("pids.max", True)], "memory": [("memory.max", True), ("memory.swap.max", False),
+                                                             ("memory.oom.group", False)]}
+        values = {"memory.oom.group": "1", "memory.swap.max": "0"}
+        for controller, files in want.items():
+            given = dict(files)
+            for fname, required in settings[controller]:
+                value = given.get(fname, values.get(fname))
+                try:
+                    _write(f"{top}/{fname}", value)
+                    ok = _cg_read(f"{top}/{fname}") == value
+                except OSError as exc:
+                    ok = False
+                    self.notes.append(f"{fname}: {exc}")
+                if required and not ok:
+                    self.missing.append(controller)
 
     def add(self, pid: int) -> None:
+        if self.v2 is not None:
+            _write(f"{self.v2}/{CG_LEAF}/cgroup.procs", str(pid))
+            if str(pid) not in _cg_read(f"{self.v2}/{CG_LEAF}/cgroup.procs").split():
+                self.missing = sorted(self.want)
+                self.notes.append("the sandbox process is not in its cgroup")
+            return
         seen = set()
         for parent, name, _ in self.made:
             key = os.fstat(parent).st_ino
@@ -433,6 +559,13 @@ class Cgroups:
 
     def stats(self) -> dict:
         out = {}
+        if self.v2 is not None:
+            for fname in ("pids.peak", "pids.events", "memory.peak", "memory.events"):
+                try:
+                    out[fname] = _cg_read(f"{self.v2}/{fname}")
+                except OSError:
+                    pass
+            return out
         for parent, name, controller in self.made:
             for fname in ("pids.current", "pids.events", "memory.max_usage_in_bytes", "memory.failcnt",
                           "memory.peak", "memory.events"):
@@ -447,6 +580,18 @@ class Cgroups:
         return out
 
     def kill_all(self) -> None:
+        if self.v2 is not None:
+            try:
+                _write(f"{self.v2}/cgroup.kill", "1")          # the whole subtree, atomically (Linux 5.14)
+            except OSError:
+                for dirpath, _dirs, files in os.walk(self.v2):
+                    if "cgroup.procs" in files:
+                        try:
+                            for pid in _cg_read(f"{dirpath}/cgroup.procs").split():
+                                os.kill(int(pid), signal.SIGKILL)
+                        except (OSError, ValueError):
+                            pass
+            return
         for parent, name, _ in self.made:
             for fname in ("cgroup.procs",):
                 try:
@@ -463,8 +608,28 @@ class Cgroups:
                     except OSError:
                         pass
 
+    def _remove_v2(self, deadline: float) -> None:
+        while True:
+            left = False
+            for dirpath, _dirs, _files in os.walk(self.v2, topdown=False):   # cgroups the sandbox made, then ours
+                try:
+                    os.rmdir(dirpath)
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    left = True
+            if not left:
+                return
+            if time.monotonic() > deadline:
+                self.notes.append(f"cgroup {self.v2} not removed")
+                return
+            self.kill_all()
+            time.sleep(0.02)
+
     def remove(self) -> None:
-        deadline = time.time() + 5
+        deadline = time.monotonic() + 5
+        if self.v2 is not None:
+            self._remove_v2(deadline)
         for parent, name, _ in self.made:
             while True:
                 try:
@@ -473,7 +638,7 @@ class Cgroups:
                 except FileNotFoundError:
                     break
                 except OSError:
-                    if time.time() > deadline:
+                    if time.monotonic() > deadline:
                         self.notes.append(f"cgroup {name} not removed")
                         break
                     self.kill_all()
@@ -516,8 +681,10 @@ class _Setup:
     """Runs in pid 1 of the sandbox (C1): builds the new root and leaves it; everything below happens in the
     sandbox's own mount namespace."""
 
-    def __init__(self, spec: dict, priv: bool, sandbox_uid: int | None, idmap_fd: int | None):
+    def __init__(self, spec: dict, priv: bool, sandbox_uid: int | None, idmap_fd: int | None,
+                 host_root: bool = True):
         self.spec, self.priv, self.uid, self.idmap_fd = spec, priv, sandbox_uid, idmap_fd
+        self.host_root = host_root                        # unprivileged mode: is the command's uid host uid 0?
         self.notes: list[str] = []
 
     # paths: sources are host paths seen under /oldroot, targets under /newroot
@@ -631,10 +798,10 @@ class _Setup:
     def _command_is_host_root(self) -> bool:
         if self.priv:
             return False                                  # the command runs as the unprivileged sandbox uid
-        try:
-            return any(inside <= os.geteuid() < inside + n and outside == 0 for inside, outside, n in _uid_map_self())
-        except OSError:
-            return True
+        # decided by the monitor before the root moved (launch): here, between the two pivots, there is no /proc
+        # to read the id map from, and "unknown" would cover /proc/sys etc. in every unprivileged sandbox, which
+        # makes the proc not fully visible and so forbids mounting a proc in a sandbox nested inside this one
+        return self.host_root
 
     def dev(self, target: str):
         dst = self.dst(target)
@@ -659,6 +826,10 @@ class _Setup:
             os.symlink("pts/ptmx", f"{dst}/ptmx")
         except OSError as exc:
             self.notes.append(f"devpts: {exc}")
+        if self.spec.get("ro_root", True):
+            # the /dev tmpfs itself is part of the read-only root (in unprivileged mode it belongs to the command's
+            # uid, which could otherwise fill it with files); /dev/shm and /dev/pts are their own mounts
+            _mount_setattr(dst, recursive=False, set_=MOUNT_ATTR_RDONLY)
 
     def symlink(self, link_target: str, where: str):
         dst = self.dst(where)
@@ -735,7 +906,7 @@ def _die(msg: str, code: int = EXIT_SETUP):
         os._exit(code)
 
 
-def _pid1(spec, priv, uid, idmap_fd, go_r, ready_w, last_cap, old_cwd):
+def _pid1(spec, priv, uid, idmap_fd, go_r, ready_w, last_cap, old_cwd, host_root=True):
     """C1: pid 1 of the sandbox (when the pid namespace is unshared): build the root, start the command, reap."""
     try:
         _prctl(PR_SET_PDEATHSIG, signal.SIGKILL)
@@ -768,7 +939,7 @@ def _pid1(spec, priv, uid, idmap_fd, go_r, ready_w, last_cap, old_cwd):
             os.mkdir("/stage_proc")
             _mount("proc", "/stage_proc", "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC | MS_SILENT)
             proc_fd = os.open("/stage_proc", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
-        setup = _Setup(spec, priv, uid, idmap_fd)
+        setup = _Setup(spec, priv, uid, idmap_fd, host_root)
         setup.run_ops()
         if idmap_fd is not None:
             os.close(idmap_fd)
@@ -905,8 +1076,17 @@ def launch(spec: dict) -> int:
     record = {"version": VERSION, "mode": "privileged" if priv else "unprivileged", "sandbox_uid": uid,
               "argv": spec["argv"], "ops": ops, "unshare": spec["unshare"], "limits": limits,
               "env_keys": sorted((spec.get("env") or {}).keys()), "started": time.time()}
-    cg = Cgroups(f"swm2-sbx-{os.getpid()}", limits) if priv else None
+    started_mono = time.monotonic()                       # durations never come from the settable wall clock
+    strict = bool(spec.get("strict"))
+    record["strict"] = strict
+    # privileged or not: a non-root caller can have a delegated cgroup v2 subtree (Cgroups, _v2_base). Made before
+    # the monitor enters its user namespace; the kernel checks the cgroup files against the same host uid after it.
+    cg = Cgroups(f"swm2-sbx-{os.getpid()}", limits)
+    if strict and cg.missing:
+        cg.remove()
+        raise SetupError(_unenforced(cg))
     idmap_fd = None
+    host_root = True
     try:
         if priv:
             idmap_fd = _userns_fd_for(uid, uid)
@@ -917,6 +1097,12 @@ def launch(spec: dict) -> int:
             _write("/proc/self/uid_map", f"{euid} {euid} 1\n")
             _write("/proc/self/setgroups", "deny")
             _write("/proc/self/gid_map", f"{egid} {egid} 1\n")
+        if not priv:
+            try:
+                host_root = any(inside <= os.geteuid() < inside + n and outside == 0
+                                for inside, outside, n in _uid_map_self())
+            except OSError:
+                host_root = True
         if spec["unshare"].get("pid"):
             _unshare(CLONE_NEWPID)
         go_r, go_w = os.pipe()
@@ -930,16 +1116,25 @@ def launch(spec: dict) -> int:
         if child == 0:
             os.close(go_w)
             os.close(ready_r)
-            _pid1(spec, priv, uid, idmap_fd, go_r, ready_w, last_cap, old_cwd)
+            _pid1(spec, priv, uid, idmap_fd, go_r, ready_w, last_cap, old_cwd, host_root)
             os._exit(EXIT_SETUP)
         os.close(go_r)
         os.close(ready_w)
         if idmap_fd is not None:
             os.close(idmap_fd)
             idmap_fd = None
-        if cg is not None:
+        try:
             cg.add(child)
-            record["cgroup_notes"] = cg.notes
+        except OSError as exc:
+            if priv and cg.v2 is None:
+                raise                                     # cgroup v1, as before: a setup error in every mode
+            cg.missing = sorted(cg.want)
+            cg.notes.append(f"cannot move the sandbox into its cgroup: {exc}")
+        record["cgroup_notes"] = cg.notes
+        if strict and cg.missing:
+            os.kill(child, signal.SIGKILL)                # it is still waiting for "g": nothing has run
+            os.waitpid(child, 0)
+            raise SetupError(_unenforced(cg))
         os.write(go_w, b"g")
         os.close(go_w)
         killed = {"signal": None}
@@ -975,16 +1170,14 @@ def launch(spec: dict) -> int:
             except ValueError:
                 pass
         code = EXIT_TIMEOUT if timed_out else (128 + killed["signal"] if killed["signal"] else _exit_code(status))
-        record.update(exit_code=code, timed_out=timed_out, wall_s=round(time.time() - record["started"], 3))
-        if cg is not None:
-            record["cgroup"] = cg.stats()
+        record.update(exit_code=code, timed_out=timed_out, wall_s=round(time.monotonic() - started_mono, 3))
+        record["cgroup"] = cg.stats()
         return code
     finally:
         if idmap_fd is not None:
             os.close(idmap_fd)
-        if cg is not None:
-            cg.kill_all()
-            cg.remove()
+        cg.kill_all()
+        cg.remove()
         if priv and spec.get("strip_setuid", True):
             record["setuid_stripped"] = _strip_setuid([op[1] for op in ops if op[0] in ("bind", "dev-bind",
                                                                                      "bind-try", "dev-bind-try")])
@@ -996,6 +1189,11 @@ def launch(spec: dict) -> int:
                     json.dump(record, f, indent=1, default=str)
             except OSError:
                 pass
+
+
+def _unenforced(cg: "Cgroups") -> str:
+    return (f"cannot enforce the requested cgroup limit(s) {sorted(set(cg.missing))} "
+            f"({'; '.join(cg.notes) or 'no detail'}); refusing to start (strict)")
 
 
 def _strip_setuid(roots: list[str], max_entries: int = 200_000) -> list[str]:

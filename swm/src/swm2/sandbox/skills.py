@@ -156,8 +156,8 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
                       nproc=limits.nproc, pids=limits.pids, fsize_mb=limits.fsize_mb, nofile=limits.nofile,
                       tmp_mb=limits.tmp_mb),
         pass_fds=(to_parent_w, to_child_r), record_dir=record_dir)
-    started = time.time()
-    try:
+    started = time.monotonic()                      # never the settable wall clock: a clock step must not
+    try:                                            # stretch or shrink a deadline
         proc = popen(spec, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     except BaseException:                           # SandboxUnavailable, OSError: no pipe end is left open
         for fd in (to_parent_r, to_parent_w, to_child_r, to_child_w):
@@ -177,7 +177,7 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
             pass
         buf = b""
         while final is None:
-            left = deadline - time.time()
+            left = deadline - time.monotonic()
             if left <= 0:
                 run.violations.append("broker deadline passed")
                 break
@@ -225,13 +225,13 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
             except OSError:
                 pass
         try:
-            _, err = proc.communicate(timeout=max(1.0, deadline - time.time() + 2))
+            _, err = proc.communicate(timeout=max(1.0, deadline - time.monotonic() + 2))
         except subprocess.TimeoutExpired:
             proc.kill()
             _, err = proc.communicate()
     run.exit_code = proc.returncode
     run.timed_out = proc.returncode == 124
-    run.wall_s = round(time.time() - started, 3)
+    run.wall_s = round(time.monotonic() - started, 3)
     run.stderr_tail = (err or b"").decode(errors="replace")[-2000:]
     run.actions = list(broker.log)
     run.violations += [f"refused {e['action']}: {e['reason']}" for e in broker.refusals]

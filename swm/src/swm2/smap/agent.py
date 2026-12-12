@@ -51,10 +51,19 @@ class RoutePolicy:
         self.session = Session(episode=episode)
         self.shadow = SMap()  # values seen this episode are tracked even when the map itself is frozen
         self.failed: set[str] = set()
+        self.bad_records: set[tuple[str, str]] = set()   # records a later step failed on
+        self.last_bound: tuple[str, str] | None = None
         self.log: list[dict[str, Any]] = []
 
-    def bind(self, step: dict[str, Any]) -> dict[str, Any] | None:
+    def bind(self, step: dict[str, Any], later: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
+        """Concrete values for a step's parameters. A record is chosen so that the learned flag conditions of this
+        and the ``later`` steps of the route hold for it (``unlock`` works only when power=on -> open a door whose
+        row shows power=on), and a record that already failed is not taken again while another one qualifies."""
         o = self.m["operations"][step["op"]]
+        conds = [c for st in [step] + list(later or []) for c in [st.get("cond")] if c]
+
+        def fits(rec: dict[str, Any]) -> bool:
+            return all(c["flag"] not in rec or str(rec[c["flag"]]) in c["ok"] for c in conds)
         q = MapQuery(self.m, self.adapter)
         out: dict[str, Any] = {}
         for k in step["params"]:
@@ -69,14 +78,14 @@ class RoutePolicy:
                 ok_ents = {ent} | {r["src"] for r in self.m["relations"].values()
                                    if r["dst"] == ent and r["basis"].get("same_id")}
                 want = self.pick.get(ent) or self.pick.get(ent.split(":")[-1])
-                found = None
-                for (e2, rid), rec in self.session.records.items():
-                    if e2 in ok_ents and (want is None or want(rec)):
-                        found = rec.get(field, rid) if e2 == ent else rid
-                        break
-                if found is None:
+                cands = [((e2, rid), rec) for (e2, rid), rec in self.session.records.items()
+                         if e2 in ok_ents and (want is None or want(rec))]
+                cands.sort(key=lambda c: (not fits(c[1]), c[0] in self.bad_records))  # stable: listed order kept
+                if not cands:
                     return None
-                out[k] = found
+                (e2, rid), rec = cands[0]
+                out[k] = rec.get(field, rid) if e2 == ent else rid
+                self.last_bound = (e2, rid)
                 continue
             vals = o["params"].get(k, {}).get("values", {})
             if vals:
@@ -93,7 +102,7 @@ class RoutePolicy:
         for r in [route] + list(route.get("alternatives", [])):
             if r.get("status") in ("known", "unverified") and r.get("steps"):
                 step = r["steps"][0]
-                vals = self.bind(step)
+                vals = self.bind(step, r["steps"][1:])
                 act = issue(self.m["operations"][step["op"]], vals) if vals is not None else None
                 if act is not None:
                     return act, {"route": [s["op"] for s in r["steps"]], "step": step}
@@ -102,9 +111,17 @@ class RoutePolicy:
     def observe(self, action: str, args: dict[str, Any], ok: bool, obs: str, plan: dict[str, Any]) -> None:
         ev = self.adapter.parse(action, args, ok, obs)
         tgt = self.m if self.online else self.shadow
+        flags = dict(self.session.flags)
         rep = Learner(tgt).observe(ev, f"{self.session.episode}:{len(self.log)}", self.session)
         if not ev.ok and plan.get("step"):
-            self.failed.add(plan["step"]["edge"])
+            t = self.m["transitions"].get(plan["step"]["edge"])
+            sp = self.m.split_of(t) if t else None
+            if sp and sp[0] in flags and sp[1].get(str(flags[sp[0]]), "ok") != "ok":
+                # a failure the map explains by the state it was tried in: the edge is fine, the record was not
+                if self.last_bound:
+                    self.bad_records.add(self.last_bound)
+            else:
+                self.failed.add(plan["step"]["edge"])
         self.log.append({"action": action, "args": args, "ok": ev.ok, "planned": bool(plan.get("step")),
                          "op": ev.op, "tkey": rep.get("tkey")})
 

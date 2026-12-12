@@ -22,17 +22,41 @@ writes a fresh record under the same id). With ``recover_orphans=True`` it is *a
 ``<episode>-k<hash>``, given its own ``episode`` entry (author ``learner/L0``) and learned from, so the trajectory
 of the killed run is not lost even if the task is never run again.
 
-Hygiene: entries are kind ``example`` and are written only when ``gate`` passes -- the same checks the learner
-write tools apply (``knowledge/hygiene.py``): no identifiers in the brief, the outcome gate (only full-score
-episodes, or a full-score / lower-score contrast on the same scope), no scope widening, and the promotion check
-before ``confirmed``. A negative experience from a failed episode passes the outcome gate only together with a
-full-score episode that shows the same error->fix signature; until one exists it is kept under ``held/`` and
-retried on every drain. A positive experience that fails the gate fails its job (retryable).
+Hygiene: entries are kind ``example`` and are written only when ``gate`` passes -- the checks the learner write
+tools apply (``knowledge/hygiene.py``): no identifiers in anything that can be served (brief, goal, body, rendered
+steps, payload strings), the outcome gate (only full-score episodes, or a full-score / lower-score contrast on the
+same scope), no scope widening, the promotion check before ``confirmed`` -- plus the independent re-scan of the
+payload against the raw records of its source episodes (``leaks.scan``). A negative experience from a failed
+episode passes the outcome gate only together with a full-score episode whose own trace shows the same error->fix
+signature; until one exists it is kept under ``held/`` and retried on every drain (in whatever order the episodes
+arrive). A positive experience that fails the gate fails its job (retryable); a negative one that fails the
+hygiene checks is refused (outcome ``refused``).
+
+Dedup and entry status. An episode is deduplicated only into a *served* experience (status ``hypothesis`` or
+``confirmed``) with the same signature: it becomes a supporting source, and the pitfalls its own trace shows are
+added to the experience (each source lists the pitfall signatures of its own trace). When the experience of a
+signature was retired or contradicted by someone else, the next matching episode creates a fresh experience
+``x-exp-<signature>-r<n>`` (the old entry stays as history with its sources); an association that points at an
+experience retired later is re-homed the same way on the next drain.
+
+Retraction. What an episode contributed is taken back when its record is delivered again with different content,
+when the structural constants the store attests change what its extraction yields (``Attest``; checked after every
+extract drain), and on ``reextract`` (an older extraction version): the episode leaves the source lists; an
+experience that loses its origin (or a negative that loses its contrast) becomes a retired tombstone (payload type
+``swm3.experience_tombstone/1``, no content, not an experience any more) and the extract jobs of its other source
+episodes are re-opened, so they re-create it from their own records. A tombstone is revived in place when its
+signature is extracted again.
+
+Queue robustness. ``drain`` first heals the queue: malformed job files go to ``quarantine/`` (reported by
+``status`` and the audit), copies are removed, and a raw record without an extract job gets one (a torn job file
+is recovered without a restart). ``recover`` also removes orphan temp files. An extraction-version bump never
+re-runs episodes by itself (a job of any version satisfies the queue); ``reextract`` does that explicitly.
 """
 from __future__ import annotations
 
 import copy
 import os
+import re
 import signal
 from pathlib import Path
 from typing import Any, Callable
@@ -42,15 +66,19 @@ from swm2.knowledge.hygiene import (EpisodeIndex, identifier_reason, identifier_
 from swm2.knowledge.schema import Entry, Scope, norm_path, union
 
 from . import enrich as _enrich
-from .extract import PAYLOAD_TYPE, VERSION, extract
-from .serving import body_of, brief_of, is_experience, render
-from .store import (RAW_FORMAT, ExperienceFiles, atomic_write_json, content_hash, record_id_of, remove)
+from . import leaks as _leaks
+from .extract import PAYLOAD_TYPE, VERSION, Attest, extract, reusable_part
+from .serving import SERVED_STATUSES, all_experiences, body_of, brief_of, is_experience, render
+from .store import (RAW_FORMAT, ExperienceFiles, atomic_write_json, content_hash, job_id, read_json, record_id_of,
+                    remove, safe_name)
 
 AUTHOR = "learner/XP"
 HIDDEN_CONTEXT = {"experience": "hidden"}  # situation of every ordinary retrieval: experiences are not served there
 POINTS = ("raw_written", "job_enqueued", "extracted", "entry_committed", "association_written", "outcome_written",
           "job_done")
 DEDUP_REASON = "same_pattern_signature"
+TOMBSTONE_TYPE = "swm3.experience_tombstone/1"
+_SLOT_NAME = re.compile(r"<([a-z]+)_\d+>")
 
 
 class Deferred(Exception):
@@ -65,6 +93,20 @@ class GateRefusal(Exception):
     def __init__(self, reasons: list[str]) -> None:
         self.reasons = reasons
         super().__init__("; ".join(reasons))
+
+    @property
+    def hygiene(self) -> bool:
+        return any(r.startswith(("ids:", "leak:")) for r in self.reasons)
+
+
+def _anonymous(x: Any) -> Any:
+    """A parameterized value with its slot numbers dropped (``<id_3>`` -> ``<id>``): for pitfalls taken over from
+    another episode, whose slot numbering is not the experience's."""
+    if isinstance(x, dict):
+        return {_anonymous(k): _anonymous(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_anonymous(v) for v in x]
+    return _SLOT_NAME.sub(r"<\1>", x) if isinstance(x, str) else x
 
 
 def experience_id(signature: str) -> str:
@@ -83,15 +125,17 @@ def stable_content(raw: dict[str, Any]) -> str:
     tr = [{k: t.get(k) for k in ("step", "action", "args", "ok", "observation")} for t in raw.get("transitions") or []]
     fb = raw.get("feedback") or {}
     return content_hash([raw.get("episode_id"), raw.get("ref"), raw.get("instruction"), tr, fb.get("score"),
-                         fb.get("success")])
+                         fb.get("success")] + ([False] if raw.get("learn") is False else []))
 
 
 def build_raw(*, episode_id: str, env: str, ref: str, t: Any, scope: str, instruction: str,
               transitions: list[dict[str, Any]], feedback: dict[str, Any], final: str = "", stopped: str = "",
               usage: Any = None, provenance: dict[str, Any] | None = None, keyer: Callable[..., Any] | None = None,
-              is_read: Callable[[str], bool] | None = None, ids: dict[int, str] | None = None) -> dict[str, Any]:
+              is_read: Callable[[str], bool] | None = None, ids: dict[int, str] | None = None,
+              learn: bool = True) -> dict[str, Any]:
     """The raw episode record (``swm3.episode_raw/1``). ``transitions``: ``Transition.as_dict()`` items; each gets
-    its evidence id, world-model action key, parsed arguments and read/write flag."""
+    its evidence id, world-model action key, parsed arguments and read/write flag. ``learn=False`` marks a frozen
+    (probe) run: the record is kept, no experience is extracted from it (skip reason ``frozen``)."""
     from swm2.wm.features import is_read_action  # noqa: PLC0415
     out = []
     for n, tr in enumerate(transitions):
@@ -110,6 +154,8 @@ def build_raw(*, episode_id: str, env: str, ref: str, t: Any, scope: str, instru
            "errors": [{"id": x["id"], "step": x["step"], "key": x["key"], "observation": x["observation"][:500]}
                       for x in out if not x["ok"]],
            "final": final, "stopped": stopped, "feedback": fb, "usage": usage, "provenance": provenance or {}}
+    if not learn:
+        raw["learn"] = False
     raw["content_sha"] = stable_content(raw)
     return raw
 
@@ -160,6 +206,7 @@ class ExperiencePipeline:
         self.max_attempts = max_attempts
         self.fault = fault
         self._steps: dict[str, int] = {}
+        self._attest: Attest | None = None
 
     # ------------------------------------------------------------------ fault injection (tests)
     def _point(self, name: str) -> None:
@@ -172,7 +219,6 @@ class ExperiencePipeline:
     def known(self, episode_id: str) -> bool:
         if self._known is not None:
             return bool(self._known(episode_id))
-        from .store import read_json  # noqa: PLC0415
         st = read_json(self.files.root / "ckpt" / "state.json") or {}
         return episode_id in set(st.get("episode_ids") or [])
 
@@ -195,42 +241,72 @@ class ExperiencePipeline:
 
     # ------------------------------------------------------------------ record
     def record(self, raw: dict[str, Any]) -> dict[str, Any]:
-        """Persist the raw record and enqueue its jobs. A second delivery of the same episode is a no-op."""
+        """Persist the raw record and enqueue its jobs. A second delivery of the same episode is a no-op; a
+        delivery with different content replaces the first one (what it contributed is retracted)."""
         ev = raw["episode_id"]
         cur = self.files.raw(ev)
         duplicate = cur is not None and cur.get("content_sha") == raw.get("content_sha")
-        if cur is not None and not duplicate:  # an earlier, killed attempt under the same episode id
+        if cur is not None and not duplicate:  # an earlier (killed, or superseded) attempt under the same episode id
+            for other in self._retract([ev], "redelivered_with_different_content"):
+                self._reopen(other)
             self._displace(cur)
         if not duplicate:
             atomic_write_json(self.files.raw_path(ev), raw)
         self._point("raw_written")
-        created = self._enqueue(raw)
+        created = self._enqueue(raw, fresh=cur is None)
         self._point("job_enqueued")
         return {"episode": ev, "duplicate": duplicate, "jobs_created": created}
 
-    def _enqueue(self, raw: dict[str, Any]) -> list[str]:
+    def _enqueue(self, raw: dict[str, Any], fresh: bool = False) -> list[str]:
+        """Create the episode's jobs unless they exist. A job of another extraction version counts (a version
+        bump alone re-runs nothing; ``reextract`` does)."""
         order = f"{int(raw.get('t') or 0):010d}-{raw.get('episode')}"
+        ev = raw["episode_id"]
+        kinds = ("extract",) + (("enrich",) if self.enrich else ())
+        missing = [k for k in kinds if self.files.job(job_id(ev, k, VERSION)) is None]
+        if missing and not fresh:
+            have = {j["kind"] for j in self.files.jobs() if j["episode_id"] == ev}
+            missing = [k for k in missing if k not in have]
         out = []
-        for kind in ("extract",) + (("enrich",) if self.enrich else ()):
-            job, created = self.files.enqueue(raw["episode_id"], kind, VERSION, order)
+        for kind in missing:
+            job, created = self.files.enqueue(ev, kind, VERSION, order)
             if created:
                 out.append(job["id"])
         return out
 
     # ------------------------------------------------------------------ recovery
     def recover(self) -> dict[str, Any]:
+        self.files.clean_tmp()
+        healed = self._heal_queue()
         reopened = self.reconcile()
         parked, adopted = [], []
         for raw in list(self.files.raws()):
             if raw.get("adopted") or self.known(raw["episode_id"]):
                 self._enqueue(raw)  # a kill between the raw record and its job files
                 continue
+            for other in self._retract([raw["episode_id"]], "record_of_a_killed_task"):
+                self._reopen(other)
             (adopted if self.recover_orphans else parked).append(self._displace(raw))
         out = {"reopened": reopened, "parked": parked, "adopted": adopted, **self.drain()}
-        if reopened or parked or adopted or out["failed"]:
+        if reopened or parked or adopted or out["failed"] or healed:
             self.journal("experience_recover", reopened=reopened, parked=parked, adopted=adopted,
-                         done=out["done"], failed=out["failed"])
+                         done=out["done"], failed=out["failed"], healed=healed)
         return out
+
+    def _heal_queue(self) -> list[dict[str, str]]:
+        """Malformed job files -> quarantine; copies removed; raw records without an extract job get one."""
+        healed = self.files.heal_jobs()
+        for h in healed:
+            self.journal("experience_queue_healed", **h)
+        have = {safe_name(record_id_of(j["episode_id"])) for j in self.files.jobs() if j["kind"] == "extract"}
+        for p in sorted((self.files.dir / "raw").glob("*.json")):
+            if p.stem in have:
+                continue
+            raw = read_json(p)
+            if isinstance(raw, dict) and raw.get("format") == RAW_FORMAT and isinstance(raw.get("episode_id"), str) \
+                    and (raw.get("adopted") or self.known(raw["episode_id"])):
+                self._enqueue(raw)
+        return healed
 
     def reconcile(self) -> list[str]:
         """Done jobs whose output is not in the repository / on disk any more go back to pending."""
@@ -244,6 +320,11 @@ class ExperiencePipeline:
                 reopened.append(job["id"])
         return reopened
 
+    @staticmethod
+    def _lists(e: Any, ev: str, contrast: bool = False) -> bool:
+        return is_experience(e) and any(s.get("episode") == ev and (contrast or s.get("role") != "contrast")
+                                        for s in e.payload.get("sources", []))
+
     def _output_present(self, job: dict[str, Any]) -> bool:
         ep = job["episode_id"]
         view = self.repo.view
@@ -252,8 +333,9 @@ class ExperiencePipeline:
             if oc is None:
                 return False
             for r in oc.get("results", []):
-                e = view.peek(r["experience_id"])
-                listed = is_experience(e) and ep in [s["episode"] for s in e.payload.get("sources", [])]
+                if r.get("outcome") == "refused":
+                    continue
+                listed = self._lists(view.peek(r["experience_id"]), ep)
                 if r["outcome"] == "held":
                     if not listed and not self.files.held_path(r["experience_id"], ep).exists():
                         return False
@@ -292,42 +374,210 @@ class ExperiencePipeline:
         self._steps.pop(new_ev, None)
         return new_ev
 
+    # ------------------------------------------------------------------ retraction
+    def _retract(self, evs: list[str], reason: str, *, stale_only: frozenset[str] | None = None) -> list[str]:
+        """Take back what the episodes ``evs`` contributed to the repository (module docstring). With
+        ``stale_only`` (the signatures the episode yields now) only origin / support listings under another
+        signature are taken back. -> the other episodes whose extract job must run again (not re-opened here)."""
+        gone = set(evs)
+        hits = []
+        for e in all_experiences(self.repo, None):
+            roles = {s.get("role", "origin") for s in e.payload.get("sources", []) if s.get("episode") in gone}
+            roles |= {"contrast" for s in e.payload.get("contrast", []) if s.get("episode") in gone}
+            if stale_only is not None:
+                roles.discard("contrast")
+                if e.payload.get("signature") in stale_only:
+                    roles = set()
+            if roles:
+                hits.append((e.id, roles))
+        if not hits:
+            return []
+        others: list[str] = []
+        unlinked: list[tuple[str, str]] = []
+        tx = self.repo.transaction(f"XP retract {', '.join(sorted(gone))[:120]} ({reason})", author=AUTHOR)
+        try:
+            for xid, roles in hits:
+                e = tx.get(xid)
+                p = e.payload
+                rest = [s for s in p.get("sources", []) if s.get("episode") not in gone]
+                unlinked += [(s["episode"], xid) for s in p.get("sources", []) if s.get("episode") in gone]
+                if roles == {"support"} and any(s.get("role") == "origin" for s in rest):
+                    p = copy.deepcopy(p)
+                    p["sources"] = rest
+                    if all("pitfalls" in s for s in rest) and p.get("polarity") == "positive":
+                        shown = {x for s in rest for x in s["pitfalls"]}
+                        p["pitfalls"] = [pf for pf in p.get("pitfalls", []) if pf.get("signature") in shown]
+                    self._fill(e, p)
+                    if e.status == "confirmed" and self.gate(tx, e, p.get("scope") or "", scan=False):
+                        e.status = "hypothesis"
+                    tx.put(e)
+                    continue
+                others += [s["episode"] for s in rest if s.get("role") != "contrast"]
+                e.status = "retired"
+                e.payload_type = TOMBSTONE_TYPE
+                e.payload = {"format": TOMBSTONE_TYPE, "signature": p.get("signature"), "polarity": p.get("polarity"),
+                             "retracted": reason, "extraction_version": p.get("extraction_version")}
+                e.brief = "Retracted experience (its source episode was re-extracted)"
+                e.body = ""
+                e.evidence_for, e.derived_from = [], []
+                e.meta = {**e.meta, "retired_reason": f"experience retracted: {reason}"}
+                tx.put(e)
+            tx.note(provenance={"level": "XP", "outcome": "retracted", "episodes": sorted(gone), "reason": reason})
+            tx.commit()
+        finally:
+            if tx.state == "open":
+                tx.rollback()
+        for ev, xid in unlinked:
+            remove(self.files.assoc_path(ev, xid))
+        self.journal("experience_retracted", episodes=sorted(gone), reason=reason, entries=[x for x, _ in hits])
+        return [x for x in dict.fromkeys(others) if x not in gone]
+
+    def _reopen(self, ev: str) -> None:
+        """The extract job of ``ev`` runs again: its job goes back to pending, then its outcome, association and
+        hold files go (a kill in between is completed by ``reconcile``)."""
+        jobs = [j for j in self.files.jobs() if j["episode_id"] == ev and j["kind"] == "extract"]
+        for j in jobs:
+            j.update(state="pending", reason="reopened", retryable=True)
+            self.files.save_job(j)
+        if not jobs:
+            raw = self.files.raw(ev)
+            if raw is not None:
+                self._enqueue(raw)
+        rid = safe_name(record_id_of(ev))
+        for p in [self.files.outcome_path(ev)] + sorted((self.files.dir / "associations").glob(f"{rid}__*.json")) \
+                + sorted((self.files.dir / "held").glob(f"*__{rid}.json")):
+            remove(p)
+
+    def reextract(self, force: bool = False) -> dict[str, Any]:
+        """Bring a store written by an older extraction version to this one: every experience of another version
+        becomes a tombstone, every episode's derived files are dropped and its extract job is enqueued again (the
+        caller drains). Idempotent; a no-op when nothing is stale (unless ``force``)."""
+        stale = [e.id for e in all_experiences(self.repo, None)
+                 if force or e.payload.get("extraction_version") != VERSION]
+        old_jobs = [j for j in self.files.jobs() if str(j.get("version")) != VERSION]
+        old_out = [o for o in self.files.outcomes() if o.get("extraction_version") != VERSION]
+        if not (stale or old_jobs or old_out or force):
+            return {"stale_experiences": 0, "episodes": 0}
+        if stale:
+            with self.repo.transaction(f"XP re-extraction to version {VERSION}: {len(stale)} experiences retracted",
+                                       author=AUTHOR) as tx:
+                for xid in stale:
+                    e = tx.get(xid)
+                    p = e.payload
+                    e.status, e.payload_type = "retired", TOMBSTONE_TYPE
+                    e.payload = {"format": TOMBSTONE_TYPE, "signature": p.get("signature"),
+                                 "polarity": p.get("polarity"), "retracted": "extraction_version",
+                                 "extraction_version": p.get("extraction_version")}
+                    e.brief, e.body = "Retracted experience (re-extracted by a newer extraction version)", ""
+                    e.evidence_for, e.derived_from = [], []
+                    e.meta = {**e.meta, "retired_reason": "experience retracted: extraction_version"}
+                    tx.put(e)
+                tx.note(provenance={"level": "XP", "outcome": "retracted", "reason": "extraction_version"})
+        n = 0
+        for raw in list(self.files.raws()):
+            for p in self.files.derived_paths(raw["episode_id"]):
+                remove(p)
+            self._enqueue(raw, fresh=True)
+            n += 1
+        self.journal("experience_reextract", version=VERSION, experiences=len(stale), episodes=n)
+        return {"stale_experiences": len(stale), "episodes": n}
+
+    # ------------------------------------------------------------------ attestation
+    def _load_attest(self) -> Attest:
+        idx = Attest()
+        for oc in self.files.outcomes():
+            if oc.get("episode_id"):
+                idx.add(str(oc.get("ref") or oc["episode_id"]), oc.get("attest"))
+        return idx
+
+    def attest(self) -> Attest:
+        if self._attest is None:
+            self._attest = self._load_attest()
+        return self._attest
+
+    def _refresh(self, skip: set[str]) -> list[str]:
+        """Episodes whose extraction is out of date: a value they had to slot is attested as structural now (or
+        one they kept on the strength of other episodes is not any more), or they are associated with an
+        experience that is not served any more. Retracted and re-opened."""
+        idx = self.attest()
+        redo = []
+        for oc in self.files.outcomes():
+            ev = oc.get("episode_id")
+            ref = str(oc.get("ref") or ev)
+            at = oc.get("attest") or {}
+
+            def ok(p: list[str]) -> bool:
+                return idx.ok(tuple(p[:4]), ref, p[4] == "seen", p[5] == "enum")
+            if ev and ev not in skip and (any(len(p) >= 6 and ok(p) for p in at.get("provisional") or [])
+                                          or any(len(p) >= 6 and not ok(p) for p in at.get("relied") or [])):
+                redo.append(ev)
+        view = self.repo.view
+        for a in self.files.associations():
+            e = view.peek(str(a.get("experience_id")))
+            ev = a.get("episode_id")
+            if ev and ev not in skip and self._lists(e, ev) and e.status not in SERVED_STATUSES:
+                redo.append(ev)
+        redo = list(dict.fromkeys(redo))
+        if not redo:
+            return []
+        out = redo + [x for x in self._retract(redo, "re-extraction") if x not in redo]
+        for ev in out:
+            self._reopen(ev)
+        return out
+
     # ------------------------------------------------------------------ drain
     def drain(self, kinds: tuple[str, ...] | None = None) -> dict[str, Any]:
-        done, failed, deferred = [], [], []
+        done, failed, deferred, promoted = [], [], [], []
         budget = {"enrich_calls": self.enrich_calls_per_drain}
-        for job in self.files.jobs():
-            if job.get("state") == "done" or (kinds and job.get("kind") not in kinds):
-                continue
-            if job.get("state") == "failed" and not job.get("retryable"):
-                continue
-            try:
-                result = self._run(job, budget)
-            except Deferred as d:
-                deferred.append(job["id"])
-                if job.get("reason") != str(d):
-                    job["reason"] = str(d)
+        self._heal_queue()
+        self._attest = self._load_attest()
+        extracting = not kinds or "extract" in kinds
+        only: set[str] | None = None
+        refreshed: set[str] = set()
+        for _round in range(4):
+            for job in self.files.jobs():
+                if job.get("state") == "done" or (kinds and job.get("kind") not in kinds):
+                    continue
+                if job.get("state") == "failed" and not job.get("retryable"):
+                    continue
+                if only is not None and job["episode_id"] not in only:
+                    continue
+                try:
+                    result = self._run(job, budget)
+                except Deferred as d:
+                    deferred.append(job["id"])
+                    if job.get("reason") != str(d):
+                        job["reason"] = str(d)
+                        self.files.save_job(job)
+                    continue
+                except (KeyboardInterrupt, SystemExit):
+                    raise
+                except Exception as ex:  # noqa: BLE001 -- recorded on the job; the pipeline never breaks the run
+                    job["attempts"] = int(job.get("attempts", 0)) + 1
+                    cap = self.enrich_max_attempts if job["kind"] == "enrich" else self.max_attempts
+                    job.update(state="failed", reason=f"{type(ex).__name__}: {ex}"[:500],
+                               retryable=not isinstance(ex, Fatal) and job["attempts"] < cap)
                     self.files.save_job(job)
-                continue
-            except (KeyboardInterrupt, SystemExit):
-                raise
-            except Exception as ex:  # noqa: BLE001 -- recorded on the job; the pipeline never breaks the run
+                    failed.append(job["id"])
+                    self.journal("experience_job_failed", job=job["id"], job_kind=job["kind"],
+                                 episode=job["episode_id"], reason=job["reason"], attempts=job["attempts"],
+                                 retryable=job["retryable"])
+                    continue
                 job["attempts"] = int(job.get("attempts", 0)) + 1
-                cap = self.enrich_max_attempts if job["kind"] == "enrich" else self.max_attempts
-                job.update(state="failed", reason=f"{type(ex).__name__}: {ex}"[:500],
-                           retryable=not isinstance(ex, Fatal) and job["attempts"] < cap)
+                job.update(state="done", reason="", retryable=False, result=result)
                 self.files.save_job(job)
-                failed.append(job["id"])
-                self.journal("experience_job_failed", job=job["id"], job_kind=job["kind"], episode=job["episode_id"],
-                             reason=job["reason"], attempts=job["attempts"], retryable=job["retryable"])
-                continue
-            job["attempts"] = int(job.get("attempts", 0)) + 1
-            job.update(state="done", reason="", retryable=False, result=result)
-            self.files.save_job(job)
-            self._point("job_done")
-            done.append(job["id"])
-        promoted = self.promote_held() if (not kinds or "extract" in kinds) else []
-        return {"done": done, "failed": failed, "deferred": deferred, "promoted": promoted}
+                self._point("job_done")
+                done.append(job["id"])
+            if not extracting:
+                break
+            promoted += self.promote_held()
+            again = self._refresh(refreshed)
+            if not again:
+                break
+            refreshed.update(again)
+            only = set(again)
+        return {"done": list(dict.fromkeys(done)), "failed": list(dict.fromkeys(failed)),
+                "deferred": list(dict.fromkeys(deferred)), "promoted": promoted}
 
     def retry_failed(self) -> list[str]:
         """Make every failed job retryable again with a fresh attempt count (operator action)."""
@@ -352,8 +602,12 @@ class ExperiencePipeline:
     # ------------------------------------------------------------------ extract job
     def _extract_job(self, raw: dict[str, Any]) -> dict[str, Any]:
         ev = raw["episode_id"]
-        res = extract(raw, full_score=policy_of(self.repo).full_score)
+        res = extract(raw, full_score=policy_of(self.repo).full_score, attest=self.attest())
         self._point("extracted")
+        # what an earlier run of this job stored under a signature the episode does not yield any more
+        for other in self._retract([ev], "extraction_changed",
+                                   stale_only=frozenset(c["signature"] for c in res["experiences"])):
+            self._reopen(other)
         results = []
         for cand in res["experiences"]:
             try:
@@ -362,15 +616,21 @@ class ExperiencePipeline:
                 if cand["polarity"] != "negative":
                     raise
                 xid = experience_id(cand["signature"])
-                atomic_write_json(self.files.held_path(xid, ev), {"experience_id": xid, "episode_id": ev,
-                                                                  "reasons": g.reasons, "candidate": cand})
-                results.append({"experience_id": xid, "polarity": "negative", "outcome": "held",
-                                "reason": "outcome_gate_needs_full_score_contrast", "signature": cand["signature"]})
+                if g.hygiene:  # nothing that fails the leak checks is kept, not even on hold
+                    results.append({"experience_id": xid, "polarity": "negative", "outcome": "refused",
+                                    "reason": "hygiene: " + "; ".join(g.reasons)[:300], "signature": cand["signature"]})
+                else:
+                    atomic_write_json(self.files.held_path(xid, ev), {"experience_id": xid, "episode_id": ev,
+                                                                      "reasons": g.reasons, "candidate": cand})
+                    results.append({"experience_id": xid, "polarity": "negative", "outcome": "held",
+                                    "reason": "outcome_gate_needs_full_score_contrast",
+                                    "signature": cand["signature"]})
             self._point("entry_committed")
         outcome = {"episode_id": ev, "ref": raw.get("ref"), "score": (raw.get("feedback") or {}).get("score"),
                    "polarity": res["polarity"], "skip_reason": res["skip_reason"], "results": results,
-                   "extraction_version": VERSION, "stats": res["stats"]}
+                   "extraction_version": VERSION, "stats": res["stats"], "attest": res["attest"]}
         atomic_write_json(self.files.outcome_path(ev), outcome)
+        self.attest().add(str(raw.get("ref") or ev), res["attest"])
         self._point("outcome_written")
         return {"skip_reason": res["skip_reason"], "results": [{k: r[k] for k in ("experience_id", "outcome")}
                                                                for r in results]}
@@ -395,15 +655,51 @@ class ExperiencePipeline:
                      meta={"reward": 1.0 if ok else 0.0, "score": float(fb.get("score") or 0.0), "t": raw.get("t"),
                            "recovered": True}))
 
-    def gate(self, tx: Any, entry: Entry, ref_scope: str) -> list[str]:
-        """Reasons why ``entry`` may not be written (the learner write policy, R2.2-R2.4); [] = it may."""
+    @staticmethod
+    def served_strings(entry: Entry) -> list[str]:
+        """Everything of an experience entry that can be shown to a later task: brief, goal, body (without its
+        provenance lines), the full rendering, and every string and key of the payload's reusable part (hashes
+        and the format / scope fields excluded)."""
+        out = [entry.brief, str(entry.body or "").split("\n\nSources:")[0]]
+        if not isinstance(entry.payload, dict):
+            return out
+        p = entry.payload
+        out += [str(p.get("goal") or ""), render(p, 100000)]
+
+        def walk(x: Any) -> None:
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    if k in ("signature", "format", "scope", "env", "extraction_version", "code"):
+                        continue
+                    out.append(str(k))
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+            elif isinstance(x, str):
+                out.append(x)
+        walk(reusable_part(p))
+        return out
+
+    def gate(self, tx: Any, entry: Entry, ref_scope: str, *, scan: bool = True) -> list[str]:
+        """Reasons why ``entry`` may not be written (the learner write policy, R2.2-R2.4, applied to everything
+        that can be served, plus the independent leak re-scan against the source records); [] = it may."""
         pol = policy_of(self.repo)
         idx = EpisodeIndex(tx, pol)
         out = []
         if not is_episode_scoped(entry.scope, pol):
-            toks = identifier_tokens(entry.brief, idx.local_ids())
+            toks = identifier_tokens("\n".join(self.served_strings(entry) if scan else [entry.brief]),
+                                     idx.local_ids())
             if toks:
                 out.append("ids: " + identifier_reason(toks))
+            if scan and isinstance(entry.payload, dict):
+                srcs = [s for s in entry.payload.get("sources", []) if s.get("role") != "contrast"]
+                srcs.sort(key=lambda s: s.get("role") != "origin")
+                raws = [r for r in (self.files.raw(s["episode"]) for s in srcs[:8]) if r is not None]
+                found = _leaks.scan(entry.payload, entry.brief, entry.body, raws, self.attest(),
+                                    render(entry.payload, 100000))
+                if found:
+                    out.append("leak: " + ", ".join(sorted({f"{f['class']}@{f['where']}" for f in found}))[:400])
         eps = support_episodes(entry, idx)
         ok, detail = outcome_gate(eps, idx)
         if not ok:
@@ -424,26 +720,57 @@ class ExperiencePipeline:
             if signature not in [p.get("signature") for p in e.payload.get("pitfalls", [])]:
                 continue
             for s in e.payload.get("sources", []):
-                if float(s.get("score") or 0.0) >= full - 1e-9:
+                own = s["pitfalls"] if "pitfalls" in s else ([signature] if s.get("role") == "origin" else [])
+                if float(s.get("score") or 0.0) >= full - 1e-9 and signature in own:
                     out.append({**{k: s.get(k) for k in ("episode", "feedback", "ref", "t", "score")},
                                 "role": "contrast", "transitions": [], "via": e.id})
         seen: set[str] = set()
         return [s for s in out if not (s["episode"] in seen or seen.add(s["episode"]))][:2]
 
+    @staticmethod
+    def _fill(entry: Entry, payload: dict[str, Any]) -> None:
+        """Entry fields that are functions of the payload."""
+        payload["support"] = len({s["episode"] for s in payload["sources"]})
+        entry.payload = payload
+        cited = payload["sources"] + list(payload.get("contrast") or [])
+        entry.evidence_for = list(dict.fromkeys(s["episode"] for s in cited))
+        entry.derived_from = list(dict.fromkeys(x for s in cited
+                                                for x in [s.get("feedback")] + list(s.get("transitions") or [])
+                                                if x))[:120]
+        entry.brief = brief_of(payload)
+        entry.body = body_of(payload)
+
     def _store(self, raw: dict[str, Any], cand: dict[str, Any]) -> dict[str, Any]:
         ev = raw["episode_id"]
-        xid = experience_id(cand["signature"])
+        base_id = experience_id(cand["signature"])
         pol = policy_of(self.repo)
         neg = cand["polarity"] == "negative"
-        base = {"experience_id": xid, "polarity": cand["polarity"], "signature": cand["signature"]}
+        base = {"polarity": cand["polarity"], "signature": cand["signature"]}
         tx = self.repo.transaction(f"XP {cand['polarity']} experience from {ev}", t=raw.get("t"), author=AUTHOR)
         try:
             self._episode_entry(tx, raw)
-            cur = tx.peek(xid)
-            if cur is not None and not is_experience(cur):
-                raise Fatal(f"{xid} exists and is not an experience entry")
+            gens = []  # the entries of this signature: x-exp-<sig>, x-exp-<sig>-r1, ...
+            while True:
+                e = tx.peek(base_id if not gens else f"{base_id}-r{len(gens)}")
+                if e is None:
+                    break
+                if not is_experience(e) and e.payload_type != TOMBSTONE_TYPE:
+                    raise Fatal(f"{e.id} exists and is not an experience entry")
+                gens.append(e)
+            cur = next((e for e in gens if self._lists(e, ev)), None)
+            if cur is not None:  # already stored (duplicate event, or a job re-run after a kill): nothing to add
+                role = next(s.get("role") for s in cur.payload["sources"] if s["episode"] == ev)
+                tx.rollback()
+                outcome = "created" if role == "origin" else "associated"
+                if outcome == "associated":
+                    self._associate(ev, cur.id, cand["signature"])
+                return {**base, "experience_id": cur.id, "outcome": outcome,
+                        "reason": DEDUP_REASON if outcome == "associated" else ""}
+            cur = next((e for e in gens if is_experience(e) and e.status in SERVED_STATUSES), None)
             src = dict(cand["sources"][0])
             if cur is None:
+                tomb = next((e for e in gens if e.payload_type == TOMBSTONE_TYPE), None)
+                xid = tomb.id if tomb is not None else (base_id if not gens else f"{base_id}-r{len(gens)}")
                 payload = copy.deepcopy(cand)
                 entry = Entry(id=xid, kind="example", status="hypothesis", brief=brief_of(payload),
                               scope=Scope(paths=[experience_scope(raw.get("scope") or "")],
@@ -452,44 +779,35 @@ class ExperiencePipeline:
                               meta={"experience": {"polarity": cand["polarity"], "extraction_version": VERSION}})
                 outcome = "created"
             else:
+                xid = cur.id
                 entry = cur.copy()
                 payload = copy.deepcopy(cur.payload)
-                listed = {s["episode"]: s for s in payload.get("sources", [])}
-                if ev in listed:  # already stored (duplicate event, or a job re-run after a kill): nothing to add
-                    tx.rollback()
-                    outcome = "created" if listed[ev].get("role") == "origin" else "associated"
-                    if outcome == "associated":
-                        self._associate(ev, xid, cand["signature"])
-                    return {**base, "outcome": outcome, "reason": DEDUP_REASON if outcome == "associated" else ""}
                 src["role"] = "support"
                 payload["sources"].append(src)
+                if not neg:  # the pitfalls this episode's own trace shows are kept (anonymous slots)
+                    have = {p.get("signature") for p in payload.get("pitfalls", [])}
+                    for pf in cand.get("pitfalls", []):
+                        if pf.get("signature") not in have and len(payload.setdefault("pitfalls", [])) < 8:
+                            payload["pitfalls"].append(_anonymous(pf))
                 outcome = "associated"
-            if neg:
+            if neg and not payload.get("contrast"):  # the full-score episodes that show the same error -> fix
                 have = {s["episode"] for s in payload["sources"]}
-                if not any(float(s.get("score") or 0.0) >= pol.full_score - 1e-9 for s in payload["sources"]):
-                    payload["sources"] += [s for s in self._contrast(tx, cand["signature"], pol.full_score)
-                                           if s["episode"] not in have]
-            payload["support"] = len({s["episode"] for s in payload["sources"]})
-            entry.payload = payload
-            entry.evidence_for = union(entry.evidence_for, [s["episode"] for s in payload["sources"]])
-            entry.derived_from = union(entry.derived_from, [x for s in payload["sources"]
-                                                            for x in [s.get("feedback")] + list(s.get("transitions") or [])
-                                                            if x])[:120]
-            entry.body = body_of(payload)
+                payload["contrast"] = [s for s in self._contrast(tx, cand["signature"], pol.full_score)
+                                       if s["episode"] not in have]
+            self._fill(entry, payload)
             ts = [int(s["t"]) for s in payload["sources"] if isinstance(s.get("t"), int)]
             if ts:
                 entry.last_confirmed_t = max(ts + ([entry.last_confirmed_t] if entry.last_confirmed_t is not None else []))
                 if entry.first_seen_t is not None:
                     entry.first_seen_t = min(entry.first_seen_t, min(ts))
-            if entry.active:
-                if entry.status == "hypothesis":
-                    trial = entry.copy()
-                    trial.status = "confirmed"
-                    if not self.gate(tx, trial, raw.get("scope") or ""):
-                        entry.status = "confirmed"
-                reasons = self.gate(tx, entry, raw.get("scope") or "")
-                if reasons:
-                    raise GateRefusal(reasons)
+            if entry.status == "hypothesis":
+                trial = entry.copy()
+                trial.status = "confirmed"
+                if not self.gate(tx, trial, raw.get("scope") or "", scan=False):
+                    entry.status = "confirmed"
+            reasons = self.gate(tx, entry, raw.get("scope") or "")
+            if reasons:
+                raise GateRefusal(reasons)
             tx.put(entry)
             tx.note(provenance={"episode": ev, "level": "XP", "experience": xid, "outcome": outcome})
             tx.commit()
@@ -498,7 +816,8 @@ class ExperiencePipeline:
                 tx.rollback()
         if outcome == "associated":
             self._associate(ev, xid, cand["signature"])
-        return {**base, "outcome": outcome, "reason": DEDUP_REASON if outcome == "associated" else ""}
+        return {**base, "experience_id": xid, "outcome": outcome,
+                "reason": DEDUP_REASON if outcome == "associated" else ""}
 
     def _associate(self, ev: str, xid: str, signature: str) -> None:
         atomic_write_json(self.files.assoc_path(ev, xid), {"episode_id": ev, "experience_id": xid,
@@ -510,7 +829,7 @@ class ExperiencePipeline:
         out = []
         for path, h in self.files.held():
             raw = self.files.raw(h.get("episode_id", ""))
-            if raw is None:
+            if raw is None or not isinstance(h.get("candidate"), dict):
                 continue
             try:
                 r = self._store(raw, h["candidate"])
@@ -522,8 +841,9 @@ class ExperiencePipeline:
             oc = self.files.outcome(raw["episode_id"])
             if oc is not None:
                 for x in oc.get("results", []):
-                    if x["experience_id"] == r["experience_id"]:
-                        x.update(outcome=r["outcome"], reason=r["reason"] or "released_from_hold")
+                    if x.get("signature") == r["signature"] or x["experience_id"] == r["experience_id"]:
+                        x.update(experience_id=r["experience_id"], outcome=r["outcome"],
+                                 reason=r["reason"] or "released_from_hold")
                 atomic_write_json(self.files.outcome_path(raw["episode_id"]), oc)
             remove(path)
             out.append(r["experience_id"])
@@ -561,11 +881,13 @@ class ExperiencePipeline:
 
     # ------------------------------------------------------------------ reports
     def status(self) -> dict[str, Any]:
-        jobs = self.files.jobs()
+        jobs, bad = self.files.scan_jobs()
         by: dict[str, int] = {}
         for j in jobs:
-            k = f"{j['kind']}:{j['state']}"
+            k = f"{j['kind']}:{j.get('state')}"
             by[k] = by.get(k, 0) + 1
         return {"jobs": by, "raw": sum(1 for _ in self.files.raws()), "held": len(self.files.held()),
                 "associations": len(self.files.associations()),
-                "orphans": len(list((self.files.dir / "orphans").glob("*.json")))}
+                "orphans": len(list((self.files.dir / "orphans").glob("*.json"))),
+                "malformed_jobs": [{"file": p.name, "problem": why} for p, why in bad],
+                "quarantined": self.files.quarantined(), "unreadable_raw": self.files.unreadable_raws()}

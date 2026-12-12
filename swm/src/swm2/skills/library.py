@@ -46,8 +46,9 @@ from swm.llm import extract_json
 from swm2.knowledge import Entry, Repository, Scope
 
 from .llmlog import LedgerIndex, LLMCallLog
-from .record import (ADMITTED, ENTRY_STATUS, LEVEL_RANK, PAYLOAD_TYPE, EvidenceItem, SkillRecord, StatusError,
-                     check_transition, code_digest, record_id)
+from . import lifecycle
+from .record import (ADMITTED, ENTRY_STATUS, L2_MIN_INSTANCES, L3_USES_FOR_TRUSTED, LEVEL_RANK, PAYLOAD_TYPE,
+                     EvidenceItem, SkillRecord, StatusError, check_transition, code_digest, record_id)
 
 SKILL_PURPOSES = ("skill_synthesize", "skill_repair")
 
@@ -109,6 +110,7 @@ class SkillLibrary:
         self.allow_fake = bool(allow_fake)
         self._claims_key: tuple | None = None
         self._claims: dict[int, str] = {}
+        self._status_cache: dict[str, list[str]] = {}
 
     @classmethod
     def open(cls, root: str | Path, call_log: str | Path | LLMCallLog | None = None, **kw: Any) -> "SkillLibrary":
@@ -154,8 +156,71 @@ class SkillLibrary:
         return max(vs, key=lambda r: r.version) if vs else None
 
     def admitted(self) -> list[SkillRecord]:
+        """The admitted current versions -- the only list the runtime reads. SWM3: a record whose stored status is
+        not supported by its provenance, its evidence and its lifecycle history (``status_errors``: e.g. the status
+        field was edited outside this API) is NOT returned."""
         names = sorted({r.name for r in self.records(ADMITTED)})
-        return [r for r in (self.current(n) for n in names) if r is not None and r.status in ADMITTED]
+        return [r for r in (self.current(n) for n in names)
+                if r is not None and r.status in ADMITTED and not self.status_errors(r)]
+
+    # -------------------------------------------------------------------------------------------- status integrity
+    def status_errors(self, rec: SkillRecord) -> list[str]:
+        """Why the record's stored status may not be believed ([] = it may). Checked for admitted levels:
+
+        * the lifecycle history (lifecycle.verify_history): an intact hash chain of legal, consecutive transitions
+          made through this API that ends in the stored status. A record without any history predates SWM3 and is
+          judged on the two checks below alone;
+        * provenance verifies (as at ``propose`` / ``set_status``);
+        * the evidence supports the level: a passing static gate, a passing L1 case that is one of the record's
+          L1 regression cases; for admitted_L2 / trusted, passing L2 cases on at least ``L2_MIN_INSTANCES`` distinct
+          instances other than the L1 source; for trusted, ``L3_USES_FOR_TRUSTED`` passing L3 uses.
+        """
+        if rec.status not in ADMITTED:
+            return []
+        try:
+            size = self.call_log.path.stat().st_size if self.call_log is not None else 0
+        except OSError:
+            size = -1
+        key = json.dumps([rec.to_payload(), self.allow_fake, size], sort_keys=True, default=str)
+        key = code_digest(key)
+        if key not in self._status_cache:
+            if len(self._status_cache) > 512:
+                self._status_cache.clear()
+            self._status_cache[key] = self._status_errors(rec)
+        return list(self._status_cache[key])
+
+    def _status_errors(self, rec: SkillRecord) -> list[str]:
+        errs = lifecycle.verify_history(rec)
+        errs += [f"provenance: {e}" for e in self.verify_provenance(rec)]
+        by_id = {c.case_id: c for c in rec.regression_cases}
+        if not rec.evidence_at("S"):
+            errs.append("no passing static-gate evidence")
+        l1 = [e for e in rec.evidence_at("L1") if e.case in by_id and by_id[e.case].level == "L1"]
+        if not l1:
+            errs.append("no passing L1 case among the record's regression cases")
+        level = rec.status
+        if level in ("admitted_L2", "trusted"):
+            source = {c.instance_ref for c in rec.regression_cases if c.level == "L1"}
+            inst = {by_id[e.case].instance_ref for e in rec.evidence_at("L2")
+                    if e.case in by_id and by_id[e.case].level == "L2"} - source
+            if len(inst) < L2_MIN_INSTANCES:
+                errs.append(f"L2 evidence on {len(inst)} other instance(s); {L2_MIN_INSTANCES} are required")
+        if level == "trusted" and (rec.uses_ok < L3_USES_FOR_TRUSTED
+                                   or len(rec.evidence_at("L3")) < L3_USES_FOR_TRUSTED):
+            errs.append(f"fewer than {L3_USES_FOR_TRUSTED} recorded successful uses")
+        return errs
+
+    def lifecycle(self, rec: SkillRecord) -> str:
+        """The SWM3 lifecycle name of a record (lifecycle.view_state)."""
+        return lifecycle.view_state(rec)
+
+    def _event(self, rec: SkillRecord, history: list[dict[str, Any]], *, kind: str, frm: str | None, to: str,
+               code: str, reason: str, view_from: str, detail: dict[str, Any] | None = None) -> None:
+        """Append one lifecycle event to ``history`` and make it the record's history."""
+        rec.history = list(history)
+        ev = lifecycle.make_event(rec, rec.history, kind=kind, frm=frm, to=to, code=code, reason=reason,
+                                  view_from=view_from, view_to=lifecycle.view_state(rec), detail=detail)
+        rec.history.append(ev)
 
     def candidates(self) -> list[SkillRecord]:
         return self.records(["candidate"])
@@ -186,7 +251,7 @@ class SkillLibrary:
                 continue
             r = SkillRecord.from_payload(e.payload)
             cur = self.current(r.name)
-            if cur is None or cur.status not in ADMITTED or cur.name in seen:
+            if cur is None or cur.status not in ADMITTED or cur.name in seen or self.status_errors(cur):
                 continue
             seen.add(cur.name)
             out.append(cur)
@@ -373,7 +438,9 @@ class SkillLibrary:
                      payload_type=PAYLOAD_TYPE,
                      meta={"name": rec.name, "version": rec.version, "skill_status": rec.status,
                            "signature": sig, "repairs": rec.repairs, "uses_ok": rec.uses_ok,
-                           "uses_failed": rec.uses_failed, "route_default": rec.route_default})
+                           "uses_failed": rec.uses_failed, "route_default": rec.route_default,
+                           "lifecycle": lifecycle.view_state(rec),
+                           "contract_version": int((rec.contract or {}).get("version") or 0)})
 
     def _write(self, rec: SkillRecord, message: str, *, t: int | None = None, supersede: str | None = None) -> None:
         old = self._by_id(supersede) if supersede else None
@@ -381,9 +448,13 @@ class SkillLibrary:
             e = self._entry(rec)
             if old is not None:
                 check_transition(old.status, "retired")
+                was, view = old.status, lifecycle.view_state(old)
                 old.status = "retired"
                 old.route_default = "skip"
-                old.meta = {**old.meta, "status_reason": f"superseded by {rec.record_id}"}
+                old.meta = {**old.meta, "status_reason": f"superseded by {rec.record_id}",
+                            "superseded": {"by": rec.record_id, "was": was}}
+                self._event(old, old.history, kind="transition", frm=was, to="retired", code="SUPERSEDED",
+                            reason=f"superseded by {rec.record_id}", view_from=view)
                 tx.put(self._entry(old))
                 tx.supersede(old.record_id, e, note=message)
             else:
@@ -400,6 +471,10 @@ class SkillLibrary:
         if self._view().peek(rec.record_id) is not None:
             raise StatusError(f"{rec.record_id} already exists (a new version needs a new number)")
         rec.route_default = "skip"
+        unit = str(rec.meta.get("mined_pattern") or rec.meta.get("unit") or rec.unit_key or "")
+        self._event(rec, [], kind="transition", frm=None, to="candidate", code="PROPOSED",
+                    reason=f"proposed from {unit or 'a learner call'} ({rec.provenance.kind})",
+                    view_from="DISCOVERED")
         self._write(rec, f"skill candidate {rec.record_id}", t=t)
         return rec
 
@@ -416,17 +491,28 @@ class SkillLibrary:
             raise StatusError("use set_status to change the status")
         if old.code != rec.code or old.version != rec.version:
             raise StatusError("code and version of a stored record never change (make a new version)")
+        if rec.history[:len(old.history)] != old.history:
+            # ``save`` never rewrites or drops a lifecycle event: a stale or edited copy keeps the stored history
+            rec.history = list(old.history)
+        if rec.contract and rec.contract_digest != old.contract_digest:
+            self._event(rec, rec.history, kind="contract", frm=rec.status, to=rec.status, code="CONTRACT_UPDATED",
+                        reason=f"contract v{rec.contract.get('version')} recorded ({message[:120]})",
+                        view_from=lifecycle.view_state(old))
         self._write(rec, message, t=t)
         return rec
 
     def set_status(self, rec: SkillRecord, new: str, reason: str, *, evidence: Iterable[EvidenceItem] = (),
-                   t: int | None = None) -> SkillRecord:
+                   t: int | None = None, code: str = "") -> SkillRecord:
         """Move along the state machine. Promotion to an admitted level re-verifies provenance and requires the
-        record to carry no hold."""
+        record to carry no hold. SWM3: every transition needs a reason and appends a lifecycle event (``code``: its
+        machine-readable reason code; inferred from the transition when the caller gives only text)."""
         stored = self._by_id(rec.record_id)
         if stored is None:
             raise StatusError(f"{rec.record_id} is not in the library")
+        if not isinstance(reason, str) or not reason.strip():
+            raise StatusError(f"{rec.record_id}: a status transition needs a reason")
         check_transition(stored.status, new)
+        view_from = lifecycle.view_state(stored)
         rec.evidence = list(rec.evidence) + [e for e in evidence if e not in rec.evidence]
         if new in ADMITTED:
             errs = self.verify_provenance(rec)
@@ -443,6 +529,11 @@ class SkillLibrary:
         rec.status = new
         rec.route_default = route_for(rec)
         rec.meta = {**rec.meta, "status_reason": reason[:300]}
+        if new in ADMITTED and stored.status == "suspect":
+            rec.meta.pop("quarantine", None)
+        self._event(rec, stored.history, kind="transition", frm=stored.status, to=new,
+                    code=code or lifecycle.infer_code(stored.status, new, reason), reason=reason,
+                    view_from=view_from)
         supersede = None
         if new in ADMITTED:
             # the new version replaces an older version once it is admitted at least as high (never before)
@@ -453,6 +544,82 @@ class SkillLibrary:
                     break
         self._write(rec, f"skill {rec.record_id}: {stored.status} -> {new} ({reason[:120]})", t=t,
                     supersede=supersede)
+        return rec
+
+    # -------------------------------------------------------------------------------------------- SWM3 lifecycle
+    def quarantine(self, rec: SkillRecord, code: str, reason: str, *, evidence: Iterable[EvidenceItem] = (),
+                   detail: dict[str, Any] | None = None, rollback: bool = True,
+                   t: int | None = None) -> SkillRecord:
+        """Take an admitted version out of service with a machine-readable reason (stored status ``suspect``,
+        ``meta["quarantine"] = {code, reason, ...}``; lifecycle view QUARANTINED), then -- ``rollback`` -- put the
+        version it had superseded back in service (``rollback``)."""
+        rec.meta = {**rec.meta, "quarantine": {"code": code, "reason": reason[:300], "detail": detail or {}}}
+        rec = self.set_status(rec, "suspect", reason, evidence=evidence, t=t, code=code)
+        if rollback:
+            self.rollback(rec.name, f"{rec.record_id} quarantined ({code})", t=t)
+        return rec
+
+    def rollback(self, name: str, reason: str, *, t: int | None = None) -> SkillRecord | None:
+        """When the newest version of ``name`` is out of service (suspect / retired), return to the previous
+        admitted version it superseded. Only a version that was retired BY SUPERSESSION is restored, to the level it
+        had, and only if its provenance and evidence still support that level; nothing is restored while any
+        version of the name is admitted. -> the restored record, or None."""
+        vs = self.versions(name)
+        if not vs or any(r.status in ADMITTED for r in vs):
+            return None
+        for old in sorted(vs, key=lambda r: -r.version):
+            sup = old.meta.get("superseded") or {}
+            if old.status != "retired" or not lifecycle.is_superseded(old) or sup.get("was") not in ADMITTED:
+                continue
+            by = self._by_id(str(sup.get("by") or ""))
+            if by is None or by.status in ADMITTED or by.status == "candidate":
+                continue
+            new = SkillRecord.from_payload(json.loads(json.dumps(old.to_payload())))
+            new.status = sup["was"]
+            from .record import route_for
+            new.route_default = route_for(new)
+            new.meta = {**{k: v for k, v in new.meta.items() if k != "superseded"},
+                        "status_reason": f"rollback: {reason}"[:300],
+                        "rolled_back_from": by.record_id}
+            self._event(new, old.history, kind="rollback", frm="retired", to=new.status, code="ROLLBACK",
+                        reason=f"rollback: {reason}", view_from="SUPERSEDED")
+            errs = self._status_errors(new)
+            if errs:
+                continue                       # its evidence no longer supports the level: stays retired
+            self._write(new, f"skill {new.record_id}: rollback to {new.status} ({reason[:120]})", t=t)
+            return new
+        return None
+
+    def queue_revalidation(self, rec: SkillRecord, code: str, reason: str, *, t: int | None = None) -> SkillRecord:
+        """Mark an admitted record as needing its regression cases re-run (interface / dependency / backend changed).
+        It keeps its status but is not auto-executed while ``meta["revalidate"]`` is set (view VALIDATING)."""
+        stored = self._by_id(rec.record_id)
+        if stored is None:
+            raise StatusError(f"{rec.record_id} is not in the library")
+        if (stored.meta.get("revalidate") or {}).get("code") == code:
+            return stored
+        view = lifecycle.view_state(stored)
+        stored.meta = {**stored.meta, "revalidate": {"code": code, "reason": reason[:300]}}
+        self._event(stored, stored.history, kind="revalidation_queued", frm=stored.status, to=stored.status,
+                    code=code, reason=reason, view_from=view)
+        self._write(stored, f"skill {stored.record_id}: revalidation queued ({code})", t=t)
+        return stored
+
+    def pending_revalidation(self) -> list[SkillRecord]:
+        return [r for r in self.records(ADMITTED) if r.meta.get("revalidate")]
+
+    def clear_revalidation(self, rec: SkillRecord, reason: str, *, t: int | None = None) -> SkillRecord:
+        """The record's cases passed again (admission.revalidate): back in service, with the event recorded."""
+        stored = self._by_id(rec.record_id)
+        if stored is None or stored.status != rec.status:
+            raise StatusError(f"{rec.record_id}: not in the library with status {rec.status}")
+        view = lifecycle.view_state(rec)
+        rec.meta = {k: v for k, v in rec.meta.items() if k != "revalidate"}
+        if rec.history[:len(stored.history)] != stored.history:
+            rec.history = list(stored.history)
+        self._event(rec, rec.history, kind="revalidated", frm=rec.status, to=rec.status, code="REVALIDATED",
+                    reason=reason, view_from=view)
+        self._write(rec, f"skill {rec.record_id}: revalidated ({reason[:120]})", t=t)
         return rec
 
 

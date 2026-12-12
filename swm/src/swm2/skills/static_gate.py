@@ -146,8 +146,13 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
     # the skill must be runnable by the executor that will run it: under an interpreter backend (sandbox_exec:
     # "interp", "interp-proc") code outside the interpretable dialect is rejected here, with the construct and its
     # line, instead of failing every L1 run; under nsbox (full Python) the same finding is only a portability flag
-    from .interp import check_source
+    from .interp import RESERVED_NAMES, check_source
     from .sandbox_exec import backend_family, select_backend
+    if name in RESERVED_NAMES:
+        # audit INT-2b: a skill named like a runtime helper / builtin (check, call, len ...) would shadow it for
+        # every skill that composes it -- refused under every backend (only added when it fails)
+        checks.append(Check("reserved", False, "reject",
+                            f"{name!r} is a name of the skill runtime: a skill cannot be named after it"))
     not_interp = check_source(code, name)
     checks.append(Check("interp", not not_interp,
                         "reject" if backend_family(select_backend(backend)) == "interp" else "flag",

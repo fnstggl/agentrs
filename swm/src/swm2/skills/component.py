@@ -34,6 +34,17 @@ the null digest. It comes alive with
 * ``digest()`` covers the admitted skill set: record id, status, route and code digest (criterion I).
 * ``evidence_report()``: a skill counts as LEARNED only if its LLM call is ledger-verified "live". Fake-model skills
   (mechanics runs, ``allow_fake``) are listed and never counted.
+* **SWM3 revalidation.** ``bind`` compares every admitted record with the environment it is bound to: the skill
+  backend family it was validated under (nsbox vs the interpreter), the interface hash of its contract (the
+  operation schemas it relies on) and its dependencies. A record that no longer matches is QUEUED
+  (``library.queue_revalidation``; it keeps its status but the plugin does not execute it) and -- unless
+  ``revalidate_on_bind=False`` -- its L1 / L2 regression cases are re-run at once (``admission.revalidate``): pass
+  -> back in service under the new backend / interface; fail -> quarantined, and the version it superseded is
+  rolled back. ``regress()`` processes whatever is still queued (e.g. queued by the plugin during an episode)
+  before its regular regression. So a library validated elsewhere is revalidated, not silently non-executable.
+* **SWM3 flags** (``bind``): ``planner_tool`` (default False: the ``skill_plan`` composition tool is offered to the
+  executor), ``enforce_contract`` (default True), ``smap`` (the task-local structural-map overlay, or a callable
+  returning it).
 """
 from __future__ import annotations
 
@@ -67,7 +78,8 @@ class SkillsComponent:
     # ================================================================================================= binding
     def bind(self, system: Any, *, llm: Any = None, dev: Any = None, adapter: Any = None, run_id: str = "",
              allow_fake: bool | None = None, ledger: Any = None, max_l2: int = 3, plugin_k: int = 8,
-             data_dir: str | Path | None = None) -> "SkillsComponent":
+             data_dir: str | Path | None = None, planner_tool: bool = False, enforce_contract: bool = True,
+             revalidate_on_bind: bool = True, smap: Any = None) -> "SkillsComponent":
         """Attach to a running system. ``llm``: the synthesis/repair model (default: the system's learner model).
         ``allow_fake``: default True exactly when that model is a fake (mechanics runs)."""
         from .adapters import adapter_for
@@ -103,11 +115,74 @@ class SkillsComponent:
         self.kit = SkillsKit(self.library, self.adapter, self.llm, self.log, self.validator, traces=self.traces,
                              learner_run=self.run_id, max_l2=max_l2)
         self.plugin_k = plugin_k
+        self.planner_tool, self.enforce_contract, self.smap = bool(planner_tool), bool(enforce_contract), smap
         self.bound = True
         self.name = "swm2.skills"
         self._event("bind", run_id=self.run_id, origin=self.origin, allow_fake=self.allow_fake,
                     adapter=getattr(self.adapter, "name", "?"), n_traces=len(self.traces.all()))
+        queued = self.queue_stale()
+        if queued and revalidate_on_bind:
+            self.revalidate_pending()
         return self
+
+    # ================================================================================================= SWM3
+    def queue_stale(self) -> list[dict[str, Any]]:
+        """Queue every admitted record whose validation no longer matches this binding (backend family, interface
+        hash, dependencies) for revalidation. Nothing is run here. -> what was queued."""
+        from .sandbox_exec import backend_family, select_backend
+        from .skill_contract import staleness
+        out = []
+        try:
+            active = select_backend(self.validator.backend)
+        except ValueError:
+            active = ""
+        with self._author("learner/L3"):
+            for rec in self.library.records(ADMITTED):
+                if rec.meta.get("revalidate"):
+                    continue
+                validated = str(rec.meta.get("validated_backend") or "nsbox")
+                code, why = "", ""
+                if active and (backend_family(validated) != backend_family(active) or validated.startswith("mixed:")):
+                    code, why = "BACKEND_CHANGED", (f"validated under skill backend {validated!r}; the active "
+                                                    f"backend is {active!r}")
+                else:
+                    try:
+                        code, why = staleness(rec, self.library, self.adapter, self._smap())
+                    except Exception as e:  # noqa: BLE001 -- an adapter that cannot say: nothing is concluded
+                        code, why = "", str(e)
+                if code:
+                    self.library.queue_revalidation(rec, code, why)
+                    out.append({"record_id": rec.record_id, "code": code, "reason": why})
+        if out:
+            self._event("revalidation_queued", queued=out)
+        return out
+
+    def _smap(self) -> Any:
+        m = self.smap() if callable(self.smap) else self.smap
+        return getattr(m, "view", m)
+
+    def revalidate_pending(self) -> dict[str, Any]:
+        """Re-run the regression cases of every queued record (admission.revalidate)."""
+        from .admission import revalidate
+        out: dict[str, Any] = {"revalidated": [], "failed": {}, "still_queued": {}}
+        with self._author("learner/L3"):
+            for rec in self.library.pending_revalidation():
+                q = rec.meta.get("revalidate") or {}
+                try:
+                    ok, fails = revalidate(self.library, rec, self.validator, reason=str(q.get("reason", "")),
+                                           code=str(q.get("code", "")))
+                except Exception as e:  # noqa: BLE001 -- e.g. no instance can be made here: stays queued
+                    out["still_queued"][rec.record_id] = [f"{type(e).__name__}: {e}"[:200]]
+                    continue
+                cur = self.library.get(rec.name, rec.version)
+                if ok:
+                    out["revalidated"].append(rec.record_id)
+                elif cur is not None and cur.status in ADMITTED:
+                    out["still_queued"][rec.record_id] = fails[:3]
+                else:
+                    out["failed"][rec.record_id] = fails[:3]
+        self._event("revalidation", **out)
+        return out
 
     def _event(self, kind: str, **data: Any) -> None:
         if not self.bound and kind != "bind":
@@ -144,7 +219,9 @@ class SkillsComponent:
         meta = getattr(task, "meta", None) or {}
         self._set_time(meta.get("t", self._t()))
         self._plugin = SkillsPlugin(self.library, self.adapter, run_id=self.run_id, k=self.plugin_k,
-                                    context={"episode": getattr(task, "id", ""), "instance": meta.get("ref", "")})
+                                    context={"episode": getattr(task, "id", ""), "instance": meta.get("ref", "")},
+                                    planner=self.planner_tool, enforce_contract=self.enforce_contract,
+                                    smap=self.smap)
         return self._plugin
 
     def learner_tools(self, lc: Any) -> list[Any]:
@@ -183,9 +260,10 @@ class SkillsComponent:
             settled = [{"use": {k: u.get(k) for k in ("skill", "version", "ok", "readbacks_hold", "instance",
                                                        "episode", "args")},
                         "record_id": r.record_id, "status_after": r.status, "uses_ok": r.uses_ok}
-                       for u, r in zip([u for u in uses if u.get("pre", True)], recs)]
+                       for u, r in zip([u for u in uses if u.get("pre", True) and not u.get("unverified")], recs)]
             self._event("settle", episode=episode_id, instance=ref, episode_ok=fb["success"], settled=settled,
-                        not_applicable=[u for u in uses if not u.get("pre", True)])
+                        not_applicable=[u for u in uses if not u.get("pre", True)],
+                        unverified=[u for u in uses if u.get("unverified")])
         self._plugin = None
 
     def _capture_allowed(self, ref: str) -> bool:
@@ -200,6 +278,8 @@ class SkillsComponent:
                     "note": "swm2.skills present but not bound (SkillsComponent.bind not called): behaves as "
                             "NullSkills"}
         self._set_time(self._t())
+        self.queue_stale()                      # SWM3: interface / dependency / backend changes since the binding
+        reval = self.revalidate_pending() if self.library.pending_revalidation() else None
         was_suspect = [r for r in self.library.records(["suspect"])]
         with self._author("learner/L3"):
             rep = rerun(self.library, self.validator, reason="L3 regression")
@@ -216,6 +296,8 @@ class SkillsComponent:
         out = {"component": self.name, "regressed": len(rep.checked), "checked": rep.checked,
                "suspect": rep.suspect, "details": rep.details, "recovered": recovered, "still_suspect": still,
                "t": self._t()}
+        if reval is not None:
+            out["revalidation"] = reval
         self._event("regress", **out)
         return out
 
@@ -239,7 +321,9 @@ class SkillsComponent:
     def digest(self) -> str:
         if not self.bound:
             return NULL_DIGEST
-        rows = sorted((r.record_id, r.status, r.route_default, r.digest) for r in self.library.admitted())
+        rows = sorted((r.record_id, r.status, r.route_default, r.digest) + ((r.contract_digest,) if r.contract
+                                                                            else ())
+                      for r in self.library.admitted())
         return hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:16]
 
     def status(self) -> dict[str, Any]:
@@ -252,8 +336,12 @@ class SkillsComponent:
                 "candidates": by.get("candidate", 0), "n_traces": len(self.traces.all()),
                 "admitted_skills": [{"record_id": r.record_id, "status": r.status, "route": r.route_default,
                                      "composite": bool(r.uses), "uses": list(r.uses), "uses_ok": r.uses_ok,
-                                     "uses_failed": r.uses_failed, "origin": r.provenance.origin}
-                                    for r in adm]}
+                                     "uses_failed": r.uses_failed, "origin": r.provenance.origin,
+                                     "lifecycle": self.library.lifecycle(r),
+                                     "contract_version": int((r.contract or {}).get("version") or 0)}
+                                    for r in adm],
+                "lifecycle": {r.record_id: self.library.lifecycle(r) for r in recs},
+                "revalidation_queue": [r.record_id for r in recs if r.meta.get("revalidate")]}
 
     def evidence_report(self) -> dict[str, Any]:
         """Which admitted skills count as LEARNED: only those whose LLM call is ledger-verified "live"."""

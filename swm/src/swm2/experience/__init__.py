@@ -9,6 +9,7 @@ knowledge repository as an ``example`` entry (payload ``swm3.experience/1``).
 * ``serving``   ``experiences_for(source, instruction, scope, k)``, ``render(exp, max_tokens)``, ``ExperiencePlugin``
 * ``backfill``  ``python -m swm2.experience.backfill <system_root> [--dry-run]``
 * ``audit``     ``audit(system_root)`` / ``python -m swm2.experience.audit <system_root>``
+* ``leaks``     independent re-scan of a stored experience against its source records (gate and audit)
 
 ``SWMConfig``: ``experience_pipeline`` (default on), ``experience_enrich`` (off), ``experience_serving`` (off),
 ``experience_recover_orphans`` (off), ``experience_k``, ``experience_tokens``, ``experience_enrich_max_tokens``.

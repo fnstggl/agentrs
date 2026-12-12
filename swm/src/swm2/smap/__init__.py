@@ -4,8 +4,9 @@ a query + planning interface. Not the statistical predictor (``swm2.wm``) and no
 (``swm2.map``).
 
     model.py     the graph, evidence / confidence, the incremental learner, state split detection
-    adapters.py  raw step -> normalised event (API calls, screens, plain tools)
-    store.py     persistent store (atomic), episode replay / merge
+    adapters.py  raw step -> normalised event (API calls, screens, plain tools); response envelopes by shape
+    routes.py    URL -> route template: a path segment is an id only with positive evidence; host / service aliasing
+    store.py     persistent store (atomic, inter-process lock), episode replay / merge
     query.py     where_am_i, how_to_reach (hyper-graph shortest path), which_operation, what_happens, replan, describe
     plugin.py    runtime plugin: online overlay, brief, the ``map`` tool, hints, utilization log
     agent.py     deterministic route-following policy (navigation benchmark)
