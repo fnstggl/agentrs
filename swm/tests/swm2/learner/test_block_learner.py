@@ -25,29 +25,41 @@ def _book(recs: list[dict], budget: int = 900, max_writes: int = 12) -> tuple[B.
                       history=hist), st
 
 
-def test_evidence_class_is_computed_from_the_cited_episodes():
-    recs = [_rec(1, 1.0, "deny_case", "restricted"), _rec(2, 0.0, "approve_case"), _rec(3, 1.0, "approve_case")]
+W1 = [{"field": "kind", "op": "=", "value": "transfer"}, {"field": "payee_id", "op": "=", "value": "PAY-1"}]
+
+
+def test_evidence_class_is_computed_from_all_graded_episodes_not_from_citations():
+    recs = [_rec(1, 1.0, "deny_case", "restricted"), _rec(2, 0.0, "approve_case", payee="PAY-2"),
+            _rec(3, 1.0, "approve_case", payee="PAY-3"), _rec(4, 1.0, "deny_case", "restricted")]
     book, st = _book(recs)
-    a = {"applies_to": "transfer to payee PAY-1", "rule": "deny_case reason=restricted",
+    a = {"applies_to": "transfer to payee PAY-1", "rule": "deny_case reason=restricted", "when": W1,
          "decision_action": "deny_case", "decision_args": {"reason": "restricted"}}
-    r = book.rule_set(None, {**a, "evidence": ["env:ep0001", "env:ep0002"]})
-    assert r.ok and st["rules"]["R1"]["status"] == "settled" and st["rules"]["R1"]["n_zero"] == 1
-    # a full-score episode that executed ANOTHER decision does not settle the rule; nor does a claim without action
-    r = book.rule_set(None, {**a, "evidence": ["env:ep0003", "env:ep0002"]})
-    assert r.ok and st["rules"]["R2"]["status"] == "tentative"
-    r = book.rule_set(None, {"applies_to": "x", "rule": "y", "evidence": ["env:ep0001"]})
+    r = book.rule_set(None, a)                                   # no evidence cited: the check finds it
+    assert r.ok and st["rules"]["R1"]["status"] == "settled" and st["rules"]["R1"]["n_support"] == 2
+    assert st["rules"]["R1"]["evidence"] == ["env:ep0001", "env:ep0004"]
+    # one full score for the decision inside the situation is a best guess, not a settled rule
+    w2 = [{"field": "payee_id", "op": "=", "value": "PAY-2"}]
+    r = book.rule_set(None, {**a, "applies_to": "PAY-2", "when": w2})
+    assert r.ok and st["rules"]["R2"]["status"] == "tentative" and "settled needs 2" in r.observation
+    # citing full-score episodes does not settle a rule whose own situation holds none for its decision
+    r = book.rule_set(None, {**a, "applies_to": "PAY-2 again", "when": w2, "evidence": ["env:ep0001", "env:ep0004"]})
     assert r.ok and st["rules"]["R3"]["status"] == "tentative"
-    r = book.rule_set(None, {**a, "decision_args": {"reason": "other"}, "evidence": ["env:ep0001"]})
-    assert st["rules"]["R4"]["status"] == "tentative"
+    # no conditions / no decision call / an unknown decision tool: refused, nothing is written unchecked
+    assert not book.rule_set(None, {"applies_to": "x", "rule": "y", "evidence": ["env:ep0001"]}).ok
+    assert not book.rule_set(None, {**a, "decision_action": ""}).ok
+    r = book.rule_set(None, {**a, "applies_to": "PAY-3", "when": [{"field": "payee_id", "op": "=", "value": "PAY-3"}],
+                             "decision_action": "escalate_case", "decision_args": {}})
+    assert not r.ok and "took another decision and scored 100" in r.observation     # PAY-3's approve scored 100
+    assert not book.rule_set(None, {**a, "when": [{"field": "kind", "op": "~", "value": "x"}]}).ok
+    assert sorted(st["rules"]) == ["R1", "R2", "R3"]
     assert "(tentative)" in B.rule_line(st["rules"]["R2"]) and "(tentative)" not in B.rule_line(st["rules"]["R1"])
 
 
 def test_writes_are_checked_evidence_ids_lengths_budget_and_count():
     recs = [_rec(1, 1.0, "deny_case", "restricted")]
     book, st = _book(recs, budget=approx_tokens(B.HEADER) + 40, max_writes=3)
-    ok = {"applies_to": "a", "rule": "b", "evidence": ["env:ep0001"]}
+    ok = {"applies_to": "a", "rule": "b", "evidence": ["env:ep0001"], "when": W1, "decision_action": "deny_case"}
     assert not book.rule_set(None, {**ok, "evidence": ["env:ep0099"]}).ok          # unknown evidence
-    assert not book.rule_set(None, {**ok, "evidence": []}).ok
     assert not book.rule_set(None, {**ok, "rule": "x" * (B.RULE_CHARS + 1)}).ok    # too long
     assert not book.rule_set(None, {**ok, "rule_id": "R9"}).ok                    # replace of a rule that is not there
     assert st["rules"] == {} and st["version"] == 0 and book.writes == 0
@@ -108,7 +120,7 @@ def test_a_session_runs_over_exactly_the_pending_episodes_and_a_failed_one_is_re
                 self.fail -= 1
                 raise RuntimeError("api down")
             return super().chat(messages, **kw)
-    recs = [_rec(i, 0.0 if i in (2, 5) else 1.0, "approve_case") for i in range(1, 7)]
+    recs = [_rec(i, 0.0 if i in (2, 5) else 1.0, "deny_case" if i == 1 else "approve_case") for i in range(1, 7)]
     state: dict = {}
     llm = Flaky()
     kw = dict(domain="bank", budget_tokens=900, max_turns=3, max_tool_calls=6, max_tokens=500, max_writes=4)

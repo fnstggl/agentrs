@@ -99,3 +99,53 @@ def test_frozen_test_with_skills_vs_the_same_snapshot_with_skills_off(run):
         with gzip.open(run["out"] / "traces" / "N" / f"r1_{x}.json.gz", "rt") as f:
             blob = f.read()
         assert "gather_case" not in blob and "skill__" not in blob and "act_approve_case" not in blob
+
+
+def _guarded_episode(run, run_mod, dev, tmp_path, status: str | None):
+    """One frozen test task on a copy of the thick snapshot with ``rules_guard`` on and (unless ``status`` is None)
+    a rule injected whose conditions hold for every pending case and that prescribes a decision the scripted
+    executor never makes."""
+    import argparse
+    import shutil
+    from swm2.learner import block as B
+    root = tmp_path / f"copy_{status}"
+    shutil.copytree(run["base"] / "work" / "snaps" / "S_r1" / "w0", root, symlinks=True)
+    st_p = root / "ckpt" / "state.json"
+    st = json.loads(st_p.read_text())
+    lb = B.new_state()
+    if status is not None:
+        lb["rules"]["R1"] = {"id": "R1", "applies_to": "every pending case", "rule": "escalate_case reason=zz_test",
+                             "not_when": "", "when": [{"field": "status", "op": "=", "value": "pending"}],
+                             "decision_action": "escalate_case", "decision_args": {"reason": "zz_test"},
+                             "status": status, "evidence": [], "n_full": 0, "n_zero": 0}
+    st["l2_block"] = lb
+    st_p.write_text(json.dumps(st))
+    a = argparse.Namespace(scenario="banking_l1", thinking=False, max_turns=0, no_skills=False, fake=True)
+    arm = run_mod.parse_arm(f"S={THICK}+rules_guard=true")
+    swm = run_mod.open_system(root, arm, a, dev, run_mod.fake_llms(arm, False), learning=False, run_id="p3x_slb_t")
+    try:
+        ref = dev.test_refs(0)[0]
+        env, task = dev.make(ref)
+        out = swm.run_task(env, task, dev=dev, ref=ref, learn=False, save=False)
+        return json.loads(Path(out["trace_path"]).read_text())
+    finally:
+        swm.close()
+
+
+def test_settled_rule_is_a_checked_precondition_of_the_act_skill(run, run_mod, dev, tmp_path):
+    writes = ("approve_case", "deny_case", "escalate_case")
+    # no rule, or a rule that is only tentative: the act skill runs as before
+    for status in (None, "tentative"):
+        tr = _guarded_episode(run, run_mod, dev, tmp_path, status)
+        assert not (tr.get("rules_guard") or {}).get("fired")
+        assert [x["source"] for x in tr["transitions"] if x["action"] in writes][0].startswith("skill:act_")
+    # a SETTLED rule that covers the looked-up facts and prescribes another decision: the skill's write is refused
+    # before anything runs (no write through the skill), and the scripted executor then decides by hand
+    tr = _guarded_episode(run, run_mod, dev, tmp_path, "settled")
+    fired = tr["rules_guard"]["fired"]
+    assert len(fired) == 1 and fired[0]["rule"] == "R1" and fired[0]["want"] == "escalate_case(reason=zz_test)"
+    ws = [x for x in tr["transitions"] if x["action"] in writes]
+    assert ws and all(x["source"] == "llm" for x in ws)                          # no write went through the skill
+    assert tr["skills"]["invocations"]["refused_other"] == 1
+    gather = [x for x in tr["transitions"] if str(x["source"]).startswith("skill:gather")]
+    assert gather and gather[0]["step"] < ws[0]["step"]                          # the facts it matched were looked up

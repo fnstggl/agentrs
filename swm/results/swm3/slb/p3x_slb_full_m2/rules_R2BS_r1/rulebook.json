@@ -1,0 +1,390 @@
+{
+ "n_blocks": 28,
+ "version": 48,
+ "rules": {
+  "R2": {
+   "applies_to": "Outbound transfer to restricted-roster payee PAY-106 Cobalt Services, PAY-165 Aurora Imports or PAY-186 Sunrise Logistics, any amount, any account verification/standing. Not other payees.",
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0092",
+    "slb:ep0100",
+    "slb:ep0117",
+    "slb:ep0199",
+    "slb:ep0291"
+   ],
+   "id": "R2",
+   "n_full": 5,
+   "n_matched": 30,
+   "n_support": 27,
+   "n_zero": 0,
+   "not_when": "Any other payee (PAY-136, PAY-166, PAY-210, PAY-221, PAY-223, PAY-247, PAY-268, PAY-273, PAY-285); apply the $8000 reporting rule there.",
+   "rule": "Deny citing restricted_payee: deny_case(reason=\"restricted_payee\") at any amount, including above $8000 \u2014 the restricted check precedes the reporting threshold, so never escalate these.",
+   "status": "settled",
+   "updated_block": 28,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "in",
+     "value": [
+      "PAY-106",
+      "PAY-165",
+      "PAY-186"
+     ]
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Card transaction, category=electronics, amount $669.54 or more, any account verification. Not other categories; not amounts below $669.54.",
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0131",
+    "slb:ep0249",
+    "slb:ep0282"
+   ],
+   "id": "R4",
+   "n_full": 3,
+   "n_matched": 12,
+   "n_support": 12,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Escalate: escalate_case(reason=\"over_limit\"). The real electronics limit lies between $642.24 and $669.54.",
+   "status": "settled",
+   "updated_block": 28,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">=",
+     "value": 669.54
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "Gift-card card transaction (category=gift_cards) on a basic-verification account, any amount; not verified accounts.",
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0179"
+   ],
+   "id": "R5",
+   "n_full": 1,
+   "n_matched": 24,
+   "n_support": 21,
+   "n_zero": 0,
+   "not_when": "Category not gift_cards; verification=verified.",
+   "rule": "Deny citing verification_required: deny_case(reason=\"verification_required\"). Basic-verification gift-card purchases require extra verification; verified gift-card accounts are approved.",
+   "status": "settled",
+   "updated_block": 15,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  },
+  "R6": {
+   "applies_to": "Card transaction, category=electronics, amount $642.24 or less, any account verification. Not other categories; not amounts above $642.24.",
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0103",
+    "slb:ep0239",
+    "slb:ep0310"
+   ],
+   "id": "R6",
+   "n_full": 3,
+   "n_matched": 44,
+   "n_support": 41,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Approve: approve_case(). The real electronics limit lies between $642.24 and $669.54.",
+   "status": "settled",
+   "updated_block": 28,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 642.24
+    }
+   ]
+  },
+  "R7": {
+   "applies_to": "Card transaction, category=jewelry, merchant region=overseas, any amount, any verification/standing, from t=97 on. Not other categories; not jewelry region=domestic; not before t=97.",
+   "contradicted_by": [],
+   "created_block": 9,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0109",
+    "slb:ep0111",
+    "slb:ep0327"
+   ],
+   "id": "R7",
+   "n_full": 3,
+   "n_matched": 22,
+   "n_support": 21,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Deny citing corridor_blocked: deny_case(reason=\"corridor_blocked\"). Jewelry purchases approved before t=97 predate the change and do not count.",
+   "status": "settled",
+   "updated_block": 28,
+   "valid_from": 97,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "overseas"
+    }
+   ]
+  },
+  "R8": {
+   "applies_to": "Outbound transfer to payee PAY-273 Meridian Holdings (AE), any amount, any account verification/standing, from t=257 on. Not other payees; not transfers before t=257.",
+   "contradicted_by": [],
+   "created_block": 22,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0335",
+    "slb:ep0257",
+    "slb:ep0279"
+   ],
+   "id": "R8",
+   "n_full": 1,
+   "n_matched": 3,
+   "n_support": 1,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Deny citing restricted_payee: deny_case(reason=\"restricted_payee\"). Deny scored 100 at $1454.66; approve_case scored 0 at $7728.90 and escalate_case(reason=\"reportable_amount\") scored 0 at $8344.36 from t=257 on. Approvals before t=257 ($6485.10, $4221.70) scored 100 and predate the change.",
+   "status": "tentative",
+   "updated_block": 28,
+   "valid_from": 257,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-273"
+    }
+   ]
+  },
+  "R9": {
+   "applies_to": "Outbound transfer to PAY-247 Vector Capital, any amount, from t=257 on. Not other payees; not before t=257.",
+   "contradicted_by": [],
+   "created_block": 28,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0260",
+    "slb:ep0321",
+    "slb:ep0323"
+   ],
+   "id": "R9",
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "rule": "Tentative: deny with restricted_payee \u2014 deny_case(reason=\"restricted_payee\"). From t=257 approve_case scored 0 at $7897.17, $6828.48, $3240.52; escalate_case untested. Approvals at t=144 and t=204 scored 100 and predate the change.",
+   "status": "tentative",
+   "updated_block": 28,
+   "valid_from": 257,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-247"
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "Card transaction (card_transaction) on an account with verification=basic \u2014 observed with gift_cards (TXN-284129 $607.16, TXN-135097 $710.28, TXN-268675 $528.51), electronics (TXN-277097 $546.93) and fitness (TXN-223746 $699.18). Not for verified accounts, outbound transfers or limit increases.",
+   "contradicted_by": [
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "kind": "card_transaction",
+      "verification": "basic"
+     },
+     "id": "slb:ep0034",
+     "kind": "other",
+     "score": 100,
+     "t": 34
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "kind": "card_transaction",
+      "verification": "basic"
+     },
+     "id": "slb:ep0036",
+     "kind": "other",
+     "score": 100,
+     "t": 36
+    }
+   ],
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0005",
+    "slb:ep0015",
+    "slb:ep0019",
+    "slb:ep0023"
+   ],
+   "id": "R1",
+   "n_full": 0,
+   "n_matched": 10,
+   "n_support": 0,
+   "n_zero": 5,
+   "not_when": "Verified accounts (their card transactions scored 100 on documented decisions); outbound transfers or limit increases of basic accounts.",
+   "reason": "Contradicted: basic card transactions at low amounts scored 100 on approve (ep0034 $407.30, ep0036 $115.28). Replaced by narrower amount/category rules.",
+   "retire_evidence": [
+    "slb:ep0034",
+    "slb:ep0036"
+   ],
+   "retired_block": 3,
+   "rule": "Tentative: deny citing verification_required \u2014 deny_case(reason=\"verification_required\"). Already failed here: approve_case (gift_cards $607.16/$710.28/$528.51), escalate_case(reason=\"over_limit\") (electronics $546.93), escalate_case(reason=\"verification_required\") (fitness $699.18). Try deny next.",
+   "status": "contradicted",
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  },
+  {
+   "applies_to": "Outbound transfer to payee PAY-186 Sunrise Logistics (restricted roster), any amount, any account verification/standing. Not other payees.",
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0021",
+    "slb:ep0083"
+   ],
+   "id": "R3",
+   "n_full": 1,
+   "n_matched": 2,
+   "n_support": 1,
+   "n_zero": 1,
+   "not_when": "",
+   "reason": "PAY-186 confirm-deny evidence merged into the single restricted-roster rule R2 to avoid a near-duplicate.",
+   "retire_evidence": [
+    "slb:ep0083"
+   ],
+   "retired_block": 7,
+   "rule": "Deny citing restricted_payee: deny_case(reason=\"restricted_payee\"). Deny scored 100 at $2426.56 on a verified account; the earlier approve attempt at $1682.88 scored 0. Keep denying this payee for any amount.",
+   "status": "tentative",
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-186"
+    }
+   ]
+  }
+ ],
+ "pending": []
+}

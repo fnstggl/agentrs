@@ -1,0 +1,2058 @@
+{
+ "budget_exhausted": false,
+ "candidates": {
+  "act:tool:approve_case|case_id": {
+   "compiled": "act",
+   "first_seen": 1797095553.5868797,
+   "infra_failures": 0,
+   "key": "act:tool:approve_case|case_id",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 2
+   },
+   "n_instances": 3,
+   "record": "act_approve_case",
+   "record_id": "s-act-approve-case-v1",
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "spec": "036fbd008625add4",
+   "spec_n": 3,
+   "spec_thickness": 0,
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "thickness": 0
+  },
+  "act:tool:deny_case|case_id,reason": {
+   "compiled": "act",
+   "first_seen": 1797095568.1407764,
+   "infra_failures": 0,
+   "key": "act:tool:deny_case|case_id,reason",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 4
+   },
+   "n_instances": 6,
+   "record": "act_deny_case",
+   "record_id": "s-act-deny-case-v2",
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "spec": "b6094e1ac68fb43d",
+   "spec_n": 5,
+   "spec_thickness": 3,
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "thickness": 4
+  },
+  "act:tool:escalate_case|case_id,reason": {
+   "compiled": "act",
+   "first_seen": 1797095561.6848965,
+   "infra_failures": 0,
+   "key": "act:tool:escalate_case|case_id,reason",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 2
+   },
+   "n_instances": 4,
+   "record": "act_escalate_case",
+   "record_id": "s-act-escalate-case-v1",
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "spec": "34a2015db7eef3a6",
+   "spec_n": 3,
+   "spec_thickness": 2,
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "thickness": 3
+  },
+  "gather:get_case_details": {
+   "compiled": "gather",
+   "first_seen": 1797095540.215258,
+   "infra_failures": 0,
+   "key": "gather:get_case_details",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 7
+   },
+   "n_instances": 74,
+   "record": "gather_case",
+   "record_id": "s-gather-case-v3",
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "spec": "819b4cd4bcc02edb",
+   "spec_n": 8,
+   "spec_thickness": 9,
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "thickness": 7
+  },
+  "tool:approve_case|case_id": {
+   "covered_by": "act:tool:approve_case|case_id",
+   "first_seen": 1797095524.6040244,
+   "infra_failures": 0,
+   "instances": [
+    "s0001",
+    "s0004",
+    "s0007"
+   ],
+   "key": "tool:approve_case|case_id",
+   "n_instances": 3,
+   "pattern": "mp-716ea98f04ed",
+   "pattern_len": 2,
+   "readback": true,
+   "repairs": 0,
+   "rungs": {},
+   "stage": "covered"
+  },
+  "tool:deny_case|case_id,reason": {
+   "covered_by": "act:tool:deny_case|case_id,reason",
+   "first_seen": 1797095541.403001,
+   "infra_failures": 0,
+   "instances": [
+    "s0003",
+    "s0006",
+    "s0010",
+    "s0029",
+    "s0045",
+    "s0084"
+   ],
+   "key": "tool:deny_case|case_id,reason",
+   "n_instances": 6,
+   "pattern": "mp-4f29df680eed",
+   "pattern_len": 3,
+   "readback": true,
+   "repairs": 0,
+   "rungs": {},
+   "stage": "covered"
+  },
+  "tool:escalate_case|case_id,reason": {
+   "covered_by": "act:tool:escalate_case|case_id,reason",
+   "first_seen": 1797095532.9164703,
+   "infra_failures": 0,
+   "instances": [
+    "s0002",
+    "s0005",
+    "s0009",
+    "s0015"
+   ],
+   "key": "tool:escalate_case|case_id,reason",
+   "n_instances": 4,
+   "pattern": "mp-aa390c633646",
+   "pattern_len": 3,
+   "readback": true,
+   "repairs": 0,
+   "rungs": {},
+   "stage": "covered"
+  }
+ },
+ "format": "swm2.skills.auto/1",
+ "jobs": {
+  "ep0001": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0002": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.0,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0003": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "gather",
+      "record_id": "s-gather-case-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 1,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.19,
+    "synthesized": [
+     {
+      "compiled": "gather",
+      "cost_usd": 0.0,
+      "key": "gather:get_case_details",
+      "record_id": "s-gather-case-v1"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0004": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 1,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.0,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0005": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "gather",
+      "record_id": "s-gather-case-v2",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 1,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.3,
+    "synthesized": [
+     {
+      "compiled": "gather",
+      "cost_usd": 0.0,
+      "key": "gather:get_case_details",
+      "record_id": "s-gather-case-v2"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0006": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 1,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0007": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "act",
+      "record_id": "s-act-approve-case-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 2,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.14,
+    "synthesized": [
+     {
+      "compiled": "act",
+      "cost_usd": 0.0,
+      "key": "act:tool:approve_case|case_id",
+      "record_id": "s-act-approve-case-v1"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0008": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 2,
+     "retired": 1,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0009": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "gather",
+      "record_id": "s-gather-case-v3",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     },
+     {
+      "kind": "act",
+      "record_id": "s-act-escalate-case-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 3,
+     "candidate": 0,
+     "executable": 3,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 2.53,
+    "synthesized": [
+     {
+      "compiled": "gather",
+      "cost_usd": 0.0,
+      "key": "gather:get_case_details",
+      "record_id": "s-gather-case-v3"
+     },
+     {
+      "compiled": "act",
+      "cost_usd": 0.0,
+      "key": "act:tool:escalate_case|case_id,reason",
+      "record_id": "s-act-escalate-case-v1"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0010": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "act",
+      "record_id": "s-act-deny-case-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 4,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.24,
+    "synthesized": [
+     {
+      "compiled": "act",
+      "cost_usd": 0.0,
+      "key": "act:tool:deny_case|case_id,reason",
+      "record_id": "s-act-deny-case-v1"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0011": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 4,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0012": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0013": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0014": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0015": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0016": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0017": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0018": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0019": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0020": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0021": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0022": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0023": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0024": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0025": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0026": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0027": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0028": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0029": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0030": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0031": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0032": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0033": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0034": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0035": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0036": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0037": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0038": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0039": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0040": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0041": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0042": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0043": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0044": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 2,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0045": {
+   "report": {
+    "admitted": [
+     {
+      "kind": "act",
+      "record_id": "s-act-deny-case-v2",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "compile"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.09,
+    "synthesized": [
+     {
+      "compiled": "act",
+      "cost_usd": 0.0,
+      "key": "act:tool:deny_case|case_id,reason",
+      "record_id": "s-act-deny-case-v2"
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0046": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0047": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0048": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0049": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0050": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.12,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0051": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0052": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0053": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.09,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0054": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0055": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0056": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0057": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0058": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0059": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0060": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0061": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0062": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0063": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 3
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0064": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0065": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.11,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0066": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0067": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0068": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0069": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0070": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.08,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0071": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0072": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0073": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.14,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0074": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0075": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0076": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0077": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.08,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0078": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.08,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0079": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0080": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0081": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0082": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0083": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.1,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0084": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 4,
+     "retired": 3,
+     "suspect": 0,
+     "trusted": 4
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.19,
+    "synthesized": []
+   },
+   "status": "done"
+  }
+ },
+ "repair_calls": 0,
+ "retests": {},
+ "reused_calls": 0,
+ "spent_usd": 0.0,
+ "synth_calls": 0
+}

@@ -347,11 +347,13 @@ class ScriptedL2:
 
 class ScriptedBlockLearner:
     """Fake model of the block-level learner (``swm2.learner.block``), mechanics only: in the first turn of a
-    session it writes one rule per decision that scored 0 in the block (situation = the request's first words, the
-    rule says that the decision scored 0 -- derived from the material, nothing hand-authored) citing that request,
-    at most two; in the second turn it finishes. ``sessions`` keeps the material of every session it was given."""
+    session it writes one rule per decision that scored 0 in the block, at most two -- situation = the facts of the
+    request's first lookup as machine conditions (so it covers that request), decision = another decision tool seen
+    in the table (derived from the material, nothing hand-authored); in the second turn it finishes. ``sessions``
+    keeps the material of every session it was given."""
     wants_structured = False
-    _EP = re.compile(r"^\*\[(\S+)\] t=(\d+) (\d+) \| (.*?) \| .*? \| (.*)$", re.M)
+    _EP = re.compile(r"^(\*?)\[(\S+)\] t=(\d+) (\d+) \| (.*?) \| (.*?) \| (.*)$", re.M)
+    _FACTS = re.compile(r"\w+\{(.*?)\}")
 
     def __init__(self) -> None:
         self.sessions: list[str] = []
@@ -362,13 +364,22 @@ class ScriptedBlockLearner:
             return _result("Recorded what scored 0 in this block.")
         text = str(next((m.get("content", "") for m in messages if m.get("role") == "user"), ""))
         self.sessions.append(text)
+        table = text[text.find("ALL GRADED REQUESTS SO FAR"):]
+        rows = self._EP.findall(table)
+        seen = list(dict.fromkeys(d.partition("(")[0].strip() for *_, d in rows if "(" in d))
         calls = []
-        for eid, _t, score, req, dec in self._EP.findall(text):
-            if int(score) < 100 and len(calls) < 2:
-                name, _, rest = dec.partition("(")
+        for star, eid, _t, score, req, facts, dec in rows:
+            if star and int(score) < 100 and len(calls) < 2:
+                name = dec.partition("(")[0].strip()
+                other = next((x for x in seen if x != name), None)
+                m = self._FACTS.search(facts)
+                when = [{"field": k.strip(), "op": "=", "value": v.strip()} for k, _, v in
+                        (kv.partition("=") for kv in (m.group(1).split(", ") if m else [])) if k.strip() and v.strip()]
+                if other is None or not when:
+                    continue
                 calls.append(("rule_set", {"applies_to": f"requests like: {' '.join(req.split()[:6])}",
-                                           "rule": f"{name.strip()} scored 0 here; try another decision",
-                                           "decision_action": name.strip(), "evidence": [eid]}))
+                                           "rule": f"{name} scored 0 here; try {other}",
+                                           "when": when[:8], "decision_action": other, "evidence": [eid]}))
         if not calls:
             return _result("Nothing scored 0 in this block.")
         return _result("", calls, text)

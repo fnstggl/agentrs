@@ -18,17 +18,26 @@ What the learner sees (``build_material``) -- only what the agent saw, plus the 
 Never: grader output beyond the score, task categories, task references or upstream task ids, rule files.
 Episodes are named by the system's own evidence ids (``<env>:epNNNN``).
 
-What it writes: the RULEBOOK, through two tools (``rule_set``, ``rule_retire``). A rule has a situation
-(``applies_to``), what to do (``rule``), where it does not apply (``not_when``), cited evidence episodes and an
-evidence class that is COMPUTED, never claimed: ``settled`` only if a cited full-score episode executed the rule's
-decision (``decision_action`` with ``decision_args``); otherwise ``tentative`` (a best guess after failures, shown
-to the executor as such). The rulebook is bounded by a token budget; a write that would exceed it is refused.
+What it writes: the RULEBOOK, through two tools (``rule_set``, ``rule_retire``). A rule has a situation in prose
+(``applies_to``) AND as machine-checkable conditions over looked-up fields (``when``), what to do (``rule``) with
+the decision call it prescribes (``decision_action`` + ``decision_args``), and where it does not apply
+(``not_when``). Its evidence class is COMPUTED by ``swm2.learner.rulecheck`` from the table of ALL graded episodes,
+never claimed: ``settled`` = at least ``MIN_SUPPORT`` episodes inside the situation took the decision and scored
+100 and none contradicts it; ``tentative`` = no contradiction, fewer supports (a best guess, shown as such);
+``contradicted`` = some episode inside the situation took the decision and scored below 100, or took another one
+and scored 100. A write that is contradicted at write time, lists unconfirmed values next to confirmed ones, or
+carries a numeric bound no graded contrast shows is REFUSED with the reason. The check is repeated after EVERY
+graded episode (``recheck``): a settled rule that starts scoring 0 (the policy moved) is demoted at once, shown to
+the executor with the contradicting case, and listed for the learner in the next block. ``valid_from`` (the
+learner's ``since_t``, a claimed policy change) limits the check to episodes from that stream position on. The
+rulebook is bounded by a token budget; a write that would exceed it is refused.
 
 Delivery: ``RulebookPlugin`` puts the whole rulebook (header + one line per rule, <= ``budget`` tokens) into the
 executor's system prompt at turn 0. The header states the precedence: a rule applies only inside its stated
 situation; where no rule matches the written policy holds; what the request itself explicitly specifies wins.
 
-State: the rulebook, the pending block and the list of graded episodes live in ``SWMv2.state["l2_block"]``, so they
+State: the rulebook, the pending block, the list of graded episodes and their compact checkable form (``cases``:
+looked-up facts, decision, score) live in ``SWMv2.state["l2_block"]``, so they
 are checkpointed atomically with everything else and a restart resumes exactly at the checkpoint. Compact episode
 records are files under ``<root>/rules/records`` (rewritten when a task is re-run after a kill); every session's
 instructions, material and tool log go to ``<root>/rules/blocks/bNNN.json``; rule changes are appended to
@@ -46,9 +55,10 @@ from typing import Any, Callable
 from swm2.knowledge.schema import approx_tokens
 from swm2.runtime.loop import BasePlugin, ToolResult, ToolSpec
 
+from . import rulecheck as rc
 from .engine import AgentEngine, LearnBudget, LearnSession
 
-FORMAT = "swm3.l2block/1"
+FORMAT = "swm3.l2block/2"
 STATE_KEY = "l2_block"
 OBS_STORE_CHARS = 2400   # per observation in a stored record
 OBS_CHARS = 500          # per observation in the block detail
@@ -70,7 +80,8 @@ HEADER = (
     "situation it states (check it against what you observed); the most specific matching rule wins; where no rule "
     "matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies "
     "takes precedence over these rules. Rules marked (tentative) are best guesses after failures, not yet confirmed "
-    "by a full score.")
+    "by enough full scores. A rule marked (CONTRADICTED ...) failed on the newer cases listed with it: do not apply "
+    "it to cases like those (where a listed case scored 100, its decision is the right one for cases like it).")
 
 INSTRUCTIONS = """You maintain the decision rulebook of an agent that does a {domain} job again and again. After each block of served
 requests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the
@@ -109,8 +120,11 @@ How to reason (from the scores alone):
   request and the attribute values the evidence covers) and say where the rule does not apply. A rule never
   overrides what a request itself explicitly specifies.
 - Keep thresholds as intervals bracketed by evidence ("between 600 and 650").
-- If a rule held on earlier requests and fails on NEWER ones in the same situation, the policy may have changed:
-  replace it (rule_set with its id) citing the newer requests. Retire a rule the evidence refutes (rule_retire).
+- When a 0 came from a decision the documents do NOT prescribe for that case, the documented decision is the first
+  untested alternative there and needs no rule.
+- If a rule held on earlier requests and fails on NEWER ones in the same situation, the policy has changed:
+  replace it (rule_set with its id and since_t = the t of the first request under the new policy; requests before
+  since_t then no longer count for or against it). Retire a rule the evidence refutes (rule_retire).
 - When the alternative suggested by a tentative rule has now scored 100, replace it by a settled rule; when it
   scored 0, replace it naming the next alternative and everything that has failed.
 - Keep the rulebook small: one rule per kind of situation and decision (for example ONE roster rule listing every
@@ -118,19 +132,34 @@ How to reason (from the scores alone):
   situation and the decision, not the history -- no evidence ids and no narrative in a settled rule (the evidence
   goes in the evidence argument); a tentative rule names only what already failed and what to try.
 
-Tools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire. Cite as evidence ONLY ids that
-appear in the material (for example {ep_example}). Give decision_action / decision_args (the decision tool call the
-rule prescribes): a rule is recorded as "settled" only if a cited request that scored 100 executed exactly that call;
-otherwise it is recorded as "tentative" and shown to the agent as such. At most {max_writes} writes; you may issue
-several tool calls in one turn. When finished, reply with a one-paragraph summary and no tool call."""
+The machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the
+looked-up fields exactly as named in the table (kind, amount, category, verification, payee_id, ...):
+[{{"field": "kind", "op": "=", "value": "..."}}, {{"field": "amount", "op": "<=", "value": 616.19}}], op one of
+= != in not_in > >= < <= ; all conditions must hold. With decision_action / decision_args (the decision tool call the
+rule prescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`:
+- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another
+  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no
+  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed
+  values go into a separate rule, which will be tentative); and when an amount bound has no graded request on its
+  other side with a different outcome (drop the bound).
+- a rule is "settled" with at least {min_support} matching requests that took its decision and scored 100, otherwise
+  "tentative" (shown to the agent as such).
+- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED
+  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the
+  policy changed, or retire it) -- the agent is shown the contradiction until you do.
+Keep applies_to and `when` saying the same thing.
+
+Tools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire. Evidence ids are optional; cite
+ONLY ids that appear in the material (for example {ep_example}). At most {max_writes} writes; you may issue several
+tool calls in one turn. When finished, reply with a one-paragraph summary and no tool call."""
 
 _STAMP = re.compile(r"^\s*Current timestamp:\s*\d+\s*", re.I)
 
 
 # ================================================================================================ state
 def new_state() -> dict[str, Any]:
-    return {"format": FORMAT, "n_blocks": 0, "pending": [], "episodes": [], "rules": {}, "retired": [], "seq": 0,
-            "version": 0}
+    return {"format": FORMAT, "n_blocks": 0, "pending": [], "episodes": [], "cases": {}, "rules": {}, "retired": [],
+            "seq": 0, "version": 0}
 
 
 def state_of(state: dict[str, Any], create: bool = False) -> dict[str, Any] | None:
@@ -157,14 +186,29 @@ def rule_line(r: dict[str, Any]) -> str:
     line = f"- [{r['id']}] WHEN {r['applies_to']}: {r['rule']}"
     if r.get("not_when"):
         line += f" NOT when: {r['not_when']}"
-    if r.get("status") != "settled":
+    if r.get("status") == "contradicted":
+        line += " " + contra_text(r)
+    elif r.get("status") != "settled":
         line += " (tentative)"
     return line
 
 
+def contra_text(r: dict[str, Any]) -> str:
+    """The contradicting cases of a rule as the executor sees them (facts over the fields rules condition on)."""
+    parts = []
+    for x in r.get("contradicted_by") or []:
+        facts = ", ".join(f"{k}={v}" for k, v in (x.get("facts") or {}).items())
+        parts.append(f"t={x['t']}: {facts} -> {x['decision']} scored {x['score']}")
+    return "(CONTRADICTED by newer graded requests: " + "; ".join(parts) + ")"
+
+
+_RANK = {"settled": 0, "tentative": 1, "contradicted": 2}
+
+
 def ordered(rules: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
-    """Settled rules first, each group in creation order (a stable prompt prefix between blocks)."""
-    return sorted(rules.values(), key=lambda r: (r.get("status") != "settled", int(r["id"][1:])))
+    """Settled rules first, then tentative, then contradicted ones; each group in creation order (a stable prompt
+    prefix between blocks)."""
+    return sorted(rules.values(), key=lambda r: (_RANK.get(str(r.get("status")), 1), int(r["id"][1:])))
 
 
 def render(rules: dict[str, dict[str, Any]], budget_tokens: int | None = None) -> str:
@@ -201,6 +245,7 @@ class RulebookPlugin(BasePlugin):
         text = render(rules, self.budget)
         self.trace.update(tokens=approx_tokens(text) if text else 0, budget=self.budget, rules=len(rules),
                           settled=sum(1 for r in rules.values() if r.get("status") == "settled"),
+                          contradicted=sum(1 for r in rules.values() if r.get("status") == "contradicted"),
                           version=int(self.st.get("version", 0)),
                           sha256=hashlib.sha256(text.encode()).hexdigest()[:16] if text else "")
         return text
@@ -352,8 +397,20 @@ def build_material(block: list[dict[str, Any]], earlier: list[dict[str, Any]], s
     lines += ["", f"CURRENT RULEBOOK (shown to the agent before every request; {rulebook_tokens(rules)} of "
                   f"{budget_tokens} tokens used):"]
     for r in ordered(rules):
-        lines.append(f"[{r['id']}] {r['status']} (cites {r['n_full']} full-score, {r['n_zero']} lower-score; "
-                     f"evidence {', '.join(r['evidence'][:8])}) | WHEN {r['applies_to']} | DO {r['rule']}"
+        if r.get("when"):
+            chk = (f"check: when {rc.when_text(r['when'])}"
+                   + (f" (requests from t={r['valid_from']} on)" if r.get("valid_from") else "")
+                   + f" => {r.get('decision_action')}({', '.join(f'{k}={v}' for k, v in (r.get('decision_args') or {}).items())}); "
+                   f"{r.get('n_matched', 0)} graded requests inside, {r.get('n_support', 0)} took the decision and "
+                   "scored 100")
+            if r.get("status") == "contradicted":
+                chk += "; CONTRADICTED by " + "; ".join(
+                    f"[{x['id']}] t={x['t']} {', '.join(f'{k}={v}' for k, v in x['facts'].items())} -> "
+                    f"{x['decision']} scored {x['score']}" for x in r.get("contradicted_by") or [])
+        else:
+            chk = "check: none (no machine conditions) -- rewrite it with `when` and decision_action"
+        lines.append(f"[{r['id']}] {str(r['status']).upper() if r.get('status') == 'contradicted' else r['status']} "
+                     f"({chk}) | WHEN {r['applies_to']} | DO {r['rule']}"
                      + (f" | NOT WHEN {r['not_when']}" if r.get("not_when") else ""))
     if not rules:
         lines.append("(empty)")
@@ -377,23 +434,19 @@ def _str_list(x: Any) -> list[str]:
 
 
 class Rulebook:
-    """The write side of one session: tool handlers over the state dict, with the evidence and budget checks."""
+    """The write side of one session: tool handlers over the state dict, with the machine check and budget checks."""
 
     def __init__(self, st: dict[str, Any], records: dict[str, dict[str, Any]], *, budget_tokens: int,
-                 max_writes: int, block: int, history: list[dict[str, Any]]) -> None:
+                 max_writes: int, block: int, history: list[dict[str, Any]],
+                 cases: list[dict[str, Any]] | None = None) -> None:
         self.st, self.records, self.budget = st, records, int(budget_tokens)
         self.max_writes, self.block, self.history = int(max_writes), int(block), history
+        self.cases = cases if cases is not None else sorted((rc.case_of(r) for r in records.values()),
+                                                            key=lambda c: c["t"])
         self.writes = 0
 
-    def _support(self, ev: list[str], action: str, dargs: dict[str, Any]) -> tuple[int, int, int]:
-        full = [e for e in ev if self.records[e]["score"] >= 1.0]
-        did = 0
-        if action:
-            for e in full:
-                if any(s["action"] == action and all(str(s["args"].get(k)) == str(v) for k, v in dargs.items())
-                       for s in decisions(self.records[e])):
-                    did += 1
-        return len(full), len(ev) - len(full), did
+    def _decision_tools(self) -> list[str]:
+        return sorted({a for c in self.cases for a, _ in c["decisions"]})
 
     def rule_set(self, s: Any, a: dict[str, Any]) -> ToolResult:
         if self.writes >= self.max_writes:
@@ -412,21 +465,48 @@ class Rulebook:
             if len(v) > cap:
                 return ToolResult(False, f"{k} is {len(v)} characters; at most {cap} (state it more compactly)")
         ev = _str_list(a.get("evidence"))
-        if not ev:
-            return ToolResult(False, "cite at least one evidence id from the material")
         bad = [e for e in ev if e not in self.records]
         if bad:
             return ToolResult(False, f"unknown evidence ids {bad[:5]} -- cite only request ids that appear in the "
                                      "material")
+        when, errs = rc.normalize_when(a.get("when"))
+        if errs:
+            return ToolResult(False, "not written: " + "; ".join(errs[:3]))
         action = str(a.get("decision_action", "") or "").strip()
-        dargs = a.get("decision_args") if isinstance(a.get("decision_args"), dict) else {}
-        n_full, n_zero, did = self._support(ev, action, dargs)
-        status = "settled" if did >= 1 else "tentative"
+        known = self._decision_tools()
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.:-]*", action):
+            return ToolResult(False, "not written: decision_action is required -- the name of the decision tool the "
+                                     f"rule prescribes (decision tools used so far: {known})")
+        dargs = a.get("decision_args")
+        if isinstance(dargs, str):
+            try:
+                dargs = json.loads(dargs)
+            except ValueError:
+                dargs = None
+        dargs = {str(k): v for k, v in (dargs if isinstance(dargs, dict) else {}).items()
+                 if v is not None and not isinstance(v, (dict, list))}
+        try:
+            since = max(0, int(a.get("since_t") or 0))
+        except (TypeError, ValueError):
+            since = 0
+        probe = {"when": when, "decision_action": action, "decision_args": dargs, "valid_from": 0}
+        if since and rc.check(probe, self.cases)["status"] != "contradicted":
+            since = 0  # nothing before it speaks against the rule: the whole history counts
+        probe["valid_from"] = since
+        show = rc.relevant_fields(rules.values(), when)
+        errs = rc.write_errors(probe, self.cases, fields=show)
+        if errs:
+            return ToolResult(False, "not written: " + " | ".join(errs[:3]))
+        res = rc.check(probe, self.cases)
+        ev = ev or (res["support"][-12:] + [i for i in res["matched"] if i not in res["support"]][-12:])
+        full = [e for e in ev if self.records[e]["score"] >= 1.0] if all(e in self.records for e in ev) else []
         old = rules.get(rid) if rid else None
         new_id = rid or f"R{int(self.st['seq']) + 1}"
         rule = {"id": new_id, "applies_to": fields["applies_to"][0], "rule": fields["rule"][0],
-                "not_when": fields["not_when"][0], "decision_action": action, "decision_args": dargs,
-                "evidence": ev[:24], "status": status, "n_full": n_full, "n_zero": n_zero, "n_decision_full": did,
+                "not_when": fields["not_when"][0], "when": when, "valid_from": since, "decision_action": action,
+                "decision_args": dargs, "evidence": ev[:24], "status": res["status"], "n_full": len(full),
+                "n_zero": len(ev) - len(full), "n_support": len(res["support"]), "n_matched": len(res["matched"]),
+                "contradicted_by": [],
                 "created_block": old["created_block"] if old else self.block, "updated_block": self.block}
         trial = {**rules, new_id: rule}
         tok = rulebook_tokens(trial)
@@ -437,10 +517,12 @@ class Rulebook:
         if not rid:
             self.st["seq"] = int(self.st["seq"]) + 1
         self._changed("replace" if rid else "add", rule, old)
-        why = (f"a cited full-score request executed {action}" if did else
-               "no cited full-score request executed the decision" + ("" if action else " (no decision_action given)"))
-        return ToolResult(True, f"{'replaced' if rid else 'added'} [{new_id}] as {status} ({why}; cites {n_full} "
-                                f"full-score, {n_zero} lower-score); rulebook {tok}/{self.budget} tokens")
+        why = (f"{len(res['matched'])} graded requests inside its conditions"
+               + (f" from t={since} on" if since else "") + f", {len(res['support'])} took the decision and scored 100"
+               + ("" if res["status"] == "settled" else f"; settled needs {rc.MIN_SUPPORT}")
+               + ("" if action in known else f"; note: no graded request has used the tool {action} yet"))
+        return ToolResult(True, f"{'replaced' if rid else 'added'} [{new_id}] as {res['status']} ({why}); rulebook "
+                                f"{tok}/{self.budget} tokens")
 
     def rule_retire(self, s: Any, a: dict[str, Any]) -> ToolResult:
         if self.writes >= self.max_writes:
@@ -478,14 +560,117 @@ class Rulebook:
                                   "answer; for a tentative rule also what already scored 0 "
                                   f"(<= {RULE_CHARS} chars)"},
                          "not_when": {**s, "description": "where the rule does NOT apply (optional)"},
+                         "when": {"type": "array", "description": "the same situation as machine-checkable "
+                                  "conditions over looked-up fields; all must hold",
+                                  "items": {"type": "object", "properties": {
+                                      "field": {**s, "description": "a looked-up field as named in the table, e.g. "
+                                                "kind, amount, category"},
+                                      "op": {**s, "enum": list(rc.OPS)},
+                                      "value": {"description": "a string or number; a list for in / not_in"}},
+                                      "required": ["field", "op", "value"]}},
                          "decision_action": {**s, "description": "name of the decision tool the rule prescribes"},
                          "decision_args": {"type": "object", "description": "its arguments other than the case's "
                                            "own id, e.g. {\"reason\": \"...\"}"},
-                         "evidence": {**sl, "description": "request ids from the material that support the rule"}},
-                      "required": ["applies_to", "rule", "evidence"]}, self.rule_set),
+                         "since_t": {"type": "integer", "description": "ONLY for a policy change: the t of the first "
+                                     "request under the new policy; earlier requests are not counted"},
+                         "evidence": {**sl, "description": "request ids from the material (optional)"}},
+                      "required": ["applies_to", "rule", "when", "decision_action"]}, self.rule_set),
             ToolSpec("rule_retire", "Remove a rule the evidence refutes or that another rule now covers.",
                      {"type": "object", "properties": {"rule_id": s, "reason": s, "evidence": sl},
                       "required": ["rule_id", "reason"]}, self.rule_retire)]
+
+
+# ================================================================================================ cases and recheck
+def cases_of(root: Path, st: dict[str, Any]) -> list[dict[str, Any]]:
+    """The checkable form of every graded episode, oldest first (kept in the state; rebuilt from the record files
+    for a state written before cases existed)."""
+    cs = st.setdefault("cases", {})
+    for i in st.get("episodes") or []:
+        if i not in cs:
+            r = load_record(root, i)
+            if r is not None:
+                cs[i] = rc.case_of(r)
+    return sorted((cs[i] for i in st.get("episodes") or [] if i in cs), key=lambda c: c["t"])
+
+
+def recheck(st: dict[str, Any], cases: list[dict[str, Any]], *, block: int | None = None) -> list[dict[str, Any]]:
+    """Repeat the machine check of every rule that has conditions; update status, counts and the contradicting
+    cases. -> the status changes (also appended to nothing here: the caller logs them)."""
+    rules = st.get("rules") or {}
+    fields = rc.relevant_fields(rules.values())
+    changes = []
+    for r in rules.values():
+        if not r.get("when"):
+            continue  # a rule from before the check existed keeps the class it was written with
+        res = rc.check(r, cases)
+        cb = rc.contradictions(r, res, cases, fields) if res["status"] == "contradicted" else []
+        r["n_support"], r["n_matched"] = len(res["support"]), len(res["matched"])
+        if res["status"] != r.get("status") or [x["id"] for x in cb] != [x["id"] for x in r.get("contradicted_by") or []]:
+            changes.append({"block": block, "op": "auto", "id": r["id"], "from": r.get("status"),
+                            "to": res["status"], "contradicted_by": cb, "n_support": r["n_support"]})
+            r["status"], r["contradicted_by"] = res["status"], cb
+            st["version"] = int(st.get("version", 0)) + 1
+            changes[-1]["version"] = st["version"]
+    return changes
+
+
+def _log_history(root: Path, items: list[dict[str, Any]]) -> None:
+    if not items:
+        return
+    d = Path(root) / "rules"
+    d.mkdir(parents=True, exist_ok=True)
+    with open(d / "history.jsonl", "a", encoding="utf-8") as f:
+        for h in items:
+            f.write(json.dumps(h, ensure_ascii=False, default=str) + "\n")
+
+
+# ================================================================================================ settled-rule guard
+def guard_decision(st: dict[str, Any], steps: list[dict[str, Any]], action: str, args: dict[str, Any],
+                   instruction: str = "") -> dict[str, Any] | None:
+    """The settled rule that speaks against a decision call about to be made, or None. ``steps`` are the running
+    episode's actions so far in record form (``episode_record``'s steps). It answers only when (a) at least one
+    SETTLED rule's conditions hold on the facts looked up in THIS episode (a field that was not looked up matches
+    nothing), (b) all such settled rules prescribe one and the same decision, and (c) the call agrees with no live
+    (settled or tentative) rule whose conditions hold -- so a more specific tentative rule is never overridden and
+    nothing fires outside a rule's situation."""
+    case = rc.case_of({"id": "now", "t": 0, "score": 0.0, "instruction": instruction,
+                       "steps": [x for x in steps if x["read"]]
+                       + [{"action": action, "args": dict(args or {}), "ok": True, "obs": "", "read": False}]})
+    live = [r for r in (st.get("rules") or {}).values()
+            if r.get("when") and r.get("status") in ("settled", "tentative") and rc.matches(r["when"], case["facts"])]
+    settled = [r for r in live if r["status"] == "settled"]
+    if not settled or any(rc.agrees(case, r["decision_action"], r.get("decision_args") or {}) for r in live):
+        return None
+    wants = {(r["decision_action"], json.dumps(r.get("decision_args") or {}, sort_keys=True)) for r in settled}
+    return settled[0] if len(wants) == 1 else None
+
+
+def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], bool], instruction: str,
+               trace: dict[str, Any] | None = None) -> Callable[[Any, str, dict[str, Any]], str | None]:
+    """The skills plugin's ``decision_guard``: refuses a compiled act skill's write ONCE per episode and call when
+    ``guard_decision`` names a settled rule; the same call again goes through (what the request itself explicitly
+    specifies takes precedence, and the executor is told so)."""
+    asked: set[str] = set()
+    trace = trace if trace is not None else {}
+
+    def guard(ctx: Any, action: str, args: dict[str, Any]) -> str | None:
+        key = action + " " + json.dumps(args, sort_keys=True, default=str)
+        if key in asked:
+            trace.setdefault("overridden", []).append(key)
+            return None
+        steps = [{"action": x.action, "args": dict(x.args or {}), "ok": bool(x.ok), "obs": str(x.observation),
+                  "read": bool(is_read(x.action, dict(x.args or {})))} for x in ctx.transitions]
+        r = guard_decision(st, steps, action, args, instruction)
+        if r is None:
+            return None
+        asked.add(key)
+        want = f"{r['decision_action']}({', '.join(f'{k}={v}' for k, v in (r.get('decision_args') or {}).items())})"
+        trace.setdefault("fired", []).append({"rule": r["id"], "call": key, "want": want})
+        return (f"Not executed (nothing was written): the settled learned rule [{r['id']}] covers this case -- WHEN "
+                f"{r['applies_to']}: {r['rule']} -- and prescribes {want}; this call makes a different decision. "
+                "Make the prescribed decision instead. Only if the request itself explicitly specifies this decision, "
+                "repeat this exact call and it will be executed.")
+    return guard
 
 
 # ================================================================================================ the session
@@ -499,6 +684,7 @@ def run_block(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
     if not ids:
         return {"block": None, "stopped": "empty", "episodes": []}
     recs = {i: r for i in st["episodes"] if (r := load_record(root, i)) is not None}
+    cases = cases_of(root, st)
     block = [recs[i] for i in ids if i in recs]
     earlier = [recs[i] for i in st["episodes"] if i in recs and i not in set(ids)]
     n = int(st["n_blocks"]) + 1
@@ -510,13 +696,14 @@ def run_block(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
     else:
         material, ex = build_material(block, earlier, st, domain=domain, budget_tokens=budget_tokens)
         instr = INSTRUCTIONS.format(domain=domain or "operations", budget=budget_tokens, max_writes=max_writes,
-                                    ep_example=ex["ep_example"])
+                                    ep_example=ex["ep_example"], min_support=rc.MIN_SUPPORT)
         before = copy.deepcopy({k: st[k] for k in ("rules", "retired", "seq", "version")})
         rep, book, history = None, None, []
         for attempt in (1, 2):
             st.update(copy.deepcopy(before))
             history = []
-            book = Rulebook(st, recs, budget_tokens=budget_tokens, max_writes=max_writes, block=n, history=history)
+            book = Rulebook(st, recs, budget_tokens=budget_tokens, max_writes=max_writes, block=n, history=history,
+                            cases=cases)
             session = LearnSession("L2B", material, book.tools(),
                                    LearnBudget(max_turns=max_turns, max_tool_calls=max_tool_calls,
                                                max_tokens=max_tokens), meta={"block": n, "attempt": attempt})
@@ -536,17 +723,14 @@ def run_block(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
                        final=rep.final[:1500], material_chars=len(material),
                        material_sha=hashlib.sha256(material.encode()).hexdigest()[:16])
         detail.update(instructions=instr, material=material, log=rep.log, history=history)
-        if history:
-            d = Path(root) / "rules"
-            d.mkdir(parents=True, exist_ok=True)
-            with open(d / "history.jsonl", "a", encoding="utf-8") as f:
-                for h in history:
-                    f.write(json.dumps(h, ensure_ascii=False, default=str) + "\n")
+        _log_history(root, history)
     st["pending"] = []
     st["n_blocks"] = n
     rules = st["rules"]
+    _log_history(root, recheck(st, cases, block=n))  # a no-op after a session (writes are checked); kept for safety
     summary.update(rules=len(rules), settled=sum(1 for r in rules.values() if r["status"] == "settled"),
-                   tentative=sum(1 for r in rules.values() if r["status"] != "settled"),
+                   tentative=sum(1 for r in rules.values() if r["status"] == "tentative"),
+                   contradicted=sum(1 for r in rules.values() if r["status"] == "contradicted"),
                    briefing_tokens=rulebook_tokens(rules), version=int(st["version"]))
     detail.update(summary=summary, rulebook_after=copy.deepcopy(rules), briefing=render(rules, budget_tokens))
     d = Path(root) / "rules" / "blocks"
@@ -562,9 +746,17 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any]) -> int:
     for key in ("episodes", "pending"):
         if rec["id"] not in st[key]:
             st[key].append(rec["id"])
+    st.setdefault("cases", {})[rec["id"]] = rc.case_of(rec)
+    # the machine check again, with this episode in the table: a rule it contradicts is demoted NOW (the next
+    # request already sees it marked), one it supports may become settled
+    changes = recheck(st, cases_of(root, st), block=int(st["n_blocks"]) + 1)
+    for c in changes:
+        c["episode"] = rec["id"]
+    _log_history(root, changes)
+    st["last_recheck"] = [{k: c[k] for k in ("id", "from", "to")} for c in changes]
     return len(st["pending"])
 
 
 __all__ = ["FORMAT", "HEADER", "INSTRUCTIONS", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
-           "build_material", "episode_record", "episode_text", "load_record", "new_state", "render", "rule_line",
-           "rulebook_tokens", "run_block", "state_of", "table_line"]
+           "build_material", "cases_of", "episode_record", "guard_decision", "make_guard", "episode_text", "load_record", "new_state", "recheck",
+           "render", "rule_line", "rulebook_tokens", "run_block", "state_of", "table_line"]

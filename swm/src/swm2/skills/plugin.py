@@ -84,6 +84,9 @@ class SkillsPlugin(BasePlugin):
         self.context = dict(context or {})       # copied into every use record (e.g. episode id, instance ref)
         self.uses: list[dict[str, Any]] = []
         self._listed: dict[str, tuple[int, str]] = {}
+        # SWM3 settled-rule precondition (swm2.learner.block.make_guard; None = off): called before a COMPILED ACT
+        # skill runs, with the write it is about to make; a text back means "not executed" once (see invoke)
+        self.decision_guard: Any = None
 
     # -------------------------------------------------------------------------------------------- visibility
     def _visible(self, task: Any) -> list[SkillRecord]:
@@ -233,6 +236,30 @@ class SkillsPlugin(BasePlugin):
                                 f"skill {name} is not available for execution (not admitted at an execute "
                                 "level, or changed since it was listed)")
         src = f"skill:{name}"
+        # >>> SWM3 settled rule as a checked precondition of a compiled act skill >>>
+        # Only an ADDITIONAL refusal before anything runs: admission, sandbox, contract and evidence classes are
+        # untouched. The guard sees the write the skill would make (operation + the agent's arguments) and answers
+        # with a text only when a settled learned rule covers the facts looked up in this episode, prescribes
+        # another decision, and no other live rule agrees with the call; the same call repeated is executed.
+        if self.decision_guard is not None and not _establishing and rec.provenance.kind == "compiled":
+            spec = (rec.meta or {}).get("compiled") or {}
+            spec = spec.get("spec") if isinstance(spec.get("spec"), dict) else spec
+            if spec.get("kind") == "act" and spec.get("op"):
+                wargs = {k: args.get(v["param"]) for k, v in (spec.get("args") or {}).items()
+                         if isinstance(v, dict) and "param" in v and v["param"] in args}
+                try:
+                    msg = self.decision_guard(ctx, str(spec["op"]), wargs)
+                except Exception:  # noqa: BLE001 -- the guard is advisory machinery: it must never break a run
+                    msg = None
+                if msg:
+                    d = {"skill": name, "executed": False, "code": "RULE_MISMATCH", "reason": msg[:400]}
+                    self.decisions.append(d)
+                    try:
+                        ctx.log(self.name, "skill_rejected", **d)
+                    except Exception:  # noqa: BLE001 -- a context without a log
+                        pass
+                    return ToolResult(False, msg)
+        # <<< SWM3 settled rule as a checked precondition <<<
 
         def execute(action: str, x: dict) -> tuple[bool, Any]:
             return ctx.execute(action, x, source=src)

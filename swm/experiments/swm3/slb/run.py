@@ -47,7 +47,9 @@ DEVIATIONS (all arms alike unless noted):
 Block-level reasoning learner (``+l2_block=N``, swm2.learner.block): tasks are still served one at a time (the
 rulebook in force for a task is the one written after the last full block before it), but the L2 session runs once
 per N served tasks over exactly those N, and a partial block is flushed at the end of each window before the
-snapshot. ``--learner-thinking [--learner-effort high] --learner-max-tokens 32000`` give the L2 learner the model
+snapshot. Every rule is machine-checked against all graded episodes after EVERY served task
+(swm2.learner.rulecheck; the status changes of a task are in its serving row, ``rules_recheck``); ``+rules_guard=true``
+makes a settled rule a checked precondition of compiled act skills (``rules_guard_fired`` in the rows). ``--learner-thinking [--learner-effort high] --learner-max-tokens 32000`` give the L2 learner the model
 settings of the official runs' learner (reasoning on); they do not touch the executor or the other learner jobs.
 Session records are exported to ``<out>/rules_<arm>_r<rep>/``.
 """
@@ -323,6 +325,10 @@ def episode_row(rec: dict[str, Any], env: Any, root: Path) -> dict[str, Any]:
            "notes_by_plugin": {p: sum(1 for n in tr.get("notes") or [] if n.get("plugin") == p)
                                for p in sorted({str(n.get("plugin")) for n in tr.get("notes") or []})},
            "rules_tokens": (tr.get("rules") or {}).get("tokens", 0), "rules_n": (tr.get("rules") or {}).get("rules", 0),
+           "rules_settled": (tr.get("rules") or {}).get("settled", 0),
+           "rules_contradicted": (tr.get("rules") or {}).get("contradicted", 0),
+           "rules_guard_fired": len((tr.get("rules_guard") or {}).get("fired") or []),
+           "rules_guard_overridden": len((tr.get("rules_guard") or {}).get("overridden") or []),
            "usage": {r: usage[r] for r in usage if usage[r].get("calls")}}
     from swm2.skills.metrics import flat  # own vs skill-run actions, invocations by outcome, executor turns/tokens
     row.update(flat(rec.get("skills") or tr.get("skills")))
@@ -392,6 +398,7 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
                        **({"l2_block": {k: v for k, v in rec["l2_block"].items() if k not in ("final", "episodes")}}
                           if rec.get("l2_block") else {}),
                        "xp": _xp_label(rec.get("experience")),
+                       "rules_recheck": (swm.state.get("l2_block") or {}).get("last_recheck") or [],
                        "seconds": round(time.time() - t0, 1)}
                 with open(rows_p, "a") as f:
                     f.write(json.dumps(row, default=str) + "\n")

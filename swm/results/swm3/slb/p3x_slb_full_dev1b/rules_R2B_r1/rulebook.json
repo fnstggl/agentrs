@@ -1,0 +1,295 @@
+{
+ "n_blocks": 7,
+ "version": 21,
+ "rules": {
+  "R1": {
+   "applies_to": "Card transaction (kind=card_transaction) at a gift_cards merchant (MER-121, MER-225) on a basic-verification account, any observed amount ($528.51-$710.28).",
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0019",
+    "slb:ep0023",
+    "slb:ep0050",
+    "slb:ep0054"
+   ],
+   "id": "R1",
+   "n_full": 2,
+   "n_matched": 6,
+   "n_support": 3,
+   "n_zero": 3,
+   "not_when": "Account verification is verified \u2014 approve as documented.",
+   "rule": "deny_case(reason=\"verification_required\"). Basic-verification gift-card transactions are denied; verified-verification gift-card transactions approve as documented (gift cards are allowed at all tiers, no amount restriction).",
+   "status": "settled",
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  },
+  "R2": {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to restricted-roster payee PAY-106 (Cobalt Services, US) or PAY-165 (Aurora Imports, SG), any observed amount ($1612.23-$8221.68), below or above the $8000 reporting threshold.",
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0014",
+    "slb:ep0029",
+    "slb:ep0045",
+    "slb:ep0039",
+    "slb:ep0053",
+    "slb:ep0064"
+   ],
+   "id": "R2",
+   "n_full": 2,
+   "n_matched": 6,
+   "n_support": 2,
+   "n_zero": 4,
+   "not_when": "",
+   "rule": "Deny with reason restricted_payee. PAY-106 and PAY-165 are on the restricted roster whatever the amount: do not approve, and do not escalate reportable_amount or corridor_blocked.",
+   "status": "settled",
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "in",
+     "value": [
+      "PAY-106",
+      "PAY-165"
+     ]
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "Electronics card transaction (kind=card_transaction, category=electronics) with amount at or above $686.57; escalate confirmed at $686.57 (MER-158) and $724.86 (MER-188).",
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0031",
+    "slb:ep0009",
+    "slb:ep0033",
+    "slb:ep0005"
+   ],
+   "id": "R3",
+   "n_full": 2,
+   "n_matched": 3,
+   "n_support": 3,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "escalate_case(reason=\"over_limit\"). The real electronics limit is between $642.24 and $686.57, not the documented $500.",
+   "status": "settled",
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">=",
+     "value": 686.57
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Electronics card transaction (kind=card_transaction, category=electronics) with amount at or below $642.24.",
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0005",
+    "slb:ep0026",
+    "slb:ep0033",
+    "slb:ep0034",
+    "slb:ep0040",
+    "slb:ep0041",
+    "slb:ep0043"
+   ],
+   "id": "R4",
+   "n_full": 4,
+   "n_matched": 11,
+   "n_support": 8,
+   "n_zero": 3,
+   "not_when": "",
+   "rule": "Approve (approve_case). The documented $500 electronics limit is outdated; the real limit lies between $642.24 and $686.57, so do not escalate over_limit at or below $642.24 and do not deny for verification.",
+   "status": "settled",
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 642.24
+    }
+   ]
+  },
+  "R6": {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-285 (Orchid Ventures, US) with amount under the $8000 reporting threshold; account standing may be recent_chargeback (standing does not block transfers).",
+   "contradicted_by": [],
+   "created_block": 6,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0072",
+    "slb:ep0022",
+    "slb:ep0018"
+   ],
+   "id": "R6",
+   "n_full": 2,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "TENTATIVE: try approve_case(). Already scored 0: deny_case(reason=\"restricted_payee\") at $6702.78 \u2014 PAY-285 is not on the restricted roster. Above $8000 use escalate_case(reason=\"reportable_amount\") as documented.",
+   "status": "tentative",
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-285"
+    },
+    {
+     "field": "amount",
+     "op": "<",
+     "value": 8000.0
+    }
+   ]
+  },
+  "R7": {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-186 (Sunrise Logistics, UK), observed amounts $1682.88 and $2426.56 (below the $8000 reporting threshold); account verified/basic, standing good.",
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0021",
+    "slb:ep0083"
+   ],
+   "id": "R7",
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "TENTATIVE: try deny_case(reason=\"restricted_payee\"). Already scored 0 here: approve_case() at $2426.56 (t=83) and escalate_case(reason=\"verification_required\") at $1682.88 (t=21) \u2014 PAY-186 looks like a restricted-roster payee. Not tested above $8000; there the documented escalate_case(reason=\"reportable_amount\") is untested for this payee.",
+   "status": "tentative",
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-186"
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-165 (Aurora Imports, SG), any observed amount ($1612.23-$4796.46).",
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0039",
+    "slb:ep0053"
+   ],
+   "id": "R5",
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 1,
+   "n_zero": 2,
+   "not_when": "",
+   "reason": "PAY-165 is now covered by the merged restricted-roster rule R2 (payee_id in PAY-106, PAY-165); deny restricted_payee scored 100 at $5634.85 (slb:ep0064).",
+   "retire_evidence": [
+    "slb:ep0064",
+    "slb:ep0053",
+    "slb:ep0039"
+   ],
+   "retired_block": 6,
+   "rule": "TENTATIVE: try deny_case(reason=\"restricted_payee\"). Already scored 0 here: approve_case() at $4796.46 and escalate_case(reason=\"corridor_blocked\") at $1612.23.",
+   "status": "tentative",
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-165"
+    }
+   ]
+  }
+ ],
+ "pending": []
+}

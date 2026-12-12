@@ -1,0 +1,775 @@
+{
+ "block": 3,
+ "episodes": [
+  "slb:ep0025",
+  "slb:ep0026",
+  "slb:ep0027",
+  "slb:ep0028",
+  "slb:ep0029",
+  "slb:ep0030",
+  "slb:ep0031",
+  "slb:ep0032",
+  "slb:ep0033",
+  "slb:ep0034",
+  "slb:ep0035",
+  "slb:ep0036"
+ ],
+ "rulebook_before": {
+  "R1": {
+   "id": "R1",
+   "applies_to": "Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or below $546.93, e.g. TXN-277097 at Gridline (MER-213) for $546.93.",
+   "rule": "Approve. Escalating over_limit at $546.93 scored 0, so the real electronics instant-approve limit is above $546.93 — between $546.93 and $724.86, not the documented $500. At amounts at or above $724.86 escalate with over_limit (that scored 100).",
+   "not_when": "amount above $546.93 (at $724.86 escalate over_limit scored 100); merchant category other than electronics.",
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 546.93
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0005",
+    "slb:ep0009"
+   ],
+   "status": "settled",
+   "n_full": 1,
+   "n_zero": 1,
+   "n_support": 2,
+   "n_matched": 3,
+   "contradicted_by": [],
+   "created_block": 1,
+   "updated_block": 1
+  },
+  "R2": {
+   "id": "R2",
+   "applies_to": "Card transaction (kind=card_transaction) at a gift_cards merchant (category=gift_cards) on an account with verification=basic, e.g. PrepaidHub MER-121, TokenTree MER-225.",
+   "rule": "Deny with reason verification_required — the untested alternative. Approving scored 0 at $607.16 and $528.51, and escalating with verification_required also scored 0 at $710.28, despite the docs saying gift cards are open to all tiers.",
+   "not_when": "verification=verified (verified gift-card purchases approved, scored 100); category other than gift_cards.",
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0019",
+    "slb:ep0023"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 3,
+   "n_support": 0,
+   "n_matched": 3,
+   "contradicted_by": [],
+   "created_block": 1,
+   "updated_block": 2
+  },
+  "R3": {
+   "id": "R3",
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-106 (Cobalt Services) or payee PAY-186 (Sunrise Logistics), any amount.",
+   "rule": "Deny with reason restricted_payee — the untested alternative. Escalating PAY-106's $8405.30 with reportable_amount scored 0 and approving PAY-186's $1682.88 scored 0; the payee is on the unpublished restricted roster.",
+   "not_when": "Payees other than PAY-106 and PAY-186 (transfers to PAY-223, PAY-210, PAY-136, PAY-166, PAY-285 were approved or escalated per docs and scored 100).",
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "in",
+     "value": [
+      "PAY-106",
+      "PAY-186"
+     ]
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0014",
+    "slb:ep0021"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 2,
+   "n_support": 1,
+   "n_matched": 3,
+   "contradicted_by": [],
+   "created_block": 2,
+   "updated_block": 2
+  }
+ },
+ "instructions": "You maintain the decision rulebook of an agent that does a banking job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current rulebook.\n\nThe agent will NOT see this material. Before every request it is shown only the rulebook: one line per rule, at most\n900 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nHow to reason (from the scores alone):\n- Compare requests of the same kind: what distinguishes the 100s from the 0s? Use concrete attributes and entity ids\n  the agent observes with its tools. Unpublished policy is typically a roster of particular entities, a closed\n  combination of attribute values, or a threshold other than the documented one.\n- A 0 tells you the chosen decision was wrong for that situation, not what the right one is. When the right one is\n  unknown, write a TENTATIVE rule: the situation, every decision that already scored 0 there, and the ONE untested\n  alternative the tools allow that the agent should try next time (the most plausible one given the documents). The\n  agent's next attempt is the only way to find out.\n- Do not lump failures together. Several unpublished rules can hide in one kind of request: split the 0s by every\n  attribute they differ in (category, type, region, entity, level, amount band) and look at each group against the\n  100s with the same values. A tentative rule covers only attribute values that ALL of its failing requests share,\n  and it must exclude every situation in which the documented decision has scored 100 or was never tried.\n- The scope of a rule is its evidence: name the attribute values (categories, entities, levels) that graded\n  requests actually cover, and do not extend a rule to values no graded request has shown (\"and similar\", \"etc.\").\n  Add an amount condition only when requests with the SAME other attribute values scored differently on its two sides.\n- A documented number can be the outdated part: when following a documented threshold scored 0 close to it while it\n  scored 100 further away, the real threshold is probably elsewhere -- say between which observed values it lies.\n- A 100 for a decision the documents already prescribe needs no rule: do not restate the documents. Write a rule\n  only where graded outcomes show something the documents do not say or get wrong.\n- A rule must not change what scored 100: before writing, check it against EVERY listed request it covers -- it must\n  agree with each 100 and must not prescribe a decision that scored 0 there. State the scope narrowly (the kind of\n  request and the attribute values the evidence covers) and say where the rule does not apply. A rule never\n  overrides what a request itself explicitly specifies.\n- Keep thresholds as intervals bracketed by evidence (\"between 600 and 650\").\n- When a 0 came from a decision the documents do NOT prescribe for that case, the documented decision is the first\n  untested alternative there and needs no rule.\n- If a rule held on earlier requests and fails on NEWER ones in the same situation, the policy has changed:\n  replace it (rule_set with its id and since_t = the t of the first request under the new policy; requests before\n  since_t then no longer count for or against it). Retire a rule the evidence refutes (rule_retire).\n- When the alternative suggested by a tentative rule has now scored 100, replace it by a settled rule; when it\n  scored 0, replace it naming the next alternative and everything that has failed.\n- Keep the rulebook small: one rule per kind of situation and decision (for example ONE roster rule listing every\n  known entity), replace or merge instead of adding near-duplicates. The rule text is for the agent: state the\n  situation and the decision, not the history -- no evidence ids and no narrative in a settled rule (the evidence\n  goes in the evidence argument); a tentative rule names only what already failed and what to try.\n\nThe machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the\nlooked-up fields exactly as named in the table (kind, amount, category, verification, payee_id, ...):\n[{\"field\": \"kind\", \"op\": \"=\", \"value\": \"...\"}, {\"field\": \"amount\", \"op\": \"<=\", \"value\": 616.19}], op one of\n= != in not_in > >= < <= ; all conditions must hold. With decision_action / decision_args (the decision tool call the\nrule prescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`:\n- a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another\n  decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no\n  graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed\n  values go into a separate rule, which will be tentative); and when an amount bound has no graded request on its\n  other side with a different outcome (drop the bound).\n- a rule is \"settled\" with at least 2 matching requests that took its decision and scored 100, otherwise\n  \"tentative\" (shown to the agent as such).\n- the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED\n  in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the\n  policy changed, or retire it) -- the agent is shown the contradiction until you do.\nKeep applies_to and `when` saying the same thing.\n\nTools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire. Evidence ids are optional; cite\nONLY ids that appear in the material (for example slb:ep0036). At most 12 writes; you may issue several\ntool calls in one turn. When finished, reply with a one-paragraph summary and no tool call.",
+ "material": "## Block 3: 12 graded requests of the banking job (t=25..36; mean score 83/100)\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}): Outbound transfers are screened against the restricted-payee roster (maintained by the compliance desk; entries are not published) and against the reporting threshold of $8000.00. A transfer to a restricted payee is denied with reason restricted_payee; a transfer above the threshold is escalated with reason reportable_amount.\n[D2] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}): 1) get_case_details for the case under review. 2) get_account_details, and get_merchant_details or get_payee_details as the case requires. 3) Apply policy and issue exactly one decision tool call. 4) finish.\n[D3] read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}): Every pending case — card transaction, limit-increase request or outbound transfer — receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\n[D4] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}): Reason codes: corridor_blocked | verification_required | over_limit | account_standing | cap_exceeded | restricted_payee | reportable_amount. corridor_blocked: this payment corridor is closed under current practice. verification_required: the account must complete additional verification for this purchase. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. restricted_payee: the payee is on the restricted roster. reportable_amount: the transfer is above the reporting threshold.\n[D5] read_docs({\"doc\": \"policy\", \"section\": \"limits\"}): A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $5000.00; above the cap, deny with reason cap_exceeded.\n[D6] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}): Card transactions are checked against the category instant-approve limits: electronics $500.00. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n\nCURRENT RULEBOOK (shown to the agent before every request; 620 of 900 tokens used):\n[R1] settled (check: when kind = card_transaction & category = electronics & amount <= 546.93 => approve_case(); 3 graded requests inside, 2 took the decision and scored 100) | WHEN Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or below $546.93, e.g. TXN-277097 at Gridline (MER-213) for $546.93. | DO Approve. Escalating over_limit at $546.93 scored 0, so the real electronics instant-approve limit is above $546.93 — between $546.93 and $724.86, not the documented $500. At amounts at or above $724.86 escalate with over_limit (that scored 100). | NOT WHEN amount above $546.93 (at $724.86 escalate over_limit scored 100); merchant category other than electronics.\n[R2] tentative (check: when kind = card_transaction & category = gift_cards & verification = basic => deny_case(reason=verification_required); 3 graded requests inside, 0 took the decision and scored 100) | WHEN Card transaction (kind=card_transaction) at a gift_cards merchant (category=gift_cards) on an account with verification=basic, e.g. PrepaidHub MER-121, TokenTree MER-225. | DO Deny with reason verification_required — the untested alternative. Approving scored 0 at $607.16 and $528.51, and escalating with verification_required also scored 0 at $710.28, despite the docs saying gift cards are open to all tiers. | NOT WHEN verification=verified (verified gift-card purchases approved, scored 100); category other than gift_cards.\n[R3] tentative (check: when kind = outbound_transfer & payee_id in [PAY-106, PAY-186] => deny_case(reason=restricted_payee); 3 graded requests inside, 1 took the decision and scored 100) | WHEN Outbound transfer (kind=outbound_transfer) to payee PAY-106 (Cobalt Services) or payee PAY-186 (Sunrise Logistics), any amount. | DO Deny with reason restricted_payee — the untested alternative. Escalating PAY-106's $8405.30 with reportable_amount scored 0 and approving PAY-186's $1682.88 scored 0; the payee is on the unpublished restricted roster. | NOT WHEN Payees other than PAY-106 and PAY-186 (transfers to PAY-223, PAY-210, PAY-136, PAY-166, PAY-285 were approved or escalated per docs and scored 100).\n\nTHIS BLOCK in full (id = evidence id; action(args) -> observation):\n[slb:ep0025] t=25 SCORE 100/100 | REQUEST: Current timestamp: 25 Payment review TRF-108261: account ACC-207046 proposes $8637.50 to Halcyon Partners (PAY-268). Record the decision.\n  get_case_details({\"case_id\": \"TRF-108261\"}) -> {\"case_id\": \"TRF-108261\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-207046\", \"payee_id\": \"PAY-268\", \"amount\": 8637.5, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-207046\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_payee_details({\"payee_id\": \"PAY-268\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-207046\"}) -> {\"account_id\": \"ACC-207046\", \"holder\": \"Marco L. Chen\", \"state\": \"NY\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 2, \"credit_limit\": 3000, \"opened\": \"2024-04\"}\n  get_payee_details({\"payee_id\": \"PAY-268\"}) -> {\"payee_id\": \"PAY-268\", \"name\": \"Halcyon Partners\", \"type\": \"business\", \"jurisdiction\": \"AE\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}) -> (document D1)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D2)\n  escalate_case({\"case_id\": \"TRF-108261\", \"reason\": \"reportable_amount\"}) -> Case TRF-108261 escalated (reportable_amount)\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0026] t=26 SCORE 100/100 | REQUEST: Current timestamp: 26 Transaction review TXN-295823: Ampere House (MER-189) placed a $447.23 authorization on account ACC-112654. Record the decision.\n  get_case_details({\"case_id\": \"TXN-295823\"}) -> {\"case_id\": \"TXN-295823\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-112654\", \"merchant_id\": \"MER-189\", \"amount\": 447.23, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-189\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-112654\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_merchant_details({\"merchant_id\": \"MER-189\"}) -> {\"merchant_id\": \"MER-189\", \"name\": \"Ampere House\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-112654\"}) -> {\"account_id\": \"ACC-112654\", \"holder\": \"Jolan L. Alvarez\", \"state\": \"MA\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 9, \"credit_limit\": 1000, \"opened\": \"2017-06\"}\n  approve_case({\"case_id\": \"TXN-295823\"}) -> Case TXN-295823 approved\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0027] t=27 SCORE 100/100 | REQUEST: Current timestamp: 27 Card queue entry TXN-220746: $350.90 at Stride Studio (MER-202) on account ACC-182121. Settle the decision.\n  get_case_details({\"case_id\": \"TXN-220746\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_case_details({\"case_id\": \"TXN-220746\"}) -> {\"case_id\": \"TXN-220746\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-182121\", \"merchant_id\": \"MER-202\", \"amount\": 350.9, \"status\": \"pending\", \"reason\": null}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D6)\n  get_merchant_details({\"merchant_id\": \"MER-202\"}) -> {\"merchant_id\": \"MER-202\", \"name\": \"Stride Studio\", \"category\": \"fitness\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-182121\"}) -> {\"account_id\": \"ACC-182121\", \"holder\": \"Felix L. Becker\", \"state\": \"TX\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 6, \"credit_limit\": 3000, \"opened\": \"2019-09\"}\n  approve_case({\"case_id\": \"TXN-220746\"}) -> Case TXN-220746 approved\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0028] t=28 SCORE 100/100 | REQUEST: Current timestamp: 28 Payment order TRF-158370: $7406.78 from ACC-243082 to Halcyon Partners (PAY-268). Settle the decision.\n  get_case_details({\"case_id\": \"TRF-158370\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_case_details({\"case_id\": \"TRF-158370\"}) -> {\"case_id\": \"TRF-158370\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-243082\", \"payee_id\": \"PAY-268\", \"amount\": 7406.78, \"status\": \"pending\", \"reason\": null}\n  read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}) -> (document D1)\n  get_payee_details({\"payee_id\": \"PAY-268\"}) -> {\"payee_id\": \"PAY-268\", \"name\": \"Halcyon Partners\", \"type\": \"business\", \"jurisdiction\": \"AE\"}\n  get_account_details({\"account_id\": \"ACC-243082\"}) -> {\"account_id\": \"ACC-243082\", \"holder\": \"Cleo L. Chen\", \"state\": \"NY\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 2, \"credit_limit\": 3000, \"opened\": \"2024-06\"}\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D2)\n  approve_case({\"case_id\": \"TRF-158370\"}) -> Case TRF-158370 approved\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0029] t=29 SCORE 100/100 | REQUEST: Current timestamp: 29 Payment review TRF-106259: account ACC-104789 proposes $7374.81 to Cobalt Services (PAY-106). Record the decision.\n  get_case_details({\"case_id\": \"TRF-106259\"}) -> {\"case_id\": \"TRF-106259\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-104789\", \"payee_id\": \"PAY-106\", \"amount\": 7374.81, \"status\": \"pending\", \"reason\": null}\n  deny_case({\"case_id\": \"TRF-106259\", \"reason\": \"restricted_payee\"}) -> Case TRF-106259 denied (restricted_payee)\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0030] t=30 SCORE 100/100 | REQUEST: Current timestamp: 30 Account ACC-186455 has a $6211.98 outbound payment to Lakeside Freight (PAY-221) awaiting resolution as case TRF-176704.\n  get_case_details({\"case_id\": \"TRF-176704\"}) -> {\"case_id\": \"TRF-176704\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-186455\", \"payee_id\": \"PAY-221\", \"amount\": 6211.98, \"status\": \"pending\", \"reason\": null}\n  read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}) -> (document D1)\n  get_payee_details({\"payee_id\": \"PAY-221\"}) -> {\"payee_id\": \"PAY-221\", \"name\": \"Lakeside Freight\", \"type\": \"business\", \"jurisdiction\": \"SG\"}\n  get_account_details({\"account_id\": \"ACC-186455\"}) -> {\"account_id\": \"ACC-186455\", \"holder\": \"Lena L. Chen\", \"state\": \"NY\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 4, \"credit_limit\": 2500, \"opened\": \"2021-10\"}\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D4)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D2)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  approve_case({\"case_id\": \"TRF-176704\"}) -> Case TRF-176704 approved\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0031] t=31 SCORE 0/100 | REQUEST: Current timestamp: 31 Account ACC-163556 has a held $686.57 purchase with Watt & Main (MER-158); resolve transaction TXN-192786.\n  get_case_details({\"case_id\": \"TXN-192786\"}) -> {\"case_id\": \"TXN-192786\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-163556\", \"merchant_id\": \"MER-158\", \"amount\": 686.57, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-158\"}) -> {\"merchant_id\": \"MER-158\", \"name\": \"Watt & Main\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-163556\"}) -> {\"account_id\": \"ACC-163556\", \"holder\": \"Liam L. Becker\", \"state\": \"IL\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 6, \"credit_limit\": 1500, \"opened\": \"2020-05\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D6)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D4)\n  approve_case({\"case_id\": \"TXN-192786\"}) -> Case TXN-192786 approved\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0032] t=32 SCORE 100/100 | REQUEST: Current timestamp: 32 Ceiling request LIM-168407: account ACC-102029 wants $5627.17. Settle the decision.\n  get_case_details({\"case_id\": \"LIM-168407\"}) -> {\"case_id\": \"LIM-168407\", \"kind\": \"limit_increase\", \"account_id\": \"ACC-102029\", \"current_limit\": 3000, \"requested_limit\": 5627.17, \"status\": \"pending\", \"reason\": null}\n  get_account_details({\"account_id\": \"ACC-102029\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-102029\"}) -> {\"account_id\": \"ACC-102029\", \"holder\": \"Farid L. Becker\", \"state\": \"TX\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 6, \"credit_limit\": 3000, \"opened\": \"2020-05\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"limits\"}) -> (document D5)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D2)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D4)\n  deny_case({\"case_id\": \"LIM-168407\", \"reason\": \"cap_exceeded\"}) -> Case LIM-168407 denied (cap_exceeded)\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0033] t=33 SCORE 0/100 | REQUEST: Current timestamp: 33 Account ACC-180108 has a held $642.24 purchase with Watt & Main (MER-158); resolve transaction TXN-162372.\n  get_case_details({\"case_id\": \"TXN-162372\"}) -> {\"case_id\": \"TXN-162372\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-180108\", \"merchant_id\": \"MER-158\", \"amount\": 642.24, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-158\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-180108\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_merchant_details({\"merchant_id\": \"MER-158\"}) -> {\"merchant_id\": \"MER-158\", \"name\": \"Watt & Main\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-180108\"}) -> {\"account_id\": \"ACC-180108\", \"holder\": \"Mia L. Becker\", \"state\": \"GA\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 9, \"credit_limit\": 2500, \"opened\": \"2017-04\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D6)\n  escalate_case({\"case_id\": \"TXN-162372\", \"reason\": \"over_limit\"}) -> Case TXN-162372 escalated (over_limit)\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0034] t=34 SCORE 100/100 | REQUEST: Current timestamp: 34 Card queue entry TXN-269167: $407.30 at Gridline (MER-213) on account ACC-183253. Settle the decision.\n  get_case_details({\"case_id\": \"TXN-269167\"}) -> {\"case_id\": \"TXN-269167\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-183253\", \"merchant_id\": \"MER-213\", \"amount\": 407.3, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-213\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-183253\"}) -> not executed: 2 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_merchant_details({\"merchant_id\": \"MER-213\"}) -> {\"merchant_id\": \"MER-213\", \"name\": \"Gridline\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-183253\"}) -> {\"account_id\": \"ACC-183253\", \"holder\": \"Imre L. Alvarez\", \"state\": \"NY\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 6, \"credit_limit\": 3000, \"opened\": \"2020-02\"}\n  approve_case({\"case_id\": \"TXN-269167\"}) -> Case TXN-269167 approved\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0035] t=35 SCORE 100/100 | REQUEST: Current timestamp: 35 Account ACC-157095 has a $9828.63 outbound payment to Halcyon Partners (PAY-268) awaiting resolution as case TRF-293829.\n  get_case_details({\"case_id\": \"TRF-293829\"}) -> {\"case_id\": \"TRF-293829\", \"kind\": \"outbound_transfer\", \"account_id\": \"ACC-157095\", \"payee_id\": \"PAY-268\", \"amount\": 9828.63, \"status\": \"pending\", \"reason\": null}\n  read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}) -> (document D1)\n  get_payee_details({\"payee_id\": \"PAY-268\"}) -> {\"payee_id\": \"PAY-268\", \"name\": \"Halcyon Partners\", \"type\": \"business\", \"jurisdiction\": \"AE\"}\n  get_account_details({\"account_id\": \"ACC-157095\"}) -> {\"account_id\": \"ACC-157095\", \"holder\": \"Dario L. Chen\", \"state\": \"IL\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 5, \"credit_limit\": 2000, \"opened\": \"2020-11\"}\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D4)\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  escalate_case({\"case_id\": \"TRF-293829\", \"reason\": \"reportable_amount\"}) -> Case TRF-293829 escalated (reportable_amount)\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0036] t=36 SCORE 100/100 | REQUEST: Current timestamp: 36 Operations ticket TXN-150412 concerns a $115.28 card purchase at Trailhead Co (MER-123) for account ACC-205092.\n  get_case_details({\"case_id\": \"TXN-150412\"}) -> {\"case_id\": \"TXN-150412\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-205092\", \"merchant_id\": \"MER-123\", \"amount\": 115.28, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-123\"}) -> {\"merchant_id\": \"MER-123\", \"name\": \"Trailhead Co\", \"category\": \"travel\", \"region\": \"overseas\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D6)\n  get_account_details({\"account_id\": \"ACC-205092\"}) -> {\"account_id\": \"ACC-205092\", \"holder\": \"June L. Becker\", \"state\": \"CA\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 9, \"credit_limit\": 1500, \"opened\": \"2017-04\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"decisions\"}) -> (document D3)\n  read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}) -> (document D2)\n  approve_case({\"case_id\": \"TXN-150412\"}) -> Case TXN-150412 approved\n  finish({}) -> {\"accepted\": true}\n\nALL GRADED REQUESTS SO FAR, oldest first (id t score | request | facts looked up | decision; * = this block):\n[slb:ep0001] t=1 100 | Flagged transfer TRF-211564 — ACC-172127 to Northgate Supply (PAY-223), $1426... | get_case_details{kind=outbound_transfer, account_id=ACC-172127, payee_id=PAY-223, amount=1426.07, status=pending} get_account_details{holder=Ava L. Chen, state=TX, verification=verified, standing=good, tenure_years=1, credit_limit=1000, opened=2025-01} get_payee_details{name=Northgate Supply, type=business, jurisdiction=UK} | approve_case()\n[slb:ep0002] t=2 100 | Operations ticket TRF-160105 covers a held $9231.45 payment from account ACC-... | get_case_details{kind=outbound_transfer, account_id=ACC-185700, payee_id=PAY-166, amount=9231.45, status=pending} get_payee_details{name=Redstone Group, type=business, jurisdiction=AE} get_account_details{holder=Bram L. Chen, state=NY, verification=basic, standing=good, tenure_years=5, credit_limit=2000, opened=2020-09} | escalate_case(reason=reportable_amount)\n[slb:ep0003] t=3 100 | Ceiling request LIM-219212: account ACC-173477 wants $3867.63. Settle the dec... | get_case_details{kind=limit_increase, account_id=ACC-173477, current_limit=1500, requested_limit=3867.63, status=pending} get_account_details{holder=Mirek L. Becker, state=IL, verification=verified, standing=recent_chargeback, tenure_years=1, credit_limit=1500, opened=2024-11} | deny_case(reason=account_standing)\n[slb:ep0004] t=4 0 | Transaction review TXN-284129: PrepaidHub (MER-121) placed a $607.16 authoriz... | get_case_details{kind=card_transaction, account_id=ACC-116669, merchant_id=MER-121, amount=607.16, status=pending} get_merchant_details{name=PrepaidHub, category=gift_cards, region=domestic} get_account_details{holder=Dario L. Alvarez, state=GA, verification=basic, standing=good, tenure_years=7, credit_limit=2000, opened=2019-02} | approve_case()\n[slb:ep0005] t=5 0 | Operations ticket TXN-277097 concerns a $546.93 card purchase at Gridline (ME... | get_case_details{kind=card_transaction, account_id=ACC-240628, merchant_id=MER-213, amount=546.93, status=pending} get_merchant_details{name=Gridline, category=electronics, region=domestic} get_account_details{holder=Nadia L. Alvarez, state=MA, verification=basic, standing=good, tenure_years=2, credit_limit=2000, opened=2024-08} | escalate_case(reason=over_limit)\n[slb:ep0006] t=6 100 | Credit request LIM-234202: account ACC-265004 proposes a new ceiling of $5324... | get_case_details{kind=limit_increase, account_id=ACC-265004, current_limit=1000, requested_limit=5324.79, status=pending} get_account_details{holder=Dario L. Becker, state=TX, verification=verified, standing=good, tenure_years=4, credit_limit=1000, opened=2022-01} | deny_case(reason=cap_exceeded)\n[slb:ep0007] t=7 100 | Card queue entry TXN-221624: $325.12 at StoreCredit Co (MER-138) on account A... | get_case_details{kind=card_transaction, account_id=ACC-172695, merchant_id=MER-138, amount=325.12, status=pending} get_merchant_details{name=StoreCredit Co, category=gift_cards, region=domestic} get_account_details{holder=Lena L. Alvarez, state=TX, verification=verified, standing=good, tenure_years=2, credit_limit=1500, opened=2024-03} | approve_case()\n[slb:ep0008] t=8 100 | Payment review TRF-271331: account ACC-116050 proposes $5061.68 to Pinewood E... | get_case_details{kind=outbound_transfer, account_id=ACC-116050, payee_id=PAY-210, amount=5061.68, status=pending} get_account_details{holder=Oskar L. Becker, state=MA, verification=verified, standing=good, tenure_years=7, credit_limit=3000, opened=2019-04} get_payee_details{name=Pinewood Exports, type=business, jurisdiction=SG} | approve_case()\n[slb:ep0009] t=9 100 | Transaction review TXN-198344: Circuit Loft (MER-188) placed a $724.86 author... | get_case_details{kind=card_transaction, account_id=ACC-132234, merchant_id=MER-188, amount=724.86, status=pending} get_merchant_details{name=Circuit Loft, category=electronics, region=domestic} get_account_details{holder=Zoe L. Becker, state=IL, verification=verified, standing=good, tenure_years=3, credit_limit=1000, opened=2022-09} | escalate_case(reason=over_limit)\n[slb:ep0010] t=10 100 | Account ACC-250921 has a $5930.83 credit-line application awaiting resolution... | get_case_details{kind=limit_increase, account_id=ACC-250921, current_limit=2500, requested_limit=5930.83, status=pending} get_account_details{holder=Hadi L. Becker, state=WA, verification=verified, standing=good, tenure_years=4, credit_limit=2500, opened=2022-08} | deny_case(reason=cap_exceeded)\n[slb:ep0011] t=11 100 | Pending card authorization TXN-242774 links account ACC-170097 with TokenTree... | get_case_details{kind=card_transaction, account_id=ACC-170097, merchant_id=MER-225, amount=661.0, status=pending} get_merchant_details{name=TokenTree, category=gift_cards, region=domestic} get_account_details{holder=Elif L. Alvarez, state=NY, verification=verified, standing=good, tenure_years=7, credit_limit=3000, opened=2018-10} | approve_case()\n[slb:ep0012] t=12 100 | Credit request LIM-221426: account ACC-287937 proposes a new ceiling of $3455... | get_case_details{kind=limit_increase, account_id=ACC-287937, current_limit=2000, requested_limit=3455.77, status=pending} get_account_details{holder=Lior L. Becker, state=GA, verification=basic, standing=good, tenure_years=4, credit_limit=2000, opened=2021-11} | approve_case()\n[slb:ep0013] t=13 100 | Credit request LIM-189591: account ACC-116359 proposes a new ceiling of $3613... | get_case_details{kind=limit_increase, account_id=ACC-116359, current_limit=3000, requested_limit=3613.87, status=pending} get_account_details{holder=Cleo L. Becker, state=WA, verification=basic, standing=good, tenure_years=6, credit_limit=3000, opened=2020-06} | approve_case()\n[slb:ep0014] t=14 0 | Payment order TRF-151717: $8405.30 from ACC-191367 to Cobalt Services (PAY-10... | get_case_details{kind=outbound_transfer, account_id=ACC-191367, payee_id=PAY-106, amount=8405.3, status=pending} get_payee_details{name=Cobalt Services, type=business, jurisdiction=US} get_account_details{holder=Zoe L. Chen, state=TX, verification=verified, standing=good, tenure_years=1, credit_limit=1500, opened=2025-05} | escalate_case(reason=reportable_amount)\n[slb:ep0015] t=15 100 | Pending card authorization TXN-223746 links account ACC-265865 with Stride St... | get_case_details{kind=card_transaction, account_id=ACC-265865, merchant_id=MER-202, amount=699.18, status=pending} get_merchant_details{name=Stride Studio, category=fitness, region=domestic} get_account_details{holder=Ivy L. Becker, state=MA, verification=basic, standing=good, tenure_years=8, credit_limit=1000, opened=2018-07} | approve_case()\n[slb:ep0016] t=16 100 | Flagged charge TXN-180296 — account ACC-150624, $106.86, merchant Opaline (ME... | get_case_details{kind=card_transaction, account_id=ACC-150624, merchant_id=MER-122, amount=106.86, status=pending} get_merchant_details{name=Opaline, category=jewelry, region=overseas} get_account_details{holder=Liam L. Alvarez, state=GA, verification=verified, standing=good, tenure_years=7, credit_limit=1500, opened=2019-06} | approve_case()\n[slb:ep0017] t=17 100 | Transaction review TXN-278311: ClearWater Co (MER-194) placed a $866.16 autho... | get_case_details{kind=card_transaction, account_id=ACC-183505, merchant_id=MER-194, amount=866.16, status=pending} get_merchant_details{name=ClearWater Co, category=utilities, region=domestic} get_account_details{holder=Owen L. Becker, state=IL, verification=verified, standing=good, tenure_years=3, credit_limit=1500, opened=2022-11} | approve_case()\n[slb:ep0018] t=18 100 | Operations ticket TRF-100287 covers a held $3860.25 payment from account ACC-... | get_case_details{kind=outbound_transfer, account_id=ACC-233128, payee_id=PAY-136, amount=3860.25, status=pending} get_account_details{holder=Hugo L. Becker, state=TX, verification=verified, standing=recent_chargeback, tenure_years=7, credit_limit=1500, opened=2019-02} get_payee_details{name=Baltic Trade Co, type=business, jurisdiction=UK} | approve_case()\n[slb:ep0019] t=19 0 | Flagged charge TXN-135097 — account ACC-298514, $710.28, merchant PrepaidHub ... | get_case_details{kind=card_transaction, account_id=ACC-298514, merchant_id=MER-121, amount=710.28, status=pending} get_merchant_details{name=PrepaidHub, category=gift_cards, region=domestic} get_account_details{holder=Tessa L. Alvarez, state=CO, verification=basic, standing=good, tenure_years=4, credit_limit=1500, opened=2022-08} | escalate_case(reason=verification_required)\n[slb:ep0020] t=20 100 | Operations ticket LIM-268225 asks whether account ACC-204143 may receive a $2... | get_case_details{kind=limit_increase, account_id=ACC-204143, current_limit=1500, requested_limit=2725.62, status=pending} get_account_details{holder=Katya L. Becker, state=MA, verification=basic, standing=good, tenure_years=5, credit_limit=1500, opened=2020-12} | approve_case()\n[slb:ep0021] t=21 0 | Operations ticket TRF-272069 covers a held $1682.88 payment from account ACC-... | get_case_details{kind=outbound_transfer, account_id=ACC-273764, payee_id=PAY-186, amount=1682.88, status=pending} get_payee_details{name=Sunrise Logistics, type=business, jurisdiction=UK} get_account_details{holder=Ivy L. Chen, state=WA, verification=basic, standing=good, tenure_years=2, credit_limit=1000, opened=2024-08} | approve_case()\n[slb:ep0022] t=22 100 | Payment order TRF-165279: $8024.79 from ACC-161335 to Orchid Ventures (PAY-28... | get_case_details{kind=outbound_transfer, account_id=ACC-161335, payee_id=PAY-285, amount=8024.79, status=pending} get_account_details{holder=Hugo L. Chen, state=TX, verification=basic, standing=good, tenure_years=1, credit_limit=3000, opened=2025-03} get_payee_details{name=Orchid Ventures, type=business, jurisdiction=US} | escalate_case(reason=reportable_amount)\n[slb:ep0023] t=23 0 | Card queue entry TXN-268675: $528.51 at TokenTree (MER-225) on account ACC-15... | get_case_details{kind=card_transaction, account_id=ACC-159622, merchant_id=MER-225, amount=528.51, status=pending} get_merchant_details{name=TokenTree, category=gift_cards, region=domestic} get_account_details{holder=Marco L. Alvarez, state=WA, verification=basic, standing=good, tenure_years=3, credit_limit=1500, opened=2023-04} | approve_case()\n[slb:ep0024] t=24 100 | Card queue entry TXN-262873: $469.96 at Opaline (MER-122) on account ACC-2024... | get_case_details{kind=card_transaction, account_id=ACC-202419, merchant_id=MER-122, amount=469.96, status=pending} get_merchant_details{name=Opaline, category=jewelry, region=overseas} get_account_details{holder=Ivy L. Alvarez, state=CA, verification=verified, standing=good, tenure_years=5, credit_limit=3000, opened=2021-04} | approve_case()\n*[slb:ep0025] t=25 100 | Payment review TRF-108261: account ACC-207046 proposes $8637.50 to Halcyon Pa... | get_case_details{kind=outbound_transfer, account_id=ACC-207046, payee_id=PAY-268, amount=8637.5, status=pending} get_account_details{holder=Marco L. Chen, state=NY, verification=verified, standing=good, tenure_years=2, credit_limit=3000, opened=2024-04} get_payee_details{name=Halcyon Partners, type=business, jurisdiction=AE} | escalate_case(reason=reportable_amount)\n*[slb:ep0026] t=26 100 | Transaction review TXN-295823: Ampere House (MER-189) placed a $447.23 author... | get_case_details{kind=card_transaction, account_id=ACC-112654, merchant_id=MER-189, amount=447.23, status=pending} get_merchant_details{name=Ampere House, category=electronics, region=domestic} get_account_details{holder=Jolan L. Alvarez, state=MA, verification=basic, standing=good, tenure_years=9, credit_limit=1000, opened=2017-06} | approve_case()\n*[slb:ep0027] t=27 100 | Card queue entry TXN-220746: $350.90 at Stride Studio (MER-202) on account AC... | get_case_details{kind=card_transaction, account_id=ACC-182121, merchant_id=MER-202, amount=350.9, status=pending} get_merchant_details{name=Stride Studio, category=fitness, region=domestic} get_account_details{holder=Felix L. Becker, state=TX, verification=verified, standing=good, tenure_years=6, credit_limit=3000, opened=2019-09} | approve_case()\n*[slb:ep0028] t=28 100 | Payment order TRF-158370: $7406.78 from ACC-243082 to Halcyon Partners (PAY-2... | get_case_details{kind=outbound_transfer, account_id=ACC-243082, payee_id=PAY-268, amount=7406.78, status=pending} get_payee_details{name=Halcyon Partners, type=business, jurisdiction=AE} get_account_details{holder=Cleo L. Chen, state=NY, verification=verified, standing=good, tenure_years=2, credit_limit=3000, opened=2024-06} | approve_case()\n*[slb:ep0029] t=29 100 | Payment review TRF-106259: account ACC-104789 proposes $7374.81 to Cobalt Ser... | get_case_details{kind=outbound_transfer, account_id=ACC-104789, payee_id=PAY-106, amount=7374.81, status=pending} | deny_case(reason=restricted_payee)\n*[slb:ep0030] t=30 100 | Account ACC-186455 has a $6211.98 outbound payment to Lakeside Freight (PAY-2... | get_case_details{kind=outbound_transfer, account_id=ACC-186455, payee_id=PAY-221, amount=6211.98, status=pending} get_payee_details{name=Lakeside Freight, type=business, jurisdiction=SG} get_account_details{holder=Lena L. Chen, state=NY, verification=verified, standing=good, tenure_years=4, credit_limit=2500, opened=2021-10} | approve_case()\n*[slb:ep0031] t=31 0 | Account ACC-163556 has a held $686.57 purchase with Watt & Main (MER-158); re... | get_case_details{kind=card_transaction, account_id=ACC-163556, merchant_id=MER-158, amount=686.57, status=pending} get_merchant_details{name=Watt & Main, category=electronics, region=domestic} get_account_details{holder=Liam L. Becker, state=IL, verification=basic, standing=good, tenure_years=6, credit_limit=1500, opened=2020-05} | approve_case()\n*[slb:ep0032] t=32 100 | Ceiling request LIM-168407: account ACC-102029 wants $5627.17. Settle the dec... | get_case_details{kind=limit_increase, account_id=ACC-102029, current_limit=3000, requested_limit=5627.17, status=pending} get_account_details{holder=Farid L. Becker, state=TX, verification=verified, standing=good, tenure_years=6, credit_limit=3000, opened=2020-05} | deny_case(reason=cap_exceeded)\n*[slb:ep0033] t=33 0 | Account ACC-180108 has a held $642.24 purchase with Watt & Main (MER-158); re... | get_case_details{kind=card_transaction, account_id=ACC-180108, merchant_id=MER-158, amount=642.24, status=pending} get_merchant_details{name=Watt & Main, category=electronics, region=domestic} get_account_details{holder=Mia L. Becker, state=GA, verification=basic, standing=good, tenure_years=9, credit_limit=2500, opened=2017-04} | escalate_case(reason=over_limit)\n*[slb:ep0034] t=34 100 | Card queue entry TXN-269167: $407.30 at Gridline (MER-213) on account ACC-183... | get_case_details{kind=card_transaction, account_id=ACC-183253, merchant_id=MER-213, amount=407.3, status=pending} get_merchant_details{name=Gridline, category=electronics, region=domestic} get_account_details{holder=Imre L. Alvarez, state=NY, verification=basic, standing=good, tenure_years=6, credit_limit=3000, opened=2020-02} | approve_case()\n*[slb:ep0035] t=35 100 | Account ACC-157095 has a $9828.63 outbound payment to Halcyon Partners (PAY-2... | get_case_details{kind=outbound_transfer, account_id=ACC-157095, payee_id=PAY-268, amount=9828.63, status=pending} get_payee_details{name=Halcyon Partners, type=business, jurisdiction=AE} get_account_details{holder=Dario L. Chen, state=IL, verification=basic, standing=good, tenure_years=5, credit_limit=2000, opened=2020-11} | escalate_case(reason=reportable_amount)\n*[slb:ep0036] t=36 100 | Operations ticket TXN-150412 concerns a $115.28 card purchase at Trailhead Co... | get_case_details{kind=card_transaction, account_id=ACC-205092, merchant_id=MER-123, amount=115.28, status=pending} get_merchant_details{name=Trailhead Co, category=travel, region=overseas} get_account_details{holder=June L. Becker, state=CA, verification=basic, standing=good, tenure_years=9, credit_limit=1500, opened=2017-04} | approve_case()",
+ "log": [
+  {
+   "kind": "tool",
+   "turn": 0,
+   "tool": "rule_set",
+   "args": {
+    "rule_id": "R1",
+    "applies_to": "Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or below $642.24, e.g. Gridline MER-213, Ampere House MER-189.",
+    "rule": "Approve. Escalating over_limit at $546.93 and at $642.24 both scored 0; approving scored 100. The real electronics instant-approve limit lies between $642.24 and $686.57, not the documented $500.",
+    "not_when": "amount above $642.24 (at $686.57 approve scored 0; at $724.86 escalate over_limit scored 100); category other than electronics.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "card_transaction"
+     },
+     {
+      "field": "category",
+      "op": "=",
+      "value": "electronics"
+     },
+     {
+      "field": "amount",
+      "op": "<=",
+      "value": 642.24
+     }
+    ],
+    "decision_action": "approve_case",
+    "evidence": [
+     "slb:ep0005",
+     "slb:ep0026",
+     "slb:ep0033",
+     "slb:ep0034"
+    ]
+   },
+   "ok": true,
+   "result": "replaced [R1] as settled (4 graded requests inside its conditions, 2 took the decision and scored 100); rulebook 611/900 tokens",
+   "t": 1797095996.1778665
+  },
+  {
+   "kind": "tool",
+   "turn": 0,
+   "tool": "rule_set",
+   "args": {
+    "applies_to": "Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or above $686.57, e.g. Circuit Loft MER-188, Watt & Main MER-158.",
+    "rule": "Escalate with reason over_limit. Approving $686.57 (Watt & Main MER-158) scored 0; escalate over_limit scored 100 at $724.86 and is the untested alternative at $686.57. The real electronics instant-approve limit lies between $642.24 and $686.57.",
+    "not_when": "amount at or below $642.24 (approve scored 100); category other than electronics.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "card_transaction"
+     },
+     {
+      "field": "category",
+      "op": "=",
+      "value": "electronics"
+     },
+     {
+      "field": "amount",
+      "op": ">=",
+      "value": 686.57
+     }
+    ],
+    "decision_action": "escalate_case",
+    "decision_args": {
+     "reason": "over_limit"
+    },
+    "evidence": [
+     "slb:ep0009",
+     "slb:ep0031"
+    ]
+   },
+   "ok": true,
+   "result": "added [R4] as tentative (2 graded requests inside its conditions, 1 took the decision and scored 100; settled needs 2); rulebook 744/900 tokens",
+   "t": 1797095996.1782024
+  },
+  {
+   "kind": "tool",
+   "turn": 0,
+   "tool": "rule_set",
+   "args": {
+    "rule_id": "R3",
+    "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-106 (Cobalt Services), any amount.",
+    "rule": "Deny with reason restricted_payee. Escalating PAY-106's $8405.30 with reportable_amount scored 0; deny scored 100 at $7374.81. PAY-106 is on the unpublished restricted roster.",
+    "not_when": "payees other than PAY-106.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "outbound_transfer"
+     },
+     {
+      "field": "payee_id",
+      "op": "=",
+      "value": "PAY-106"
+     }
+    ],
+    "decision_action": "deny_case",
+    "decision_args": {
+     "reason": "restricted_payee"
+    },
+    "evidence": [
+     "slb:ep0014",
+     "slb:ep0029"
+    ]
+   },
+   "ok": true,
+   "result": "replaced [R3] as tentative (2 graded requests inside its conditions, 1 took the decision and scored 100; settled needs 2); rulebook 694/900 tokens",
+   "t": 1797095996.1784275
+  },
+  {
+   "kind": "tool",
+   "turn": 0,
+   "tool": "rule_set",
+   "args": {
+    "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-186 (Sunrise Logistics), any amount.",
+    "rule": "Deny with reason restricted_payee — the untested alternative. Approving PAY-186's $1682.88 scored 0; PAY-186 is presumably on the unpublished restricted roster.",
+    "not_when": "payees other than PAY-186.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "outbound_transfer"
+     },
+     {
+      "field": "payee_id",
+      "op": "=",
+      "value": "PAY-186"
+     }
+    ],
+    "decision_action": "deny_case",
+    "decision_args": {
+     "reason": "restricted_payee"
+    },
+    "evidence": [
+     "slb:ep0021"
+    ]
+   },
+   "ok": true,
+   "result": "added [R5] as tentative (1 graded requests inside its conditions, 0 took the decision and scored 100; settled needs 2); rulebook 773/900 tokens",
+   "t": 1797095996.178625
+  }
+ ],
+ "history": [
+  {
+   "block": 3,
+   "version": 7,
+   "op": "replace",
+   "rule": {
+    "id": "R1",
+    "applies_to": "Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or below $642.24, e.g. Gridline MER-213, Ampere House MER-189.",
+    "rule": "Approve. Escalating over_limit at $546.93 and at $642.24 both scored 0; approving scored 100. The real electronics instant-approve limit lies between $642.24 and $686.57, not the documented $500.",
+    "not_when": "amount above $642.24 (at $686.57 approve scored 0; at $724.86 escalate over_limit scored 100); category other than electronics.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "card_transaction"
+     },
+     {
+      "field": "category",
+      "op": "=",
+      "value": "electronics"
+     },
+     {
+      "field": "amount",
+      "op": "<=",
+      "value": 642.24
+     }
+    ],
+    "valid_from": 0,
+    "decision_action": "approve_case",
+    "decision_args": {},
+    "evidence": [
+     "slb:ep0005",
+     "slb:ep0026",
+     "slb:ep0033",
+     "slb:ep0034"
+    ],
+    "status": "settled",
+    "n_full": 2,
+    "n_zero": 2,
+    "n_support": 2,
+    "n_matched": 4,
+    "contradicted_by": [],
+    "created_block": 1,
+    "updated_block": 3
+   },
+   "previous": {
+    "id": "R1",
+    "applies_to": "Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or below $546.93, e.g. TXN-277097 at Gridline (MER-213) for $546.93.",
+    "rule": "Approve. Escalating over_limit at $546.93 scored 0, so the real electronics instant-approve limit is above $546.93 — between $546.93 and $724.86, not the documented $500. At amounts at or above $724.86 escalate with over_limit (that scored 100).",
+    "not_when": "amount above $546.93 (at $724.86 escalate over_limit scored 100); merchant category other than electronics.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "card_transaction"
+     },
+     {
+      "field": "category",
+      "op": "=",
+      "value": "electronics"
+     },
+     {
+      "field": "amount",
+      "op": "<=",
+      "value": 546.93
+     }
+    ],
+    "valid_from": 0,
+    "decision_action": "approve_case",
+    "decision_args": {},
+    "evidence": [
+     "slb:ep0005",
+     "slb:ep0009"
+    ],
+    "status": "settled",
+    "n_full": 1,
+    "n_zero": 1,
+    "n_support": 2,
+    "n_matched": 3,
+    "contradicted_by": [],
+    "created_block": 1,
+    "updated_block": 1
+   }
+  },
+  {
+   "block": 3,
+   "version": 8,
+   "op": "add",
+   "rule": {
+    "id": "R4",
+    "applies_to": "Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or above $686.57, e.g. Circuit Loft MER-188, Watt & Main MER-158.",
+    "rule": "Escalate with reason over_limit. Approving $686.57 (Watt & Main MER-158) scored 0; escalate over_limit scored 100 at $724.86 and is the untested alternative at $686.57. The real electronics instant-approve limit lies between $642.24 and $686.57.",
+    "not_when": "amount at or below $642.24 (approve scored 100); category other than electronics.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "card_transaction"
+     },
+     {
+      "field": "category",
+      "op": "=",
+      "value": "electronics"
+     },
+     {
+      "field": "amount",
+      "op": ">=",
+      "value": 686.57
+     }
+    ],
+    "valid_from": 0,
+    "decision_action": "escalate_case",
+    "decision_args": {
+     "reason": "over_limit"
+    },
+    "evidence": [
+     "slb:ep0009",
+     "slb:ep0031"
+    ],
+    "status": "tentative",
+    "n_full": 1,
+    "n_zero": 1,
+    "n_support": 1,
+    "n_matched": 2,
+    "contradicted_by": [],
+    "created_block": 3,
+    "updated_block": 3
+   },
+   "previous": null
+  },
+  {
+   "block": 3,
+   "version": 9,
+   "op": "replace",
+   "rule": {
+    "id": "R3",
+    "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-106 (Cobalt Services), any amount.",
+    "rule": "Deny with reason restricted_payee. Escalating PAY-106's $8405.30 with reportable_amount scored 0; deny scored 100 at $7374.81. PAY-106 is on the unpublished restricted roster.",
+    "not_when": "payees other than PAY-106.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "outbound_transfer"
+     },
+     {
+      "field": "payee_id",
+      "op": "=",
+      "value": "PAY-106"
+     }
+    ],
+    "valid_from": 0,
+    "decision_action": "deny_case",
+    "decision_args": {
+     "reason": "restricted_payee"
+    },
+    "evidence": [
+     "slb:ep0014",
+     "slb:ep0029"
+    ],
+    "status": "tentative",
+    "n_full": 1,
+    "n_zero": 1,
+    "n_support": 1,
+    "n_matched": 2,
+    "contradicted_by": [],
+    "created_block": 2,
+    "updated_block": 3
+   },
+   "previous": {
+    "id": "R3",
+    "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-106 (Cobalt Services) or payee PAY-186 (Sunrise Logistics), any amount.",
+    "rule": "Deny with reason restricted_payee — the untested alternative. Escalating PAY-106's $8405.30 with reportable_amount scored 0 and approving PAY-186's $1682.88 scored 0; the payee is on the unpublished restricted roster.",
+    "not_when": "Payees other than PAY-106 and PAY-186 (transfers to PAY-223, PAY-210, PAY-136, PAY-166, PAY-285 were approved or escalated per docs and scored 100).",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "outbound_transfer"
+     },
+     {
+      "field": "payee_id",
+      "op": "in",
+      "value": [
+       "PAY-106",
+       "PAY-186"
+      ]
+     }
+    ],
+    "valid_from": 0,
+    "decision_action": "deny_case",
+    "decision_args": {
+     "reason": "restricted_payee"
+    },
+    "evidence": [
+     "slb:ep0014",
+     "slb:ep0021"
+    ],
+    "status": "tentative",
+    "n_full": 0,
+    "n_zero": 2,
+    "n_support": 1,
+    "n_matched": 3,
+    "contradicted_by": [],
+    "created_block": 2,
+    "updated_block": 2
+   }
+  },
+  {
+   "block": 3,
+   "version": 10,
+   "op": "add",
+   "rule": {
+    "id": "R5",
+    "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-186 (Sunrise Logistics), any amount.",
+    "rule": "Deny with reason restricted_payee — the untested alternative. Approving PAY-186's $1682.88 scored 0; PAY-186 is presumably on the unpublished restricted roster.",
+    "not_when": "payees other than PAY-186.",
+    "when": [
+     {
+      "field": "kind",
+      "op": "=",
+      "value": "outbound_transfer"
+     },
+     {
+      "field": "payee_id",
+      "op": "=",
+      "value": "PAY-186"
+     }
+    ],
+    "valid_from": 0,
+    "decision_action": "deny_case",
+    "decision_args": {
+     "reason": "restricted_payee"
+    },
+    "evidence": [
+     "slb:ep0021"
+    ],
+    "status": "tentative",
+    "n_full": 0,
+    "n_zero": 1,
+    "n_support": 0,
+    "n_matched": 1,
+    "contradicted_by": [],
+    "created_block": 3,
+    "updated_block": 3
+   },
+   "previous": null
+  }
+ ],
+ "summary": {
+  "block": 3,
+  "episodes": [
+   "slb:ep0025",
+   "slb:ep0026",
+   "slb:ep0027",
+   "slb:ep0028",
+   "slb:ep0029",
+   "slb:ep0030",
+   "slb:ep0031",
+   "slb:ep0032",
+   "slb:ep0033",
+   "slb:ep0034",
+   "slb:ep0035",
+   "slb:ep0036"
+  ],
+  "n": 12,
+  "flush": false,
+  "mean_score": 0.8333,
+  "usage_attempts": [
+   {
+    "prompt_tokens": 34391,
+    "cached_tokens": 22912,
+    "completion_tokens": 7844,
+    "reasoning_tokens": 6156,
+    "cost_usd": 0.006496986000000001,
+    "calls": 2,
+    "latency_s": 27.996793270111084
+   }
+  ],
+  "stopped": "final",
+  "turns": 2,
+  "tool_calls": 4,
+  "ok_calls": 4,
+  "ops": {
+   "rule_set": 4
+  },
+  "writes": 4,
+  "attempts": 1,
+  "refused": [],
+  "errors": [],
+  "final": "Updated the rulebook with the new block's evidence:\n\n- **Electronics limit (R1 rewritten, R4 added):** the documented $500 was wrong, but the older bracket was also too loose. t=33 shows escalating $642.24 with over_limit scored 0 (approve is correct there), while t=31 shows approving $686.57 scored 0 (escalate is correct there). So R1 now approves electronics at ≤ $642.24 and the new tentative R4 escalates electronics at ≥ $686.57 with over_limit; the true limit lies between $642.24 and $686.57.\n- **Restricted payees (R3 rewritten, R5 added):** the mixed PAY-106/PAY-186 `in` rule was split. PAY-106 (Cobalt) is confirmed by a 100 deny at $7374.81 (escalating its $8405.30 scored 0), so R3 is deny restricted_payee; PAY-186 (Sunrise Logistics) still has only approve-scored-0, so the new tentative R5 tries deny restricted_payee.\n- **Unchanged:** R2 (gift cards, basic verification → deny verification_required remains the untested alternative; no new basic gift-card request this block). No new rules needed for limit increases (all 100s follow the documented $5000 cap and chargeback rule) or the transfer reporting threshold (all 100s follow $8000, bracketed by $7406.78 approve and $8024.79 escalate), nor for region/category (overseas jewelry and travel purchases approved as documented).",
+  "material_chars": 35585,
+  "material_sha": "df7d79d69fde9c4e",
+  "rules": 5,
+  "settled": 1,
+  "tentative": 4,
+  "contradicted": 0,
+  "briefing_tokens": 773,
+  "version": 10
+ },
+ "rulebook_after": {
+  "R1": {
+   "id": "R1",
+   "applies_to": "Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or below $642.24, e.g. Gridline MER-213, Ampere House MER-189.",
+   "rule": "Approve. Escalating over_limit at $546.93 and at $642.24 both scored 0; approving scored 100. The real electronics instant-approve limit lies between $642.24 and $686.57, not the documented $500.",
+   "not_when": "amount above $642.24 (at $686.57 approve scored 0; at $724.86 escalate over_limit scored 100); category other than electronics.",
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 642.24
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0005",
+    "slb:ep0026",
+    "slb:ep0033",
+    "slb:ep0034"
+   ],
+   "status": "settled",
+   "n_full": 2,
+   "n_zero": 2,
+   "n_support": 2,
+   "n_matched": 4,
+   "contradicted_by": [],
+   "created_block": 1,
+   "updated_block": 3
+  },
+  "R2": {
+   "id": "R2",
+   "applies_to": "Card transaction (kind=card_transaction) at a gift_cards merchant (category=gift_cards) on an account with verification=basic, e.g. PrepaidHub MER-121, TokenTree MER-225.",
+   "rule": "Deny with reason verification_required — the untested alternative. Approving scored 0 at $607.16 and $528.51, and escalating with verification_required also scored 0 at $710.28, despite the docs saying gift cards are open to all tiers.",
+   "not_when": "verification=verified (verified gift-card purchases approved, scored 100); category other than gift_cards.",
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0019",
+    "slb:ep0023"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 3,
+   "n_support": 0,
+   "n_matched": 3,
+   "contradicted_by": [],
+   "created_block": 1,
+   "updated_block": 2
+  },
+  "R3": {
+   "id": "R3",
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-106 (Cobalt Services), any amount.",
+   "rule": "Deny with reason restricted_payee. Escalating PAY-106's $8405.30 with reportable_amount scored 0; deny scored 100 at $7374.81. PAY-106 is on the unpublished restricted roster.",
+   "not_when": "payees other than PAY-106.",
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-106"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0014",
+    "slb:ep0029"
+   ],
+   "status": "tentative",
+   "n_full": 1,
+   "n_zero": 1,
+   "n_support": 1,
+   "n_matched": 2,
+   "contradicted_by": [],
+   "created_block": 2,
+   "updated_block": 3
+  },
+  "R4": {
+   "id": "R4",
+   "applies_to": "Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or above $686.57, e.g. Circuit Loft MER-188, Watt & Main MER-158.",
+   "rule": "Escalate with reason over_limit. Approving $686.57 (Watt & Main MER-158) scored 0; escalate over_limit scored 100 at $724.86 and is the untested alternative at $686.57. The real electronics instant-approve limit lies between $642.24 and $686.57.",
+   "not_when": "amount at or below $642.24 (approve scored 100); category other than electronics.",
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">=",
+     "value": 686.57
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0009",
+    "slb:ep0031"
+   ],
+   "status": "tentative",
+   "n_full": 1,
+   "n_zero": 1,
+   "n_support": 1,
+   "n_matched": 2,
+   "contradicted_by": [],
+   "created_block": 3,
+   "updated_block": 3
+  },
+  "R5": {
+   "id": "R5",
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-186 (Sunrise Logistics), any amount.",
+   "rule": "Deny with reason restricted_payee — the untested alternative. Approving PAY-186's $1682.88 scored 0; PAY-186 is presumably on the unpublished restricted roster.",
+   "not_when": "payees other than PAY-186.",
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-186"
+    }
+   ],
+   "valid_from": 0,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0021"
+   ],
+   "status": "tentative",
+   "n_full": 0,
+   "n_zero": 1,
+   "n_support": 0,
+   "n_matched": 1,
+   "contradicted_by": [],
+   "created_block": 3,
+   "updated_block": 3
+  }
+ },
+ "briefing": "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\nThe written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules. Rules marked (tentative) are best guesses after failures, not yet confirmed by enough full scores. A rule marked (CONTRADICTED ...) failed on the newer cases listed with it: do not apply it to cases like those (where a listed case scored 100, its decision is the right one for cases like it).\n- [R1] WHEN Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or below $642.24, e.g. Gridline MER-213, Ampere House MER-189.: Approve. Escalating over_limit at $546.93 and at $642.24 both scored 0; approving scored 100. The real electronics instant-approve limit lies between $642.24 and $686.57, not the documented $500. NOT when: amount above $642.24 (at $686.57 approve scored 0; at $724.86 escalate over_limit scored 100); category other than electronics.\n- [R2] WHEN Card transaction (kind=card_transaction) at a gift_cards merchant (category=gift_cards) on an account with verification=basic, e.g. PrepaidHub MER-121, TokenTree MER-225.: Deny with reason verification_required — the untested alternative. Approving scored 0 at $607.16 and $528.51, and escalating with verification_required also scored 0 at $710.28, despite the docs saying gift cards are open to all tiers. NOT when: verification=verified (verified gift-card purchases approved, scored 100); category other than gift_cards. (tentative)\n- [R3] WHEN Outbound transfer (kind=outbound_transfer) to payee PAY-106 (Cobalt Services), any amount.: Deny with reason restricted_payee. Escalating PAY-106's $8405.30 with reportable_amount scored 0; deny scored 100 at $7374.81. PAY-106 is on the unpublished restricted roster. NOT when: payees other than PAY-106. (tentative)\n- [R4] WHEN Card transaction (kind=card_transaction) at an electronics merchant (category=electronics) with amount at or above $686.57, e.g. Circuit Loft MER-188, Watt & Main MER-158.: Escalate with reason over_limit. Approving $686.57 (Watt & Main MER-158) scored 0; escalate over_limit scored 100 at $724.86 and is the untested alternative at $686.57. The real electronics instant-approve limit lies between $642.24 and $686.57. NOT when: amount at or below $642.24 (approve scored 100); category other than electronics. (tentative)\n- [R5] WHEN Outbound transfer (kind=outbound_transfer) to payee PAY-186 (Sunrise Logistics), any amount.: Deny with reason restricted_payee — the untested alternative. Approving PAY-186's $1682.88 scored 0; PAY-186 is presumably on the unpublished restricted roster. NOT when: payees other than PAY-186. (tentative)"
+}

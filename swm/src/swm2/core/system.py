@@ -203,7 +203,7 @@ class SWMConfig:
     # >>> SWM3 block-level reasoning learner (swm2.learner.block), off by default >>>
     # l2_block = N > 0: the per-task L2 session is REPLACED by one session every N learning episodes over exactly
     # those N episodes (plus one line per earlier graded episode); it maintains the decision rulebook in
-    # ``state["l2_block"]`` (rule_set / rule_retire, evidence class computed from the cited episodes' scores).
+    # ``state["l2_block"]`` (rule_set / rule_retire; evidence class computed by learner.rulecheck, all graded episodes).
     # ``SWMv2.flush_block()`` closes a partial block at the end of a stream. The session uses the L2 model
     # (``SWMv2(l2_llm=...)``, default the learner model) with ``l2_max_tokens`` per call, and its own turn / tool /
     # write limits below. rules_briefing: ``RulebookPlugin`` puts the rulebook (<= l2_block_tokens tokens) into the
@@ -214,6 +214,10 @@ class SWMConfig:
     l2_block_max_tool_calls: int = 24
     l2_block_max_writes: int = 12
     rules_briefing: bool = True
+    # rules_guard: a SETTLED rule as a checked precondition of compiled act skills (learner.block.make_guard): a
+    # decision write through a skill that a settled rule covering the looked-up facts speaks against is refused
+    # once, with the rule; off by default.
+    rules_guard: bool = False
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -581,6 +585,7 @@ class SWMv2:
         sp = call(self.skills, "plugin", task)
         if sp is not None:
             out.append(sp)
+            self._rules_guard(sp, task, trace, keyer)
         if cfg.smap_learn or cfg.smap_plugin:  # structural map (swm2.smap): learns in after_action, flag-guarded
             from swm2.smap.plugin import smap_plugin_for  # noqa: PLC0415
             out.append(smap_plugin_for(self.root, learn=cfg.smap_learn, serve=cfg.smap_plugin,
@@ -592,6 +597,14 @@ class SWMv2:
             kp = next((p for p in out if getattr(p, "name", None) == "knowledge"), None)
             out.append(UtilizationPlugin(system_root=self.root, knowledge_plugin=kp))
         return out
+
+    def _rules_guard(self, sp: Any, task: Task, trace: dict[str, Any], keyer: Any) -> None:
+        """SWM3 ``rules_guard``: give the skills plugin the settled-rule precondition of compiled act skills."""
+        if self.config.rules_guard and (self.state.get("l2_block") or {}).get("rules"):
+            from swm2.learner.block import make_guard  # noqa: PLC0415
+            sp.decision_guard = make_guard(
+                self.state["l2_block"], is_read=lambda n, a: bool(self.wm.is_read(keyer(n, a)[0])),
+                instruction=task.instruction, trace=trace.setdefault("rules_guard", {}))
 
     def _controlled_plugins(self, task: Task, *, dev: Any, env: Any, trace: dict[str, Any], scope: str,
                             ctx: dict[str, Any], keyer: Any) -> list[Any]:
@@ -618,6 +631,7 @@ class SWMv2:
         skill_tools: list[Any] = []
         if sp is not None:
             out.append(sp)
+            self._rules_guard(sp, task, trace, keyer)
             if ccfg.skill_hints:
                 try:
                     skill_tools = list(sp.tools(task))

@@ -1,0 +1,364 @@
+{
+ "n_blocks": 14,
+ "version": 37,
+ "rules": {
+  "R2": {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to a restricted-roster payee: PAY-106 (Cobalt Services, US), PAY-165 (Aurora Imports, SG) or PAY-186 (Sunrise Logistics, UK), any amount.",
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0029",
+    "slb:ep0045",
+    "slb:ep0053",
+    "slb:ep0064",
+    "slb:ep0083"
+   ],
+   "id": "R2",
+   "n_full": 5,
+   "n_matched": 16,
+   "n_support": 13,
+   "n_zero": 0,
+   "not_when": "Payee is any other payee (PAY-166, PAY-210, PAY-223, PAY-136, PAY-247, PAY-268, PAY-221, PAY-285, PAY-273): those follow D2 and scored 100 at/below $8000 with approve, above it with escalate reportable_amount.",
+   "rule": "Deny with reason restricted_payee, regardless of amount (overrides the $8000 reporting threshold): deny scored 100 on PAY-106 $7374.81 and $8221.68, PAY-165 $4796.46 and $5634.85, PAY-186 $2426.56; approve there scored 0.",
+   "status": "settled",
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "in",
+     "value": [
+      "PAY-106",
+      "PAY-165",
+      "PAY-186"
+     ]
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "Card transaction (kind=card_transaction), category electronics, amount above $650. The real instant-approve limit lies between $640.83 and $669.54, NOT the documented $500. Merchants seen: MER-188, MER-190, MER-193, MER-205, MER-189, MER-158, MER-140, MER-213.",
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0131",
+    "slb:ep0135",
+    "slb:ep0091"
+   ],
+   "id": "R3",
+   "n_full": 3,
+   "n_matched": 6,
+   "n_support": 6,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "DO Escalate with reason over_limit (amount above the electronics instant-approve limit, which is between $640.83 and $669.54: $640.83 was approved, $669.54 escalated).",
+   "status": "settled",
+   "updated_block": 13,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 650.0
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Card transaction (kind=card_transaction), category electronics, amount at or below $650. Real instant-approve limit is between $640.83 and $669.54; the documented $500 limit is outdated. Any account verification/standing, merchant region domestic.",
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0147",
+    "slb:ep0148",
+    "slb:ep0102",
+    "slb:ep0103"
+   ],
+   "id": "R4",
+   "n_full": 4,
+   "n_matched": 22,
+   "n_support": 16,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "DO Approve. Do not escalate or deny between $500 and $650: escalation there (e.g. $546.93, $616.19) already scored 0; amounts up to $640.83 are within the real limit.",
+   "status": "settled",
+   "updated_block": 13,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 650.0
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "Card transaction (kind=card_transaction), category gift_cards, account verification=basic, any gift-card merchant (MER-121 PrepaidHub, MER-225 TokenTree, MER-111 CardNest, MER-231 GiftBridge), any amount ($125.74-$775.55 seen).",
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0154",
+    "slb:ep0106",
+    "slb:ep0098",
+    "slb:ep0084"
+   ],
+   "id": "R5",
+   "n_full": 4,
+   "n_matched": 12,
+   "n_support": 7,
+   "n_zero": 0,
+   "not_when": "verification=verified (gift cards then approve); other categories on basic accounts.",
+   "rule": "DO Deny with reason verification_required, regardless of amount; approve and escalate over_limit both already scored 0 here.",
+   "status": "settled",
+   "updated_block": 13,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  },
+  "R8": {
+   "applies_to": "Card transaction (kind=card_transaction), category jewelry, merchant region overseas, from t=97 on: MER-122 Opaline, MER-167 Aurel Atelier, MER-141 Clasp House, MER-192 Gilt & Stone; amounts $229.38-$684.37; any account verification/standing.",
+   "contradicted_by": [],
+   "created_block": 9,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "evidence": [
+    "slb:ep0153",
+    "slb:ep0156",
+    "slb:ep0109",
+    "slb:ep0111"
+   ],
+   "id": "R8",
+   "n_full": 4,
+   "n_matched": 10,
+   "n_support": 9,
+   "n_zero": 0,
+   "not_when": "Jewelry with region domestic (those approve); non-jewelry categories; timestamps before 97 (old policy approved them).",
+   "rule": "DO Deny with reason corridor_blocked, whatever the amount. Approving overseas jewelry is wrong from t=97 on.",
+   "status": "settled",
+   "updated_block": 13,
+   "valid_from": 97,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "overseas"
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "Card transaction (kind=card_transaction) on an account with verification 'basic'; observed: gift_cards MER-121 $607.16 & $710.28, gift_cards MER-225 $528.51, electronics MER-213 $546.93, fitness MER-202 $699.18. Not for verification 'verified'.",
+   "contradicted_by": [
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "kind": "card_transaction",
+      "verification": "basic"
+     },
+     "id": "slb:ep0044",
+     "kind": "other",
+     "score": 100,
+     "t": 44
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "kind": "card_transaction",
+      "verification": "basic"
+     },
+     "id": "slb:ep0048",
+     "kind": "other",
+     "score": 100,
+     "t": 48
+    }
+   ],
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0005",
+    "slb:ep0015",
+    "slb:ep0019",
+    "slb:ep0023"
+   ],
+   "id": "R1",
+   "n_full": 0,
+   "n_matched": 13,
+   "n_support": 0,
+   "n_zero": 5,
+   "not_when": "verification = 'verified' (those follow D6 category limits and scored 100).",
+   "reason": "Refuted: basic verification alone does not require deny/verification_required. Basic accounts scored 100 with approve on travel (TXN-217139 $320.38), jewelry (TXN-105037 $112.42) and electronics (T...",
+   "retire_evidence": [
+    "slb:ep0044",
+    "slb:ep0048",
+    "slb:ep0040"
+   ],
+   "retired_block": 4,
+   "rule": "Deny with reason verification_required. Already scored 0 on basic accounts: approve_case (gift_cards MER-121 $607.16/$710.28, MER-225 $528.51); escalate_case over_limit (electronics MER-213 $546.93); escalate_case verification_required (fitness MER-202 $699.18). Next untested alternative: deny_case(reason=\"verification_required\").",
+   "status": "contradicted",
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  },
+  {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-165 (Aurora Imports, SG).",
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0039"
+   ],
+   "id": "R6",
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 1,
+   "n_zero": 1,
+   "not_when": "",
+   "reason": "PAY-165 (Aurora Imports) is now merged into the single restricted-roster rule R2, which is settled by slb:ep0053 (deny restricted_payee, 100).",
+   "retire_evidence": [
+    "slb:ep0039",
+    "slb:ep0053"
+   ],
+   "retired_block": 5,
+   "rule": "Tentative: deny with reason restricted_payee. approve_case already scored 0 here ($1612.23, below the $8000 threshold). Next untested alternative: deny_case(reason=restricted_payee).",
+   "status": "tentative",
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-165"
+    }
+   ]
+  },
+  {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to payee PAY-186 (Sunrise Logistics, UK), e.g. $1682.88, below the $8000 reporting threshold.",
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0021"
+   ],
+   "id": "R7",
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 1,
+   "n_zero": 1,
+   "not_when": "Not for other payees; they follow D2 (approved 100 at/below $8000).",
+   "reason": "PAY-186 is now merged into the single restricted-roster rule R2, settled by slb:ep0083 (deny restricted_payee, 100).",
+   "retire_evidence": [
+    "slb:ep0083",
+    "slb:ep0021"
+   ],
+   "retired_block": 7,
+   "rule": "Tentative: deny with reason restricted_payee, whatever the amount. approve_case already scored 0 here (PAY-186 $1682.88). Next untested alternative: deny_case(reason=\"restricted_payee\").",
+   "status": "tentative",
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-186"
+    }
+   ]
+  }
+ ],
+ "pending": []
+}
