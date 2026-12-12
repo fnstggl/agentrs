@@ -1,0 +1,1847 @@
+structural map v1  clock=1416  episodes=40
+nodes: apps=37, resources=399, states=399, operations=290, entities=43
+edges: transitions=178, relations=55, hierarchy_edges=355, value_flow_edges=54, yield_edges=29
+detail: operations_observed=82, operations_documented_only=208, operations_with_params=253, entity_fields=502, failure_modes=35, fixes=12, side_effects=44, split_transitions=0, changes=26
+
+== app airtable  (actions ok 0, failed 1)
+  [prefix] airtable/v0  visits=0 parent=None entity=airtable:v0
+  [prefix] airtable/v0/meta  visits=0 parent=airtable/v0 entity=airtable:meta
+  [collection] airtable/v0/meta/bases  visits=0 parent=airtable/v0/meta entity=airtable:bases
+    op get_airtable/v0/meta/bases  ok 0/1 conf=0.3333  -- Enumerate the Airtable bases (applications) this account can access. U
+       failure x1: 401 No airtable account is connected to this workspace (no credentials configured for this
+       transition [-] conf=0.3333 v1: err:401 No airtable account is connected to this workspace (no credent x1
+  [prefix] airtable/v0/meta/bases/{id}  visits=0 parent=airtable/v0/meta/bases entity=airtable:bases
+  [collection] airtable/v0/meta/bases/{id}/tables  visits=0 parent=airtable/v0/meta/bases/{id} entity=airtable:tables
+    op get_airtable/v0/meta/bases/{id}/tables  documented/advertised, never executed  -- Enumerate the tables inside a given Airtable base. Returns each table'
+       param doc.baseId: string, required (docs only)
+  [prefix] airtable/v0/{id}  visits=0 parent=airtable/v0 entity=airtable:v0
+  [item] airtable/v0/{id}/{id}  visits=0 parent=airtable/v0/{id} entity=airtable:v0
+    op get_airtable/v0/{id}/{id}  documented/advertised, never executed  -- Fetch or search records from an Airtable table. Use filterByFormula to
+       param doc.baseId: string, required (docs only)
+       param doc.cellFormat: string, optional (docs only)
+       param doc.fields: array, optional (docs only)
+       param doc.filterByFormula: string, optional (docs only)
+       param doc.maxRecords: integer, optional (docs only)
+       param doc.offset: string, optional (docs only)
+       param doc.pageSize: integer, optional (docs only)
+       param doc.sort: array, optional (docs only)
+       param doc.tableId: string, required (docs only)
+       param doc.timeZone: string, optional (docs only)
+    op post_airtable/v0/{id}/{id}  documented/advertised, never executed  -- Insert one or more new records into an Airtable table. Provide field v
+       param doc.baseId: string, required (docs only)
+       param doc.fields: ?, required (docs only)
+       param doc.tableId: string, required (docs only)
+  [item] airtable/v0/{id}/{id}/{id}  visits=0 parent=airtable/v0/{id}/{id} entity=airtable:v0
+    op patch_airtable/v0/{id}/{id}/{id}  documented/advertised, never executed  -- Modify an existing record in an Airtable table. Include only the field
+       param doc.baseId: string, required (docs only)
+       param doc.fields: ?, required (docs only)
+       param doc.recordId: string, required (docs only)
+       param doc.tableId: string, required (docs only)
+  [collection] airtable/v0/{id}/{id}/{id}/comments  visits=0 parent=airtable/v0/{id}/{id}/{id} entity=airtable:comments
+    op post_airtable/v0/{id}/{id}/{id}/comments  documented/advertised, never executed  -- Post a comment on a particular record within an Airtable table.
+       param doc.baseId: string, required (docs only)
+       param doc.recordId: string, required (docs only)
+       param doc.tableId: string, required (docs only)
+       param doc.text: ?, required (docs only)
+
+== app asana  (actions ok 0, failed 0)
+  [prefix] asana/api  visits=0 parent=None entity=asana:api
+  [prefix] asana/api/1.0  visits=0 parent=asana/api entity=asana:1.0
+  [prefix] asana/api/1.0/tasks  visits=0 parent=asana/api/1.0 entity=asana:tasks
+  [prefix] asana/api/1.0/tasks/{id}  visits=0 parent=asana/api/1.0/tasks entity=asana:tasks
+  [collection] asana/api/1.0/tasks/{id}/addTag  visits=0 parent=asana/api/1.0/tasks/{id} entity=asana:addTag
+    op post_asana/api/1.0/tasks/{id}/addTag  documented/advertised, never executed  -- Apply a tag to an existing task in Asana.
+       param doc.tag: ?, required (docs only)
+       param doc.task_gid: string, required (docs only)
+
+== app atlassian  (actions ok 0, failed 0)
+  [prefix] atlassian/wiki  visits=0 parent=None entity=atlassian:wiki
+  [prefix] atlassian/wiki/api  visits=0 parent=atlassian/wiki entity=atlassian:api
+  [prefix] atlassian/wiki/api/v2  visits=0 parent=atlassian/wiki/api entity=atlassian:v2
+  [collection] atlassian/wiki/api/v2/pages  visits=0 parent=atlassian/wiki/api/v2 entity=atlassian:pages
+    op post_atlassian/wiki/api/v2/pages  documented/advertised, never executed  -- Create a new Confluence page. Supply the spaceId and an optional paren
+       param doc.body: ?, required (docs only)
+       param doc.spaceId: ?, required (docs only)
+       param doc.title: ?, required (docs only)
+
+== app bamboohr  (actions ok 0, failed 0)
+  [prefix] bamboohr/api  visits=0 parent=None entity=bamboohr:api
+  [prefix] bamboohr/api/gateway.php  visits=0 parent=bamboohr/api entity=bamboohr:gateway.php
+  [prefix] bamboohr/api/gateway.php/{id}  visits=0 parent=bamboohr/api/gateway.php entity=bamboohr:gateway.php
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr  visits=0 parent=bamboohr/api/gateway.php/{id} entity=bamboohr:bamboohr
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr entity=bamboohr:v1
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/custom-reports  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:custom-reports
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/custom-reports  documented/advertised, never executed  -- List all saved custom reports.
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/datasets  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:datasets
+  [item] bamboohr/api/gateway.php/{id}/bamboohr/v1/datasets/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/datasets entity=bamboohr:datasets
+    op post_bamboohr/api/gateway.php/{id}/bamboohr/v1/datasets/{id}  documented/advertised, never executed  -- Run a query against a named dataset, with support for field selection,
+       param doc.datasetName: string, required (docs only)
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:employees
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees  documented/advertised, never executed  -- Retrieve a paginated list of employees, with optional filtering and so
+       param doc.cursor: string, optional (docs only)
+       param doc.firstName: string, optional (docs only)
+       param doc.ids: string, optional (docs only)
+       param doc.jobTitleName: string, optional (docs only)
+       param doc.lastName: string, optional (docs only)
+       param doc.limit: integer, optional (docs only)
+       param doc.sortBy: string, optional (docs only)
+       param doc.sortOrder: string, optional (docs only)
+       param doc.status: string, optional (docs only)
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/files  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees entity=bamboohr:files
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/files/categories  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/files entity=bamboohr:categories
+    op post_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/files/categories  documented/advertised, never executed  -- Create a new employee file category.
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees entity=bamboohr:employees
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/files  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id} entity=bamboohr:files
+    op post_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/files  documented/advertised, never executed  -- Upload a new document to an employee's file storage.
+       param doc.id: string, required (docs only)
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/files/view  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/files entity=bamboohr:view
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/files/view  documented/advertised, never executed  -- List all file categories and documents for a specific employee.
+       param doc.id: integer, required (docs only)
+  [item] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/files/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/files entity=bamboohr:files
+    op delete_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/files/{id}  documented/advertised, never executed  -- Remove a file from an employee's documents.
+       param doc.fileId: integer, required (docs only)
+       param doc.id: integer, required (docs only)
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id} entity=bamboohr:employees
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id}/history  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id} entity=bamboohr:history
+    op put_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id}/history  documented/advertised, never executed  -- Manually add a balance adjustment entry to an employee's time off hist
+       param doc.employeeId: integer, required (docs only)
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id}/policies  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id} entity=bamboohr:policies
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id}/policies  documented/advertised, never executed  -- List the time off policies currently assigned to an employee.
+       param doc.employeeId: integer, required (docs only)
+    op put_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id}/policies  documented/advertised, never executed  -- Assign one or more time off policies to an employee.
+       param doc.employeeId: integer, required (docs only)
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id}/request  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id} entity=bamboohr:request
+    op put_bamboohr/api/gateway.php/{id}/bamboohr/v1/employees/{id}/{id}/request  documented/advertised, never executed  -- Submit a new time off request for an employee. Users with sufficient p
+       param doc.employeeId: integer, required (docs only)
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/files  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:files
+    op post_bamboohr/api/gateway.php/{id}/bamboohr/v1/files  documented/advertised, never executed  -- Upload a new company-level document.
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/files/categories  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/files entity=bamboohr:categories
+    op post_bamboohr/api/gateway.php/{id}/bamboohr/v1/files/categories  documented/advertised, never executed  -- Create a new company file category.
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/files/view  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/files entity=bamboohr:view
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/files/view  documented/advertised, never executed  -- List all company-level file categories and documents.
+  [item] bamboohr/api/gateway.php/{id}/bamboohr/v1/files/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/files entity=bamboohr:files
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/files/{id}  documented/advertised, never executed  -- Download a company-level file.
+       param doc.fileId: integer, required (docs only)
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/hris  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:hris
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/hris/org  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/hris entity=bamboohr:org
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/hris/org/locations  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/hris/org entity=bamboohr:locations
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/hris/org/locations  documented/advertised, never executed  -- List all company office locations.
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/meta  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:meta
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/meta/tables  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/meta entity=bamboohr:tables
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/meta/tables  documented/advertised, never executed  -- Retrieve the list of available employee tables and their field definit
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/meta/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/meta entity=bamboohr:meta
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/meta/{id}/policies  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/meta/{id} entity=bamboohr:policies
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/meta/{id}/policies  documented/advertised, never executed  -- Retrieve all configured time off accrual and allotment policies.
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/performance  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:performance
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/performance entity=bamboohr:employees
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees entity=bamboohr:employees
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees/{id}/goals  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees/{id} entity=bamboohr:goals
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees/{id}/goals/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees/{id}/goals entity=bamboohr:goals
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees/{id}/goals/{id}/progress  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees/{id}/goals/{id} entity=bamboohr:progress
+    op put_bamboohr/api/gateway.php/{id}/bamboohr/v1/performance/employees/{id}/goals/{id}/progress  documented/advertised, never executed  -- Update the completion percentage for a goal.
+       param doc.employeeId: integer, required (docs only)
+       param doc.goalId: integer, required (docs only)
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/reports  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:reports
+  [item] bamboohr/api/gateway.php/{id}/bamboohr/v1/reports/{id}  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/reports entity=bamboohr:reports
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/reports/{id}  documented/advertised, never executed  -- Run a previously saved company report and retrieve its output.
+       param doc.fd: string, optional (docs only)
+       param doc.format: string, optional (docs only)
+       param doc.id: integer, required (docs only)
+       param doc.onlyCurrent: boolean, optional (docs only)
+  [prefix] bamboohr/api/gateway.php/{id}/bamboohr/v1/training  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1 entity=bamboohr:training
+  [collection] bamboohr/api/gateway.php/{id}/bamboohr/v1/training/category  visits=0 parent=bamboohr/api/gateway.php/{id}/bamboohr/v1/training entity=bamboohr:category
+    op get_bamboohr/api/gateway.php/{id}/bamboohr/v1/training/category  documented/advertised, never executed  -- List all training categories.
+
+== app bufferapp  (actions ok 0, failed 0)
+  [prefix] bufferapp/1  visits=0 parent=None entity=bufferapp:1
+  [collection] bufferapp/1/profiles.json  visits=0 parent=bufferapp/1 entity=bufferapp:profiles.json
+    op get_bufferapp/1/profiles.json  documented/advertised, never executed  -- Retrieve all social media profiles (channels) connected to the current
+
+== app calendly  (actions ok 33, failed 2)
+  [prefix] calendly/users  visits=0 parent=None entity=calendly:users
+  [item] calendly/users/{id}  visits=0 parent=calendly/users entity=calendly:users
+    op get_calendly/users/{id}  documented/advertised, never executed  -- Fetch a Calendly user by UUID, or supply 'me' to get the authenticated
+       param doc.user_id: string, required (docs only)
+  [item] calendly/{id}  visits=17 parent=None entity=calendly:root
+    op get_calendly/{id}  ok 14/14 conf=0.9375  -- Retrieve scheduled events (meetings, appointments, and bookings). Supp
+       param path.p0: str, in every success; constant 'event_types' | 'scheduled_events'
+       param query.count: int, in every success; given by the task
+       param query.invitee_email: str, in 5/14 successes; given by the task
+       param query.max_start_time: str, in 4/14 successes; given by the task
+       param query.min_start_time: str, in 4/14 successes; given by the task
+       param query.sort: str, in 1/14 successes; given by the task
+       param query.status: str, in 3/14 successes; constant 'active'
+       param doc.active: boolean, optional (docs only)
+       param doc.group: string, optional (docs only)
+       param doc.organization: string, optional (docs only)
+       transition [path.p0,query.count] conf=0.8333 v1: ok->calendly/{id} x4
+       transition [path.p0,query.count,query.invitee_email] conf=0.8333 v1: ok->calendly/{id} x5
+       transition [path.p0,query.count,query.max_start_time,query.min_start_time] conf=0.6667 v1: ok->calendly/{id} x1
+       transition [path.p0,query.count,query.max_start_time,query.min_start_time,query.status] conf=0.8 v1: ok->calendly/{id} x3
+       transition [path.p0,query.count,query.sort] conf=0.6667 v1: ok->calendly/{id} x1
+    op post_calendly/{id}  ok 3/3 conf=0.8  -- Generate a one-time meeting link. Creates a unique scheduling URL for 
+       param body.end_time: str, in every success; given by the task
+       param body.invitee_email: str, in every success; given by the task
+       param body.max_event_count: int, in every success; given by the task
+       param body.name: str, in every success; given by the task
+       param body.owner: str, in every success; given by the task
+       param body.owner_type: str, in every success; constant 'EventType'
+       param body.start_time: str, in every success; given by the task
+       param path.p0: str, in every success; constant 'scheduling_links'
+       param doc.invitee: ?, required (docs only)
+       transition [body.end_time,body.invitee_email,body.max_event_count,body.name,body.owner,body.owner_type,body.start_time,path.p0] conf=0.8 v1: ok->calendly/{id} x3
+  [item] calendly/{id}/{id}  visits=7 parent=calendly/{id} entity=calendly:root
+    op get_calendly/{id}/{id}  ok 7/8 conf=0.8  -- Fetch complete details for a single scheduled event by its UUID, inclu
+       param path.p0: str, in every success; constant 'scheduled_events'
+       param path.p1: str, in every success; given by the task
+       param doc.uuid: string, required (docs only)
+       failure x1: 404 No handler for GET <id>  => fix: change path.p0; other record for path.p1 x1
+       transition [path.p0,path.p1] conf=0.6667 v1: err:404 No handler for GET <id> x1, ok->calendly/{id}/{id} x7
+  [collection] calendly/{id}/{id}/cancellation  visits=1 parent=calendly/{id}/{id} entity=calendly:cancellation
+    op post_calendly/{id}/{id}/cancellation  ok 1/1 conf=0.6667  -- Cancel a scheduled event. Generates a cancellation record and sends no
+       param body.reason: str, in 1/1 successes; given by the task
+       param path.p0: str, in 1/1 successes; given by the task
+       param path.p1: str, in 1/1 successes; given by the task
+       param doc.uuid: string, required (docs only)
+       transition [body.reason,path.p0,path.p1] conf=0.6667 v1: ok->calendly/{id}/{id}/cancellation x1
+  [collection] calendly/{id}/{id}/invitees  visits=8 parent=calendly/{id}/{id} entity=calendly:invitees
+    op get_calendly/{id}/{id}/invitees  ok 8/8 conf=0.9  -- List all invitees on a scheduled event, including their booking status
+       param path.p0: str, in every success; constant 'scheduled_events'
+       param path.p1: str, in every success; given by the task
+       param query.count: int, in 3/8 successes; given by the task
+       param query.email: str, in 1/8 successes; given by the task
+       param doc.page_token: string, optional (docs only)
+       param doc.sort: string, optional (docs only)
+       param doc.status: string, optional (docs only)
+       param doc.uuid: string, required (docs only)
+       transition [path.p0,path.p1] conf=0.8333 v1: ok->calendly/{id}/{id}/invitees x4
+       transition [path.p0,path.p1,query.count] conf=0.8 v1: ok->calendly/{id}/{id}/invitees x3
+       transition [path.p0,path.p1,query.email] conf=0.6667 v1: ok->calendly/{id}/{id}/invitees x1
+  [item] calendly/{id}/{id}/invitees/{id}  visits=0 parent=calendly/{id}/{id}/invitees entity=calendly:invitees
+    op get_calendly/{id}/{id}/invitees/{id}  ok 0/1 conf=0.3333
+       param path.p0: str, in 0/0 successes; given by the task
+       param path.p1: str, in 0/0 successes; given by the task
+       param path.p2: str, in 0/0 successes; given (an id of calendly:invitees; no observed operation yields it)
+       failure x1: 404 No handler for GET <id>
+       transition [path.p0,path.p1,path.p2] conf=0.3333 v1: err:404 No handler for GET <id> x1
+  entity calendly:cancellation  id_field=None records=1 fields: resource.canceled_by, resource.canceler_type, resource.created_at, resource.reason
+  entity calendly:invitees  id_field=None records=9 fields: created_at, email, event, name, no_show, status, timezone, uri
+  entity calendly:root  id_field=None records=113 fields: active, created_at, duration, end_time, event_memberships, event_type, invitees_counter.active, invitees_counter.limit, invitees_counter.total, kind, name, resource.booking_url, resource.created_at, resource.end_time
+
+== app canva  (actions ok 0, failed 0)
+  [prefix] canva/rest  visits=0 parent=None entity=canva:rest
+  [prefix] canva/rest/v1  visits=0 parent=canva/rest entity=canva:v1
+  [collection] canva/rest/v1/designs  visits=0 parent=canva/rest/v1 entity=canva:designs
+    op get_canva/rest/v1/designs  documented/advertised, never executed  -- Browse or search designs in Canva. Narrow results by ownership (owned,
+       param doc.continuation: string, optional (docs only)
+       param doc.limit: integer, optional (docs only)
+       param doc.ownership: string, optional (docs only)
+       param doc.query: string, optional (docs only)
+       param doc.sort_by: string, optional (docs only)
+  [collection] canva/rest/v1/url-asset-uploads  visits=0 parent=canva/rest/v1 entity=canva:url-asset-uploads
+    op post_canva/rest/v1/url-asset-uploads  documented/advertised, never executed  -- Upload a media asset (image or video) to Canva by providing a publicly
+       param doc.name: ?, required (docs only)
+       param doc.url: ?, required (docs only)
+
+== app docusign  (actions ok 34, failed 2)
+  [prefix] docusign/restapi  visits=0 parent=None entity=docusign:restapi
+  [prefix] docusign/restapi/v2.1  visits=0 parent=docusign/restapi entity=docusign:v2.1
+  [prefix] docusign/restapi/v2.1/accounts  visits=0 parent=docusign/restapi/v2.1 entity=docusign:accounts
+  [prefix] docusign/restapi/v2.1/accounts/default  visits=0 parent=docusign/restapi/v2.1/accounts entity=docusign:default
+  [collection] docusign/restapi/v2.1/accounts/default/envelopes  visits=19 parent=docusign/restapi/v2.1/accounts/default entity=docusign:envelopes
+    op get_docusign/restapi/v2.1/accounts/default/envelopes  ok 8/8 conf=0.9
+       param query.count: int, in 6/8 successes; given by the task
+       param query.from_date: str, in 6/8 successes; given by the task
+       param query.include: str, in 5/8 successes; constant 'recipients'
+       param query.search_text: str, in 4/8 successes; given by the task
+       param query.status: str, in 1/8 successes; given by the task
+       param query.to_date: str, in 4/8 successes; given by the task
+       transition [query.count,query.from_date,query.include] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes x1
+       transition [query.count,query.from_date,query.include,query.status] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes x1
+       transition [query.count,query.from_date,query.include,query.to_date] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes x1
+       transition [query.count,query.from_date,query.search_text,query.to_date] conf=0.8 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes x3
+       transition [query.include] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes x1
+       transition [query.include,query.search_text] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes x1
+    op post_docusign/restapi/v2.1/accounts/default/envelopes  ok 11/11 conf=0.9231
+       param body.emailBlurb: str, in 1/11 successes; given by the task
+       param body.emailSubject: str, in every success; given by the task
+       param body.status: str, in every success; constant 'created' | 'sent'
+       param body.templateId: str, in every success; docusign:templates.templateId (from get_docusign/restapi/v2.1/accounts/default/templates)
+       param body.templateRoles: list, in every success; given by the task
+       transition [body.emailBlurb,body.emailSubject,body.status,body.templateId,body.templateRoles] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes x1
+       transition [body.emailSubject,body.status,body.templateId,body.templateRoles] conf=0.8333 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes x10
+  [item] docusign/restapi/v2.1/accounts/default/envelopes/{id}  visits=6 parent=docusign/restapi/v2.1/accounts/default/envelopes entity=docusign:envelopes
+    op get_docusign/restapi/v2.1/accounts/default/envelopes/{id}  ok 5/5 conf=0.8571
+       param path.p0: str, in every success; docusign:envelopes.envelopeId (from post_docusign/restapi/v2.1/accounts/default/envelopes or get_docusign/restapi/v2.1/accounts/default/envelopes)
+       param query.include: str, in 4/5 successes; given by the task
+       transition [path.p0] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes/{id} x1
+       transition [path.p0,query.include] conf=0.8333 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes/{id} x4
+    op put_docusign/restapi/v2.1/accounts/default/envelopes/{id}  ok 1/1 conf=0.6667
+       param body.status: str, in 1/1 successes; given by the task
+       param body.voidedReason: str, in 1/1 successes; given by the task
+       param path.p0: str, in 1/1 successes; docusign:envelopes.envelopeId (from post_docusign/restapi/v2.1/accounts/default/envelopes or get_docusign/restapi/v2.1/accounts/default/envelopes)
+       transition [body.status,body.voidedReason,path.p0] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/envelopes/{id} x1
+          side effect x1: docusign:envelopes.lastModifiedDateTime changed
+          side effect x1: docusign:envelopes.status: sent->voided
+  [collection] docusign/restapi/v2.1/accounts/default/envelopes/{id}/documents  visits=0 parent=docusign/restapi/v2.1/accounts/default/envelopes/{id} entity=docusign:documents
+    op get_docusign/restapi/v2.1/accounts/default/envelopes/{id}/documents  ok 0/2 conf=0.25
+       param path.p0: str, in 0/0 successes; docusign:envelopes.envelopeId (from post_docusign/restapi/v2.1/accounts/default/envelopes or get_docusign/restapi/v2.1/accounts/default/envelopes)
+       failure x2: 404 No handler for GET <id>
+       transition [path.p0] conf=0.25 v1: err:404 No handler for GET <id> x2
+  [collection] docusign/restapi/v2.1/accounts/default/templates  visits=4 parent=docusign/restapi/v2.1/accounts/default entity=docusign:templates
+    op get_docusign/restapi/v2.1/accounts/default/templates  ok 4/4 conf=0.8333
+       param query.count: int, in 1/4 successes; given by the task
+       transition [-] conf=0.8 v1: ok->docusign/restapi/v2.1/accounts/default/templates x3
+       transition [query.count] conf=0.6667 v1: ok->docusign/restapi/v2.1/accounts/default/templates x1
+  [item] docusign/restapi/v2.1/accounts/default/templates/{id}  visits=5 parent=docusign/restapi/v2.1/accounts/default/templates entity=docusign:templates
+    op get_docusign/restapi/v2.1/accounts/default/templates/{id}  ok 5/5 conf=0.8571
+       param path.p0: str, in every success; docusign:templates.templateId (from get_docusign/restapi/v2.1/accounts/default/templates)
+       transition [path.p0] conf=0.8333 v1: ok->docusign/restapi/v2.1/accounts/default/templates/{id} x5
+  [prefix] docusign/restapi/v2.1/accounts/{id}  visits=0 parent=docusign/restapi/v2.1/accounts entity=docusign:accounts
+  [collection] docusign/restapi/v2.1/accounts/{id}/envelopes  visits=0 parent=docusign/restapi/v2.1/accounts/{id} entity=docusign:envelopes
+    op get_docusign/restapi/v2.1/accounts/{id}/envelopes  documented/advertised, never executed  -- Search envelopes and track status changes. Filter by date range, statu
+       param doc.accountId: string, required (docs only)
+       param doc.count: integer, optional (docs only)
+       param doc.folder_ids: string, optional (docs only)
+       param doc.from_date: string, required (docs only)
+       param doc.from_to_status: string, optional (docs only)
+       param doc.include: string, optional (docs only)
+       param doc.order: string, optional (docs only)
+       param doc.order_by: string, optional (docs only)
+       param doc.search_text: string, optional (docs only)
+       param doc.start_position: integer, optional (docs only)
+    op post_docusign/restapi/v2.1/accounts/{id}/envelopes  documented/advertised, never executed  -- Create and optionally dispatch an envelope. Builds a new envelope from
+       param doc.accountId: string, required (docs only)
+  [item] docusign/restapi/v2.1/accounts/{id}/envelopes/{id}  visits=0 parent=docusign/restapi/v2.1/accounts/{id}/envelopes entity=docusign:envelopes
+    op get_docusign/restapi/v2.1/accounts/{id}/envelopes/{id}  documented/advertised, never executed  -- Retrieve details for a single envelope, including overall status, send
+       param doc.accountId: string, required (docs only)
+       param doc.envelopeId: string, required (docs only)
+       param doc.include: string, optional (docs only)
+    op put_docusign/restapi/v2.1/accounts/{id}/envelopes/{id}  documented/advertised, never executed  -- Modify an existing envelope. Transition a draft to sent by setting sta
+       param doc.accountId: string, required (docs only)
+       param doc.envelopeId: string, required (docs only)
+       param doc.string: ?, required (docs only)
+  [collection] docusign/restapi/v2.1/accounts/{id}/envelopes/{id}/recipients  visits=0 parent=docusign/restapi/v2.1/accounts/{id}/envelopes/{id} entity=docusign:recipients
+    op get_docusign/restapi/v2.1/accounts/{id}/envelopes/{id}/recipients  documented/advertised, never executed  -- Retrieve all recipients for an envelope, including every signer, CC re
+       param doc.accountId: string, required (docs only)
+       param doc.envelopeId: string, required (docs only)
+       param doc.include_extended: string, optional (docs only)
+       param doc.include_tabs: string, optional (docs only)
+    op post_docusign/restapi/v2.1/accounts/{id}/envelopes/{id}/recipients  documented/advertised, never executed  -- Append signers or CC recipients to an existing envelope.
+       param doc.accountId: string, required (docs only)
+       param doc.envelopeId: string, required (docs only)
+  [collection] docusign/restapi/v2.1/accounts/{id}/templates  visits=0 parent=docusign/restapi/v2.1/accounts/{id} entity=docusign:templates
+    op get_docusign/restapi/v2.1/accounts/{id}/templates  documented/advertised, never executed  -- Browse envelope templates available in the account, with optional filt
+       param doc.accountId: string, required (docs only)
+       param doc.count: integer, optional (docs only)
+       param doc.order: string, optional (docs only)
+       param doc.order_by: string, optional (docs only)
+       param doc.search_text: string, optional (docs only)
+       param doc.start_position: integer, optional (docs only)
+  [item] docusign/restapi/v2.1/accounts/{id}/templates/{id}  visits=0 parent=docusign/restapi/v2.1/accounts/{id}/templates entity=docusign:templates
+    op get_docusign/restapi/v2.1/accounts/{id}/templates/{id}  documented/advertised, never executed  -- Fetch a template by ID. Returns full template details including attach
+       param doc.accountId: string, required (docs only)
+       param doc.templateId: string, required (docs only)
+  [collection] docusign/restapi/v2.1/accounts/{id}/templates/{id}/documents  visits=0 parent=docusign/restapi/v2.1/accounts/{id}/templates/{id} entity=docusign:documents
+    op get_docusign/restapi/v2.1/accounts/{id}/templates/{id}/documents  documented/advertised, never executed  -- Retrieve the list of documents attached to a template.
+       param doc.accountId: string, required (docs only)
+       param doc.templateId: string, required (docs only)
+  [collection] docusign/restapi/v2.1/accounts/{id}/workspaces  visits=0 parent=docusign/restapi/v2.1/accounts/{id} entity=docusign:workspaces
+    op get_docusign/restapi/v2.1/accounts/{id}/workspaces  documented/advertised, never executed  -- Retrieve all document collaboration workspaces associated with the spe
+       param doc.accountId: string, required (docs only)
+    op post_docusign/restapi/v2.1/accounts/{id}/workspaces  documented/advertised, never executed  -- Provision a new document collaboration workspace within the account.
+       param doc.accountId: string, required (docs only)
+  entity docusign:envelopes  id_field=envelopeId records=112 fields: certificateUri, completedDateTime, customFields.Amount, customFields.Company, customFields.Support, customFields.Term, customFields.account, customFields.account_type, customFields.contractValue, customFields.contract_value, customFields.deal_id, customFields.specialTerms, customFields.special_terms, customFields.termMonths
+     relation customFields.deal_id -> salesforce:query  basis={'value_match': 21} conf=0.9565
+     relation templateId -> docusign:templates  basis={'name': 4, 'value_match': 7} conf=0.8889
+  entity docusign:templates  id_field=templateId records=47 fields: created, description, documents, emailBlurb, emailSubject, fields, folderId, folderName, isActive, lastModified, name, owner, pageCount, recipients.signers
+
+== app example  (actions ok 0, failed 1)
+  [prefix] example/services  visits=0 parent=None entity=example:services
+  [prefix] example/services/data  visits=0 parent=example/services entity=example:data
+  [prefix] example/services/data/v61.0  visits=0 parent=example/services/data entity=example:v61.0
+  [collection] example/services/data/v61.0/query  visits=0 parent=example/services/data/v61.0 entity=example:query
+    op get_example/services/data/v61.0/query  ok 0/1 conf=0.3333
+       param query.q: str, in 0/0 successes; given by the task
+       failure x1: 404 Unknown API URL: <id>
+       transition [query.q] conf=0.3333 v1: err:404 Unknown API URL: <id> x1
+
+== app facebook  (actions ok 0, failed 0)
+  [prefix] facebook/v25.0  visits=0 parent=None entity=facebook:v25.0
+  [prefix] facebook/v25.0/{id}  visits=0 parent=facebook/v25.0 entity=facebook:v25.0
+  [collection] facebook/v25.0/{id}/ads  visits=0 parent=facebook/v25.0/{id} entity=facebook:ads
+    op get_facebook/v25.0/{id}/ads  documented/advertised, never executed  -- Locate a Lead Ad by name within a given ad account. Pass the name quer
+       param doc.adAccountId: string, required (docs only)
+       param doc.name: string, optional (docs only)
+  [collection] facebook/v25.0/{id}/feed  visits=0 parent=facebook/v25.0/{id} entity=facebook:feed
+    op get_facebook/v25.0/{id}/feed  documented/advertised, never executed  -- Fetch posts from a Facebook Page's feed. Returns published posts order
+       param doc.limit: integer, optional (docs only)
+       param doc.pageId: string, required (docs only)
+    op post_facebook/v25.0/{id}/feed  documented/advertised, never executed  -- Publish a new post to a Facebook Page's feed. At least one of message 
+       param doc.pageId: string, required (docs only)
+  [collection] facebook/v25.0/{id}/leads  visits=0 parent=facebook/v25.0/{id} entity=facebook:leads
+    op get_facebook/v25.0/{id}/leads  documented/advertised, never executed  -- Fetch all leads submitted to a particular Lead Ad form. Returns every 
+       param doc.formId: string, required (docs only)
+  [collection] facebook/v25.0/{id}/photos  visits=0 parent=facebook/v25.0/{id} entity=facebook:photos
+    op post_facebook/v25.0/{id}/photos  documented/advertised, never executed  -- Add a photo to a Facebook Page. Provide url for a hosted image or sour
+       param doc.pageId: string, required (docs only)
+
+== app freshdesk  (actions ok 0, failed 0)
+  [prefix] freshdesk/api  visits=0 parent=None entity=freshdesk:api
+  [prefix] freshdesk/api/v2  visits=0 parent=freshdesk/api entity=freshdesk:v2
+  [collection] freshdesk/api/v2/companies  visits=0 parent=freshdesk/api/v2 entity=freshdesk:companies
+    op post_freshdesk/api/v2/companies  documented/advertised, never executed  -- Add a new company (organization or business account) to Freshdesk.
+  [prefix] freshdesk/api/v2/search  visits=0 parent=freshdesk/api/v2 entity=freshdesk:search
+  [collection] freshdesk/api/v2/search/contacts  visits=0 parent=freshdesk/api/v2/search entity=freshdesk:contacts
+    op get_freshdesk/api/v2/search/contacts  documented/advertised, never executed  -- Search for contacts using a structured query or direct lookup by email
+       param doc.contact_id: string, optional (docs only)
+       param doc.email: string, optional (docs only)
+       param doc.query: string, optional (docs only)
+  [prefix] freshdesk/api/v2/tickets  visits=0 parent=freshdesk/api/v2 entity=freshdesk:tickets
+  [prefix] freshdesk/api/v2/tickets/{id}  visits=0 parent=freshdesk/api/v2/tickets entity=freshdesk:tickets
+  [collection] freshdesk/api/v2/tickets/{id}/conversations  visits=0 parent=freshdesk/api/v2/tickets/{id} entity=freshdesk:conversations
+    op get_freshdesk/api/v2/tickets/{id}/conversations  documented/advertised, never executed  -- Retrieve all notes and replies in the conversation thread of a ticket.
+       param doc.ticket_id: string, required (docs only)
+  [collection] freshdesk/api/v2/tickets/{id}/notes  visits=0 parent=freshdesk/api/v2/tickets/{id} entity=freshdesk:notes
+    op post_freshdesk/api/v2/tickets/{id}/notes  documented/advertised, never executed  -- Append a note to a ticket. The note can be internal (private) or visib
+       param doc.ticket_id: string, required (docs only)
+
+== app gmail  (actions ok 286, failed 6)
+  [prefix] gmail/gmail  visits=0 parent=None entity=gmail:gmail
+  [prefix] gmail/gmail/v1  visits=0 parent=gmail/gmail entity=gmail:v1
+  [prefix] gmail/gmail/v1/users  visits=0 parent=gmail/gmail/v1 entity=gmail:users
+  [prefix] gmail/gmail/v1/users/{id}  visits=0 parent=gmail/gmail/v1/users entity=gmail:users
+  [collection] gmail/gmail/v1/users/{id}/drafts  visits=2 parent=gmail/gmail/v1/users/{id} entity=gmail:drafts
+    op get_gmail/gmail/v1/users/{id}/drafts  ok 1/1 conf=0.6667  -- List all saved drafts in the user's mailbox.
+       param path.p0: str, in 1/1 successes; given (an id of gmail:users; no observed operation yields it)
+       param query.maxResults: int, in 1/1 successes; given by the task
+       param doc.includeSpamTrash: boolean, optional (docs only)
+       param doc.q: string, optional (docs only)
+       param doc.userId: string, required (docs only)
+       transition [path.p0,query.maxResults] conf=0.6667 v1: ok->gmail/gmail/v1/users/{id}/drafts x1
+    op post_gmail/gmail/v1/users/{id}/drafts  ok 1/1 conf=0.6667  -- Store a new message as an unsent draft in the mailbox.
+       param body.message.raw: str, in 1/1 successes; given by the task
+       param body.message.threadId: str, in 1/1 successes; gmail:threads.id (from get_gmail/gmail/v1/users/{id}/threads/{id})
+       param path.p0: str, in 1/1 successes; given (an id of gmail:users; no observed operation yields it)
+       param doc.userId: string, required (docs only)
+       transition [body.message.raw,body.message.threadId,path.p0] conf=0.6667 v1: ok->gmail/gmail/v1/users/{id}/drafts x1
+  [collection] gmail/gmail/v1/users/{id}/drafts/send  visits=0 parent=gmail/gmail/v1/users/{id}/drafts entity=gmail:send
+    op post_gmail/gmail/v1/users/{id}/drafts/send  documented/advertised, never executed  -- Deliver the specified draft as a sent message.
+       param doc.userId: string, required (docs only)
+  [collection] gmail/gmail/v1/users/{id}/labels  visits=2 parent=gmail/gmail/v1/users/{id} entity=gmail:labels
+    op get_gmail/gmail/v1/users/{id}/labels  ok 1/1 conf=0.6667  -- List all labels in the user's mailbox.
+       param path.p0: str, in 1/1 successes; given (an id of gmail:users; no observed operation yields it)
+       param doc.userId: string, required (docs only)
+       transition [path.p0] conf=0.6667 v1: ok->gmail/gmail/v1/users/{id}/labels x1
+    op post_gmail/gmail/v1/users/{id}/labels  ok 1/1 conf=0.6667  -- Create a new label in the user's mailbox.
+       param body.labelListVisibility: str, in 1/1 successes; given by the task
+       param body.messageListVisibility: str, in 1/1 successes; given by the task
+       param body.name: str, in 1/1 successes; given by the task
+       param path.p0: str, in 1/1 successes; given (an id of gmail:users; no observed operation yields it)
+       param doc.userId: string, required (docs only)
+       transition [body.labelListVisibility,body.messageListVisibility,body.name,path.p0] conf=0.6667 v1: ok->gmail/gmail/v1/users/{id}/labels x1
+  [item] gmail/gmail/v1/users/{id}/labels/{id}  visits=1 parent=gmail/gmail/v1/users/{id}/labels entity=gmail:labels
+    op delete_gmail/gmail/v1/users/{id}/labels/{id}  documented/advertised, never executed  -- Permanently remove a label and strip it from every message it was appl
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+    op get_gmail/gmail/v1/users/{id}/labels/{id}  ok 1/1 conf=0.6667  -- Fetch a specific label by its ID.
+       param path.p0: str, in 1/1 successes; given (an id of gmail:users; no observed operation yields it)
+       param path.p1: str, in 1/1 successes; gmail:labels.id (from post_gmail/gmail/v1/users/{id}/labels)
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+       transition [path.p0,path.p1] conf=0.6667 v1: ok->gmail/gmail/v1/users/{id}/labels/{id} x1
+    op put_gmail/gmail/v1/users/{id}/labels/{id}  documented/advertised, never executed  -- Update the configuration of an existing label.
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+  [collection] gmail/gmail/v1/users/{id}/messages  visits=80 parent=gmail/gmail/v1/users/{id} entity=gmail:messages
+    op get_gmail/gmail/v1/users/{id}/messages  ok 80/83 conf=0.9529  -- Retrieve messages from the user's mailbox, optionally narrowed by labe
+       param path.p0: str, in every success; constant 'me'
+       param query.labelIds: list, in 1/80 successes; given by the task
+       param query.maxResults: int, in every success; given by the task
+       param query.q: str, in 73/80 successes; given by the task
+       param doc.includeSpamTrash: boolean, optional (docs only)
+       param doc.userId: string, required (docs only)
+       failure x3: 401 No gmail account is connected to this workspace (no credentials configured for this se
+       transition [path.p0,query.labelIds,query.maxResults] conf=0.6667 v1: ok->gmail/gmail/v1/users/{id}/messages x1
+       transition [path.p0,query.maxResults] conf=0.8333 v1: ok->gmail/gmail/v1/users/{id}/messages x6
+       transition [path.p0,query.maxResults,query.q] conf=0.8333 v7: err:401 No gmail account is connected to this workspace (no credential x3, ok->gmail/gmail/v1/users/{id}/messages x73
+  [collection] gmail/gmail/v1/users/{id}/messages/send  visits=11 parent=gmail/gmail/v1/users/{id}/messages entity=gmail:send
+    op post_gmail/gmail/v1/users/{id}/messages/send  ok 11/14 conf=0.75  -- Compose and deliver an email to one or more recipients.
+       param body.body: str, in 0/11 successes; given by the task
+       param body.cc: str, in 0/11 successes; given by the task
+       param body.payload.body: obj, in 2/11 successes; given by the task
+       param body.payload.headers: list, in 2/11 successes; given by the task
+       param body.raw: str, required (error names it); given by the task
+       param body.subject: str, required (error names it); given by the task
+       param body.to: str, in 0/11 successes; given by the task
+       param path.p0: str, in every success; constant 'me'
+       param doc.userId: string, required (docs only)
+       failure x2: 422 Invalid field value: subject: Input should be a valid string  => fix: add body.payload.body, body.payload.headers; drop body.raw x1
+       failure x1: 400 Invalid JSON payload received. Unknown name 'body': the Message resource carries conte  => fix: add body.payload.body, body.payload.headers; drop body.body, body.cc, body.subject, body.to x1
+       transition [body.body,body.cc,body.subject,body.to,path.p0] conf=0.3333 v1: err:400 Invalid JSON payload received. Unknown name 'body': the Messag x1
+       transition [body.payload.body,body.payload.headers,path.p0] conf=0.75 v1: ok->gmail/gmail/v1/users/{id}/messages/send x2
+       transition [body.raw,body.subject,path.p0] conf=0.6667 v1: ok->gmail/gmail/v1/users/{id}/messages/send x1
+       transition [body.raw,path.p0] conf=0.75 v1: err:422 Invalid field value: subject: Input should be a valid string x2, ok->gmail/gmail/v1/users/{id}/messages/send x8
+  [item] gmail/gmail/v1/users/{id}/messages/{id}  visits=180 parent=gmail/gmail/v1/users/{id}/messages entity=gmail:messages
+    op delete_gmail/gmail/v1/users/{id}/messages/{id}  documented/advertised, never executed  -- Permanently and irrecoverably destroy a specific message from the mail
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+    op get_gmail/gmail/v1/users/{id}/messages/{id}  ok 180/180 conf=0.9945  -- Fetch a specific email message by its ID.
+       param path.p0: str, in every success; constant 'me'
+       param path.p1: str, in every success; gmail:messages.id (from get_gmail/gmail/v1/users/{id}/messages)
+       param query.format: str, in 8/180 successes; constant 'full' | 'minimal'
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+       transition [path.p0,path.p1] conf=0.8333 v1: ok->gmail/gmail/v1/users/{id}/messages/{id} x172
+       transition [path.p0,path.p1,query.format] conf=0.8333 v1: ok->gmail/gmail/v1/users/{id}/messages/{id} x8
+  [collection] gmail/gmail/v1/users/{id}/messages/{id}/modify  visits=8 parent=gmail/gmail/v1/users/{id}/messages/{id} entity=gmail:messages
+    op post_gmail/gmail/v1/users/{id}/messages/{id}/modify  ok 8/8 conf=0.9  -- Add or remove labels on a specific message. Useful for archiving, togg
+       param body.addLabelIds: list, in 4/8 successes; given by the task
+       param body.removeLabelIds: list, in 4/8 successes; given by the task
+       param path.p0: str, in every success; constant 'me'
+       param path.p1: str, in every success; gmail:messages.id (from get_gmail/gmail/v1/users/{id}/messages)
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+       transition [body.addLabelIds,path.p0,path.p1] conf=0.8333 v1: ok->gmail/gmail/v1/users/{id}/messages/{id}/modify x4
+       transition [body.removeLabelIds,path.p0,path.p1] conf=0.8333 v1: ok->gmail/gmail/v1/users/{id}/messages/{id}/modify x4
+  [collection] gmail/gmail/v1/users/{id}/messages/{id}/trash  visits=0 parent=gmail/gmail/v1/users/{id}/messages/{id} entity=gmail:trash
+    op post_gmail/gmail/v1/users/{id}/messages/{id}/trash  documented/advertised, never executed  -- Send a message to the Trash folder by applying the TRASH label and rem
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+  [collection] gmail/gmail/v1/users/{id}/messages/{id}/untrash  visits=0 parent=gmail/gmail/v1/users/{id}/messages/{id} entity=gmail:untrash
+    op post_gmail/gmail/v1/users/{id}/messages/{id}/untrash  documented/advertised, never executed  -- Move a trashed message back to the inbox.
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+  [collection] gmail/gmail/v1/users/{id}/threads  visits=0 parent=gmail/gmail/v1/users/{id} entity=gmail:threads
+    op get_gmail/gmail/v1/users/{id}/threads  documented/advertised, never executed  -- List conversation threads from the user's mailbox.
+       param doc.includeSpamTrash: boolean, optional (docs only)
+       param doc.labelIds: array, optional (docs only)
+       param doc.maxResults: integer, optional (docs only)
+       param doc.q: string, optional (docs only)
+       param doc.userId: string, required (docs only)
+  [item] gmail/gmail/v1/users/{id}/threads/{id}  visits=2 parent=gmail/gmail/v1/users/{id}/threads entity=gmail:threads
+    op delete_gmail/gmail/v1/users/{id}/threads/{id}  documented/advertised, never executed  -- Irreversibly destroy a thread together with every message it contains.
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+    op get_gmail/gmail/v1/users/{id}/threads/{id}  ok 2/2 conf=0.75  -- Retrieve a full email thread along with every message it contains.
+       param path.p0: str, in every success; constant 'me'
+       param path.p1: str, in every success; constant 'thread_proj_001' | 'thread_protocol_001'
+       param doc.format: string, optional (docs only)
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+       transition [path.p0,path.p1] conf=0.75 v1: ok->gmail/gmail/v1/users/{id}/threads/{id} x2
+  [collection] gmail/gmail/v1/users/{id}/threads/{id}/modify  visits=0 parent=gmail/gmail/v1/users/{id}/threads/{id} entity=gmail:modify
+    op post_gmail/gmail/v1/users/{id}/threads/{id}/modify  documented/advertised, never executed  -- Bulk-apply or remove labels across every message in a thread.
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+  [collection] gmail/gmail/v1/users/{id}/threads/{id}/trash  visits=0 parent=gmail/gmail/v1/users/{id}/threads/{id} entity=gmail:trash
+    op post_gmail/gmail/v1/users/{id}/threads/{id}/trash  documented/advertised, never executed  -- Send an entire thread to the Trash folder.
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+  [collection] gmail/gmail/v1/users/{id}/threads/{id}/untrash  visits=0 parent=gmail/gmail/v1/users/{id}/threads/{id} entity=gmail:untrash
+    op post_gmail/gmail/v1/users/{id}/threads/{id}/untrash  documented/advertised, never executed  -- Recover a trashed thread and return it to the inbox.
+       param doc.id: string, required (docs only)
+       param doc.userId: string, required (docs only)
+  entity gmail:drafts  id_field=id records=2 fields: id, message.id, message.labelIds, message.threadId
+     relation message.threadId -> gmail:threads  basis={'name': 2} conf=0.5
+  entity gmail:labels  id_field=id records=2 fields: id, labelListVisibility, messageListVisibility, messagesTotal, messagesUnread, name, type
+  entity gmail:messages  id_field=id records=824 fields: attachment_ids, bcc, body_html, body_plain, cc, date, from, has_attachments, id, internal_date, is_read, is_starred, labelIds, label_ids
+     relation id -> gmail:send  basis={'same_id': 1} conf=0.6667
+     relation id -> gmail:threads  basis={'same_id': 11} conf=0.9231
+     relation message_id -> gmail:send  basis={'value_match': 1} conf=0.6667
+     relation message_id -> gmail:threads  basis={'id_format': 24, 'value_match': 2} conf=0.75
+     relation threadId -> gmail:threads  basis={'name': 642} conf=0.5
+     relation thread_id -> gmail:threads  basis={'name': 177} conf=0.5
+  entity gmail:send  id_field=id records=11 fields: id, labelIds, threadId
+     relation id -> gmail:messages  basis={'same_id': 1} conf=0.6667
+     relation threadId -> gmail:threads  basis={'name': 11} conf=0.5
+  entity gmail:threads  id_field=id records=2 fields: attachment_ids, bcc, body_plain, cc, date, from, has_attachments, id, internal_date, is_read, is_starred, label_ids, message_id, size_estimate
+     relation id -> gmail:messages  basis={'same_id': 11} conf=0.9231
+     relation message_id -> gmail:messages  basis={'name': 2, 'value_match': 11} conf=0.9231
+
+== app googleads  (actions ok 0, failed 0)
+  [prefix] googleads/v19  visits=0 parent=None entity=googleads:v19
+  [prefix] googleads/v19/customers  visits=0 parent=googleads/v19 entity=googleads:customers
+  [prefix] googleads/v19/customers/{id}  visits=0 parent=googleads/v19/customers entity=googleads:customers
+  [collection] googleads/v19/customers/{id}/googleAds:search  visits=0 parent=googleads/v19/customers/{id} entity=googleads:googleAds:search
+    op post_googleads/v19/customers/{id}/googleAds:search  documented/advertised, never executed  -- Run a GAQL (Google Ads Query Language) query against the account. This
+       param doc.customerId: string, required (docs only)
+       param doc.string: ?, required (docs only)
+  [prefix] googleads/v19/customers/{id}/offlineUserDataJobs  visits=0 parent=googleads/v19/customers/{id} entity=googleads:offlineUserDataJobs
+  [item] googleads/v19/customers/{id}/offlineUserDataJobs/{id}:addOperations  visits=0 parent=googleads/v19/customers/{id}/offlineUserDataJobs entity=googleads:offlineUserDataJobs
+    op post_googleads/v19/customers/{id}/offlineUserDataJobs/{id}:addOperations  documented/advertised, never executed  -- Enqueue user identifiers to be added or removed as part of an offline 
+       param doc.customerId: string, required (docs only)
+       param doc.offlineUserDataJobId: string, required (docs only)
+  [prefix] googleads/v19/customers/{id}/userLists  visits=0 parent=googleads/v19/customers/{id} entity=googleads:userLists
+  [item] googleads/v19/customers/{id}/userLists/{id}:removeMembers  visits=0 parent=googleads/v19/customers/{id}/userLists entity=googleads:userLists
+    op post_googleads/v19/customers/{id}/userLists/{id}:removeMembers  documented/advertised, never executed  -- Delete a member (identified by email) from a Google Ads customer match
+       param doc.customerId: string, required (docs only)
+       param doc.listId: string, required (docs only)
+       param doc.string: ?, required (docs only)
+
+== app googleapis  (actions ok 36, failed 11)
+  [prefix] googleapis/calendar  visits=0 parent=None entity=googleapis:calendar
+  [prefix] googleapis/calendar/v3  visits=0 parent=googleapis/calendar entity=googleapis:v3
+  [collection] googleapis/calendar/v3/calendars  visits=0 parent=googleapis/calendar/v3 entity=googleapis:calendars
+    op post_googleapis/calendar/v3/calendars  documented/advertised, never executed  -- Create a new Google Calendar. Provide a name and an optional descripti
+       param doc.string: ?, required (docs only)
+  [prefix] googleapis/calendar/v3/calendars/primary  visits=0 parent=googleapis/calendar/v3/calendars entity=googleapis:primary
+  [collection] googleapis/calendar/v3/calendars/primary/events  visits=1 parent=googleapis/calendar/v3/calendars/primary entity=googleapis:events
+    op get_googleapis/calendar/v3/calendars/primary/events  ok 1/4 conf=0.3333
+       param query.q: str, in 1/1 successes; given by the task
+       failure x3: 401 No <id> account is connected to this workspace (no credentials configured for this ser
+       transition [-] conf=0.25 v1: err:401 No <id> account is connected to this workspace (no credentials x2
+       transition [query.q] conf=0.5 v1: err:401 No <id> account is connected to this workspace (no credentials x1, ok->googleapis/calendar/v3/calendars/primary/events x1
+  [prefix] googleapis/calendar/v3/calendars/{id}  visits=0 parent=googleapis/calendar/v3/calendars entity=googleapis:calendars
+  [collection] googleapis/calendar/v3/calendars/{id}/events  visits=0 parent=googleapis/calendar/v3/calendars/{id} entity=googleapis:events
+    op get_googleapis/calendar/v3/calendars/{id}/events  documented/advertised, never executed  -- List or search events on a calendar. Filter by keyword, date range, or
+       param doc.calendarId: string, required (docs only)
+       param doc.q: string, optional (docs only)
+       param doc.timeMax: string, optional (docs only)
+       param doc.timeMin: string, optional (docs only)
+    op post_googleapis/calendar/v3/calendars/{id}/events  documented/advertised, never executed  -- Create a fully specified calendar event. Schedule a new meeting, appoi
+       param doc.calendarId: string, required (docs only)
+  [collection] googleapis/calendar/v3/calendars/{id}/events/quickAdd  visits=0 parent=googleapis/calendar/v3/calendars/{id}/events entity=googleapis:quickAdd
+    op post_googleapis/calendar/v3/calendars/{id}/events/quickAdd  documented/advertised, never executed  -- Create a calendar event from a plain-language text description such as
+       param doc.calendarId: string, required (docs only)
+       param doc.sendUpdates: string, optional (docs only)
+       param doc.text: string, required (docs only)
+  [item] googleapis/calendar/v3/calendars/{id}/events/{id}  visits=0 parent=googleapis/calendar/v3/calendars/{id}/events entity=googleapis:events
+    op delete_googleapis/calendar/v3/calendars/{id}/events/{id}  documented/advertised, never executed  -- Remove a calendar event. Cancels and deletes a meeting, appointment, o
+       param doc.calendarId: string, required (docs only)
+       param doc.eventId: string, required (docs only)
+       param doc.sendUpdates: string, optional (docs only)
+    op get_googleapis/calendar/v3/calendars/{id}/events/{id}  documented/advertised, never executed  -- Fetch a single calendar event by its ID. Returns full event details in
+       param doc.calendarId: string, required (docs only)
+       param doc.eventId: string, required (docs only)
+    op patch_googleapis/calendar/v3/calendars/{id}/events/{id}  documented/advertised, never executed  -- Perform a partial update on an existing calendar event, changing only 
+       param doc.calendarId: string, required (docs only)
+       param doc.eventId: string, required (docs only)
+    op put_googleapis/calendar/v3/calendars/{id}/events/{id}  documented/advertised, never executed  -- Replace an existing calendar event with updated details. Modify the ti
+       param doc.calendarId: string, required (docs only)
+       param doc.eventId: string, required (docs only)
+  [prefix] googleapis/calendar/v3/users  visits=0 parent=googleapis/calendar/v3 entity=googleapis:users
+  [prefix] googleapis/calendar/v3/users/{id}  visits=0 parent=googleapis/calendar/v3/users entity=googleapis:users
+  [collection] googleapis/calendar/v3/users/{id}/calendarList  visits=0 parent=googleapis/calendar/v3/users/{id} entity=googleapis:calendarList
+    op get_googleapis/calendar/v3/users/{id}/calendarList  ok 0/1 conf=0.3333  -- Retrieve all calendars the current user can access. Supports filtering
+       param path.p0: str, in 0/0 successes; given (an id of googleapis:users; no observed operation yields it)
+       param doc.minAccessRole: string, optional (docs only)
+       param doc.showDeleted: boolean, optional (docs only)
+       param doc.showHidden: boolean, optional (docs only)
+       failure x1: 401 No <id> account is connected to this workspace (no credentials configured for this ser
+       transition [path.p0] conf=0.3333 v1: err:401 No <id> account is connected to this workspace (no credentials x1
+  [prefix] googleapis/drive  visits=0 parent=None entity=googleapis:drive
+  [prefix] googleapis/drive/v3  visits=0 parent=googleapis/drive entity=googleapis:v3
+  [collection] googleapis/drive/v3/files  visits=33 parent=googleapis/drive/v3 entity=googleapis:files
+    op get_googleapis/drive/v3/files  ok 33/40 conf=0.8095  -- Enumerate files in Google Drive. Filter results with the q parameter u
+       param query.pageSize: int, in 28/33 successes; given by the task
+       param query.q: str, in 17/33 successes; given by the task
+       param doc.fields: string, optional (docs only)
+       param doc.orderBy: string, optional (docs only)
+       param doc.pageToken: string, optional (docs only)
+       failure x7: 401 No <id> account is connected to this workspace (no credentials configured for this ser
+       transition [-] conf=0.6667 v1: ok->googleapis/drive/v3/files x1
+       transition [query.pageSize] conf=0.6667 v1: err:401 No <id> account is connected to this workspace (no credentials x5, ok->googleapis/drive/v3/files x15
+       transition [query.pageSize,query.q] conf=0.6667 v1: err:401 No <id> account is connected to this workspace (no credentials x2, ok->googleapis/drive/v3/files x13
+       transition [query.q] conf=0.8333 v1: ok->googleapis/drive/v3/files x4
+    op post_googleapis/drive/v3/files  documented/advertised, never executed  -- Generate a new file or folder. Set mimeType to 'application/vnd.google
+       param doc.name: ?, required (docs only)
+  [item] googleapis/drive/v3/files/{id}  visits=0 parent=googleapis/drive/v3/files entity=googleapis:files
+    op delete_googleapis/drive/v3/files/{id}  documented/advertised, never executed  -- Irreversibly remove a file. The file is destroyed immediately with no 
+       param doc.fileId: string, required (docs only)
+    op get_googleapis/drive/v3/files/{id}  documented/advertised, never executed  -- Fetch metadata for a specific file or folder using its ID.
+       param doc.fields: string, optional (docs only)
+       param doc.fileId: string, required (docs only)
+    op patch_googleapis/drive/v3/files/{id}  documented/advertised, never executed  -- Modify file metadata. Use addParents/removeParents to relocate a file 
+       param doc.addParents: string, optional (docs only)
+       param doc.fields: string, optional (docs only)
+       param doc.fileId: string, required (docs only)
+       param doc.removeParents: string, optional (docs only)
+  [collection] googleapis/drive/v3/files/{id}/copy  visits=0 parent=googleapis/drive/v3/files/{id} entity=googleapis:copy
+    op post_googleapis/drive/v3/files/{id}/copy  documented/advertised, never executed  -- Duplicate a file and return metadata for the newly created copy.
+       param doc.fileId: string, required (docs only)
+  [prefix] googleapis/gmail  visits=0 parent=None entity=googleapis:gmail
+  [prefix] googleapis/gmail/v1  visits=0 parent=googleapis/gmail entity=googleapis:v1
+  [prefix] googleapis/gmail/v1/users  visits=0 parent=googleapis/gmail/v1 entity=googleapis:users
+  [prefix] googleapis/gmail/v1/users/{id}  visits=0 parent=googleapis/gmail/v1/users entity=googleapis:users
+  [collection] googleapis/gmail/v1/users/{id}/messages  visits=2 parent=googleapis/gmail/v1/users/{id} entity=googleapis:messages
+    op get_googleapis/gmail/v1/users/{id}/messages  ok 2/2 conf=0.75
+       param path.p0: str, in every success; constant 'me'
+       param query.maxResults: int, in every success; given by the task
+       param query.q: str, in 1/2 successes; given by the task
+       transition [path.p0,query.maxResults] conf=0.6667 v1: ok->googleapis/gmail/v1/users/{id}/messages x1
+       transition [path.p0,query.maxResults,query.q] conf=0.6667 v1: ok->googleapis/gmail/v1/users/{id}/messages x1
+  entity googleapis:events  id_field=id records=1 fields: attendees, calendarId, creator.email, creator.self, description, end.dateTime, eventType, guestsCanModify, id, organizer.email, organizer.self, recurring, reminders.useDefault, start.dateTime
+  entity googleapis:files  id_field=id records=25 fields: alternateLink, id, kind, mimeType, name, parents, title, webViewLink
+     relation id -> sheets:values  basis={'same_id': 1} conf=0.6667
+  entity googleapis:messages  id_field=id records=45 fields: id, threadId
+
+== app gorgias  (actions ok 0, failed 0)
+  [prefix] gorgias/api  visits=0 parent=None entity=gorgias:api
+  [collection] gorgias/api/tickets  visits=0 parent=gorgias/api entity=gorgias:tickets
+    op get_gorgias/api/tickets  documented/advertised, never executed  -- Retrieve a collection of support tickets from Gorgias. Fetch and brows
+
+== app helpcrunch  (actions ok 0, failed 0)
+  [prefix] helpcrunch/v1  visits=0 parent=None entity=helpcrunch:v1
+  [prefix] helpcrunch/v1/customers  visits=0 parent=helpcrunch/v1 entity=helpcrunch:customers
+  [collection] helpcrunch/v1/customers/search  visits=0 parent=helpcrunch/v1/customers entity=helpcrunch:search
+    op post_helpcrunch/v1/customers/search  documented/advertised, never executed  -- Look up a HelpCrunch customer using email, userId, or a free-text sear
+  [item] helpcrunch/v1/customers/{id}  visits=0 parent=helpcrunch/v1/customers entity=helpcrunch:customers
+    op patch_helpcrunch/v1/customers/{id}  documented/advertised, never executed  -- Edit an existing HelpCrunch customer record. Change the customer's ema
+       param doc.customer_id: string, required (docs only)
+  [collection] helpcrunch/v1/customers/{id}/tags  visits=0 parent=helpcrunch/v1/customers/{id} entity=helpcrunch:tags
+    op delete_helpcrunch/v1/customers/{id}/tags  documented/advertised, never executed  -- Strip a tag from a HelpCrunch customer. Withdraw or clear a label prev
+       param doc.customer_id: string, required (docs only)
+       param doc.name: ?, required (docs only)
+    op put_helpcrunch/v1/customers/{id}/tags  documented/advertised, never executed  -- Apply a tag to a HelpCrunch customer. Assign a label or category marke
+       param doc.customer_id: string, required (docs only)
+       param doc.name: ?, required (docs only)
+
+== app helpscout  (actions ok 0, failed 0)
+  [prefix] helpscout/v2  visits=0 parent=None entity=helpscout:v2
+  [prefix] helpscout/v2/conversations  visits=0 parent=helpscout/v2 entity=helpscout:conversations
+  [prefix] helpscout/v2/conversations/{id}  visits=0 parent=helpscout/v2/conversations entity=helpscout:conversations
+  [prefix] helpscout/v2/conversations/{id}/threads  visits=0 parent=helpscout/v2/conversations/{id} entity=helpscout:threads
+  [collection] helpscout/v2/conversations/{id}/threads/reply  visits=0 parent=helpscout/v2/conversations/{id}/threads entity=helpscout:reply
+    op post_helpscout/v2/conversations/{id}/threads/reply  documented/advertised, never executed  -- Post a reply to a Help Scout conversation. Write back to a customer wi
+       param doc.conversationId: string, required (docs only)
+       param doc.string: ?, required (docs only)
+  [collection] helpscout/v2/customers  visits=0 parent=helpscout/v2 entity=helpscout:customers
+    op get_helpscout/v2/customers  documented/advertised, never executed  -- Browse or search Help Scout customers and contacts. Narrow results by 
+       param doc.email: string, optional (docs only)
+       param doc.query: string, optional (docs only)
+  [item] helpscout/v2/customers/{id}  visits=0 parent=helpscout/v2/customers entity=helpscout:customers
+    op get_helpscout/v2/customers/{id}  documented/advertised, never executed  -- Retrieve a single Help Scout customer record by their ID.
+       param doc.customerId: string, required (docs only)
+    op patch_helpscout/v2/customers/{id}  documented/advertised, never executed  -- Modify an existing Help Scout customer's profile details.
+       param doc.customerId: string, required (docs only)
+  [collection] helpscout/v2/mailboxes  visits=0 parent=helpscout/v2 entity=helpscout:mailboxes
+    op get_helpscout/v2/mailboxes  documented/advertised, never executed  -- Retrieve all Help Scout mailboxes and inboxes. Enumerate every availab
+
+== app hiverhq  (actions ok 0, failed 0)
+  [prefix] hiverhq/v1  visits=0 parent=None entity=hiverhq:v1
+  [collection] hiverhq/v1/inboxes  visits=0 parent=hiverhq/v1 entity=hiverhq:inboxes
+    op get_hiverhq/v1/inboxes  documented/advertised, never executed  -- Retrieve all Hiver inboxes available in the account.
+  [item] hiverhq/v1/inboxes/{id}  visits=0 parent=hiverhq/v1/inboxes entity=hiverhq:inboxes
+    op get_hiverhq/v1/inboxes/{id}  documented/advertised, never executed  -- Fetch details for a particular Hiver inbox by its ID.
+       param doc.inbox_id: string, required (docs only)
+  [collection] hiverhq/v1/inboxes/{id}/conversations  visits=0 parent=hiverhq/v1/inboxes/{id} entity=hiverhq:conversations
+    op get_hiverhq/v1/inboxes/{id}/conversations  documented/advertised, never executed  -- Enumerate conversations within a given Hiver inbox.
+       param doc.inbox_id: string, required (docs only)
+       param doc.limit: integer, optional (docs only)
+       param doc.next_page: string, optional (docs only)
+       param doc.sort_by: string, optional (docs only)
+       param doc.sort_order: string, optional (docs only)
+  [item] hiverhq/v1/inboxes/{id}/conversations/{id}  visits=0 parent=hiverhq/v1/inboxes/{id}/conversations entity=hiverhq:conversations
+    op get_hiverhq/v1/inboxes/{id}/conversations/{id}  documented/advertised, never executed  -- Fetch a single Hiver conversation using its ID.
+       param doc.conversation_id: string, required (docs only)
+       param doc.inbox_id: string, required (docs only)
+    op patch_hiverhq/v1/inboxes/{id}/conversations/{id}  documented/advertised, never executed  -- Modify a Hiver conversation. Update its assignee, status, or associate
+       param doc.conversation_id: string, required (docs only)
+       param doc.inbox_id: string, required (docs only)
+  [collection] hiverhq/v1/inboxes/{id}/users  visits=0 parent=hiverhq/v1/inboxes/{id} entity=hiverhq:users
+    op get_hiverhq/v1/inboxes/{id}/users  documented/advertised, never executed  -- Retrieve a list of all agents and users belonging to a given Hiver inb
+       param doc.inbox_id: string, required (docs only)
+
+== app hubapi  (actions ok 0, failed 1)
+  [prefix] hubapi/crm  visits=0 parent=None entity=hubapi:crm
+  [prefix] hubapi/crm/v3  visits=0 parent=hubapi/crm entity=hubapi:v3
+  [prefix] hubapi/crm/v3/objects  visits=0 parent=hubapi/crm/v3 entity=hubapi:objects
+  [collection] hubapi/crm/v3/objects/calls  visits=0 parent=hubapi/crm/v3/objects entity=hubapi:calls
+    op post_hubapi/crm/v3/objects/calls  documented/advertised, never executed  -- Record a call activity in HubSpot. Log a phone conversation linked to 
+       param doc.hs_call_body: ?, required (docs only)
+  [collection] hubapi/crm/v3/objects/deals  visits=0 parent=hubapi/crm/v3/objects entity=hubapi:deals
+    op get_hubapi/crm/v3/objects/deals  ok 0/1 conf=0.3333  -- Retrieve a paginated list of deals from the HubSpot CRM.
+       param query.limit: int, in 0/0 successes; given by the task
+       param doc.after: string, optional (docs only)
+       param doc.properties: string, optional (docs only)
+       failure x1: 401 No hubspot account is connected to this workspace (no credentials configured for this 
+       transition [query.limit] conf=0.3333 v1: err:401 No hubspot account is connected to this workspace (no credenti x1
+    op post_hubapi/crm/v3/objects/deals  documented/advertised, never executed  -- Add a new deal record to HubSpot CRM.
+       param doc.dealname: ?, required (docs only)
+       param doc.dealstage: ?, required (docs only)
+  [item] hubapi/crm/v3/objects/deals/{id}  visits=0 parent=hubapi/crm/v3/objects/deals entity=hubapi:deals
+    op patch_hubapi/crm/v3/objects/deals/{id}  documented/advertised, never executed  -- Modify properties on an existing HubSpot deal.
+       param doc.dealId: string, required (docs only)
+  [collection] hubapi/crm/v3/objects/emails  visits=0 parent=hubapi/crm/v3/objects entity=hubapi:emails
+    op post_hubapi/crm/v3/objects/emails  documented/advertised, never executed  -- Record an email activity in HubSpot. Log an email message linked to co
+       param doc.hs_email_html: ?, required (docs only)
+  [collection] hubapi/crm/v3/objects/meetings  visits=0 parent=hubapi/crm/v3/objects entity=hubapi:meetings
+    op post_hubapi/crm/v3/objects/meetings  documented/advertised, never executed  -- Record a meeting activity in HubSpot. Log a scheduled meeting linked t
+       param doc.hs_meeting_body: ?, required (docs only)
+  [collection] hubapi/crm/v3/objects/notes  visits=0 parent=hubapi/crm/v3/objects entity=hubapi:notes
+    op post_hubapi/crm/v3/objects/notes  documented/advertised, never executed  -- Record a note activity in HubSpot. Log free-form text attached to cont
+       param doc.hs_note_body: ?, required (docs only)
+  [collection] hubapi/crm/v3/objects/tasks  visits=0 parent=hubapi/crm/v3/objects entity=hubapi:tasks
+    op post_hubapi/crm/v3/objects/tasks  documented/advertised, never executed  -- Record a task activity in HubSpot. Create a to-do item linked to conta
+       param doc.hs_task_body: ?, required (docs only)
+
+== app intercom  (actions ok 0, failed 0)
+  [collection] intercom/companies  visits=0 parent=None entity=intercom:companies
+    op post_intercom/companies  documented/advertised, never executed  -- Retrieve or register an Intercom company. Upsert a company or organiza
+  [collection] intercom/companies/search  visits=0 parent=intercom/companies entity=intercom:search
+    op post_intercom/companies/search  documented/advertised, never executed  -- Look up an Intercom company by name or company ID.
+  [collection] intercom/contacts  visits=0 parent=None entity=intercom:contacts
+    op get_intercom/contacts  documented/advertised, never executed  -- Retrieve all Intercom contacts, users, and leads. Fetch the full set o
+  [collection] intercom/conversations  visits=0 parent=None entity=intercom:conversations
+    op get_intercom/conversations  documented/advertised, never executed  -- Retrieve all Intercom conversations, threads, and messages. Fetch supp
+  [collection] intercom/conversations/search  visits=0 parent=intercom/conversations entity=intercom:search
+    op post_intercom/conversations/search  documented/advertised, never executed  -- Locate an Intercom conversation by query text or conversation ID.
+  [collection] intercom/tags  visits=0 parent=None entity=intercom:tags
+    op post_intercom/tags  documented/advertised, never executed  -- Apply a tag to an Intercom company. Assign a label to an organization.
+
+== app intuit  (actions ok 0, failed 0)
+  [prefix] intuit/v3  visits=0 parent=None entity=intuit:v3
+  [prefix] intuit/v3/company  visits=0 parent=intuit/v3 entity=intuit:company
+  [prefix] intuit/v3/company/{id}  visits=0 parent=intuit/v3/company entity=intuit:company
+  [collection] intuit/v3/company/{id}/billpayment  visits=0 parent=intuit/v3/company/{id} entity=intuit:billpayment
+    op post_intuit/v3/company/{id}/billpayment  documented/advertised, never executed  -- Void a vendor payment while retaining the record.
+       param doc.Id: ?, required (docs only)
+       param doc.SyncToken: ?, required (docs only)
+       param doc.companyId: string, required (docs only)
+       param doc.operation: string, required (docs only)
+  [collection] intuit/v3/company/{id}/cdc  visits=0 parent=intuit/v3/company/{id} entity=intuit:cdc
+    op get_intuit/v3/company/{id}/cdc  documented/advertised, never executed  -- Poll for recently modified records across one or more entity types. Re
+       param doc.changedSince: string, required (docs only)
+       param doc.companyId: string, required (docs only)
+       param doc.entities: string, required (docs only)
+  [collection] intuit/v3/company/{id}/creditmemo  visits=0 parent=intuit/v3/company/{id} entity=intuit:creditmemo
+    op post_intuit/v3/company/{id}/creditmemo  documented/advertised, never executed  -- Issue a credit memo to a customer. Reduces the customer's outstanding 
+       param doc.CustomerRef: ?, required (docs only)
+       param doc.Line: ?, required (docs only)
+       param doc.companyId: string, required (docs only)
+  [collection] intuit/v3/company/{id}/customer  visits=0 parent=intuit/v3/company/{id} entity=intuit:customer
+    op post_intuit/v3/company/{id}/customer  documented/advertised, never executed  -- Add a new customer record. DisplayName must not duplicate any existing
+       param doc.DisplayName: ?, required (docs only)
+       param doc.Id: ?, required (docs only)
+       param doc.SyncToken: ?, required (docs only)
+       param doc.companyId: string, required (docs only)
+  [item] intuit/v3/company/{id}/customer/{id}  visits=0 parent=intuit/v3/company/{id}/customer entity=intuit:customer
+    op get_intuit/v3/company/{id}/customer/{id}  documented/advertised, never executed  -- Look up one customer record by ID, returning all of its fields.
+       param doc.companyId: string, required (docs only)
+       param doc.customerId: string, required (docs only)
+  [collection] intuit/v3/company/{id}/invoice  visits=0 parent=intuit/v3/company/{id} entity=intuit:invoice
+    op post_intuit/v3/company/{id}/invoice  documented/advertised, never executed  -- Void an invoice, zeroing out its balance while preserving the record f
+       param doc.Id: ?, required (docs only)
+       param doc.SyncToken: ?, required (docs only)
+       param doc.companyId: string, required (docs only)
+       param doc.operation: string, required (docs only)
+  [collection] intuit/v3/company/{id}/payment  visits=0 parent=intuit/v3/company/{id} entity=intuit:payment
+    op post_intuit/v3/company/{id}/payment  documented/advertised, never executed  -- Void a customer payment while keeping the record for historical refere
+       param doc.Id: ?, required (docs only)
+       param doc.SyncToken: ?, required (docs only)
+       param doc.companyId: string, required (docs only)
+       param doc.operation: string, required (docs only)
+  [collection] intuit/v3/company/{id}/query  visits=0 parent=intuit/v3/company/{id} entity=intuit:query
+    op get_intuit/v3/company/{id}/query  documented/advertised, never executed  -- Run a QuickBooks query supplied as a URL parameter. Supports SELECT * 
+       param doc.companyId: string, required (docs only)
+       param doc.query: string, required (docs only)
+
+== app linkedin  (actions ok 80, failed 1)
+  [prefix] linkedin/rest  visits=0 parent=None entity=linkedin:rest
+  [prefix] linkedin/rest/adAccounts  visits=0 parent=linkedin/rest entity=linkedin:adAccounts
+  [prefix] linkedin/rest/adAccounts/{id}  visits=0 parent=linkedin/rest/adAccounts entity=linkedin:adAccounts
+  [collection] linkedin/rest/adAccounts/{id}/dmpSegments  visits=0 parent=linkedin/rest/adAccounts/{id} entity=linkedin:dmpSegments
+    op post_linkedin/rest/adAccounts/{id}/dmpSegments  documented/advertised, never executed  -- Define a new LinkedIn Matched Audience (DMP Segment). Audiences can be
+       param doc.accountId: string, required (docs only)
+       param doc.name: ?, required (docs only)
+  [collection] linkedin/rest/adAnalytics  visits=0 parent=linkedin/rest entity=linkedin:adAnalytics
+    op post_linkedin/rest/adAnalytics  documented/advertised, never executed  -- Generate an analytics report for a LinkedIn Ads account. Returns perfo
+       param doc.account: ?, required (docs only)
+  [collection] linkedin/rest/conversionEvents  visits=0 parent=linkedin/rest entity=linkedin:conversionEvents
+    op post_linkedin/rest/conversionEvents  documented/advertised, never executed  -- Transmit a server-side conversion event to LinkedIn via the Conversion
+       param doc.account: ?, required (docs only)
+       param doc.conversion: ?, required (docs only)
+  [collection] linkedin/rest/conversions  visits=0 parent=linkedin/rest entity=linkedin:conversions
+    op post_linkedin/rest/conversions  documented/advertised, never executed  -- Submit a conversion event to LinkedIn Ads. Conversion events capture a
+       param doc.account: ?, required (docs only)
+       param doc.conversion: ?, required (docs only)
+  [prefix] linkedin/rest/dmpSegments  visits=0 parent=linkedin/rest entity=linkedin:dmpSegments
+  [prefix] linkedin/rest/dmpSegments/{id}  visits=0 parent=linkedin/rest/dmpSegments entity=linkedin:dmpSegments
+  [collection] linkedin/rest/dmpSegments/{id}/companies  visits=0 parent=linkedin/rest/dmpSegments/{id} entity=linkedin:companies
+    op post_linkedin/rest/dmpSegments/{id}/companies  documented/advertised, never executed  -- Enroll a company in a LinkedIn Matched Audience. The company is identi
+       param doc.account: ?, required (docs only)
+       param doc.action: string, required (docs only)
+       param doc.audience: ?, required (docs only)
+       param doc.segmentId: string, required (docs only)
+  [collection] linkedin/rest/dmpSegments/{id}/users  visits=0 parent=linkedin/rest/dmpSegments/{id} entity=linkedin:users
+    op delete_linkedin/rest/dmpSegments/{id}/users  documented/advertised, never executed  -- Withdraw an email address from a LinkedIn Matched Audience.
+       param doc.account: ?, required (docs only)
+       param doc.audience: ?, required (docs only)
+       param doc.email: ?, required (docs only)
+       param doc.segmentId: string, required (docs only)
+  [prefix] linkedin/v2  visits=0 parent=None entity=linkedin:v2
+  [collection] linkedin/v2/companyUpdates  visits=0 parent=linkedin/v2 entity=linkedin:companyUpdates
+    op post_linkedin/v2/companyUpdates  documented/advertised, never executed  -- Publish an update or post to a company page. The authenticated user mu
+       param doc.comment: ?, required (docs only)
+       param doc.company_id: ?, required (docs only)
+  [collection] linkedin/v2/connections  visits=2 parent=linkedin/v2 entity=linkedin:connections
+    op get_linkedin/v2/connections  ok 2/2 conf=0.75  -- Retrieve the authenticated member's first-degree connections. Optional
+       param query.count: int, in every success; given by the task
+       param query.q: str, in every success; constant 'viewer'
+       param doc.keywords: string, optional (docs only)
+       param doc.start: integer, optional (docs only)
+       transition [query.count,query.q] conf=0.75 v1: ok->linkedin/v2/connections x2
+  [collection] linkedin/v2/invitations  visits=2 parent=linkedin/v2 entity=linkedin:invitations
+    op post_linkedin/v2/invitations  ok 2/2 conf=0.75  -- Dispatch a connection invitation to another LinkedIn member. Identify 
+       param body.invitee_url: str, in 1/2 successes; given by the task
+       param body.message: str, in every success; given by the task
+       param body.profile_url: str, in 1/2 successes; given by the task
+       param doc.invitee: ?, required (docs only)
+       transition [body.invitee_url,body.message] conf=0.6667 v1: ok->linkedin/v2/invitations x1
+       transition [body.message,body.profile_url] conf=0.6667 v1: ok->linkedin/v2/invitations x1
+  [prefix] linkedin/v2/jobs  visits=0 parent=linkedin/v2 entity=linkedin:jobs
+  [item] linkedin/v2/jobs/{id}  visits=0 parent=linkedin/v2/jobs entity=linkedin:jobs
+    op get_linkedin/v2/jobs/{id}  documented/advertised, never executed  -- Fetch information for a LinkedIn job posting by its ID. Returns the jo
+       param doc.job_id: string, required (docs only)
+  [collection] linkedin/v2/messages  visits=0 parent=linkedin/v2 entity=linkedin:messages
+    op post_linkedin/v2/messages  documented/advertised, never executed  -- Deliver a direct message to a LinkedIn connection. Identify the recipi
+       param doc.body: ?, required (docs only)
+  [collection] linkedin/v2/organizations  visits=19 parent=linkedin/v2 entity=linkedin:organizations
+    op get_linkedin/v2/organizations  ok 19/19 conf=0.9524  -- Enumerate LinkedIn organizations and companies. Filter by name or rest
+       param query.count: int, in 1/19 successes; given by the task
+       param query.name: str, in 18/19 successes; given by the task
+       param query.start: int, in 1/19 successes; given by the task
+       param doc.role_type: string, optional (docs only)
+       transition [-] conf=0.6667 v1: ok->linkedin/v2/organizations x1
+       transition [query.count,query.name] conf=0.6667 v1: ok->linkedin/v2/organizations x1
+       transition [query.name] conf=0.8333 v1: ok->linkedin/v2/organizations x16
+       transition [query.name,query.start] conf=0.6667 v1: ok->linkedin/v2/organizations x1
+  [item] linkedin/v2/organizations/{id}  visits=3 parent=linkedin/v2/organizations entity=linkedin:organizations
+    op get_linkedin/v2/organizations/{id}  ok 3/4 conf=0.6667  -- Retrieve detailed information for a specific LinkedIn organization or 
+       param path.p0: str, in every success; linkedin:organizations.id (from get_linkedin/v2/organizations)
+       param doc.company_id: string, required (docs only)
+       failure x1: Company '<value>' not found
+       transition [path.p0] conf=0.6667 v1: err:Company '<value>' not found x1, ok->linkedin/v2/organizations/{id} x3
+  [collection] linkedin/v2/people  visits=46 parent=linkedin/v2 entity=linkedin:people
+    op get_linkedin/v2/people  ok 46/46 conf=0.9792  -- Query LinkedIn profiles using keywords, company, job title, or locatio
+       param query.company: str, in 25/46 successes; given by the task
+       param query.count: int, in 35/46 successes; given by the task
+       param query.keywords: str, in 31/46 successes; given by the task
+       param query.location: str, in 1/46 successes; given by the task
+       param query.q: str, in 2/46 successes; constant 'critical' | 'healthycorp'
+       param query.start: int, in 1/46 successes; given by the task
+       param query.title: str, in 3/46 successes; given by the task
+       transition [query.company,query.count] conf=0.8333 v1: ok->linkedin/v2/people x9
+       transition [query.company,query.count,query.keywords] conf=0.8333 v1: ok->linkedin/v2/people x10
+       transition [query.company,query.count,query.keywords,query.start] conf=0.6667 v1: ok->linkedin/v2/people x1
+       transition [query.company,query.count,query.location,query.title] conf=0.6667 v1: ok->linkedin/v2/people x1
+       transition [query.company,query.keywords] conf=0.8 v1: ok->linkedin/v2/people x3
+       transition [query.company,query.title] conf=0.6667 v1: ok->linkedin/v2/people x1
+  [item] linkedin/v2/people/{id}  visits=5 parent=linkedin/v2/people entity=linkedin:people
+    op get_linkedin/v2/people/{id}  ok 5/5 conf=0.8571  -- Fetch a LinkedIn member's profile by their ID. Returns complete profil
+       param path.p0: str, in every success; linkedin:people.id (from get_linkedin/v2/people)
+       param doc.profile_id: string, required (docs only)
+       transition [path.p0] conf=0.8333 v1: ok->linkedin/v2/people/{id} x5
+  [collection] linkedin/v2/ugcPosts  visits=3 parent=linkedin/v2 entity=linkedin:ugcPosts
+    op get_linkedin/v2/ugcPosts  ok 3/3 conf=0.8  -- Locate UGC posts by author. The official API accepts q=authors with an
+       param query.author: str, in 1/3 successes; linkedin:people.id (from get_linkedin/v2/people)
+       param query.q: str, in 2/3 successes; constant 'authors'
+       param query.sortBy: str, in 1/3 successes; given by the task
+       transition [query.author] conf=0.6667 v1: ok->linkedin/v2/ugcPosts x1
+       transition [query.q] conf=0.6667 v1: ok->linkedin/v2/ugcPosts x1
+       transition [query.q,query.sortBy] conf=0.6667 v1: ok->linkedin/v2/ugcPosts x1
+    op post_linkedin/v2/ugcPosts  documented/advertised, never executed  -- Publish a UGC post or article on behalf of the authenticated user. Acc
+       param doc.author: ?, required (docs only)
+       param doc.lifecycleState: ?, required (docs only)
+       param doc.shareMediaCategory: ?, required (docs only)
+       param doc.text: ?, required (docs only)
+  [item] linkedin/v2/{id}  visits=0 parent=linkedin/v2 entity=linkedin:v2
+    op get_linkedin/v2/{id}  documented/advertised, never executed  -- Retrieve the currently authenticated member's profile. Returns profile
+  entity linkedin:connections  id_field=None records=2 fields: to
+  entity linkedin:invitations  id_field=id records=2 fields: id, invitation_id, invitation_type, message, profile_url, recipient_profile_url, sender_profile_id, sent_at, status, success
+     relation sender_profile_id -> linkedin:people  basis={'id_format': 1, 'value_match': 2} conf=0.75
+  entity linkedin:organizations  id_field=id records=123 fields: admin_ids, company.admin_ids, company.company_size, company.description, company.employee_count, company.follower_count, company.id, company.industry, company.is_verified, company.name, company.previous_employee_count, company.specialties, company.website, company_size
+  entity linkedin:people  id_field=id records=93 fields: company_size, connections_count, current_company, current_company_id, current_title, education, email, experiences, first_name, headline, id, industry, last_name, location
+     relation current_company_id -> linkedin:organizations  basis={'id_format': 3, 'value_match': 29} conf=0.9677
+     relation profile.current_company_id -> linkedin:organizations  basis={'value_match': 8} conf=0.9
+
+== app mailchimp  (actions ok 0, failed 0)
+  [prefix] mailchimp/3.0  visits=0 parent=None entity=mailchimp:3.0
+  [prefix] mailchimp/3.0/campaigns  visits=0 parent=mailchimp/3.0 entity=mailchimp:campaigns
+  [prefix] mailchimp/3.0/campaigns/{id}  visits=0 parent=mailchimp/3.0/campaigns entity=mailchimp:campaigns
+  [prefix] mailchimp/3.0/campaigns/{id}/actions  visits=0 parent=mailchimp/3.0/campaigns/{id} entity=mailchimp:actions
+  [collection] mailchimp/3.0/campaigns/{id}/actions/send  visits=0 parent=mailchimp/3.0/campaigns/{id}/actions entity=mailchimp:send
+    op post_mailchimp/3.0/campaigns/{id}/actions/send  documented/advertised, never executed  -- Dispatch a campaign that is ready to send. RSS-type campaigns follow t
+       param doc.campaign_id: string, required (docs only)
+
+== app monday  (actions ok 0, failed 0)
+  [prefix] monday/v2  visits=0 parent=None entity=monday:v2
+  [prefix] monday/v2/items  visits=0 parent=monday/v2 entity=monday:items
+  [prefix] monday/v2/items/{id}  visits=0 parent=monday/v2/items entity=monday:items
+  [collection] monday/v2/items/{id}/columns:update  visits=0 parent=monday/v2/items/{id} entity=monday:columns:update
+    op post_monday/v2/items/{id}/columns:update  documented/advertised, never executed  -- Set a column value for an item. Use column_type to indicate the kind o
+       param doc.board_id: ?, required (docs only)
+       param doc.column_id: ?, required (docs only)
+       param doc.itemId: string, required (docs only)
+       param doc.value: ?, required (docs only)
+  [collection] monday/v2/items:create  visits=0 parent=monday/v2 entity=monday:items:create
+    op post_monday/v2/items:create  documented/advertised, never executed  -- Add a new row (item) to a Monday.com board.
+       param doc.board_id: ?, required (docs only)
+       param doc.item_name: ?, required (docs only)
+  [collection] monday/v2/items:find  visits=0 parent=monday/v2 entity=monday:items:find
+    op post_monday/v2/items:find  documented/advertised, never executed  -- Search for an item by name on a Monday.com board. Returns the item ID 
+       param doc.board_id: ?, required (docs only)
+       param doc.name: ?, required (docs only)
+
+== app notion  (actions ok 0, failed 0)
+  [prefix] notion/v1  visits=0 parent=None entity=notion:v1
+  [collection] notion/v1/pages  visits=0 parent=notion/v1 entity=notion:pages
+    op post_notion/v1/pages  documented/advertised, never executed  -- Create a new Notion page under a given parent (page or database) with 
+       param doc.parent: ?, required (docs only)
+       param doc.properties: ?, required (docs only)
+  [item] notion/v1/pages/{id}  visits=0 parent=notion/v1/pages entity=notion:pages
+    op patch_notion/v1/pages/{id}  documented/advertised, never executed  -- Modify an existing Notion page's properties, icon, cover, archived or 
+       param doc.page_id: string, required (docs only)
+
+== app openai  (actions ok 4, failed 0)
+  [prefix] openai/v1  visits=0 parent=None entity=openai:v1
+  [prefix] openai/v1/chat  visits=0 parent=openai/v1 entity=openai:chat
+  [collection] openai/v1/chat/completions  visits=4 parent=openai/v1/chat entity=openai:completions
+    op post_openai/v1/chat/completions  ok 4/4 conf=0.8333  -- Generate a chat completion. Submit a conversation as an ordered list o
+       param body.messages: list, in every success; given by the task
+       param body.model: str, in every success; given by the task
+       param body.temperature: float, in 2/4 successes; given by the task
+       transition [body.messages,body.model] conf=0.75 v1: ok->openai/v1/chat/completions x2
+       transition [body.messages,body.model,body.temperature] conf=0.75 v1: ok->openai/v1/chat/completions x2
+  [collection] openai/v1/completions  visits=0 parent=openai/v1 entity=openai:completions
+    op post_openai/v1/completions  documented/advertised, never executed  -- Generate a text completion using the legacy non-chat interface. Provid
+       param doc.model: ?, required (docs only)
+       param doc.prompt: ?, required (docs only)
+  [collection] openai/v1/moderations  visits=0 parent=openai/v1 entity=openai:moderations
+    op post_openai/v1/moderations  documented/advertised, never executed  -- Screen text for policy violations. Produces per-category flags along w
+       param doc.input: ?, required (docs only)
+  [collection] openai/v1/responses  visits=0 parent=openai/v1 entity=openai:responses
+    op post_openai/v1/responses  documented/advertised, never executed  -- Generate a response via the stateful Responses API for multi-turn conv
+       param doc.input: ?, required (docs only)
+       param doc.model: ?, required (docs only)
+  entity openai:completions  id_field=None records=4 fields: finish_reason, index, message.content, message.role
+
+== app pipefy  (actions ok 0, failed 0)
+  [prefix] pipefy/graphql  visits=0 parent=None entity=pipefy:graphql
+  [prefix] pipefy/graphql/tables  visits=0 parent=pipefy/graphql entity=pipefy:tables
+  [prefix] pipefy/graphql/tables/{id}  visits=0 parent=pipefy/graphql/tables entity=pipefy:tables
+  [collection] pipefy/graphql/tables/{id}/records:find  visits=0 parent=pipefy/graphql/tables/{id} entity=pipefy:records:find
+    op get_pipefy/graphql/tables/{id}/records:find  documented/advertised, never executed  -- Search for records within a Pipefy database table by title. Returns al
+       param doc.tableId: string, required (docs only)
+       param doc.title: string, required (docs only)
+
+== app recruitee  (actions ok 0, failed 0)
+  [prefix] recruitee/c  visits=0 parent=None entity=recruitee:c
+  [prefix] recruitee/c/{id}  visits=0 parent=recruitee/c entity=recruitee:c
+  [prefix] recruitee/c/{id}/recruitee  visits=0 parent=recruitee/c/{id} entity=recruitee:recruitee
+  [prefix] recruitee/c/{id}/recruitee/v1  visits=0 parent=recruitee/c/{id}/recruitee entity=recruitee:v1
+  [prefix] recruitee/c/{id}/recruitee/v1/c  visits=0 parent=recruitee/c/{id}/recruitee/v1 entity=recruitee:c
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c entity=recruitee:c
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/candidates  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:candidates
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/candidates/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/candidates entity=recruitee:candidates
+  [collection] recruitee/c/{id}/recruitee/v1/c/{id}/candidates/{id}/notes  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/candidates/{id} entity=recruitee:notes
+    op get_recruitee/c/{id}/recruitee/v1/c/{id}/candidates/{id}/notes  documented/advertised, never executed  -- Retrieve all notes left on a candidate by team members.
+       param doc.company_id: integer, required (docs only)
+       param doc.id: integer, required (docs only)
+    op post_recruitee/c/{id}/recruitee/v1/c/{id}/candidates/{id}/notes  documented/advertised, never executed  -- Add a new note to a candidate's profile.
+       param doc.company_id: integer, required (docs only)
+       param doc.id: integer, required (docs only)
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/interview  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:interview
+  [collection] recruitee/c/{id}/recruitee/v1/c/{id}/interview/events  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/interview entity=recruitee:events
+    op get_recruitee/c/{id}/recruitee/v1/c/{id}/interview/events  documented/advertised, never executed  -- Retrieve scheduled interview events, optionally filtered by candidate 
+       param doc.candidate_id: integer, optional (docs only)
+       param doc.company_id: integer, required (docs only)
+       param doc.offer_id: integer, optional (docs only)
+  [item] recruitee/c/{id}/recruitee/v1/c/{id}/interview/events/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/interview/events entity=recruitee:events
+    op delete_recruitee/c/{id}/recruitee/v1/c/{id}/interview/events/{id}  documented/advertised, never executed  -- Cancel and remove a scheduled interview.
+       param doc.company_id: integer, required (docs only)
+       param doc.id: integer, required (docs only)
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/interview/templates  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/interview entity=recruitee:templates
+  [item] recruitee/c/{id}/recruitee/v1/c/{id}/interview/templates/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/interview/templates entity=recruitee:templates
+    op delete_recruitee/c/{id}/recruitee/v1/c/{id}/interview/templates/{id}  documented/advertised, never executed  -- Remove an interview template.
+       param doc.company_id: integer, required (docs only)
+       param doc.id: integer, required (docs only)
+  [collection] recruitee/c/{id}/recruitee/v1/c/{id}/locations  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:locations
+    op get_recruitee/c/{id}/recruitee/v1/c/{id}/locations  documented/advertised, never executed  -- Retrieve all office locations configured for the company.
+       param doc.company_id: integer, required (docs only)
+       param doc.limit: integer, optional (docs only)
+       param doc.page: integer, optional (docs only)
+       param doc.query: string, optional (docs only)
+       param doc.scope: string, optional (docs only)
+       param doc.view_mode: string, optional (docs only)
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/mailbox  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:mailbox
+  [collection] recruitee/c/{id}/recruitee/v1/c/{id}/mailbox/messages  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/mailbox entity=recruitee:messages
+    op get_recruitee/c/{id}/recruitee/v1/c/{id}/mailbox/messages  documented/advertised, never executed  -- List email messages exchanged with candidates.
+       param doc.candidate_id: integer, optional (docs only)
+       param doc.company_id: integer, required (docs only)
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/notes  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:notes
+  [item] recruitee/c/{id}/recruitee/v1/c/{id}/notes/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/notes entity=recruitee:notes
+    op delete_recruitee/c/{id}/recruitee/v1/c/{id}/notes/{id}  documented/advertised, never executed  -- Remove a note from a candidate.
+       param doc.company_id: integer, required (docs only)
+       param doc.noteId: integer, required (docs only)
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/placements  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:placements
+  [item] recruitee/c/{id}/recruitee/v1/c/{id}/placements/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/placements entity=recruitee:placements
+    op patch_recruitee/c/{id}/recruitee/v1/c/{id}/placements/{id}  documented/advertised, never executed  -- Move a candidate to a different pipeline stage or update placement det
+       param doc.company_id: integer, required (docs only)
+       param doc.id: integer, required (docs only)
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/reactions  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:reactions
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/reactions/notes  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/reactions entity=recruitee:notes
+  [item] recruitee/c/{id}/recruitee/v1/c/{id}/reactions/notes/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/reactions/notes entity=recruitee:notes
+    op delete_recruitee/c/{id}/recruitee/v1/c/{id}/reactions/notes/{id}  documented/advertised, never executed  -- Remove an emoji reaction from a note.
+       param doc.company_id: integer, required (docs only)
+       param doc.noteId: integer, required (docs only)
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/search  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:search
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/search/new  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/search entity=recruitee:new
+  [collection] recruitee/c/{id}/recruitee/v1/c/{id}/search/new/candidates  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/search/new entity=recruitee:candidates
+    op get_recruitee/c/{id}/recruitee/v1/c/{id}/search/new/candidates  documented/advertised, never executed  -- Advanced candidate search with structured filters and aggregations.
+       param doc.company_id: integer, required (docs only)
+       param doc.filters_json: array, optional (docs only)
+       param doc.limit: integer, optional (docs only)
+       param doc.page: integer, optional (docs only)
+       param doc.sort_by: string, optional (docs only)
+  [prefix] recruitee/c/{id}/recruitee/v1/c/{id}/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id} entity=recruitee:c
+  [item] recruitee/c/{id}/recruitee/v1/c/{id}/{id}/{id}  visits=0 parent=recruitee/c/{id}/recruitee/v1/c/{id}/{id} entity=recruitee:c
+    op delete_recruitee/c/{id}/recruitee/v1/c/{id}/{id}/{id}  documented/advertised, never executed  -- Delete a pipeline template. The request is rejected when active offers
+       param doc.company_id: integer, required (docs only)
+       param doc.id: integer, required (docs only)
+
+== app salesforce  (actions ok 308, failed 15)
+  [prefix] salesforce/services  visits=0 parent=None entity=salesforce:services
+  [prefix] salesforce/services/data  visits=0 parent=salesforce/services entity=salesforce:data
+  [prefix] salesforce/services/data/v61.0  visits=0 parent=salesforce/services/data entity=salesforce:v61.0
+  [prefix] salesforce/services/data/v61.0/actions  visits=0 parent=salesforce/services/data/v61.0 entity=salesforce:actions
+  [prefix] salesforce/services/data/v61.0/actions/custom  visits=0 parent=salesforce/services/data/v61.0/actions entity=salesforce:custom
+  [prefix] salesforce/services/data/v61.0/actions/custom/flow  visits=0 parent=salesforce/services/data/v61.0/actions/custom entity=salesforce:flow
+  [item] salesforce/services/data/v61.0/actions/custom/flow/{id}  visits=0 parent=salesforce/services/data/v61.0/actions/custom/flow entity=salesforce:flow
+    op post_salesforce/services/data/v61.0/actions/custom/flow/{id}  documented/advertised, never executed  -- Trigger a Salesforce Flow by its name.
+       param doc.flowName: string, required (docs only)
+  [prefix] salesforce/services/data/v61.0/actions/standard  visits=0 parent=salesforce/services/data/v61.0/actions entity=salesforce:standard
+  [collection] salesforce/services/data/v61.0/actions/standard/convertLead  visits=0 parent=salesforce/services/data/v61.0/actions/standard entity=salesforce:convertLead
+    op post_salesforce/services/data/v61.0/actions/standard/convertLead  documented/advertised, never executed  -- Convert a Salesforce Lead into a Contact, optionally creating an assoc
+       param doc.accountId: ?, required (docs only)
+       param doc.convertedStatus: ?, required (docs only)
+       param doc.leadId: ?, required (docs only)
+  [collection] salesforce/services/data/v61.0/actions/standard/emailSimple  visits=0 parent=salesforce/services/data/v61.0/actions/standard entity=salesforce:emailSimple
+    op post_salesforce/services/data/v61.0/actions/standard/emailSimple  documented/advertised, never executed  -- Dispatch an email via Salesforce using the Simple Email standard actio
+       param doc.emailAddresses: ?, required (docs only)
+       param doc.emailBody: ?, required (docs only)
+       param doc.emailSubject: ?, required (docs only)
+  [collection] salesforce/services/data/v61.0/query  visits=198 parent=salesforce/services/data/v61.0 entity=salesforce:query
+    op get_salesforce/services/data/v61.0/query  ok 198/211 conf=0.9343  -- Run a SOQL query to search, filter, and fetch Salesforce records using
+       param query.q: str, in every success; given by the task
+       failure x3: INVALID_TYPE: Unknown object type: <id>  => fix: change query.q x2
+       failure x2: 401 No salesforce account is connected to this workspace (no credentials configured for th
+       failure x1: 404 Unknown API URL: <id>  => fix: change query.q x1
+       failure x1: INVALID_TYPE: Unknown object type: KnowledgeArticleVersion  => fix: change query.q x1
+       transition [query.q] conf=0.5 v14 REGRESSED: err:401 No salesforce account is connected to this workspace (no crede x2, err:404 Unknown API URL: <id> x1, err:INVALID_TYPE: Unknown object type: <id> x3, err:INVALID_TYPE: Unknown object type: KnowledgeArticleVersion x1, err:INVALID_TYPE: Unknown object type: LeadEngagement x1, err:INVALID_TYPE: Unknown object type: OpportunityHistory x1, err:INVALID_TYPE: Unknown object type: PricebookEntry x1, err:INVALID_TYPE: Unknown object type: RecordType x1, err:MALFORMED_QUERY: FIELDS(ALL) and FIELDS(CUSTOM) require LIMIT <id> x1, err:MALFORMED_QUERY: Subqueries are not supported by this simulated re x1, ok->salesforce/services/data/v61.0/query x198
+  [collection] salesforce/services/data/v61.0/search  visits=1 parent=salesforce/services/data/v61.0 entity=salesforce:search
+    op get_salesforce/services/data/v61.0/search  ok 1/1 conf=0.6667  -- Run a SOSL full-text search across multiple Salesforce object types.
+       param query.q: str, required (docs); given by the task
+       transition [query.q] conf=0.6667 v1: ok->salesforce/services/data/v61.0/search x1
+  [collection] salesforce/services/data/v61.0/sobjects  visits=0 parent=salesforce/services/data/v61.0 entity=salesforce:sobjects
+    op get_salesforce/services/data/v61.0/sobjects  ok 0/1 conf=0.3333
+       failure x1: 404 No handler for GET <id>
+       transition [-] conf=0.3333 v1: err:404 No handler for GET <id> x1
+  [collection] salesforce/services/data/v61.0/sobjects/Account  visits=1 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Account
+    op post_salesforce/services/data/v61.0/sobjects/Account  ok 1/1 conf=0.6667  -- Add a new Account record to Salesforce.
+       param body.Description: str, in 1/1 successes; given by the task
+       param body.Industry: str, in 1/1 successes; given by the task
+       param body.Name: str, required (docs); given by the task
+       param body.NumberOfEmployees: int, in 1/1 successes; given by the task
+       transition [body.Description,body.Industry,body.Name,body.NumberOfEmployees] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Account x1
+  [item] salesforce/services/data/v61.0/sobjects/Account/{id}  visits=13 parent=salesforce/services/data/v61.0/sobjects/Account entity=salesforce:Account
+    op get_salesforce/services/data/v61.0/sobjects/Account/{id}  ok 4/4 conf=0.8333
+       param path.p0: str, in every success; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       transition [path.p0] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Account/{id} x4
+    op patch_salesforce/services/data/v61.0/sobjects/Account/{id}  ok 9/9 conf=0.9091  -- Modify the fields of an existing Salesforce Account.
+       param body.Description: str, in every success; given by the task
+       param body.Type: str, in 2/9 successes; constant 'Target - Hot' | 'Target - Watch'
+       param path.p0: str, in every success; salesforce:Account.Id
+       param doc.id: string, required (docs only)
+       transition [body.Description,body.Type,path.p0] conf=0.75 v1: ok->salesforce/services/data/v61.0/sobjects/Account/{id} x2
+          side effect x2: salesforce:query.Description changed
+          side effect x2: salesforce:query.Type changed
+       transition [body.Description,path.p0] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Account/{id} x7
+          side effect x2: salesforce:query.Description changed
+  [collection] salesforce/services/data/v61.0/sobjects/Account/{id}/describe  visits=0 parent=salesforce/services/data/v61.0/sobjects/Account/{id} entity=salesforce:describe
+    op get_salesforce/services/data/v61.0/sobjects/Account/{id}/describe  ok 0/1 conf=0.3333
+       param path.p0: str, in 0/0 successes; given (an id of salesforce:Account; no observed operation yields it)
+       failure x1: 404 No handler for GET <id>
+       transition [path.p0] conf=0.3333 v1: err:404 No handler for GET <id> x1
+  [collection] salesforce/services/data/v61.0/sobjects/Attachment  visits=0 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Attachment
+    op post_salesforce/services/data/v61.0/sobjects/Attachment  documented/advertised, never executed  -- Attach a file to an existing Salesforce record.
+       param doc.Body: ?, required (docs only)
+       param doc.Name: ?, required (docs only)
+       param doc.ParentId: ?, required (docs only)
+  [collection] salesforce/services/data/v61.0/sobjects/Campaign  visits=0 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Campaign
+    op post_salesforce/services/data/v61.0/sobjects/Campaign  documented/advertised, never executed  -- Add a new Campaign record to Salesforce.
+       param doc.Name: ?, required (docs only)
+  [collection] salesforce/services/data/v61.0/sobjects/CampaignMember  visits=0 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:CampaignMember
+    op post_salesforce/services/data/v61.0/sobjects/CampaignMember  documented/advertised, never executed  -- Associate a Contact or Lead with a Campaign by creating a CampaignMemb
+       param doc.CampaignId: ?, required (docs only)
+  [collection] salesforce/services/data/v61.0/sobjects/Case  visits=0 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Case
+    op post_salesforce/services/data/v61.0/sobjects/Case  documented/advertised, never executed  -- Open a new Case (support ticket) in Salesforce.
+  [collection] salesforce/services/data/v61.0/sobjects/Contact  visits=2 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Contact
+    op post_salesforce/services/data/v61.0/sobjects/Contact  ok 2/2 conf=0.75  -- Add a new Contact record to Salesforce.
+       param body.AccountId: str, in every success; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       param body.Description: str, in every success; given by the task
+       param body.Email: str, in every success; given by the task
+       param body.FirstName: str, in every success; constant 'Qualified' | 'Sarah'
+       param body.LastName: str, in every success; constant 'Chen' | 'Lead'
+       param body.LeadSource: str, in every success; given by the task
+       param body.Phone: str, in 1/2 successes; given by the task
+       param body.Title: str, in every success; constant 'VP of Engineering' | 'VP of Technology'
+       transition [body.AccountId,body.Description,body.Email,body.FirstName,body.LastName,body.LeadSource,body.Phone,body.Title] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Contact x1
+       transition [body.AccountId,body.Description,body.Email,body.FirstName,body.LastName,body.LeadSource,body.Title] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Contact x1
+  [item] salesforce/services/data/v61.0/sobjects/Contact/{id}  visits=8 parent=salesforce/services/data/v61.0/sobjects/Contact entity=salesforce:Contact
+    op get_salesforce/services/data/v61.0/sobjects/Contact/{id}  ok 1/1 conf=0.6667
+       param path.p0: str, in 1/1 successes; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       transition [path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Contact/{id} x1
+    op patch_salesforce/services/data/v61.0/sobjects/Contact/{id}  ok 7/7 conf=0.8889  -- Modify the fields of an existing Salesforce Contact.
+       param body.Description: str, in 4/7 successes; given by the task
+       param body.Email: str, in 1/7 successes; given by the task
+       param body.Phone: str, in 1/7 successes; given by the task
+       param body.Title: str, in 1/7 successes; given by the task
+       param path.p0: str, in every success; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       param doc.id: string, required (docs only)
+       transition [body.Description,path.p0] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Contact/{id} x4
+          side effect x4: salesforce:query.Description changed
+       transition [body.Email,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Contact/{id} x1
+          side effect x1: salesforce:query.Email changed
+       transition [body.Phone,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Contact/{id} x1
+       transition [body.Title,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Contact/{id} x1
+          side effect x1: salesforce:query.Title: VP Engineering->Chief Technology Officer
+  [collection] salesforce/services/data/v61.0/sobjects/ContentNote  visits=1 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:ContentNote
+    op post_salesforce/services/data/v61.0/sobjects/ContentNote  ok 1/1 conf=0.6667  -- Create a rich-text enhanced content note in Salesforce.
+       param body.Content: str, required (docs); given by the task
+       param body.Title: str, required (docs); given by the task
+       param body.object: str, in 1/1 successes; given by the task
+       param body.record_id: str, in 1/1 successes; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       transition [body.Content,body.Title,body.object,body.record_id] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/ContentNote x1
+  [collection] salesforce/services/data/v61.0/sobjects/Document  visits=0 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Document
+    op post_salesforce/services/data/v61.0/sobjects/Document  documented/advertised, never executed  -- Store a Document inside a Salesforce Folder.
+       param doc.Body: ?, required (docs only)
+       param doc.FolderId: ?, required (docs only)
+       param doc.Name: ?, required (docs only)
+  [collection] salesforce/services/data/v61.0/sobjects/Event  visits=5 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Event
+    op post_salesforce/services/data/v61.0/sobjects/Event  ok 5/5 conf=0.8571  -- Add a new Event (meeting or calendar entry) to Salesforce.
+       param body.Description: str, in every success; given by the task
+       param body.EndDateTime: str, in every success; given by the task
+       param body.Location: str, in 2/5 successes; constant 'Internal' | 'Zoom'
+       param body.StartDateTime: str, in every success; given by the task
+       param body.Subject: str, in every success; given by the task
+       param body.WhatId: str, in every success; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       param body.WhoId: str, in 4/5 successes; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       transition [body.Description,body.EndDateTime,body.Location,body.StartDateTime,body.Subject,body.WhatId] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Event x1
+       transition [body.Description,body.EndDateTime,body.Location,body.StartDateTime,body.Subject,body.WhatId,body.WhoId] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Event x1
+       transition [body.Description,body.EndDateTime,body.StartDateTime,body.Subject,body.WhatId,body.WhoId] conf=0.8 v1: ok->salesforce/services/data/v61.0/sobjects/Event x3
+  [item] salesforce/services/data/v61.0/sobjects/Event/{id}  visits=3 parent=salesforce/services/data/v61.0/sobjects/Event entity=salesforce:Event
+    op get_salesforce/services/data/v61.0/sobjects/Event/{id}  ok 3/3 conf=0.8
+       param path.p0: str, in every success; salesforce:Event.id (from post_salesforce/services/data/v61.0/sobjects/Event)
+       transition [path.p0] conf=0.8 v1: ok->salesforce/services/data/v61.0/sobjects/Event/{id} x3
+  [collection] salesforce/services/data/v61.0/sobjects/Lead  visits=5 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Lead
+    op post_salesforce/services/data/v61.0/sobjects/Lead  ok 5/5 conf=0.8571  -- Add a new Lead record to Salesforce.
+       param body.Company: str, in every success; given by the task
+       param body.Description: str, in every success; given by the task
+       param body.Email: str, in every success; given by the task
+       param body.FirstName: str, in every success; given by the task
+       param body.Industry: str, in 2/5 successes; constant 'Finance' | 'Technology'
+       param body.LastName: str, in every success; given by the task
+       param body.LeadSource: str, in every success; given by the task
+       param body.Rating: str, in every success; given by the task
+       param body.Status: str, in every success; constant 'New' | 'Open - Not Contacted'
+       param body.Title: str, in 2/5 successes; constant 'Director of Engineering' | 'VP of IT'
+       transition [body.Company,body.Description,body.Email,body.FirstName,body.Industry,body.LastName,body.LeadSource,body.Rating,body.Status,body.Title] conf=0.75 v1: ok->salesforce/services/data/v61.0/sobjects/Lead x2
+       transition [body.Company,body.Description,body.Email,body.FirstName,body.LastName,body.LeadSource,body.Rating,body.Status] conf=0.8 v1: ok->salesforce/services/data/v61.0/sobjects/Lead x3
+  [item] salesforce/services/data/v61.0/sobjects/Lead/{id}  visits=14 parent=salesforce/services/data/v61.0/sobjects/Lead entity=salesforce:Lead
+    op get_salesforce/services/data/v61.0/sobjects/Lead/{id}  ok 1/1 conf=0.6667
+       param path.p0: str, in 1/1 successes; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       transition [path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Lead/{id} x1
+    op patch_salesforce/services/data/v61.0/sobjects/Lead/{id}  ok 13/13 conf=0.9333  -- Modify the fields of an existing Salesforce Lead.
+       param body.Company: str, in 1/13 successes; given by the task
+       param body.Description: str, in 11/13 successes; given by the task
+       param body.Email: str, in 3/13 successes; given by the task
+       param body.FirstName: str, in 1/13 successes; given by the task
+       param body.Industry: str, in 1/13 successes; given by the task
+       param body.LastName: str, in 1/13 successes; given by the task
+       param body.LeadSource: str, in 1/13 successes; given by the task
+       param body.OwnerId: str, in 1/13 successes; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       param body.Rating: str, in 1/13 successes; given by the task
+       param body.Status: str, in 6/13 successes; given by the task
+       transition [body.Company,body.Description,body.Email,body.FirstName,body.Industry,body.LastName,body.Status,body.Title,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Lead/{id} x1
+          side effect x1: salesforce:query.Description changed
+          side effect x1: salesforce:query.Email changed
+          side effect x1: salesforce:query.FirstName: General->Sarah
+          side effect x1: salesforce:query.Industry changed
+       transition [body.Description,body.LeadSource,body.OwnerId,body.Status,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Lead/{id} x1
+          side effect x1: salesforce:query.LeadSource changed
+          side effect x1: salesforce:query.OwnerId changed
+          side effect x1: salesforce:query.Status: Open->Working - Contacted
+       transition [body.Description,body.Rating,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Lead/{id} x1
+          side effect x1: salesforce:query.Description changed
+          side effect x1: salesforce:query.Rating changed
+       transition [body.Description,body.Status,path.p0] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Lead/{id} x4
+          side effect x3: salesforce:query.Description changed
+          side effect x1: salesforce:query.Status changed
+          side effect x1: salesforce:query.Status: Hot->Working - Contacted
+          side effect x1: salesforce:query.Status: Open - Not Contacted->Working - Contacted
+       transition [body.Description,path.p0] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Lead/{id} x4
+          side effect x4: salesforce:query.Description changed
+       transition [body.Email,path.p0] conf=0.75 v1: ok->salesforce/services/data/v61.0/sobjects/Lead/{id} x2
+          side effect x2: salesforce:query.Email changed
+  [collection] salesforce/services/data/v61.0/sobjects/Note  visits=4 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Note
+    op post_salesforce/services/data/v61.0/sobjects/Note  ok 4/4 conf=0.8333  -- Attach a Note to a record in Salesforce.
+       param body.Body: str, in every success; given by the task
+       param body.IsPrivate: bool, in 1/4 successes; given by the task
+       param body.ParentId: str, in every success; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       param body.Title: str, in every success; given by the task
+       transition [body.Body,body.IsPrivate,body.ParentId,body.Title] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Note x1
+       transition [body.Body,body.ParentId,body.Title] conf=0.8 v1: ok->salesforce/services/data/v61.0/sobjects/Note x3
+          side effect x1: salesforce:query.Phone changed
+          side effect x2: salesforce:query.StageName: Demo Scheduled->On Hold
+  [collection] salesforce/services/data/v61.0/sobjects/Opportunity  visits=2 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Opportunity
+    op post_salesforce/services/data/v61.0/sobjects/Opportunity  ok 2/2 conf=0.75  -- Add a new Opportunity (deal) record to Salesforce.
+       param body.AccountId: str, in every success; salesforce:Account.Id
+       param body.Amount: int, in 1/2 successes; given by the task
+       param body.CloseDate: str, in every success; given by the task
+       param body.Description: str, in every success; given by the task
+       param body.LeadSource: str, in 1/2 successes; given by the task
+       param body.Name: str, in every success; given by the task
+       param body.StageName: str, in every success; constant 'On Hold' | 'Qualification'
+       transition [body.AccountId,body.Amount,body.CloseDate,body.Description,body.Name,body.StageName] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity x1
+       transition [body.AccountId,body.CloseDate,body.Description,body.LeadSource,body.Name,body.StageName] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity x1
+  [item] salesforce/services/data/v61.0/sobjects/Opportunity/{id}  visits=29 parent=salesforce/services/data/v61.0/sobjects/Opportunity entity=salesforce:Opportunity
+    op get_salesforce/services/data/v61.0/sobjects/Opportunity/{id}  ok 11/11 conf=0.9231
+       param path.p0: str, in every success; salesforce:Opportunity.Id
+       transition [path.p0] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity/{id} x11
+    op patch_salesforce/services/data/v61.0/sobjects/Opportunity/{id}  ok 18/18 conf=0.95  -- Modify the fields of an existing Salesforce Opportunity.
+       param body.Amount: int, in 2/18 successes; given by the task
+       param body.CloseDate: str, in 1/18 successes; given by the task
+       param body.Description: str, in 14/18 successes; given by the task
+       param body.NextStep: str, in 4/18 successes; given by the task
+       param body.RiskLevel: str, in 1/18 successes; given by the task
+       param body.StageName: str, in 6/18 successes; given by the task
+       param path.p0: str, in every success; salesforce:Opportunity.Id
+       param doc.id: string, required (docs only)
+       transition [body.Amount,body.CloseDate,body.Description,body.StageName,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity/{id} x1
+          side effect x1: salesforce:Opportunity.Amount changed
+          side effect x1: salesforce:Opportunity.StageName: Contract Sent->Closed Won
+       transition [body.Amount,body.Description,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity/{id} x1
+          side effect x1: salesforce:query.Amount changed
+       transition [body.Description,body.NextStep,body.RiskLevel,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity/{id} x1
+          side effect x1: salesforce:query.Description changed
+          side effect x1: salesforce:query.NextStep changed
+       transition [body.Description,body.NextStep,path.p0] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity/{id} x1
+          side effect x1: salesforce:Opportunity.Description changed
+       transition [body.Description,body.StageName,path.p0] conf=0.75 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity/{id} x2
+          side effect x2: salesforce:query.Description changed
+          side effect x1: salesforce:query.StageName: Demo->Proposal
+          side effect x1: salesforce:query.StageName: Qualification->Proposal
+       transition [body.Description,path.p0] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Opportunity/{id} x8
+          side effect x7: salesforce:query.Description changed
+  [collection] salesforce/services/data/v61.0/sobjects/Task  visits=22 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:Task
+    op post_salesforce/services/data/v61.0/sobjects/Task  ok 22/22 conf=0.9583  -- Add a new Task record to Salesforce.
+       param body.ActivityDate: str, in 19/22 successes; given by the task
+       param body.Description: str, in every success; given by the task
+       param body.OwnerId: str, in 3/22 successes; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       param body.Priority: str, in 21/22 successes; constant 'High' | 'Normal'
+       param body.Status: str, in 21/22 successes; constant 'Completed' | 'Not Started'
+       param body.Subject: str, in every success; given by the task
+       param body.WhatId: str, in 21/22 successes; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       param body.WhoId: str, in 9/22 successes; salesforce:query.Id (from get_salesforce/services/data/v61.0/query)
+       transition [body.ActivityDate,body.Description,body.OwnerId,body.Priority,body.Status,body.Subject,body.WhatId] conf=0.8 v1: ok->salesforce/services/data/v61.0/sobjects/Task x3
+       transition [body.ActivityDate,body.Description,body.Priority,body.Status,body.Subject,body.WhatId] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Task x10
+          side effect x2: salesforce:query.Description changed
+       transition [body.ActivityDate,body.Description,body.Priority,body.Status,body.Subject,body.WhatId,body.WhoId] conf=0.8333 v1: ok->salesforce/services/data/v61.0/sobjects/Task x6
+       transition [body.Description,body.Priority,body.Status,body.Subject,body.WhatId,body.WhoId] conf=0.75 v1: ok->salesforce/services/data/v61.0/sobjects/Task x2
+       transition [body.Description,body.Subject,body.WhoId] conf=0.6667 v1: ok->salesforce/services/data/v61.0/sobjects/Task x1
+  [prefix] salesforce/services/data/v61.0/sobjects/{id}  visits=0 parent=salesforce/services/data/v61.0/sobjects entity=salesforce:sobjects
+  [item] salesforce/services/data/v61.0/sobjects/{id}/{id}  visits=0 parent=salesforce/services/data/v61.0/sobjects/{id} entity=salesforce:sobjects
+    op delete_salesforce/services/data/v61.0/sobjects/{id}/{id}  documented/advertised, never executed  -- Remove a record from Salesforce using its sObject type and record ID.
+       param doc.id: string, required (docs only)
+       param doc.sObjectType: string, required (docs only)
+    op get_salesforce/services/data/v61.0/sobjects/{id}/{id}  documented/advertised, never executed  -- Fetch a single Salesforce record by its ID. Works for Contact, Lead, A
+       param doc.id: string, required (docs only)
+       param doc.sObjectType: string, required (docs only)
+    op patch_salesforce/services/data/v61.0/sobjects/{id}/{id}  documented/advertised, never executed  -- Modify any Salesforce record using its sObject type and ID. General-pu
+       param doc.id: string, required (docs only)
+       param doc.sObjectType: string, required (docs only)
+  entity salesforce:Account  id_field=Id records=5 fields: ContractRenewalDate, Description, Id, Industry, Name, Tier, id, success
+     relation Id -> salesforce:query  basis={'same_id': 7} conf=0.8889
+  entity salesforce:Contact  id_field=id records=3 fields: AccountId, CreatedDate, Description, Email, FirstName, Id, LastModifiedDate, LastName, Name, Phone, Title, id, success
+     relation AccountId -> salesforce:Account  basis={'name': 1} conf=0.5
+     relation Id -> salesforce:query  basis={'value_match': 3} conf=0.8
+     relation id -> salesforce:query  basis={'same_id': 1} conf=0.6667
+  entity salesforce:ContentNote  id_field=id records=1 fields: id, success
+  entity salesforce:Event  id_field=id records=8 fields: EndDateTime, Id, IsAllDayEvent, Location, StartDateTime, Subject, id, success
+     relation Id -> salesforce:query  basis={'value_match': 3} conf=0.8
+     relation id -> salesforce:query  basis={'same_id': 4} conf=0.8333
+  entity salesforce:Lead  id_field=Id records=6 fields: Company, Email, FirstName, Id, LastName, Name, Phone, Status, Title, id, success
+     relation Id -> salesforce:query  basis={'same_id': 2} conf=0.75
+     relation id -> salesforce:query  basis={'value_match': 6} conf=0.875
+  entity salesforce:Note  id_field=id records=4 fields: id, success
+  entity salesforce:Opportunity  id_field=Id records=13 fields: AccountId, Amount, CloseDate, Description, Id, IsClosed, IsWon, Name, NextStep, OwnerId, StageName, id, success
+     relation AccountId -> salesforce:Account  basis={'name': 10, 'value_match': 1} conf=0.6667
+     relation AccountId -> salesforce:query  basis={'id_format': 4, 'value_match': 3} conf=0.8
+     relation Id -> salesforce:query  basis={'same_id': 16} conf=0.9444
+     relation id -> salesforce:query  basis={'value_match': 2} conf=0.75
+  entity salesforce:Task  id_field=id records=22 fields: id, success
+     relation id -> salesforce:query  basis={'same_id': 9} conf=0.9091
+  entity salesforce:query  id_field=Id records=1380 fields: AccountId, ActivityDate, Amount, AnnualRevenue, BillingCity, BillingState, BillingStreet, Body, CaseNumber, CloseDate, Company, ContractRenewalDate, Country, CreatedDate
+     relation AccountId -> salesforce:Account  basis={'name': 362, 'value_match': 4} conf=0.8333
+     relation AccountId -> salesforce:Opportunity  basis={'id_format': 13} conf=0.5
+     relation Id -> salesforce:Account  basis={'same_id': 7} conf=0.8889
+     relation Id -> salesforce:Contact  basis={'same_id': 1} conf=0.6667
+     relation Id -> salesforce:Event  basis={'same_id': 4} conf=0.8333
+     relation Id -> salesforce:Lead  basis={'same_id': 2} conf=0.75
+     relation Id -> salesforce:Opportunity  basis={'same_id': 16} conf=0.9444
+     relation Id -> salesforce:Task  basis={'same_id': 9} conf=0.9091
+     relation Id -> salesforce:search  basis={'same_id': 22} conf=0.9583
+     relation OwnerId -> salesforce:Account  basis={'id_format': 3} conf=0.5
+     relation OwnerId -> salesforce:Opportunity  basis={'id_format': 3} conf=0.5
+     relation ParentId -> salesforce:Opportunity  basis={'value_match': 1} conf=0.6667
+     relation WhatId -> salesforce:Account  basis={'id_format': 3, 'value_match': 1} conf=0.6667
+     relation WhatId -> salesforce:Opportunity  basis={'id_format': 3, 'value_match': 4} conf=0.8333
+  entity salesforce:search  id_field=Id records=7 fields: Company, DaysSinceActivity, Email, FirstName, HasOpenedEmail, Id, Industry, LastName, LeadScore, LeadSource, Name, Status, Title, attributes.type
+     relation Id -> salesforce:query  basis={'same_id': 22} conf=0.9583
+
+== app sheets  (actions ok 54, failed 5)
+  [prefix] sheets/v4  visits=0 parent=None entity=sheets:v4
+  [collection] sheets/v4/spreadsheets  visits=0 parent=sheets/v4 entity=sheets:spreadsheets
+    op post_sheets/v4/spreadsheets  documented/advertised, never executed  -- Generate a new spreadsheet. Creates a fresh Google Sheets document wit
+       param doc.string: ?, required (docs only)
+  [item] sheets/v4/spreadsheets/{id}  visits=14 parent=sheets/v4/spreadsheets entity=sheets:spreadsheets
+    op get_sheets/v4/spreadsheets/{id}  ok 14/14 conf=0.9375  -- Retrieve a spreadsheet by its ID. Returns document metadata, sheet lis
+       param path.p0: str, in every success; googleapis:files.id (from get_googleapis/drive/v3/files)
+       param query.includeGridData: bool, in 3/14 successes; constant 'True'
+       param doc.ranges: array, optional (docs only)
+       param doc.spreadsheetId: string, required (docs only)
+       transition [path.p0] conf=0.8333 v1: ok->sheets/v4/spreadsheets/{id} x11
+       transition [path.p0,query.includeGridData] conf=0.8 v1: ok->sheets/v4/spreadsheets/{id} x3
+  [prefix] sheets/v4/spreadsheets/{id}/sheets  visits=0 parent=sheets/v4/spreadsheets/{id} entity=sheets:sheets
+  [item] sheets/v4/spreadsheets/{id}/sheets/{id}:copyTo  visits=0 parent=sheets/v4/spreadsheets/{id}/sheets entity=sheets:sheets
+    op post_sheets/v4/spreadsheets/{id}/sheets/{id}:copyTo  documented/advertised, never executed  -- Duplicate a sheet tab into a different spreadsheet.
+       param doc.sheetId: integer, required (docs only)
+       param doc.spreadsheetId: string, required (docs only)
+       param doc.string: ?, required (docs only)
+  [prefix] sheets/v4/spreadsheets/{id}/values  visits=0 parent=sheets/v4/spreadsheets/{id} entity=sheets:values
+  [item] sheets/v4/spreadsheets/{id}/values/{id}  visits=35 parent=sheets/v4/spreadsheets/{id}/values entity=sheets:values
+    op get_sheets/v4/spreadsheets/{id}/values/{id}  ok 34/38 conf=0.875  -- Read cell contents from a specific range. Retrieves data from a range 
+       param path.p0: str, in every success; googleapis:files.id (from get_googleapis/drive/v3/files)
+       param path.p1: str, in every success; given (an id of sheets:values; no observed operation yields it)
+       param query.range: str, required (error names it); given by the task
+       param query.valueRenderOption: str, in 1/34 successes; given by the task
+       param doc.dateTimeRenderOption: string, optional (docs only)
+       param doc.majorDimension: string, optional (docs only)
+       param doc.spreadsheetId: string, required (docs only)
+       failure x3: 401 No <id> account is connected to this workspace (no credentials configured for this ser
+       failure x1: 400 Unable to parse range: <id>  => fix: other record for path.p1 x1
+       transition [path.p0,path.p1] conf=0.8333 v1: err:400 Unable to parse range: <id> x1, err:401 No <id> account is connected to this workspace (no credentials x3, ok->sheets/v4/spreadsheets/{id}/values/{id} x32
+       transition [path.p0,path.p1,query.range] conf=0.6667 v1: ok->sheets/v4/spreadsheets/{id}/values/{id} x1
+       transition [path.p0,path.p1,query.valueRenderOption] conf=0.6667 v1: ok->sheets/v4/spreadsheets/{id}/values/{id} x1
+    op put_sheets/v4/spreadsheets/{id}/values/{id}  ok 1/1 conf=0.6667  -- Replace the contents of a given range in a spreadsheet. Overwrites wha
+       param body.majorDimension: str, in 1/1 successes; given by the task
+       param body.range: str, required (docs); given by the task
+       param body.values: list, in 1/1 successes; given by the task
+       param path.p0: str, in 1/1 successes; googleapis:files.id (from get_googleapis/drive/v3/files)
+       param path.p1: str, in 1/1 successes; given (an id of sheets:values; no observed operation yields it)
+       param query.valueInputOption: str, required (docs); given by the task
+       param doc.spreadsheetId: string, required (docs only)
+       transition [body.majorDimension,body.range,body.values,path.p0,path.p1,query.valueInputOption] conf=0.6667 v1: ok->sheets/v4/spreadsheets/{id}/values/{id} x1
+  [item] sheets/v4/spreadsheets/{id}/values/{id}:append  visits=0 parent=sheets/v4/spreadsheets/{id}/values entity=sheets:values
+    op post_sheets/v4/spreadsheets/{id}/values/{id}:append  documented/advertised, never executed  -- Insert new rows of data into a spreadsheet following the last occupied
+       param doc.insertDataOption: string, optional (docs only)
+       param doc.range: string, required (docs only)
+       param doc.spreadsheetId: string, required (docs only)
+       param doc.valueInputOption: string, required (docs only)
+  [item] sheets/v4/spreadsheets/{id}/values/{id}:clear  visits=0 parent=sheets/v4/spreadsheets/{id}/values entity=sheets:values
+    op post_sheets/v4/spreadsheets/{id}/values/{id}:clear  documented/advertised, never executed  -- Erase the contents of a spreadsheet range. Deletes cell values while k
+       param doc.range: string, required (docs only)
+       param doc.spreadsheetId: string, required (docs only)
+  [collection] sheets/v4/spreadsheets/{id}/values:batchGet  visits=5 parent=sheets/v4/spreadsheets/{id} entity=sheets:values:batchGet
+    op get_sheets/v4/spreadsheets/{id}/values:batchGet  ok 5/6 conf=0.75  -- Retrieve multiple cell ranges from a spreadsheet in one request. Speci
+       param path.p0: str, in every success; googleapis:files.id (from get_googleapis/drive/v3/files)
+       param query.majorDimension: str, in 1/5 successes; given by the task
+       param query.ranges: list, in every success; given by the task
+       param doc.spreadsheetId: string, required (docs only)
+       param doc.valueRenderOption: string, optional (docs only)
+       failure x1: 401 No <id> account is connected to this workspace (no credentials configured for this ser
+       transition [path.p0,query.majorDimension,query.ranges] conf=0.6667 v1: ok->sheets/v4/spreadsheets/{id}/values:batchGet x1
+       transition [path.p0,query.ranges] conf=0.6667 v1: err:401 No <id> account is connected to this workspace (no credentials x1, ok->sheets/v4/spreadsheets/{id}/values:batchGet x4
+  [item] sheets/v4/spreadsheets/{id}:batchUpdate  visits=0 parent=sheets/v4/spreadsheets entity=sheets:spreadsheets
+    op post_sheets/v4/spreadsheets/{id}:batchUpdate  documented/advertised, never executed  -- Execute one or more structural changes on a spreadsheet in one request
+       param doc.spreadsheetId: string, required (docs only)
+  entity sheets:spreadsheets  id_field=None records=22 fields: properties.index, properties.sheetId, properties.sheetType, properties.title
+  entity sheets:values  id_field=spreadsheetId records=1 fields: spreadsheetId, updatedCells, updatedColumns, updatedData.majorDimension, updatedData.range, updatedData.values, updatedRange, updatedRows
+     relation spreadsheetId -> googleapis:files  basis={'same_id': 1} conf=0.6667
+  entity sheets:values:batchGet  id_field=None records=7 fields: majorDimension, range, values
+
+== app slack  (actions ok 94, failed 7)
+  [prefix] slack/api  visits=0 parent=None entity=slack:api
+  [collection] slack/api/chat.delete  visits=0 parent=slack/api entity=slack:chat.delete
+    op post_slack/api/chat.delete  documented/advertised, never executed  -- Permanently remove a previously posted message from a channel.
+       param doc.channel: string, required (docs only)
+       param doc.ts: string, required (docs only)
+  [collection] slack/api/chat.postMessage  visits=18 parent=slack/api entity=slack:chat.postMessage
+    op post_slack/api/chat.postMessage  ok 18/18 conf=0.95  -- Send a new message to a channel or direct message. Include thread_ts t
+       param body.channel: str, in every success; slack:conversations.list.id (from get_slack/api/conversations.list)
+       param body.mrkdwn: bool, in 1/18 successes; given by the task
+       param body.text: str, in every success; given by the task
+       param body.thread_ts: str, in 1/18 successes; given by the task
+       param doc.attachments: array, optional (docs only)
+       param doc.blocks: array, optional (docs only)
+       param doc.icon_emoji: string, optional (docs only)
+       param doc.icon_url: string, optional (docs only)
+       param doc.parse: string, optional (docs only)
+       param doc.reply_broadcast: boolean, optional (docs only)
+       transition [body.channel,body.mrkdwn,body.text] conf=0.6667 v1: ok->slack/api/chat.postMessage x1
+       transition [body.channel,body.text] conf=0.8333 v1: ok->slack/api/chat.postMessage x16
+       transition [body.channel,body.text,body.thread_ts] conf=0.6667 v1: ok->slack/api/chat.postMessage x1
+  [collection] slack/api/chat.update  visits=0 parent=slack/api entity=slack:chat.update
+    op post_slack/api/chat.update  documented/advertised, never executed  -- Change the text or block content of a previously posted message.
+       param doc.attachments: array, optional (docs only)
+       param doc.blocks: array, optional (docs only)
+       param doc.channel: string, required (docs only)
+       param doc.parse: string, optional (docs only)
+       param doc.text: string, optional (docs only)
+       param doc.ts: string, required (docs only)
+  [collection] slack/api/conversations.archive  visits=0 parent=slack/api entity=slack:conversations.archive
+    op post_slack/api/conversations.archive  documented/advertised, never executed  -- Archive a channel or DM to prevent any further messages from being pos
+       param doc.channel: string, required (docs only)
+  [collection] slack/api/conversations.create  visits=1 parent=slack/api entity=slack:conversations.create
+    op post_slack/api/conversations.create  ok 1/1 conf=0.6667  -- Create a new public or private Slack channel. Names must use lowercase
+       param body.is_private: bool, in 1/1 successes; given by the task
+       param body.name: str, required (docs); given by the task
+       param doc.team_id: string, optional (docs only)
+       transition [body.is_private,body.name] conf=0.6667 v1: ok->slack/api/conversations.create x1
+  [collection] slack/api/conversations.history  visits=37 parent=slack/api entity=slack:conversations.history
+    op get_slack/api/conversations.history  ok 37/37 conf=0.9744  -- Fetch previous messages and events from a channel or conversation. Res
+       param query.channel: str, in every success; slack:conversations.list.id (from get_slack/api/conversations.list)
+       param query.inclusive: bool, in 3/37 successes; constant 'False' | 'True'
+       param query.latest: str, in 9/37 successes; given by the task
+       param query.limit: int, in every success; given by the task
+       param query.oldest: str, in 11/37 successes; given by the task
+       param doc.cursor: string, optional (docs only)
+       transition [query.channel,query.inclusive,query.latest,query.limit] conf=0.6667 v1: ok->slack/api/conversations.history x1
+       transition [query.channel,query.inclusive,query.latest,query.limit,query.oldest] conf=0.6667 v1: ok->slack/api/conversations.history x1
+       transition [query.channel,query.inclusive,query.limit,query.oldest] conf=0.6667 v1: ok->slack/api/conversations.history x1
+       transition [query.channel,query.latest,query.limit] conf=0.8333 v1: ok->slack/api/conversations.history x5
+       transition [query.channel,query.latest,query.limit,query.oldest] conf=0.75 v1: ok->slack/api/conversations.history x2
+       transition [query.channel,query.limit] conf=0.8333 v1: ok->slack/api/conversations.history x20
+  [collection] slack/api/conversations.info  visits=0 parent=slack/api entity=slack:conversations.info
+    op get_slack/api/conversations.info  documented/advertised, never executed  -- Fetch details about a specific conversation. Returns a channel object 
+       param doc.channel: string, required (docs only)
+       param doc.include_locale: boolean, optional (docs only)
+       param doc.include_num_members: boolean, optional (docs only)
+  [collection] slack/api/conversations.invite  visits=1 parent=slack/api entity=slack:conversations.invite
+    op post_slack/api/conversations.invite  ok 1/1 conf=0.6667  -- Add between 1 and 100 users to a public or private channel. The caller
+       param body.channel: str, required (docs); given by the task
+       param body.users: str, required (docs); given by the task
+       param doc.force: boolean, optional (docs only)
+       transition [body.channel,body.users] conf=0.6667 v1: ok->slack/api/conversations.invite x1
+  [collection] slack/api/conversations.list  visits=16 parent=slack/api entity=slack:conversations.list
+    op get_slack/api/conversations.list  ok 16/20 conf=0.7727  -- Fetch all conversations in a Slack workspace, paginated and limited by
+       param query.exclude_archived: bool, in 7/16 successes; constant 'True'
+       param query.limit: int, in 15/16 successes; given by the task
+       param query.types: str, in 6/16 successes; given by the task
+       param doc.cursor: string, optional (docs only)
+       param doc.team_id: string, optional (docs only)
+       failure x4: 401 No slack account is connected to this workspace (no credentials configured for this se
+       transition [-] conf=0.5 v1: err:401 No slack account is connected to this workspace (no credential x1, ok->slack/api/conversations.list x1
+       transition [query.exclude_archived,query.limit] conf=0.8333 v1: ok->slack/api/conversations.list x4
+       transition [query.exclude_archived,query.limit,query.types] conf=0.8 v1: ok->slack/api/conversations.list x3
+       transition [query.limit] conf=0.6667 v3: err:401 No slack account is connected to this workspace (no credential x1, ok->slack/api/conversations.list x5
+       transition [query.limit,query.types] conf=0.5714 v1: err:401 No slack account is connected to this workspace (no credential x2, ok->slack/api/conversations.list x3
+  [collection] slack/api/conversations.members  visits=2 parent=slack/api entity=slack:conversations.members
+    op get_slack/api/conversations.members  ok 2/2 conf=0.75  -- Get a paginated list of user IDs belonging to a conversation.
+       param query.channel: str, in every success; slack:conversations.list.id (from get_slack/api/conversations.list)
+       param doc.cursor: string, optional (docs only)
+       param doc.limit: integer, optional (docs only)
+       transition [query.channel] conf=0.75 v1: ok->slack/api/conversations.members x2
+  [collection] slack/api/conversations.open  visits=1 parent=slack/api entity=slack:conversations.open
+    op post_slack/api/conversations.open  ok 1/1 conf=0.6667  -- Open or resume a direct message or multi-person DM. Use this to obtain
+       param body.users: str, in 1/1 successes; slack:users.list.id (from get_slack/api/users.list)
+       param doc.channel: string, optional (docs only)
+       param doc.return_im: boolean, optional (docs only)
+       transition [body.users] conf=0.6667 v1: ok->slack/api/conversations.open x1
+  [collection] slack/api/conversations.replies  visits=2 parent=slack/api entity=slack:conversations.replies
+    op get_slack/api/conversations.replies  ok 2/2 conf=0.75  -- Retrieve all messages in a thread, including the original parent and a
+       param query.channel: str, in every success; slack:conversations.list.id (from get_slack/api/conversations.list)
+       param query.limit: int, in 1/2 successes; given by the task
+       param query.ts: str, in every success; given by the task
+       param doc.cursor: string, optional (docs only)
+       param doc.inclusive: boolean, optional (docs only)
+       param doc.latest: string, optional (docs only)
+       param doc.oldest: string, optional (docs only)
+       transition [query.channel,query.limit,query.ts] conf=0.6667 v1: ok->slack/api/conversations.replies x1
+       transition [query.channel,query.ts] conf=0.6667 v1: ok->slack/api/conversations.replies x1
+  [collection] slack/api/conversations.setTopic  visits=2 parent=slack/api entity=slack:conversations.setTopic
+    op post_slack/api/conversations.setTopic  ok 2/2 conf=0.75  -- Set or replace the topic line shown at the top of a channel. The calli
+       param body.channel: str, in every success; slack:conversations.list.id (from get_slack/api/conversations.list)
+       param body.topic: str, in every success; given by the task
+       transition [body.channel,body.topic] conf=0.75 v1: ok->slack/api/conversations.setTopic x2
+  [collection] slack/api/reactions.add  visits=0 parent=slack/api entity=slack:reactions.add
+    op post_slack/api/reactions.add  documented/advertised, never executed  -- Attach an emoji reaction to a message.
+       param doc.channel: string, required (docs only)
+       param doc.name: string, required (docs only)
+       param doc.timestamp: string, required (docs only)
+  [collection] slack/api/reactions.get  visits=0 parent=slack/api entity=slack:reactions.get
+    op get_slack/api/reactions.get  documented/advertised, never executed  -- Retrieve all emoji reactions on a message.
+       param doc.channel: string, required (docs only)
+       param doc.full: boolean, optional (docs only)
+       param doc.timestamp: string, required (docs only)
+  [collection] slack/api/search.messages  visits=11 parent=slack/api entity=slack:search.messages
+    op get_slack/api/search.messages  ok 11/13 conf=0.8  -- Search across messages in the workspace matching a query. Supports in:
+       param query.count: int, in every success; given by the task
+       param query.query: str, in every success; given by the task
+       param doc.highlight: boolean, optional (docs only)
+       param doc.page: integer, optional (docs only)
+       param doc.sort: string, optional (docs only)
+       param doc.sort_dir: string, optional (docs only)
+       failure x2: 401 No slack account is connected to this workspace (no credentials configured for this se
+       transition [query.count,query.query] conf=0.5 v1: err:401 No slack account is connected to this workspace (no credential x2, ok->slack/api/search.messages x11
+  [collection] slack/api/users.info  visits=0 parent=slack/api entity=slack:users.info
+    op get_slack/api/users.info  ok 0/1 conf=0.3333  -- Retrieve the profile and account details for a single Slack user.
+       param query.user: str, required (docs); given by the task
+       param doc.include_locale: boolean, optional (docs only)
+       failure x1: User with ID '<value>' not found
+       transition [query.user] conf=0.3333 v1: err:User with ID '<value>' not found x1
+  [collection] slack/api/users.list  visits=3 parent=slack/api entity=slack:users.list
+    op get_slack/api/users.list  ok 3/3 conf=0.8  -- Enumerate all members of a Slack workspace. Useful for locating a user
+       transition [-] conf=0.8 v1: ok->slack/api/users.list x3
+  [collection] slack/api/users.lookupByEmail  visits=0 parent=slack/api entity=slack:users.lookupByEmail
+    op get_slack/api/users.lookupByEmail  documented/advertised, never executed  -- Look up a workspace member using their email address. Requires the use
+       param doc.email: string, required (docs only)
+  entity slack:chat.postMessage  id_field=None records=18 fields: channel, message.bot_id, message.channel, message.text, message.thread_ts, message.ts, message.type, message.user, message.username, ok, ts
+     relation channel -> slack:conversations.list  basis={'value_match': 6} conf=0.875
+     relation message.bot_id -> slack:conversations.history  basis={'value_match': 1} conf=0.6667
+     relation message.channel -> slack:conversations.list  basis={'value_match': 6} conf=0.875
+  entity slack:conversations.create  id_field=None records=1 fields: channel.id, channel.is_archived, channel.is_private, channel.name, channel.num_members, ok
+  entity slack:conversations.history  id_field=bot_id records=1045 fields: bot_id, channel, text, ts, type, user, username
+     relation channel -> slack:conversations.list  basis={'value_match': 878} conf=0.9989
+  entity slack:conversations.invite  id_field=None records=1 fields: channel.id, channel.is_archived, channel.is_private, channel.name, channel.num_members, ok
+  entity slack:conversations.list  id_field=id records=27 fields: id, is_archived, is_private, name, num_members, topic
+  entity slack:conversations.open  id_field=None records=1 fields: channel.id, channel.is_archived, channel.is_private, channel.name, channel.num_members, ok
+  entity slack:conversations.setTopic  id_field=None records=2 fields: channel.id, channel.is_archived, channel.is_private, channel.name, channel.num_members, channel.topic, ok
+     relation channel.id -> slack:conversations.list  basis={'id_format': 1, 'value_match': 1} conf=0.6667
+  entity slack:search.messages  id_field=None records=11 fields: messages.matches, messages.total, ok
+  entity slack:users.list  id_field=id records=8 fields: id, name, profile.display_name, profile.email, real_name
+
+== app twitter  (actions ok 0, failed 0)
+  [prefix] twitter/2  visits=0 parent=None entity=twitter:2
+  [prefix] twitter/2/tweets  visits=0 parent=twitter/2 entity=twitter:tweets
+  [prefix] twitter/2/tweets/search  visits=0 parent=twitter/2/tweets entity=twitter:search
+  [collection] twitter/2/tweets/search/recent  visits=0 parent=twitter/2/tweets/search entity=twitter:recent
+    op get_twitter/2/tweets/search/recent  documented/advertised, never executed  -- Find tweets published within the past 7 days. Accepts full-text search
+       param doc.expansions: string, optional (docs only)
+       param doc.max_results: integer, optional (docs only)
+       param doc.next_token: string, optional (docs only)
+       param doc.query: string, required (docs only)
+       param doc.tweet.fields: string, optional (docs only)
+
+== app waveapps  (actions ok 0, failed 0)
+  [prefix] waveapps/graphql  visits=0 parent=None entity=waveapps:graphql
+  [collection] waveapps/graphql/public  visits=0 parent=waveapps/graphql entity=waveapps:public
+    op post_waveapps/graphql/public  documented/advertised, never executed  -- List all products and services available in a business.
+       param doc.anchor: ?, required (docs only)
+
+== app xero  (actions ok 0, failed 0)
+  [prefix] xero/api.xro  visits=0 parent=None entity=xero:api.xro
+  [prefix] xero/api.xro/2.0  visits=0 parent=xero/api.xro entity=xero:2.0
+  [collection] xero/api.xro/2.0/Accounts  visits=0 parent=xero/api.xro/2.0 entity=xero:Accounts
+    op get_xero/api.xro/2.0/Accounts  documented/advertised, never executed  -- List all ledger accounts, optionally filtered by type, status, or clas
+       param doc.order: string, optional (docs only)
+       param doc.where: string, optional (docs only)
+    op put_xero/api.xro/2.0/Accounts  documented/advertised, never executed  -- Add a new account to the chart of accounts.
+       param doc.BankAccountNumber: ?, required (docs only)
+       param doc.Code: ?, required (docs only)
+       param doc.Name: ?, required (docs only)
+       param doc.Type: ?, required (docs only)
+  [item] xero/api.xro/2.0/Accounts/{id}  visits=0 parent=xero/api.xro/2.0/Accounts entity=xero:Accounts
+    op delete_xero/api.xro/2.0/Accounts/{id}  documented/advertised, never executed  -- Remove an account from the chart of accounts. System accounts and acco
+       param doc.AccountID: string, required (docs only)
+    op get_xero/api.xro/2.0/Accounts/{id}  documented/advertised, never executed  -- Look up one ledger account by ID.
+       param doc.AccountID: string, required (docs only)
+    op post_xero/api.xro/2.0/Accounts/{id}  documented/advertised, never executed  -- Modify an existing account.
+       param doc.AccountID: string, required (docs only)
+  [collection] xero/api.xro/2.0/BrandingThemes  visits=0 parent=xero/api.xro/2.0 entity=xero:BrandingThemes
+    op get_xero/api.xro/2.0/BrandingThemes  documented/advertised, never executed  -- Retrieve all branding themes available for invoices and other document
+  [prefix] xero/api.xro/2.0/ExpenseClaims  visits=0 parent=xero/api.xro/2.0 entity=xero:ExpenseClaims
+  [item] xero/api.xro/2.0/ExpenseClaims/{id}  visits=0 parent=xero/api.xro/2.0/ExpenseClaims entity=xero:ExpenseClaims
+    op post_xero/api.xro/2.0/ExpenseClaims/{id}  documented/advertised, never executed  -- Update an expense claim (e.g., approve, void).
+       param doc.ExpenseClaimID: string, required (docs only)
+  [collection] xero/api.xro/2.0/Items  visits=0 parent=xero/api.xro/2.0 entity=xero:Items
+    op get_xero/api.xro/2.0/Items  documented/advertised, never executed  -- Retrieve all products and services configured in the organisation.
+       param doc.order: string, optional (docs only)
+       param doc.unitdp: integer, optional (docs only)
+       param doc.where: string, optional (docs only)
+    op put_xero/api.xro/2.0/Items  documented/advertised, never executed  -- Create one or more new items. Each requires a unique Code.
+       param doc.Code: ?, required (docs only)
+       param doc.summarizeErrors: boolean, optional (docs only)
+       param doc.unitdp: integer, optional (docs only)
+  [item] xero/api.xro/2.0/Items/{id}  visits=0 parent=xero/api.xro/2.0/Items entity=xero:Items
+    op delete_xero/api.xro/2.0/Items/{id}  documented/advertised, never executed  -- Remove an item. Items referenced on existing transactions cannot be de
+       param doc.ItemID: string, required (docs only)
+    op get_xero/api.xro/2.0/Items/{id}  documented/advertised, never executed  -- Fetch a single item by its identifier.
+       param doc.ItemID: string, required (docs only)
+       param doc.unitdp: integer, optional (docs only)
+    op post_xero/api.xro/2.0/Items/{id}  documented/advertised, never executed  -- Modify an existing item.
+       param doc.ItemID: string, required (docs only)
+       param doc.unitdp: integer, optional (docs only)
+  [prefix] xero/api.xro/2.0/Reports  visits=0 parent=xero/api.xro/2.0 entity=xero:Reports
+  [collection] xero/api.xro/2.0/Reports/AgedReceivablesByContact  visits=0 parent=xero/api.xro/2.0/Reports entity=xero:AgedReceivablesByContact
+    op get_xero/api.xro/2.0/Reports/AgedReceivablesByContact  documented/advertised, never executed  -- Generate an aged receivables report showing outstanding customer invoi
+       param doc.contactID: string, optional (docs only)
+       param doc.date: string, optional (docs only)
+       param doc.fromDate: string, optional (docs only)
+       param doc.toDate: string, optional (docs only)
+
+== app zendesk  (actions ok 0, failed 0)
+  [prefix] zendesk/api  visits=0 parent=None entity=zendesk:api
+  [prefix] zendesk/api/v2  visits=0 parent=zendesk/api entity=zendesk:v2
+  [collection] zendesk/api/v2/groups  visits=0 parent=zendesk/api/v2 entity=zendesk:groups
+    op get_zendesk/api/v2/groups  documented/advertised, never executed  -- Return all groups in Zendesk. Lists every agent team or department con
+  [collection] zendesk/api/v2/organizations  visits=0 parent=zendesk/api/v2 entity=zendesk:organizations
+    op get_zendesk/api/v2/organizations  documented/advertised, never executed  -- Return all organizations in Zendesk. Lists every company, account, or 
+  [collection] zendesk/api/v2/organizations/search  visits=0 parent=zendesk/api/v2/organizations entity=zendesk:search
+    op get_zendesk/api/v2/organizations/search  documented/advertised, never executed  -- Query organizations by name. Finds matching companies or accounts in Z
+       param doc.query: string, optional (docs only)
+  [collection] zendesk/api/v2/search  visits=0 parent=zendesk/api/v2 entity=zendesk:search
+    op get_zendesk/api/v2/search  documented/advertised, never executed  -- Query tickets by keyword or attribute. Locate support cases matching a
+       param doc.query: string, required (docs only)
+  [collection] zendesk/api/v2/users  visits=0 parent=zendesk/api/v2 entity=zendesk:users
+    op get_zendesk/api/v2/users  documented/advertised, never executed  -- Return all users in Zendesk. Retrieves every agent, end-user, and admi
+  [collection] zendesk/api/v2/users/search  visits=0 parent=zendesk/api/v2/users entity=zendesk:search
+    op get_zendesk/api/v2/users/search  documented/advertised, never executed  -- Find users by name or email. Queries agents, customers, and contacts m
+       param doc.email: string, optional (docs only)
+       param doc.query: string, optional (docs only)
+
+== app zoho  (actions ok 0, failed 0)
+  [prefix] zoho/api  visits=0 parent=None entity=zoho:api
+  [prefix] zoho/api/v1  visits=0 parent=zoho/api entity=zoho:v1
+  [collection] zoho/api/v1/accounts  visits=0 parent=zoho/api/v1 entity=zoho:accounts
+    op get_zoho/api/v1/accounts  documented/advertised, never executed  -- Look up a Zoho Desk account, company, or organization by name or accou
+       param doc.accountId: string, optional (docs only)
+       param doc.accountName: string, optional (docs only)
+    op post_zoho/api/v1/accounts  documented/advertised, never executed  -- Add a new Zoho Desk account, company, or organization record.
+  [collection] zoho/api/v1/tickets  visits=0 parent=zoho/api/v1 entity=zoho:tickets
+    op get_zoho/api/v1/tickets  documented/advertised, never executed  -- Browse or search Zoho Desk support tickets. Retrieve all tickets, case
+       param doc.query: string, optional (docs only)
+
+== app zoom  (actions ok 121, failed 7)
+  [prefix] zoom/v2  visits=0 parent=None entity=zoom:v2
+  [prefix] zoom/v2/meetings  visits=0 parent=zoom/v2 entity=zoom:meetings
+  [prefix] zoom/v2/meetings/1  visits=0 parent=zoom/v2/meetings entity=zoom:1
+  [collection] zoom/v2/meetings/1/registrants  visits=0 parent=zoom/v2/meetings/1 entity=zoom:registrants
+    op get_zoom/v2/meetings/1/registrants  ok 0/1 conf=0.3333
+       failure x1: 401 No zoom account is connected to this workspace (no credentials configured for this ser
+       transition [-] conf=0.3333 v1: err:401 No zoom account is connected to this workspace (no credentials x1
+  [item] zoom/v2/meetings/{id}  visits=23 parent=zoom/v2/meetings entity=zoom:meetings
+    op get_zoom/v2/meetings/{id}  ok 23/23 conf=0.96  -- Retrieve the full details of a specific Zoom meeting using its ID.
+       param path.p0: str, in every success; zoom:meetings.id (from get_zoom/v2/users/{id}/meetings or post_zoom/v2/users/{id}/meetings)
+       param doc.meetingId: string, required (docs only)
+       transition [path.p0] conf=0.8333 v1: ok->zoom/v2/meetings/{id} x23
+    op patch_zoom/v2/meetings/{id}  documented/advertised, never executed  -- Modify an existing Zoom meeting. Only the fields provided in the reque
+       param doc.meetingId: string, required (docs only)
+  [collection] zoom/v2/meetings/{id}/recordings  visits=0 parent=zoom/v2/meetings/{id} entity=zoom:recordings
+    op get_zoom/v2/meetings/{id}/recordings  documented/advertised, never executed  -- Retrieve cloud recording details for a particular meeting using its ID
+       param doc.meetingId: string, required (docs only)
+  [collection] zoom/v2/meetings/{id}/registrants  visits=76 parent=zoom/v2/meetings/{id} entity=zoom:registrants
+    op get_zoom/v2/meetings/{id}/registrants  ok 74/74 conf=0.9868  -- Retrieve all registrants and participants for a Zoom meeting, with opt
+       param path.p0: str, in every success; zoom:meetings.id (from get_zoom/v2/users/{id}/meetings or post_zoom/v2/users/{id}/meetings)
+       param doc.meetingId: string, required (docs only)
+       param doc.status: string, optional (docs only)
+       transition [path.p0] conf=0.8333 v1: ok->zoom/v2/meetings/{id}/registrants x74
+    op post_zoom/v2/meetings/{id}/registrants  ok 2/2 conf=0.75  -- Register a new attendee for a Zoom meeting. When auto-approve is enabl
+       param body.email: str, in every success; given by the task
+       param body.first_name: str, in every success; constant 'Sarah' | 'Technical'
+       param body.last_name: str, in every success; constant 'Lead' | 'Thompson'
+       param path.p0: str, in every success; zoom:meetings.id (from get_zoom/v2/users/{id}/meetings or post_zoom/v2/users/{id}/meetings)
+       param doc.meetingId: string, required (docs only)
+       transition [body.email,body.first_name,body.last_name,path.p0] conf=0.75 v1: ok->zoom/v2/meetings/{id}/registrants x2
+          side effect x2: zoom:meetings.join_url changed
+  [item] zoom/v2/meetings/{id}/{id}  visits=0 parent=zoom/v2/meetings/{id} entity=zoom:meetings
+    op get_zoom/v2/meetings/{id}/{id}  documented/advertised, never executed  -- Fetch a summary for a given meeting by its ID or UUID, including detai
+       param doc.meetingId: string, required (docs only)
+  [prefix] zoom/v2/users  visits=0 parent=zoom/v2 entity=zoom:users
+  [prefix] zoom/v2/users/{id}  visits=0 parent=zoom/v2/users entity=zoom:users
+  [collection] zoom/v2/users/{id}/meetings  visits=22 parent=zoom/v2/users/{id} entity=zoom:meetings
+    op get_zoom/v2/users/{id}/meetings  ok 19/24 conf=0.7692  -- Retrieve all meetings for a given user, including upcoming and past se
+       param path.p0: str, in every success; constant 'me'
+       param query.fields: str, in 1/19 successes; given by the task
+       param query.next_page_token: str, in 1/19 successes; given by the task
+       param query.p0: str, in 2/19 successes; constant 'me'
+       param query.page_number: int, in 4/19 successes; given by the task
+       param query.page_size: int, in 13/19 successes; given by the task
+       param query.type: str, in 13/19 successes; constant 'scheduled' | 'upcoming'
+       param doc.userId: string, required (docs only)
+       failure x4: 401 No zoom account is connected to this workspace (no credentials configured for this ser
+       failure x1: 404 Unknown API URL: <id>  => fix: retry unchanged x1
+       transition [path.p0] conf=0.5556 v1: err:401 No zoom account is connected to this workspace (no credentials x2, err:404 Unknown API URL: <id> x1, ok->zoom/v2/users/{id}/meetings x4
+       transition [path.p0,query.fields,query.page_size,query.type] conf=0.6667 v1: ok->zoom/v2/users/{id}/meetings x1
+       transition [path.p0,query.next_page_token,query.page_size,query.type] conf=0.6667 v1: ok->zoom/v2/users/{id}/meetings x1
+       transition [path.p0,query.p0] conf=0.5 v1: err:401 No zoom account is connected to this workspace (no credentials x1, ok->zoom/v2/users/{id}/meetings x1
+       transition [path.p0,query.p0,query.page_size] conf=0.6667 v1: ok->zoom/v2/users/{id}/meetings x1
+       transition [path.p0,query.page_number,query.page_size,query.type] conf=0.8333 v1: ok->zoom/v2/users/{id}/meetings x4
+    op post_zoom/v2/users/{id}/meetings  ok 3/3 conf=0.8  -- Schedule a new Zoom meeting for the specified user.
+       param body.agenda: str, in 2/3 successes; given by the task
+       param body.duration: int, in every success; given by the task
+       param body.host_email: str, in 1/3 successes; given by the task
+       param body.settings.approval_type: int, in 2/3 successes; given by the task
+       param body.settings.waiting_room: bool, in 2/3 successes; constant 'False'
+       param body.start_time: str, in 2/3 successes; given by the task
+       param body.timezone: str, in every success; given by the task
+       param body.topic: str, in every success; given by the task
+       param body.type: int, in every success; given by the task
+       param path.p0: str, in every success; zoom:users.id (from post_zoom/v2/users/{id}/meetings)
+       transition [body.agenda,body.duration,body.settings.approval_type,body.settings.waiting_room,body.start_time,body.timezone,body.topic,body.type,path.p0] conf=0.6667 v1: ok->zoom/v2/users/{id}/meetings x1
+       transition [body.agenda,body.duration,body.timezone,body.topic,body.type,path.p0] conf=0.6667 v1: ok->zoom/v2/users/{id}/meetings x1
+       transition [body.duration,body.host_email,body.settings.approval_type,body.settings.waiting_room,body.start_time,body.timezone,body.topic,body.type,path.p0] conf=0.6667 v1: ok->zoom/v2/users/{id}/meetings x1
+  [collection] zoom/v2/users/{id}/recordings  visits=0 parent=zoom/v2/users/{id} entity=zoom:recordings
+    op get_zoom/v2/users/{id}/recordings  documented/advertised, never executed  -- Retrieve cloud recordings for a user. Supports narrowing results by me
+       param doc.page_size: integer, optional (docs only)
+       param doc.topic: string, optional (docs only)
+       param doc.userId: string, required (docs only)
+  [collection] zoom/v2/users/{id}/webinars  visits=0 parent=zoom/v2/users/{id} entity=zoom:webinars
+    op get_zoom/v2/users/{id}/webinars  ok 0/1 conf=0.3333
+       param path.p0: str, in 0/0 successes; zoom:users.id (from post_zoom/v2/users/{id}/meetings)
+       failure x1: 404 No handler for GET <id>
+       transition [path.p0] conf=0.3333 v1: err:404 No handler for GET <id> x1
+  [prefix] zoom/v2/webinars  visits=0 parent=zoom/v2 entity=zoom:webinars
+  [prefix] zoom/v2/webinars/{id}  visits=0 parent=zoom/v2/webinars entity=zoom:webinars
+  [collection] zoom/v2/webinars/{id}/registrants  visits=0 parent=zoom/v2/webinars/{id} entity=zoom:registrants
+    op post_zoom/v2/webinars/{id}/registrants  documented/advertised, never executed  -- Register a new attendee for a Zoom webinar (type=2 meeting).
+       param doc.email: ?, required (docs only)
+       param doc.first_name: ?, required (docs only)
+       param doc.webinarId: string, required (docs only)
+  entity zoom:meetings  id_field=id records=478 fields: agenda, code, created_at, duration, host_id, id, join_url, message, registrant_id, start_time, status, timezone, topic, type
+     relation id -> zoom:users  basis={'same_id': 2} conf=0.75
+     relation registrant_id -> zoom:registrants  basis={'name': 2, 'value_match': 1} conf=0.6667
+  entity zoom:registrants  id_field=id records=43 fields: attendance_duration, company, create_time, duration, email, first_name, id, join_url, last_name, meeting_id, polls_responded, questions_asked, status, user_email
+     relation meeting_id -> zoom:meetings  basis={'name': 9, 'value_match': 31} conf=0.9697
+  entity zoom:users  id_field=id records=1 fields: agenda, created_at, duration, host_id, id, join_url, start_time, status, timezone, topic, type, uuid
+     relation id -> zoom:meetings  basis={'same_id': 2} conf=0.75
+
+== change events
+  [131] transition_regressed gmail/gmail/v1/users/{id}/messages|get_gmail/gmail/v1/users/{id}/messages|path.p0,query.maxResults,query.q (ep0005:6)
+  [180] transition_recovered gmail/gmail/v1/users/{id}/messages|get_gmail/gmail/v1/users/{id}/messages|path.p0,query.maxResults,query.q (ep0006:1)
+  [272] transition_regressed salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0009:24)
+  [276] transition_recovered salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0009:28)
+  [307] transition_regressed zoom/v2/users/{id}/meetings|get_zoom/v2/users/{id}/meetings|path.p0,query.page_size,query.type (ep0010:23)
+  [432] schema_changed get_calendly/{id}/{id} (ep0013:27)
+  [434] transition_regressed salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0013:29)
+  [445] transition_recovered salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0014:4)
+  [546] transition_regressed gmail/gmail/v1/users/{id}/messages|get_gmail/gmail/v1/users/{id}/messages|path.p0,query.maxResults,query.q (ep0017:2)
+  [553] transition_regressed salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0017:9)
+  [554] transition_recovered salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0017:10)
+  [581] transition_recovered gmail/gmail/v1/users/{id}/messages|get_gmail/gmail/v1/users/{id}/messages|path.p0,query.maxResults,query.q (ep0018:1)
+  [695] transition_regressed salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0021:8)
+  [696] transition_recovered salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0021:9)
+  [699] schema_changed get_gmail/gmail/v1/users/{id}/messages/{id} (ep0021:12)
+  [815] transition_regressed gmail/gmail/v1/users/{id}/messages|get_gmail/gmail/v1/users/{id}/messages|path.p0,query.maxResults,query.q (ep0023:22)
+  [846] transition_regressed salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0024:9)
+  [849] transition_recovered salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0024:12)
+  [850] transition_recovered gmail/gmail/v1/users/{id}/messages|get_gmail/gmail/v1/users/{id}/messages|path.p0,query.maxResults,query.q (ep0024:13)
+  [1060] transition_regressed slack/api/conversations.list|get_slack/api/conversations.list|query.limit (ep0032:7)
+  [1079] transition_regressed salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0032:26)
+  [1080] transition_recovered salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0032:27)
+  [1156] transition_recovered slack/api/conversations.list|get_slack/api/conversations.list|query.limit (ep0035:2)
+  [1170] transition_recovered zoom/v2/users/{id}/meetings|get_zoom/v2/users/{id}/meetings|path.p0,query.page_size,query.type (ep0035:16)
+  [1173] schema_changed get_zoom/v2/meetings/{id}/registrants (ep0035:19)
+  [1372] transition_regressed salesforce/services/data/v61.0/query|get_salesforce/services/data/v61.0/query|query.q (ep0040:16)

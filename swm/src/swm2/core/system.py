@@ -93,6 +93,16 @@ class SWMConfig:
     map_tokens: int = 600
     map_l3: bool = False
     map_l3_live: bool = False
+    # Structural environment map (swm3, swm2.smap), off by default. smap_learn: every observed transition is folded
+    # (LLM-free) into a task-local overlay during the task and merged into <root>/smap at task end. smap_plugin:
+    # the executor also gets the bounded brief (smap_tokens), the ``map`` query tool and state-conditioned hints
+    # (smap_hint_tokens); suggestions and whether they were followed go to <root>/smap_utilization.jsonl.
+    # smap_online=False freezes the overlay during the task (ablation).
+    smap_learn: bool = False
+    smap_plugin: bool = False
+    smap_tokens: int = 300
+    smap_hint_tokens: int = 60
+    smap_online: bool = True
     # Knowledge write policy (R2.2-R2.4, knowledge/hygiene.py), fixed when the repository is created: "enforce"
     # makes every transaction (L0, L2, L3) pass the promotion and identifier checks; "off" leaves them to the
     # learner tools only (they always apply them); None: the repository default ("off").
@@ -119,6 +129,21 @@ class SWMConfig:
     exec_max_tokens: int = 4096
     l3_margin: float = 0.02
     l3_held_back: int = 200
+    # SWM3 experience pipeline (swm2.experience). experience_pipeline: every episode's raw record is written to
+    # <root>/experience/ before L0/L2/L3 and a durable job extracts a structured experience from it without an LLM
+    # (kind "example", payload swm3.experience/1, author learner/XP). The entries are not served by the ordinary
+    # briefing or the pull channel (situation field "experience"). experience_serving: ExperiencePlugin adds the
+    # top experience_k rendered experiences (<= experience_tokens) to the briefing. experience_enrich: a second job
+    # asks the learner LLM for a better goal / conditions / exceptions and validates every claim against the trace.
+    # experience_recover_orphans: learn from the raw record of a task killed before its checkpoint (off: the record
+    # is parked and the task's re-run is learned from, which keeps a restart byte-identical to its checkpoint).
+    experience_pipeline: bool = True
+    experience_serving: bool = False
+    experience_enrich: bool = False
+    experience_recover_orphans: bool = False
+    experience_k: int = 2
+    experience_tokens: int = 400
+    experience_enrich_max_tokens: int = 700
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
         """The executor budget this config gives on ``dev``: explicit fields win over ``dev.protocol``."""
@@ -242,6 +267,33 @@ class SWMv2:
         self._episodes = set(self.state["episode_ids"])
         self.set_llms(executor_llm=executor_llm, learner_llm=learner_llm, l1_llm=l1_llm)
         self.consolidator = Consolidator(margin=self.config.l3_margin, held_back=self.config.l3_held_back)
+        self.experience: Any = None
+        if self.config.experience_pipeline:  # SWM3: durable episode records + deterministic experience extraction
+            from swm2.experience import ExperiencePipeline  # noqa: PLC0415
+            cfg = self.config
+            self.experience = ExperiencePipeline(
+                self.root, self.repo, known=lambda ev: ev in self._episodes, journal=self._journal,
+                recover_orphans=cfg.experience_recover_orphans, enrich=cfg.experience_enrich,
+                enrich_max_tokens=cfg.experience_enrich_max_tokens)
+            self._xp_llm()
+            self._xp("recover", lambda xp: xp.recover())  # pending jobs and records of killed tasks
+
+    def _xp_llm(self) -> None:
+        xp = getattr(self, "experience", None)
+        if xp is not None:
+            xp.learner_llm = (Metered(self.learner_llm.llm, self.usage, "learner_XP")
+                              if (self.learner_llm is not None and self.config.experience_enrich) else None)
+
+    def _xp(self, op: str, fn: Callable[[Any], Any]) -> Any:
+        """One experience-pipeline call. It never breaks a task: an error is journaled, and what was not done stays
+        in the durable queue for the next drain (step start, load)."""
+        if self.experience is None:
+            return None
+        try:
+            return fn(self.experience)
+        except Exception as ex:  # noqa: BLE001
+            self._journal("experience_error", op=op, error=f"{type(ex).__name__}: {ex}"[:500])
+            return None
 
     def close(self) -> None:
         """Release processes the system holds: the world model's program sandbox worker (``WorldModel.close``).
@@ -292,6 +344,7 @@ class SWMv2:
                                    extra_tools=lambda lc: (call(self.skills, "learner_tools", lc, default=[]) or [])
                                    + procedure_tools(lc))
                    if self.learner_llm is not None else None)
+        self._xp_llm()
 
     def _open_map(self, head: str | None) -> Any:
         """The software map's own knowledge repository (``<root>/map``, ``swm2.map.store.MapStore``) when the config
@@ -319,6 +372,8 @@ class SWMv2:
         """Does an evidence id name something the system logged? (transition, feedback, episode record)"""
         if eid in self.wm.store.by_id or eid in self._feedback or eid in self._episodes:
             return True
+        if self.experience is not None and self.experience.resolves(eid):  # adopted records of killed tasks
+            return True
         e = self.repo.view.peek(eid)
         return e is not None and e.kind == "episode"
 
@@ -344,6 +399,14 @@ class SWMv2:
         field, so an episode-scoped entry is served only in its own episode. Agent-visible only."""
         return {policy_of(self.repo).episode_scope_field: episode} if episode else {}
 
+    def _xp_hidden(self) -> dict[str, str] | None:
+        """Extra retrieval situation that keeps experience entries out of the ordinary briefing and pull channel
+        (they are served by ``ExperiencePlugin`` only); None when the experience pipeline is off."""
+        if self.experience is None:
+            return None
+        from swm2.experience import HIDDEN_CONTEXT  # noqa: PLC0415
+        return dict(HIDDEN_CONTEXT)
+
     def plugins(self, task: Task, *, dev: Any = None, env: Any = None, trace: dict[str, Any] | None = None,
                 episode: str | None = None) -> list[Any]:
         """``episode``: the evidence id of the running episode (default: ``trace["evidence_id"]``), passed to
@@ -358,11 +421,15 @@ class SWMv2:
             out.append(KnowledgePlugin(self.repo, scope, budget_tokens=cfg.briefing_tokens,
                                        now_t=int(self.state["t"]) or None, trace=trace.setdefault("knowledge", {}),
                                        push_only=cfg.knowledge_push_only, context=ctx,
-                                       checklist_mode=cfg.checklist_mode))
+                                       checklist_mode=cfg.checklist_mode, hidden=self._xp_hidden()))
         if cfg.map_plugin and self.map_store is not None:
             from swm2.map.plugin import MapPlugin  # noqa: PLC0415
             out.append(MapPlugin(self.map_store, scope, env=dev.name if dev is not None else None,
                                  budget_tokens=cfg.map_tokens, trace=trace.setdefault("map", {})))
+        if cfg.experience_serving and self.experience is not None:
+            from swm2.experience import ExperiencePlugin  # noqa: PLC0415
+            out.append(ExperiencePlugin(self.repo, scope, k=cfg.experience_k, budget_tokens=cfg.experience_tokens,
+                                        trace=trace.setdefault("experience_served", {})))
         if cfg.use_wm_plugin:
             tools = [s["function"]["name"] for s in env.tool_schemas()] if env is not None else []
             out.append(WorldModelRuntime(self.inner_wm, keyer, in_task=cfg.in_task_learning,
@@ -377,6 +444,12 @@ class SWMv2:
         sp = call(self.skills, "plugin", task)
         if sp is not None:
             out.append(sp)
+        if cfg.smap_learn or cfg.smap_plugin:  # structural map (swm2.smap): learns in after_action, flag-guarded
+            from swm2.smap.plugin import smap_plugin_for  # noqa: PLC0415
+            out.append(smap_plugin_for(self.root, learn=cfg.smap_learn, serve=cfg.smap_plugin,
+                                       online=cfg.smap_online, brief_tokens=cfg.smap_tokens,
+                                       hint_tokens=cfg.smap_hint_tokens, trace=trace.setdefault("smap", {}),
+                                       env_name=str(getattr(dev, "name", "") or "env")))
         if cfg.utilization_tracking:
             from swm2.runtime.utilization import UtilizationPlugin  # noqa: PLC0415
             kp = next((p for p in out if getattr(p, "name", None) == "knowledge"), None)
@@ -425,6 +498,7 @@ class SWMv2:
         if self.executor_llm is None:
             raise RuntimeError("no executor LLM configured")
         cfg = self.config
+        self._xp("drain", lambda xp: xp.drain())  # step start: jobs left pending or failed-retryable earlier
         n = int(self.state["n_episodes"]) + 1
         epid = f"ep{n:04d}"
         t = int(task.meta.get("t", self.state["t"])) if isinstance(task.meta, dict) else int(self.state["t"])
@@ -465,6 +539,15 @@ class SWMv2:
             surprises.setdefault(e["id"], e)
         surprises_l = list(surprises.values())
         tr_ids = [s["id"] for s in wtrace.get("steps", [])]
+        if self.experience is not None:  # SWM3: raw record + jobs on disk before any learning (L0, L2, L3)
+            from swm2.experience import build_raw  # noqa: PLC0415
+            self._xp("record", lambda xp: xp.record(build_raw(
+                episode_id=ep_ev, env=dev.name, ref=ref, t=t, scope=scope, instruction=task.instruction,
+                transitions=[x.as_dict() for x in ep.transitions], feedback={**fb.as_dict(), "id": fb_id},
+                final=ep.final, stopped=ep.stopped, usage=ep.usage.as_dict(),
+                provenance={"source": "run_task", "repo_head": self.repo.head, "protocol": proto},
+                keyer=dev.action_key, is_read=self.wm.is_read,
+                ids={s["step"]: s["id"] for s in wtrace.get("steps", []) if "id" in s})))
         # ---------------------------------------------------------------- L0: episode record + docket clustering
         with self.repo.transaction(f"L0 episode {epid} ({ref})", t=t, author="learner/L0") as tx:
             tx.add(Entry(id=f"e-{epid}", kind="episode", status="confirmed", scope=Scope(paths=[scope] if scope else []),
@@ -478,6 +561,10 @@ class SWMv2:
             docket_ops = write_docket(tx, self.wm, cluster_surprises(surprises_l), scope=scope, episode_ev=ep_ev)
             tx.note(provenance={"episode": ep_ev, "level": "L0"})
         l0_commit = tx.result.snapshot_id if tx.result else None
+        xp_out = None
+        if self.experience is not None:  # deterministic extraction: needs no LLM and does not wait for L2
+            self._xp("extract", lambda xp: xp.drain(("extract",)))
+            xp_out = self._xp("outcome", lambda xp: xp.files.outcome(ep_ev))
         self.inner_wm.reports.clear()
         call(self.skills, "on_episode", ep, fb, episode_id=epid, env_name=dev.name, dev=dev)
         rec: dict[str, Any] = {"episode": epid, "ref": ref, "t": t, "scope": scope, "feedback": fb.as_dict(),
@@ -500,6 +587,12 @@ class SWMv2:
                                actions=list(dict.fromkeys(s["key"] for s in wtrace.get("steps", []))))
             trace["l2"] = self.learn(view, t=t)
             rec["l2"] = {k: trace["l2"][k] for k in ("engine", "stopped", "tool_calls", "ok_calls", "commits")}
+        if self.experience is not None:
+            if cfg.experience_enrich:
+                self._xp("enrich", lambda xp: xp.drain(("enrich",)))
+            rec["experience"] = trace["experience"] = (
+                {"skip_reason": xp_out.get("skip_reason"), "results": xp_out.get("results", [])}
+                if xp_out is not None else {"pending": True})
         # ---------------------------------------------------------------- L3 every K tasks
         self.state["n_episodes"] = n
         self.state["t"] = t + 1
@@ -693,7 +786,8 @@ class SWMv2:
         """Byte-level digests of what the agent would be served and predicted (criterion I)."""
         probes = probes or [(p, p.meta.get("scope", "")) for p in self.default_probes()]
         now = int(self.state["t"]) or None
-        texts = [KnowledgePlugin(self.repo, sc, budget_tokens=self.config.briefing_tokens, now_t=now).package(task).text
+        texts = [KnowledgePlugin(self.repo, sc, budget_tokens=self.config.briefing_tokens, now_t=now,
+                                 hidden=self._xp_hidden()).package(task).text
                  for task, sc in probes]
         qs = self.wm.store.queries[-n_queries:]
         preds = [self.wm.predict(q).to_dict() for q in qs]
