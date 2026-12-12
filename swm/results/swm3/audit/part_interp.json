@@ -1,0 +1,175 @@
+[
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "generated skill source is only ast.parse'd and tree-walked, never exec/eval/compile'd",
+  "verdict": "PASS",
+  "evidence": "Own AST scan of interp.py and _interp_child.py (2 passing tests): 0 calls to exec/eval/compile/__import__/globals/locals/vars/setattr/open; imports limited to ast, json, operator, re, sys, time, dataclasses, typing; exactly 2 getattr(obj, <non-constant>) sites, both whitelist-guarded (Interpreter._method after 'name not in allowed'; _set_op with literal names); ast used only via parse/walk/iter_child_nodes; the child's single exec_module loads argv[3] supplied by the parent, nothing from the job. grep of src/swm2/skills for in-process exec fallbacks: none. Audited at 23285a606; interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, dialect.py unchanged in the working tree at the end of the audit.",
+  "defects": []
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "values are plain data only; no attribute access except whitelisted method calls",
+  "verdict": "PARTIAL",
+  "evidence": "112 attack skills x 2 backends in test_attack_is_stopped pass: attribute chains via method return values, bound methods, exception attributes/tracebacks, closure cells/globals/code, defaults, generator frames, str.format/format_map/translate/maketrans/encode, f-string nested specs and !r/!s/!a on interpreter objects, %-format tricks, NFKC lookalike names and dunders, decorators, global/nonlocal, walrus, match, async, yield, annotations (never evaluated), non-plain returns and call() arguments. One host object type leaks.",
+  "defects": [
+   {
+    "id": "INT-5",
+    "severity": "low",
+    "defect": "On Python >= 3.12 slice is hashable: d[1:2]=v stores a host slice object as a dict key; the skill can hold, iterate out and stringify it, and nest closures in it. No escape found (return and call() reject it).",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_slice_objects_are_first_class_non_plain_values"
+   },
+   {
+    "id": "INT-12",
+    "severity": "low",
+    "defect": "Non-finite floats (inf/nan) are returned as 'plain JSON' and reach the model as Infinity/NaN tokens.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_non_finite_floats_are_returned_as_plain_json"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "all environment effects go through EffectBroker.handle (capabilities, budget, dry-run, effect contract enforced outside the skill)",
+  "verdict": "PARTIAL",
+  "evidence": "Passing: undeclared action refused and uncatchable in 4 shapes (try/except/finally, nested function, lazy map, loop-continue); action budget holds across composition (exactly 5 env calls with max_actions=5); dry run stops the first write with env untouched; non-string action and newline-injected action refused; argument and observation objects are detached (mutation does not reach caller or environment); 9 odd observation types (3000-deep, 5 MB string, 500k list, object, bytes, set, nan, deep JSON text, big-int text) executed once, logged, fail safe. Failing: a component skill named 'call' bypasses the broker for reads of the result (forged observation, env.log empty), and a non-JSON-key observation leaves an executed write out of the broker log.",
+  "defects": [
+   {
+    "id": "INT-2",
+    "severity": "high",
+    "defect": "Interpreter._lookup resolves skill globals before runtime builtins and load() accepts any function name: a component skill named check / require / call / json_loads / len replaces the runtime helper for every skill in the run. A failing check(False) becomes a no-op with run.ok=True and no violation; call() returns a forged observation without the broker seeing a request. Both backends.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_component_skill_named_like_a_runtime_name_shadows_it"
+   },
+   {
+    "id": "INT-2b",
+    "severity": "high",
+    "defect": "static_gate passes every reject-level check for a skill whose own name is check, require or call (helper_misuse skips the top-level function; synthesis' name pattern admits these names).",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_static_gate_accepts_a_skill_named_like_a_dialect_helper"
+   },
+   {
+    "id": "INT-7",
+    "severity": "medium",
+    "defect": "EffectBroker.handle runs json.dumps(obs) after executing the action and before logging it, outside the try: an observation dict with non-JSON keys raises TypeError out of run_sandboxed; the environment executed the write but broker.log (source for contract checking, read-back, accounting) has no entry. Both backends.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_executed_write_missing_from_broker_log_when_observation_is_not_json"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "resource limits (fuel, depth, size, int bits, deadline) are uncatchable",
+  "verdict": "FAIL",
+  "evidence": "Uncatchability itself holds: 13 catch/suppress shapes (try/except/bare except/finally-return, nested functions, lazy iterators, sort keys, generator expressions, retry loops) all end with the resource error. ~45 size/int/recursion bombs (int('9'*10**6), 10**10**6, shifts, repeats, ljust/center/zfill, replace, join, split, f-string widths, json_dumps indent, self-referential structures in str/json/==/in/%, 100k-deep == and sort) are stopped. But the limits can be exceeded or sidestepped in four ways.",
+  "defects": [
+   {
+    "id": "INT-1",
+    "severity": "high",
+    "defect": "A 400,000-deep nested tuple (1.6M of 2M fuel) used as a dict key / set member / 'in' operand / dict.get key segfaults CPython 3.13 (tuple hash recurses on the C stack). Interpreter._key -> _measure bounds units but not nesting depth unless serialize=True. Under backend interp this kills the host process (return code -11, 4 variants). Under interp-proc only the child dies (fails closed, SandboxError).",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_deep_tuple_hash_segfaults_the_host_process_under_backend_interp"
+   },
+   {
+    "id": "INT-3",
+    "severity": "medium",
+    "defect": "Backend interp checks the clock only between nodes; list.count(str) skips the operand measure. One host call over 100,000 x 1M-char strings ran 22.8 s with wall_s=1 and the run returned ok=True, timed_out=False (nothing checks the deadline after the last node). Scaled-down test: 2.1 s with wall_s=0.5, ok=True. One overshoot per run. interp-proc is killed at wall_s+2 s (3.08 s measured).",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_single_host_call_overruns_the_wall_clock_and_the_run_still_succeeds"
+   },
+   {
+    "id": "INT-4",
+    "severity": "medium",
+    "defect": "Memory: the allocation budget counts abstract units, not bytes, and %-formatting has no pre-check. Peak RSS growth of the host under default limits: 579 MB (lists of non-BMP one-char strings) and 703 MB ('%(a)9999s'*70000 % {...}, a 700M-char transient). The interp-proc child sets no RLIMIT_AS/RLIMIT_DATA.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_memory_grows_past_512mb_inside_the_interpreter_limits"
+   },
+   {
+    "id": "INT-6",
+    "severity": "low",
+    "defect": "json_loads (and call() observations) bypass per-value caps: a 13,953-bit int (cap 4,096) and a 300,001-element list (cap 100,000) are held by the skill. Later arithmetic is still guarded.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_json_loads_bypasses_the_per_value_caps"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "a failed check cannot be swallowed",
+  "verdict": "FAIL",
+  "evidence": "Holds for 7 swallow shapes with the real check (try/except, finally-return, loop-continue, nested function, lazy iterator, cyclic message, 1M-char message): claimed_ok but run.ok False with a 'check failed' violation, both backends. Fails as soon as the name 'check' is rebound: the interpreter does not protect helper names. The static gate's 'helpers' pre-filter catches 10 in-function rebinding variants (passing test) but not the component-name route (INT-2/INT-2b).",
+  "defects": [
+   {
+    "id": "INT-2c",
+    "severity": "medium",
+    "defect": "At executor level (run_sandboxed, no static gate) a skill that rebinds check locally (assignment, lambda, nested def, NFKC lookalike) runs to ok=True with no violation; routing.pre_holds, revalidation and any direct caller rely entirely on the admission-time pre-filter.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_interpreter_itself_lets_a_skill_rebind_check"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "requesting nsbox on macOS fails closed with a recorded reason and never falls back to in-process exec",
+  "verdict": "PASS",
+  "evidence": "3 passing tests (backend argument, SWM2_SKILL_BACKEND=nsbox, set_backend): select_backend stays 'nsbox'; run has error_type SandboxUnavailable with the platform reason and 'nothing was executed'; env.log, env.sent and broker.log empty; no subprocess spawned; isolation ''. Unknown backend name raises ValueError. Their mutant 'fallback to interp' is killed by their suite.",
+  "defects": [
+   {
+    "id": "INT-10",
+    "severity": "low",
+    "defect": "backend_family maps any unknown string to the exec family 'python': a record whose validated_backend is '', 'INTERP' or garbage is accepted when the active backend is nsbox.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_unknown_validated_backend_is_treated_as_nsbox_family"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "interp-proc runs in a seatbelt-sandboxed child with rlimits; parent kills at the deadline; protocol cannot be forged",
+  "verdict": "PASS",
+  "evidence": "Own probe under the real profile on this host: 30 operations denied (read of 3 home files, home listing, repo file, /etc/passwd, temp file; writes to 6 directories and /dev/null; mkdir/unlink/rename/chmod; TCP local and external, UDP send, unix bind, listen, DNS; fork, exec, posix_spawn, signalling the parent); environment is LANG and PATH only. Parent kill: child stalled in one host call with cpu_s=60, wall_s=1 killed at 3.08 s, exit -9, Timeout, 0 leftover children. Child segfault fails closed. Forged result lines in check messages and call arguments do not change the outcome; 2000 check_failed messages trip the message limit. Not verified: non-macOS hosts (no OS sandbox there by design).",
+  "defects": [
+   {
+    "id": "INT-8",
+    "severity": "low",
+    "defect": "Seatbelt profile has a global (allow file-read-metadata): stat() of any home-directory file succeeds (existence, size, mtime); contents stay denied.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_interp_proc_profile_leaks_file_metadata_of_the_home_directory"
+   },
+   {
+    "id": "INT-9",
+    "severity": "low",
+    "defect": "Backends in one validation family differ: a 300,000-char Latin-1 or 100,000-emoji result (under max_str) is \\u-escaped past max_line_bytes and killed as 'oversized message' under interp-proc while interp returns it.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_interp_proc_rejects_results_that_interp_accepts"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "boundary from the caller side (malformed / mistyped arguments)",
+  "verdict": "PARTIAL",
+  "evidence": "Non-string keys and unexpected parameters give a recorded TypeError; arguments are detached by a JSON round trip.",
+  "defects": [
+   {
+    "id": "INT-11",
+    "severity": "low",
+    "defect": "run_sandboxed does dict(args) first: args of None, a list or a str raise out of the executor instead of a failed run.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_malformed_caller_arguments_raise_instead_of_failing_closed"
+   },
+   {
+    "id": "INT-11b",
+    "severity": "low",
+    "defect": "Non-JSON argument values (set, object, bytes) are silently stringified (json.dumps default=str) and passed to the skill.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_non_json_caller_arguments_are_silently_stringified"
+   },
+   {
+    "id": "INT-13",
+    "severity": "low",
+    "defect": "Method keyword arguments collide with implementation parameter names: d.update(I=1, o=2) raises a TypeError naming interpreter internals.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_dict_update_keywords_collide_with_interpreter_parameter_names"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "mutation testing of their interpreter test suite (5 test files, 26 mutants)",
+  "verdict": "PARTIAL",
+  "evidence": "26 single mutants on a temp copy. 19 killed for a reason tied to the mutation (deadline check, catchable resource errors, unrecorded check, non-plain return, catchable refusal, dunder names, undetached args, unchecked call args, nsbox fallback, seatbelt allow-default, no parent kill, backend-mismatch never refuses, static-gate interp check as flag, dropped child check messages, fuel off, private attributes, unlimited budget, dry run off, run.ok ignoring violations). 6 survive: M04 int bit cap removed from _out; M06 serialise nesting limit removed; M09 cumulative allocation budget disabled; M10 str repeat pre-check removed (the post-allocation check still fires); M13 call depth limit removed (host RecursionError backstop); M23 runtime method whitelist skipped for str (static check still rejects). M12 was an ineffective mutant and is not counted. Caveat: a no-op baseline on the temp copy fails their test_plugin_refuses_a_skill_validated_under_another_backend_until_revalidated, because other engineers' uncommitted edits to plugin.py/record.py landed during the audit; that test also fails in the working tree now. Kills attributed only to that test were rerun without stop-on-first-failure and reclassified.",
+  "defects": [
+   {
+    "id": "INT-M",
+    "severity": "medium",
+    "defect": "Their suite does not detect removal of the int bit cap, the serialise nesting limit or the cumulative allocation budget.",
+    "reproducer": null
+   }
+  ]
+ }
+]

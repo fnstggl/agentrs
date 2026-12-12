@@ -1,0 +1,180 @@
+[
+ {
+  "component": "smap",
+  "claim": "typed structural graph distinct from the predictor (resources, operations+params, entity schemas, relations, transitions with evidence, preconditions, failure modes)",
+  "verdict": "PARTIAL",
+  "evidence": "Real map results/swm3/smap/round2A (rebuilt byte-identical from results/swm3/backfill/system/episodes, 40 episodes, 1416 transitions): 37 apps, 399 resources (59 visited, 156 path prefixes), 290 operations (82 executed, 208 docs-only), 43 entities, 55 relations, 178 transitions, 54 value-flow edges, 35 failure modes, 12 fixes, 0 split transitions, 0 requires_ops, 0 availability conditions. All node kinds exist; content quality is uneven (see defects). 28 of 37 apps contain only documented, never-executed operations.",
+  "defects": [
+   {
+    "severity": "high",
+    "title": "Collections whose name contains '_' or a digit are templated as {id}: distinct collections merge into one polymorphic operation/entity. Real map: 6 of 7 calendly operations (get_calendly/{id} covers scheduled_events and event_types; entity calendly:root); inverse error get_zoom/v2/meetings/1/registrants (literal id kept).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_distinct_collections_are_not_merged_into_one_polymorphic_operation",
+    "detail": "root cause swm2.envs.ab._is_id used by smap.adapters.route_of"
+   },
+   {
+    "severity": "medium",
+    "title": "Child record typed as its parent entity when any scalar equals the path id (foreign key). Real map: post_zoom/v2/users/{id}/meetings yields zoom:users.id; relations zoom:meetings.id<->zoom:users (same_id); 'known' route to zoom:users is 'list meetings'.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_child_record_is_not_labelled_as_its_parent_entity",
+    "detail": "smap/adapters.py api_event 'action on an item' rule"
+   },
+   {
+    "severity": "medium",
+    "title": "id_field fixed by the first record seen; a create answering with a differently-cased key ('id' vs 'Id') is not a yield/create. Real map: POST sobjects/Lead, /Opportunity, /Account have empty creates/yields.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_create_is_learned_when_the_id_key_differs_in_case_between_read_and_create",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "Wrapped responses ({ok, channel:{id}}) get no id field: 13 of 43 real entities have id_field None (slack conversations.create/open/invite/setTopic, chat.postMessage, search.messages, calendly:*), so their results cannot feed any route; slack:conversations.history has id_field 'bot_id' (wrong).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_nested_envelope_id_is_learned_as_a_yield",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "Relations sample (all 55 judged by name/basis): 6 clearly wrong (zoom meetings<->users x2, salesforce:query.OwnerId->Account, ->Opportunity, query.AccountId->Opportunity, slack chat.postMessage.message.bot_id->conversations.history); 14 more hang off the pseudo-entity salesforce:query (every SOQL row is one entity type) and make all salesforce ids interchangeable for the planner (same_id edges cost 0.01, p=1.0).",
+    "reproducer": null,
+    "detail": "judgement from field/entity names only; no environment ground truth consulted"
+   },
+   {
+    "severity": "low",
+    "title": "Junk nodes: app 'example' (a host the agent guessed), gmail split across apps 'gmail' and 'googleapis'.",
+    "reproducer": null,
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "learned only from the agent's own observations (no hidden environment internals)",
+  "verdict": "PASS",
+  "evidence": "AST scan of src/swm2/smap/*.py: only imports from swm2 are envs.ab.{normalise_route,split_url}, map.l0.{is_error,mask_error,id_shape,type_name}, runtime.loop plugin types; plugin reads only tr.action/args/ok/observation/step, ctx.transitions/turn, task.id/instruction. build() output is identical with and without extra episode fields (feedback, instruction, hidden_state, per-transition reward/state). Real map rebuilt from episodes/*.json transitions[] equals the shipped map.json. Test: tests/swm2/audit/test_audit_smap.py::test_data_flow_uses_only_calls_and_observations and ...test_real_map_is_reproducible_from_saved_traces_and_never_marks_unexecuted_steps_verified. Caveat: _service() hard-codes the googleapis host convention (a prior, not an environment internal).",
+  "defects": []
+ },
+ {
+  "component": "smap",
+  "claim": "answers where-am-I / how-to-reach / which-operation / where-located / when-available / what-happens / exceptions on the real map (services: slack, gmail, salesforce)",
+  "verdict": "PARTIAL",
+  "evidence": "where-am-I: recognises slack/api/conversations.list, gmail/gmail/v1/users/{id}/messages/{id}; unseen slack route -> recognized False (API case is trivial: the resource is the URL just called). how-to-reach: post_slack/api/chat.postMessage -> [get_slack/api/conversations.list, post_slack/api/chat.postMessage] with body.channel <- slack:conversations.list.id (correct); post_gmail/.../messages/{id}/modify -> [get .../messages, modify] path.p1 <- gmail:messages.id (correct); post_slack/api/reactions.add -> unverified p=0.4 (correct labelling); salesforce record ids -> get .../search (executed once) ahead of .../query (198 ok). which-operation: 'post a message to a channel' -> post_slack/api/chat.postMessage; 'update lead status' -> patch .../sobjects/Lead/{id}; 'label an email' -> 3-way tie among labels ops, the executed modify op not in top 3. where-located: parent/children fields present (slack/api, gmail/gmail/v1/users/{id}/messages). when-available: EMPTY on the real map (availability() non-empty for 0 of 290 operations; 0 split transitions; 0 requires_ops). what-happens: outcome counts per arg pattern, side effects on 22 of 178 transitions (e.g. salesforce:Opportunity.StageName old->new), creates gmail:send. exceptions: 35 failure modes, 13 are '401 no account connected', 9 are 404 route errors; 12 fixes of which 7 are 'change query.q'. Entity routes: 30 of 43 entities 'known', 13 unknown (no id field); of the 30, 8 judged wrong (6 salesforce types via once-seen search + type-agnostic ids, zoom:users via list-meetings, slack:conversations.history.bot_id).",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "Free-text targets resolve across services: 'delete a slack message' -> delete_gmail/.../messages/{id}; 'send an email' -> get_slack/api/users.lookupByEmail (2 of 2 probes wrong).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_real_map_free_text_goal_resolves_inside_the_named_service",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "A target naming a resource/operation that is not in the map is answered status 'known' with a route to an unrelated node sharing a token (3 of 3 probes).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_unknown_resource_or_operation_target_is_answered_unknown",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "route planning never presents unknown edges as guaranteed",
+  "verdict": "PARTIAL",
+  "evidence": "PASS for never-executed operations: on the real map all 290 done:<op> goals checked; every step's verified flag equals n_for>0; no never-executed op gets status 'known' (>100 are 'unverified'). Bunker: unseen goal press:ledger is 'unverified' (p 0.4, note 'not guaranteed') until executed, then 'known'; dead end and unknown names -> 'unknown'; after a rename the replan is 'unknown', not invented. FAIL for known-failing and unknown targets (defects).",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "From a state whose observed flag is known to make the step fail (door power=off) the answer is status 'known', single step = the failing op (p 0.02, confidence 0.02); current flags are applied to the whole plan so the working detour is never proposed.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_route_from_a_state_known_to_fail_does_not_start_with_the_failing_step",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "Route follower (smap.agent.RoutePolicy) ignores the learned flag condition when binding a record and, after the predicted failure, bans the edge and stops: 0 of 3 seeds reach the goal without a caller-supplied pick predicate.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_route_follower_uses_the_known_flag_condition_to_choose_the_record",
+    "detail": ""
+   },
+   {
+    "severity": "low",
+    "title": "Stored call template always uses arg key 'control' although the adapter accepts 'target'/'id': routes cannot be re-issued in a 'target' environment.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_operation_is_reissued_with_the_argument_name_the_agent_used",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "change detection",
+  "verdict": "PARTIAL",
+  "evidence": "True positive verified: Bunker v2 (unlock renamed release) -> exactly 1 transition_regressed at the right ref, history kept, new control learned after one use, expected flag-dependent failure produces no change event (test_bunker_version_change_detected_replan_not_invented_then_relearned). Real map: 12 transition_regressed events, 0 of 12 are environment changes (6 argument-content SOQL errors INVALID_TYPE/MALFORMED_QUERY, 6 per-task '401 no account connected'); 11 recovered; final state leaves regressed=True on the salesforce query edge (198 ok / 13 err). 3 schema_changed events (calendly/{id}/{id} resource.created_at; gmail message body_plain; zoom registrants all 7 fields = an empty/different-shape response), none verified as real schema changes.",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "Failure caused by argument content is logged as a regression; false-positive rate on the real map 12/12.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_argument_dependent_failure_is_not_recorded_as_an_environment_regression",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "Consequence: +2 cost and recent-window confidence 0.5 demote the 198-ok query edge below a once-executed search edge, with a 'used to work and failed last time' warning.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_real_map_planner_prefers_the_198x_verified_query_over_a_once_seen_search",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "updated online within a task (entry learned at action k answerable at k+1)",
+  "verdict": "PASS",
+  "evidence": "Real SWMv2.step on ToyShopDev with smap_learn+smap_plugin, own scripted executor: map(what_happens get_order) before the action -> unknown; after action k -> known; how_to_reach and describe -> known; with smap_online=False the same three -> unknown; both merge at task end. test_online_availability_k_to_k_plus_1_through_real_swmv2_step. Ran against working-tree core/system.py and runtime/loop.py (modified by others, uncommitted) on HEAD 23285a606.",
+  "defects": []
+ },
+ {
+  "component": "smap",
+  "claim": "persisted (survives restart), discovery and planning on a different topology",
+  "verdict": "PASS",
+  "evidence": "Auditor env Bunker (branch, cycle, dead end, flag-conditional failure, unseen control): discovery asserts branch/cycle/dead-end edges, {id}-templated door view, split on power only (not weight). Two real subprocesses (train; plan) with different pids: second loads 3 episodes, recognises lobby, returns a 3-step known route, navigates an unseen seed in 4 steps, 0 invalid; re-merge of the same episode is a no-op; versions.jsonl 1,2,3.",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "merge_episode is load->replay->save without a lock: a merge that lands between another merge's load and save is lost although both report merged=True (deterministic interleaving reproducer).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_concurrent_merges_do_not_lose_an_episode",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "checker (python -m swm2.smap.check) rejects a predictor-only store",
+  "verdict": "FAIL",
+  "evidence": "Rejected correctly: right keys with empty content (exit 1), missing schema tag, wm-tagged store, non-dict JSON, truncated JSON (exit 2), each of relations/entities/transitions emptied. Accepted with exit 0: (a) a hand-written 1-resource store with zero episodes, clock 0, dangling evidence refs, an empty field schema and an empty-basis relation; (b) per-(action, arg pattern) outcome statistics written under the map's key names: only self-loops, no hierarchy, no episodes. A schema-tagged store with a malformed relation makes the checker die with a KeyError traceback (non-zero exit, no JSON verdict).",
+  "defects": [
+   {
+    "severity": "high",
+    "title": "Checker passes a hand-written store with no observation behind it.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_checker_rejects_a_hand_written_store_with_no_observation_behind_it",
+    "detail": ""
+   },
+   {
+    "severity": "high",
+    "title": "Checker passes a predictor store dressed with map keys.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_checker_rejects_a_predictor_store_dressed_with_map_keys",
+    "detail": ""
+   },
+   {
+    "severity": "low",
+    "title": "Uncaught KeyError on a schema-tagged but malformed store.",
+    "reproducer": null,
+    "detail": "relation without 'basis' -> traceback in query.edges"
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "mutation testing of tests/swm2/smap (13 tests) and the checker",
+  "verdict": "PARTIAL",
+  "evidence": "40 single mutants applied to a temp copy, their suite run per mutant: 25 killed, 15 survived. Checker mutants: 9, of which 6 survived (replan not checked, queries not required at all, preconditions not required, transitions need no evidence, operations_with_params not required, how_to_reach 'unknown' accepted). M30 is near-equivalent (only present/absent totals lost).",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "Surviving mutants (untested mechanisms): M02 purity gate off; M04 input-error guard off; M05 confidence ignores recent outcomes; M07 documented-only edge p=0.99; M09 known failing flag ignored in p; M15 checker: replan not checked; M16 checker: queries not required; M17 checker: preconditions not required; M18 checker: transitions need no evidence; M20 screen signature ignores field keys; M24 value-flow precondition dropped; M28 recovered event not logged; M30 availability evidence not recorded; M37 checker: operations_with_params not required; M39 checker: how_to_reach 'unknown' accepted",
+    "reproducer": null,
+    "detail": "full table in the audit report"
+   }
+  ]
+ }
+]

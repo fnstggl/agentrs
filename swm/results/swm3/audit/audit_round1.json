@@ -1,0 +1,963 @@
+[
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "generated skill source is only ast.parse'd and tree-walked, never exec/eval/compile'd",
+  "verdict": "PASS",
+  "evidence": "Own AST scan of interp.py and _interp_child.py (2 passing tests): 0 calls to exec/eval/compile/__import__/globals/locals/vars/setattr/open; imports limited to ast, json, operator, re, sys, time, dataclasses, typing; exactly 2 getattr(obj, <non-constant>) sites, both whitelist-guarded (Interpreter._method after 'name not in allowed'; _set_op with literal names); ast used only via parse/walk/iter_child_nodes; the child's single exec_module loads argv[3] supplied by the parent, nothing from the job. grep of src/swm2/skills for in-process exec fallbacks: none. Audited at 23285a606; interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, dialect.py unchanged in the working tree at the end of the audit.",
+  "defects": []
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "values are plain data only; no attribute access except whitelisted method calls",
+  "verdict": "PARTIAL",
+  "evidence": "112 attack skills x 2 backends in test_attack_is_stopped pass: attribute chains via method return values, bound methods, exception attributes/tracebacks, closure cells/globals/code, defaults, generator frames, str.format/format_map/translate/maketrans/encode, f-string nested specs and !r/!s/!a on interpreter objects, %-format tricks, NFKC lookalike names and dunders, decorators, global/nonlocal, walrus, match, async, yield, annotations (never evaluated), non-plain returns and call() arguments. One host object type leaks.",
+  "defects": [
+   {
+    "id": "INT-5",
+    "severity": "low",
+    "defect": "On Python >= 3.12 slice is hashable: d[1:2]=v stores a host slice object as a dict key; the skill can hold, iterate out and stringify it, and nest closures in it. No escape found (return and call() reject it).",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_slice_objects_are_first_class_non_plain_values"
+   },
+   {
+    "id": "INT-12",
+    "severity": "low",
+    "defect": "Non-finite floats (inf/nan) are returned as 'plain JSON' and reach the model as Infinity/NaN tokens.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_non_finite_floats_are_returned_as_plain_json"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "all environment effects go through EffectBroker.handle (capabilities, budget, dry-run, effect contract enforced outside the skill)",
+  "verdict": "PARTIAL",
+  "evidence": "Passing: undeclared action refused and uncatchable in 4 shapes (try/except/finally, nested function, lazy map, loop-continue); action budget holds across composition (exactly 5 env calls with max_actions=5); dry run stops the first write with env untouched; non-string action and newline-injected action refused; argument and observation objects are detached (mutation does not reach caller or environment); 9 odd observation types (3000-deep, 5 MB string, 500k list, object, bytes, set, nan, deep JSON text, big-int text) executed once, logged, fail safe. Failing: a component skill named 'call' bypasses the broker for reads of the result (forged observation, env.log empty), and a non-JSON-key observation leaves an executed write out of the broker log.",
+  "defects": [
+   {
+    "id": "INT-2",
+    "severity": "high",
+    "defect": "Interpreter._lookup resolves skill globals before runtime builtins and load() accepts any function name: a component skill named check / require / call / json_loads / len replaces the runtime helper for every skill in the run. A failing check(False) becomes a no-op with run.ok=True and no violation; call() returns a forged observation without the broker seeing a request. Both backends.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_component_skill_named_like_a_runtime_name_shadows_it"
+   },
+   {
+    "id": "INT-2b",
+    "severity": "high",
+    "defect": "static_gate passes every reject-level check for a skill whose own name is check, require or call (helper_misuse skips the top-level function; synthesis' name pattern admits these names).",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_static_gate_accepts_a_skill_named_like_a_dialect_helper"
+   },
+   {
+    "id": "INT-7",
+    "severity": "medium",
+    "defect": "EffectBroker.handle runs json.dumps(obs) after executing the action and before logging it, outside the try: an observation dict with non-JSON keys raises TypeError out of run_sandboxed; the environment executed the write but broker.log (source for contract checking, read-back, accounting) has no entry. Both backends.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_executed_write_missing_from_broker_log_when_observation_is_not_json"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "resource limits (fuel, depth, size, int bits, deadline) are uncatchable",
+  "verdict": "FAIL",
+  "evidence": "Uncatchability itself holds: 13 catch/suppress shapes (try/except/bare except/finally-return, nested functions, lazy iterators, sort keys, generator expressions, retry loops) all end with the resource error. ~45 size/int/recursion bombs (int('9'*10**6), 10**10**6, shifts, repeats, ljust/center/zfill, replace, join, split, f-string widths, json_dumps indent, self-referential structures in str/json/==/in/%, 100k-deep == and sort) are stopped. But the limits can be exceeded or sidestepped in four ways.",
+  "defects": [
+   {
+    "id": "INT-1",
+    "severity": "high",
+    "defect": "A 400,000-deep nested tuple (1.6M of 2M fuel) used as a dict key / set member / 'in' operand / dict.get key segfaults CPython 3.13 (tuple hash recurses on the C stack). Interpreter._key -> _measure bounds units but not nesting depth unless serialize=True. Under backend interp this kills the host process (return code -11, 4 variants). Under interp-proc only the child dies (fails closed, SandboxError).",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_deep_tuple_hash_segfaults_the_host_process_under_backend_interp"
+   },
+   {
+    "id": "INT-3",
+    "severity": "medium",
+    "defect": "Backend interp checks the clock only between nodes; list.count(str) skips the operand measure. One host call over 100,000 x 1M-char strings ran 22.8 s with wall_s=1 and the run returned ok=True, timed_out=False (nothing checks the deadline after the last node). Scaled-down test: 2.1 s with wall_s=0.5, ok=True. One overshoot per run. interp-proc is killed at wall_s+2 s (3.08 s measured).",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_single_host_call_overruns_the_wall_clock_and_the_run_still_succeeds"
+   },
+   {
+    "id": "INT-4",
+    "severity": "medium",
+    "defect": "Memory: the allocation budget counts abstract units, not bytes, and %-formatting has no pre-check. Peak RSS growth of the host under default limits: 579 MB (lists of non-BMP one-char strings) and 703 MB ('%(a)9999s'*70000 % {...}, a 700M-char transient). The interp-proc child sets no RLIMIT_AS/RLIMIT_DATA.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_memory_grows_past_512mb_inside_the_interpreter_limits"
+   },
+   {
+    "id": "INT-6",
+    "severity": "low",
+    "defect": "json_loads (and call() observations) bypass per-value caps: a 13,953-bit int (cap 4,096) and a 300,001-element list (cap 100,000) are held by the skill. Later arithmetic is still guarded.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_json_loads_bypasses_the_per_value_caps"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "a failed check cannot be swallowed",
+  "verdict": "FAIL",
+  "evidence": "Holds for 7 swallow shapes with the real check (try/except, finally-return, loop-continue, nested function, lazy iterator, cyclic message, 1M-char message): claimed_ok but run.ok False with a 'check failed' violation, both backends. Fails as soon as the name 'check' is rebound: the interpreter does not protect helper names. The static gate's 'helpers' pre-filter catches 10 in-function rebinding variants (passing test) but not the component-name route (INT-2/INT-2b).",
+  "defects": [
+   {
+    "id": "INT-2c",
+    "severity": "medium",
+    "defect": "At executor level (run_sandboxed, no static gate) a skill that rebinds check locally (assignment, lambda, nested def, NFKC lookalike) runs to ok=True with no violation; routing.pre_holds, revalidation and any direct caller rely entirely on the admission-time pre-filter.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_interpreter_itself_lets_a_skill_rebind_check"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "requesting nsbox on macOS fails closed with a recorded reason and never falls back to in-process exec",
+  "verdict": "PASS",
+  "evidence": "3 passing tests (backend argument, SWM2_SKILL_BACKEND=nsbox, set_backend): select_backend stays 'nsbox'; run has error_type SandboxUnavailable with the platform reason and 'nothing was executed'; env.log, env.sent and broker.log empty; no subprocess spawned; isolation ''. Unknown backend name raises ValueError. Their mutant 'fallback to interp' is killed by their suite.",
+  "defects": [
+   {
+    "id": "INT-10",
+    "severity": "low",
+    "defect": "backend_family maps any unknown string to the exec family 'python': a record whose validated_backend is '', 'INTERP' or garbage is accepted when the active backend is nsbox.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_unknown_validated_backend_is_treated_as_nsbox_family"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "interp-proc runs in a seatbelt-sandboxed child with rlimits; parent kills at the deadline; protocol cannot be forged",
+  "verdict": "PASS",
+  "evidence": "Own probe under the real profile on this host: 30 operations denied (read of 3 home files, home listing, repo file, /etc/passwd, temp file; writes to 6 directories and /dev/null; mkdir/unlink/rename/chmod; TCP local and external, UDP send, unix bind, listen, DNS; fork, exec, posix_spawn, signalling the parent); environment is LANG and PATH only. Parent kill: child stalled in one host call with cpu_s=60, wall_s=1 killed at 3.08 s, exit -9, Timeout, 0 leftover children. Child segfault fails closed. Forged result lines in check messages and call arguments do not change the outcome; 2000 check_failed messages trip the message limit. Not verified: non-macOS hosts (no OS sandbox there by design).",
+  "defects": [
+   {
+    "id": "INT-8",
+    "severity": "low",
+    "defect": "Seatbelt profile has a global (allow file-read-metadata): stat() of any home-directory file succeeds (existence, size, mtime); contents stay denied.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_interp_proc_profile_leaks_file_metadata_of_the_home_directory"
+   },
+   {
+    "id": "INT-9",
+    "severity": "low",
+    "defect": "Backends in one validation family differ: a 300,000-char Latin-1 or 100,000-emoji result (under max_str) is \\u-escaped past max_line_bytes and killed as 'oversized message' under interp-proc while interp returns it.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_interp_proc_rejects_results_that_interp_accepts"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "boundary from the caller side (malformed / mistyped arguments)",
+  "verdict": "PARTIAL",
+  "evidence": "Non-string keys and unexpected parameters give a recorded TypeError; arguments are detached by a JSON round trip.",
+  "defects": [
+   {
+    "id": "INT-11",
+    "severity": "low",
+    "defect": "run_sandboxed does dict(args) first: args of None, a list or a str raise out of the executor instead of a failed run.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_malformed_caller_arguments_raise_instead_of_failing_closed"
+   },
+   {
+    "id": "INT-11b",
+    "severity": "low",
+    "defect": "Non-JSON argument values (set, object, bytes) are silently stringified (json.dumps default=str) and passed to the skill.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_non_json_caller_arguments_are_silently_stringified"
+   },
+   {
+    "id": "INT-13",
+    "severity": "low",
+    "defect": "Method keyword arguments collide with implementation parameter names: d.update(I=1, o=2) raises a TypeError naming interpreter internals.",
+    "reproducer": "tests/swm2/audit/test_audit_interp.py::test_FINDING_dict_update_keywords_collide_with_interpreter_parameter_names"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py, plugin.py)",
+  "claim": "mutation testing of their interpreter test suite (5 test files, 26 mutants)",
+  "verdict": "PARTIAL",
+  "evidence": "26 single mutants on a temp copy. 19 killed for a reason tied to the mutation (deadline check, catchable resource errors, unrecorded check, non-plain return, catchable refusal, dunder names, undetached args, unchecked call args, nsbox fallback, seatbelt allow-default, no parent kill, backend-mismatch never refuses, static-gate interp check as flag, dropped child check messages, fuel off, private attributes, unlimited budget, dry run off, run.ok ignoring violations). 6 survive: M04 int bit cap removed from _out; M06 serialise nesting limit removed; M09 cumulative allocation budget disabled; M10 str repeat pre-check removed (the post-allocation check still fires); M13 call depth limit removed (host RecursionError backstop); M23 runtime method whitelist skipped for str (static check still rejects). M12 was an ineffective mutant and is not counted. Caveat: a no-op baseline on the temp copy fails their test_plugin_refuses_a_skill_validated_under_another_backend_until_revalidated, because other engineers' uncommitted edits to plugin.py/record.py landed during the audit; that test also fails in the working tree now. Kills attributed only to that test were rerun without stop-on-first-failure and reclassified.",
+  "defects": [
+   {
+    "id": "INT-M",
+    "severity": "medium",
+    "defect": "Their suite does not detect removal of the int bit cap, the serialise nesting limit or the cumulative allocation budget.",
+    "reproducer": null
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "every score-1.0 episode yields an experience, an association, or an explicit skip, independent of the L2 LLM",
+  "verdict": "PARTIAL",
+  "evidence": "Backfilled copy (40 episodes, 11 full-score): my own checker from raw files = their audit (own 11 / association 0 / skip 0, exit 0); every episode has raw+job(done)+outcome. Real SWMv2.step streams on ToyShopDev (6 tasks) with cfg.l2=False, L2 LLM raising, learner_llm=None, and no L1+no learner: every full-score episode listed exactly once as origin/support, decision present in the step record, audit ok (4 passing tests). Mutant M08 (extraction only when a learner LLM exists) and M23 (raw recorded after L2) are killed by their tests. PARTIAL because of XP-D4/XP-D5: an episode can be \"accounted\" by an association to a retired entry or its pitfall silently dropped.",
+  "defects": [
+   {
+    "id": "XP-D4",
+    "severity": "medium",
+    "title": "Dedup ignores entry status: after an experience is retired every later matching full-score episode is associated to the retired (never served) entry; audit still ok",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_retired_experience_swallows_later_full_score_episodes",
+    "detail": ""
+   },
+   {
+    "id": "XP-D5",
+    "severity": "medium",
+    "title": "Dedup discards the error->fix pitfall of a supporting full-score episode (only the origin's pitfalls are kept); a held negative with the same signature then stays in held/ for ever; outcome depends on arrival order",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_dedup_discards_the_pitfall_of_a_supporting_full_score_episode",
+    "detail": ""
+   },
+   {
+    "id": "XP-O1",
+    "severity": "low",
+    "title": "Observation, no failing test: SWMv2.step(learn=False) still extracts and stores (and confirms) experiences in the knowledge repository; record/extract hooks are not guarded by `learn` (ran 6-task stream with learn=False: 2 confirmed experiences)",
+    "reproducer": null,
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "durable idempotent job queue survives kill -9 between any two steps with exactly-once logical records",
+  "verdict": "PASS (with low-severity residue) for kills; FAIL for malformed queue files",
+  "evidence": "Real SIGKILL of a subprocess immediately before and immediately after each of the 33 os.replace calls of a 4-episode armed stream on the bare pipeline (66 kill points, own worker tests/swm2/audit/audit_xp_worker.py, not their SWM_XP_KILL_AT hooks): after restart + redelivery all 66 equal the uninterrupted run (experiences, sources, jobs, associations, held, audit ok), third start is a no-op. Same sweep inside a real SWMv2 step (22 renames x before/after = 44 points): 0 lost or duplicated experience sources; 40 points re-run the task under the same episode id with the killed record parked (orphans=1, documented default); 4 points (kill after the step checkpoint but before run_stream saves the stream position) re-run the same task ref as a new episode (n_episodes 5, support +1) - a run_stream at-least-once property outside the experience package. 3 trials of two processes racing on one root: consistent. Duplicate completion events x3 + restart: no-op (head unchanged). Truncated pending/done job file and truncated outcome: healed on recover(); unknown state: re-run idempotently. 28+5 kill tests in the file pass.",
+  "defects": [
+   {
+    "id": "XP-D1",
+    "severity": "medium",
+    "title": "One malformed job file (valid JSON without kind/episode_id, or non-numeric attempts) makes drain/recover/status raise (KeyError inside the except handler / ValueError); it sorts first so no later episode is ever extracted; SWMv2 only journals experience_error",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_one_malformed_job_file_blocks_the_whole_queue",
+    "detail": ""
+   },
+   {
+    "id": "XP-D2",
+    "severity": "low",
+    "title": "A torn pending job file is silently dropped from the queue until the next process start (drain() does not re-enqueue from raw records; only recover() does). Observed in exploration (drain -> nothing done, audit: unaccounted; recover in new process heals)",
+    "reproducer": null,
+    "detail": ""
+   },
+   {
+    "id": "XP-D3",
+    "severity": "low",
+    "title": "Kill between temp write and rename leaves .<name>.<pid>.tmp files (copies of episode data) under experience/ for ever: 19 of 33 kill-before-rename points",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_sigkill_before_rename_leaves_temp_files_forever",
+    "detail": ""
+   },
+   {
+    "id": "XP-D6",
+    "severity": "low",
+    "title": "A copy of a job file under another name is re-run on every drain and reported pending for ever",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_duplicated_job_file_stays_pending_forever",
+    "detail": ""
+   },
+   {
+    "id": "XP-D7",
+    "severity": "low",
+    "title": "record() of an existing episode id with different content displaces the raw record but leaves the experience committed from the first delivery: episode is origin of two experiences, first one's evidence dangling (their audit does flag it). With a score-0 redelivery the stale positive experience survives and the audit passes",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_redelivery_with_different_content_leaves_a_stale_experience",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "examples are grounded in real transitions",
+  "verdict": "PASS on the backfilled copy; one grounding defect in negatives",
+  "evidence": "All 12 stored experiences of the backfilled copy: every source episode/feedback/transition id resolves to the trace and raw record; score and ref equal the trace; pattern steps are the cited transitions in order with identical action keys (ok for positives, errored for \"fails\" steps); raw records equal the traces field by field. 0 unresolved. Mutant M14 (evidence ids shifted by one step) is killed by their tests but NOT by the audit CLI.",
+  "defects": [
+   {
+    "id": "XP-D8",
+    "severity": "low-medium",
+    "title": "A negative experience cites as \"contrast\" every full-score source of the matching positive experience, including supporting episodes whose trace never contained the error",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_negative_cites_a_contrast_episode_that_never_showed_the_error",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "no task-specific identifiers leak into reusable patterns/briefs",
+  "verdict": "FAIL",
+  "evidence": "Backfilled copy, own scan of reusable part + brief + rendering of 12 experiences: 0 e-mails, 0 numeric ids, 0 id-shaped/long tokens from the source episode (passing test); 0 kept constants that occur in the instruction or as a word in an earlier world observation; short kept values are API path constants/enums. BUT the `goal` field is the task instruction nearly verbatim: 100% of goal words are instruction words in all 12; 11 of 12 goals contain runs of >=10 consecutive instruction words (max 28; one goal reproduces 33 of the 34 instruction words with a single slot); 2 experiences (x-exp-48a417a59360b8e5, x-exp-55e9211811f2e324) carry a lower-case non-dictionary token that occurs in exactly 1 of the 40 task instructions (class: lowercase_nondictionary_token_unique_to_task; not printed). Synthetic full-score episodes, stored through the real pipeline (hygiene gate passes - it only inspects the one-line brief): 9 leak classes reproduce.",
+  "defects": [
+   {
+    "id": "XP-L1",
+    "severity": "medium",
+    "title": "goal = masked task instruction, near verbatim (task text served as \"Goal:\" line)",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_backfill_goal_is_the_task_instruction_nearly_verbatim",
+    "detail": ""
+   },
+   {
+    "id": "XP-L2",
+    "severity": "medium",
+    "title": "value copied out of a longer observation leaf (e.g. surname from a full-name field) is kept as a constant: _seen_before only matches whole leaves",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[substring_of_observation_leaf]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L3",
+    "severity": "medium",
+    "title": "value read from a non-JSON observation is kept as a constant (obs_values only takes quoted strings / 4+ digit numbers)",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[value_from_plain_text_observation]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L4",
+    "severity": "medium",
+    "title": "instance name used as a request-body dictionary key is kept verbatim (keys are slotted only when e-mail/identifier/3+ digits)",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[instance_name_as_argument_key]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L5",
+    "severity": "medium",
+    "title": "observation keyed by instance names leaks them through pattern[].returns and slots.*.from.field",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[observation_keyed_by_instance_names]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L6",
+    "severity": "medium",
+    "title": "instance slug in a URL path survives in the action key, hence in pattern, brief and rendering",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[instance_slug_in_url_path]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L7",
+    "severity": "medium",
+    "title": "person names that are in the sentence-starter list (Mark, Will, May ...) are never masked in goal",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[person_names_that_are_common_words]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L8",
+    "severity": "medium",
+    "title": "lower-case proper names in the instruction are never masked in goal",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[lowercase_names_in_instruction]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L9",
+    "severity": "low-medium",
+    "title": "unquoted lower-case instance words of an error message survive in pitfalls[].error.message",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[instance_words_in_error_message]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L10",
+    "severity": "low",
+    "title": "2-character values given in the instruction are never slotted (documented behaviour)",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience[two_character_values_from_instruction]",
+    "detail": ""
+   },
+   {
+    "id": "XP-L11",
+    "severity": "medium",
+    "title": "the hygiene gate (ExperiencePipeline.gate) inspects only entry.brief for identifiers, never the payload/body that is rendered and served; all cases above were stored",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_instance_values_leak_into_stored_reusable_experience",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "rendered experiences are reusable on a different task (parameterization sanity)",
+  "verdict": "PARTIAL",
+  "evidence": "Backfilled copy, 120 slots in 12 experiences: no slot references a non-existent or later step (0 bad refs, 0 forward refs); read steps that bind slots precede their use. But 65/120 slots (54%) have source \"agent\" (\"composed by you\"): all 12 SELECT queries are replaced wholesale by an opaque <query_n> with 0 mentions (object, fields and WHERE structure - the reusable part - are gone; essential constants wrongly slotted), 34 free-text slots likewise; of the 19 agent-sourced typed slots (id/name/date/number/datetime) 7 have values that occur verbatim inside an earlier world observation and 2 in an earlier documentation lookup, i.e. mis-bound as \"composed by you\" (whole-leaf matching only). Kept constants looked right (API path constants, enum values); none was instance data by my scan. Mutant M12 (all slot sources = agent) and M20 (never slot observed constants) results below.",
+  "defects": [
+   {
+    "id": "XP-P1",
+    "severity": "medium",
+    "title": "Queries and composed texts are slotted wholesale: the rendered procedure shows \"q: <query_1>\" with no structure (12/12 queries, 0 mentions)",
+    "reproducer": null,
+    "detail": "quantified with $TMPDIR script bind.py on the backfilled copy; no failing test added"
+   },
+   {
+    "id": "XP-P2",
+    "severity": "low-medium",
+    "title": "Slot source mis-binding: 9 of 19 typed agent-sourced slots have their value inside an earlier observation/documentation result (substring of a leaf) but are labelled composed-by-agent",
+    "reproducer": null,
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "negatives are labelled",
+  "verdict": "PASS",
+  "evidence": "Negative entries carry tags [experience, negative], payload polarity=negative, cause, roles fails/works, brief \"Pitfall (...)\", rendering \"Pitfall seen while / FAILS / WORKS\"; failed episodes without a full-score contrast are held, not stored (passing test test_ok_negatives_are_labelled_and_gated). Backfilled copy: 1 negative stored (5 sources incl. 1 contrast), 10 held, 16 explicit skips. Mutants M09 (failed episode labelled positive) and M21 (ungated negatives) killed by their tests; neither is detected by the audit CLI.",
+  "defects": []
+ },
+ {
+  "component": "experience",
+  "claim": "the audit exits non-zero when any eligible episode is unaccounted for",
+  "verdict": "PARTIAL",
+  "evidence": "CLI on tampered copies of the backfilled system: forged skip on an owned episode -> exit 1 (accounted_more_than_once); trace+raw deleted -> exit 1 (evidence_unresolved); mutant-built stores with missing enqueue (M01), missing association record (M04), missing outcome (M17), silently dropped positives (M18) -> exit 1. Weaknesses: (a) score of a previously failed episode flipped to 1.0 in trace and raw -> exit 0, counted as \"skip\" on the strength of a stale failed_no_errors outcome (skip reason/polarity/score not validated); (b) M19 store (full-score episodes with successful actions skipped as no_successful_actions) -> exit 0; (c) full-score episode with unreadable raw record, no trace, failed non-retryable job and an L0 entry with score 1.0 -> exit 0 (episode list never consults jobs, ckpt/state.json or the repository); (d) hollow experiences (no pattern/slots/goal) -> exit 0; (e) retired entries account; (f) M09/M14/M05/M13 stores (failed episode stored as positive, evidence off by one, e-mails / raw instruction in payload) -> exit 0: the audit checks accounting and id resolution only.",
+  "defects": [
+   {
+    "id": "XP-A1",
+    "severity": "medium",
+    "title": "audit ok while a full-score episode has a failed, non-retryable extract job (raw unreadable, no trace)",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_audit_passes_while_a_full_score_episode_has_a_failed_job",
+    "detail": ""
+   },
+   {
+    "id": "XP-A2",
+    "severity": "medium",
+    "title": "audit accepts hollow experiences (no content checks)",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_audit_accepts_hollow_experiences",
+    "detail": ""
+   },
+   {
+    "id": "XP-A3",
+    "severity": "medium",
+    "title": "audit accepts any skip_reason for a full-score episode (stale/bogus reason; mutant M19 survives the CLI)",
+    "reproducer": null,
+    "detail": "CLI evidence: tamper (a) and mutant M19"
+   },
+   {
+    "id": "XP-A4",
+    "severity": "low",
+    "title": "audit counts retired entries as accounting (see XP-D4)",
+    "reproducer": "tests/swm2/audit/test_audit_experience.py::test_defect_retired_experience_swallows_later_full_score_episodes",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "mutation testing of tests/swm2/experience and the audit CLI",
+  "verdict": "PARTIAL",
+  "evidence": "24 mutants, one at a time, on a temp copy of commit 23285a606 (src + tests/swm2/experience); each: their 42 tests (-x), then `python -m swm2.experience.audit` on two stores built by the mutant (6-episode synthetic stream; 4-task SWMv2 toy stream without learner). Killed by their tests: 20/24. Survive their tests: ['M10_nonatomic_write', 'M15_audit_no_evidence_resolution', 'M20_instance_constants_kept', 'M24_numbers_ids_not_slotted_in_path']. Audit CLI exits 0 on both mutant-built stores for: ['M02_failed_job_marked_done', 'M03_no_dedup', 'M05_emails_not_slotted', 'M06_audit_ignores_unaccounted', 'M08_extract_needs_learner_llm', 'M09_failed_episode_labelled_positive', 'M10_nonatomic_write', 'M11_no_reconcile', 'M12_slot_sources_always_agent', 'M13_goal_not_masked', 'M14_evidence_off_by_one', 'M15_audit_no_evidence_resolution', 'M16_audit_no_assoc_record_check', 'M19_positive_skipped_with_bogus_reason', 'M20_instance_constants_kept', 'M21_held_negatives_stored_ungated', 'M22_duplicate_delivery_displaces', 'M24_numbers_ids_not_slotted_in_path'] (expected for mutants that keep accounting intact; listed to show what the CLI does not cover).",
+  "defects": [
+   {
+    "id": "XP-M-M10",
+    "severity": "checker-weakness",
+    "title": "mutant survives their test-suite: M10_nonatomic_write",
+    "reproducer": null,
+    "detail": ""
+   },
+   {
+    "id": "XP-M-M15",
+    "severity": "checker-weakness",
+    "title": "mutant survives their test-suite: M15_audit_no_evidence_resolution",
+    "reproducer": null,
+    "detail": ""
+   },
+   {
+    "id": "XP-M-M20",
+    "severity": "checker-weakness",
+    "title": "mutant survives their test-suite: M20_instance_constants_kept",
+    "reproducer": null,
+    "detail": ""
+   },
+   {
+    "id": "XP-M-M24",
+    "severity": "checker-weakness",
+    "title": "mutant survives their test-suite: M24_numbers_ids_not_slotted_in_path",
+    "reproducer": null,
+    "detail": ""
+   }
+  ],
+  "mutants": {
+   "M01_no_enqueue_on_record": {
+    "tests_kill": true,
+    "tests": "1 failed in 0.74s",
+    "scen_harness": {
+     "audit_exit": 1,
+     "violations": [
+      "unaccounted"
+     ]
+    },
+    "scen_system": {
+     "audit_exit": 1,
+     "violations": [
+      "unaccounted"
+     ]
+    }
+   },
+   "M02_failed_job_marked_done": {
+    "tests_kill": true,
+    "tests": "1 failed, 14 passed in 10.41s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M03_no_dedup": {
+    "tests_kill": true,
+    "tests": "1 failed, 1 passed in 1.17s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M04_no_association_record": {
+    "tests_kill": true,
+    "tests": "1 failed, 1 passed in 1.05s",
+    "scen_harness": {
+     "audit_exit": 1,
+     "violations": [
+      "association_record_missing"
+     ]
+    },
+    "scen_system": {
+     "audit_exit": 1,
+     "violations": [
+      "association_record_missing"
+     ]
+    }
+   },
+   "M05_emails_not_slotted": {
+    "tests_kill": true,
+    "tests": "1 failed in 0.64s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M06_audit_ignores_unaccounted": {
+    "tests_kill": true,
+    "tests": "1 failed, 29 passed in 21.50s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M07_gate_bypassed": {
+    "tests_kill": true,
+    "tests": "1 failed in 0.53s",
+    "scen_harness": {
+     "audit_exit": 1,
+     "violations": [
+      "unaccounted"
+     ]
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M08_extract_needs_learner_llm": {
+    "tests_kill": true,
+    "tests": "1 failed, 33 passed in 22.00s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M09_failed_episode_labelled_positive": {
+    "tests_kill": true,
+    "tests": "1 failed, 4 passed in 4.21s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M10_nonatomic_write": {
+    "tests_kill": false,
+    "tests": "42 passed in 56.16s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M11_no_reconcile": {
+    "tests_kill": true,
+    "tests": "1 failed, 15 passed in 22.66s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M12_slot_sources_always_agent": {
+    "tests_kill": true,
+    "tests": "1 failed in 1.03s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M13_goal_not_masked": {
+    "tests_kill": true,
+    "tests": "1 failed, 3 passed in 5.03s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M14_evidence_off_by_one": {
+    "tests_kill": true,
+    "tests": "1 failed in 1.41s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M15_audit_no_evidence_resolution": {
+    "tests_kill": false,
+    "tests": "42 passed in 71.31s (0:01:11)",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M16_audit_no_assoc_record_check": {
+    "tests_kill": true,
+    "tests": "1 failed, 29 passed in 35.83s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M17_job_done_before_outcome_file": {
+    "tests_kill": true,
+    "tests": "1 failed, 1 passed in 2.21s",
+    "scen_harness": {
+     "audit_exit": 1,
+     "violations": [
+      "unaccounted"
+     ]
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M18_positive_skipped_silently": {
+    "tests_kill": true,
+    "tests": "1 failed in 0.82s",
+    "scen_harness": {
+     "audit_exit": 1,
+     "violations": [
+      "unaccounted"
+     ]
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M19_positive_skipped_with_bogus_reason": {
+    "tests_kill": true,
+    "tests": "1 failed in 0.69s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M20_instance_constants_kept": {
+    "tests_kill": false,
+    "tests": "42 passed in 69.94s (0:01:09)",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M21_held_negatives_stored_ungated": {
+    "tests_kill": true,
+    "tests": "1 failed, 4 passed in 4.02s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M22_duplicate_delivery_displaces": {
+    "tests_kill": true,
+    "tests": "1 failed, 13 passed in 15.35s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   },
+   "M23_raw_recorded_after_L2": {
+    "tests_kill": true,
+    "tests": "1 failed, 30 passed in 35.73s",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 1,
+     "violations": [
+      "unaccounted"
+     ]
+    }
+   },
+   "M24_numbers_ids_not_slotted_in_path": {
+    "tests_kill": false,
+    "tests": "42 passed in 74.09s (0:01:14)",
+    "scen_harness": {
+     "audit_exit": 0,
+     "violations": []
+    },
+    "scen_system": {
+     "audit_exit": 0,
+     "violations": []
+    }
+   }
+  }
+ },
+ {
+  "component": "experience",
+  "claim": "(meta) what could not be verified",
+  "verdict": "N/A",
+  "evidence": "Power-loss durability (fsync) - only process kills were tested; mutant M10 (no temp file, no fsync, no rename) survives everything. The LLM enrichment path (no LLM calls allowed) beyond their fake-based tests. Whether leaked-token candidates in real goals are proper names (classified programmatically, token text deliberately not printed). Serving quality on a real different task (no executor runs). Working tree had uncommitted edits by others in src/swm2/core/system.py (12 lines, not in the experience hooks); mutants used the committed 23285a606 tree, my tests ran against the working tree. Own test file: 22 failed, 46 passed, 1 warning in 172.04s (0:02:52)",
+  "defects": [],
+  "failing_tests": [
+   "test_defect_backfill_goal_is_the_task_instruction_nearly_verbatim",
+   "test_defect_sigkill_before_rename_leaves_temp_files_forever[3]",
+   "test_defect_sigkill_before_rename_leaves_temp_files_forever[7]",
+   "test_defect_sigkill_before_rename_leaves_temp_files_forever[22]",
+   "test_defect_redelivery_with_different_content_leaves_a_stale_experience",
+   "test_defect_one_malformed_job_file_blocks_the_whole_queue[poison0]",
+   "test_defect_one_malformed_job_file_blocks_the_whole_queue[poison1]",
+   "test_defect_duplicated_job_file_stays_pending_forever",
+   "test_defect_audit_passes_while_a_full_score_episode_has_a_failed_job",
+   "test_defect_audit_accepts_hollow_experiences",
+   "test_defect_dedup_discards_the_pitfall_of_a_supporting_full_score_episode",
+   "test_defect_negative_cites_a_contrast_episode_that_never_showed_the_error",
+   "test_defect_retired_experience_swallows_later_full_score_episodes",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[instance_name_as_argument_key]",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[instance_slug_in_url_path]",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[instance_words_in_error_message]",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[lowercase_names_in_instruction]",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[observation_keyed_by_instance_names]",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[person_names_that_are_common_words]",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[substring_of_observation_leaf]",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[two_character_values_from_instruction]",
+   "test_defect_instance_values_leak_into_stored_reusable_experience[value_from_plain_text_observation]"
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "typed structural graph distinct from the predictor (resources, operations+params, entity schemas, relations, transitions with evidence, preconditions, failure modes)",
+  "verdict": "PARTIAL",
+  "evidence": "Real map results/swm3/smap/round2A (rebuilt byte-identical from results/swm3/backfill/system/episodes, 40 episodes, 1416 transitions): 37 apps, 399 resources (59 visited, 156 path prefixes), 290 operations (82 executed, 208 docs-only), 43 entities, 55 relations, 178 transitions, 54 value-flow edges, 35 failure modes, 12 fixes, 0 split transitions, 0 requires_ops, 0 availability conditions. All node kinds exist; content quality is uneven (see defects). 28 of 37 apps contain only documented, never-executed operations.",
+  "defects": [
+   {
+    "severity": "high",
+    "title": "Collections whose name contains '_' or a digit are templated as {id}: distinct collections merge into one polymorphic operation/entity. Real map: 6 of 7 calendly operations (get_calendly/{id} covers scheduled_events and event_types; entity calendly:root); inverse error get_zoom/v2/meetings/1/registrants (literal id kept).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_distinct_collections_are_not_merged_into_one_polymorphic_operation",
+    "detail": "root cause swm2.envs.ab._is_id used by smap.adapters.route_of"
+   },
+   {
+    "severity": "medium",
+    "title": "Child record typed as its parent entity when any scalar equals the path id (foreign key). Real map: post_zoom/v2/users/{id}/meetings yields zoom:users.id; relations zoom:meetings.id<->zoom:users (same_id); 'known' route to zoom:users is 'list meetings'.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_child_record_is_not_labelled_as_its_parent_entity",
+    "detail": "smap/adapters.py api_event 'action on an item' rule"
+   },
+   {
+    "severity": "medium",
+    "title": "id_field fixed by the first record seen; a create answering with a differently-cased key ('id' vs 'Id') is not a yield/create. Real map: POST sobjects/Lead, /Opportunity, /Account have empty creates/yields.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_create_is_learned_when_the_id_key_differs_in_case_between_read_and_create",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "Wrapped responses ({ok, channel:{id}}) get no id field: 13 of 43 real entities have id_field None (slack conversations.create/open/invite/setTopic, chat.postMessage, search.messages, calendly:*), so their results cannot feed any route; slack:conversations.history has id_field 'bot_id' (wrong).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_nested_envelope_id_is_learned_as_a_yield",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "Relations sample (all 55 judged by name/basis): 6 clearly wrong (zoom meetings<->users x2, salesforce:query.OwnerId->Account, ->Opportunity, query.AccountId->Opportunity, slack chat.postMessage.message.bot_id->conversations.history); 14 more hang off the pseudo-entity salesforce:query (every SOQL row is one entity type) and make all salesforce ids interchangeable for the planner (same_id edges cost 0.01, p=1.0).",
+    "reproducer": null,
+    "detail": "judgement from field/entity names only; no environment ground truth consulted"
+   },
+   {
+    "severity": "low",
+    "title": "Junk nodes: app 'example' (a host the agent guessed), gmail split across apps 'gmail' and 'googleapis'.",
+    "reproducer": null,
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "learned only from the agent's own observations (no hidden environment internals)",
+  "verdict": "PASS",
+  "evidence": "AST scan of src/swm2/smap/*.py: only imports from swm2 are envs.ab.{normalise_route,split_url}, map.l0.{is_error,mask_error,id_shape,type_name}, runtime.loop plugin types; plugin reads only tr.action/args/ok/observation/step, ctx.transitions/turn, task.id/instruction. build() output is identical with and without extra episode fields (feedback, instruction, hidden_state, per-transition reward/state). Real map rebuilt from episodes/*.json transitions[] equals the shipped map.json. Test: tests/swm2/audit/test_audit_smap.py::test_data_flow_uses_only_calls_and_observations and ...test_real_map_is_reproducible_from_saved_traces_and_never_marks_unexecuted_steps_verified. Caveat: _service() hard-codes the googleapis host convention (a prior, not an environment internal).",
+  "defects": []
+ },
+ {
+  "component": "smap",
+  "claim": "answers where-am-I / how-to-reach / which-operation / where-located / when-available / what-happens / exceptions on the real map (services: slack, gmail, salesforce)",
+  "verdict": "PARTIAL",
+  "evidence": "where-am-I: recognises slack/api/conversations.list, gmail/gmail/v1/users/{id}/messages/{id}; unseen slack route -> recognized False (API case is trivial: the resource is the URL just called). how-to-reach: post_slack/api/chat.postMessage -> [get_slack/api/conversations.list, post_slack/api/chat.postMessage] with body.channel <- slack:conversations.list.id (correct); post_gmail/.../messages/{id}/modify -> [get .../messages, modify] path.p1 <- gmail:messages.id (correct); post_slack/api/reactions.add -> unverified p=0.4 (correct labelling); salesforce record ids -> get .../search (executed once) ahead of .../query (198 ok). which-operation: 'post a message to a channel' -> post_slack/api/chat.postMessage; 'update lead status' -> patch .../sobjects/Lead/{id}; 'label an email' -> 3-way tie among labels ops, the executed modify op not in top 3. where-located: parent/children fields present (slack/api, gmail/gmail/v1/users/{id}/messages). when-available: EMPTY on the real map (availability() non-empty for 0 of 290 operations; 0 split transitions; 0 requires_ops). what-happens: outcome counts per arg pattern, side effects on 22 of 178 transitions (e.g. salesforce:Opportunity.StageName old->new), creates gmail:send. exceptions: 35 failure modes, 13 are '401 no account connected', 9 are 404 route errors; 12 fixes of which 7 are 'change query.q'. Entity routes: 30 of 43 entities 'known', 13 unknown (no id field); of the 30, 8 judged wrong (6 salesforce types via once-seen search + type-agnostic ids, zoom:users via list-meetings, slack:conversations.history.bot_id).",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "Free-text targets resolve across services: 'delete a slack message' -> delete_gmail/.../messages/{id}; 'send an email' -> get_slack/api/users.lookupByEmail (2 of 2 probes wrong).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_real_map_free_text_goal_resolves_inside_the_named_service",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "A target naming a resource/operation that is not in the map is answered status 'known' with a route to an unrelated node sharing a token (3 of 3 probes).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_unknown_resource_or_operation_target_is_answered_unknown",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "route planning never presents unknown edges as guaranteed",
+  "verdict": "PARTIAL",
+  "evidence": "PASS for never-executed operations: on the real map all 290 done:<op> goals checked; every step's verified flag equals n_for>0; no never-executed op gets status 'known' (>100 are 'unverified'). Bunker: unseen goal press:ledger is 'unverified' (p 0.4, note 'not guaranteed') until executed, then 'known'; dead end and unknown names -> 'unknown'; after a rename the replan is 'unknown', not invented. FAIL for known-failing and unknown targets (defects).",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "From a state whose observed flag is known to make the step fail (door power=off) the answer is status 'known', single step = the failing op (p 0.02, confidence 0.02); current flags are applied to the whole plan so the working detour is never proposed.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_route_from_a_state_known_to_fail_does_not_start_with_the_failing_step",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "Route follower (smap.agent.RoutePolicy) ignores the learned flag condition when binding a record and, after the predicted failure, bans the edge and stops: 0 of 3 seeds reach the goal without a caller-supplied pick predicate.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_route_follower_uses_the_known_flag_condition_to_choose_the_record",
+    "detail": ""
+   },
+   {
+    "severity": "low",
+    "title": "Stored call template always uses arg key 'control' although the adapter accepts 'target'/'id': routes cannot be re-issued in a 'target' environment.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_operation_is_reissued_with_the_argument_name_the_agent_used",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "change detection",
+  "verdict": "PARTIAL",
+  "evidence": "True positive verified: Bunker v2 (unlock renamed release) -> exactly 1 transition_regressed at the right ref, history kept, new control learned after one use, expected flag-dependent failure produces no change event (test_bunker_version_change_detected_replan_not_invented_then_relearned). Real map: 12 transition_regressed events, 0 of 12 are environment changes (6 argument-content SOQL errors INVALID_TYPE/MALFORMED_QUERY, 6 per-task '401 no account connected'); 11 recovered; final state leaves regressed=True on the salesforce query edge (198 ok / 13 err). 3 schema_changed events (calendly/{id}/{id} resource.created_at; gmail message body_plain; zoom registrants all 7 fields = an empty/different-shape response), none verified as real schema changes.",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "Failure caused by argument content is logged as a regression; false-positive rate on the real map 12/12.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_argument_dependent_failure_is_not_recorded_as_an_environment_regression",
+    "detail": ""
+   },
+   {
+    "severity": "medium",
+    "title": "Consequence: +2 cost and recent-window confidence 0.5 demote the 198-ok query edge below a once-executed search edge, with a 'used to work and failed last time' warning.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_real_map_planner_prefers_the_198x_verified_query_over_a_once_seen_search",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "updated online within a task (entry learned at action k answerable at k+1)",
+  "verdict": "PASS",
+  "evidence": "Real SWMv2.step on ToyShopDev with smap_learn+smap_plugin, own scripted executor: map(what_happens get_order) before the action -> unknown; after action k -> known; how_to_reach and describe -> known; with smap_online=False the same three -> unknown; both merge at task end. test_online_availability_k_to_k_plus_1_through_real_swmv2_step. Ran against working-tree core/system.py and runtime/loop.py (modified by others, uncommitted) on HEAD 23285a606.",
+  "defects": []
+ },
+ {
+  "component": "smap",
+  "claim": "persisted (survives restart), discovery and planning on a different topology",
+  "verdict": "PASS",
+  "evidence": "Auditor env Bunker (branch, cycle, dead end, flag-conditional failure, unseen control): discovery asserts branch/cycle/dead-end edges, {id}-templated door view, split on power only (not weight). Two real subprocesses (train; plan) with different pids: second loads 3 episodes, recognises lobby, returns a 3-step known route, navigates an unseen seed in 4 steps, 0 invalid; re-merge of the same episode is a no-op; versions.jsonl 1,2,3.",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "merge_episode is load->replay->save without a lock: a merge that lands between another merge's load and save is lost although both report merged=True (deterministic interleaving reproducer).",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_concurrent_merges_do_not_lose_an_episode",
+    "detail": ""
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "checker (python -m swm2.smap.check) rejects a predictor-only store",
+  "verdict": "FAIL",
+  "evidence": "Rejected correctly: right keys with empty content (exit 1), missing schema tag, wm-tagged store, non-dict JSON, truncated JSON (exit 2), each of relations/entities/transitions emptied. Accepted with exit 0: (a) a hand-written 1-resource store with zero episodes, clock 0, dangling evidence refs, an empty field schema and an empty-basis relation; (b) per-(action, arg pattern) outcome statistics written under the map's key names: only self-loops, no hierarchy, no episodes. A schema-tagged store with a malformed relation makes the checker die with a KeyError traceback (non-zero exit, no JSON verdict).",
+  "defects": [
+   {
+    "severity": "high",
+    "title": "Checker passes a hand-written store with no observation behind it.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_checker_rejects_a_hand_written_store_with_no_observation_behind_it",
+    "detail": ""
+   },
+   {
+    "severity": "high",
+    "title": "Checker passes a predictor store dressed with map keys.",
+    "reproducer": "tests/swm2/audit/test_audit_smap.py::test_defect_checker_rejects_a_predictor_store_dressed_with_map_keys",
+    "detail": ""
+   },
+   {
+    "severity": "low",
+    "title": "Uncaught KeyError on a schema-tagged but malformed store.",
+    "reproducer": null,
+    "detail": "relation without 'basis' -> traceback in query.edges"
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "mutation testing of tests/swm2/smap (13 tests) and the checker",
+  "verdict": "PARTIAL",
+  "evidence": "40 single mutants applied to a temp copy, their suite run per mutant: 25 killed, 15 survived. Checker mutants: 9, of which 6 survived (replan not checked, queries not required at all, preconditions not required, transitions need no evidence, operations_with_params not required, how_to_reach 'unknown' accepted). M30 is near-equivalent (only present/absent totals lost).",
+  "defects": [
+   {
+    "severity": "medium",
+    "title": "Surviving mutants (untested mechanisms): M02 purity gate off; M04 input-error guard off; M05 confidence ignores recent outcomes; M07 documented-only edge p=0.99; M09 known failing flag ignored in p; M15 checker: replan not checked; M16 checker: queries not required; M17 checker: preconditions not required; M18 checker: transitions need no evidence; M20 screen signature ignores field keys; M24 value-flow precondition dropped; M28 recovered event not logged; M30 availability evidence not recorded; M37 checker: operations_with_params not required; M39 checker: how_to_reach 'unknown' accepted",
+    "reproducer": null,
+    "detail": "full table in the audit report"
+   }
+  ]
+ }
+]
