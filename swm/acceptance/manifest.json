@@ -1,0 +1,785 @@
+{
+ "version": 1,
+ "requirements": [
+  {
+   "id": "EX-1",
+   "area": "examples",
+   "title": "Every eligible successful episode yields an example record or an explicit dedup association",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EX-2",
+   "area": "examples",
+   "title": "Acquisition is programmatic: survives L2 turn exhaustion, malformed LLM output, no LLM at all",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EX-3",
+   "area": "examples",
+   "title": "Durable idempotent job queue: process death / duplicate events lose and duplicate nothing",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EX-4",
+   "area": "examples",
+   "title": "Examples are grounded: every claim resolves to source transitions; unsupported claims rejected",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EX-5",
+   "area": "examples",
+   "title": "Reusable experience is parameterized (no task-specific identifiers in the pattern)",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EX-6",
+   "area": "examples",
+   "title": "Failed episodes with causal information yield labelled negative examples",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EX-7",
+   "area": "examples",
+   "title": "Historical missed examples backfilled from real trajectories",
+   "dims": {
+    "implemented": true,
+    "integrated": false,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EX-8",
+   "area": "examples",
+   "title": "Lifecycle on real tasks: experience -> example -> retrieval -> use on a different task -> verified outcome",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "SK-1",
+   "area": "skills",
+   "title": "Restricted capability-based skill backend executes on macOS and Linux without host exec of generated code",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "SK-2",
+   "area": "skills",
+   "title": "Isolated general-Python backend: Linux sandbox verified; macOS isolated or reported BLOCKED (fail closed)",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "SK-3",
+   "area": "skills",
+   "title": "Explicit lifecycle states with machine-readable transition reasons and evidence",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "SK-4",
+   "area": "skills",
+   "title": "Admission pipeline; synthetic practice alone never authorizes admission",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "SK-5",
+   "area": "skills",
+   "title": "Automatic skill discovery by sequence mining over successful trajectories",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "SK-6",
+   "area": "skills",
+   "title": "Real-benchmark lifecycle: discovered -> synthesized -> validated -> admitted -> retrieved -> executed on unseen task -> verified; survives restart",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "SK-7",
+   "area": "skills",
+   "title": "Adversarial: file/network/unregistered-op/resource/malformed-arg/false-success all fail closed",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "SK-8",
+   "area": "skills",
+   "title": "No acceptance config excludes the skill kind (kinds_blocked removed)",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": false,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CT-1",
+   "area": "contracts",
+   "title": "Predicate language over observable state with TRUE/FALSE/UNKNOWN; UNKNOWN never treated as TRUE",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CT-2",
+   "area": "contracts",
+   "title": "Executor checks preconditions before and postconditions after execution against observations",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CT-3",
+   "area": "contracts",
+   "title": "Recovery on pre/postcondition failure; no blind retry of non-idempotent operations",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CT-4",
+   "area": "contracts",
+   "title": "Planner composes skills via post->pre chaining; demonstrated on a held-out task",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "NT-1",
+   "area": "transfer",
+   "title": "Diagnostic factorial P0-P11 implemented and run on paired tasks",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "NT-2",
+   "area": "transfer",
+   "title": "Per-item utilization instrumentation (retrieved/presented/cited/executed, tokens, position, outcome)",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "NT-3",
+   "area": "transfer",
+   "title": "Ranked, evidence-backed causal explanation of absent/negative transfer delivered",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "NT-4",
+   "area": "transfer",
+   "title": "Utilization controller on the live path: applicability, zero-selection, budget, fallback, downweighting",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "NT-5",
+   "area": "transfer",
+   "title": "Learned SWM > fresh SWM on held-out tasks (pre-registered threshold, paired CI)",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "NT-6",
+   "area": "transfer",
+   "title": "Learned SWM > plain agent on held-out tasks (pre-registered threshold, paired CI)",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "NT-7",
+   "area": "transfer",
+   "title": "Gains reported under matched total resource budgets",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "MP-1",
+   "area": "map",
+   "title": "Typed structural graph (views/resources, controls/operations, schemas, transitions) distinct from the predictor",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "MP-2",
+   "area": "map",
+   "title": "Built online from the agent's own observations; provenance, confidence, evidence on every entry",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "MP-3",
+   "area": "map",
+   "title": "State abstraction: parameterizes record ids, splits behaviourally different states",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "MP-4",
+   "area": "map",
+   "title": "Route planning over observed transitions; replans on unexpected transition; detects changed transitions",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "MP-5",
+   "area": "map",
+   "title": "Map answers where-am-I / how-to-reach / which-control / when-available / what-happens / exceptions",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "MP-6",
+   "area": "map",
+   "title": "Map enabled vs disabled under matched budgets: navigation success, invalid actions, steps, cost",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "OL-1",
+   "area": "online",
+   "title": "Typed runtime events drive a fast (no-LLM) learner during the task",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "OL-2",
+   "area": "online",
+   "title": "Task-local overlay with provisional vs validated distinction; promotion only after validation",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "OL-3",
+   "area": "online",
+   "title": "Executor context is refreshed at decision boundaries from snapshot + overlay",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "OL-4",
+   "area": "online",
+   "title": "Causal demo: knowledge created mid-task changes a later action in that task; disabling it changes outcome (map, knowledge, skill)",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CN-1",
+   "area": "consolidation",
+   "title": "Layers E/H/A; evidence never overwritten; rollback supported",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CN-2",
+   "area": "consolidation",
+   "title": "Abstraction as hypothesis test: propose, search contradictions, validate, promote/revise/reject",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CN-3",
+   "area": "consolidation",
+   "title": "Contradiction and temporal versioning; exceptions represented",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CN-4",
+   "area": "consolidation",
+   "title": "Regression gate before activating a replacement; prior capabilities retained",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "CN-5",
+   "area": "consolidation",
+   "title": "Consolidation on vs off on long streams: behavioural utility or resource efficiency",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "WM-1",
+   "area": "wm",
+   "title": "Predictor ladder W0-W5 evaluated with frequency baseline preserved",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "WM-2",
+   "area": "wm",
+   "title": "Evaluations beyond in-distribution accuracy (unseen args, context, multi-step, shift, low-data, calibration)",
+   "dims": {
+    "implemented": true,
+    "integrated": false,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "WM-3",
+   "area": "wm",
+   "title": "Prediction contributes to action selection, measured downstream",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "RF-1",
+   "area": "fidelity",
+   "title": "Reproduction matrix: each publicly described capability -> our implementation -> evidence",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "RF-2",
+   "area": "fidelity",
+   "title": "Configs R0-R6 independently runnable",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "RF-3",
+   "area": "fidelity",
+   "title": "R2 three-component config evaluated on AutomationBench with NeoCognition's stated protocol (100 learn / 100 test)",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "RF-4",
+   "area": "fidelity",
+   "title": "World-understanding exam (facts, states, reward, reasons, software)",
+   "dims": {
+    "implemented": true,
+    "integrated": false,
+    "functional": true,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "RF-5",
+   "area": "fidelity",
+   "title": "ServeLearnBench / OSWorld / ApprenticeBench evaluated or explicitly BLOCKED with reason",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EV-1",
+   "area": "eval",
+   "title": "Frozen splits (learn / dev / final) with leakage guard; final untouched until Stage E",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EV-2",
+   "area": "eval",
+   "title": "Pre-registered thresholds and paired, cluster-aware statistics before final evaluation",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EV-3",
+   "area": "eval",
+   "title": "Learning curve at experience checkpoints (0,1,2,5,10,20,50,100)",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EV-4",
+   "area": "eval",
+   "title": "Retention / backward transfer / restart measured against registered tolerance",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EV-5",
+   "area": "eval",
+   "title": "Per-subsystem ablations with harmful or ineffective mechanisms named",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "EV-6",
+   "area": "eval",
+   "title": "Cross-model transfer of one learned SWM",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": false,
+    "empirical": true
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "VR-1",
+   "area": "verification",
+   "title": "Checkers are mutation-tested: disabling the target capability makes its checker fail",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "VR-2",
+   "area": "verification",
+   "title": "Independent audit pass over every requirement (auditor did not implement it)",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "IN-1",
+   "area": "integration",
+   "title": "Four representations integrated through one loop with per-component contribution instrumentation",
+   "dims": {
+    "implemented": true,
+    "integrated": true,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  },
+  {
+   "id": "IN-2",
+   "area": "integration",
+   "title": "Full regression suite green on macOS and no regression vs baseline tag swm3-baseline-20261212",
+   "dims": {
+    "implemented": false,
+    "integrated": false,
+    "functional": true,
+    "empirical": false
+   },
+   "checkers": {},
+   "note": ""
+  }
+ ]
+}
