@@ -1,6 +1,6 @@
 #!/bin/bash
 # experiments/swm3/full/run.sh <code dir> <name> <windows, e.g. 0,1,2,3> <test shards> <arm names to learn, e.g. "R1B R2B R2BS"> <test arm names, e.g. "R0 R1B R2B R2BS"> [learn cap] [test cap per shard]
-# Arms: R0 R1 R2B R2BS R2BSn R1B R1BS (definitions in spec() below).
+# Arms: R0 R1 R2B R2BS R2BSn R1B R1BS R2BM R2BMn R2BSM (definitions in spec() below).
 # One measurement directory: the learning streams of the named arms in parallel (each resumed from its checkpoint
 # on an executor / infrastructure failure), then the frozen per-window tests of the test arms in <test shards>
 # parallel shards (rows with status "error" are re-run), then run.py analyze. The arm DEFINITIONS are fixed here.
@@ -19,6 +19,13 @@ spec() { case "$1" in
     # no machine check, no recheck, no guard. Executor as R2B (R1B) / as R2BS without the guard (R1BS).
     R1B) echo "R1B=$B+l2_block_mode=notes+skills=none" ;;
     R1BS) echo "R1BS=$B+l2_block_mode=notes+skills_auto=true+skills_thick=true" ;;
+    # the structural map's two interfaces (swm3/map; both flags default off, so the arms above are unchanged):
+    # R2BM = R2B + the task-start map briefing (turn 0, gated, <= 250 tokens; swm2.smap.briefing);
+    # R2BMn = the SAME learned system (R2BM's window snapshots) tested with the briefing not served (paired);
+    # R2BSM = R2BS + the briefing + gather skills compiled with the map (swm2.skills.compile.mine_gather(smap=)).
+    R2BM) echo "R2BM=$B+skills=none+smap_brief=true" ;;
+    R2BMn) echo "R2BMn=$B+skills=none+snapshot=R2BM" ;;
+    R2BSM) echo "R2BSM=$B+skills_auto=true+skills_thick=true+rules_guard=true+smap_brief=true+skills_map_compile=true" ;;
     *) echo "unknown arm $1" >&2; exit 2 ;; esac; }
 arms=(); for x in $tarms; do arms+=("$(spec "$x")"); done
 A=(--scenario banking_l1 --windows "$windows" --arms "${arms[@]}" --learner-thinking --learner-max-tokens 32000 --run-id "$name")

@@ -354,8 +354,57 @@ def _recurring(traces: list[Trace], read_ops: set[str]) -> set[str]:
     return {k for k, refs in seen.items() if len(refs) >= 2}
 
 
-def _sources(trace: Trace, read_ops: set[str], adapter: Any, recurring: set[str] = frozenset()
-             ) -> list[dict[str, Any]]:
+def _map_op(smap: Any, op: str) -> dict[str, Any] | None:
+    return (smap["operations"].get(op) if smap is not None else None) or None
+
+
+def _map_entity(smap: Any, op: str) -> str:
+    o = _map_op(smap, op)
+    return str(((smap["resources"].get(o["resource"]) or {}).get("entity") or "")) if o else ""
+
+
+def map_flow_support(smap: Any, producer: str, field: str, consumer: str, arg: str) -> int:
+    """How often the structural map has seen ``producer``'s answer field ``field`` supply ``consumer``'s argument
+    ``arg``: producer-specific value-flow counts (``params[arg].flows[<entity>.<field>][producer]``) plus observed
+    relation edges ``<producer's entity>.<field> -> <consumer's entity>`` (the same value on both sides). 0 = the
+    map holds no such edge (it tracks id-like values only, so 0 is not evidence against the flow)."""
+    o = _map_op(smap, consumer)
+    if o is None or _map_op(smap, producer) is None:
+        return 0
+    n = 0
+    for key in (f"arg.{arg}", arg, f"query.{arg}", f"body.{arg}"):
+        p = (o.get("params") or {}).get(key)
+        if not p:
+            continue
+        for y, fl in (p.get("flows") or {}).items():
+            if y.rsplit(".", 1)[-1] == field:
+                n += int(fl.get(producer, 0))
+    src, dst = _map_entity(smap, producer), _map_entity(smap, consumer)
+    for r in (smap["relations"] or {}).values():
+        if src and r["src"] == src and r["field"] == field and r["dst"] == dst and smap.relation_status(r) == "observed":
+            n += int(r["ev"]["n_for"])
+    return n
+
+
+def map_feeds(smap: Any, op: str) -> int:
+    """How many value-flow / relation edges the map holds OUT of a read: its answers were seen supplying another
+    operation's argument, or a field of its records was seen to be another entity's id. 0 = a leaf as far as the map
+    knows."""
+    if _map_op(smap, op) is None:
+        return 0
+    n = sum(int(fl.get(op, 0)) for o in smap["operations"].values() for p in (o.get("params") or {}).values()
+            for fl in (p.get("flows") or {}).values())
+    ent = _map_entity(smap, op)
+    n += sum(int(r["ev"]["n_for"]) for r in smap["relations"].values()
+             if ent and r["src"] == ent and smap.relation_status(r) == "observed")
+    return n
+
+
+DROP_MIN_WITHOUT = 3   # like instances that went without a lookup before it may be left out of a gather skill
+
+
+def _sources(trace: Trace, read_ops: set[str], adapter: Any, recurring: set[str] = frozenset(), smap: Any = None,
+             map_log: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Every successful agent read of the trace before its first write: where each argument came from --
     {"op", "args", "src": {arg: ("param",) | ("flow", op, field) | ("const", value)}, "obs"}. A value is a
     parameter when the task text holds it and it is not one the agent sends in several instances (``recurring``);
@@ -373,14 +422,29 @@ def _sources(trace: Trace, read_ops: set[str], adapter: Any, recurring: set[str]
         src: dict[str, tuple] = {}
         for k, v in st.args.items():
             got = None
+            cands: list[tuple[str, str]] = []
             for prev in out:                                            # the earliest read that answered this value:
                 j = prev["json"]                                        # a flow, even when the task text has it too
                 if isinstance(j, dict) and not (prev["op"] == st.action and prev["args"] == st.args):
                     f = next((f for f, x in j.items() if _IDENT.match(str(f)) and _ptype(x) is not None
                               and not isinstance(x, bool) and x == v and type(x) is type(v)), None)
                     if f is not None and (isinstance(v, str) and len(v) >= 2 or not isinstance(v, str)):
-                        got = ("flow", prev["op"], f)
-                        break
+                        if smap is None:
+                            got = ("flow", prev["op"], f)
+                            break
+                        if (prev["op"], f) not in cands:
+                            cands.append((prev["op"], f))
+            if cands:
+                # map-informed (skills_map_compile): among the earlier reads that answered this value, the source
+                # is the one the MAP has seen feeding this argument most often (value-flow / relation edges over
+                # every episode, not this trace's order); with no edge for any of them, the earliest as before
+                sup = [map_flow_support(smap, a, f, st.action, str(k)) for a, f in cands]
+                best = max(range(len(cands)), key=lambda i: (sup[i], -i))
+                got = ("flow", cands[best][0], cands[best][1])
+                if map_log is not None:
+                    map_log.append({"op": st.action, "arg": str(k), "from": cands[best][0], "field": cands[best][1],
+                                    "map_support": sup[best], "candidates": len(cands),
+                                    "rebound": best != 0, "trace": trace.trace_id})
             if got is None and _in_text(v, trace.instruction) and _vkey(st.action, str(k), v) not in recurring:
                 got = ("param",)
             src[k] = got or ("const", v)
@@ -400,13 +464,26 @@ def _tid(read: dict[str, Any]) -> str:
 
 
 def mine_gather(traces: Iterable[Trace], adapter: Any, *, min_support: int = 2, const_share: float = 0.5,
-                const_precision: float = 0.8) -> list[dict[str, Any]]:
+                const_precision: float = 0.8, smap: Any = None) -> list[dict[str, Any]]:
     """Gather specs of the recurring lookup sequences, best first: [{"spec", "instances": {ref: trace id},
     "support": {template id: n instances}, "root_op"}]. Support is counted in DISTINCT task instances; constant reads
-    are taken from the successful episodes only (what was consulted when the task worked)."""
+    are taken from the successful episodes only (what was consulted when the task worked).
+
+    ``smap`` (a structural map; ``SWMConfig.skills_map_compile``): map-informed compilation. (1) Where several
+    earlier reads answered the value of an argument, the flow source is the one the map's value-flow / relation
+    edges support most (``map_flow_support``), not the earliest in one trace. (2) A LEAF lookup -- nothing in the
+    skill reads from it, and the map holds no edge out of it (``map_feeds`` == 0) -- is left out when at least
+    ``DROP_MIN_WITHOUT`` instances of this unit in which it COULD have been made (its source field was answered)
+    went without it and scored no worse than those with it: the map and the outcomes agree that this kind of
+    request does not need it. A lookup that belongs to one sub-kind of the request (guarded by a field the other
+    sub-kinds do not have) is never dropped on the strength of those other sub-kinds. The skill then simply does not make that call;
+    it reports nothing about it (every slot it returns is a read it made in this run). Everything else -- support
+    in distinct instances, the exact-reproduction pruning, the ladder -- is unchanged, and each result carries
+    ``"map"``: what the map decided ({"flows": [...], "dropped": [...]})."""
     read_ops = _read_ops(adapter)
     if not read_ops:
         return []
+    map_log: list[dict[str, Any]] | None = [] if smap is not None else None
     per: dict[str, dict[str, Any]] = {}                                  # instance -> its first trace's reads
     traces = list(traces)
     recurring = _recurring(traces, read_ops)
@@ -414,7 +491,7 @@ def mine_gather(traces: Iterable[Trace], adapter: Any, *, min_support: int = 2, 
         ref = str(t.instance_ref or t.trace_id)
         if ref in per:
             continue
-        rs = _sources(t, read_ops, adapter, recurring)
+        rs = _sources(t, read_ops, adapter, recurring, smap, map_log)
         if rs:
             per[ref] = {"trace": t, "reads": rs}
     roots: dict[str, set[str]] = collections.defaultdict(set)
@@ -426,8 +503,11 @@ def mine_gather(traces: Iterable[Trace], adapter: Any, *, min_support: int = 2, 
     for root_tid, refs in sorted(roots.items(), key=lambda kv: (-len(kv[1]), kv[0])):
         if len(refs) < min_support:
             continue
-        spec = _gather_spec(root_tid, sorted(refs), per, min_support, const_share, const_precision)
+        spec = _gather_spec(root_tid, sorted(refs), per, min_support, const_share, const_precision, smap)
         if spec is not None:
+            if smap is not None:
+                mine = {r["op"] for r in spec["spec"]["reads"]}
+                spec["map"]["flows"] = [x for x in (map_log or []) if x["op"] in mine][:40]
             out.append(spec)
     out.sort(key=lambda g: (-(1 + len(g["spec"].get("reads") or []) + len(g["spec"].get("consts") or []))
                             * len(g["instances"]), g["spec"]["name"]))
@@ -440,8 +520,34 @@ def mine_gather(traces: Iterable[Trace], adapter: Any, *, min_support: int = 2, 
     return kept
 
 
+def _map_drops(spec: dict[str, Any], refs: list[str], per: dict[str, dict[str, Any]], smap: Any
+               ) -> list[dict[str, Any]]:
+    """Leaf lookups of a gather spec that the map and the outcomes show this unit does not need (see
+    ``mine_gather``). A lookup an instance got through a procedure it called counts as made there."""
+    out = []
+    parents = {a["from"] for r in spec["reads"] for a in r["args"].values() if "from" in a}
+    for x in [r for r in spec["reads"] if r["id"] not in parents] + list(spec["consts"]):
+        if map_feeds(smap, x["op"]) > 0:
+            continue
+        # only instances in which the skill WOULD make this lookup count (its source field was answered / its
+        # guard holds): a lookup of another sub-kind of the request (no such field there) was not "gone without"
+        could = [ref for ref in refs if x["_tid"] in _fires(spec, per[ref]["reads"])]
+        has = [ref for ref in could if any(_tid(r) == x["_tid"] for r in per[ref]["reads"])]
+        wo = [ref for ref in could if ref not in has and not any(r["op"] == x["op"] for r in per[ref]["reads"])]
+        if len(wo) < DROP_MIN_WITHOUT or not has:
+            continue
+        rate = lambda rs: sum(1 for ref in rs if per[ref]["trace"].success) / len(rs)  # noqa: E731
+        if rate(wo) + 1e-9 >= rate(has):
+            out.append({"op": x["op"], "tid": x["_tid"], "kind": "flow" if x in spec["reads"] else "const",
+                        "n_with": len(has), "ok_with": round(rate(has), 3), "n_without": len(wo),
+                        "ok_without": round(rate(wo), 3), "map_edges_out": 0,
+                        "reason": "the map holds no value-flow edge out of this lookup, and the instances that "
+                                  "went without it scored no worse"})
+    return out
+
+
 def _gather_spec(root_tid: str, refs: list[str], per: dict[str, dict[str, Any]], min_support: int,
-                 const_share: float, const_precision: float) -> dict[str, Any] | None:
+                 const_share: float, const_precision: float, smap: Any = None) -> dict[str, Any] | None:
     sample = next(r for r in per[refs[0]]["reads"] if _tid(r) == root_tid)
     root_op = sample["op"]
     ptypes: dict[str, str] = {}
@@ -539,6 +645,12 @@ def _gather_spec(root_tid: str, refs: list[str], per: dict[str, dict[str, Any]],
             "params": [{"name": k, "type": ptypes[k]} for k in sorted(ptypes)],
             "root": {"op": root_op, "args": {k: {"param": k} for k in sorted(ptypes)}, "slot": root_slot},
             "reads": reads, "consts": consts}
+    dropped: list[dict[str, Any]] = []
+    if smap is not None:   # map-informed: leaf lookups this unit does not need are not part of the skill
+        dropped = _map_drops(spec, refs, per, smap)
+        gone_t = {d["tid"] for d in dropped}
+        spec["reads"] = [r for r in spec["reads"] if r["_tid"] not in gone_t]
+        spec["consts"] = [c for c in spec["consts"] if c["_tid"] not in gone_t]
     # ---- keep only what >= min_support + 1 real instances reproduce exactly (the L1 source and two others), and
     #      what at least two of them exercise; least supported first to go
     while True:
@@ -571,6 +683,7 @@ def _gather_spec(root_tid: str, refs: list[str], per: dict[str, dict[str, Any]],
     clean = {**spec, "reads": [{k: v for k, v in r.items() if not k.startswith("_")} for r in spec["reads"]],
              "consts": [{k: v for k, v in c.items() if not k.startswith("_")} for c in spec["consts"]]}
     return {"spec": clean, "root_op": root_op, "root_tid": root_tid,
+            **({"map": {"dropped": dropped, "flows": []}} if smap is not None else {}),
             "instances": {ref: per[ref]["trace"].trace_id for ref in refs},
             "exact": exact_refs, "support": {k: support.get(k, 0) for k in
                                              [root_tid] + [r["_tid"] for r in spec["reads"]]

@@ -228,7 +228,10 @@ class SkillsKit:
         from . import compile as C
         out = []
         try:
-            for g in C.mine_gather(self.traces.all(), self.adapter, min_support=min_support):
+            smap = getattr(self, "map_compile", None)   # SWMConfig.skills_map_compile: a loader of the map, or None
+            smap = smap() if callable(smap) else smap
+            for g in C.mine_gather(self.traces.all(), self.adapter, min_support=min_support,
+                                   **({"smap": smap} if smap is not None else {})):
                 spec = g["spec"]
                 out.append({"ckey": "gather:" + g["root_op"], "kind": "gather", "spec": spec, "mined": g,
                             "digest": C.spec_digest(spec), "n_instances": len(g["exact"]),
@@ -276,6 +279,8 @@ class SkillsKit:
             prov = Provenance(learner_run=self.learner_run, kind="compiled", transform=compiler, origin=self.origin,
                               source_transitions=[f"trace:{tr.trace_id}#{i}" for i in steps]
                               + [f"trace:{m['instances'][r]}" for r in order[1:6]])
+            if m.get("map") is not None:   # map-informed compilation: what the map decided, for the audit
+                meta["map_informed"] = m["map"]
             meta.update({"read_only": True, "instance": ref, "gather": {"root_op": m["root_op"],
                                                                         "support": m["support"]},
                          "proposed_contract": C.gather_contract(

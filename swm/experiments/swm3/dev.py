@@ -3,7 +3,7 @@
     learn   --preset R2 --root DIR --run-id p3x_dev_<name>_<date> --cap USD [--stream 0:40] [--fake]
             Runs the sales stream S[a:b] with learning on under the preset (+ the SWM3 learning overrides for
             presets that learn). Resumable: an existing checkpoint under DIR is loaded and the stream continues.
-    probe   --arms name=PRESET[:BASE][@turns[/actions]] ... --reps N --shard i --nshards n --run-id ... --cap USD
+    probe   --arms name=PRESET[+key=value...][:BASE][@turns[/actions]] ... --reps N --shard i --nshards n --run-id ... --cap USD
             Each probe runs on a pristine copy of BASE (a system directory written by ``learn`` or prepared
             offline) loaded with the preset's config, frozen (L1/L2/L3 off, learn=False). No BASE: empty stores.
     analyze --arms ... [--also DIR ...]   arm means and pairwise cluster-bootstrap CIs; ``--also`` joins rows of
@@ -54,10 +54,22 @@ def probes() -> list[str]:
 
 def preset_config(name: str, *, learning: bool, turns: int | None = None, actions: int | None = None) -> Any:
     from swm2.control import presets
+    # ``PRESET+key=value+...`` (swm3/map): SWMConfig overrides on top of a preset, e.g. the map-only arm
+    # ``R0+smap_learn=true+smap_brief=true``; a plain preset name is handled exactly as before
+    name, *ovs = name.split("+")
     p = presets.get(name)
     cfg = p.config
     if name not in ("R0", "R1"):
         cfg = dataclasses.replace(cfg, **LEARN_OVERRIDES)
+    if ovs:
+        changes: dict[str, Any] = {}
+        for ov in ovs:
+            k, _, v = ov.partition("=")
+            try:
+                changes[k] = json.loads(v)
+            except ValueError:
+                changes[k] = v
+        cfg = presets._apply(cfg, changes)  # noqa: SLF001 -- the presets' own override rule
     if not learning:
         cfg = dataclasses.replace(cfg, l1=False, l2=False, l3_every=0)
     cfg = dataclasses.replace(cfg, max_turns=turns, max_actions=actions)
@@ -218,7 +230,7 @@ def make_probe_system(arm: dict[str, Any], root: Path, llms: dict[str, Any], dev
         shutil.rmtree(root)
     p, cfg = preset_config(arm["preset"], learning=False, turns=arm["max_turns"], actions=arm["max_actions"])
     kw = {**p.system, "executor_llm": llms["executor_llm"], "is_read": ab_is_read}
-    if cfg.notes_memory or arm["preset"] == "R1":
+    if cfg.notes_memory or arm["preset"].split("+")[0] == "R1":
         kw["learner_llm"] = None  # frozen: the notes file is read, never updated
     if arm["base"]:
         rj = Path(arm["base"]) / "knowledge" / "repo.json"

@@ -155,6 +155,9 @@ class SkillsComponent:
                              learner_run=self.run_id, max_l2=max_l2)
         self.kit.origin = self.origin              # SWM3 thick skills: origin of the traces compiled records come from
         self.thick = bool(getattr(cfg, "skills_thick", False))
+        # SWMConfig.skills_map_compile: gather skills are compiled with the persistent structural map
+        self.kit.map_compile = (lambda: (lambda ld: ld() if ld is not None else None)(
+            _persistent_map(Path(system.root)))) if getattr(cfg, "skills_map_compile", False) else None
         self.plugin_k = plugin_k
         self.planner_tool, self.enforce_contract, self.smap = bool(planner_tool), bool(enforce_contract), smap
         self.bound = True

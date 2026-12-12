@@ -88,6 +88,8 @@ import dev as swm3dev  # noqa: E402  experiments/swm3/dev.py: LEARN_OVERRIDES, G
 
 RUN_PREFIX = "p3x_slb_"
 SLB_COMMON = {"show_budget": False}  # the official loop shows no budget line
+MAP_DEFAULTS = {"smap_brief": False, "smap_brief_tokens": 250, "smap_brief_min_support": 2,
+                "smap_brief_scope": "kind", "skills_map_compile": False}   # left out of a plan at these values (older plans keep their hash)
 NO_LEARN = ("R0", "skills_only")     # presets with nothing to learn: tested from empty stores, no stream
 
 
@@ -196,6 +198,9 @@ def _plan_config(cfg: Any) -> dict[str, Any]:
     d = presets.flat(cfg)
     if d.get("l2_block_mode") == "rules":
         d.pop("l2_block_mode")
+    for k, default in MAP_DEFAULTS.items():   # task-start map briefing / map-informed compilation (swm3/map)
+        if d.get(k) == default:
+            d.pop(k)
     return d
 
 

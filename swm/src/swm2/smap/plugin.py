@@ -120,6 +120,7 @@ class SMapPlugin(BasePlugin):
         self.trace = trace if trace is not None else {}
         self.view, self.shadow = SMap(), SMap()
         self.ops: list[str] = []
+        self.outcomes: list[tuple[bool, str, bool]] = []   # per executed step: (ok, event kind, skip), as self.ops
         self.session = Session()
         self.steps: list[tuple[str, dict, bool, str]] = []
         self.items: list[dict[str, Any]] = []
@@ -142,6 +143,7 @@ class SMapPlugin(BasePlugin):
         self.view = base.copy()
         self.session = Session(episode=self.episode)
         self.steps, self.items, self.route, self._open_hints, self.ops, self.shadow = [], [], None, [], [], SMap()
+        self.outcomes = []
         self.trace.update(map_version=base.d["version"], counts_at_start=base.counts(), online=self.online,
                           learn=self.learn, serve=self.serve)
         if not self.serve:
@@ -247,6 +249,7 @@ class SMapPlugin(BasePlugin):
             for it in self.items:
                 it["op"] = ren.get(it["op"], it["op"])
         self.ops.append(rep.get("op", ev.op))  # the map's own id of the executed step (routes.operation_key)
+        self.outcomes.append((bool(ev.ok), str(ev.kind), bool(ev.skip)))
         if not self.serve or ev.skip or ev.kind == "doc":
             return None
         hint = self._hint(ev)
@@ -303,6 +306,8 @@ class SMapPlugin(BasePlugin):
 
     def on_task_end(self, ctx: Any, episode: Any) -> None:
         ops_in_order = self.ops
+        # what the task-start briefing's route record needs (swm2.smap.briefing): the map's ids of the steps
+        self.step_summary = [{"op": o, "ok": k[0], "kind": k[1], "skip": k[2]} for o, k in zip(self.ops, self.outcomes)]
         for it in self.items:
             if it["channel"] == "hint":
                 it["followed"] = bool(it["followed"])

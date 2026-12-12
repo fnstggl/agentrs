@@ -103,6 +103,22 @@ class SWMConfig:
     smap_tokens: int = 300
     smap_hint_tokens: int = 60
     smap_online: bool = True
+    # Task-start map briefing (swm2.smap.briefing), off by default: the ONLY serving interface of the structural
+    # map in the block-learner arms. At turn 0 a route of <= smap_brief_tokens tokens for THIS kind of request
+    # (operations in order, value-flow edges, known failure -> fix) joins the system prompt -- only when the gate
+    # passes (>= smap_brief_min_support like requests with a full score share the route; not in a small fully
+    # listed environment unless there is a known fix; not once the utility record switched the route off). The
+    # decision is in trace["smap"]["briefing"]; graded learning episodes feed <root>/smap_brief/record.json.
+    # Needs smap_learn. skills_map_compile: gather skills are compiled with the map (swm2.skills.compile.
+    # mine_gather(smap=...)): flow sources are chosen by the map's value-flow edges, and a leaf lookup the map
+    # shows feeding nothing and whose absence cost no score is left out. Admission is unchanged.
+    smap_brief: bool = False
+    smap_brief_tokens: int = 250
+    smap_brief_min_support: int = 2
+    # "kind": only a route of requests LIKE this one. "kind+service": without one, the common operations of the
+    # services the request names (API environments with many services and few repeated request kinds).
+    smap_brief_scope: str = "kind"
+    skills_map_compile: bool = False
     # >>> SWM3 skills wiring (audit round 2; read by swm2.skills.component.SkillsComponent.bind / .plugin) >>>
     # skills_planner: offer the ``skill_plan`` composition tool (swm2.skills.planner) to the executor.
     # skills_enforce_contract: check every skill's first-class contract before and after each execution
@@ -545,6 +561,13 @@ class SWMv2:
             from swm2.learner.notes_block import NotesDocPlugin  # noqa: PLC0415  (fair notes baseline R1B)
             out.append(NotesDocPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {})))
         # <<< SWM3 block learner <<<
+        if cfg.smap_brief:  # task-start map briefing (turn 0 only; gated; swm2.smap.briefing)
+            from swm2.smap.briefing import MapBriefPlugin  # noqa: PLC0415
+            out.append(MapBriefPlugin(
+                self.root, budget=cfg.smap_brief_tokens, min_support=cfg.smap_brief_min_support,
+                env_tools=[s_["function"]["name"] for s_ in env.tool_schemas()] if env is not None else [],
+                learn=bool(trace.get("learn")), scope=cfg.smap_brief_scope,
+                trace=trace.setdefault("smap", {}).setdefault("briefing", {})))
         if cfg.notes_memory:  # baseline R1: the whole notes file in the prompt (swm2.control.notes)
             from swm2.control.notes import NotesMemory  # noqa: PLC0415
             out.append(NotesMemory(self.root, cfg.notes_tokens).plugin(trace.setdefault("notes_memory", {})))
@@ -787,6 +810,18 @@ class SWMv2:
                 ctl.finish(fb.score if learn else None, fb.success if learn else None, learn=learn)
             except Exception as ex:  # noqa: BLE001 -- bookkeeping must not lose the episode
                 self._journal("controller_error", episode=epid, error=f"{type(ex).__name__}: {ex}"[:500])
+        if learn and cfg.smap_brief:  # the route record of the task-start map briefing: graded learning episodes only
+            try:
+                from swm2.smap.briefing import record_episode  # noqa: PLC0415
+                mp = next((p for p in plugins if getattr(p, "name", None) == "smap"), None)
+                bp = next((p for p in plugins if getattr(p, "name", None) == "smap_brief"), None)
+                if mp is not None:
+                    trace.setdefault("smap", {})["route_record"] = record_episode(
+                        self.root, ep_ev, instruction=task.instruction,
+                        steps=list(getattr(mp, "step_summary", None) or []), score=fb.score,
+                        success=bool(fb.success), decision=bp.decision if bp is not None else None)
+            except Exception as ex:  # noqa: BLE001 -- bookkeeping must not lose the episode
+                self._journal("smap_brief_error", episode=epid, error=f"{type(ex).__name__}: {ex}"[:500])
         # >>> SWM3 policy learning: the graded episode joins the evidence table; tables are re-induced >>>
         if learn and getattr(self, "policy", None) is not None:
             try:
