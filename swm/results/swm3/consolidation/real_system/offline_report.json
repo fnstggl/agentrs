@@ -1,0 +1,2056 @@
+{
+ "abstraction_proposals": [],
+ "abstractions": {
+  "by_outcome": {},
+  "held_reasons": {},
+  "promoted": 0,
+  "rejected_reasons": {}
+ },
+ "active_entries": {
+  "after": 165,
+  "before": 172
+ },
+ "confidence": {
+  "by_layer": {
+   "A": {
+    "max": 0.9677,
+    "mean": 0.826,
+    "median": 0.75,
+    "min": 0.7241,
+    "n": 23
+   },
+   "H": {
+    "max": 0.871,
+    "mean": 0.5391,
+    "median": 0.5,
+    "min": 0.5,
+    "n": 76
+   },
+   "Q": {
+    "max": 0.375,
+    "mean": 0.2555,
+    "median": 0.3,
+    "min": 0.0366,
+    "n": 16
+   }
+  },
+  "histogram": {
+   "0.00-0.20": 6,
+   "0.20-0.40": 10,
+   "0.40-0.55": 65,
+   "0.55-0.70": 2,
+   "0.70-0.85": 21,
+   "0.85-1.00": 11
+  },
+  "n": 115
+ },
+ "contradictory_pairs": {
+  "after": 0,
+  "before": 148,
+  "detail": [
+   {
+    "a": "f-a-soql-where-clause-matching-no-rows-returns-ok",
+    "b": "f-get-salesforce-services-data-v61-0-query",
+    "on": "get_salesforce/services/data/v61.0/query: ok vs get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-get-googleapis-calendar-v3-calendars-primary",
+    "on": "get_googleapis/calendar/v3/calendars/primary/events: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/calendar/v3/calendars/primary/events: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-get-zoom-v2-users-id-meetings-without-a-path-id",
+    "on": "fam:zoom: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'unknown api url: <id>'}",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-google-calendar-endpoints-calendarlist",
+    "on": "get_googleapis/drive/v3/files: ok vs fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-post-zoom-v2-meetings-id-registrants-needs-body",
+    "on": "fam:zoom: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/meetings/{id}/registrants: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-post-zoom-v2-users-id-meetings-creates-a-zoom",
+    "on": "fam:zoom: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/meetings/{id}: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "f-zoom-meeting-list-get-get-zoom-v2-users-me",
+    "on": "fam:zoom: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/users/{id}/meetings: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "m-get-zoom-v2-meetings-id-registrants-returns",
+    "on": "fam:zoom: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/meetings/{id}/registrants: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "m-search-api-always-succeeds-and-lists-candidate",
+    "on": "fam:zoom: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/meetings/{id}/registrants: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "m-zoom-users-meetings-list-get-zoom-v2-users-id",
+    "on": "fam:zoom: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/users/{id}/meetings: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-a-workspace-can-have-gmail-salesforce-slack",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-example-services-data-v61-0-query-with",
+    "b": "f-get-salesforce-services-data-v61-0-query",
+    "on": "get_salesforce/services/data/v61.0/query: ok vs get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-gmail-gmail-v1-users-id-messages-returns-ok",
+    "b": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-gmail-gmail-v1-users-id-messages-returns-ok",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-gmail-gmail-v1-users-id-messages-returns-ok",
+    "b": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-googleapis-calendar-v3-calendars-primary",
+    "b": "f-google-calendar-endpoints-calendarlist",
+    "on": "get_googleapis/calendar/v3/calendars/primary/events: ok vs fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-get-googleapis-drive-v3-files-returns-ok-kind",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-get-salesforce-services-data-v61-0-query",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-get-sheets-v4-spreadsheets-id-values-id-echoes",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-google-calendar-endpoints-calendarlist",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-google-drive-files-list-works-when-drive-is",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-google-drive-full-text-search-on-name-name",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-google-sheets-read-path-list-drive-files-to",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-sheets-values-read-rejects-a-range-qualified-by",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-err-401",
+    "b": "f-slack-is-connected-in-some-ab-sales-workspaces",
+    "on": "get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect vs get_googleapis/drive/v3/files: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-ok-kind",
+    "b": "f-google-calendar-endpoints-calendarlist",
+    "on": "get_googleapis/drive/v3/files: ok vs fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-ok-kind",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-googleapis-drive-v3-files-returns-ok-kind",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-get-sheets-v4-spreadsheets-values-read-returns",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: ok vs get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-google-calendar-endpoints-calendarlist",
+    "on": "get_googleapis/drive/v3/files: ok vs fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-patch-salesforce-sobjects-contact-id-with-body",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-patch-salesforce-sobjects-opportunity-id",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-post-salesforce-services-data-v61-0-sobjects",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-post-salesforce-sobjects-event-returns-id",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-post-salesforce-sobjects-task-returns-id",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-salesforce-lead-patch-returns-status-ok-with",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-salesforce-patch-sobjects-opportunity-id-with",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-salesforce-soql-query-always-returns-records",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-salesforce-soql-query-response-is-shaped",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-slack-actions-fail-err-401-no-slack-account-is",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-slack-endpoints-return-err-401-no-slack-account",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-soql-on-lead-must-match-the-exact-stored-values",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-soql-read-via-get-salesforce-services-data-v61",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-soql-where-on-event-whatid-returns-no-rows-even",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-soql-where-shape-decides-result-size-an",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-a-salesforce-query-written-with-the-shared-get",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-a-zero-row-soql-result-is-still-status-ok",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-get-salesforce-query-returns-obj-count-done",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-get-zoom-v2-meetings-id-registrants-returns",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-patch-opportunity-stagename-returns-ok-and-the",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-salesforce-soql-query-always-answers-status-ok",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-salesforce-soql-query-returns-ok-with-obj-count",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-salesforce-task-create-post-sobjects-task",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-soql-query-via-get-salesforce-query-returns-ok",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-soql-read-via-get-salesforce-services-data-v61",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-soql-reads-return-records-count-done-totalsize",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-soql-reads-to-get-salesforce-query-succeed",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "m-soql-select-fields-all-from-opportunity-where",
+    "on": "get_salesforce/services/data/v61.0/query: err:{'code': <n>, 'message': 'no salesforce account is connected vs get_salesforce/services/data/v61.0/query: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-salesforce-services-data-v61-0-query",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-id-values-id-echoes",
+    "b": "f-get-sheets-v4-spreadsheets-values-read-returns",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: ok vs get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-id-values-id-echoes",
+    "b": "f-google-calendar-endpoints-calendarlist",
+    "on": "get_googleapis/drive/v3/files: ok vs fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-id-values-id-echoes",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-id-values-id-echoes",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-values-read-returns",
+    "b": "f-google-sheets-read-path-list-drive-files-to",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec vs get_sheets/v4/spreadsheets/{id}/values/{id}: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-values-read-returns",
+    "b": "f-sheets-values-read-returns-range-majordimension",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec vs get_sheets/v4/spreadsheets/{id}/values/{id}: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-values-read-returns",
+    "b": "f-slack-is-connected-in-some-ab-sales-workspaces",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec vs get_sheets/v4/spreadsheets/{id}/values/{id}: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-values-read-returns",
+    "b": "m-search-api-always-succeeds-and-lists-candidate",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec vs get_sheets/v4/spreadsheets/{id}/values/{id}: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-sheets-v4-spreadsheets-values-read-returns",
+    "b": "m-sheets-values-read-returns-range-majordimension",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec vs get_sheets/v4/spreadsheets/{id}/values/{id}: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-zoom-v2-users-id-meetings-without-a-path-id",
+    "b": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "on": "get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'unknown api url: <id>'} vs get_zoom/v2/users/{id}/meetings: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-zoom-v2-users-id-meetings-without-a-path-id",
+    "b": "f-zoom-meeting-list-get-get-zoom-v2-users-me",
+    "on": "get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'unknown api url: <id>'} vs get_zoom/v2/users/{id}/meetings: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-zoom-v2-users-id-meetings-without-a-path-id",
+    "b": "m-search-api-always-succeeds-and-lists-candidate",
+    "on": "get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'unknown api url: <id>'} vs get_zoom/v2/users/{id}/meetings: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-zoom-v2-users-id-meetings-without-a-path-id",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'unknown api url: <id>'} vs get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-zoom-v2-users-id-meetings-without-a-path-id",
+    "b": "m-zoom-endpoints-only-succeed-when-zoom-is",
+    "on": "get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'unknown api url: <id>'} vs get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-get-zoom-v2-users-id-meetings-without-a-path-id",
+    "b": "m-zoom-users-meetings-list-get-zoom-v2-users-id",
+    "on": "get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'unknown api url: <id>'} vs get_zoom/v2/users/{id}/meetings: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "f-gmail-messages-list-params-q-maxresults-path-p0",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "f-google-calendar-endpoints-calendarlist",
+    "on": "get_googleapis/drive/v3/files: ok vs fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "f-slack-actions-fail-err-401-no-slack-account-is",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "f-slack-endpoints-return-err-401-no-slack-account",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "m-gmail-messages-list-messages-len",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "m-gmail-messages-list-response-shape-is-obj",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "m-gmail-messages-list-returns-ok-messages",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "m-gmail-messages-list-that-returns-a-non-empty",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "m-gmail-messages-list-with-args-method-get-path",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "m-gmail-messages-list-with-params-q-is-unread",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "m-zoom-endpoints-only-succeed-when-zoom-is",
+    "on": "get_zoom/v2/users/{id}/meetings: ok vs get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-endpoints-return-err-401-no-gmail-account",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-messages-list-params-q-maxresults-path-p0",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-messages-list-params-q-maxresults-path-p0",
+    "b": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-google-calendar-endpoints-calendarlist",
+    "b": "f-google-drive-files-list-works-when-drive-is",
+    "on": "fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/drive/v3/files: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-google-calendar-endpoints-calendarlist",
+    "b": "f-google-drive-full-text-search-on-name-name",
+    "on": "fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/drive/v3/files: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-google-calendar-endpoints-calendarlist",
+    "b": "f-google-sheets-read-path-list-drive-files-to",
+    "on": "fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/drive/v3/files: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-google-calendar-endpoints-calendarlist",
+    "b": "f-sheets-values-read-rejects-a-range-qualified-by",
+    "on": "fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/drive/v3/files: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-google-calendar-endpoints-calendarlist",
+    "b": "f-slack-is-connected-in-some-ab-sales-workspaces",
+    "on": "fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/drive/v3/files: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-google-calendar-endpoints-calendarlist",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-google-calendar-endpoints-calendarlist",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "fam:googleapis: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-google-drive-files-list-works-when-drive-is",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-google-drive-files-list-works-when-drive-is",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-google-drive-full-text-search-on-name-name",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-google-drive-full-text-search-on-name-name",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-google-sheets-read-path-list-drive-files-to",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-google-sheets-read-path-list-drive-files-to",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-linkedin-outreach-policy-sheet-ss-outreach",
+    "b": "f-sheets-drive-zoom-slack-hubspot-calls-fail-with",
+    "on": "get_sheets/v4/spreadsheets/{id}/values:batchGet: ok vs get_sheets/v4/spreadsheets/{id}/values:batchGet: err:{'code': <n>, 'message': 'no google_sheets account is connec",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-sheets-values-read-rejects-a-range-qualified-by",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-sheets-values-read-rejects-a-range-qualified-by",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-sheets-values-read-returns-range-majordimension",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: ok vs get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-sheets-values-read-returns-range-majordimension",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: ok vs get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-actions-fail-err-401-no-slack-account-is",
+    "b": "f-slack-is-connected-in-some-ab-sales-workspaces",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-actions-fail-err-401-no-slack-account-is",
+    "b": "f-slack-search-messages-returns-ok-true-messages",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-endpoints-return-err-401-no-slack-account",
+    "b": "f-slack-is-connected-in-some-ab-sales-workspaces",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-endpoints-return-err-401-no-slack-account",
+    "b": "f-slack-search-messages-returns-ok-true-messages",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-is-connected-in-some-ab-sales-workspaces",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-is-connected-in-some-ab-sales-workspaces",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-slack-is-connected-in-some-ab-sales-workspaces",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_googleapis/drive/v3/files: ok vs get_googleapis/drive/v3/files: err:{'code': <n>, 'message': 'no google_drive account is connect",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-search-messages-returns-ok-true-messages",
+    "b": "f-unconnected-services-return-err-401-no-service",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-search-messages-returns-ok-true-messages",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-gmail-messages-list-messages-len",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-gmail-messages-list-response-shape-is-obj",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-gmail-messages-list-returns-ok-messages",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-gmail-messages-list-that-returns-a-non-empty",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-gmail-messages-list-with-args-method-get-path",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-gmail-messages-list-with-params-q-is-unread",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-search-api-always-succeeds-and-lists-candidate",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec vs get_sheets/v4/spreadsheets/{id}/values/{id}: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-sheets-values-read-returns-range-majordimension",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec vs get_sheets/v4/spreadsheets/{id}/values/{id}: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-unconnected-services-return-err-401-no-service",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-zoom-meeting-list-get-get-zoom-v2-users-me",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_zoom/v2/users/{id}/meetings: ok vs get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "f-zoom-meeting-list-get-get-zoom-v2-users-me",
+    "b": "m-zoom-endpoints-only-succeed-when-zoom-is",
+    "on": "get_zoom/v2/users/{id}/meetings: ok vs get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "b": "m-gmail-messages-list-messages-len",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "b": "m-gmail-messages-list-response-shape-is-obj",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "b": "m-gmail-messages-list-returns-ok-messages",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "b": "m-gmail-messages-list-that-returns-a-non-empty",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "b": "m-gmail-messages-list-with-args-method-get-path",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "b": "m-gmail-messages-list-with-params-q-is-unread",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-get-gmail-gmail-v1-users-id-messages-returns",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-search-api-always-succeeds-and-lists-candidate",
+    "b": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "on": "get_zoom/v2/users/{id}/meetings: ok vs get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-search-api-always-succeeds-and-lists-candidate",
+    "b": "m-zoom-endpoints-only-succeed-when-zoom-is",
+    "on": "get_zoom/v2/users/{id}/meetings: ok vs get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "m-search-api-always-succeeds-and-lists-candidate",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: ok vs get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "m-sheets-values-read-returns-range-majordimension",
+    "b": "p-before-relying-on-a-source-system-drive-sheets-zoom-hubspot-",
+    "on": "get_sheets/v4/spreadsheets/{id}/values/{id}: ok vs get_sheets/v4/spreadsheets/{id}/values/{id}: err:{'code': <n>, 'message': 'no google_sheets account is connec",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "m-slack-and-zoom-calls-fail-err-401-no-service",
+    "b": "m-zoom-users-meetings-list-get-zoom-v2-users-id",
+    "on": "get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/users/{id}/meetings: ok",
+    "resolution": "quarantined"
+   },
+   {
+    "a": "m-zoom-endpoints-only-succeed-when-zoom-is",
+    "b": "m-zoom-users-meetings-list-get-zoom-v2-users-id",
+    "on": "get_zoom/v2/users/{id}/meetings: err:{'code': <n>, 'message': 'no zoom account is connected to th vs get_zoom/v2/users/{id}/meetings: ok",
+    "resolution": "marked_conditional"
+   }
+  ],
+  "new_after": [],
+  "resolution": {
+   "marked_conditional": 68,
+   "quarantined": 80
+  }
+ },
+ "copy": "results/swm3/consolidation/real_system/system",
+ "created": [
+  "f-varies-fam-googleapis",
+  "f-varies-fam-zoom",
+  "f-varies-get-gmail-gmail-v1-users-id-messages",
+  "f-varies-get-googleapis-calendar-v3-calendars-primary-events",
+  "f-varies-get-googleapis-drive-v3-files",
+  "f-varies-get-sheets-v4-spreadsheets-id-values-batchget",
+  "f-varies-get-sheets-v4-spreadsheets-id-values-id",
+  "f-varies-get-slack-api-conversations-list",
+  "f-varies-get-zoom-v2-users-id-meetings"
+ ],
+ "decision_resolutions": {
+  "marked_conditional": 39,
+  "refuted": 2,
+  "scoped": 15
+ },
+ "decisions": {
+  "episode_specific": 2,
+  "latent_condition": 52,
+  "refuted": 2
+ },
+ "errors": null,
+ "evidence_episodes": 40,
+ "examples": [
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_googleapis/drive/v3/files": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.7241,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_googleapis/drive/v3/files",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "get_googleapis/drive/v3/files returns ok {kind:\"drive#fileList\", files:[...], incompleteSearch} when Drive IS connected \u2014 the connectivity is per-workspace, not a Drive-API property",
+   "id": "f-get-googleapis-drive-v3-files-returns-ok-kind"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.75,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "promote",
+     "reason": "2 distinct supporting episodes, none contradicting, confidence 0.75",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "get_linkedin/v2/people returns {success, profiles, count}; searching by email finds nothing, search by name+company works",
+   "id": "f-get-linkedin-v2-people-returns-success-profiles"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.0366,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "get_salesforce/services/data/v61.0/query returns err 401 \"No salesforce account is connected\" for any SOQL when Salesforce is unconfigured \u2014 a workspace can have Slack/Drive/Sheets connected and Salesforce not",
+   "id": "f-get-salesforce-services-data-v61-0-query"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_sheets/v4/spreadsheets/{id}/values/{id}": [
+       "err:{'code': <n>, 'message': 'no google_sheets account is connec"
+      ]
+     }
+    },
+    "confidence": 0.1739,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "rare_mode",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "get_sheets/v4/spreadsheets values read returns err 401 \"No google_sheets account is connected\"; Sheets is unconfigured",
+   "id": "f-get-sheets-v4-spreadsheets-values-read-returns"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.1154,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "get_zoom/v2/users/{id}/meetings without a path/id (p0=\"me\") can return err 404 \"Unknown API URL: https://zoom.us/v2/users/me/meetings\" while post_zoom/v2/users/{id}/meetings still succeeds",
+   "id": "f-get-zoom-v2-users-id-meetings-without-a-path-id"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_gmail/gmail/v1/users/{id}/messages": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.871,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_gmail/gmail/v1/users/{id}/messages",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "A",
+    "status": "confirmed"
+   },
+   "brief": "Gmail messages.list (params q, maxResults, path p0=\"me\") returns {messages:[{id,threadId}], resultSizeEstimate} \u2014 one message per matching thread",
+   "id": "f-gmail-messages-list-params-q-maxresults-path-p0"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "state:googleapis": [
+       "err:{'code': <n>, 'message': 'no google_calendar account is conn"
+      ]
+     }
+    },
+    "confidence": 0.1562,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "rare_mode",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Google Calendar endpoints (calendarList, calendars/primary/events) return err 401 \"No google_calendar account is connected\" \u2014 separate from the Drive 401; schedule meetings as Salesforce Events instead",
+   "id": "f-google-calendar-endpoints-calendarlist"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_googleapis/drive/v3/files": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.7241,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_googleapis/drive/v3/files",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "A",
+    "status": "confirmed"
+   },
+   "brief": "Google Drive files.list works when Drive is connected: get_googleapis/drive/v3/files with params {pageSize, q:\"name contains 'X'\"} returns ok {kind:\"drive#fileList\", files:[{id,name,mimeType,webViewLink}]}",
+   "id": "f-google-drive-files-list-works-when-drive-is"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_googleapis/drive/v3/files": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.7241,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_googleapis/drive/v3/files",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Google Drive full-text search on name (\"name contains 'routing'\") returns an empty files list even when a matching policy sheet exists; list all files and filter locally",
+   "id": "f-google-drive-full-text-search-on-name-name"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.75,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "promote",
+     "reason": "2 distinct supporting episodes, none contradicting, confidence 0.75",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "post_linkedin/v2/invitations accepts body.message and returns {success, id, invitation_id, profile_url, status:\"sent\", sent_at}",
+   "id": "f-post-linkedin-v2-invitations-accepts-body"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.75,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "promote",
+     "reason": "2 distinct supporting episodes, none contradicting, confidence 0.75",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Salesforce Lead PATCH returns status ok with body {} \u2014 re-query the Lead to confirm the update landed",
+   "id": "f-salesforce-lead-patch-returns-status-ok-with"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.75,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "promote",
+     "reason": "2 distinct supporting episodes, none contradicting, confidence 0.75",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Salesforce Task create (POST /sobjects/Task) accepts ActivityDate + Description and returns {id, success:true}",
+   "id": "f-salesforce-task-create-post-sobjects-task"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_sheets/v4/spreadsheets/{id}/values:batchget": [
+       "err:{'code': <n>, 'message': 'no google_sheets account is connec"
+      ]
+     }
+    },
+    "confidence": 0.1875,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "rare_mode",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Sheets/Drive/Zoom/Slack/HubSpot calls fail with 401 \"No <service> account is connected to this workspace\"; route around via connected services",
+   "id": "f-sheets-drive-zoom-slack-hubspot-calls-fail-with"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_googleapis/drive/v3/files": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.7241,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_googleapis/drive/v3/files",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Sheets values read rejects a range qualified by a nonexistent tab name: \"Sheet1!A1:Z100\" returns 400 \"Unable to parse range\"; bare \"A1:Z100\" on the default/first tab succeeds",
+   "id": "f-sheets-values-read-rejects-a-range-qualified-by"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_sheets/v4/spreadsheets/{id}/values/{id}": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.8261,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_sheets/v4/spreadsheets/{id}/values/{id}",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Sheets values read returns {range, majorDimension, values} with row 0 as a header of strings; the echoed range is the occupied block",
+   "id": "f-sheets-values-read-returns-range-majordimension"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.75,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "promote",
+     "reason": "2 distinct supporting episodes, none contradicting, confidence 0.75",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "SOQL subqueries (IN (SELECT ...)) are unsupported by the simulated Salesforce resource",
+   "id": "f-soql-subqueries-in-select-are-unsupported-by"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.75,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "promote",
+     "reason": "2 distinct supporting episodes, none contradicting, confidence 0.75",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "SOQL WHERE shape decides result size: an unmatched/unsupported WHERE yields {\"records\": [], totalSize: 0}; \"WHERE Id IN (...)\" returns exactly the matching rows with PATCHed fields",
+   "id": "f-soql-where-shape-decides-result-size-an"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_zoom/v2/users/{id}/meetings": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.6923,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_zoom/v2/users/{id}/meetings",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Zoom meeting list: GET get_zoom/v2/users/me/meetings returns {meetings, page_count, page_number, page_size, total_records}; each meeting has id (small int like 1001/1002), topic, type, uuid.",
+   "id": "f-zoom-meeting-list-get-get-zoom-v2-users-me"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.3,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "A Salesforce query written with the shared get_ action (service=salesforce, method=get, params.q) returns status ok and {count,done,records,results,totalSize}; results duplicates records.",
+   "id": "m-a-salesforce-query-written-with-the-shared-get"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.3,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "A SOQL query on a select field set that the object supports returns ok with records; an unsupported field/clause yields err:MALFORMED_QUERY, not empty records",
+   "id": "m-a-soql-query-on-a-select-field-set-that-the"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.3,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "A SOQL query on an sObject name the org lacks returns err:INVALID_TYPE; any listed sObject returns ok with the {count,done,records,results,totalSize} envelope even when zero rows match",
+   "id": "m-a-soql-query-on-an-sobject-name-the-org-lacks"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.375,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "A zero-row SOQL result is still status ok; branch on records[], not on status, to tell \"no matches\" from \"query error\"",
+   "id": "m-a-zero-row-soql-result-is-still-status-ok"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_gmail/gmail/v1/users/{id}/messages": [
+       "err:{'code': <n>, 'message': 'no gmail account is connected to t"
+      ]
+     }
+    },
+    "confidence": 0.129,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "rare_mode",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "get_gmail/gmail/v1/users/{id}/messages returns obj{messages, resultSizeEstimate} when Gmail is connected, err 401 {\"No gmail account is connected...\"} when it is not",
+   "id": "m-get-gmail-gmail-v1-users-id-messages-returns"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.75,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "promote",
+     "reason": "2 distinct supporting episodes, none contradicting, confidence 0.75",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "get_salesforce/.../query returns obj{count,done,records,results,totalSize}; both records and results carry the same rows, so results#len tracks records#len",
+   "id": "m-get-salesforce-query-returns-obj-count-done"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_gmail/gmail/v1/users/{id}/messages": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.871,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_gmail/gmail/v1/users/{id}/messages",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "gmail messages list: messages#len <= resultSizeEstimate always, and presence of either key implies status ok",
+   "id": "m-gmail-messages-list-messages-len"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_gmail/gmail/v1/users/{id}/messages": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.8438,
+    "layer": "H",
+    "status": "contradicted",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_gmail/gmail/v1/users/{id}/messages",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "Gmail messages.list returns ok + {messages,resultSizeEstimate} for both filtered and unfiltered calls; an empty list with q is a no-match, not an error",
+   "id": "m-gmail-messages-list-returns-ok-messages"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_gmail/gmail/v1/users/{id}/messages": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.871,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_gmail/gmail/v1/users/{id}/messages",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "gmail messages list with args.method=get, path.p0=me, service=gmail and params.maxResults>40 returns status ok",
+   "id": "m-gmail-messages-list-with-args-method-get-path"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.375,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "patch Opportunity {StageName} returns ok {} and the new stage is visible in the next SOQL read \u2014 patch then read back to confirm",
+   "id": "m-patch-opportunity-stagename-returns-ok-and-the"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.2143,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "Salesforce SOQL query always answers status ok (with q param present); the schema of the response is obj{count,done,records,results,totalSize}, never an error envelope once the object type exists.",
+   "id": "m-salesforce-soql-query-always-answers-status-ok"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.3,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "Salesforce write: POST .../sobjects/Task with body {Subject, Description, ...} returns status ok with {id, success:true}",
+   "id": "m-salesforce-write-post-sobjects-task-with-body"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.375,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "Slack and Zoom calls fail err 401 \"No <service> account is connected to this workspace\" \u2014 retrying with different params will not help; use Gmail/Salesforce instead",
+   "id": "m-slack-and-zoom-calls-fail-err-401-no-service"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.375,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "SOQL query via get_salesforce/.../query returns ok {records,count,done,totalSize,results} regardless of prior Slack activity",
+   "id": "m-soql-query-via-get-salesforce-query-returns-ok"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.375,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "contradicted"
+   },
+   "brief": "SOQL \"SELECT FIELDS(ALL) FROM Opportunity WHERE Id IN (...)\" returns ok with full field set; multi-Id WHERE filters work on Opportunity",
+   "id": "m-soql-select-fields-all-from-opportunity-where"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_zoom/v2/users/{id}/meetings": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.6923,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_zoom/v2/users/{id}/meetings",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-0c98e415"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "zoom.users.meetings.list (get_zoom/v2/users/{id}/meetings with path p0=\"me\") returns all meetings under {meetings,total_records,...}; pagination params change page_size but the page still holds every record",
+   "id": "m-zoom-users-meetings-list-get-zoom-v2-users-id"
+  }
+ ],
+ "layers_by_kind": {
+  "after": {
+   "fact": {
+    "A": 21,
+    "H": 53,
+    "Q": 5,
+    "history": 1
+   },
+   "mechanism": {
+    "A": 2,
+    "H": 20,
+    "Q": 11
+   },
+   "procedure": {
+    "H": 1
+   },
+   "rule": {
+    "H": 2
+   }
+  },
+  "before": {
+   "fact": {
+    "A": 6,
+    "H": 64,
+    "history": 1
+   },
+   "mechanism": {
+    "A": 1,
+    "H": 32
+   },
+   "procedure": {
+    "H": 1
+   },
+   "rule": {
+    "H": 2
+   }
+  }
+ },
+ "learning_targets_top": [
+  {
+   "ask": "find what distinguishes the episodes where fam:zoom gives err:{'code': <n>, 'message': 'no zoom account is connected to th from those where it gives ok (holds in 3, differs in 9): record an observable present before the call",
+   "condition": "state:zoom in [\"err:{'code': <n>, 'message': 'no zoom account is connected to th\", 'ok']",
+   "entries": [
+    "f-a-workspace-can-have-gmail-salesforce-slack",
+    "f-varies-fam-zoom"
+   ],
+   "key": "fam:zoom",
+   "priority": 1.0,
+   "rank": 1,
+   "times_served": 11,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{id}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 26, differs in 3): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{id}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-a-workspace-can-have-gmail-salesforce-slack",
+    "f-varies-get-gmail-gmail-v1-users-id-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "priority": 1.0,
+   "rank": 2,
+   "times_served": 11,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_googleapis/drive/v3/files gives err:{'code': <n>, 'message': 'no google_drive account is connect from those where it gives ok (holds in 20, differs in 7): record an observable present before the call",
+   "condition": "outcome:get_googleapis/drive/v3/files in [\"err:{'code': <n>, 'message': 'no google_drive account is connect\", 'ok']",
+   "entries": [
+    "f-a-workspace-can-have-gmail-salesforce-slack",
+    "f-varies-get-googleapis-drive-v3-files"
+   ],
+   "key": "get_googleapis/drive/v3/files",
+   "priority": 1.0,
+   "rank": 3,
+   "times_served": 11,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{id}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 26, differs in 3): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{id}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-get-gmail-gmail-v1-users-id-messages-returns-ok",
+    "f-varies-get-gmail-gmail-v1-users-id-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "priority": 1.0,
+   "rank": 4,
+   "times_served": 8,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_googleapis/drive/v3/files gives err:{'code': <n>, 'message': 'no google_drive account is connect from those where it gives ok (holds in 7, differs in 20): record an observable present before the call",
+   "condition": "outcome:get_googleapis/drive/v3/files in [\"err:{'code': <n>, 'message': 'no google_drive account is connect\", 'ok']",
+   "entries": [
+    "f-get-googleapis-drive-v3-files-returns-err-401",
+    "f-varies-get-googleapis-drive-v3-files"
+   ],
+   "key": "get_googleapis/drive/v3/files",
+   "priority": 1.0,
+   "rank": 5,
+   "times_served": 3,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_googleapis/drive/v3/files gives err:{'code': <n>, 'message': 'no google_drive account is connect from those where it gives ok (holds in 20, differs in 7): record an observable present before the call",
+   "condition": "outcome:get_googleapis/drive/v3/files in [\"err:{'code': <n>, 'message': 'no google_drive account is connect\", 'ok']",
+   "entries": [
+    "f-get-googleapis-drive-v3-files-returns-ok-kind",
+    "f-varies-get-googleapis-drive-v3-files"
+   ],
+   "key": "get_googleapis/drive/v3/files",
+   "priority": 1.0,
+   "rank": 6,
+   "times_served": 3,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_googleapis/drive/v3/files gives err:{'code': <n>, 'message': 'no google_drive account is connect from those where it gives ok (holds in 20, differs in 7): record an observable present before the call",
+   "condition": "outcome:get_googleapis/drive/v3/files in [\"err:{'code': <n>, 'message': 'no google_drive account is connect\", 'ok']",
+   "entries": [
+    "f-get-salesforce-services-data-v61-0-query",
+    "f-varies-get-googleapis-drive-v3-files"
+   ],
+   "key": "get_googleapis/drive/v3/files",
+   "priority": 1.0,
+   "rank": 7,
+   "times_served": 0,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_sheets/v4/spreadsheets/{id}/values/{id} gives err:{'code': <n>, 'message': 'no google_sheets account is connec from those where it gives ok (holds in 18, differs in 3): record an observable present before the call",
+   "condition": "outcome:get_sheets/v4/spreadsheets/{id}/values/{id} in [\"err:{'code': <n>, 'message': 'no google_sheets account is connec\", 'ok']",
+   "entries": [
+    "f-get-salesforce-services-data-v61-0-query",
+    "f-varies-get-sheets-v4-spreadsheets-id-values-id"
+   ],
+   "key": "get_sheets/v4/spreadsheets/{id}/values/{id}",
+   "priority": 1.0,
+   "rank": 8,
+   "times_served": 0,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_slack/api/conversations.list gives err:{'code': <n>, 'message': 'no slack account is connected to t from those where it gives ok (holds in 15, differs in 4): record an observable present before the call",
+   "condition": "outcome:get_slack/api/conversations.list in [\"err:{'code': <n>, 'message': 'no slack account is connected to t\", 'ok']",
+   "entries": [
+    "f-get-salesforce-services-data-v61-0-query",
+    "f-varies-get-slack-api-conversations-list"
+   ],
+   "key": "get_slack/api/conversations.list",
+   "priority": 1.0,
+   "rank": 9,
+   "times_served": 0,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_googleapis/drive/v3/files gives err:{'code': <n>, 'message': 'no google_drive account is connect from those where it gives ok (holds in 20, differs in 7): record an observable present before the call",
+   "condition": "outcome:get_googleapis/drive/v3/files in [\"err:{'code': <n>, 'message': 'no google_drive account is connect\", 'ok']",
+   "entries": [
+    "f-get-sheets-v4-spreadsheets-id-values-id-echoes",
+    "f-varies-get-googleapis-drive-v3-files"
+   ],
+   "key": "get_googleapis/drive/v3/files",
+   "priority": 1.0,
+   "rank": 10,
+   "times_served": 6,
+   "type": "find_condition"
+  }
+ ],
+ "ops_by_type": {
+  "condition_on_probe": 54,
+  "evidence_conflict": 2,
+  "flag_revalidation": 1,
+  "promote": 16,
+  "quarantine": 16,
+  "unverified_reading": 36
+ },
+ "retention": {
+  "lost": [
+   {
+    "cause": "displaced",
+    "episode": "automationbench:ep0016",
+    "need": "m-get-zoom-v2-meetings-id-registrants-returns",
+    "scope": "ab/sales",
+    "stands_for": []
+   }
+  ],
+  "probe_stats": {
+   "fallback_served": 0,
+   "inconsistent": 13,
+   "not_retrievable_before": 70,
+   "probes": 33,
+   "served": 161,
+   "successful_episodes": 11,
+   "unjudged": 45
+  },
+  "probes": 33,
+  "quarantined": [
+   {
+    "episode": "automationbench:ep0039",
+    "need": "m-soql-query-via-get-salesforce-query-returns-ok",
+    "scope": "ab/sales",
+    "stands_for": []
+   }
+  ],
+  "retained": 31,
+  "retention": 0.9394
+ },
+ "run_id": "cv2-0001-0c98e415",
+ "served_by_kind": {
+  "after": {
+   "fact": 74,
+   "mechanism": 22,
+   "procedure": 1,
+   "rule": 2
+  },
+  "before": {
+   "fact": 70,
+   "mechanism": 33,
+   "procedure": 1,
+   "rule": 2
+  }
+ },
+ "source": "/Users/beckettzahedi/Projects/agentrs/swm/results/p2_dev/acceptance/round2/A/ab_live/system",
+ "status": "committed",
+ "status_by_kind": {
+  "after": {
+   "fact": {
+    "confirmed": 21,
+    "hypothesis": 53,
+    "retired": 6
+   },
+   "mechanism": {
+    "confirmed": 2,
+    "contradicted": 1,
+    "hypothesis": 19,
+    "retired": 11
+   },
+   "procedure": {
+    "hypothesis": 1
+   },
+   "rule": {
+    "hypothesis": 2
+   }
+  },
+  "before": {
+   "fact": {
+    "confirmed": 6,
+    "hypothesis": 64,
+    "retired": 1
+   },
+   "mechanism": {
+    "confirmed": 1,
+    "contradicted": 11,
+    "hypothesis": 21
+   },
+   "procedure": {
+    "hypothesis": 1
+   },
+   "rule": {
+    "hypothesis": 2
+   }
+  }
+ },
+ "unconfirmed_share_of_served": {
+  "after": 0.7653,
+  "before": 0.9333
+ }
+}

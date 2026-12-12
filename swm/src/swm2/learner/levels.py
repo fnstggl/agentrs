@@ -676,7 +676,12 @@ class Consolidator:
         self.merge_threshold = merge_threshold
 
     def run(self, repo: Repository, wm: WorldModel, *, t: int | None, skills: Any = None,
-            probe: Callable[[], dict[str, Any]] | None = None) -> dict[str, Any]:
+            probe: Callable[[], dict[str, Any]] | None = None,
+            knowledge_pass: Callable[[Repository, WorldModel, int | None], tuple[Any, list, dict]] | None = None
+            ) -> dict[str, Any]:
+        """``knowledge_pass`` (SWM3, ``SWMConfig.consolidation_v2``): when given, it replaces the lexical knowledge
+        pass below -- it is called as ``knowledge_pass(repo, wm, t)`` and returns ``(commit, ops, summary)``; the
+        world-model revision, the skills regression and the report keep their shape. None (default): unchanged."""
         t0 = time.time()
         idxs = list(range(max(0, len(wm.store) - self.held_back), len(wm.store)))
         before_view = repo.view_at(repo.head)
@@ -685,6 +690,12 @@ class Consolidator:
                           "wm_live_hypotheses": sum(1 for h in wm.hyps.values() if h.status in ("candidate", "live", "supported")),
                           "probe": probe() if probe else None}
         ops: list[dict[str, Any]] = []
+        v2: dict[str, Any] | None = None
+        if knowledge_pass is not None:
+            commit, ops, v2 = knowledge_pass(repo, wm, t)
+            return self._finish(repo, wm, t=t, t0=t0, idxs=idxs, before_view=before_view, head_before=head_before,
+                                metrics_before=metrics_before, ops=ops, commit=commit, skills=skills, probe=probe,
+                                v2=v2)
         # ---------------------------------------------------------------- knowledge pass
         with repo.transaction(f"L3 consolidation at t={t}", t=t, author="learner/L3") as tx:
             policy = policy_of(tx)
@@ -760,6 +771,14 @@ class Consolidator:
                 ops.append({"op": "promote_deferred", "ids": promoted})
             ops.append({"op": "briefings", "scopes": sorted(by_scope)})
         commit = tx.result.snapshot_id if tx.result else None
+        return self._finish(repo, wm, t=t, t0=t0, idxs=idxs, before_view=before_view, head_before=head_before,
+                            metrics_before=metrics_before, ops=ops, commit=commit, skills=skills, probe=probe)
+
+    def _finish(self, repo: Repository, wm: WorldModel, *, t: int | None, t0: float, idxs: list[int], before_view: Any,
+                head_before: str, metrics_before: dict[str, Any], ops: list[dict[str, Any]], commit: Any,
+                skills: Any, probe: Callable[[], dict[str, Any]] | None, v2: dict[str, Any] | None = None
+                ) -> dict[str, Any]:
+        """Everything after the knowledge pass (unchanged code, moved out of ``run`` so both passes share it)."""
         after_view = repo.view_at(repo.head)
         comp = compression_report(before_view, after_view, op="L3")
         # ---------------------------------------------------------------- world-model revision (equivalence check)
@@ -793,4 +812,5 @@ class Consolidator:
                                 "exceptions_kept": comp.exceptions_kept,
                                 "provenance_preserved": comp.provenance_preserved, "summary": comp.summary()},
                 "wm_revision": wm_rev, "skills_regression": skills_rep, "metrics_before": metrics_before,
-                "metrics_after": metrics_after, "wall_s": round(time.time() - t0, 3)}
+                "metrics_after": metrics_after, "wall_s": round(time.time() - t0, 3),
+                **({"consolidation_v2": v2} if v2 is not None else {})}

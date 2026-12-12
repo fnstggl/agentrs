@@ -1,0 +1,155 @@
+[
+ {
+  "test": "test_briefing_separates_settled_from_provisional_and_hides_quarantine",
+  "disabled": "briefing_layers",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "s are not listed):\\nSettled (confirmed b...pisodes for / 0 against)\\n- [f-quarantined] The tax rate is 7 percent (confidence 0.375; 1 episodes for / 1 against)\\n' and '[f-provisional]' not in 'Knowledge f...1 against)\\n'",
+  "summary": "1 failed, 1 warning in 1.97s"
+ },
+ {
+  "test": "test_contradiction_confined_to_scopes_gives_scoped_entries",
+  "disabled": "condition_scope",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:149: AssertionError: assert (['ab/sales'] == ['ab/sales/ws1']",
+  "summary": "1 failed, 1 warning in 2.09s"
+ },
+ {
+  "test": "test_contradictory_entries_without_deciding_evidence_are_not_both_active",
+  "disabled": "pair_conflicts",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:282: AssertionError: assert ([] == ['f-fee-a', 'f-fee-b']",
+  "summary": "1 failed, 1 warning in 1.96s"
+ },
+ {
+  "test": "test_duplicates_become_one_active_representation_with_evidence_retained",
+  "disabled": "dedup",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:47: AssertionError: assert (3 == 1)",
+  "summary": "1 failed, 1 warning in 2.00s"
+ },
+ {
+  "test": "test_exception_to_a_general_rule_keeps_the_rule_with_an_explicit_condition",
+  "disabled": "condition_feature",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:122: AssertionError: assert ('confirmed' == 'confirmed'",
+  "summary": "1 failed, 1 warning in 2.20s"
+ },
+ {
+  "test": "test_generalization_is_validated_on_held_out_episodes",
+  "disabled": "generalize",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:442: assert 0 == 1",
+  "summary": "1 failed, 1 warning in 2.05s"
+ },
+ {
+  "test": "test_provenance_every_abstraction_resolves_to_real_episodes",
+  "disabled": "provenance",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:396: AssertionError: f-limit-v6",
+  "summary": "1 failed, 1 warning in 2.11s"
+ },
+ {
+  "test": "test_quarantine_keeps_the_entry_on_disk_and_out_of_serving",
+  "disabled": "quarantine",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:249: AssertionError: assert ('H' == 'Q'",
+  "summary": "1 failed, 1 warning in 1.87s"
+ },
+ {
+  "test": "test_quarantined_entry_is_restored_when_evidence_recovers",
+  "disabled": "restore",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:268: AssertionError: assert ('Q' == 'H'",
+  "summary": "1 failed, 1 warning in 2.79s"
+ },
+ {
+  "test": "test_regression_gate_blocks_a_harmful_merge",
+  "disabled": "retention_gate",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:316: assert ([])",
+  "summary": "1 failed, 1 warning in 2.29s"
+ },
+ {
+  "test": "test_rollback_after_later_commits_reverts_only_the_run",
+  "disabled": "rollback",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:366: AssertionError: assert ('disabled' == 'revert'",
+  "summary": "1 failed, 1 warning in 2.57s"
+ },
+ {
+  "test": "test_rollback_restores_the_exact_prior_active_set",
+  "disabled": "rollback",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:353: AssertionError: assert 'disabled' == 'restore'",
+  "summary": "1 failed, 1 warning in 2.61s"
+ },
+ {
+  "test": "test_similar_wording_but_different_behaviour_is_not_merged",
+  "disabled": "behaviour_veto",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:70: AssertionError: assert {'f-close-a', 'f-close-b'} <= {'f-close-a',...ef0d51c0cf67'}",
+  "summary": "1 failed, 1 warning in 1.81s"
+ },
+ {
+  "test": "test_single_outlier_lowers_confidence_only",
+  "disabled": "outlier",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:203: AssertionError: assert ('contradicted' == 'confirmed'",
+  "summary": "1 failed, 1 warning in 3.16s"
+ },
+ {
+  "test": "test_temporally_changing_fact_is_versioned_and_the_past_stays_answerable",
+  "disabled": "drift",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:170: AssertionError: assert ('hypothesis' == 'retired'",
+  "summary": "1 failed, 1 warning in 1.88s"
+ },
+ {
+  "test": "test_two_procedures_with_common_sub_pattern_get_a_parameterized_parent_and_stay",
+  "disabled": "experience_parent",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:91: assert 0 == 1",
+  "summary": "1 failed, 1 warning in 1.85s"
+ },
+ {
+  "test": "test_uncertain_evidence_is_never_promoted",
+  "disabled": "promotion_guard",
+  "returncode": 1,
+  "failed": true,
+  "assertion": true,
+  "where": "/Users/beckettzahedi/Projects/agentrs-swm3/swm/tests/swm2/consolidation/test_consolidation_v2.py:224: AssertionError: f-one-episode",
+  "summary": "1 failed, 1 warning in 1.90s"
+ }
+]
