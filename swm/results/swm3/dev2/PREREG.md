@@ -40,3 +40,19 @@ Proceed to the frozen 100-learn / 100-test reproduction on untouched dev tasks o
 both have point estimates >= +0.05 and at least one of them is SUPPORTED. Otherwise diagnose from the per-item
 utilization logs before any larger run. No arm, task or repetition is dropped; units incomplete in an arm are
 excluded from that arm's paired comparisons and counted. No rerun of this design after seeing results.
+
+## Amendment 1 (2026-12-12 ~03:45 UTC, registered while the two learning streams are at task 3 of 40 and before
+## any probe) — additional arm: Opus as the builder
+The user approved a cheap, partial test of a stronger builder model (NeoCognition's public figures indicate their
+world model was built by Opus and then used by smaller models). Added:
+- Learning `r2opus_sys`: preset R2 with the same overrides and stream S[0:40], executor ds-flash, post-task learner
+  (L2) = claude-opus-5-5 through the Anthropic SDK (adaptive thinking, default effort, prompt caching), skill
+  synthesis on ds-flash. Run id `p3x_dev_d2opus_20261212`; caps: anthropic $8.00, deepseek $0.60. If the anthropic
+  cap is reached before task 40, learning stops there and the partial store is probed; the number of learned
+  tasks is reported with the result. Code: snapshot worktree `agentrs-swm3-run2` (commit recorded in the log) =
+  the D2 snapshot + `src/swm2/llm_anthropic.py` and the `--learner` option of the runner; nothing else differs.
+- Probe arm `r2opus` = R2 on r2opus_sys, same units (seed, tasks, repetitions), executor ds-flash, added to the
+  probe run (cap raised by $0.70 to $4.00).
+- H6 (teacher-built store): r2opus − fresh2 > 0; and r2opus − r2 is reported with its CI (builder effect at equal
+  experience when all 40 tasks are learned; otherwise descriptive only). Kept separate from the same-model claim:
+  H1–H3 remain about the ds-flash-built store.

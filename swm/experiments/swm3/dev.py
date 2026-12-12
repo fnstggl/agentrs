@@ -118,10 +118,10 @@ def fake_llms(learning: bool) -> dict[str, Any]:
     return {"executor_llm": ScriptedABExecutor(), "learner_llm": ScriptedL2() if learning else None}
 
 
-def bind_skills(swm: Any, dev: Any, run_id: str, fake: bool) -> None:
+def bind_skills(swm: Any, dev: Any, run_id: str, fake: bool, llm: Any = None) -> None:
     if not hasattr(swm.skills, "bind"):
         return
-    writer = None
+    writer = llm
     if fake:
         from swm2.skills.fakes import TemplateSkillWriter
         writer = TemplateSkillWriter()
@@ -149,6 +149,13 @@ def cmd_learn(a: argparse.Namespace) -> int:
     refs = sales()[lo:hi]
     p, cfg = preset_config(a.preset, learning=True)
     llms = fake_llms(True) if a.fake else live_llms(a.run_id, a.cap, log)
+    skill_llm = None
+    if a.learner == "opus" and not a.fake:
+        # Builder = Claude Opus (post-task learner only); the executor and skill synthesis stay on ds-flash, so the
+        # ledger-provenance rules of the skills library are unchanged. Separate cap, booked under provider anthropic.
+        from swm2.llm_anthropic import AnthropicChat
+        skill_llm = llms["learner_llm"]
+        llms["learner_llm"] = AnthropicChat("claude-opus-5-5", run_id=a.run_id, run_cap_usd=a.learner_cap)
     kw = {**p.system, **llms, "is_read": ab_is_read}
     if (root / "ckpt" / "state.json").exists():
         swm = SWMv2.load(root, config=cfg, **kw)
@@ -156,7 +163,7 @@ def cmd_learn(a: argparse.Namespace) -> int:
         swm = SWMv2(root, cfg, **kw)
     dev = ABDev(list(refs))
     if p.system.get("skills") == "auto":
-        bind_skills(swm, dev, a.run_id or "p3x_dev_fake", a.fake)
+        bind_skills(swm, dev, a.run_id or "p3x_dev_fake", a.fake, llm=skill_llm)
     key = f"swm3dev:{lo}:{hi}"
     start = int(swm.state.get("stream", {}).get(key, 0))
     log(f"learn {a.preset} stream S[{lo}:{hi}] from pos {start}, fake={a.fake}, cap={a.cap}")
@@ -377,6 +384,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--work", default="")
     ap.add_argument("--also", nargs="*", default=[])
     ap.add_argument("--fake", action="store_true")
+    ap.add_argument("--learner", default="ds", choices=["ds", "opus"], help="learn: the post-task learner model")
+    ap.add_argument("--learner-cap", type=float, default=0.0, help="learn --learner opus: USD cap (anthropic)")
     ap.add_argument("--limit", type=int, default=0)
     a = ap.parse_args(argv)
     a.work = a.work or (str(Path(a.out) / "work") if a.out else "")
