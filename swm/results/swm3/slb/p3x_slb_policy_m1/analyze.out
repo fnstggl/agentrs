@@ -1,0 +1,697 @@
+{
+ "out": "results/swm3/slb/p3x_slb_policy_m1",
+ "plan_sha256": "44eac2372fa461ecb0ff969ab0ae6451ebf713314b876d25b15effcf24c0f04b",
+ "scenario": "banking_l1",
+ "paired_rel_own_actions_ci95": {
+  "R0-R1:own_actions_rel": [
+   0.1714,
+   0.1006,
+   0.2508,
+   41
+  ],
+  "R0-R2:own_actions_rel": [
+   0.5299,
+   0.4107,
+   0.6575,
+   41
+  ],
+  "R0-R2P:own_actions_rel": [
+   1.0603,
+   0.8571,
+   1.2737,
+   41
+  ],
+  "R1-R0:own_actions_rel": [
+   -0.1463,
+   -0.2005,
+   -0.0914,
+   41
+  ],
+  "R1-R2:own_actions_rel": [
+   0.306,
+   0.2035,
+   0.4206,
+   41
+  ],
+  "R1-R2P:own_actions_rel": [
+   0.7588,
+   0.5972,
+   0.9351,
+   41
+  ],
+  "R2-R0:own_actions_rel": [
+   -0.3463,
+   -0.3967,
+   -0.2911,
+   41
+  ],
+  "R2-R1:own_actions_rel": [
+   -0.2343,
+   -0.2961,
+   -0.1691,
+   41
+  ],
+  "R2-R2P:own_actions_rel": [
+   0.3467,
+   0.2308,
+   0.4789,
+   41
+  ],
+  "R2P-R0:own_actions_rel": [
+   -0.5146,
+   -0.5602,
+   -0.4615,
+   41
+  ],
+  "R2P-R1:own_actions_rel": [
+   -0.4314,
+   -0.4832,
+   -0.3739,
+   41
+  ],
+  "R2P-R2:own_actions_rel": [
+   -0.2575,
+   -0.3238,
+   -0.1875,
+   41
+  ]
+ },
+ "non_ok_rows": 0,
+ "per_arm": {
+  "R0": {
+   "n_test": 41,
+   "reps": [
+    1
+   ],
+   "score_hidden": 0.0,
+   "score_fully_specified": 88.0,
+   "n_hidden": 16,
+   "n_fully_specified": 25,
+   "score_all": 53.66,
+   "per_window": {
+    "0": {
+     "hidden": 0.0,
+     "fully_specified": 88.0
+    }
+   },
+   "finished": 1.0,
+   "actions": 10.0,
+   "ctl_items": 0.0,
+   "ctl_followed": 0.0,
+   "skill_calls": 0.0,
+   "own_actions": 10.0,
+   "skill_actions": 0.0,
+   "skill_share": 0.0,
+   "skill_invocations": {
+    "attempted": 0,
+    "succeeded": 0,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 0,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 0,
+   "skill_surface_tokens": 0.0,
+   "probe_actions": 0.0,
+   "exec_turns": 10.3659,
+   "exec_prompt_tokens": 17948.8537,
+   "cost_per_task_usd": 0.00064,
+   "test_cost_usd": 0.0263,
+   "test_prompt_tokens": 735903,
+   "test_completion_tokens": 21296,
+   "serving": {
+    "n": 0,
+    "mean_score": null,
+    "per_window": {},
+    "executor_cost_usd": 0,
+    "learner_cost_usd": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   }
+  },
+  "R1": {
+   "n_test": 41,
+   "reps": [
+    1
+   ],
+   "score_hidden": 0.0,
+   "score_fully_specified": 92.0,
+   "n_hidden": 16,
+   "n_fully_specified": 25,
+   "score_all": 56.1,
+   "per_window": {
+    "0": {
+     "hidden": 0.0,
+     "fully_specified": 92.0
+    }
+   },
+   "finished": 1.0,
+   "actions": 8.5366,
+   "ctl_items": 0.0,
+   "ctl_followed": 0.0,
+   "skill_calls": 0.0,
+   "own_actions": 8.5366,
+   "skill_actions": 0.0,
+   "skill_share": 0.0,
+   "skill_invocations": {
+    "attempted": 0,
+    "succeeded": 0,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 0,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 0,
+   "skill_surface_tokens": 0.0,
+   "probe_actions": 0.0,
+   "exec_turns": 9.2195,
+   "exec_prompt_tokens": 20666.3902,
+   "cost_per_task_usd": 0.00059,
+   "test_cost_usd": 0.024,
+   "test_prompt_tokens": 847322,
+   "test_completion_tokens": 17879,
+   "serving": {
+    "n": 84,
+    "mean_score": 0.7024,
+    "per_window": {
+     "0": 0.7024
+    },
+    "executor_cost_usd": 0.0612,
+    "learner_cost_usd": 0.0145,
+    "prompt_tokens": 1625683,
+    "completion_tokens": 44850
+   }
+  },
+  "R2": {
+   "n_test": 41,
+   "reps": [
+    1
+   ],
+   "score_hidden": 0.0,
+   "score_fully_specified": 100.0,
+   "n_hidden": 16,
+   "n_fully_specified": 25,
+   "score_all": 60.98,
+   "per_window": {
+    "0": {
+     "hidden": 0.0,
+     "fully_specified": 100.0
+    }
+   },
+   "finished": 1.0,
+   "actions": 6.5366,
+   "ctl_items": 1.3659,
+   "ctl_followed": 1.2439,
+   "skill_calls": 0.0,
+   "own_actions": 6.5366,
+   "skill_actions": 0.0,
+   "skill_share": 0.0,
+   "skill_invocations": {
+    "attempted": 0,
+    "succeeded": 0,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 0,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 0,
+   "skill_surface_tokens": 0.0,
+   "probe_actions": 0.0,
+   "exec_turns": 7.1463,
+   "exec_prompt_tokens": 13283.9512,
+   "cost_per_task_usd": 0.00043,
+   "test_cost_usd": 0.0176,
+   "test_prompt_tokens": 544642,
+   "test_completion_tokens": 13041,
+   "serving": {
+    "n": 84,
+    "mean_score": 0.7262,
+    "per_window": {
+     "0": 0.7262
+    },
+    "executor_cost_usd": 0.0463,
+    "learner_cost_usd": 0.1755,
+    "prompt_tokens": 6730824,
+    "completion_tokens": 158295
+   }
+  },
+  "R2P": {
+   "n_test": 41,
+   "reps": [
+    1
+   ],
+   "score_hidden": 62.5,
+   "score_fully_specified": 100.0,
+   "n_hidden": 16,
+   "n_fully_specified": 25,
+   "score_all": 85.37,
+   "per_window": {
+    "0": {
+     "hidden": 62.5,
+     "fully_specified": 100.0
+    }
+   },
+   "finished": 1.0,
+   "actions": 4.8537,
+   "ctl_items": 1.439,
+   "ctl_followed": 0.8293,
+   "skill_calls": 0.0,
+   "own_actions": 4.8537,
+   "skill_actions": 0.0,
+   "skill_share": 0.0,
+   "skill_invocations": {
+    "attempted": 0,
+    "succeeded": 0,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 0,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 0,
+   "skill_surface_tokens": 0.0,
+   "probe_actions": 0.0,
+   "exec_turns": 5.8049,
+   "exec_prompt_tokens": 11614.5366,
+   "cost_per_task_usd": 0.00037,
+   "test_cost_usd": 0.015,
+   "test_prompt_tokens": 476196,
+   "test_completion_tokens": 9602,
+   "serving": {
+    "n": 84,
+    "mean_score": 0.7381,
+    "per_window": {
+     "0": 0.7381
+    },
+    "executor_cost_usd": 0.0465,
+    "learner_cost_usd": 0.1719,
+    "prompt_tokens": 6274034,
+    "completion_tokens": 150394
+   }
+  }
+ },
+ "paired_diff_points_task_cluster_ci95": {
+  "R0-R1:hidden": [
+   0.0,
+   0.0,
+   0.0,
+   16
+  ],
+  "R0-R1:fully_specified": [
+   -4.0,
+   -20.0,
+   8.0,
+   25
+  ],
+  "R0-R1:all": [
+   -2.439,
+   -9.7561,
+   4.878,
+   41
+  ],
+  "R0-R2:hidden": [
+   0.0,
+   0.0,
+   0.0,
+   16
+  ],
+  "R0-R2:fully_specified": [
+   -12.0,
+   -24.0,
+   0.0,
+   25
+  ],
+  "R0-R2:all": [
+   -7.3171,
+   -14.6341,
+   0.0,
+   41
+  ],
+  "R0-R2P:hidden": [
+   -62.5,
+   -87.5,
+   -37.5,
+   16
+  ],
+  "R0-R2P:fully_specified": [
+   -12.0,
+   -24.0,
+   0.0,
+   25
+  ],
+  "R0-R2P:all": [
+   -31.7073,
+   -46.3415,
+   -17.0732,
+   41
+  ],
+  "R1-R2:hidden": [
+   0.0,
+   0.0,
+   0.0,
+   16
+  ],
+  "R1-R2:fully_specified": [
+   -8.0,
+   -20.0,
+   0.0,
+   25
+  ],
+  "R1-R2:all": [
+   -4.878,
+   -12.1951,
+   0.0,
+   41
+  ],
+  "R1-R2P:hidden": [
+   -62.5,
+   -87.5,
+   -37.5,
+   16
+  ],
+  "R1-R2P:fully_specified": [
+   -8.0,
+   -20.0,
+   0.0,
+   25
+  ],
+  "R1-R2P:all": [
+   -29.2683,
+   -43.9024,
+   -17.0732,
+   41
+  ],
+  "R2-R2P:hidden": [
+   -62.5,
+   -87.5,
+   -37.5,
+   16
+  ],
+  "R2-R2P:fully_specified": [
+   0.0,
+   0.0,
+   0.0,
+   25
+  ],
+  "R2-R2P:all": [
+   -24.3902,
+   -39.0244,
+   -12.1951,
+   41
+  ]
+ },
+ "paired_diff_use_task_cluster_ci95": {
+  "R0-R1:own_actions": [
+   1.4634,
+   0.878,
+   2.0976,
+   41
+  ],
+  "R0-R1:skill_share": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R0-R1:exec_completion_tokens": [
+   83.3415,
+   44.9512,
+   124.9512,
+   41
+  ],
+  "R0-R1:skill_actions": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R0-R1:actions": [
+   1.4634,
+   0.878,
+   2.0976,
+   41
+  ],
+  "R0-R1:exec_turns": [
+   1.1463,
+   0.6341,
+   1.7073,
+   41
+  ],
+  "R0-R1:exec_prompt_tokens": [
+   -2717.5366,
+   -4171.0976,
+   -1133.8537,
+   41
+  ],
+  "R0-R1:cost_usd": [
+   0.0001,
+   0.0,
+   0.0001,
+   41
+  ],
+  "R0-R2:own_actions": [
+   3.4634,
+   2.8293,
+   4.122,
+   41
+  ],
+  "R0-R2:skill_share": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R0-R2:exec_completion_tokens": [
+   201.3415,
+   163.1951,
+   244.1707,
+   41
+  ],
+  "R0-R2:skill_actions": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R0-R2:actions": [
+   3.4634,
+   2.8293,
+   4.122,
+   41
+  ],
+  "R0-R2:exec_turns": [
+   3.2195,
+   2.6585,
+   3.8049,
+   41
+  ],
+  "R0-R2:exec_prompt_tokens": [
+   4664.9024,
+   3178.4146,
+   6247.5854,
+   41
+  ],
+  "R0-R2:cost_usd": [
+   0.0002,
+   0.0002,
+   0.0003,
+   41
+  ],
+  "R0-R2P:own_actions": [
+   5.1463,
+   4.4878,
+   5.8049,
+   41
+  ],
+  "R0-R2P:skill_share": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R0-R2P:exec_completion_tokens": [
+   285.2195,
+   243.7073,
+   328.8537,
+   41
+  ],
+  "R0-R2P:skill_actions": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R0-R2P:actions": [
+   5.1463,
+   4.4878,
+   5.8049,
+   41
+  ],
+  "R0-R2P:exec_turns": [
+   4.561,
+   3.9512,
+   5.1707,
+   41
+  ],
+  "R0-R2P:exec_prompt_tokens": [
+   6334.3171,
+   4565.2439,
+   8016.9024,
+   41
+  ],
+  "R0-R2P:cost_usd": [
+   0.0003,
+   0.0002,
+   0.0003,
+   41
+  ],
+  "R1-R2:own_actions": [
+   2.0,
+   1.3902,
+   2.5854,
+   41
+  ],
+  "R1-R2:skill_share": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R1-R2:exec_completion_tokens": [
+   118.0,
+   86.6098,
+   148.439,
+   41
+  ],
+  "R1-R2:skill_actions": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R1-R2:actions": [
+   2.0,
+   1.3902,
+   2.5854,
+   41
+  ],
+  "R1-R2:exec_turns": [
+   2.0732,
+   1.6098,
+   2.5122,
+   41
+  ],
+  "R1-R2:exec_prompt_tokens": [
+   7382.439,
+   5926.1463,
+   8793.2927,
+   41
+  ],
+  "R1-R2:cost_usd": [
+   0.0002,
+   0.0001,
+   0.0002,
+   41
+  ],
+  "R1-R2P:own_actions": [
+   3.6829,
+   3.122,
+   4.2439,
+   41
+  ],
+  "R1-R2P:skill_share": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R1-R2P:exec_completion_tokens": [
+   201.878,
+   166.6341,
+   236.7805,
+   41
+  ],
+  "R1-R2P:skill_actions": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R1-R2P:actions": [
+   3.6829,
+   3.122,
+   4.2439,
+   41
+  ],
+  "R1-R2P:exec_turns": [
+   3.4146,
+   2.9024,
+   3.9268,
+   41
+  ],
+  "R1-R2P:exec_prompt_tokens": [
+   9051.8537,
+   7413.8537,
+   10628.8049,
+   41
+  ],
+  "R1-R2P:cost_usd": [
+   0.0002,
+   0.0002,
+   0.0003,
+   41
+  ],
+  "R2-R2P:own_actions": [
+   1.6829,
+   1.1951,
+   2.1951,
+   41
+  ],
+  "R2-R2P:skill_share": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R2-R2P:exec_completion_tokens": [
+   83.878,
+   57.6098,
+   110.9756,
+   41
+  ],
+  "R2-R2P:skill_actions": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R2-R2P:actions": [
+   1.6829,
+   1.1951,
+   2.1951,
+   41
+  ],
+  "R2-R2P:exec_turns": [
+   1.3415,
+   0.9512,
+   1.7561,
+   41
+  ],
+  "R2-R2P:exec_prompt_tokens": [
+   1669.4146,
+   358.7073,
+   2985.1951,
+   41
+  ],
+  "R2-R2P:cost_usd": [
+   0.0001,
+   0.0,
+   0.0001,
+   41
+  ]
+ },
+ "note": "scores x100 over test tasks; pairs: [mean, lo, hi, n tasks], paired on (rep, test task), bootstrap over tasks"
+}

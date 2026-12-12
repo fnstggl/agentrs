@@ -144,7 +144,9 @@ class PolicyPlugin:
             untried = [d for d in self.store.alternatives(self.scope) if d not in failed]
             prop = next((p for p in t.get("proposals") or [] if p["decision"] not in failed
                          and conj(p["when"], self.feats) is True), None)
-            suggested = prop["decision"] if prop else None
+            ranked = [d for v in sorted(adv["vetoed"], key=lambda v: -v["n"])
+                      for d in (self.store.state.get("trials") or {}).get(v["id"], []) if d not in failed]
+            suggested = ranked[0] if ranked else (prop["decision"] if prop else None)
             if suggested is None:   # analogy: the same field settled another situation of this kind
                 fs = {p["f"] for v in adv["vetoed"] for p in v["when"] if p["op"] == "eq"}
                 ana = [g for g in t["rules"] if g["decision"] not in failed and len(g["when"]) == len(fs) > 0

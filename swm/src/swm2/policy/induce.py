@@ -202,7 +202,7 @@ def cover(T: list[dict[str, Any]], X: list[dict[str, Any]],
           named: Iterable[float] = (), stats: Stats | None = None, max_rules: int = MAX_RULES_PER_DECISION,
           band: bool = False, once: bool = False, soft_weight: float = 0.5,
           pair_penalty: float = PAIR_PENALTY, min_rows: int = 1,
-          prior: set[str] | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+          prior: Any = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Sequential covering of T against X. -> (regions ``{when, rows (episodes of T covered), soft, alts}``, the
     rows of T left uncovered). ``once=False`` forbids predicates over values seen only once (they cannot recur)."""
     stats = stats or Stats(list(T) + list(X) + [r for g in soft for part in g for r in part])
@@ -229,9 +229,11 @@ def cover(T: list[dict[str, Any]], X: list[dict[str, Any]],
             value = len(cov) + soft_weight * sc - (pair_penalty if len(c) > 1 else 0.0)
             # one row alone supports no condition: it needs a second row, or a row in which another decision
             # failed in the same situation
-            if prior is not None and any(p["f"] not in prior for p in c):
-                continue   # only fields the policy texts give a reason to look at
-            if value < MIN_VALUE or len(cov) + sc < min_rows + (1 if len(c) > 1 else 0):   # own + pure soft rows
+            if prior is not None and not all(prior(p) for p in c):
+                continue   # only predicates the plausibility filter admits (``PolicyStore.plausible``)
+            ents = getattr(prior, "entities", ())
+            ev = len(cov) + (sc if all(p["f"] in ents for p in c) else 0)   # soft rows count for an entity only
+            if value < MIN_VALUE or ev < min_rows + (1 if len(c) > 1 and min_rows > 1 else 0):
                 continue
             scored.append((-value, len(c), cost, _key(c), c, cov, sc))
         if not scored:
@@ -255,10 +257,9 @@ def rule_id(scope: str, kind: str, decision: str, when: list[dict[str, Any]]) ->
 
 
 def induce_kind(rows: list[dict[str, Any]], *, scope: str = "", kind: str = "",
-                named: Iterable[float] = (), prior: Iterable[str] | None = None) -> dict[str, Any]:
+                named: Iterable[float] = (), prior: Any = None) -> dict[str, Any]:
     """The decision table of one kind from its (non-stale) rows ``{episode, t, feats, decision, score, full}``."""
     named = sorted(set(named))
-    prior = set(prior) if prior else None
     rows = sorted(rows, key=lambda r: (r.get("t") or 0, str(r.get("episode"))))
     stats = Stats(rows)
     P: dict[str, list[dict[str, Any]]] = {}
@@ -333,7 +334,7 @@ def induce_kind(rows: list[dict[str, Any]], *, scope: str = "", kind: str = "",
              "default_id": rule_id(scope, kind, default, []) if default else None,
              "rules": rules, "avoid": avoid, "conflicts": sorted(set(conflicts)), "named": named,
              "features": sorted({p["f"] for g in rules + avoid for p in g["when"]}),
-             "prior": sorted(prior) if prior else None}
+             "prior": bool(prior)}
     table["confidence"] = confidence(table)
     by_ep = {r["episode"]: r for r in rows}
     for a in avoid:   # which of the decision's own rules the failures happened under (a veto corrects a rule only

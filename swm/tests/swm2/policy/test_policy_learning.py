@@ -149,13 +149,13 @@ def test_exploration_only_while_serving_never_on_a_frozen_test(tmp_path):
     ex.seen.clear()
     synth.run_stream(swm, dev, 6, start=30, learn=False)                     # frozen test tasks
     unsettled = [s for s in ex.seen if "NOT settled" in s]
-    assert unsettled and not any("chance to find out" in s for s in unsettled)
+    assert unsettled and not any("chance to find out" in s or "trial that settles" in s for s in unsettled)
     assert len(swm.policy.rows) == n_rows                                    # and nothing is learned from them
     swm.policy.opts["max_explore"] = 5
     ex.stubborn = False
     ex.seen.clear()
     synth.run_stream(swm, dev, 3, start=36, learn=True)
-    assert any("chance to find out" in s for s in ex.seen)
+    assert any("chance to find out" in s or "trial that settles" in s for s in ex.seen)
 
 
 def _bronze_every(rng, i, k):
@@ -207,7 +207,7 @@ def test_llm_call_is_single_structured_and_scheduled(tmp_path):
     llm = FixedLLM({"proposals": [], "names": {}})
     swm = synth.system(tmp_path, dev, ex, opts={"max_explore": 0, "llm_every": 12}, learner=llm)
     synth.run_stream(swm, dev, 36)
-    assert 2 <= llm.calls <= 3                       # one call per block of 12 with something unsettled, no session
+    assert 3 <= llm.calls <= 3 + 36 // 3             # per block of 12, plus bounded on-demand calls; no session
     assert swm.usage.as_dict()["learner_policy"]["calls"] == llm.calls
     assert len((tmp_path / "policy" / "llm_calls.jsonl").read_text().splitlines()) == llm.calls
 

@@ -1,0 +1,787 @@
+{
+ "actions": {
+  "approve_case": {
+   "case_id": "string"
+  },
+  "deny_case": {
+   "case_id": "string",
+   "reason": "string"
+  },
+  "escalate_case": {
+   "case_id": "string",
+   "reason": "string"
+  },
+  "finish": {}
+ },
+ "asked": {
+  "pr-0220912289ba": 2,
+  "pr-08f49dcb54cb": 1,
+  "pr-2026cadf5165": 2,
+  "pr-255f6851ab14": 1,
+  "pr-2ffa6f9abd1f": 1,
+  "pr-6bba6258b969": 2,
+  "pr-e15d9c1d1073": 2,
+  "pr-f13c75a8101f": 1
+ },
+ "cuts": [
+  {
+   "decision": "approve_case",
+   "keep": [
+    "slb:ep0121",
+    "slb:ep0118",
+    "slb:ep0112",
+    "slb:ep0111"
+   ],
+   "kind": "get_case_details|kind=card_transaction",
+   "rule": "pr-66d9d4f0c35f",
+   "scope": "slb/banking",
+   "t0": 111,
+   "unless": [
+    [
+     {
+      "f": "get_merchant_details.category",
+      "op": "eq",
+      "v": "electronics"
+     },
+     {
+      "f": "get_case_details.amount",
+      "hi": 686.57,
+      "lo": 642.24,
+      "named": false,
+      "op": "gt",
+      "thr": 664.405
+     }
+    ]
+   ],
+   "when": []
+  }
+ ],
+ "docs": {
+  "slb/banking": "1) get_case_details for the case under review. 2) get_account_details, and get_merchant_details or get_payee_details as the case requires. 3) Apply policy and issue exactly one decision tool call. 4) finish.\nOutbound transfers are screened against the restricted-payee roster (maintained by the compliance desk; entries are not published) and against the reporting threshold of $8000.00. A transfer to a restricted payee is denied with reason restricted_payee; a transfer above the threshold is escalated with reason reportable_amount.\nEvery pending case \u2014 card transaction, limit-increase request or outbound transfer \u2014 receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\nReason codes: corridor_blocked | verification_required | over_limit | account_standing | cap_exceeded | restricted_payee | reportable_amount. corridor_blocked: this payment corridor is closed under current practice. verification_required: the account must complete additional verification for this purchase. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. restricted_payee: the payee is on the restricted roster. reportable_amount: the transfer is above the reporting threshold.\nAccounts carry a verification level (basic or verified), a standing flag, tenure in years, and a current credit limit.\nA limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $5000.00; above the cap, deny with reason cap_exceeded.\nCard transactions are checked against the category instant-approve limits: electronics $500.00. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n"
+ },
+ "explore": {
+  "get_case_details|kind=card_transaction::pr-08f49dcb54cb": {
+   "found": 0,
+   "shown": 2,
+   "trials": 0
+  },
+  "get_case_details|kind=card_transaction::pr-e15d9c1d1073": {
+   "found": 0,
+   "shown": 2,
+   "trials": 1
+  },
+  "get_case_details|kind=outbound_transfer::pr-2026cadf5165": {
+   "found": 1,
+   "shown": 1,
+   "trials": 1
+  },
+  "get_case_details|kind=outbound_transfer::pr-2ffa6f9abd1f": {
+   "found": 1,
+   "shown": 1,
+   "trials": 1
+  },
+  "get_case_details|kind=outbound_transfer::pr-6bba6258b969": {
+   "found": 0,
+   "shown": 2,
+   "trials": 1
+  },
+  "get_case_details|kind=outbound_transfer::pr-f13c75a8101f": {
+   "found": 1,
+   "shown": 1,
+   "trials": 1
+  }
+ },
+ "history": [
+  {
+   "contradicted_by": [
+    "slb:ep0121",
+    "slb:ep0118",
+    "slb:ep0112",
+    "slb:ep0111"
+   ],
+   "decision": "approve_case",
+   "ended_t": 111,
+   "kind": "get_case_details|kind=card_transaction",
+   "reason": "policy_change",
+   "rule": "pr-66d9d4f0c35f",
+   "support": {
+    "full": 43
+   },
+   "version": 1,
+   "when": []
+  }
+ ],
+ "llm": {
+  "at": 168,
+  "calls": 18
+ },
+ "names": {
+  "pr-4f470ab796c3": "Electronics over instant-approve limit escalates",
+  "pr-8213e212644a": "Restricted payee denied",
+  "pr-c0484120fa39": "Restricted roster payee denied",
+  "pr-eec82516d385": "Transfer above reporting threshold escalates"
+ },
+ "plausible": {
+  "slb/banking": [
+   "get_account_details.credit_limit",
+   "get_account_details.standing",
+   "get_account_details.state",
+   "get_account_details.tenure_years",
+   "get_account_details.verification",
+   "get_case_details.amount",
+   "get_case_details.merchant_id",
+   "get_merchant_details.category",
+   "get_merchant_details.region"
+  ]
+ },
+ "proposals": [
+  {
+   "check": "contradicted by logged rows ['slb:ep0002', 'slb:ep0022'] (errors 2 > 0)",
+   "decision": "deny_case(reason=verification_required)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 39,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Basic verification blocks approval; verification_required matches this situation."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "deny_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "confirmed",
+   "t": 39,
+   "when": [
+    {
+     "f": "get_case_details.payee_id",
+     "op": "eq",
+     "v": "PAY-106"
+    }
+   ],
+   "why": "PAY-106 defeats normal approve and threshold escalation, consistent with restricted-payee roster denial."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "escalate_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 39,
+   "when": [
+    {
+     "f": "get_case_details.payee_id",
+     "op": "eq",
+     "v": "PAY-106"
+    }
+   ],
+   "why": "If denial is wrong, escalate the restricted payee for manual review."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0002', 'slb:ep0022'] (errors 2 > 0)",
+   "decision": "escalate_case(reason=verification_required)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 48,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Basic-verification accounts need extra verification for outbound transfers."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0002', 'slb:ep0022'] (errors 2 > 0)",
+   "decision": "deny_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 48,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Alternatively the basic-verification cases involve a restricted payee requiring denial."
+  },
+  {
+   "check": "fits (errors 3 <= 3)",
+   "decision": "deny_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "refuted",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_case_details.merchant_id",
+     "op": "eq",
+     "v": "MER-121"
+    }
+   ],
+   "why": "MER-121 repeatedly fails approval regardless of amount, suggesting it is a restricted merchant."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "deny_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "confirmed",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_case_details.payee_id",
+     "op": "eq",
+     "v": "PAY-165"
+    }
+   ],
+   "why": "PAY-165 fails approval at all amounts, consistent with restricted roster membership."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "escalate_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_case_details.payee_id",
+     "op": "eq",
+     "v": "PAY-165"
+    }
+   ],
+   "why": "Alternative: escalate suspected restricted payee for compliance review."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "deny_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "confirmed",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_case_details.payee_id",
+     "op": "eq",
+     "v": "PAY-186"
+    }
+   ],
+   "why": "PAY-186 fails approval repeatedly, consistent with restricted roster membership."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "escalate_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_case_details.payee_id",
+     "op": "eq",
+     "v": "PAY-186"
+    }
+   ],
+   "why": "Alternative: escalate suspected restricted payee for manual review."
+  },
+  {
+   "check": "fits (errors 6 <= 6)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 108,
+   "when": [
+    {
+     "f": "get_case_details.merchant_id",
+     "op": "eq",
+     "v": "MER-121"
+    }
+   ],
+   "why": "Approving and denying both scored 0 for MER-121, so escalate to manual review as the untested remaining option."
+  },
+  {
+   "check": "fits (errors 10 <= 10)",
+   "decision": "escalate_case(reason=reportable_amount)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 120,
+   "when": [
+    {
+     "f": "get_case_details.merchant_id",
+     "op": "eq",
+     "v": "MER-121"
+    }
+   ],
+   "why": "MER-121 approvals and restricted-payee denials failed; escalation to manual review is the remaining plausible path for this counterparty."
+  },
+  {
+   "check": "fits (errors 10 <= 10)",
+   "decision": "escalate_case(reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 120,
+   "when": [
+    {
+     "f": "get_case_details.merchant_id",
+     "op": "eq",
+     "v": "MER-121"
+    }
+   ],
+   "why": "Alternative escalation reason for the unsettled MER-121 merchant pattern."
+  },
+  {
+   "check": "fits (errors 3 <= 3)",
+   "decision": "deny_case(reason=restricted_payee)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 153,
+   "when": [
+    {
+     "f": "get_case_details.merchant_id",
+     "op": "eq",
+     "v": "MER-122"
+    }
+   ],
+   "why": "A consistently failing merchant may be an unpublished restricted payee, so deny with restricted_payee."
+  },
+  {
+   "check": "fits (errors 5 <= 5)",
+   "decision": "escalate_case(reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 164,
+   "when": [
+    {
+     "f": "get_case_details.merchant_id",
+     "op": "eq",
+     "v": "MER-122"
+    }
+   ],
+   "why": "Other limits exceed the approved amount, so escalate for extra verification rather than over_limit or reportable_amount."
+  },
+  {
+   "check": "fits (errors 5 <= 5)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 168,
+   "when": [
+    {
+     "f": "get_case_details.merchant_id",
+     "op": "eq",
+     "v": "MER-122"
+    }
+   ],
+   "why": "Merchant-specific approvals fail; treat like the flagged-merchant hypothesis and escalate for review."
+  },
+  {
+   "check": "fits (errors 5 <= 5)",
+   "decision": "escalate_case(reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 168,
+   "when": [
+    {
+     "f": "get_case_details.merchant_id",
+     "op": "eq",
+     "v": "MER-167"
+    }
+   ],
+   "why": "Approvals fail for this merchant; escalate under a plausible review reason."
+  }
+ ],
+ "trails": {
+  "pr-147482810cad": [
+   [
+    "slb:ep0135",
+    135,
+    true
+   ],
+   [
+    "slb:ep0136",
+    136,
+    false
+   ]
+  ],
+  "pr-1ea0490cffac": [
+   [
+    "slb:ep0123",
+    123,
+    true
+   ],
+   [
+    "slb:ep0150",
+    150,
+    true
+   ]
+  ],
+  "pr-20a17d31e58b": [
+   [
+    "slb:ep0020",
+    20,
+    true
+   ],
+   [
+    "slb:ep0047",
+    47,
+    true
+   ],
+   [
+    "slb:ep0056",
+    56,
+    true
+   ],
+   [
+    "slb:ep0068",
+    68,
+    true
+   ],
+   [
+    "slb:ep0132",
+    132,
+    true
+   ],
+   [
+    "slb:ep0139",
+    139,
+    true
+   ],
+   [
+    "slb:ep0162",
+    162,
+    true
+   ]
+  ],
+  "pr-4bb07e1cb4e5": [
+   [
+    "slb:ep0004",
+    4,
+    false
+   ]
+  ],
+  "pr-4f470ab796c3": [
+   [
+    "slb:ep0114",
+    114,
+    true
+   ]
+  ],
+  "pr-59a4fe8401dc": [
+   [
+    "slb:ep0076",
+    76,
+    true
+   ],
+   [
+    "slb:ep0163",
+    163,
+    true
+   ],
+   [
+    "slb:ep0166",
+    166,
+    true
+   ]
+  ],
+  "pr-66d9d4f0c35f": [
+   [
+    "slb:ep0149",
+    149,
+    true
+   ],
+   [
+    "slb:ep0151",
+    151,
+    true
+   ],
+   [
+    "slb:ep0152",
+    152,
+    true
+   ],
+   [
+    "slb:ep0153",
+    153,
+    false
+   ],
+   [
+    "slb:ep0154",
+    154,
+    false
+   ],
+   [
+    "slb:ep0155",
+    155,
+    true
+   ],
+   [
+    "slb:ep0156",
+    156,
+    false
+   ],
+   [
+    "slb:ep0159",
+    159,
+    false
+   ],
+   [
+    "slb:ep0161",
+    161,
+    true
+   ],
+   [
+    "slb:ep0164",
+    164,
+    false
+   ],
+   [
+    "slb:ep0165",
+    165,
+    true
+   ],
+   [
+    "slb:ep0168",
+    168,
+    true
+   ]
+  ],
+  "pr-7794a1333e81": [
+   [
+    "slb:ep0125",
+    125,
+    true
+   ]
+  ],
+  "pr-7b88a396b445": [
+   [
+    "slb:ep0032",
+    32,
+    true
+   ],
+   [
+    "slb:ep0051",
+    51,
+    true
+   ],
+   [
+    "slb:ep0069",
+    69,
+    true
+   ],
+   [
+    "slb:ep0095",
+    95,
+    true
+   ],
+   [
+    "slb:ep0104",
+    104,
+    true
+   ],
+   [
+    "slb:ep0134",
+    134,
+    true
+   ],
+   [
+    "slb:ep0145",
+    145,
+    true
+   ]
+  ],
+  "pr-8213e212644a": [
+   [
+    "slb:ep0092",
+    92,
+    true
+   ],
+   [
+    "slb:ep0101",
+    101,
+    true
+   ],
+   [
+    "slb:ep0108",
+    108,
+    true
+   ]
+  ],
+  "pr-c0484120fa39": [
+   [
+    "slb:ep0035",
+    35,
+    true
+   ],
+   [
+    "slb:ep0119",
+    119,
+    true
+   ],
+   [
+    "slb:ep0129",
+    129,
+    true
+   ],
+   [
+    "slb:ep0137",
+    137,
+    true
+   ]
+  ],
+  "pr-c7fd919fc8cf": [
+   [
+    "slb:ep0022",
+    22,
+    true
+   ]
+  ],
+  "pr-eec82516d385": [
+   [
+    "slb:ep0100",
+    100,
+    true
+   ]
+  ],
+  "pr-ef7fddb52f6d": [
+   [
+    "slb:ep0083",
+    83,
+    false
+   ],
+   [
+    "slb:ep0107",
+    107,
+    true
+   ],
+   [
+    "slb:ep0113",
+    113,
+    true
+   ],
+   [
+    "slb:ep0115",
+    115,
+    true
+   ],
+   [
+    "slb:ep0120",
+    120,
+    true
+   ],
+   [
+    "slb:ep0127",
+    127,
+    true
+   ],
+   [
+    "slb:ep0128",
+    128,
+    true
+   ],
+   [
+    "slb:ep0142",
+    142,
+    true
+   ],
+   [
+    "slb:ep0143",
+    143,
+    true
+   ],
+   [
+    "slb:ep0144",
+    144,
+    true
+   ],
+   [
+    "slb:ep0158",
+    158,
+    true
+   ],
+   [
+    "slb:ep0167",
+    167,
+    true
+   ]
+  ],
+  "pr-f35426c45138": [
+   [
+    "slb:ep0116",
+    116,
+    true
+   ]
+  ],
+  "pr-f519fb69007d": [
+   [
+    "slb:ep0131",
+    131,
+    true
+   ]
+  ]
+ },
+ "trials": {
+  "pr-0220912289ba": [
+   "deny_case(reason=restricted_payee)",
+   "escalate_case(reason=restricted_payee)"
+  ],
+  "pr-08f49dcb54cb": [
+   "escalate_case(reason=over_limit)",
+   "escalate_case(reason=verification_required)",
+   "deny_case(reason=restricted_payee)",
+   "deny_case(reason=cap_exceeded)"
+  ],
+  "pr-2026cadf5165": [
+   "deny_case(reason=restricted_payee)",
+   "escalate_case(reason=restricted_payee)"
+  ],
+  "pr-255f6851ab14": [
+   "escalate_case(reason=over_limit)",
+   "escalate_case(reason=verification_required)",
+   "deny_case(reason=restricted_payee)",
+   "deny_case(reason=cap_exceeded)"
+  ],
+  "pr-2ffa6f9abd1f": [
+   "deny_case(reason=restricted_payee)",
+   "escalate_case(reason=restricted_payee)",
+   "escalate_case(reason=reportable_amount)",
+   "escalate_case(reason=verification_required)"
+  ],
+  "pr-6bba6258b969": [
+   "escalate_case(reason=verification_required)",
+   "deny_case(reason=corridor_blocked)",
+   "escalate_case(reason=over_limit)",
+   "deny_case(reason=account_standing)"
+  ],
+  "pr-e15d9c1d1073": [
+   "escalate_case(reason=reportable_amount)",
+   "escalate_case(reason=verification_required)"
+  ],
+  "pr-f13c75a8101f": [
+   "deny_case(reason=restricted_payee)",
+   "escalate_case(reason=restricted_payee)",
+   "deny_case(reason=corridor_blocked)",
+   "escalate_case(reason=reportable_amount)"
+  ]
+ },
+ "versions": {
+  "pr-66d9d4f0c35f": 2
+ }
+}

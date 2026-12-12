@@ -130,7 +130,7 @@ def advice_text(table: dict[str, Any], adv: dict[str, Any], *, serving: bool, ex
         if suggested:
             text += f" Best current hypothesis: {suggested}."
         if serving and explore:
-            text += (f" This request is a chance to find out: decide {suggested}." if suggested else
+            text += (f" This request is the trial that settles it: decide exactly {suggested}." if suggested else
                      " This request is a chance to find out: choose the most plausible untried decision.")
     return text[: max_tokens * 4]
 

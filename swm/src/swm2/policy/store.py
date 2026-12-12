@@ -43,8 +43,10 @@ DEFAULTS: dict[str, Any] = {
     "max_explore": 5,         # exploratory decisions per unsettled situation
     "table_tokens": 320,      # the kind's decision table (once per task)
     "advice_tokens": 170,     # the line(s) about this request
-    "llm_every": 6,           # one focused learner call every N learning tasks (0: never)
-    "need_prior": True,       # with a learner model: serve only once it has named the plausible fields
+    "llm_on_demand": True,    # also call when an unsettled situation has no untried trial suggestion left
+    "llm_every": 12,          # one focused learner call every N learning tasks (0: never)
+    "need_prior": False,      # with a learner model: serve only once it has named the plausible fields
+    "plausible_only": True,   # conditions only over plausible predicates (``PolicyStore.plausible``)
     "llm_max_tokens": 1500,
     "drift_run": 3, "drift_run_default": 4, "drift_min_full": 3,
     "min_rows": 3,            # rows of a kind before anything is served
@@ -148,6 +150,27 @@ class PolicyStore:
                     c[v] = c.get(v, 0) + 1
         return sorted(f for f, c in vals.items() if sum(1 for n in c.values() if n >= 2) >= 2)
 
+    def plausible(self, scope: str) -> Any:
+        """The predicate filter of the induction (deterministic; no model). A condition may use
+        * an equality on a value the documents the agent read NAME (an enumerated level, category or status the
+          written policy talks about), or a boolean / null;
+        * an equality on a recurring identifier of the anchor lookup (``entity_fields``: who or what the request
+          is about -- a roster or list can name it);
+        * a threshold on a number of the anchor lookup (the request's own quantities).
+        Everything else -- where a customer lives, when an account was opened, how long it has existed -- can
+        separate a handful of rows by chance and is left out."""
+        docs = str((self.state.get("docs") or {}).get(scope, "")).lower().replace("_", " ")
+        ents, a = set(self.entity_fields(scope)), self.anchor(scope)
+
+        def ok(p: dict[str, Any]) -> bool:
+            if p["op"] in ("gt", "le", "between"):
+                return bool(a) and p["f"].startswith(a + ".")
+            vals = p["v"] if p["op"] == "in" else [p["v"]]
+            return all(isinstance(v, bool) or v is None or p["f"] in ents
+                       or (isinstance(v, str) and len(v) >= 3 and v.lower().replace("_", " ") in docs) for v in vals)
+        ok.entities = ents   # type: ignore[attr-defined]
+        return ok
+
     def kind_ready(self, scope: str) -> bool:
         """Are the scope's request kinds told apart yet? (Kind fields found, or enough rows to say there is one
         kind.) Before that the rows of different kinds share one table and nothing is served from it. With a
@@ -201,14 +224,8 @@ class PolicyStore:
             for scope in sorted({str(r.get("scope")) for r in self.rows}):
                 for kind, rows in sorted(self.kind_rows(scope).items()):
                     named = sorted({n for r in rows for n in r.get("named") or []})
-                    t = induce_kind(rows, scope=scope, kind=kind, named=named)
-                    prior = (self.state.get("plausible") or {}).get(scope)
-                    if prior:   # + the recurring identifiers of the anchor lookup: who the request is about
-                        prior = sorted(set(prior) | set(self.entity_fields(scope)))
-                    if prior:   # the LLM's candidate fields: used unless the table then explains too little
-                        t2 = induce_kind(rows, scope=scope, kind=kind, named=named, prior=prior)
-                        if t2["confidence"] >= 0.75 or t2["confidence"] >= t["confidence"]:
-                            t = t2   # (unexplained rows are honest; a table over implausible fields is not)
+                    t = induce_kind(rows, scope=scope, kind=kind, named=named,
+                                    prior=self.plausible(scope) if self.opts["plausible_only"] else None)
                     for g in t["rules"]:
                         g["version"] = int(self.state["versions"].get(g["id"], 1))
                         g["name"] = self.state["names"].get(g["id"], "")

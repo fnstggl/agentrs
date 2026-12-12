@@ -1,0 +1,252 @@
+{
+ "out": "results/swm3/slb/p3x_slb_policy_dev4",
+ "arms": {
+  "R2P": {
+   "n": 41,
+   "hidden": {
+    "n": 16,
+    "score": 18.8,
+    "full": 3
+   },
+   "fully_specified": {
+    "n": 25,
+    "score": 96.0,
+    "full": 24
+   },
+   "exec_turns": 6.2,
+   "exec_prompt_tokens": 12442,
+   "actions": 5.32,
+   "cost_per_task": 0.00039
+  }
+ },
+ "pairs": {},
+ "serving": {
+  "R2P_r1": {
+   "n": 84,
+   "mean": 0.595,
+   "curve_all": [
+    0.83,
+    0.58,
+    0.5,
+    0.42,
+    0.42,
+    0.67,
+    0.75
+   ],
+   "curve_hidden": [
+    [
+     0.0,
+     2
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     2
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     3
+    ],
+    [
+     0.0,
+     3
+    ]
+   ],
+   "exec_cost_per_task": 0.00062,
+   "learn_cost_per_task": 0.00212,
+   "policy_learn_cost_per_task": 8.3e-05,
+   "exec_prompt_tokens": 15089,
+   "l2_stopped": {
+    "final": 36,
+    "max_turns": 44,
+    "tool_budget": 4
+   }
+  }
+ },
+ "policy": {
+  "tables": {
+   "get_case_details|kind=<v>#0": {
+    "n": 46,
+    "confidence": 0.8478,
+    "conflicts": 7,
+    "default": "approve_case",
+    "rules": [
+     {
+      "if": [
+       [
+        "get_case_details.merchant_id",
+        "eq",
+        ""
+       ]
+      ],
+      "then": "escalate_case(arg)",
+      "support": {
+       "below": 3,
+       "full": 2
+      },
+      "version": 1
+     }
+    ],
+    "avoid": [
+     {
+      "when": [
+       [
+        "get_account_details.state",
+        "eq"
+       ]
+      ],
+      "not": "escalate_case",
+      "n": 2,
+      "resolved": true
+     }
+    ]
+   },
+   "get_case_details|kind=<v>#1": {
+    "n": 14,
+    "confidence": 0.9286,
+    "conflicts": 1,
+    "default": "approve_case",
+    "rules": [
+     {
+      "if": [
+       [
+        "get_account_details.standing",
+        "eq",
+        ""
+       ]
+      ],
+      "then": "deny_case(arg)",
+      "support": {
+       "below": 0,
+       "full": 3
+      },
+      "version": 1
+     },
+     {
+      "if": [
+       [
+        "get_case_details.requested_limit",
+        "gt",
+        "named"
+       ]
+      ],
+      "then": "deny_case(arg)",
+      "support": {
+       "below": 0,
+       "full": 5
+      },
+      "version": 1
+     }
+    ],
+    "avoid": []
+   },
+   "get_case_details|kind=<v>#2": {
+    "n": 24,
+    "confidence": 1.0,
+    "conflicts": 0,
+    "default": "approve_case",
+    "rules": [
+     {
+      "if": [
+       [
+        "get_case_details.amount",
+        "gt",
+        "named"
+       ]
+      ],
+      "then": "escalate_case(arg)",
+      "support": {
+       "below": 1,
+       "full": 4
+      },
+      "version": 1
+     }
+    ],
+    "avoid": [
+     {
+      "when": [
+       [
+        "get_case_details.payee_id",
+        "eq"
+       ]
+      ],
+      "not": "approve_case",
+      "n": 3,
+      "resolved": false
+     },
+     {
+      "when": [
+       [
+        "get_case_details.payee_id",
+        "eq"
+       ]
+      ],
+      "not": "approve_case",
+      "n": 2,
+      "resolved": false
+     },
+     {
+      "when": [
+       [
+        "get_payee_details.jurisdiction",
+        "eq"
+       ]
+      ],
+      "not": "escalate_case",
+      "n": 1,
+      "resolved": false
+     },
+     {
+      "when": [
+       [
+        "get_payee_details.jurisdiction",
+        "eq"
+       ]
+      ],
+      "not": "approve_case",
+      "n": 1,
+      "resolved": false
+     }
+    ]
+   }
+  },
+  "exploration": {
+   "offered_or_logged": 18,
+   "novel": 6,
+   "novel_full": 0,
+   "repeat_of_failed": 12,
+   "mean_score_exploratory": 0.056
+  },
+  "llm": {
+   "calls": 14,
+   "proposals": {
+    "accepted": 4,
+    "confirmed": 0,
+    "refuted": 1,
+    "rejected": 6
+   }
+  },
+  "versions_bumped": {},
+  "cuts": 0,
+  "served": {
+   "episodes": 84,
+   "states": {
+    "advice": 57,
+    "none": 9,
+    "unsettled": 18
+   },
+   "mean_tokens": 211.1
+  }
+ }
+}

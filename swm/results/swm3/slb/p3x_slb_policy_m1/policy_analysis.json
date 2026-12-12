@@ -1,0 +1,509 @@
+{
+ "out": "results/swm3/slb/p3x_slb_policy_m1",
+ "arms": {
+  "R0": {
+   "n": 41,
+   "hidden": {
+    "n": 16,
+    "score": 0.0,
+    "full": 0
+   },
+   "fully_specified": {
+    "n": 25,
+    "score": 88.0,
+    "full": 22
+   },
+   "exec_turns": 10.37,
+   "exec_prompt_tokens": 17949,
+   "actions": 10.0,
+   "cost_per_task": 0.00064
+  },
+  "R1": {
+   "n": 41,
+   "hidden": {
+    "n": 16,
+    "score": 0.0,
+    "full": 0
+   },
+   "fully_specified": {
+    "n": 25,
+    "score": 92.0,
+    "full": 23
+   },
+   "exec_turns": 9.22,
+   "exec_prompt_tokens": 20666,
+   "actions": 8.54,
+   "cost_per_task": 0.00059
+  },
+  "R2": {
+   "n": 41,
+   "hidden": {
+    "n": 16,
+    "score": 0.0,
+    "full": 0
+   },
+   "fully_specified": {
+    "n": 25,
+    "score": 100.0,
+    "full": 25
+   },
+   "exec_turns": 7.15,
+   "exec_prompt_tokens": 13284,
+   "actions": 6.54,
+   "cost_per_task": 0.00043
+  },
+  "R2P": {
+   "n": 41,
+   "hidden": {
+    "n": 16,
+    "score": 62.5,
+    "full": 10
+   },
+   "fully_specified": {
+    "n": 25,
+    "score": 100.0,
+    "full": 25
+   },
+   "exec_turns": 5.8,
+   "exec_prompt_tokens": 11615,
+   "actions": 4.85,
+   "cost_per_task": 0.00037
+  }
+ },
+ "pairs": {
+  "R2P-R2:hidden": [
+   62.5,
+   37.5,
+   87.5,
+   16
+  ],
+  "R2P-R2:fully_specified": [
+   0.0,
+   0.0,
+   0.0,
+   25
+  ],
+  "R2P-R2:all": [
+   24.39,
+   12.2,
+   39.02,
+   41
+  ],
+  "R2P-R1:hidden": [
+   62.5,
+   37.5,
+   87.5,
+   16
+  ],
+  "R2P-R1:fully_specified": [
+   8.0,
+   0.0,
+   20.0,
+   25
+  ],
+  "R2P-R1:all": [
+   29.27,
+   17.07,
+   43.9,
+   41
+  ],
+  "R2P-R0:hidden": [
+   62.5,
+   37.5,
+   87.5,
+   16
+  ],
+  "R2P-R0:fully_specified": [
+   12.0,
+   0.0,
+   24.0,
+   25
+  ],
+  "R2P-R0:all": [
+   31.71,
+   17.07,
+   46.34,
+   41
+  ],
+  "R2-R1:hidden": [
+   0.0,
+   0.0,
+   0.0,
+   16
+  ],
+  "R2-R1:fully_specified": [
+   8.0,
+   0.0,
+   20.0,
+   25
+  ],
+  "R2-R1:all": [
+   4.88,
+   0.0,
+   12.2,
+   41
+  ]
+ },
+ "serving": {
+  "R1_r1": {
+   "n": 84,
+   "mean": 0.702,
+   "curve_all": [
+    0.83,
+    0.67,
+    0.75,
+    0.67,
+    0.5,
+    0.75,
+    0.75
+   ],
+   "curve_hidden": [
+    [
+     0.0,
+     2
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     2
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     3
+    ],
+    [
+     0.0,
+     3
+    ]
+   ],
+   "exec_cost_per_task": 0.00073,
+   "learn_cost_per_task": 0.00017,
+   "policy_learn_cost_per_task": 0.0,
+   "exec_prompt_tokens": 18750,
+   "l2_stopped": {
+    "None": 0
+   }
+  },
+  "R2P_r1": {
+   "n": 84,
+   "mean": 0.738,
+   "curve_all": [
+    0.83,
+    0.67,
+    0.83,
+    0.75,
+    0.5,
+    0.75,
+    0.83
+   ],
+   "curve_hidden": [
+    [
+     0.0,
+     2
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     2
+    ],
+    [
+     0.25,
+     4
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.33,
+     3
+    ],
+    [
+     0.33,
+     3
+    ]
+   ],
+   "exec_cost_per_task": 0.00055,
+   "learn_cost_per_task": 0.00205,
+   "policy_learn_cost_per_task": 8.5e-05,
+   "exec_prompt_tokens": 12800,
+   "l2_stopped": {
+    "final": 46,
+    "max_turns": 37,
+    "tool_budget": 1
+   }
+  },
+  "R2_r1": {
+   "n": 84,
+   "mean": 0.726,
+   "curve_all": [
+    0.83,
+    0.67,
+    0.83,
+    0.67,
+    0.67,
+    0.67,
+    0.75
+   ],
+   "curve_hidden": [
+    [
+     0.0,
+     2
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     2
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     4
+    ],
+    [
+     0.0,
+     3
+    ],
+    [
+     0.0,
+     3
+    ]
+   ],
+   "exec_cost_per_task": 0.00055,
+   "learn_cost_per_task": 0.00209,
+   "policy_learn_cost_per_task": 0.0,
+   "exec_prompt_tokens": 14341,
+   "l2_stopped": {
+    "final": 44,
+    "max_turns": 39,
+    "tool_budget": 1
+   }
+  }
+ },
+ "policy": {
+  "tables": {
+   "get_case_details|kind=<v>#0": {
+    "n": 46,
+    "confidence": 0.9348,
+    "conflicts": 3,
+    "default": "approve_case",
+    "rules": [
+     {
+      "if": [
+       [
+        "get_merchant_details.category",
+        "eq",
+        ""
+       ],
+       [
+        "get_case_details.amount",
+        "gt",
+        ""
+       ]
+      ],
+      "then": "escalate_case(arg)",
+      "support": {
+       "below": 0,
+       "full": 3
+      },
+      "version": 1
+     }
+    ],
+    "avoid": [
+     {
+      "when": [
+       [
+        "get_case_details.amount",
+        "le"
+       ]
+      ],
+      "not": "escalate_case",
+      "n": 6,
+      "resolved": true
+     },
+     {
+      "when": [
+       [
+        "get_case_details.merchant_id",
+        "eq"
+       ]
+      ],
+      "not": "approve_case",
+      "n": 2,
+      "resolved": false
+     }
+    ]
+   },
+   "get_case_details|kind=<v>#1": {
+    "n": 14,
+    "confidence": 1.0,
+    "conflicts": 0,
+    "default": "approve_case",
+    "rules": [
+     {
+      "if": [
+       [
+        "get_account_details.standing",
+        "eq",
+        ""
+       ]
+      ],
+      "then": "deny_case(arg)",
+      "support": {
+       "below": 0,
+       "full": 3
+      },
+      "version": 1
+     },
+     {
+      "if": [
+       [
+        "get_case_details.requested_limit",
+        "gt",
+        "named"
+       ]
+      ],
+      "then": "deny_case(arg)",
+      "support": {
+       "below": 0,
+       "full": 5
+      },
+      "version": 1
+     }
+    ],
+    "avoid": []
+   },
+   "get_case_details|kind=<v>#2": {
+    "n": 24,
+    "confidence": 1.0,
+    "conflicts": 0,
+    "default": "approve_case",
+    "rules": [
+     {
+      "if": [
+       [
+        "get_case_details.payee_id",
+        "eq",
+        ""
+       ]
+      ],
+      "then": "deny_case(arg)",
+      "support": {
+       "below": 0,
+       "full": 1
+      },
+      "version": 1
+     },
+     {
+      "if": [
+       [
+        "get_case_details.amount",
+        "gt",
+        "named"
+       ]
+      ],
+      "then": "escalate_case(arg)",
+      "support": {
+       "below": 1,
+       "full": 4
+      },
+      "version": 1
+     }
+    ],
+    "avoid": [
+     {
+      "when": [
+       [
+        "get_case_details.payee_id",
+        "eq"
+       ]
+      ],
+      "not": "approve_case",
+      "n": 3,
+      "resolved": false
+     },
+     {
+      "when": [
+       [
+        "get_case_details.payee_id",
+        "eq"
+       ]
+      ],
+      "not": "approve_case",
+      "n": 2,
+      "resolved": false
+     },
+     {
+      "when": [
+       [
+        "get_case_details.payee_id",
+        "eq"
+       ]
+      ],
+      "not": "approve_case",
+      "n": 1,
+      "resolved": true
+     },
+     {
+      "when": [
+       [
+        "get_case_details.payee_id",
+        "eq"
+       ]
+      ],
+      "not": "escalate_case",
+      "n": 1,
+      "resolved": true
+     }
+    ]
+   }
+  },
+  "exploration": {
+   "offered_or_logged": 4,
+   "novel": 2,
+   "novel_full": 1,
+   "repeat_of_failed": 2,
+   "mean_score_exploratory": 0.25
+  },
+  "llm": {
+   "calls": 11,
+   "proposals": {
+    "accepted": 7,
+    "confirmed": 1,
+    "refuted": 0,
+    "rejected": 3
+   }
+  },
+  "versions_bumped": {},
+  "cuts": 0,
+  "served": {
+   "episodes": 84,
+   "states": {
+    "advice": 71,
+    "none": 9,
+    "unsettled": 4
+   },
+   "mean_tokens": 169.2
+  }
+ }
+}

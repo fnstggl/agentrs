@@ -16,7 +16,8 @@ import json
 import re
 from typing import Any
 
-from .render import table_text
+from .induce import failed_here
+from .render import table_text, when_text
 from .store import PolicyStore
 
 SYSTEM = (
@@ -27,7 +28,11 @@ SYSTEM = (
     '{"proposals": [{"kind": "<kind label exactly as given>", "when": [{"feature": "<field exactly as given>", '
     '"op": "eq" | "gt" | "le", "value": <value>}], "decision": "<operation>(<arg>=<value>, ...)", '
     '"why": "<one short sentence>"}], "names": {"<rule id>": "<the condition in business terms, <= 8 words>"}, '
-    '"fields": ["<field exactly as given>", ...]}\n'
+    '"fields": ["<field exactly as given>", ...], '
+    '"trials": {"<situation id>": ["<operation>(<arg>=<value>)", ...]}}\n'
+    '"trials": for EVERY unsettled situation listed, the decisions worth trying next, most plausible first (up to 4), '
+    'none of which already scored 0 there: read the policy texts for the reason code or operation that names this '
+    'situation.\n'
     '"fields": the looked-up fields that, according to the policy texts and common sense about this business, '
     'could plausibly decide a request (amounts, categories, statuses, levels, the identity of a counterparty a '
     'roster or list could name ...); leave out fields that merely identify the request or its customer (case or '
@@ -60,7 +65,10 @@ def material(store: PolicyStore, scope: str) -> tuple[str, list[str]]:
                or f in t["features"]]
         eps = {e for a in open_ for e in a["evidence"]}
         shown = [r for r in rows if r["episode"] in eps] + [r for r in rows if r["full"]][-6:]
-        blocks.append(f"### kind: {kind}\n{table_text(t, max_tokens=500)}\nfields: {', '.join(var[:24])}\n"
+        sits = "\n".join(f"  situation {a['id']}: when {when_text(a['when'])} -- scored 0: "
+                         + ", ".join(f"{d} ({n}x)" for d, n in failed_here(rows, [a]).items()) for a in open_)
+        blocks.append(f"### kind: {kind}\n{table_text(t, max_tokens=500)}\nunsettled situations:\n{sits}\n"
+                      f"fields: {', '.join(var[:24])}\n"
                       f"rule ids: {', '.join(g['id'] for g in t['rules'])}\nlogged rows:\n"
                       + _rows_text(sorted(shown, key=lambda r: r['t']), var[:10], 16))
     if not blocks and (store.state.get("plausible") or {}).get(scope):
@@ -115,6 +123,9 @@ def parse(text: str, kinds: list[str]) -> tuple[list[dict[str, Any]], dict[str, 
             continue
     names = {str(k): str(v)[:80] for k, v in (d.get("names") or {}).items()} if isinstance(d, dict) and isinstance(
         d.get("names"), dict) else {}
+    if isinstance(d, dict) and isinstance(d.get("trials"), dict):
+        names["__trials__"] = json.dumps({str(k): [_decision(str(x)) for x in v][:6]
+                                          for k, v in d["trials"].items() if isinstance(v, list)})
     if isinstance(d, dict) and isinstance(d.get("fields"), list):
         names["__fields__"] = json.dumps([str(f) for f in d["fields"]][:40])
     return out, names, ""
@@ -134,9 +145,18 @@ def propose(store: PolicyStore, scope: str, llm: Any, *, t: int) -> dict[str, An
                        purpose="policy", max_tokens=int(store.opts["llm_max_tokens"]))
     except Exception as e:  # noqa: BLE001 -- a failed learner call costs its proposals, not the task
         return {**rec, "error": f"{type(e).__name__}: {e}"[:300]}
+    for kind in kinds:   # what was asked about, so that the same question is not put twice
+        rows = store.kind_rows(scope).get(kind, [])
+        for a in store.tables()[scope][kind]["avoid"]:
+            if a.get("then") is None:
+                store.state.setdefault("asked", {})[a["id"]] = len(failed_here(rows, [a]))
     props, names, err = parse(getattr(res, "text", "") or "", kinds)
     store.state["llm"]["calls"] = int(store.state["llm"].get("calls", 0)) + 1
     store.state["llm"]["at"] = int(t)
+    trials = json.loads(names.pop("__trials__", "{}"))
+    ids = {a["id"] for ks in store.tables().get(scope, {}).values() for a in ks["avoid"]}
+    store.state.setdefault("trials", {}).update({k: v for k, v in trials.items() if k in ids and v})
+    rec["trials"] = sum(1 for k in trials if k in ids)
     fields = json.loads(names.pop("__fields__", "[]"))
     have = {f for r in store.scope_rows(scope) for f in r["feats"]}
     fields = sorted(f for f in fields if f in have)
@@ -154,4 +174,18 @@ def propose(store: PolicyStore, scope: str, llm: Any, *, t: int) -> dict[str, An
             "rejected": [{"decision": c["decision"], "check": c["check"]} for c in checked if c["status"] == "rejected"]}
 
 
-__all__ = ["SYSTEM", "material", "parse", "propose"]
+def needed(store: PolicyStore, scope: str) -> bool:
+    """Is there an unsettled situation (>= 2 failures) without an untried trial suggestion?"""
+    tr = store.state.get("trials") or {}
+    for kind, t in store.tables().get(scope, {}).items():
+        rows = store.kind_rows(scope).get(kind, [])
+        for a in t["avoid"]:
+            if a.get("then") is None and a["n"] >= 2:
+                failed = failed_here(rows, [a])
+                if not any(d not in failed for d in tr.get(a["id"], [])) and \
+                        (store.state.get("asked") or {}).get(a["id"]) != len(failed):
+                    return True   # (asked again only after something new failed there)
+    return False
+
+
+__all__ = ["SYSTEM", "material", "needed", "parse", "propose"]

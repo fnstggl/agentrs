@@ -22,8 +22,12 @@ in three runs (`p3x_slb_skills_w0{a,b,c}`), our older integrations 94.4 (v1, 3 r
   - `R2` the three-component SWM as it is now (structural map + knowledge + experiences + controller + online
     context; learner variant swm3), no skills;
   - `R2P` = `R2+policy_learning=true` -- identical configuration plus the policy component with its defaults
-    (`swm2.policy.store.DEFAULTS`: serve, explore, max_explore 5, table 320 tokens, per-request line 170 tokens,
-    one structured learner call every 12 learning tasks, drift_run 2/3).
+    (`swm2.policy.store.DEFAULTS` as frozen after development run 5: serve, explore, max_explore 5, table 320
+    tokens, per-request line 170 tokens, one structured learner call every 12 learning tasks plus bounded
+    on-demand calls when an unsettled situation has no untried trial suggestion, deterministic plausibility filter
+    for conditions (`plausible_only`), policy-change run 3 / 4 with at least 3 full-score rows).
+  - All arms run on the working tree as it is at launch; it contains another engineer's uncommitted block-learner
+    options (`l2_block = 0`, i.e. off, and `rules_briefing`, inert without a rulebook) -- the same for every arm.
 - Code: worktree `agentrs-swm3` (branch `swm3/main`, uncommitted working tree); the sha256 of `src/swm2/policy/*.py`,
   `src/swm2/core/system.py` and `src/swm2/knowledge/hygiene.py` at launch is recorded in
   `p3x_slb_policy_m1/code_sha256.txt`; the plan sha256 is pinned by the runner in `plan.json`.
@@ -56,4 +60,18 @@ Window 1 for `R2P` (and `R1` if affordable) continuing from the window-0 systems
 reported as a curve (serving by block of 12, Hidden test score of window 1, versions opened, cuts), exploratory.
 
 ## Development runs before the measured run
-(filled in below before launch)
+Five development runs of the R2P arm alone on the same window (the test set of window 0 was therefore seen
+during development: the measured run is a confirmation on a development scenario, not a held-out estimate; the
+reserved scenarios stay sealed). Spend before the measured run: 0.97 USD.
+
+| run | what it ran | Hidden / Fully Specified (test) | serving mean | what changed afterwards |
+|---|---|---|---|---|
+| dev1 | 22 serving tasks, stopped | - | - | nothing served until request kinds are told apart; single-support rules marked tentative |
+| dev2 | 84 + 41 | 6.2 / 88.0 | 0.548 | trial failures no longer seed regions; two own failures per region; thresholds need contrast; default advice names no decision; LLM field prior (hard) |
+| dev3 | 31 serving tasks, stopped | - | - | false policy-change cut (run 2 -> 3/4, >= 3 full); entity fields always candidates |
+| dev4 | 84 + 41 | 18.8 / 96.0 | 0.595 | LLM field prior dropped (it omitted the deciding field and trapped the default) for a deterministic plausibility filter; LLM-ranked trial decisions per unsettled situation, named to the executor ("decide exactly X") |
+| dev5 | 84 + 41 | 81.2 / 100.0 | 0.726 | none: this configuration is frozen |
+
+Block size: the deterministic induction runs after every task in all runs; the LLM call was scheduled every 12
+tasks (dev1-2), every 6 (dev3-4) and every 12 plus on demand (dev5). Block size 1 for the LLM call was not run.
+

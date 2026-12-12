@@ -55,7 +55,8 @@ class DeskDev:
     protocol = {"max_turns": 12, "max_actions": 0, "execute_final_turn": True}
 
     def __init__(self, truth: Callable[[dict[str, Any], dict[str, Any], int], str], *, seed: int = 0,
-                 docs: str = "Requests above 500.00 are escalated with reason big; otherwise approve.",
+                 docs: str = ("Requests above 500.00 are escalated with reason big; otherwise approve. Accounts carry a "
+                             "tier (gold, silver or bronze), a region and their age in years."),
                  gen: Callable[[random.Random, int], tuple[dict[str, Any], dict[str, Any]]] | None = None) -> None:
         self.truth, self.docs, self.rng, self.gen = truth, docs, random.Random(seed), gen or default_gen
         self.cases: dict[str, tuple[dict[str, Any], dict[str, Any], int]] = {}
