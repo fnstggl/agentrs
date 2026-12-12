@@ -43,6 +43,13 @@ DEVIATIONS (all arms alike unless noted):
  6. infrastructure failures: an episode whose model call fails ends with status ``error`` and is re-run on resume
     (official: up to 4 attempts in place).
  7. one learning run per arm and repetition; scenarios are run separately (no 9-scenario average).
+
+Block-level reasoning learner (``+l2_block=N``, swm2.learner.block): tasks are still served one at a time (the
+rulebook in force for a task is the one written after the last full block before it), but the L2 session runs once
+per N served tasks over exactly those N, and a partial block is flushed at the end of each window before the
+snapshot. ``--learner-thinking [--learner-effort high] --learner-max-tokens 32000`` give the L2 learner the model
+settings of the official runs' learner (reasoning on); they do not touch the executor or the other learner jobs.
+Session records are exported to ``<out>/rules_<arm>_r<rep>/``.
 """
 from __future__ import annotations
 
@@ -109,6 +116,8 @@ def arm_config(arm: dict[str, Any], a: argparse.Namespace, *, learning: bool) ->
         cfg = dataclasses.replace(cfg, exec_max_tokens=16000)
     if a.max_turns:
         cfg = dataclasses.replace(cfg, max_turns=a.max_turns)
+    if getattr(a, "learner_max_tokens", 0) and arm["preset"] not in ("R0", "R1"):
+        cfg = dataclasses.replace(cfg, l2_max_tokens=int(a.learner_max_tokens))
     if not learning:
         cfg = dataclasses.replace(cfg, l1=False, l2=False, l3_every=0)
     system = dict(p.system)
@@ -162,6 +171,8 @@ def build_plan(a: argparse.Namespace, dev: Any, arms: list[dict[str, Any]]) -> d
             "reps": a.reps, "model": a.model, "thinking": bool(a.thinking), "block_size": 1,
             "learn_overrides": swm3dev.LEARN_OVERRIDES, "slb_common": SLB_COMMON, "no_skills": bool(a.no_skills),
             "fake": bool(a.fake)}
+    if learner_settings(a):  # only when set, so that plans pinned before these flags existed keep their hash
+        body["l2_learner"] = learner_settings(a)
     sha = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
     return {**body, "sha256": sha}
 
@@ -180,6 +191,18 @@ def pin_plan(a: argparse.Namespace, plan: dict[str, Any]) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ models
+def learner_settings(a: argparse.Namespace) -> dict[str, Any]:
+    """The L2 learner's own model settings (``--learner-thinking`` / ``--learner-effort`` / ``--learner-max-tokens``);
+    empty when none is given (then L2 uses the learner client: thinking off, ``l2_max_tokens`` of the config)."""
+    out: dict[str, Any] = {}
+    if getattr(a, "learner_thinking", False):
+        out["thinking"] = True
+        out["effort"] = getattr(a, "learner_effort", "") or "high"
+    if getattr(a, "learner_max_tokens", 0):
+        out["max_tokens"] = int(a.learner_max_tokens)
+    return out
+
+
 def live_llms(a: argparse.Namespace, run_id: str, log: Any) -> dict[str, Any]:
     from swm.llm import DEFAULT_LEDGER, LLMClient
     ledger = Path(os.environ.get("SWM_COST_LEDGER", ""))
@@ -188,11 +211,14 @@ def live_llms(a: argparse.Namespace, run_id: str, log: Any) -> dict[str, Any]:
     if not run_id.startswith(RUN_PREFIX):
         raise SystemExit(f"refused: run id must start with {RUN_PREFIX}")
 
-    def mk(thinking: bool) -> Any:
+    def mk(thinking: bool, effort: str = "high") -> Any:
         llm = LLMClient(a.model, run_id=run_id, run_cap_usd=a.cap, thinking=thinking,
-                        effort="high" if thinking else None)
+                        effort=effort if thinking else None, timeout_s=600.0 if thinking else 300.0)
         return swm3dev.Guard(llm, run_id, a.cap, ledger, log)
-    return {"executor_llm": mk(bool(a.thinking)), "learner_llm": mk(False)}
+    ls = learner_settings(a)
+    # the L2 learner (per-task or block-level) may reason; every other learner job keeps the plain client
+    return {"executor_llm": mk(bool(a.thinking)), "learner_llm": mk(False),
+            "l2_llm": mk(True, ls["effort"]) if ls.get("thinking") else None}
 
 
 def fake_llms(arm: dict[str, Any], learning: bool) -> dict[str, Any]:
@@ -202,10 +228,15 @@ def fake_llms(arm: dict[str, Any], learning: bool) -> dict[str, Any]:
     learner = None
     if learning:
         learner = ScriptedNotesLearner() if arm["preset"] == "R1" else ScriptedL2()
+    l2 = None
+    if learning and (arm.get("overrides") or {}).get("l2_block"):
+        from swm2.core.fakes import ScriptedBlockLearner
+        l2 = ScriptedBlockLearner()
     if (arm.get("overrides") or {}).get("skills_auto"):  # mechanics of skill use: an executor that calls skills
         from swm2.slb.fakes import SkillAwareSLBExecutor
-        return {"executor_llm": SkillAwareSLBExecutor(), "learner_llm": learner}
-    return {"executor_llm": ScriptedSLBExecutor(probe_every=3 if learning else 0), "learner_llm": learner}
+        return {"executor_llm": SkillAwareSLBExecutor(), "learner_llm": learner, "l2_llm": l2}
+    return {"executor_llm": ScriptedSLBExecutor(probe_every=3 if learning else 0), "learner_llm": learner,
+            "l2_llm": l2}
 
 
 def bind_skills(swm: Any, dev: Any, run_id: str, fake: bool) -> None:
@@ -223,6 +254,7 @@ def open_system(root: Path, arm: dict[str, Any], a: argparse.Namespace, dev: Any
     kw = {**system, "executor_llm": dev.executor(llms["executor_llm"]), "is_read": slb_is_read}
     if learning:
         kw["learner_llm"] = llms.get("learner_llm")
+        kw["l2_llm"] = llms.get("l2_llm")
     if (root / "ckpt" / "state.json").exists():
         swm = SWMv2.load(root, config=cfg, **kw)
     else:
@@ -288,6 +320,9 @@ def episode_row(rec: dict[str, Any], env: Any, root: Path) -> dict[str, Any]:
            "ctl_kinds": sorted({str(it.get("kind")) for it in shown}),
            "ctl_followed": sum(1 for o in outcomes if o.get("followed") is True),
            "context_notes": sum(1 for n in tr.get("notes") or [] if n.get("plugin") == "controller"),
+           "notes_by_plugin": {p: sum(1 for n in tr.get("notes") or [] if n.get("plugin") == p)
+                               for p in sorted({str(n.get("plugin")) for n in tr.get("notes") or []})},
+           "rules_tokens": (tr.get("rules") or {}).get("tokens", 0), "rules_n": (tr.get("rules") or {}).get("rules", 0),
            "usage": {r: usage[r] for r in usage if usage[r].get("calls")}}
     from swm2.skills.metrics import flat  # own vs skill-run actions, invocations by outcome, executor turns/tokens
     row.update(flat(rec.get("skills") or tr.get("skills")))
@@ -353,7 +388,9 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
                 row = {"arm": arm["name"], "rep": a.rep, "phase": "serving", "window": w, "pos": pos, "ref": refs[pos],
                        "timestamp": dev.eval_meta(refs[pos])["timestamp"],
                        "category": dev.eval_meta(refs[pos])["category"], **er["row"],
-                       "l2": (rec.get("l2") or {}).get("stopped"),
+                       "l2": (rec.get("l2") or rec.get("l2_block") or {}).get("stopped"),
+                       **({"l2_block": {k: v for k, v in rec["l2_block"].items() if k not in ("final", "episodes")}}
+                          if rec.get("l2_block") else {}),
                        "xp": _xp_label(rec.get("experience")),
                        "seconds": round(time.time() - t0, 1)}
                 with open(rows_p, "a") as f:
@@ -364,6 +401,14 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
                     f"skill_calls={row.get('skill_attempted')}/{row.get('skill_succeeded')} "
                     f"lib={lib.get('admitted_L1', 0)}/{lib.get('admitted_L2', 0)}/{lib.get('suspect', 0)} "
                     f"items={row['ctl_items']} l2={row['l2']} xp={row['xp']} ({row['seconds']}s)")
+            fl = swm.flush_block()  # a partial block at the end of the window's stream (block learner only)
+            if fl is not None:
+                swm.save(note=f"stream {key} block flush")
+                with open(out / f"blocks_flush_{tag}.jsonl", "a") as f:
+                    f.write(json.dumps({"window": w, **{k: v for k, v in fl.items() if k != "final"}},
+                                       default=str) + "\n")
+                log(f"w{w} flush: block {fl.get('block')} over {fl.get('n')} episodes -> {fl.get('stopped')} "
+                    f"rules={fl.get('rules')}")
             info = take_snapshot(root, snap_dir(a, arm["name"], a.rep, w),
                                  {"arm": arm["name"], "rep": a.rep, "window": w, "scenario": a.scenario,
                                   "n_episodes": int(swm.state["n_episodes"]), "repo_head": swm.repo.head})
@@ -379,9 +424,32 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
     return 0
 
 
+def export_rules(root: Path, out: Path, tag: str) -> None:
+    """Copy the block learner's evidence next to the rows: every session's instructions, material and tool log
+    (``blocks/bNNN.json``), the rule history, and the checkpointed rulebook with the briefing it renders to."""
+    src = root / "rules"
+    ck = root / "ckpt" / "state.json"
+    if not src.exists() or not ck.exists():
+        return
+    from swm2.learner import block as l2b
+    dst = out / f"rules_{tag}"
+    (dst / "blocks").mkdir(parents=True, exist_ok=True)
+    for p in sorted((src / "blocks").glob("b*.json")):
+        shutil.copy(p, dst / "blocks" / p.name)
+    if (src / "history.jsonl").exists():
+        shutil.copy(src / "history.jsonl", dst / "history.jsonl")
+    st = json.loads(ck.read_text())
+    lb = st.get(l2b.STATE_KEY) or {}
+    budget = int((st.get("config") or {}).get("l2_block_tokens", 900))
+    (dst / "rulebook.json").write_text(json.dumps({k: lb.get(k) for k in ("n_blocks", "version", "rules", "retired",
+                                                                          "pending")}, indent=1))
+    (dst / "briefing.txt").write_text(l2b.render(lb.get("rules") or {}, budget))
+
+
 def export_skills(root: Path, out: Path, tag: str) -> None:
     """Copy the skills component's evidence of a learning system next to the rows (the system root lives on the
     VM's disk): the event log, the acquisition state, the validation run log and the library's records."""
+    export_rules(root, out, tag)
     sk = root / "skills"
     if not sk.exists():
         return
@@ -736,6 +804,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--test-per-window", type=int, default=0)
     ap.add_argument("--model", default="ds-flash")
     ap.add_argument("--thinking", action="store_true")
+    ap.add_argument("--learner-thinking", action="store_true",
+                    help="the L2 learner (per-task or block-level) reasons; other learner jobs stay as they are")
+    ap.add_argument("--learner-effort", default="", choices=["", "low", "medium", "high"],
+                    help="reasoning effort of the L2 learner with --learner-thinking (default high)")
+    ap.add_argument("--learner-max-tokens", type=int, default=0,
+                    help="output tokens per L2 learner call (reasoning included); 0: the config's l2_max_tokens")
     ap.add_argument("--max-turns", type=int, default=0)
     ap.add_argument("--no-skills", action="store_true")
     ap.add_argument("--shard", type=int, default=0)

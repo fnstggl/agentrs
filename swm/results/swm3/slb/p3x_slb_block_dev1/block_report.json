@@ -1,0 +1,66 @@
+{
+ "out": "results/swm3/slb/p3x_slb_block_dev1",
+ "also": [],
+ "non_ok_rows": 0,
+ "resamples": 2000,
+ "seed": 20261212,
+ "per_arm": {
+  "R2B": {
+   "n_test": 12,
+   "score_hidden": 25.0,
+   "score_fully_specified": null,
+   "n_hidden": 12,
+   "n_fully_specified": 0,
+   "score_all": 25.0,
+   "own_actions": 7.08,
+   "exec_turns": 7.67,
+   "exec_prompt_tokens": 16158.42,
+   "exec_cost_usd": 0.000475,
+   "skill_actions": 0.0,
+   "actions": 7.08,
+   "rules_tokens": 517.0,
+   "finished": 1.0,
+   "serving": {
+    "n": 36,
+    "mean_score": 0.7222,
+    "mean_hidden": 0.125,
+    "mean_fully_specified": 0.8929,
+    "executor_cost_usd": 0.0218,
+    "learner_cost_usd": 0.0205,
+    "learner_cost_per_task_usd": 0.000568,
+    "block_learner_cost_usd": 0.0205,
+    "curve": [
+     {
+      "block": 1,
+      "n": 12,
+      "hidden": 0.0,
+      "fully_specified": 1.0,
+      "n_hidden": 2,
+      "n_fully_specified": 10,
+      "rules_tokens": 0.0
+     },
+     {
+      "block": 2,
+      "n": 12,
+      "hidden": 0.0,
+      "fully_specified": 0.75,
+      "n_hidden": 4,
+      "n_fully_specified": 8,
+      "rules_tokens": 347.0
+     },
+     {
+      "block": 3,
+      "n": 12,
+      "hidden": 0.5,
+      "fully_specified": 0.9,
+      "n_hidden": 2,
+      "n_fully_specified": 10,
+      "rules_tokens": 537.0
+     }
+    ]
+   }
+  }
+ },
+ "paired_ci95": {},
+ "note": "scores x100 over frozen test tasks; pairs are x minus y on the same test tasks: [mean, lo, hi, n tasks], percentile bootstrap over tasks"
+}

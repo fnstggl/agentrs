@@ -1,0 +1,38 @@
+{
+ "out": "results/swm3/slb/p3x_slb_block_m1t",
+ "also": [],
+ "non_ok_rows": 0,
+ "resamples": 10000,
+ "seed": 20261212,
+ "per_arm": {
+  "R2B": {
+   "n_test": 41,
+   "score_hidden": 87.5,
+   "score_fully_specified": 96.0,
+   "n_hidden": 16,
+   "n_fully_specified": 25,
+   "score_all": 92.68,
+   "own_actions": 6.76,
+   "exec_turns": 7.24,
+   "exec_prompt_tokens": 17310.9,
+   "exec_cost_usd": 0.000532,
+   "skill_actions": 0.0,
+   "actions": 6.76,
+   "rules_tokens": 787.0,
+   "finished": 1.0,
+   "serving": {
+    "n": 0,
+    "mean_score": null,
+    "mean_hidden": null,
+    "mean_fully_specified": null,
+    "executor_cost_usd": 0,
+    "learner_cost_usd": 0,
+    "learner_cost_per_task_usd": null,
+    "block_learner_cost_usd": 0,
+    "curve": []
+   }
+  }
+ },
+ "paired_ci95": {},
+ "note": "scores x100 over frozen test tasks; pairs are x minus y on the same test tasks: [mean, lo, hi, n tasks], percentile bootstrap over tasks"
+}

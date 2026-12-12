@@ -343,3 +343,32 @@ class ScriptedL2:
             r = sorted(rules.values(), key=lambda x: (-x["n"], x["id"]))[0]
             calls.append(("wm_retrieve", {"action": r["action"] or "", "k": 5}))
         return calls
+
+
+class ScriptedBlockLearner:
+    """Fake model of the block-level learner (``swm2.learner.block``), mechanics only: in the first turn of a
+    session it writes one rule per decision that scored 0 in the block (situation = the request's first words, the
+    rule says that the decision scored 0 -- derived from the material, nothing hand-authored) citing that request,
+    at most two; in the second turn it finishes. ``sessions`` keeps the material of every session it was given."""
+    wants_structured = False
+    _EP = re.compile(r"^\*\[(\S+)\] t=(\d+) (\d+) \| (.*?) \| .*? \| (.*)$", re.M)
+
+    def __init__(self) -> None:
+        self.sessions: list[str] = []
+
+    def chat(self, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None,
+             **kw: Any) -> ChatResult:
+        if any(m.get("role") == "tool" for m in messages):
+            return _result("Recorded what scored 0 in this block.")
+        text = str(next((m.get("content", "") for m in messages if m.get("role") == "user"), ""))
+        self.sessions.append(text)
+        calls = []
+        for eid, _t, score, req, dec in self._EP.findall(text):
+            if int(score) < 100 and len(calls) < 2:
+                name, _, rest = dec.partition("(")
+                calls.append(("rule_set", {"applies_to": f"requests like: {' '.join(req.split()[:6])}",
+                                           "rule": f"{name.strip()} scored 0 here; try another decision",
+                                           "decision_action": name.strip(), "evidence": [eid]}))
+        if not calls:
+            return _result("Nothing scored 0 in this block.")
+        return _result("", calls, text)

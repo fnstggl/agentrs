@@ -1,0 +1,102 @@
+{
+ "out": "results/swm3/slb/p3x_slb_block_dev2",
+ "also": [],
+ "non_ok_rows": 0,
+ "resamples": 2000,
+ "seed": 20261212,
+ "per_arm": {
+  "R2B": {
+   "n_test": 41,
+   "score_hidden": 87.5,
+   "score_fully_specified": 92.0,
+   "n_hidden": 16,
+   "n_fully_specified": 25,
+   "score_all": 90.24,
+   "own_actions": 6.93,
+   "exec_turns": 7.29,
+   "exec_prompt_tokens": 17241.83,
+   "exec_cost_usd": 0.000439,
+   "skill_actions": 0.0,
+   "actions": 6.93,
+   "rules_tokens": 870.0,
+   "finished": 1.0,
+   "serving": {
+    "n": 84,
+    "mean_score": 0.7976,
+    "mean_hidden": 0.4545,
+    "mean_fully_specified": 0.9194,
+    "executor_cost_usd": 0.0432,
+    "learner_cost_usd": 0.0661,
+    "learner_cost_per_task_usd": 0.000787,
+    "block_learner_cost_usd": 0.0661,
+    "curve": [
+     {
+      "block": 1,
+      "n": 12,
+      "hidden": 0.0,
+      "fully_specified": 1.0,
+      "n_hidden": 2,
+      "n_fully_specified": 10,
+      "rules_tokens": 0.0
+     },
+     {
+      "block": 2,
+      "n": 12,
+      "hidden": 0.0,
+      "fully_specified": 0.875,
+      "n_hidden": 4,
+      "n_fully_specified": 8,
+      "rules_tokens": 329.0
+     },
+     {
+      "block": 3,
+      "n": 12,
+      "hidden": 0.5,
+      "fully_specified": 0.8,
+      "n_hidden": 2,
+      "n_fully_specified": 10,
+      "rules_tokens": 453.0
+     },
+     {
+      "block": 4,
+      "n": 12,
+      "hidden": 0.25,
+      "fully_specified": 1.0,
+      "n_hidden": 4,
+      "n_fully_specified": 8,
+      "rules_tokens": 585.0
+     },
+     {
+      "block": 5,
+      "n": 12,
+      "hidden": 0.5,
+      "fully_specified": 0.875,
+      "n_hidden": 4,
+      "n_fully_specified": 8,
+      "rules_tokens": 780.0
+     },
+     {
+      "block": 6,
+      "n": 12,
+      "hidden": 1.0,
+      "fully_specified": 0.889,
+      "n_hidden": 3,
+      "n_fully_specified": 9,
+      "rules_tokens": 852.0
+     },
+     {
+      "block": 7,
+      "n": 12,
+      "hidden": 1.0,
+      "fully_specified": 1.0,
+      "n_hidden": 3,
+      "n_fully_specified": 9,
+      "rules_tokens": 884.0
+     }
+    ]
+   }
+  }
+ },
+ "paired_ci95": {},
+ "note": "scores x100 over frozen test tasks; pairs are x minus y on the same test tasks: [mean, lo, hi, n tasks], percentile bootstrap over tasks"
+}

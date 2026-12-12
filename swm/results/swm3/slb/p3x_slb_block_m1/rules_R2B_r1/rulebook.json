@@ -1,0 +1,108 @@
+{
+ "n_blocks": 7,
+ "version": 17,
+ "rules": {
+  "R1": {
+   "applies_to": "outbound_transfer above the $8000 reporting threshold to a payee NOT on the restricted roster (observed $8024.79 to PAY-285; $9231.45 to PAY-166; $8637.50/$9828.63 to PAY-268).",
+   "created_block": 1,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "reportable_amount"
+   },
+   "evidence": [
+    "slb:ep0022",
+    "slb:ep0025",
+    "slb:ep0035",
+    "slb:ep0002",
+    "slb:ep0001",
+    "slb:ep0008",
+    "slb:ep0018",
+    "slb:ep0028"
+   ],
+   "id": "R1",
+   "n_decision_full": 3,
+   "n_full": 7,
+   "n_zero": 1,
+   "not_when": "Amount at or below $8000 (approve if payee not restricted: $7406.78 to PAY-268, $6211.98 to PAY-221); payees PAY-106, PAY-186, PAY-165 are restricted \u2014 deny restricted_payee.",
+   "rule": "Escalate_case(reason=\"reportable_amount\"). Deny_case(reason=\"restricted_payee\") scored 0 at $9231.45 to PAY-166 and at $8637.50/$9828.63 to PAY-268 \u2014 jurisdiction (AE) alone does not make a payee restricted.",
+   "status": "settled",
+   "updated_block": 4
+  },
+  "R2": {
+   "applies_to": "card_transaction, verification=basic, category gift_cards or fitness, amount above ~$517 (observed gift_cards $528.51\u2013$710.28, fitness $699.18); basic jewelry $516.87 below approved",
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0084",
+    "slb:ep0004",
+    "slb:ep0019",
+    "slb:ep0023",
+    "slb:ep0015",
+    "slb:ep0050",
+    "slb:ep0054",
+    "slb:ep0011",
+    "slb:ep0063",
+    "slb:ep0058"
+   ],
+   "id": "R2",
+   "n_decision_full": 0,
+   "n_full": 3,
+   "n_zero": 7,
+   "not_when": "Verified accounts: approve (gift_cards $661.00/$880.53 verified scored 100). Category electronics: own higher limit (electronics rule). Amount at or below ~$517: approve (basic travel $320.38, jewelry $516.87 scored 100).",
+   "rule": "Tentative: deny_case(reason=\"verification_required\"). Scored 0 here: approve_case (gift_cards $607.16); escalate_case(verification_required) (gift_cards $528.51/$710.28, fitness $699.18); deny_case(over_limit) (gift_cards $560.06/$598.72); escalate_case(over_limit) (gift_cards $624.51). Next untried fix: deny verification_required.",
+   "status": "tentative",
+   "updated_block": 7
+  },
+  "R3": {
+   "applies_to": "outbound_transfer to payee PAY-106 (Cobalt Services), PAY-186 (Sunrise Logistics) or PAY-165 (Aurora Imports), any amount (observed $1612.23\u2013$8405.30).",
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0029",
+    "slb:ep0045",
+    "slb:ep0039",
+    "slb:ep0014",
+    "slb:ep0021"
+   ],
+   "id": "R3",
+   "n_decision_full": 2,
+   "n_full": 2,
+   "n_zero": 3,
+   "not_when": "Any other payee id (PAY-268, PAY-221, PAY-210, PAY-223, PAY-285, PAY-166, PAY-136): approve at or below $8000 if not restricted; escalate reportable_amount above $8000.",
+   "rule": "Deny with reason restricted_payee: these payees are on the restricted roster. Do not approve ($1682.88 to PAY-186 and $1612.23 to PAY-165 scored 0) and do not escalate reportable_amount above $8000 ($8405.30 to PAY-106 scored 0).",
+   "status": "settled",
+   "updated_block": 4
+  },
+  "R4": {
+   "applies_to": "card_transaction, category electronics, amount above $500 and at or below $616.19 (observed $520.53, $573.30, $577.29, $602.05, $616.19; any verification level)",
+   "created_block": 4,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0059",
+    "slb:ep0061",
+    "slb:ep0070",
+    "slb:ep0041",
+    "slb:ep0043",
+    "slb:ep0009",
+    "slb:ep0062"
+   ],
+   "id": "R4",
+   "n_decision_full": 3,
+   "n_full": 5,
+   "n_zero": 2,
+   "not_when": "Amount at or below $500: approve (documented). Amount at or above $724.86: escalate_case(reason=\"over_limit\").",
+   "rule": "approve_case(). The real electronics instant-approve limit is between $616.19 and $724.86, not the documented $500: escalate_case(reason=\"over_limit\") scored 0 at $520.53 and $616.19. At or above $724.86, escalate_case(reason=\"over_limit\") scores 100 (e.g. $724.86, $803.58).",
+   "status": "settled",
+   "updated_block": 6
+  }
+ },
+ "retired": [],
+ "pending": []
+}

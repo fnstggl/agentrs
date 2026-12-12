@@ -200,6 +200,21 @@ class SWMConfig:
     policy_learning: bool = False
     policy: dict[str, Any] = dataclasses.field(default_factory=dict)
     # <<< SWM3 policy learning <<<
+    # >>> SWM3 block-level reasoning learner (swm2.learner.block), off by default >>>
+    # l2_block = N > 0: the per-task L2 session is REPLACED by one session every N learning episodes over exactly
+    # those N episodes (plus one line per earlier graded episode); it maintains the decision rulebook in
+    # ``state["l2_block"]`` (rule_set / rule_retire, evidence class computed from the cited episodes' scores).
+    # ``SWMv2.flush_block()`` closes a partial block at the end of a stream. The session uses the L2 model
+    # (``SWMv2(l2_llm=...)``, default the learner model) with ``l2_max_tokens`` per call, and its own turn / tool /
+    # write limits below. rules_briefing: ``RulebookPlugin`` puts the rulebook (<= l2_block_tokens tokens) into the
+    # executor's system prompt at turn 0 whenever one exists (also in a frozen system).
+    l2_block: int = 0
+    l2_block_tokens: int = 900
+    l2_block_max_turns: int = 5
+    l2_block_max_tool_calls: int = 24
+    l2_block_max_writes: int = 12
+    rules_briefing: bool = True
+    # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
         """The executor budget this config gives on ``dev``: explicit fields win over ``dev.protocol``."""
@@ -278,10 +293,13 @@ def _text_sources(transitions: list[Any], *, max_sources: int = 6, min_chars: in
 class SWMv2:
     def __init__(self, root: str | Path, config: SWMConfig | None = None, *, executor_llm: Any = None,
                  learner_llm: Any = None, l1_llm: Any = None, skills: Any = "auto",
-                 is_read: Callable[[str], bool] | None = None) -> None:
+                 is_read: Callable[[str], bool] | None = None, l2_llm: Any = None) -> None:
         """``is_read``: the environment's read-vs-write classifier for world-model action keys (the dev adapter's
         ``is_read``, e.g. ``swm2.envs.ab.ab_is_read``, ``AppWorldDev.is_read``); default: the WM's name-prefix rule.
-        It is code, not state: pass the same one when loading (``SWMv2.load(root, is_read=...)``)."""
+        It is code, not state: pass the same one when loading (``SWMv2.load(root, is_read=...)``).
+        ``l2_llm``: the model of the L2 learner (per-task or block-level, e.g. a reasoning client); default
+        ``learner_llm``. Every other learner job (skills synthesis, notes, experience enrichment) uses
+        ``learner_llm``."""
         self.root = Path(root)
         self.is_read = is_read
         _OPEN.add(self)
@@ -341,7 +359,7 @@ class SWMv2:
         self.inner_wm = WMPlugin(self.wm, note_bits=self.config.note_bits, prequential_scorer=_scorer)
         self._feedback = set(self.state["feedback_ids"])
         self._episodes = set(self.state["episode_ids"])
-        self.set_llms(executor_llm=executor_llm, learner_llm=learner_llm, l1_llm=l1_llm)
+        self.set_llms(executor_llm=executor_llm, learner_llm=learner_llm, l1_llm=l1_llm, l2_llm=l2_llm)
         self.consolidator = Consolidator(margin=self.config.l3_margin, held_back=self.config.l3_held_back)
         self.experience: Any = None
         if self.config.experience_pipeline:  # SWM3: durable episode records + deterministic experience extraction
@@ -413,22 +431,26 @@ class SWMv2:
             raise FileNotFoundError(f"no checkpoint under {root}")
         return cls(root, kw.pop("config", None), **kw)
 
-    def set_llms(self, *, executor_llm: Any = None, learner_llm: Any = None, l1_llm: Any = None) -> None:
+    def set_llms(self, *, executor_llm: Any = None, learner_llm: Any = None, l1_llm: Any = None,
+                 l2_llm: Any = None) -> None:
         cfg = self.config
         self.executor_llm = Metered(executor_llm, self.usage, "executor") if executor_llm is not None else None
         self.learner_llm = Metered(learner_llm, self.usage, "learner_L2") if learner_llm is not None else None
+        l2src = l2_llm if l2_llm is not None else learner_llm
+        l2m = Metered(l2src, self.usage, "learner_L2") if l2src is not None else None
+        self.block_llm = Metered(l2src, self.usage, "learner_L2B") if l2src is not None else None
         l1src = l1_llm if l1_llm is not None else learner_llm
         self.l1 = (InTaskLearner(Metered(l1src, self.usage, "learner_L1"), threshold_bits=cfg.l1_threshold_bits,
                                  max_calls=cfg.l1_max_calls, max_tokens=cfg.l1_max_tokens,
                                  suppress_success_shape=cfg.l1_suppress_success_shape)
                    if (cfg.l1_enabled() and l1src is not None) else None)
-        self.l2 = (PostTaskLearner(self.learner_llm, engine=cfg.l2_engine(),
+        self.l2 = (PostTaskLearner(l2m, engine=cfg.l2_engine(),
                                    budget=LearnBudget(max_turns=cfg.l2_max_turns, max_tool_calls=cfg.l2_max_tool_calls,
                                                       max_tokens=cfg.l2_max_tokens),
                                    max_writes=cfg.l2_max_writes, variant=cfg.l2_variant,
                                    extra_tools=lambda lc: (call(self.skills, "learner_tools", lc, default=[]) or [])
                                    + procedure_tools(lc))
-                   if self.learner_llm is not None else None)
+                   if l2m is not None else None)
         self._xp_llm()
 
     def _open_map(self, head: str | None) -> Any:
@@ -506,6 +528,11 @@ class SWMv2:
         keyer = dev.action_key if dev is not None else (lambda n, a: (n, dict(a or {})))
         cfg = self.config
         out: list[Any] = []
+        # >>> SWM3 block learner: the rulebook, first in the briefing (turn 0), whenever one exists >>>
+        if cfg.rules_briefing and (self.state.get("l2_block") or {}).get("rules"):
+            from swm2.learner.block import RulebookPlugin  # noqa: PLC0415
+            out.append(RulebookPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {})))
+        # <<< SWM3 block learner <<<
         if cfg.notes_memory:  # baseline R1: the whole notes file in the prompt (swm2.control.notes)
             from swm2.control.notes import NotesMemory  # noqa: PLC0415
             out.append(NotesMemory(self.root, cfg.notes_tokens).plugin(trace.setdefault("notes_memory", {})))
@@ -744,8 +771,12 @@ class SWMv2:
                                               full=bool(fb.success), instruction=task.instruction,
                                               advised=dict(pp.advised) if pp is not None else None)
                     every = int(self.policy.opts["llm_every"])
-                    if every and self.learner_llm is not None and len(self.policy.rows) % every == 0:
-                        from swm2.policy.llm import propose  # noqa: PLC0415
+                    from swm2.policy.llm import needed, propose  # noqa: PLC0415
+                    due = bool(every) and len(self.policy.rows) % every == 0
+                    if not due and every and self.policy.opts["llm_on_demand"] and int(self.policy.state["llm"].get(
+                            "calls", 0)) < 2 + len(self.policy.rows) // 3:   # bounded: at most one call per 3 tasks
+                        due = needed(self.policy, scope)
+                    if due and self.learner_llm is not None:
                         pol["llm"] = propose(self.policy, scope, Metered(self.learner_llm.llm, self.usage,
                                                                          "learner_policy"), t=t)
                     trace.setdefault("policy", {})["learned"] = pol
@@ -770,7 +801,7 @@ class SWMv2:
                      feedback={**fb.as_dict(), "id": fb_id}, feedback_events=fb_events,
                      l0={"commit": l0_commit, "docket": docket_ops, "n_surprises": len(surprises_l)})
         # ---------------------------------------------------------------- L2 post-task learning
-        if learn and cfg.l2 and self.l2 is not None:
+        if learn and cfg.l2 and self.l2 is not None and not cfg.l2_block:
             view = EpisodeView(episode=ep_ev, task_id=epid, instruction=task.instruction,
                                transitions=[{"id": s["id"], "action": s["key"], "args": s["args"], "ok": s["ok"],
                                              "status": s.get("status"), "obs": s["obs"]}
@@ -781,6 +812,18 @@ class SWMv2:
                                sources=_text_sources(ep.transitions) if cfg.l2_variant == "swm3" else [])
             trace["l2"] = self.learn(view, t=t)
             rec["l2"] = {k: trace["l2"][k] for k in ("engine", "stopped", "tool_calls", "ok_calls", "commits")}
+        # >>> SWM3 block learner: queue the graded episode; one session when the block is full >>>
+        if learn and cfg.l2 and cfg.l2_block > 0:
+            from swm2.learner import block as l2b  # noqa: PLC0415
+            n_pending = l2b.add_episode(self.root, self.state, l2b.episode_record(
+                evidence_id=ep_ev, t=t, instruction=task.instruction,
+                transitions=[x.as_dict() for x in ep.transitions], score=fb.score,
+                is_read=lambda name, a: bool(self.wm.is_read(dev.action_key(name, a)[0]))))
+            self.state["l2_block"]["domain"] = str(task.domain or dev.name)
+            rec["l2_block"] = trace["l2_block"] = (self._run_block(self.state["l2_block"]["domain"])
+                                                   if n_pending >= cfg.l2_block else
+                                                   {"block": None, "stopped": "pending", "pending": n_pending})
+        # <<< SWM3 block learner <<<
         # >>> SWM3 skills: per-episode measurement, then the automatic acquisition job (swm2.skills.auto) >>>
         from swm2.skills.metrics import episode_metrics  # noqa: PLC0415
         rec["skills"] = trace["skills"] = episode_metrics(ep)
@@ -908,6 +951,30 @@ class SWMv2:
                "material_chars": len(material), "material": material[:30000]}
         self._journal("L2", episode=view.task_id, engine=rep.engine, stopped=rep.stopped, tool_calls=rep.tool_calls,
                       ok_calls=rep.ok_calls, commits=[c["sha"] for c in lc.commits], usage=rep.usage.as_dict())
+        return out
+
+    def _run_block(self, domain: str, *, flush: bool = False) -> dict[str, Any]:
+        from swm2.learner import block as l2b  # noqa: PLC0415
+        cfg = self.config
+        out = l2b.run_block(self.root, self.state, self.block_llm, domain=domain, budget_tokens=cfg.l2_block_tokens,
+                            max_turns=cfg.l2_block_max_turns, max_tool_calls=cfg.l2_block_max_tool_calls,
+                            max_tokens=cfg.l2_max_tokens, max_writes=cfg.l2_block_max_writes, flush=flush)
+        self._journal("L2B", block=out.get("block"), stopped=out.get("stopped"), episodes=out.get("episodes"),
+                      ops=out.get("ops"), rules=out.get("rules"), settled=out.get("settled"), flush=flush,
+                      briefing_tokens=out.get("briefing_tokens"))
+        return out
+
+    def flush_block(self) -> dict[str, Any] | None:
+        """Close a partial block (end of a learning stream): one session over the pending episodes, if any. The
+        caller checkpoints afterwards (``save``). None when nothing is pending or block learning is off."""
+        st = self.state.get("l2_block") or {}
+        if not (self.config.l2 and self.config.l2_block > 0 and st.get("pending")):
+            return None
+        u0 = self.usage.as_dict()
+        out = self._run_block(str(st.get("domain") or ""), flush=True)
+        u1 = self.usage.as_dict()
+        out["usage_delta"] = {r: {k: round(u1[r][k] - u0.get(r, {}).get(k, 0), 6)
+                                  for k in ("cost_usd", "calls", "prompt_tokens", "completion_tokens")} for r in u1}
         return out
 
     def map_update(self, ep: Any, *, dev: Any, ref: str, scope: str, evidence: str,

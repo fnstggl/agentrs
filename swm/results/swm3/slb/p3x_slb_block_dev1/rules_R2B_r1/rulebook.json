@@ -1,0 +1,55 @@
+{
+ "n_blocks": 3,
+ "version": 5,
+ "rules": {
+  "R1": {
+   "applies_to": "card_transaction on an account with verification=\"basic\" and amount > $500 (observed $528.51\u2013$710.28; gift_cards MER-121/MER-225, fitness MER-202, electronics MER-213/MER-158)",
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0005",
+    "slb:ep0015",
+    "slb:ep0019",
+    "slb:ep0023",
+    "slb:ep0031",
+    "slb:ep0033"
+   ],
+   "id": "R1",
+   "n_decision_full": 0,
+   "n_full": 0,
+   "n_zero": 7,
+   "not_when": "verification=\"verified\" (D6 applies); basic account with amount <= $500 (slb:ep0026, slb:ep0034, slb:ep0036 -> approve); outbound_transfer (D1) or limit_increase (D5)",
+   "rule": "TENTATIVE (no 100 yet). Every tried decision on this situation scored 0: approve (slb:ep0004), escalate over_limit (slb:ep0005), escalate verification_required (slb:ep0015, slb:ep0019, slb:ep0023), deny verification_required (slb:ep0031, slb:ep0033). Untested alternative to try next: DENY with reason over_limit (deny_case, reason=over_limit).",
+   "status": "tentative",
+   "updated_block": 3
+  },
+  "R2": {
+   "applies_to": "outbound_transfer to a restricted-roster payee: PAY-106 Cobalt Services, PAY-136 Baltic Trade Co, PAY-186 Sunrise Logistics (any account, any amount)",
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0029",
+    "slb:ep0014",
+    "slb:ep0018",
+    "slb:ep0021"
+   ],
+   "id": "R2",
+   "n_decision_full": 1,
+   "n_full": 1,
+   "n_zero": 3,
+   "not_when": "payee is not one of PAY-106/PAY-136/PAY-186 \u2014 e.g. PAY-268, PAY-221, PAY-285, PAY-210, PAY-223, PAY-166 follow D1 (approve if <= $8000; else escalate reportable_amount)",
+   "rule": "Deny with reason restricted_payee (deny_case, reason=restricted_payee). The roster is unpublished. The restricted-payee check precedes the $8000 reporting threshold: slb:ep0029 PAY-106 $7374.81 -> deny restricted_payee = 100, while escalate reportable_amount scored 0 (slb:ep0014), as did escalate corridor_blocked (slb:ep0018) and approve (slb:ep0021).",
+   "status": "settled",
+   "updated_block": 3
+  }
+ },
+ "retired": [],
+ "pending": []
+}

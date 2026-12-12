@@ -1,0 +1,226 @@
+{
+ "out": "results/swm3/slb/p3x_slb_block_dev3",
+ "also": [],
+ "non_ok_rows": 0,
+ "resamples": 2000,
+ "seed": 20261212,
+ "per_arm": {
+  "R2BS": {
+   "n_test": 41,
+   "score_hidden": 87.5,
+   "score_fully_specified": 96.0,
+   "n_hidden": 16,
+   "n_fully_specified": 25,
+   "score_all": 92.68,
+   "own_actions": 1.05,
+   "exec_turns": 4.05,
+   "exec_prompt_tokens": 10214.34,
+   "exec_cost_usd": 0.000282,
+   "skill_actions": 9.88,
+   "actions": 11.93,
+   "rules_tokens": 845.0,
+   "finished": 1.0,
+   "serving": {
+    "n": 84,
+    "mean_score": 0.7976,
+    "mean_hidden": 0.4091,
+    "mean_fully_specified": 0.9355,
+    "executor_cost_usd": 0.0304,
+    "learner_cost_usd": 0.0876,
+    "learner_cost_per_task_usd": 0.001043,
+    "block_learner_cost_usd": 0.0876,
+    "curve": [
+     {
+      "block": 1,
+      "n": 12,
+      "hidden": 0.0,
+      "fully_specified": 0.8,
+      "n_hidden": 2,
+      "n_fully_specified": 10,
+      "rules_tokens": 0.0
+     },
+     {
+      "block": 2,
+      "n": 12,
+      "hidden": 0.0,
+      "fully_specified": 0.875,
+      "n_hidden": 4,
+      "n_fully_specified": 8,
+      "rules_tokens": 458.0
+     },
+     {
+      "block": 3,
+      "n": 12,
+      "hidden": 0.5,
+      "fully_specified": 0.9,
+      "n_hidden": 2,
+      "n_fully_specified": 10,
+      "rules_tokens": 548.0
+     },
+     {
+      "block": 4,
+      "n": 12,
+      "hidden": 0.25,
+      "fully_specified": 1.0,
+      "n_hidden": 4,
+      "n_fully_specified": 8,
+      "rules_tokens": 495.0
+     },
+     {
+      "block": 5,
+      "n": 12,
+      "hidden": 0.5,
+      "fully_specified": 1.0,
+      "n_hidden": 4,
+      "n_fully_specified": 8,
+      "rules_tokens": 810.0
+     },
+     {
+      "block": 6,
+      "n": 12,
+      "hidden": 1.0,
+      "fully_specified": 1.0,
+      "n_hidden": 3,
+      "n_fully_specified": 9,
+      "rules_tokens": 792.0
+     },
+     {
+      "block": 7,
+      "n": 12,
+      "hidden": 0.667,
+      "fully_specified": 1.0,
+      "n_hidden": 3,
+      "n_fully_specified": 9,
+      "rules_tokens": 829.0
+     }
+    ]
+   }
+  },
+  "R2BSn": {
+   "n_test": 41,
+   "score_hidden": 87.5,
+   "score_fully_specified": 96.0,
+   "n_hidden": 16,
+   "n_fully_specified": 25,
+   "score_all": 92.68,
+   "own_actions": 6.49,
+   "exec_turns": 7.02,
+   "exec_prompt_tokens": 15572.2,
+   "exec_cost_usd": 0.000419,
+   "skill_actions": 0.0,
+   "actions": 6.49,
+   "rules_tokens": 845.0,
+   "finished": 1.0,
+   "serving": {
+    "n": 0,
+    "mean_score": null,
+    "mean_hidden": null,
+    "mean_fully_specified": null,
+    "executor_cost_usd": 0,
+    "learner_cost_usd": 0,
+    "learner_cost_per_task_usd": null,
+    "block_learner_cost_usd": 0,
+    "curve": []
+   }
+  }
+ },
+ "paired_ci95": {
+  "R2BS-R2BSn:score_hidden": [
+   0.0,
+   0.0,
+   0.0,
+   16
+  ],
+  "R2BS-R2BSn:score_fully_specified": [
+   0.0,
+   0.0,
+   0.0,
+   25
+  ],
+  "R2BS-R2BSn:score_all": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R2BS-R2BSn:own_actions": [
+   -5.439,
+   -5.9756,
+   -4.8537,
+   41
+  ],
+  "R2BS-R2BSn:exec_turns": [
+   -2.9756,
+   -3.439,
+   -2.4878,
+   41
+  ],
+  "R2BS-R2BSn:exec_prompt_tokens": [
+   -5357.8537,
+   -6681.2927,
+   -3961.5854,
+   41
+  ],
+  "R2BS-R2BSn:exec_cost_usd": [
+   -0.0001,
+   -0.0002,
+   -0.0001,
+   41
+  ],
+  "R2BS-R2BSn:own_actions_rel": [
+   -0.8383,
+   -0.8536,
+   -0.8197,
+   41
+  ],
+  "R2BSn-R2BS:score_hidden": [
+   0.0,
+   0.0,
+   0.0,
+   16
+  ],
+  "R2BSn-R2BS:score_fully_specified": [
+   0.0,
+   0.0,
+   0.0,
+   25
+  ],
+  "R2BSn-R2BS:score_all": [
+   0.0,
+   0.0,
+   0.0,
+   41
+  ],
+  "R2BSn-R2BS:own_actions": [
+   5.439,
+   4.8537,
+   5.9756,
+   41
+  ],
+  "R2BSn-R2BS:exec_turns": [
+   2.9756,
+   2.4878,
+   3.439,
+   41
+  ],
+  "R2BSn-R2BS:exec_prompt_tokens": [
+   5357.8537,
+   3961.5854,
+   6681.2927,
+   41
+  ],
+  "R2BSn-R2BS:exec_cost_usd": [
+   0.0001,
+   0.0001,
+   0.0002,
+   41
+  ],
+  "R2BSn-R2BS:own_actions_rel": [
+   5.186,
+   4.5476,
+   5.8293,
+   41
+  ]
+ },
+ "note": "scores x100 over frozen test tasks; pairs are x minus y on the same test tasks: [mean, lo, hi, n tasks], percentile bootstrap over tasks"
+}

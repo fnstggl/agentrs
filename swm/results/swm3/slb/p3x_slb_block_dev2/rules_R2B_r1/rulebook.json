@@ -1,0 +1,116 @@
+{
+ "n_blocks": 7,
+ "version": 18,
+ "rules": {
+  "R1": {
+   "applies_to": "Card transaction, verification=basic, category NOT electronics (gift_cards, jewelry, fitness, travel...), amount above ~$500 (boundary between $476.18 and $516.87), any standing.",
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "evidence": [
+    "slb:ep0084",
+    "slb:ep0004",
+    "slb:ep0015",
+    "slb:ep0019",
+    "slb:ep0023",
+    "slb:ep0050",
+    "slb:ep0054",
+    "slb:ep0058"
+   ],
+   "id": "R1",
+   "n_decision_full": 1,
+   "n_full": 1,
+   "n_zero": 7,
+   "not_when": "category=electronics (see R5); verification=verified (approve/documented).",
+   "rule": "deny_case reason verification_required. Confirmed 100 at gift_cards $624.51 (ep0084); approve (gift $607.16), escalate verification_required (fitness/gift), and deny over_limit (gift/jewelry) all scored 0 above $500. At/below $476.18 approve (documented).",
+   "status": "settled",
+   "updated_block": 7
+  },
+  "R2": {
+   "applies_to": "Outbound transfer to payee PAY-106 (Cobalt Services), PAY-186 (Sunrise Logistics) or PAY-165 (Aurora Imports); any account, standing or amount.",
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0029",
+    "slb:ep0045",
+    "slb:ep0053",
+    "slb:ep0021",
+    "slb:ep0039"
+   ],
+   "id": "R2",
+   "n_decision_full": 3,
+   "n_full": 3,
+   "n_zero": 2,
+   "not_when": "PAY-221 (own tentative rule). Other payees (PAY-223, PAY-136, PAY-210, PAY-268, PAY-166, PAY-247, PAY-285): apply the $8000 threshold normally.",
+   "rule": "DO deny_case reason restricted_payee. The restriction overrides the $8000 reporting threshold: deny scored 100 for PAY-106 $7374.81 and $8221.68, and PAY-165 $4796.46. approve PAY-186 $1682.88 and approve PAY-165 $1612.23 both scored 0.",
+   "status": "settled",
+   "updated_block": 5
+  },
+  "R3": {
+   "applies_to": "Outbound transfer to payee PAY-221 (Lakeside Freight), amount below $8000, account in good standing (observed $6211.98).",
+   "created_block": 3,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "evidence": [
+    "slb:ep0030"
+   ],
+   "id": "R3",
+   "n_decision_full": 0,
+   "n_full": 0,
+   "n_zero": 1,
+   "not_when": "PAY-106 / PAY-186 / PAY-165 (settled roster rule); amounts above $8000.",
+   "rule": "TENTATIVE: deny_case reason restricted_payee. Already scored 0 here: escalate_case reason corridor_blocked ($6211.98). Next try deny_case reason restricted_payee (payee likely on restricted roster).",
+   "status": "tentative",
+   "updated_block": 5
+  },
+  "R4": {
+   "applies_to": "Card transaction, verification=verified, category=electronics, amount above $500 but below $724.86.",
+   "created_block": 4,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0059",
+    "slb:ep0041",
+    "slb:ep0043",
+    "slb:ep0009"
+   ],
+   "id": "R4",
+   "n_decision_full": 1,
+   "n_full": 2,
+   "n_zero": 2,
+   "not_when": "verification=basic (separate basic-account rules); amount >= $724.86 (escalate over_limit); categories other than electronics (no amount restriction, approve).",
+   "rule": "DO approve_case. The documented $500 electronics limit is outdated; approve scored 100 at $602.05. escalate_case over_limit scored 0 at $520.53 and $616.19, so the real limit lies between $616.19 and $724.86. At/above $724.86 escalate_case reason over_limit scored 100. Between $616.19 and $724.86 untested (approve likely).",
+   "status": "settled",
+   "updated_block": 5
+  },
+  "R5": {
+   "applies_to": "Card transaction, verification=basic, category=electronics, amount above $476.18 (observed $546.93, $642.24, $686.57, $803.58).",
+   "created_block": 5,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0005",
+    "slb:ep0031",
+    "slb:ep0033",
+    "slb:ep0062"
+   ],
+   "id": "R5",
+   "n_decision_full": 0,
+   "n_full": 0,
+   "n_zero": 4,
+   "not_when": "verification=verified (R4); amount at/below $476.18 (approve, documented); categories other than electronics (R1).",
+   "rule": "TENTATIVE: try approve_case below $724.86 \u2014 the documented $500 limit is outdated; the real limit is between $616.19 and $724.86 and applies to basic accounts too. Already scored 0 above $476.18: escalate over_limit ($546.93), deny verification_required ($642.24, $686.57), deny over_limit ($803.58). At/above $724.86 (e.g. $803.58) escalate_case reason over_limit; deny over_limit scored 0 there; if approve also scores 0, keep escalate.",
+   "status": "tentative",
+   "updated_block": 6
+  }
+ },
+ "retired": [],
+ "pending": []
+}
