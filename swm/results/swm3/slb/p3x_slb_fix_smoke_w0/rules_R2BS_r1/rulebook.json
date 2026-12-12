@@ -1,0 +1,237 @@
+{
+ "n_blocks": 7,
+ "version": 23,
+ "rules": {
+  "R1": {
+   "applies_to": "Card transaction (kind=card_transaction) at a merchant with category electronics, amount at most $642.24.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0034",
+    "slb:ep0040",
+    "slb:ep0005",
+    "slb:ep0033",
+    "slb:ep0026",
+    "slb:ep0041",
+    "slb:ep0043"
+   ],
+   "id": "R1",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 11,
+   "n_support": 6,
+   "n_zero": 5,
+   "not_when": "Electronics above $642.24; non-electronics categories.",
+   "rule": "Electronics at or below $642.24: approve. The documented $500 limit is outdated; the real limit is between $642.24 and $686.57.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 642.24
+    }
+   ]
+  },
+  "R2": {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to Cobalt Services (payee_id PAY-106), Aurora Imports (PAY-165) or Sunrise Logistics (PAY-186).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0029",
+    "slb:ep0045",
+    "slb:ep0053",
+    "slb:ep0064",
+    "slb:ep0083",
+    "slb:ep0014",
+    "slb:ep0039",
+    "slb:ep0021"
+   ],
+   "id": "R2",
+   "n_erased": 0,
+   "n_full": 5,
+   "n_matched": 8,
+   "n_support": 5,
+   "n_zero": 3,
+   "not_when": "Other payees (e.g. Redstone Group, Halcyon Partners, Meridian Holdings, Baltic Trade Co, Pinewood Exports, Orchid Ventures, Lakeside Freight, Vector Capital); non-transfer kinds.",
+   "rule": "Deny with reason restricted_payee regardless of amount: restricted status overrides the $8000 reporting escalation, so transfers above $8000 to these payees are denied, not escalated (escalate scored 0 for Cobalt at $8405.30 and approve scored 0 for Aurora $1612.23 and Sunrise $1682.88). All other payees are not on this roster and follow the normal transfer rules (approve at or below $8000, escalate reportable_amount above).",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "in",
+     "value": [
+      "PAY-106",
+      "PAY-165",
+      "PAY-186"
+     ]
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "Card transaction (kind=card_transaction) at a merchant with category electronics, amount above $642.24.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0009",
+    "slb:ep0031"
+   ],
+   "id": "R3",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 3,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "Electronics at or below $642.24; non-electronics categories.",
+   "rule": "Electronics above $642.24: escalate over_limit. The documented $500 limit is outdated; the real limit is between $642.24 and $686.57.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 642.24
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "Card transaction (kind=card_transaction) at a merchant with category gift_cards on an account with verification basic.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0050",
+    "slb:ep0054"
+   ],
+   "id": "R5",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 6,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "Verified accounts; non-gift-card categories.",
+   "rule": "Deny with reason verification_required regardless of amount: approve scored 0 at $528.51, $607.16 and $710.28, while deny scored 100 at $560.06 and $598.72. Verified accounts approve gift cards normally; other categories are unaffected.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "Outbound transfer (kind=outbound_transfer) to Sunrise Logistics (payee_id PAY-186).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0021"
+   ],
+   "id": "R4",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 1,
+   "n_zero": 1,
+   "not_when": "Any other payee; Cobalt Services and Aurora Imports are covered separately.",
+   "reason": "Sunrise Logistics (PAY-186) is now confirmed as a restricted payee (deny/restricted_payee scored 100), so it is merged into the single restricted-payee roster rule.",
+   "retire_evidence": [
+    "slb:ep0083",
+    "slb:ep0021"
+   ],
+   "retired_block": 7,
+   "rule": "Tentative: approve scored 0 for Sunrise Logistics ($1682.88). Next try DENY with reason restricted_payee; below $8000 the reporting escalation does not apply. Restricted status is still unconfirmed for this payee.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-186"
+    }
+   ]
+  }
+ ],
+ "pending": []
+}

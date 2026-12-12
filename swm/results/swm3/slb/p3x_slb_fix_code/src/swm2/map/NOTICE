@@ -1,0 +1,45 @@
+swm2.map -- third-party material
+================================
+
+1. SkillWeaver (OSU NLP), MIT License
+   Repository: https://github.com/OSU-NLP-Group/SkillWeaver, commit f2a63d6 (local clone /home/user/swm_ext/SkillWeaver)
+   Ported into swm/src/swm2/map/semantic.py:
+   * skillweaver/templates/kb_semantic_update.md -> SEMANTIC_UPDATE_TEMPLATE (prompt text kept; adapted: "website"
+     -> "the <service> API of a software environment"; the {task} and {actions} slots replaced by one
+     {observations} slot holding the service's L0 map, so no task text reaches the prompt; sentences added that ask
+     for pitfalls / required ordering, forbid record values, and cap the length)
+   * skillweaver/knowledge_base/knowledge_base.py, the semantic part of KnowledgeBase (one free-text
+     semantic_knowledge document kept next to the procedural knowledge, passed back in on every update, saved and
+     loaded with it) -> payload["l3"]["text"] of each service map entry, versioned by swm2.knowledge.
+     At f2a63d6 the template ships but KnowledgeBase.update no longer calls it (semantic_update_diagnostics = None);
+     the port restores the update as the template describes it.
+
+   MIT License
+
+   Copyright (c) 2025 OSU Natural Language Processing
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+2. Reused from this repository (no third-party code): swm2.skills.discovery (request_values, backward_slice /
+   trace_origin, leaves; its own CUAWright attribution is in swm2/skills/NOTICE), swm2.skills.capture,
+   swm2.skills.synthesis.call_logged, swm2.skills.llmlog, swm2.skills.ab.parse_mime, swm2.envs.ab
+   (ab_action_key, normalise_route, split_url, ab_is_read), swm2.knowledge (Repository, Entry, Scope, BM25Index;
+   its hermit Apache-2.0 attribution is in swm2/knowledge/NOTICE).
+
+Everything else in swm2/map is new glue written for this repository.

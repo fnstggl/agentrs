@@ -366,6 +366,14 @@ class ScriptedBlockLearner:
         self.sessions.append(text)
         table = text[text.find("ALL GRADED REQUESTS SO FAR"):]
         rows = self._EP.findall(table)
+        names = {str((t.get("function") or t).get("name")) for t in tools or []}
+        if "notes_write" in names:  # the notes baseline (swm2.learner.notes_block): one free-text document
+            zeros = [(req, dec) for star, _e, _t, score, req, _f, dec in rows if int(score) < 100]
+            if not zeros:
+                return _result("Nothing scored 0 so far.")
+            doc = "\n".join(f"- (tentative) requests like '{' '.join(req.split()[:6])}': {dec.partition('(')[0].strip()}"
+                            " scored 0; try another decision." for req, dec in zeros[-6:])
+            return _result("", [("notes_write", {"text": doc})], text)
         seen = list(dict.fromkeys(d.partition("(")[0].strip() for *_, d in rows if "(" in d))
         calls = []
         for star, eid, _t, score, req, facts, dec in rows:

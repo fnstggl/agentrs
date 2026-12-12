@@ -21,7 +21,9 @@ from typing import Any
 
 CATS = ("hidden", "fully_specified")
 SEED = 20261212
-PAIRS = (("R2BS", "R2B"), ("R2BS", "R1"), ("R2B", "R1"), ("R2BS", "R0"), ("R2B", "R0"), ("R1", "R0"), ("R2BS", "R2BSn"))
+PAIRS = (("R2BS", "R2B"), ("R2BS", "R1"), ("R2B", "R1"), ("R2BS", "R0"), ("R2B", "R0"), ("R1", "R0"), ("R2BS", "R2BSn"),
+         # the fair notes baseline (audit-3 F1): same learner model / settings / blocks / material, free text
+         ("R2B", "R1B"), ("R2BS", "R1BS"), ("R2BS", "R1B"), ("R1BS", "R1B"), ("R1B", "R1"), ("R1B", "R0"))
 
 
 def cost(r: dict, role: str | None = None, learner: bool = False) -> float:
@@ -33,7 +35,21 @@ def cost(r: dict, role: str | None = None, learner: bool = False) -> float:
     return tot
 
 
+def tool_calls(r: dict) -> float:
+    """Executor tool calls of a task (audit-3 F3). Rows written before the field existed: the executor's own
+    environment actions + its skill calls + its recall calls (the same calls, counted from the older fields)."""
+    if r.get("exec_tool_calls") is not None:
+        return float(r["exec_tool_calls"])
+    return float((r.get("own_actions") or 0) + (r.get("skill_calls") or 0) + (r.get("recall_calls") or 0))
+
+
+def env_actions(r: dict) -> float:
+    """Environment actions of a task: all of them, also those inside skills and enforcement probes."""
+    return float(r["env_actions"] if r.get("env_actions") is not None else (r.get("actions") or 0))
+
+
 M = {"own_actions": lambda r: float(r.get("own_actions") or 0), "exec_turns": lambda r: float(r.get("exec_turns") or 0),
+     "exec_tool_calls": tool_calls, "env_actions": env_actions,
      "exec_prompt_tokens": lambda r: float(r.get("exec_prompt_tokens") or 0),
      "exec_completion_tokens": lambda r: float(r.get("exec_completion_tokens") or 0),
      "exec_cost_usd": lambda r: cost(r, "executor"), "score": lambda r: 100.0 * float(r["score"])}
@@ -111,8 +127,10 @@ def cell(rs: list[dict]) -> dict[str, Any]:
         xs = [100.0 * r["score"] for r in rs if r["category"] == c]
         out[c], out[f"n_{c}"] = rnd(mean(xs)), len(xs)
     out["all"] = rnd(mean([100.0 * r["score"] for r in rs]))
-    for k in ("own_actions", "exec_turns", "exec_prompt_tokens", "exec_completion_tokens"):
+    for k in ("own_actions", "exec_tool_calls", "env_actions", "exec_turns", "exec_prompt_tokens",
+              "exec_completion_tokens"):
         out[k] = rnd(mean([M[k](r) for r in rs]))
+    out["env_steps"] = rnd(mean([float(r["env_steps"]) for r in rs if r.get("env_steps") is not None]))
     out["exec_cost_usd"] = rnd(mean([M["exec_cost_usd"](r) for r in rs]), 6)
     out["skill_actions"] = rnd(mean([float(r.get("skill_actions") or 0) for r in rs]))
     out["rules_tokens"] = rnd(mean([float(r.get("rules_tokens") or 0) for r in rs]), 1)
@@ -201,10 +219,11 @@ def main() -> int:
             for c in (*CATS, "all"):
                 ks = [k for k in common if c == "all" or cat[k] == c]
                 e[f"score_{c}"] = boot([vx[k] - vy[k] for k in ks], a.resamples)
-            for m in ("own_actions", "exec_turns", "exec_prompt_tokens", "exec_cost_usd"):
+            for m in ("own_actions", "exec_tool_calls", "env_actions", "exec_turns", "exec_prompt_tokens",
+                      "exec_cost_usd"):
                 mx, my = values(sruns, x, ws, M[m]), values(sruns, y, ws, M[m])
                 e[m] = boot([mx[k] - my[k] for k in common], a.resamples)
-                if m in ("own_actions", "exec_cost_usd", "exec_prompt_tokens"):
+                if m in ("own_actions", "exec_tool_calls", "env_actions", "exec_cost_usd", "exec_prompt_tokens"):
                     e[m + "_rel"] = boot_ratio([(mx[k], my[k]) for k in common], a.resamples)
     rep["paired_ci95"] = paired
 
@@ -232,6 +251,8 @@ def main() -> int:
                 pooled[arm] = {"all": rnd(mean(list(v.values()))), "n": len(v),
                                **{c: rnd(mean([x for k, x in v.items() if cat[k] == c])) for c in CATS},
                                "own_actions": rnd(mean(list(values(full, arm, all_w, M["own_actions"]).values()))),
+                               "exec_tool_calls": rnd(mean(list(values(full, arm, all_w, M["exec_tool_calls"]).values()))),
+                               "env_actions": rnd(mean(list(values(full, arm, all_w, M["env_actions"]).values()))),
                                "exec_turns": rnd(mean(list(values(full, arm, all_w, M["exec_turns"]).values()))),
                                "exec_prompt_tokens": rnd(mean(list(values(full, arm, all_w, M["exec_prompt_tokens"]).values()))),
                                "exec_cost_usd": rnd(mean(list(values(full, arm, all_w, M["exec_cost_usd"]).values())), 6)}
@@ -249,7 +270,8 @@ def main() -> int:
     # ---- text
     def line(tag: str, c: dict) -> str:
         return (f"  {tag:16} n={c['n']:3d} Hidden {c['hidden']!s:>6} ({c['n_hidden']:2d})  FS {c['fully_specified']!s:>6} "
-                f"({c['n_fully_specified']:2d})  all {c['all']!s:>6} | own {c['own_actions']!s:>5} skill {c['skill_actions']!s:>5} "
+                f"({c['n_fully_specified']:2d})  all {c['all']!s:>6} | own {c['own_actions']!s:>5} calls {c['exec_tool_calls']!s:>5} "
+                f"env {c['env_actions']!s:>5} skill {c['skill_actions']!s:>5} "
                 f"turns {c['exec_turns']!s:>5} prompt {c['exec_prompt_tokens']!s:>8} $exec {c['exec_cost_usd']!s:>9} "
                 f"rules {c['rules_tokens']!s:>6} guard {c['guard_fired']}")
     for arm, by in per.items():
@@ -275,7 +297,8 @@ def main() -> int:
     for sname, ps in paired.items():
         for pair, e in ps.items():
             print(f"  {sname:8} {pair:11} all {e['score_all']} hidden {e['score_hidden']} FS {e['score_fully_specified']} "
-                  f"own_rel {e['own_actions_rel']} turns {e['exec_turns']} prompt_rel {e['exec_prompt_tokens_rel']} cost_rel {e['exec_cost_usd_rel']}")
+                  f"own_rel {e['own_actions_rel']} calls_rel {e['exec_tool_calls_rel']} env_rel {e['env_actions_rel']} "
+                  f"turns {e['exec_turns']} prompt_rel {e['exec_prompt_tokens_rel']} cost_rel {e['exec_cost_usd_rel']}")
     print("== stream spread:", json.dumps(spread))
     print("== criteria:", json.dumps(crit, indent=1))
     return 0

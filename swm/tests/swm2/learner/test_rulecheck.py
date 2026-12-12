@@ -41,8 +41,12 @@ DENY = {"decision_action": "deny_case", "decision_args": {"reason": "restricted"
 
 def test_case_holds_the_facts_before_the_decision_and_the_decision_without_the_cases_own_id():
     c = rc.case_of(_rec(3, "PAY-1", 250.0, "deny_case", "restricted", 1.0))
-    assert c["facts"] == {"case_id": "C-3", "kind": "transfer", "payee_id": "PAY-1", "amount": 250.0,
-                          "status": "pending", "jurisdiction": "UK"}                 # not the read-back's "closed"
+    bare = {k: v for k, v in c["facts"].items() if "." not in k}
+    assert bare == {"case_id": "C-3", "kind": "transfer", "payee_id": "PAY-1", "amount": 250.0,
+                    "status": "pending", "jurisdiction": "UK"}                       # not the read-back's "closed"
+    # every field also under <lookup>.<field> (audit-3 F6h); entity fields = values that were lookup arguments
+    assert c["facts"]["get_case.kind"] == "transfer" and c["facts"]["get_payee.jurisdiction"] == "UK"
+    assert c["entities"] == ["case_id", "payee_id"]
     assert c["decisions"] == [["deny_case", {"reason": "restricted"}]] and c["score"] == 1.0 and c["t"] == 3
     # an episode in which skills did the lookups and the write gives the same checkable case
     assert rc.case_of(_rec(3, "PAY-1", 250.0, "deny_case", "restricted", 1.0, skill=True)) == c
@@ -258,11 +262,17 @@ def test_settled_rule_guard_fires_only_inside_a_settled_rules_situation(tmp_path
     assert g("PAY-4", "approve_case", {"case_id": "C-9"}) is None                   # outside every rule
     assert g("PAY-4", "deny_case", {"case_id": "C-9", "reason": "restricted"}) is None       # never pushes a rule out
     assert g("PAY-1", "approve_case", {"case_id": "C-9"}, looked_up=False) is None  # facts not looked up: no match
-    # a tentative rule never fires; a call that agrees with a live tentative rule is never refused
+    # a tentative rule never fires. A call that agrees with a live tentative rule is not refused when that rule
+    # is at least as specific as the settled one AND has a full score of its own (audit-3 F6g) ...
     st["rules"]["R8"] = {"id": "R8", "applies_to": "big PAY-1", "rule": "escalate", "not_when": "",
                          "when": [TRF, cond("payee_id", "=", "PAY-1"), cond("amount", ">", 1000)],
-                         "decision_action": "escalate_case", "decision_args": {"reason": "big"}, "status": "tentative"}
+                         "decision_action": "escalate_case", "decision_args": {"reason": "big"}, "status": "tentative",
+                         "n_support": 1}
     assert g("PAY-1", "escalate_case", {"case_id": "C-9", "reason": "big"}, amount=2000.0) is None
+    # ... a guess without a single 100 does not silence the settled rule
+    st["rules"]["R8"]["n_support"] = 0
+    assert g("PAY-1", "escalate_case", {"case_id": "C-9", "reason": "big"}, amount=2000.0) is not None
+    st["rules"]["R8"]["n_support"] = 1
     assert g("PAY-1", "escalate_case", {"case_id": "C-9", "reason": "big"}, amount=500.0) is not None
     for r in st["rules"].values():
         r["status"] = "tentative"

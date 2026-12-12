@@ -9,6 +9,10 @@ runners copy ``flat(...)`` into their rows.
     skill_actions          environment actions executed inside skills (source "skill:<name>"), also per skill
     probe_actions          reads made by the enforcement layer to check pre / postconditions and read-backs
                            (source "probe:*"): neither the executor's nor the skill's work
+    env_actions            own + skill + probe: EVERY environment action of the episode -- the load on the
+                           environment (audit-3 F3: "own actions" alone is neither this nor the executor's effort)
+    tool_calls             the executor's tool calls of any kind (environment tools, skill tools, lookup tools): its
+                           effort in calls; a skill call counts once however many actions the skill runs
     skill_share            skill_actions / (own_actions + skill_actions)
     invocations            attempted / refused_precondition / refused_other / succeeded / postcondition_failed /
                            failed_other / unverified  (succeeded = ran and its postconditions were checked TRUE)
@@ -89,6 +93,7 @@ def episode_metrics(ep: Any) -> dict[str, Any]:
     u = usage.as_dict() if hasattr(usage, "as_dict") else (usage or {})
     total = own + skill
     return {"own_actions": own, "skill_actions": skill, "probe_actions": probe,
+            "env_actions": own + skill + probe, "tool_calls": len(_get(ep, "tool_calls", []) or []),
             "skill_share": round(skill / total, 4) if total else 0.0, "invocations": inv, "refusals": refusals,
             "by_skill": by_skill, "skills_used": sorted(k for k, v in by_skill.items() if v["actions"]),
             "surface_tokens": surface,
@@ -104,6 +109,7 @@ def flat(m: dict[str, Any] | None) -> dict[str, Any]:
     inv = m.get("invocations") or {}
     return {"own_actions": m.get("own_actions"), "skill_actions": m.get("skill_actions"),
             "probe_actions": m.get("probe_actions"), "skill_share": m.get("skill_share"),
+            "env_actions": m.get("env_actions"), "exec_tool_calls": m.get("tool_calls"),
             **{f"skill_{k}": inv.get(k, 0) for k in INVOCATION_KEYS},
             "skills_used": m.get("skills_used") or [], "skill_surface_tokens": m.get("surface_tokens", 0),
             "exec_turns": m.get("turns"),
@@ -136,6 +142,8 @@ def curve(rows: Iterable[dict[str, Any]], *, block: int = 10) -> list[dict[str, 
                     "own_actions": _mean([r["own_actions"] for r in rs]),
                     "skill_actions": _mean([r.get("skill_actions") or 0 for r in rs]),
                     "probe_actions": _mean([r.get("probe_actions") or 0 for r in rs]),
+                    "env_actions": _mean([r.get("env_actions") or 0 for r in rs]),
+                    "tool_calls": _mean([r.get("exec_tool_calls") or 0 for r in rs]),
                     "skill_share": round(sk / (own + sk), 3) if own + sk else 0.0,
                     "tasks_using_skills": sum(1 for r in rs if (r.get("skill_actions") or 0) > 0),
                     **{k: sum(int(r.get(f"skill_{k}") or 0) for r in rs) for k in INVOCATION_KEYS},
@@ -170,7 +178,8 @@ def render(rows: list[dict[str, Any]], *, block: int = 10, events: list[dict[str
            every: int = 5) -> str:
     cv = curve(rows, block=block)
     parts = [f"OWN vs SKILL-RUN ENVIRONMENT ACTIONS per task, blocks of {block} tasks in stream order",
-             _table(cv, ["tasks", "n", "own_actions", "skill_actions", "probe_actions", "skill_share",
+             _table(cv, ["tasks", "n", "own_actions", "skill_actions", "probe_actions", "env_actions", "tool_calls",
+                         "skill_share",
                          "tasks_using_skills", "attempted", "succeeded", "refused_precondition", "refused_other",
                          "postcondition_failed", "failed_other", "turns", "prompt_tokens", "cost_per_task", "score"])]
     if events is not None:

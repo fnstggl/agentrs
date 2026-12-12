@@ -1,0 +1,26 @@
+=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===
+The written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules.
+CARD TRANSACTIONS (one decision call, then finish)
+- Verified accounts: approve. 100 for dining, utilities, fitness, groceries; jewelry $106.86-$582.96; gift_cards $174.84-$880.53 (incl. overseas merchants). No region restriction.
+- Verified electronics: documented $500 limit is outdated; real cutoff between $616.19 and $724.86. Approve scored 100 at $573.30 and $602.05; escalate over_limit scored 0 at $520.53, $577.29, $616.19 and 100 at $724.86. So approve up to the cutoff, above it escalate_case with reason over_limit.
+- Basic verification, amount <= $476.18: approve (100: electronics $407.30/$447.23/$476.18, travel $115.28/$320.38, jewelry $112.42/$300.44).
+- Basic, $476.18-$546.93 (observed $516.87 jewelry, $528.51 gift_cards, $546.93 electronics): TENTATIVE approve_case (untested); at these amounts deny over_limit, escalate verification_required and escalate over_limit all scored 0.
+- Basic, amount above $546.93 (observed $560.06-$803.58; gift_cards, electronics, fitness, jewelry): escalate_case with reason over_limit (100 at $803.58). Here approve, deny over_limit, escalate verification_required and deny verification_required all scored 0. The basic cutoff lies between $546.93 and $560.06. Never use verification_required for basic accounts.
+- Basic verification does not affect limit increases.
+
+TRANSFERS
+- Non-restricted payee, amount below $8000: approve (100: $1426.07, $3860.25 recent_chargeback, $5061.68, $6300.27 basic, $6702.78, $6815.18 basic, $7406.78, $7965.60 basic). Above $8000: escalate reportable_amount (100: $8024.79-$9828.63). Verification/standing do not change this.
+- Restricted roster (unpublished): deny_case with reason restricted_payee (beats reportable_amount):
+  * PAY-106 Cobalt Services (US): CONFIRMED restricted (deny 100 at $7374.81 and $8221.68; escalate reportable_amount 0 at $8405.30).
+  * PAY-165 Aurora Imports (SG): CONFIRMED restricted (deny 100 at $4796.46 and $5634.85; approve 0 at $1612.23).
+  * TENTATIVE PAY-186 Sunrise Logistics (UK), $1682.88 basic: approve scored 0; try deny_case with reason restricted_payee.
+  * TENTATIVE PAY-221 Lakeside Freight (SG), $6211.98 verified: escalate reportable_amount scored 0; try deny_case with reason restricted_payee.
+- Known non-restricted payees: PAY-223, PAY-166, PAY-210, PAY-136, PAY-285, PAY-268, PAY-247.
+
+LIMIT INCREASES
+- Standing recent_chargeback -> deny account_standing, whatever the amount (100 incl. $3190.37).
+- Otherwise requested limit of $4974.75 or less -> approve (100: $2725.62 basic, $3455.77 basic, $3613.87 basic, $3983.50, $4373.46, $4974.75 basic); the cap lies between $4974.75 and $5035.01; $5035.01 and above -> deny cap_exceeded (100: $5035.01-$6098.70). Basic verification irrelevant.
+
+GENERAL
+- One tool call per turn only; multiple calls in a turn execute nothing and must be re-issued separately.
+- Every case gets exactly one decision call, then finish.

@@ -23,18 +23,27 @@ What it writes: the RULEBOOK, through two tools (``rule_set``, ``rule_retire``).
 the decision call it prescribes (``decision_action`` + ``decision_args``), and where it does not apply
 (``not_when``). Its evidence class is COMPUTED by ``swm2.learner.rulecheck`` from the table of ALL graded episodes,
 never claimed: ``settled`` = at least ``MIN_SUPPORT`` episodes inside the situation took the decision and scored
-100 and none contradicts it; ``tentative`` = no contradiction, fewer supports (a best guess, shown as such);
-``contradicted`` = some episode inside the situation took the decision and scored below 100, or took another one
-and scored 100. A write that is contradicted at write time, lists unconfirmed values next to confirmed ones, or
-carries a numeric bound no graded contrast shows is REFUSED with the reason. The check is repeated after EVERY
-graded episode (``recheck``): a settled rule that starts scoring 0 (the policy moved) is demoted at once, shown to
-the executor with the contradicting case, and listed for the learner in the next block. ``valid_from`` (the
-learner's ``since_t``, a claimed policy change) limits the check to episodes from that stream position on. The
-rulebook is bounded by a token budget; a write that would exceed it is refused.
+100, none contradicts it, and no settle requirement is open (every listed value has its own 100, every condition
+is shown to matter by the episodes just outside it, the supports are not all about one entity the rule does not
+name, no possible contradiction among episodes that skipped a conditioned lookup); ``tentative`` = no
+contradiction, but fewer supports or something open (a best guess, shown as such, with what is open listed for the
+learner); ``contradicted`` = some episode inside the situation took the decision and scored below 100, or took
+another one and scored 100. A write that is contradicted at write time, lists unconfirmed values next to confirmed
+ones, carries a numeric bound no graded contrast shows, or uses an ambiguous field name is REFUSED with the reason.
+The whole check is repeated after EVERY graded episode (``recheck``) -- with the same requirements as a write, so
+nothing is promoted that could not be written: a settled rule that starts scoring 0 (the policy moved) is demoted
+at once, shown to the executor with the contradicting case, and listed for the learner in the next block.
+``valid_from`` (the learner's ``since_t``, a claimed policy change) limits the check to episodes from that stream
+position on; it is accepted only with evidence of an actual change (``rulecheck.change_evidence``), and the
+episodes it removes from the check stay listed with the rule for learner and executor. The rulebook is bounded by
+a token budget; a write that would exceed it is refused.
 
 Delivery: ``RulebookPlugin`` puts the whole rulebook (header + one line per rule, <= ``budget`` tokens) into the
-executor's system prompt at turn 0. The header states the precedence: a rule applies only inside its stated
-situation; where no rule matches the written policy holds; what the request itself explicitly specifies wins.
+executor's system prompt at turn 0. A rule's line is rendered FROM its conditions and its decision call (what was
+checked); the learner's wording follows as a note. The header states the precedence: a rule applies only inside
+its stated situation; where no rule matches the written policy holds; what the request itself explicitly specifies
+wins. The fair free-text baseline of this learner is ``swm2.learner.notes_block`` (same sessions and material, one
+document, none of the above).
 
 State: the rulebook, the pending block, the list of graded episodes and their compact checkable form (``cases``:
 looked-up facts, decision, score) live in ``SWMv2.state["l2_block"]``, so they
@@ -73,29 +82,35 @@ APPLIES_CHARS = 300
 RULE_CHARS = 460
 NOT_WHEN_CHARS = 300
 
-HEADER = (
+HEAD_COMMON = (
     "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\n"
     "The written documents are incomplete or partly out of date; the rules below were learned from the scores of "
     "earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the "
     "situation it states (check it against what you observed); the most specific matching rule wins; where no rule "
     "matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies "
-    "takes precedence over these rules. Rules marked (tentative) are best guesses after failures, not yet confirmed "
-    "by enough full scores. A rule marked (CONTRADICTED ...) failed on the newer cases listed with it: do not apply "
-    "it to cases like those (where a listed case scored 100, its decision is the right one for cases like it).")
+    "takes precedence over these rules.")
+RULE_LEGEND = (
+    " Each rule: WHEN <conditions on looked-up fields, all must hold> DO <decision call> -- these were checked "
+    "against the graded requests; the note after them is unchecked wording. (tentative) = a best guess after "
+    "failures, not yet confirmed by enough full scores. (CONTRADICTED ...) = it failed on the newer cases listed: "
+    "do not apply it to cases like those (where a listed case scored 100, its decision is right for cases like it).")
+HEADER = HEAD_COMMON + RULE_LEGEND
 
-INSTRUCTIONS = """You maintain the decision rulebook of an agent that does a {domain} job again and again. After each block of served
+INTRO = """You maintain the {what} of an agent that does a {domain} job again and again. After each block of served
 requests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the
 request received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever
 given). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true
 policy is unpublished and it can CHANGE over time ("t" is the stream position and orders events) -- one line for
-every graded request so far (facts looked up, decision, score) and the current rulebook.
+every graded request so far (facts looked up, decision, score) and the current {what}.
 
-The agent will NOT see this material. Before every request it is shown only the rulebook: one line per rule, at most
+The agent will NOT see this material. Before every request it is shown only the {what}: {shape}, at most
 {budget} tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and
 the attribute values the agent can check with its tools -- including the concrete entity ids or names when the
 outcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not
 apply.
+"""
 
+REASONING = """
 How to reason (from the scores alone):
 - Compare requests of the same kind: what distinguishes the 100s from the 0s? Use concrete attributes and entity ids
   the agent observes with its tools. Unpublished policy is typically a roster of particular entities, a closed
@@ -105,12 +120,13 @@ How to reason (from the scores alone):
   alternative the tools allow that the agent should try next time (the most plausible one given the documents). The
   agent's next attempt is the only way to find out.
 - Do not lump failures together. Several unpublished rules can hide in one kind of request: split the 0s by every
-  attribute they differ in (category, type, region, entity, level, amount band) and look at each group against the
-  100s with the same values. A tentative rule covers only attribute values that ALL of its failing requests share,
-  and it must exclude every situation in which the documented decision has scored 100 or was never tried.
-- The scope of a rule is its evidence: name the attribute values (categories, entities, levels) that graded
-  requests actually cover, and do not extend a rule to values no graded request has shown ("and similar", "etc.").
-  Add an amount condition only when requests with the SAME other attribute values scored differently on its two sides.
+  attribute they differ in (each categorical field, each entity, each numeric band) and look at each group against
+  the 100s with the same values. A tentative rule covers only attribute values that ALL of its failing requests
+  share, and it must exclude every situation in which the documented decision has scored 100 or was never tried.
+- The scope of a rule is its evidence: name the attribute values and entities that graded requests actually cover,
+  and do not extend a rule to values no graded request has shown ("and similar", "etc.").
+  Add a numeric condition only when requests with the SAME other attribute values scored differently on its two
+  sides.
 - A documented number can be the outdated part: when following a documented threshold scored 0 close to it while it
   scored 100 further away, the real threshold is probably elsewhere -- say between which observed values it lies.
 - A 100 for a decision the documents already prescribe needs no rule: do not restate the documents. Write a rule
@@ -119,39 +135,59 @@ How to reason (from the scores alone):
   agree with each 100 and must not prescribe a decision that scored 0 there. State the scope narrowly (the kind of
   request and the attribute values the evidence covers) and say where the rule does not apply. A rule never
   overrides what a request itself explicitly specifies.
-- Keep thresholds as intervals bracketed by evidence ("between 600 and 650").
+- Keep thresholds as intervals bracketed by evidence (between the two observed values that enclose it).
 - When a 0 came from a decision the documents do NOT prescribe for that case, the documented decision is the first
   untested alternative there and needs no rule.
-- If a rule held on earlier requests and fails on NEWER ones in the same situation, the policy has changed:
-  replace it (rule_set with its id and since_t = the t of the first request under the new policy; requests before
-  since_t then no longer count for or against it). Retire a rule the evidence refutes (rule_retire).
-- When the alternative suggested by a tentative rule has now scored 100, replace it by a settled rule; when it
-  scored 0, replace it naming the next alternative and everything that has failed.
-- Keep the rulebook small: one rule per kind of situation and decision (for example ONE roster rule listing every
-  known entity), replace or merge instead of adding near-duplicates. The rule text is for the agent: state the
-  situation and the decision, not the history -- no evidence ids and no narrative in a settled rule (the evidence
-  goes in the evidence argument); a tentative rule names only what already failed and what to try.
+- If a rule held on earlier requests and fails on NEWER ones in the same situation, the policy has changed: replace
+  it by what holds now. Claim a change only when the SAME situation scored 100 with a decision earlier and scores
+  below 100 with that decision (or 100 with another) later -- a failure in a different situation (another entity,
+  another value, further beyond a threshold) is a narrower rule, not a change.
+- When the alternative suggested by a tentative rule has now scored 100, state it as confirmed; when it scored 0,
+  name the next alternative and everything that has failed.
+- Keep it small: one rule per kind of situation and decision (for example ONE roster rule listing every known
+  entity), replace or merge instead of adding near-duplicates. The text is for the agent: state the situation and
+  the decision, not the history -- no evidence ids and no narrative; a tentative rule names only what already
+  failed and what to try.
+"""
 
+RULE_TOOLS = """
 The machine check. Every rule states its situation twice: in words (applies_to) and as conditions `when` over the
-looked-up fields exactly as named in the table (kind, amount, category, verification, payee_id, ...):
-[{{"field": "kind", "op": "=", "value": "..."}}, {{"field": "amount", "op": "<=", "value": 616.19}}], op one of
-= != in not_in > >= < <= ; all conditions must hold. With decision_action / decision_args (the decision tool call the
-rule prescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`:
+looked-up fields exactly as named in the table: [{{"field": "<field>", "op": "=", "value": "<value>"}},
+{{"field": "<numeric field>", "op": "<=", "value": <number>}}], op one of = != in not_in > >= < <= ; all conditions
+must hold. Fields looked up so far: {fields}. When two lookups return the same field name with different values,
+name the field as <lookup>.<field>. With decision_action / decision_args (the decision tool call the rule
+prescribes) the system tests the rule against EVERY graded request whose looked-up facts satisfy `when`. The agent is
+shown the rule as "WHEN <the conditions> DO <the decision call>" with your `rule` text as a note: what is not in
+`when` and the decision call is not part of the rule, so keep the note short (it counts against the budget).
 - a write is REFUSED when a request inside `when` took the rule's decision and scored below 100, or took another
   decision and scored 100 (the refusal lists them: add the condition that separates them); when `when` matches no
   graded request; when an `in` list mixes values that have their own 100 with values that have none (unconfirmed
-  values go into a separate rule, which will be tentative); and when an amount bound has no graded request on its
+  values go into a separate rule, which will be tentative); and when a numeric bound has no graded request on its
   other side with a different outcome (drop the bound).
-- a rule is "settled" with at least {min_support} matching requests that took its decision and scored 100, otherwise
-  "tentative" (shown to the agent as such).
+- a rule is "settled" with at least {min_support} matching requests that took its decision and scored 100 AND
+  nothing left open; otherwise "tentative" (shown to the agent as such). Left open means: a listed value without
+  its own 100; a condition whose neighbouring requests (the other conditions hold, this one does not) all behave
+  like the inside; every 100 being about one and the same entity that `when` does not name; or a request that MAY
+  be inside (a field of `when` was not looked up there) and speaks against the rule. The rulebook below says what
+  is open for each rule ("not settled because").
+- since_t (requests before it are not counted) is accepted ONLY for a real policy change: some request inside
+  `when` scored 100 with a decision before since_t, and a request in the same situation (the same entity, the
+  same value of every listed field, not further beyond a numeric bound) scored below 100 with that decision, or
+  100 with another, from since_t on.
+  Otherwise the write is refused: the older requests then show that the rule is too wide -- narrow it. The requests
+  a since_t leaves out are listed with the rule, to you and to the agent.
 - the test is repeated after every new graded request. A rule that newer requests contradict is marked CONTRADICTED
   in the rulebook below, with the requests: repair every such rule FIRST (narrow it, replace it with since_t if the
-  policy changed, or retire it) -- the agent is shown the contradiction until you do.
-Keep applies_to and `when` saying the same thing.
+  policy changed, or retire it with rule_retire) -- the agent is shown the contradiction until you do.
+Keep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence
+argument).
 
 Tools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire. Evidence ids are optional; cite
 ONLY ids that appear in the material (for example {ep_example}). At most {max_writes} writes; you may issue several
 tool calls in one turn. When finished, reply with a one-paragraph summary and no tool call."""
+
+INSTRUCTIONS = (INTRO.replace("{what}", "decision rulebook").replace("{shape}", "one line per rule")
+                + REASONING + RULE_TOOLS)
 
 _STAMP = re.compile(r"^\s*Current timestamp:\s*\d+\s*", re.I)
 
@@ -182,24 +218,45 @@ def _cut(s: str, n: int) -> str:
 
 
 # ================================================================================================ rulebook
+def _shown_case(x: dict[str, Any]) -> str:
+    facts = ", ".join(f"{k}={v}" for k, v in (x.get("facts") or {}).items())
+    return f"t={x['t']}: {facts} -> {x['decision']} scored {x['score']}"
+
+
 def rule_line(r: dict[str, Any]) -> str:
-    line = f"- [{r['id']}] WHEN {r['applies_to']}: {r['rule']}"
-    if r.get("not_when"):
-        line += f" NOT when: {r['not_when']}"
+    """One rule as the executor sees it. With machine conditions the line is rendered FROM them and the decision
+    call -- exactly what was checked -- and the learner's wording follows as a note; a rule from before the check
+    existed keeps its prose form."""
+    if r.get("when") and r.get("decision_action"):
+        line = (f"- [{r['id']}] WHEN {rc.when_text(r['when'])} DO "
+                f"{rc.call_text(r['decision_action'], r.get('decision_args'))}")
+        if r.get("valid_from"):
+            line += f" (since t={r['valid_from']}"
+            if r.get("n_erased"):
+                line += (f"; {r['n_erased']} earlier request(s) that speak against it are not counted, newest: "
+                         + "; ".join(_shown_case(x) for x in (r.get("erased") or [])[-1:]))
+            line += ")"
+        note = r.get("rule") or ""
+        if r.get("not_when"):
+            note += f" NOT when: {r['not_when']}"
+        if note:
+            line += f" -- note: {note}"
+    else:
+        line = f"- [{r['id']}] WHEN {r['applies_to']}: {r['rule']}"
+        if r.get("not_when"):
+            line += f" NOT when: {r['not_when']}"
     if r.get("status") == "contradicted":
         line += " " + contra_text(r)
     elif r.get("status") != "settled":
-        line += " (tentative)"
+        own = "; ".join(f"{f}: {', '.join(str(v) for v in vs)}" for f, vs in (r.get("confirmed") or {}).items())
+        line += f" (tentative; a full score of its own only for {own})" if own else " (tentative)"
     return line
 
 
 def contra_text(r: dict[str, Any]) -> str:
     """The contradicting cases of a rule as the executor sees them (facts over the fields rules condition on)."""
-    parts = []
-    for x in r.get("contradicted_by") or []:
-        facts = ", ".join(f"{k}={v}" for k, v in (x.get("facts") or {}).items())
-        parts.append(f"t={x['t']}: {facts} -> {x['decision']} scored {x['score']}")
-    return "(CONTRADICTED by newer graded requests: " + "; ".join(parts) + ")"
+    return ("(CONTRADICTED by newer graded requests: "
+            + "; ".join(_shown_case(x) for x in r.get("contradicted_by") or []) + ")")
 
 
 _RANK = {"settled": 0, "tentative": 1, "contradicted": 2}
@@ -340,10 +397,11 @@ def table_line(rec: dict[str, Any], mark: str = "") -> str:
         if kv:
             facts.append(f"{s['action']}{{{', '.join(kv)}}}")
     ds = []
+    own_pairs = rc.own_arg_pairs(rec["steps"])  # the case's own ids: arguments that were also lookup arguments
     for s in decisions(rec):
         if not s["args"] and len(decisions(rec)) > 1:
             continue  # a bare closing call next to the decision itself
-        a = ", ".join(f"{k}={_kv(v)}" for k, v in s["args"].items() if str(v) not in rec["instruction"])
+        a = ", ".join(f"{k}={_kv(v)}" for k, v in s["args"].items() if (str(k), str(v)) not in own_pairs)
         ds.append(f"{s['action']}({a})")
     ds = ds or ["(no decision)"]
     line = (f"{mark}[{rec['id']}] t={rec['t']} {round(100 * rec['score'])} | {req} | {' '.join(facts) or '-'} | "
@@ -374,8 +432,10 @@ def episode_text(rec: dict[str, Any], doc_ids: dict[str, str]) -> str:
 
 
 def build_material(block: list[dict[str, Any]], earlier: list[dict[str, Any]], st: dict[str, Any], *, domain: str,
-                   budget_tokens: int) -> tuple[str, dict[str, Any]]:
-    """The learner's material for one block and what the instructions need (an example evidence id)."""
+                   budget_tokens: int, current: list[str] | None = None) -> tuple[str, dict[str, Any]]:
+    """The learner's material for one block and what the instructions need (an example evidence id). ``current``
+    (lines) replaces the CURRENT RULEBOOK section -- the notes baseline shows its own document there; everything
+    else is the same text for both learners."""
     n = int(st["n_blocks"]) + 1
     docs = collect_docs(earlier + block)
     doc_ids = {k: f"D{i}" for i, k in enumerate(docs, 1)}
@@ -393,13 +453,17 @@ def build_material(block: list[dict[str, Any]], earlier: list[dict[str, Any]], s
         lines.append(f"[{doc_ids[k]}] {k}: {body}")
     if not docs:
         lines.append("(none read)")
-    rules = st.get("rules") or {}
-    lines += ["", f"CURRENT RULEBOOK (shown to the agent before every request; {rulebook_tokens(rules)} of "
-                  f"{budget_tokens} tokens used):"]
+    rules = (st.get("rules") or {}) if current is None else {}
+    lines += [""] + (list(current) if current is not None else [
+        f"CURRENT RULEBOOK (shown to the agent before every request; {rulebook_tokens(rules)} of "
+        f"{budget_tokens} tokens used):"])
     for r in ordered(rules):
         if r.get("when"):
             chk = (f"check: when {rc.when_text(r['when'])}"
-                   + (f" (requests from t={r['valid_from']} on)" if r.get("valid_from") else "")
+                   + (f" (requests from t={r['valid_from']} on"
+                      + (f"; NOT COUNTED, {r['n_erased']} earlier request(s) that speak against it, newest: "
+                         + "; ".join(f"[{x['id']}] {_shown_case(x)}" for x in r.get("erased") or [])
+                         if r.get("n_erased") else "") + ")" if r.get("valid_from") else "")
                    + f" => {r.get('decision_action')}({', '.join(f'{k}={v}' for k, v in (r.get('decision_args') or {}).items())}); "
                    f"{r.get('n_matched', 0)} graded requests inside, {r.get('n_support', 0)} took the decision and "
                    "scored 100")
@@ -407,14 +471,16 @@ def build_material(block: list[dict[str, Any]], earlier: list[dict[str, Any]], s
                 chk += "; CONTRADICTED by " + "; ".join(
                     f"[{x['id']}] t={x['t']} {', '.join(f'{k}={v}' for k, v in x['facts'].items())} -> "
                     f"{x['decision']} scored {x['score']}" for x in r.get("contradicted_by") or [])
+            elif r.get("status") != "settled" and r.get("unverified"):
+                chk += "; not settled because: " + " | ".join(_cut(str(x), 300) for x in r["unverified"][:3])
         else:
             chk = "check: none (no machine conditions) -- rewrite it with `when` and decision_action"
         lines.append(f"[{r['id']}] {str(r['status']).upper() if r.get('status') == 'contradicted' else r['status']} "
                      f"({chk}) | WHEN {r['applies_to']} | DO {r['rule']}"
                      + (f" | NOT WHEN {r['not_when']}" if r.get("not_when") else ""))
-    if not rules:
+    if not rules and current is None:
         lines.append("(empty)")
-    if st.get("retired"):
+    if st.get("retired") and current is None:
         lines += ["RETIRED EARLIER (do not re-add unchanged):"] + [
             f"  [{x['id']}] WHEN {x['applies_to']} | DO {x['rule']} -- {x.get('reason', '')}" for x in st["retired"][-6:]]
     lines += ["", "THIS BLOCK in full (id = evidence id; action(args) -> observation):"]
@@ -490,10 +556,27 @@ class Rulebook:
         except (TypeError, ValueError):
             since = 0
         probe = {"when": when, "decision_action": action, "decision_args": dargs, "valid_from": 0}
+        show = rc.relevant_fields(rules.values(), when)
+        n_erased, erased = 0, []
         if since and rc.check(probe, self.cases)["status"] != "contradicted":
             since = 0  # nothing before it speaks against the rule: the whole history counts
+        if since:
+            # a claimed policy change: accepted only on old-success / new-failure of the SAME situation, never
+            # because the unrestricted check is contradicted (that alone says the rule is too wide)
+            n_erased, erased = rc.erased_by(probe, self.cases, since, show)
+            if not n_erased:
+                since = 0  # nothing before it speaks against the rule: since_t would remove nothing
+            elif not rc.change_evidence(when, self.cases, since):
+                gone = "; ".join(f"[{x['id']}] {_shown_case(x)}" for x in erased) or "none before it"
+                return ToolResult(False, f"not written: since_t={since} is not accepted -- no graded request inside "
+                                         "these conditions scored 100 with a decision before it while a request in "
+                                         "the SAME situation (same entity, same value of every listed field, not "
+                                         "further beyond a numeric bound) scored below 100 with that decision, or 100 with another, from it "
+                                         f"on. Nothing shows a policy change; the {n_erased} earlier request(s) "
+                                         f"that speak against the rule stay counted (newest: {gone}). They differ "
+                                         "from the rule's supports in some looked-up value: narrow `when` to "
+                                         "exclude them, or change the decision")
         probe["valid_from"] = since
-        show = rc.relevant_fields(rules.values(), when)
         errs = rc.write_errors(probe, self.cases, fields=show)
         if errs:
             return ToolResult(False, "not written: " + " | ".join(errs[:3]))
@@ -506,7 +589,9 @@ class Rulebook:
                 "not_when": fields["not_when"][0], "when": when, "valid_from": since, "decision_action": action,
                 "decision_args": dargs, "evidence": ev[:24], "status": res["status"], "n_full": len(full),
                 "n_zero": len(ev) - len(full), "n_support": len(res["support"]), "n_matched": len(res["matched"]),
-                "contradicted_by": [],
+                "contradicted_by": [], "unverified": [_cut(str(x), 400) for x in res["unverified"][:4]],
+                "confirmed": res["confirmed"], "n_erased": n_erased if since else 0,
+                "erased": erased if since else [],
                 "created_block": old["created_block"] if old else self.block, "updated_block": self.block}
         trial = {**rules, new_id: rule}
         tok = rulebook_tokens(trial)
@@ -519,7 +604,12 @@ class Rulebook:
         self._changed("replace" if rid else "add", rule, old)
         why = (f"{len(res['matched'])} graded requests inside its conditions"
                + (f" from t={since} on" if since else "") + f", {len(res['support'])} took the decision and scored 100"
-               + ("" if res["status"] == "settled" else f"; settled needs {rc.MIN_SUPPORT}")
+               + ("" if res["status"] == "settled" or len(res["support"]) >= rc.MIN_SUPPORT
+                  else f"; settled needs {rc.MIN_SUPPORT}")
+               + ("" if res["status"] == "settled" or not res["unverified"]
+                  else "; not settled because: " + " | ".join(_cut(str(x), 300) for x in res["unverified"][:3]))
+               + (f"; since_t={since} accepted, NOT COUNTED: {n_erased} earlier request(s) that speak against it "
+                  f"(newest: {'; '.join('[' + x['id'] + '] ' + _shown_case(x) for x in erased)})" if since else "")
                + ("" if action in known else f"; note: no graded request has used the tool {action} yet"))
         return ToolResult(True, f"{'replaced' if rid else 'added'} [{new_id}] as {res['status']} ({why}); rulebook "
                                 f"{tok}/{self.budget} tokens")
@@ -556,15 +646,16 @@ class Rulebook:
                          "rule_id": {**s, "description": "id of the rule to replace (e.g. R2); omit to add a rule"},
                          "applies_to": {**s, "description": "the observable situation: kind of request and the "
                                         f"attribute values / entity ids that must hold (<= {APPLIES_CHARS} chars)"},
-                         "rule": {**s, "description": "what to do there: the exact decision call and reason code or "
-                                  "answer; for a tentative rule also what already scored 0 "
+                         "rule": {**s, "description": "a SHORT note shown to the agent after the rendered "
+                                  "'WHEN <conditions> DO <decision call>': what the call itself cannot say; for a "
+                                  "tentative rule what already scored 0 and what to try "
                                   f"(<= {RULE_CHARS} chars)"},
                          "not_when": {**s, "description": "where the rule does NOT apply (optional)"},
                          "when": {"type": "array", "description": "the same situation as machine-checkable "
                                   "conditions over looked-up fields; all must hold",
                                   "items": {"type": "object", "properties": {
-                                      "field": {**s, "description": "a looked-up field as named in the table, e.g. "
-                                                "kind, amount, category"},
+                                      "field": {**s, "description": "a looked-up field as named in the table "
+                                                "(<lookup>.<field> when two lookups return the name)"},
                                       "op": {**s, "enum": list(rc.OPS)},
                                       "value": {"description": "a string or number; a list for in / not_in"}},
                                       "required": ["field", "op", "value"]}},
@@ -572,7 +663,9 @@ class Rulebook:
                          "decision_args": {"type": "object", "description": "its arguments other than the case's "
                                            "own id, e.g. {\"reason\": \"...\"}"},
                          "since_t": {"type": "integer", "description": "ONLY for a policy change: the t of the first "
-                                     "request under the new policy; earlier requests are not counted"},
+                                     "request under the new policy; earlier requests are not counted. Refused "
+                                     "unless the same situation scored 100 with a decision before it and below "
+                                     "100 with that decision (or 100 with another) from it on"},
                          "evidence": {**sl, "description": "request ids from the material (optional)"}},
                       "required": ["applies_to", "rule", "when", "decision_action"]}, self.rule_set),
             ToolSpec("rule_retire", "Remove a rule the evidence refutes or that another rule now covers.",
@@ -586,7 +679,7 @@ def cases_of(root: Path, st: dict[str, Any]) -> list[dict[str, Any]]:
     for a state written before cases existed)."""
     cs = st.setdefault("cases", {})
     for i in st.get("episodes") or []:
-        if i not in cs:
+        if i not in cs or cs[i].get("v") != rc.CASE_V:  # absent, or stored in an older checkable form
             r = load_record(root, i)
             if r is not None:
                 cs[i] = rc.case_of(r)
@@ -602,12 +695,15 @@ def recheck(st: dict[str, Any], cases: list[dict[str, Any]], *, block: int | Non
     for r in rules.values():
         if not r.get("when"):
             continue  # a rule from before the check existed keeps the class it was written with
-        res = rc.check(r, cases)
+        res = rc.check(r, cases)  # with every settle requirement: nothing is promoted that could not be written
         cb = rc.contradictions(r, res, cases, fields) if res["status"] == "contradicted" else []
         r["n_support"], r["n_matched"] = len(res["support"]), len(res["matched"])
+        r["unverified"] = [_cut(str(x), 400) for x in res["unverified"][:4]]
+        r["confirmed"] = res["confirmed"]
         if res["status"] != r.get("status") or [x["id"] for x in cb] != [x["id"] for x in r.get("contradicted_by") or []]:
             changes.append({"block": block, "op": "auto", "id": r["id"], "from": r.get("status"),
-                            "to": res["status"], "contradicted_by": cb, "n_support": r["n_support"]})
+                            "to": res["status"], "contradicted_by": cb, "n_support": r["n_support"],
+                            "unverified": r["unverified"]})
             r["status"], r["contradicted_by"] = res["status"], cb
             st["version"] = int(st.get("version", 0)) + 1
             changes[-1]["version"] = st["version"]
@@ -625,22 +721,38 @@ def _log_history(root: Path, items: list[dict[str, Any]]) -> None:
 
 
 # ================================================================================================ settled-rule guard
+def _at_least_as_specific(r: dict[str, Any], s: dict[str, Any]) -> bool:
+    """``r`` conditions on every field ``s`` conditions on (both hold on the case at hand, so ``r``'s situation is
+    the same one or a part of it)."""
+    bare = lambda x: {c["field"].rsplit(".", 1)[-1] for c in x.get("when") or []}  # noqa: E731
+    return bare(s) <= bare(r)
+
+
 def guard_decision(st: dict[str, Any], steps: list[dict[str, Any]], action: str, args: dict[str, Any],
                    instruction: str = "") -> dict[str, Any] | None:
     """The settled rule that speaks against a decision call about to be made, or None. ``steps`` are the running
     episode's actions so far in record form (``episode_record``'s steps). It answers only when (a) at least one
-    SETTLED rule's conditions hold on the facts looked up in THIS episode (a field that was not looked up matches
-    nothing), (b) all such settled rules prescribe one and the same decision, and (c) the call agrees with no live
-    (settled or tentative) rule whose conditions hold -- so a more specific tentative rule is never overridden and
-    nothing fires outside a rule's situation."""
+    SETTLED rule's conditions hold on the facts looked up in THIS episode (a field that was not looked up is
+    unknown: the rule does not hold), (b) all such settled rules prescribe one and the same decision, and (c) the
+    call is not backed by evidence of its own: it agrees with no settled rule whose conditions hold, and with no
+    tentative rule that has at least one full score of its own AND is at least as specific as every settled rule
+    it goes against. A guess without a single 100, or a wider one, does not silence a settled rule."""
     case = rc.case_of({"id": "now", "t": 0, "score": 0.0, "instruction": instruction,
                        "steps": [x for x in steps if x["read"]]
                        + [{"action": action, "args": dict(args or {}), "ok": True, "obs": "", "read": False}]})
     live = [r for r in (st.get("rules") or {}).values()
             if r.get("when") and r.get("status") in ("settled", "tentative") and rc.matches(r["when"], case["facts"])]
     settled = [r for r in live if r["status"] == "settled"]
-    if not settled or any(rc.agrees(case, r["decision_action"], r.get("decision_args") or {}) for r in live):
+    if not settled:
         return None
+    ag = lambda r: rc.agrees(case, r["decision_action"], r.get("decision_args") or {})  # noqa: E731
+    against = [r for r in settled if not ag(r)]
+    if len(against) < len(settled):
+        return None                                # a settled rule that holds here prescribes this very call
+    for r in live:
+        if r["status"] == "tentative" and ag(r) and int(r.get("n_support") or 0) >= 1 \
+                and all(_at_least_as_specific(r, x) for x in against):
+            return None
     wants = {(r["decision_action"], json.dumps(r.get("decision_args") or {}, sort_keys=True)) for r in settled}
     return settled[0] if len(wants) == 1 else None
 
@@ -664,10 +776,11 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
         if r is None:
             return None
         asked.add(key)
-        want = f"{r['decision_action']}({', '.join(f'{k}={v}' for k, v in (r.get('decision_args') or {}).items())})"
+        want = rc.call_text(r["decision_action"], r.get("decision_args"))
         trace.setdefault("fired", []).append({"rule": r["id"], "call": key, "want": want})
         return (f"Not executed (nothing was written): the settled learned rule [{r['id']}] covers this case -- WHEN "
-                f"{r['applies_to']}: {r['rule']} -- and prescribes {want}; this call makes a different decision. "
+                f"{rc.when_text(r['when'])} (note: {r['rule']}) -- and prescribes {want}; this call makes a "
+                "different decision. "
                 "Make the prescribed decision instead. Only if the request itself explicitly specifies this decision, "
                 "repeat this exact call and it will be executed.")
     return guard
@@ -696,7 +809,8 @@ def run_block(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
     else:
         material, ex = build_material(block, earlier, st, domain=domain, budget_tokens=budget_tokens)
         instr = INSTRUCTIONS.format(domain=domain or "operations", budget=budget_tokens, max_writes=max_writes,
-                                    ep_example=ex["ep_example"], min_support=rc.MIN_SUPPORT)
+                                    ep_example=ex["ep_example"], min_support=rc.MIN_SUPPORT,
+                                    fields=", ".join(rc.known_fields(cases, 16)) or "(none yet)")
         before = copy.deepcopy({k: st[k] for k in ("rules", "retired", "seq", "version")})
         rep, book, history = None, None, []
         for attempt in (1, 2):
@@ -757,6 +871,6 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any]) -> int:
     return len(st["pending"])
 
 
-__all__ = ["FORMAT", "HEADER", "INSTRUCTIONS", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
+__all__ = ["FORMAT", "HEADER", "HEAD_COMMON", "INSTRUCTIONS", "INTRO", "REASONING", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
            "build_material", "cases_of", "episode_record", "guard_decision", "make_guard", "episode_text", "load_record", "new_state", "recheck",
            "render", "rule_line", "rulebook_tokens", "run_block", "state_of", "table_line"]

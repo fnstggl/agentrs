@@ -327,13 +327,24 @@ class SkillsComponent:
         return self.kit.tools()
 
     def on_episode(self, episode: Any, feedback: Any, *, episode_id: str = "", env_name: str = "",
-                   dev: Any = None, **kw: Any) -> None:
+                   dev: Any = None, learn: bool = True, **kw: Any) -> None:
         if not self.bound:
             return
         task = episode.task
         meta = getattr(task, "meta", None) or {}
         ref = str(meta.get("ref") or task.id)
         self._set_time(meta.get("t", self._t()))
+        if not learn or feedback is None:
+            # audit-3 F7: a frozen run. No score is given to this component: no trace is captured for mining and no
+            # skill use is settled against the episode's outcome; only the use counts are logged.
+            from .metrics import episode_metrics
+            m = episode_metrics(episode)
+            self._event("capture", episode=episode_id, instance=ref, captured=False, frozen=True,
+                        n_steps=len(getattr(episode, "transitions", []) or []), feedback=None,
+                        offered=list(getattr(self._plugin, "offered", []) or []),
+                        use={k: m[k] for k in ("own_actions", "skill_actions", "probe_actions", "invocations")})
+            self._plugin = None
+            return
         fb = {"success": bool(getattr(feedback, "success", False)), "score": float(getattr(feedback, "score", 0.0))}
         captured = self._capture_allowed(ref)
         if captured:

@@ -149,3 +149,58 @@ def test_settled_rule_is_a_checked_precondition_of_the_act_skill(run, run_mod, d
     assert tr["skills"]["invocations"]["refused_other"] == 1
     gather = [x for x in tr["transitions"] if str(x["source"]).startswith("skill:gather")]
     assert gather and gather[0]["step"] < ws[0]["step"]                          # the facts it matched were looked up
+
+
+# ------------------------------------------------------------------------------------------------ audit 3
+def test_rows_count_executor_tool_calls_and_every_environment_action_with_skills(run):
+    """F3: with thick skills the executor makes FEWER tool calls while the environment sees MORE actions (the
+    reads inside gather and the enforcement probes); both are in the rows next to own actions."""
+    rows = [r for r in _jsonl(run["out"] / "rows_shard0.jsonl") if r["status"] == "ok"]
+    by = {(r["arm"], r["ref"]): r for r in rows}
+    refs = sorted({r["ref"] for r in rows})
+    for r in rows:
+        assert r["env_actions"] == r["own_actions"] + r["skill_actions"] + r["probe_actions"] == r["actions"]
+        assert 0 < r["env_steps"] <= r["env_actions"]              # Env.step calls counted at the environment
+        assert r["exec_tool_calls"] >= r["own_actions"] + r["skill_attempted"]
+    s = [by[("S", x)] for x in refs]
+    n = [by[("N", x)] for x in refs]
+    assert all(r["skill_actions"] > 0 and r["env_actions"] > r["own_actions"] for r in s)
+    assert sum(r["exec_tool_calls"] for r in s) < sum(r["exec_tool_calls"] for r in n)
+    assert all(r["env_actions"] == r["own_actions"] for r in n)
+    summ = json.loads((run["out"] / "summary.json").read_text())
+    assert summ["per_arm"]["S"]["env_actions"] > summ["per_arm"]["S"]["own_actions"]
+    assert summ["per_arm"]["S"]["exec_tool_calls"] < summ["per_arm"]["N"]["exec_tool_calls"]
+
+
+def test_frozen_run_with_skills_gives_the_score_to_no_component(run, run_mod, dev, tmp_path, monkeypatch):
+    """F7 with the skills component bound: no trace captured for mining, no skill use settled against the outcome,
+    and the score nowhere under the system root but in the episode's own trace file."""
+    import argparse
+    import shutil
+    from swm2.envs.protocol import Feedback
+    root = tmp_path / "copy"
+    shutil.copytree(run["base"] / "work" / "snaps" / "S_r1" / "w0", root, symlinks=True)
+    n_traces = len(_jsonl(root / "skills" / "traces.jsonl"))
+    a = argparse.Namespace(scenario="banking_l1", thinking=False, max_turns=0, no_skills=False, fake=True)
+    arm = run_mod.parse_arm(f"S={THICK}")
+    monkeypatch.setattr(type(dev), "evaluate", lambda self, ref, env, episode=None: Feedback(False, 0.4242, "S 42.42"))
+    swm = run_mod.open_system(root, arm, a, dev, run_mod.fake_llms(arm, False), learning=False, run_id="p3x_slb_t")
+    try:
+        ref = dev.test_refs(0)[0]
+        env, task = dev.make(ref)
+        rec = swm.run_task(env, task, dev=dev, ref=ref, learn=False, save=True)
+    finally:
+        swm.close()
+    assert rec["feedback"]["score"] == 0.4242 and rec["skills"]["skill_actions"] > 0      # skills were used
+    hits = []
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and not p.is_symlink() and not p.relative_to(root).as_posix().startswith("episodes/"):
+            blob = p.read_bytes()
+            if b"0.4242" in blob or b"42.42" in blob:
+                hits.append(p.relative_to(root).as_posix())
+    assert hits == []
+    assert len(_jsonl(root / "skills" / "traces.jsonl")) == n_traces                       # nothing captured
+    ev = [e for e in _jsonl(root / "skills" / "events.jsonl") if e.get("episode") == rec["episode"]]
+    cap = [e for e in ev if e["kind"] == "capture"]
+    assert len(cap) == 1 and cap[0]["frozen"] is True and cap[0]["feedback"] is None and cap[0]["captured"] is False
+    assert not [e for e in ev if e["kind"] == "settle"]

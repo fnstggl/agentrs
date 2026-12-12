@@ -218,6 +218,11 @@ class SWMConfig:
     # decision write through a skill that a settled rule covering the looked-up facts speaks against is refused
     # once, with the rule; off by default.
     rules_guard: bool = False
+    # l2_block_mode "notes": the fair free-text baseline (swm2.learner.notes_block; arms R1B / R1BS). Same model,
+    # settings, block size, flush and material as the rule learner, but ONE tool (notes_write) replacing a free-text
+    # document of at most l2_block_tokens tokens, shown at turn 0 under the same header; no machine conditions, no
+    # computed status, no recheck, no guard (rules_guard has nothing to act on).
+    l2_block_mode: str = "rules"
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -536,6 +541,9 @@ class SWMv2:
         if cfg.rules_briefing and (self.state.get("l2_block") or {}).get("rules"):
             from swm2.learner.block import RulebookPlugin  # noqa: PLC0415
             out.append(RulebookPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {})))
+        elif cfg.rules_briefing and ((self.state.get("l2_block") or {}).get("notes") or {}).get("text"):
+            from swm2.learner.notes_block import NotesDocPlugin  # noqa: PLC0415  (fair notes baseline R1B)
+            out.append(NotesDocPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {})))
         # <<< SWM3 block learner <<<
         if cfg.notes_memory:  # baseline R1: the whole notes file in the prompt (swm2.control.notes)
             from swm2.control.notes import NotesMemory  # noqa: PLC0415
@@ -733,9 +741,15 @@ class SWMv2:
         self.state["episode_ids"].append(ep_ev)
         if scope not in self.state["scopes"]:
             self.state["scopes"].append(scope)
-        fb_events = wm_rt.feedback(task2, fb.reward) if wm_rt is not None else []
+        # audit-3 F7: in a frozen run (learn=False) the score goes to NO component -- not to the world model, the
+        # controller, the skills component, the experience record or the repository. It is returned to the caller
+        # (``rec["feedback"]``) and kept in the episode's trace file, which nothing in the system reads. (The
+        # runner still tests on a private copy of the snapshot and deletes it; this is the second lock.)
+        seen_fb = fb.as_dict() if learn else {"success": None, "score": None, "reward": None, "text": "",
+                                              "withheld": "frozen run: feedback is not shown to the system"}
+        fb_events = wm_rt.feedback(task2, fb.reward) if (wm_rt is not None and learn) else []
         for ch in trace.get("wm", {}).get("l1", []):  # R2.5: chains scored by outcome
-            ch.setdefault("outcome", {})["episode_score"] = fb.score
+            ch.setdefault("outcome", {})["episode_score"] = fb.score if learn else None
         wtrace = trace.get("wm", {})
         surprises = {e["id"]: e for s in wtrace.get("steps", []) for e in s.get("events", [])}
         for e in wtrace.get("replayed_events", []) + fb_events:
@@ -746,7 +760,7 @@ class SWMv2:
             from swm2.experience import build_raw  # noqa: PLC0415
             self._xp("record", lambda xp: xp.record(build_raw(
                 episode_id=ep_ev, env=dev.name, ref=ref, t=t, scope=scope, instruction=task.instruction,
-                transitions=[x.as_dict() for x in ep.transitions], feedback={**fb.as_dict(), "id": fb_id},
+                transitions=[x.as_dict() for x in ep.transitions], feedback={**seen_fb, "id": fb_id},
                 final=ep.final, stopped=ep.stopped, usage=ep.usage.as_dict(),
                 provenance={"source": "run_task", "repo_head": self.repo.head, "protocol": proto},
                 keyer=dev.action_key, is_read=self.wm.is_read,
@@ -756,12 +770,12 @@ class SWMv2:
         with self.repo.transaction(f"L0 episode {epid} ({ref})", t=t, author="learner/L0") as tx:
             tx.add(Entry(id=f"e-{epid}", kind="episode", status="confirmed", scope=Scope(paths=[scope] if scope else []),
                          brief=f"Episode {epid}: {' '.join(task.instruction.split())[:200]} -> "
-                               f"success={fb.success} score={fb.score:.2f}",
+                               + (f"success={fb.success} score={fb.score:.2f}" if learn else "not graded (frozen run)"),
                          derived_from=[fb_id, ep_ev] + tr_ids[:60], payload_type="swm2.episode/1",
-                         payload={"evidence_id": ep_ev, "feedback_id": fb_id, "feedback": fb.as_dict(),
+                         payload={"evidence_id": ep_ev, "feedback_id": fb_id, "feedback": seen_fb,
                                   "transitions": tr_ids, "surprises": sorted(surprises)[:100],
                                   "actions_by_source": ep.actions_by_source()},
-                         meta={"reward": fb.reward, "score": fb.score, "t": t}))
+                         meta={"reward": fb.reward, "score": fb.score, "t": t} if learn else {"t": t}))
             docket_ops = write_docket(tx, self.wm, cluster_surprises(surprises_l), scope=scope, episode_ev=ep_ev)
             tx.note(provenance={"episode": ep_ev, "level": "L0"})
         l0_commit = tx.result.snapshot_id if tx.result else None
@@ -770,7 +784,7 @@ class SWMv2:
                 if learn:
                     ids = {s["step"]: s["id"] for s in wtrace.get("steps", []) if "id" in s}
                     ctl.promote(self.repo, t=t, episode_ev=ep_ev, evidence_id=lambda i: ids.get(i, ""))
-                ctl.finish(fb.score, fb.success, learn=learn)
+                ctl.finish(fb.score if learn else None, fb.success if learn else None, learn=learn)
             except Exception as ex:  # noqa: BLE001 -- bookkeeping must not lose the episode
                 self._journal("controller_error", episode=epid, error=f"{type(ex).__name__}: {ex}"[:500])
         # >>> SWM3 policy learning: the graded episode joins the evidence table; tables are re-induced >>>
@@ -804,7 +818,8 @@ class SWMv2:
             self._xp("extract", lambda xp: xp.drain(("extract",)))
             xp_out = self._xp("outcome", lambda xp: xp.files.outcome(ep_ev))
         self.inner_wm.reports.clear()
-        call(self.skills, "on_episode", ep, fb, episode_id=epid, env_name=dev.name, dev=dev)
+        call(self.skills, "on_episode", ep, fb if learn else None, episode_id=epid, env_name=dev.name, dev=dev,
+             learn=learn)
         rec: dict[str, Any] = {"episode": epid, "ref": ref, "t": t, "scope": scope, "feedback": fb.as_dict(),
                                "feedback_id": fb_id, "summary": ep.summary(), "l0": {"commit": l0_commit,
                                                                                     "docket": docket_ops}}
@@ -873,7 +888,8 @@ class SWMv2:
         rec["l1_chains"] = len(wtrace.get("l1", []))
         rec["trace_path"] = str(self.root / "episodes" / f"{epid}.json")
         _atomic_write(self.root / "episodes" / f"{epid}.json", json.dumps(trace, default=str, indent=1))
-        self._journal("task_end", episode=epid, ref=ref, success=fb.success, score=fb.score,
+        self._journal("task_end", episode=epid, ref=ref, success=fb.success if learn else None,
+                      score=fb.score if learn else None,  # F7: the journal of a frozen run holds no score
                       actions=len(ep.transitions), l1_chains=rec["l1_chains"], repo_head=self.repo.head,
                       usage_delta=trace["usage_delta"])
         if save:
@@ -970,6 +986,10 @@ class SWMv2:
     def _run_block(self, domain: str, *, flush: bool = False) -> dict[str, Any]:
         from swm2.learner import block as l2b  # noqa: PLC0415
         cfg = self.config
+        if cfg.l2_block_mode == "notes":  # the fair notes baseline: same session limits, one free-text document
+            from swm2.learner import notes_block as l2b  # noqa: PLC0415,F811
+        elif cfg.l2_block_mode != "rules":
+            raise ValueError(f"l2_block_mode must be 'rules' or 'notes', not {cfg.l2_block_mode!r}")
         out = l2b.run_block(self.root, self.state, self.block_llm, domain=domain, budget_tokens=cfg.l2_block_tokens,
                             max_turns=cfg.l2_block_max_turns, max_tool_calls=cfg.l2_block_max_tool_calls,
                             max_tokens=cfg.l2_max_tokens, max_writes=cfg.l2_block_max_writes, flush=flush)

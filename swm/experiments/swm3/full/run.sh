@@ -1,5 +1,6 @@
 #!/bin/bash
-# experiments/swm3/full/run.sh <code dir> <name> <windows, e.g. 0,1,2,3> <test shards> <arm names to learn, e.g. "R1 R2B R2BS"> <test arm names, e.g. "R0 R1 R2B R2BS"> [learn cap] [test cap per shard]
+# experiments/swm3/full/run.sh <code dir> <name> <windows, e.g. 0,1,2,3> <test shards> <arm names to learn, e.g. "R1B R2B R2BS"> <test arm names, e.g. "R0 R1B R2B R2BS"> [learn cap] [test cap per shard]
+# Arms: R0 R1 R2B R2BS R2BSn R1B R1BS (definitions in spec() below).
 # One measurement directory: the learning streams of the named arms in parallel (each resumed from its checkpoint
 # on an executor / infrastructure failure), then the frozen per-window tests of the test arms in <test shards>
 # parallel shards (rows with status "error" are re-run), then run.py analyze. The arm DEFINITIONS are fixed here.
@@ -13,6 +14,11 @@ spec() { case "$1" in
     R2B) echo "R2B=$B+skills=none" ;;
     R2BS) echo "R2BS=$B+skills_auto=true+skills_thick=true+rules_guard=true" ;;
     R2BSn) echo "R2BSn=$B+skills_auto=true+skills_thick=true+rules_guard=true+snapshot=R2BS+skills=none" ;;
+    # the fair notes baseline (audit-3 F1): the block learner's model, settings, block size, flush and material; ONE
+    # tool notes_write(text) replacing a free-text document of <= 900 tokens, shown at turn 0 under the same header;
+    # no machine check, no recheck, no guard. Executor as R2B (R1B) / as R2BS without the guard (R1BS).
+    R1B) echo "R1B=$B+l2_block_mode=notes+skills=none" ;;
+    R1BS) echo "R1BS=$B+l2_block_mode=notes+skills_auto=true+skills_thick=true" ;;
     *) echo "unknown arm $1" >&2; exit 2 ;; esac; }
 arms=(); for x in $tarms; do arms+=("$(spec "$x")"); done
 A=(--scenario banking_l1 --windows "$windows" --arms "${arms[@]}" --learner-thinking --learner-max-tokens 32000 --run-id "$name")

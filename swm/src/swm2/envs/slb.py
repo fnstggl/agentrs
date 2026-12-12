@@ -96,7 +96,8 @@ class SLBEnv:
         self.finished = False
         self.reject = 0          # environment calls of the current turn to refuse (several calls in one turn)
         self.nudges = 0
-        self._multi_n = 0
+        self.env_steps = 0       # every upstream Env.step of this episode, whoever asked for it (executor, a skill,
+        self._multi_n = 0        # an enforcement probe); refusals answered here without a step are not counted
         self.trace: list[dict[str, Any]] = []  # upstream step-trace shape (kind, name, args, obs)
 
     def tool_schemas(self) -> list[dict[str, Any]]:
@@ -123,6 +124,7 @@ class SLBEnv:
                 self._step("tool", FINISH, args, ferr, rejected=True)
                 return False, ferr
             self.inner.step(Action(name=FINISH, kwargs=args))
+            self.env_steps += 1
             self.finished = True
             self._step("finish", FINISH, args, "")
             return True, ag.FINISH_ACK
@@ -132,6 +134,7 @@ class SLBEnv:
                        invalid_reason="unknown_tool")
             return False, err
         obs = self.inner.step(Action(name=name, kwargs=args)).observation
+        self.env_steps += 1
         self._step("tool", name, args, obs)
         return not str(obs).startswith("Error"), str(obs)
 

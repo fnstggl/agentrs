@@ -52,6 +52,16 @@ snapshot. Every rule is machine-checked against all graded episodes after EVERY 
 makes a settled rule a checked precondition of compiled act skills (``rules_guard_fired`` in the rows). ``--learner-thinking [--learner-effort high] --learner-max-tokens 32000`` give the L2 learner the model
 settings of the official runs' learner (reasoning on); they do not touch the executor or the other learner jobs.
 Session records are exported to ``<out>/rules_<arm>_r<rep>/``.
+
+Fair notes baseline (``+l2_block_mode=notes``, swm2.learner.notes_block; arms R1B / R1BS of experiments/swm3/full/
+run.sh): the block learner's model, settings, block size, flush and material, but one tool ``notes_write(text)``
+replacing a free-text document of at most ``l2_block_tokens`` tokens, shown at turn 0 under the same header; no
+machine check, no recheck, no guard. Its document is exported as ``rules_<arm>_r<rep>/notes.json``.
+
+Effort columns of every row (audit-3 F3): ``own_actions`` (environment actions the executor called itself),
+``exec_tool_calls`` (all its tool calls; a skill call counts once), ``env_actions`` (every environment action, also
+those inside skills and enforcement probes) and ``env_steps`` (upstream ``Env.step`` calls counted at the
+environment).
 """
 from __future__ import annotations
 
@@ -166,7 +176,7 @@ def build_plan(a: argparse.Namespace, dev: Any, arms: list[dict[str, Any]]) -> d
         system, cfg = arm_config(arm, a, learning=True)
         cfgs[arm["name"]] = {"preset": arm["preset"], "overrides": arm.get("overrides") or {}, "system": system,
                              **({"snapshot": arm["snapshot"]} if arm.get("snapshot") else {}),
-                             "config": presets.flat(cfg),
+                             "config": _plan_config(cfg),
                              "learns": learns(arm)}
     body = {"scenario": a.scenario, "upstream": UPSTREAM, "protocol": SLB_PROTOCOL, "windows": ws,
             "serving": serving, "tests": tests, "instructions_sha256": h.hexdigest(), "arms": cfgs,
@@ -177,6 +187,16 @@ def build_plan(a: argparse.Namespace, dev: Any, arms: list[dict[str, Any]]) -> d
         body["l2_learner"] = learner_settings(a)
     sha = hashlib.sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()
     return {**body, "sha256": sha}
+
+
+def _plan_config(cfg: Any) -> dict[str, Any]:
+    """The flat config of an arm for the plan. Fields added after plans were first pinned are left out at their
+    default, so that a plan pinned before they existed keeps its hash."""
+    from swm2.control import presets
+    d = presets.flat(cfg)
+    if d.get("l2_block_mode") == "rules":
+        d.pop("l2_block_mode")
+    return d
 
 
 def pin_plan(a: argparse.Namespace, plan: dict[str, Any]) -> None:
@@ -332,6 +352,13 @@ def episode_row(rec: dict[str, Any], env: Any, root: Path) -> dict[str, Any]:
            "usage": {r: usage[r] for r in usage if usage[r].get("calls")}}
     from swm2.skills.metrics import flat  # own vs skill-run actions, invocations by outcome, executor turns/tokens
     row.update(flat(rec.get("skills") or tr.get("skills")))
+    # audit-3 F3: the executor's effort in calls and the load on the environment, next to own actions. exec_tool_calls
+    # = every tool call the executor made (a skill call counts once); env_actions = every recorded environment
+    # action (own + inside skills + enforcement probes); env_steps = upstream Env.step calls counted AT the
+    # environment (the same thing measured independently; refusals answered without a step are not in it)
+    row["exec_tool_calls"] = len(calls)
+    row["env_actions"] = len(trs)
+    row["env_steps"] = getattr(env, "env_steps", None)
     auto = rec.get("skills_auto") or {}
     if auto:
         jobs = auto.get("jobs") or []
@@ -450,6 +477,11 @@ def export_rules(root: Path, out: Path, tag: str) -> None:
     budget = int((st.get("config") or {}).get("l2_block_tokens", 900))
     (dst / "rulebook.json").write_text(json.dumps({k: lb.get(k) for k in ("n_blocks", "version", "rules", "retired",
                                                                           "pending")}, indent=1))
+    if "notes" in lb or (st.get("config") or {}).get("l2_block_mode") == "notes":  # the fair notes baseline
+        from swm2.learner import notes_block
+        (dst / "notes.json").write_text(json.dumps(notes_block.notes_of(lb), indent=1))
+        (dst / "briefing.txt").write_text(notes_block.render(lb))
+        return
     (dst / "briefing.txt").write_text(l2b.render(lb.get("rules") or {}, budget))
 
 
@@ -619,6 +651,9 @@ def cmd_analyze(a: argparse.Namespace) -> int:
                 [r["score"] for r in rs if r["window"] == w and r["category"] == c])) is not None else None)
                 for c in cats} for w in sorted({r["window"] for r in rs})},
             "finished": _mean([float(r["finished"]) for r in rs]), "actions": _mean([r["actions"] for r in rs]),
+            "exec_tool_calls": _mean([r["exec_tool_calls"] for r in rs if r.get("exec_tool_calls") is not None]),
+            "env_actions": _mean([r["env_actions"] for r in rs if r.get("env_actions") is not None]),
+            "env_steps": _mean([r["env_steps"] for r in rs if r.get("env_steps") is not None]),
             "ctl_items": _mean([r["ctl_items"] for r in rs]), "ctl_followed": _mean([r["ctl_followed"] for r in rs]),
             "skill_calls": _mean([r["skill_calls"] for r in rs]),
             "own_actions": _mean([r["own_actions"] for r in rs if r.get("own_actions") is not None]),
@@ -657,6 +692,9 @@ def cmd_analyze(a: argparse.Namespace) -> int:
                       "exec_completion_tokens": lambda r: float(r.get("exec_completion_tokens") or 0),
                       "skill_actions": lambda r: float(r.get("skill_actions") or 0),
                       "actions": lambda r: float(r.get("actions") or 0),
+                      "exec_tool_calls": lambda r: float(r.get("exec_tool_calls") or 0),
+                      "env_actions": lambda r: float(r.get("env_actions") or r.get("actions") or 0),
+                      "env_steps": lambda r: float(r.get("env_steps") or 0),
                       "exec_turns": lambda r: float(r.get("exec_turns") or 0),
                       "exec_prompt_tokens": lambda r: float(r.get("exec_prompt_tokens") or 0),
                       "cost_usd": rcost}
