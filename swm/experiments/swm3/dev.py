@@ -200,7 +200,13 @@ def parse_arm(spec: str) -> dict[str, Any]:
         t, _, ac = b.partition("/")
         turns, actions = int(t), (int(ac) if ac else None)
     preset, _, base = rest.partition(":")
-    return {"name": name, "preset": preset, "base": base or None, "max_turns": turns, "max_actions": actions}
+    preset, _, ov = preset.partition("+")
+    over = {}
+    for kv in filter(None, ov.split(",")):
+        k, v = kv.split("=", 1)
+        over[k] = json.loads(v) if v[:1] in "[{\"0123456789-tfn" else v
+    return {"name": name, "preset": preset, "base": base or None, "max_turns": turns, "max_actions": actions,
+            "over": over}
 
 
 def plan(arms: list[dict[str, Any]], reps: int) -> list[dict[str, Any]]:
@@ -222,6 +228,11 @@ def make_probe_system(arm: dict[str, Any], root: Path, llms: dict[str, Any], dev
     if root.exists():
         shutil.rmtree(root)
     p, cfg = preset_config(arm["preset"], learning=False, turns=arm["max_turns"], actions=arm["max_actions"])
+    over = arm.get("over") or {}
+    if over:  # arm-level overrides: top-level SWMConfig fields, or control.<option>
+        top = {k: v for k, v in over.items() if not k.startswith("control.")}
+        ctl = {**cfg.control, **{k[8:]: v for k, v in over.items() if k.startswith("control.")}}
+        cfg = dataclasses.replace(cfg, **top, control=ctl)
     kw = {**p.system, "executor_llm": llms["executor_llm"], "is_read": ab_is_read}
     if cfg.notes_memory or arm["preset"] == "R1":
         kw["learner_llm"] = None  # frozen: the notes file is read, never updated

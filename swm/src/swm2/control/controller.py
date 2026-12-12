@@ -222,8 +222,27 @@ class Controller(BasePlugin):
                                    known_ops=self.known_ops, env_name=self.env_name)
         d = self._decide("task_start", turn=0)
         text = self._inject(d, "brief")
+        pre = self._preamble()
+        if pre:
+            text = pre + ("\n\n" + text if text else "")
         self.trace.update(pool=len(self.pool), pool_skips=self._pool_skips, snapshot=self.head,
                           brief_tokens=approx_tokens(text), online=self.online, serve=self.cfg.serve)
+        return text
+
+    def _preamble(self) -> str:
+        """Generic principles shown at task start (``cfg.preamble_tokens`` > 0 and the file exists), whole lines from
+        the head of the file up to the token limit."""
+        n = int(getattr(self.cfg, "preamble_tokens", 0) or 0)
+        f = self.root / "control" / "principles.md"
+        if n <= 0 or not self.cfg.serve or not f.exists():
+            return ""
+        out: list[str] = []
+        for line in f.read_text().splitlines():
+            if approx_tokens("\n".join(out + [line])) > n:
+                break
+            out.append(line)
+        text = "\n".join(out).strip()
+        self.trace["preamble_tokens"] = approx_tokens(text)
         return text
 
     def tools(self, task: Any) -> list[ToolSpec]:

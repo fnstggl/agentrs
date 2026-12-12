@@ -193,8 +193,9 @@ def decide(cands: list[Candidate], lex: LexIndex | None, state: TaskState, cfg: 
         # ---- relevance
         s.lexical = c.relevance_hint if c.relevance_hint is not None else lexs.get(c.id, 0.0)
         s.structural = (len(set(c.services) & named) / len(set(c.services))) if c.services else 0.0
-        s.relevance = 1.0 if s.triggered else min(1.0, 0.75 * s.lexical + 0.25 * s.structural)
-        if s.lexical <= 0.0 and not s.triggered:
+        trig = s.triggered and (cfg.gate_is_relevance or c.kind == "pitfall" or c.source == "overlay")
+        s.relevance = 1.0 if trig else min(1.0, 0.75 * s.lexical + 0.25 * s.structural)
+        if s.lexical <= 0.0 and not trig:
             s.reason, s.stage = "irrelevant", "generation"
             continue
         if s.relevance < cfg.min_relevance:

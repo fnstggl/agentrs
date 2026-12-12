@@ -80,6 +80,14 @@ class ControlConfig:
     predictions: bool = False      # prediction items from the predictive world model (preset R3)
     map_planning: bool = False     # multi-step routes from the structural map instead of single operations (R5)
     skill_hints: bool = False      # items that point at an admitted skill tool (R5)
+    # D3 (2026-12-12 diagnosis of D2): a satisfied gate used to set relevance to 1.0, so entries whose only gate was
+    # "a mailbox / Drive list succeeded" outranked everything and filled the task budget (74% of injected items).
+    # False: a satisfied gate is necessary, not sufficient -- gated knowledge still needs lexical relevance; pitfalls
+    # and task-local overlay facts keep the trigger behaviour (they are about the call just made).
+    gate_is_relevance: bool = True
+    # Task-start preamble: the head of <root>/control/principles.md (generic, cross-family principles written by
+    # experiments/swm3/distill.py), cut to this many tokens; 0: none. Counted separately from the item budgets.
+    preamble_tokens: int = 0
     decoy: bool = False            # diagnostic: replace the selection by out-of-scope items of the same length
     max_log_candidates: int = 40   # candidates written per decision record (the rest are counted by reason)
 
