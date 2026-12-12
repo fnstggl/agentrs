@@ -25,3 +25,13 @@ Hypotheses and readings (score difference, cluster bootstrap over tasks, CI95):
 Secondary (descriptive): api_search, errors, actions, capped share, prompt tokens and cost per arm.
 No arm, task or repetition is dropped; units incomplete in any arm are excluded from all paired comparisons and
 counted. Stopping: cap reached, or all units done. No rerun of this design after seeing results.
+
+## Amendment 1 (2026-12-12 01:06 UTC, after seeing D1 results) — implementation error in arm r1_50
+The round-1 system's stored config carries max_turns=20 / max_actions=40, and the runner only overrode the cap when
+an arm named one, so `r1_50` actually ran at 20/40 (23.5% capped, 27.0 actions, 255k prompt tokens — the same regime
+as r1_20). It is therefore a second sample of r1_20, not a test of H2; H2 is UNTESTED by D1. `r1_50` is kept in the
+data under its name and reported as "R1 store at 20/40, replicate".
+Correction: runner fixed to always set the cap explicitly; one new arm `r1_p50` (R1 store, AB protocol 50 turns) is
+run on the same units (same seed, tasks and repetitions) under run id `p3x_diag_d1b_20261212`, cap $0.90, output
+`results/swm3/diag1b/`. H2 is read from r1_p50 − fresh50 paired by (rep, task) with the thresholds stated above.
+Caveat recorded in advance: r1_p50 is not interleaved in time with fresh50.

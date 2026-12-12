@@ -128,10 +128,9 @@ def make_system(arm: dict[str, Any], ref_base: Path, root: Path, executor: Any) 
     base = Path(arm["base"]) if arm["base"] else ref_base
     cfg, st = stored_config(base if arm["kind"] == "learned" else ref_base)
     cfg = dataclasses.replace(cfg, l1=False, l2=False, l3_every=0)
-    if arm["max_turns"] is not None:
-        cfg = dataclasses.replace(cfg, max_turns=arm["max_turns"])
-    if arm["max_actions"] is not None:
-        cfg = dataclasses.replace(cfg, max_actions=arm["max_actions"])
+    # always set both: a stored config may carry its own cap (the round-1 system stores 20/40); an arm without
+    # "@..." means the environment protocol, i.e. no override (None)
+    cfg = dataclasses.replace(cfg, max_turns=arm["max_turns"], max_actions=arm["max_actions"])
     if arm["kind"] == "plain":
         cfg = dataclasses.replace(cfg, use_knowledge_plugin=False, use_wm_plugin=False, wm_predict_tool=False,
                                   procedures=False, in_task_learning=False)
