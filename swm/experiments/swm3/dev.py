@@ -226,6 +226,10 @@ def make_probe_system(arm: dict[str, Any], root: Path, llms: dict[str, Any], dev
     if cfg.notes_memory or arm["preset"] == "R1":
         kw["learner_llm"] = None  # frozen: the notes file is read, never updated
     if arm["base"]:
+        rj = Path(arm["base"]) / "knowledge" / "repo.json"
+        if rj.exists():  # a frozen probe never writes knowledge: load the store under the policy it was created with
+            have = json.loads(rj.read_text()).get("write_policy", "off")
+            cfg = dataclasses.replace(cfg, knowledge_write_policy=have)
         shutil.copytree(arm["base"], root, symlinks=True, ignore=shutil.ignore_patterns("episodes", "*.log"))
         (root / "episodes").mkdir(exist_ok=True)
         if (root / "ckpt" / "state.json").exists():
@@ -259,6 +263,7 @@ def run_one(item: dict[str, Any], arm: dict[str, Any], a: argparse.Namespace, ll
     trs = tr.get("transitions", [])
     acts = [t.get("action") for t in trs]
     shown = [it for d in ctl for it in (d.get("selected") or [])]
+    follow = follow_counts(ctl)
     row.update(status="ok", score=float(rec["feedback"]["score"]), success=bool(rec["feedback"]["success"]),
                stopped=tr.get("stopped"), actions=len(acts), api_search=sum(1 for x in acts if x == "api_search"),
                errors=sum(1 for t in trs if not t.get("ok")), tool_calls=len(tr.get("tool_calls", []) or []),
@@ -266,7 +271,8 @@ def run_one(item: dict[str, Any], arm: dict[str, Any], a: argparse.Namespace, ll
                recall_calls=sum(1 for c in (tr.get("tool_calls") or []) if c.get("name") == "recall"),
                ctl_decisions=len(ctl), ctl_items=len(shown),
                ctl_kinds=sorted({str(it.get("kind")) for it in shown}),
-               ctl_followed=sum(1 for it in shown if it.get("followed") is True),
+               ctl_followed=follow["followed"], ctl_ignored=follow["ignored"],
+               ctl_unassessed=follow["unassessed"],
                usage=(rec.get("usage_delta") or {}).get("executor"), seconds=round(time.time() - t0, 1))
     tdir = Path(a.out) / "traces" / arm["name"]
     tdir.mkdir(parents=True, exist_ok=True)
@@ -320,6 +326,70 @@ def cmd_probe(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
                 f"items={row.get('ctl_items')} ({row.get('seconds')}s) {row.get('error', '')}")
     log("shard done")
     return 0
+
+
+# ------------------------------------------------------------------------------------------------ utilization
+def follow_counts(ctl: list[dict[str, Any]]) -> dict[str, int]:
+    """followed / ignored / unassessed items of one episode. The flag lives in the controller's OUTCOME records
+    (``type == "outcome"``, one per shown item), not in the ``selected`` lists of its decision records."""
+    out = {"followed": 0, "ignored": 0, "unassessed": 0}
+    for o in ctl:
+        if isinstance(o, dict) and o.get("type") == "outcome":
+            k = o.get("outcome") if o.get("outcome") in out else \
+                ("followed" if o.get("followed") is True else "ignored" if o.get("followed") is False else "unassessed")
+            out[k] += 1
+    return out
+
+
+def utilization(out_dir: str | Path) -> dict[str, Any]:
+    """Per arm, from the saved probe traces ``<out>/traces/<arm>/*.json.gz`` (``{"trace", "control"}``): items
+    shown by kind, followed / ignored / unassessed counts, and the mean score of the episodes in which at least
+    one shown item was followed against those in which none was. OBSERVATIONAL: which episodes follow an item is
+    not randomized (an item is followed more often where it fits), so the score difference is not an effect."""
+    arms: dict[str, Any] = {}
+    for d in sorted(p for p in (Path(out_dir) / "traces").glob("*") if p.is_dir()):
+        kinds: dict[str, dict[str, int]] = {}
+        tot = {"followed": 0, "ignored": 0, "unassessed": 0}
+        with_f: list[float] = []
+        without: list[float] = []
+        nothing: list[float] = []
+        n = 0
+        for f in sorted(d.glob("*.json.gz")):
+            try:
+                with gzip.open(f, "rt") as fh:
+                    rec = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            n += 1
+            ctl = [x for x in rec.get("control") or [] if isinstance(x, dict)]
+            score = float(((rec.get("trace") or {}).get("feedback") or {}).get("score") or 0.0)
+            outs = [o for o in ctl if o.get("type") == "outcome"]
+            for o in outs:
+                k = kinds.setdefault(str(o.get("kind")), {"shown": 0, "followed": 0, "ignored": 0, "unassessed": 0})
+                k["shown"] += 1
+                c = follow_counts([o])
+                for key, v in c.items():
+                    k[key] += v
+                    tot[key] += v
+            (nothing if not outs else with_f if any(o.get("followed") is True for o in outs) else without).append(score)
+
+        def mean(v: list[float]) -> float | None:
+            return round(sum(v) / len(v), 4) if v else None
+        arms[d.name] = {"episodes": n, "items_shown": sum(k["shown"] for k in kinds.values()),
+                        "shown_by_kind": dict(sorted(kinds.items())), **tot,
+                        "episodes_any_item_followed": {"n": len(with_f), "mean_score": mean(with_f)},
+                        "episodes_items_shown_none_followed": {"n": len(without), "mean_score": mean(without)},
+                        "episodes_nothing_shown": {"n": len(nothing), "mean_score": mean(nothing)}}
+    return {"out": str(out_dir), "basis": "OBSERVATIONAL (not an effect size): following is not randomized; an item "
+                                          "is followed more often in episodes where it fits",
+            "per_arm": arms}
+
+
+def cmd_utilization(a: argparse.Namespace) -> int:
+    rep = utilization(a.out)
+    Path(a.out, "utilization.json").write_text(json.dumps(rep, indent=1))
+    print(json.dumps(rep, indent=1))
+    return 0 if rep["per_arm"] else 1
 
 
 # ------------------------------------------------------------------------------------------------ analyze
@@ -376,7 +446,7 @@ def cmd_analyze(a: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["learn", "probe", "analyze"])
+    ap.add_argument("cmd", choices=["learn", "probe", "analyze", "utilization"])
     ap.add_argument("--preset", default="R2")
     ap.add_argument("--root", default="")
     ap.add_argument("--stream", default="0:40")
@@ -399,6 +469,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_learn(a)
     if a.cmd == "probe":
         return cmd_probe(a, [parse_arm(x) for x in a.arms])
+    if a.cmd == "utilization":
+        return cmd_utilization(a)
     return cmd_analyze(a)
 
 

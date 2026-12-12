@@ -69,3 +69,11 @@ Rerun from scratch: `r2opus2_sys`, run id `p3x_dev_d2opus2_20261212`, same desig
 $8.00 stated to the user (observed cost on the 5 valid tasks: about $0.13 per task). If the cap is reached before
 task 40 the partial store is probed and the number of learned tasks reported, as registered. The probe arm is
 `r2opus` on `r2opus2_sys`.
+
+## Amendment 3 (2026-12-12 ~05:10 UTC, probes in progress; interim arm means for plain / notes / fresh2 / r2 had
+## been seen when this was written) — arm r1ctl failed to load; corrected rerun of that arm only
+Every `r1ctl` probe ended in a load error before any model call: the earlier round-1 store was created without the
+enforced write policy and the runner asked for `enforce` (my runner's error; no score was produced or seen for this
+arm). Fix: a frozen probe loads a base store under the write policy it was created with (probes never write
+knowledge). The `r1ctl` arm is rerun on the same units with the corrected runner (snapshot `agentrs-swm3-run4`),
+same run id and cap; all other arms' rows are kept as they are. Nothing else changes.
