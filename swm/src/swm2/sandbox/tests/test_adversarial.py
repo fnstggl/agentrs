@@ -22,8 +22,12 @@ from pathlib import Path
 
 import pytest
 
-from swm2.sandbox import Limits, SandboxSpec, run, shim_dir
-from swm2.sandbox.nsbox import privileged
+if not sys.platform.startswith("linux"):
+    # nsbox.py binds Linux-only libc symbols (umount2, ...) at import: skip the module before importing it
+    pytest.skip("Linux namespaces only (the namespace engine cannot be imported here)", allow_module_level=True)
+
+from swm2.sandbox import Limits, SandboxSpec, run, shim_dir  # noqa: E402
+from swm2.sandbox.nsbox import privileged  # noqa: E402
 
 PY = os.path.realpath("/usr/bin/python3")
 pytestmark = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux namespaces only")

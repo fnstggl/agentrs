@@ -51,6 +51,14 @@ class SkillLimits:
     max_messages: int = 1000    # anything the child sends, calls included
     max_line_bytes: int = 1 << 20
     max_obs_chars: int = 20000  # observation returned to the child, per call
+    # backends "interp" / "interp-proc" of swm2.skills.sandbox_exec (the tree-walking interpreter; the fields above
+    # other than wall_s, cpu_s, nofile, fsize_mb and the message limits apply to the namespace sandbox only)
+    fuel: int = 2_000_000           # nodes evaluated + items iterated
+    max_depth: int = 40             # nested skill-level calls
+    max_str_chars: int = 1_000_000  # one string, and any serialised value
+    max_collection: int = 100_000   # elements of one list / dict / tuple / set
+    max_int_bits: int = 4096
+    max_alloc: int = 128_000_000    # cumulative allocation budget
 
 
 ActionFn = Callable[[str, dict], "tuple[bool, Any]"]
@@ -113,6 +121,8 @@ class SkillRun:
     timed_out: bool = False
     wall_s: float = 0.0
     stderr_tail: str = ""
+    backend: str = ""                                         # which executor ran it: nsbox | interp | interp-proc
+    isolation: str = ""                                       # what confined it (namespaces, interpreter, ...)
 
 
 def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_actions: Iterable[str] | None = None,
@@ -133,7 +143,7 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
     if entry not in sources:
         return SkillRun(entry, dict(args), False, error=f"skill {entry!r} not in the sources",
                         error_type="SkillValidationError")
-    run = SkillRun(entry, dict(args), False)
+    run = SkillRun(entry, dict(args), False, backend="nsbox", isolation="linux-namespaces")
     to_parent_r, to_parent_w = os.pipe()
     to_child_r, to_child_w = os.pipe()
     os.set_inheritable(to_parent_w, True)
@@ -147,7 +157,12 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
                       tmp_mb=limits.tmp_mb),
         pass_fds=(to_parent_w, to_child_r), record_dir=record_dir)
     started = time.time()
-    proc = popen(spec, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    try:
+        proc = popen(spec, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    except BaseException:                           # SandboxUnavailable, OSError: no pipe end is left open
+        for fd in (to_parent_r, to_parent_w, to_child_r, to_child_w):
+            os.close(fd)
+        raise
     os.close(to_parent_w)
     os.close(to_child_r)
     reader = os.fdopen(to_parent_r, "rb")

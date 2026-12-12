@@ -9,7 +9,9 @@ Pipeline (stage numbers of diagnosis §4.2):
                     (every call persisted with finish_reason; one retry with a larger budget on truncation)
     generalise (4)  generalize.anti_unify / infer_bindings / ground_args; discovery.classify_literals
     static gate (5) static_gate.static_gate -> GateReport (names, grounding, bodies, literals, composition)
-    execute (6)     sandbox_exec.run_sandboxed + EffectBroker (capability templates, budget, dry run)
+    execute (6)     sandbox_exec.run_sandboxed + EffectBroker (capability templates, budget, dry run); backends:
+                    nsbox (exec inside swm2.sandbox, Linux) | interp (interp.py, a tree-walking interpreter of the
+                    dialect, any OS, no exec) | interp-proc (the interpreter in a confined child process)
     L1/L2 (7-8)     admission.Validator.run_case / admission.admit (request equivalence + read-back probes;
                     harness diffs only in admission.AuditLog)
     use (9, 12)     plugin.SkillsPlugin (runtime) ; routing.route / select / pre_holds

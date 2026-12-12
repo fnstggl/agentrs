@@ -38,10 +38,12 @@ SMOKE = TRACK / "archaeology" / "raw" / "P2_skills_impl" / "p2dev_skills_smoke"
 LEDGER = TRACK / "results" / "cost_ledger.jsonl"
 GMAIL_PAYLOAD = SMOKE / "library_revalidated" / "entries" / "skill" / "s-send-gmail-message-v1.payload.json"
 SLACK_PAYLOAD = SMOKE / "library_revalidated" / "entries" / "skill" / "s-notify-slack-of-asana-task-v1.payload.json"
+from swm3_backends import executor_ok  # noqa: E402  (capability probe, not a platform check)
+
 pytestmark = pytest.mark.skipif(
-    sys.platform == "darwin" or not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
+    not executor_ok() or not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
                                      and SLACK_PAYLOAD.exists() and LEDGER.exists()),
-    reason="sandbox requires Linux (os.memfd_create) or pilot/smoke artefacts absent"
+    reason="no skill executor backend can run here, or pilot/smoke artefacts absent"
 )
 
 from swm.llm import ChatResult, Usage  # noqa: E402

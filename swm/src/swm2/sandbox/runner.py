@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -115,6 +116,23 @@ def build(spec: SandboxSpec) -> dict:
             "sandbox_uid": spec.sandbox_uid, "record_dir": spec.record_dir, "strip_setuid": True}
 
 
+class SandboxUnavailable(RuntimeError):
+    """The namespace sandbox cannot run on this host (not Linux, no memfd_create, no engine interpreter). Raised by
+    ``popen`` / ``run`` before anything is started; callers must fail closed (never fall back to in-process exec)."""
+
+
+def unavailable_reason() -> str:
+    """Why the namespace sandbox cannot start on this host ("" = no static reason; it may still fail at run time,
+    e.g. where user namespaces are disabled)."""
+    if not sys.platform.startswith("linux"):
+        return f"the namespace sandbox needs Linux namespaces (this platform is {sys.platform})"
+    if not hasattr(os, "memfd_create"):
+        return "os.memfd_create is not available"
+    if not os.path.exists(ENGINE_PYTHON):
+        return f"the engine interpreter {ENGINE_PYTHON} does not exist"
+    return ""
+
+
 def _spec_fd(engine_spec: dict) -> int:
     fd = os.memfd_create("nsbox-spec", 0)          # inheritable only through pass_fds
     os.write(fd, json.dumps(engine_spec).encode())
@@ -124,6 +142,9 @@ def _spec_fd(engine_spec: dict) -> int:
 
 def popen(spec: SandboxSpec, **kwargs) -> subprocess.Popen:
     """Start the sandbox; the caller owns the Popen (stdin/stdout/stderr as given in kwargs)."""
+    reason = unavailable_reason()
+    if reason:
+        raise SandboxUnavailable(reason)
     fd = _spec_fd(build(spec))
     try:
         return subprocess.Popen([ENGINE_PYTHON, "-IS", str(NSBOX), "--spec-fd", str(fd)],
@@ -174,5 +195,6 @@ def hermit_env(base: dict | None = None, **extra: str) -> dict:
     return env
 
 
-__all__ = ["Limits", "SandboxSpec", "Result", "build", "popen", "run", "shim_dir", "hermit_env", "NSBOX"]
+__all__ = ["Limits", "SandboxSpec", "Result", "build", "popen", "run", "shim_dir", "hermit_env", "NSBOX",
+           "SandboxUnavailable", "unavailable_reason"]
 

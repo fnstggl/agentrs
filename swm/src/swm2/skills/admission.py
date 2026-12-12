@@ -39,7 +39,7 @@ from .envs import release_env
 from .equivalence import Step, compare, generated_ids, normalised_writes
 from .generalize import ground_args
 from .record import (L2_MIN_INSTANCES, EvidenceItem, RegressionCase, SkillRecord, StatusError)
-from .sandbox_exec import EffectBroker, run_sandboxed
+from .sandbox_exec import UNAVAILABLE, EffectBroker, backend_family, run_sandboxed, select_backend
 from .signature import ArgumentError, Signature, coerce_args
 from .static_gate import GateReport, apply_report, static_gate
 
@@ -125,12 +125,17 @@ class CaseResult:
     # for the effect contract, coverage, parameter and read-back rules; not part of the stored evidence)
     args: dict[str, Any] = dataclasses.field(default_factory=dict)
     log: list[dict[str, Any]] = dataclasses.field(default_factory=list)
+    # which executor ran the case (sandbox_exec.BACKENDS) and the run's error class ("SandboxUnavailable", ...):
+    # both are stored in the evidence, so the evidence says which backend validated the skill
+    backend: str = ""
+    error_type: str = ""
 
     def evidence(self, run_id: str) -> EvidenceItem:
         return EvidenceItem(self.level, self.case_id, self.verdict, list(self.reasons), run_id,
                             detail={"instance": self.instance_ref, "actions": self.actions[:60],
                                     "equivalence": self.equivalence, "readbacks": self.readbacks,
-                                    "error": self.error[:300], "wall_s": self.wall_s},
+                                    "error": self.error[:300], "wall_s": self.wall_s,
+                                    "backend": self.backend, "error_type": self.error_type},
                             audit={"audit_id": self.audit_id} if self.audit_id else {})
 
 
@@ -183,7 +188,11 @@ def l1_case(rec: SkillRecord, trace: Trace, adapter: Any, args: dict[str, Any], 
 # ----------------------------------------------------------------------------------------------- validator
 class Validator:
     def __init__(self, adapter: Any, *, run_id: str, audit: AuditLog | None = None, limits: SkillLimits | None = None,
-                 max_actions: int = 40, seed: int = 1, audit_reference: bool = False):
+                 max_actions: int = 40, seed: int = 1, audit_reference: bool = False,
+                 backend: str | None = None):
+        # ``backend``: the skill executor of every run of this validator (sandbox_exec.BACKENDS); None = the
+        # process-wide selection (sandbox_exec.select_backend) at the time of each run
+        self.backend = backend
         self.adapter = adapter
         self.run_id = run_id
         self.audit = audit
@@ -222,12 +231,13 @@ class Validator:
         rep = static_gate(rec.code, rec.name, self.adapter, namespace=namespace, mode=mode, param_docs=docs,
                           callable_skills=callable_skills, literals=lits,
                           n_instances=n_instances if n_instances is not None else max(1, len({t.instance_ref for t in traces})),
-                          varying_values=varying_values, arg_values=_arg_strings(rec))
+                          varying_values=varying_values, arg_values=_arg_strings(rec), backend=self.backend)
         apply_report(rec, rep)
         rec.meta = {**rec.meta, "gate_mode": mode, "gate_namespace": namespace}
         rec.evidence.append(EvidenceItem("S", "", "pass" if rep.passed else "fail",
                                          rep.rejections + [f"hold: {h}" for h in rep.holds], self.run_id,
-                                         detail={"flags": rep.flags, "post_kind": rep.post_kind}))
+                                         detail={"flags": rep.flags, "post_kind": rep.post_kind,
+                                                 "backend": select_backend(self.backend)}))
         return rep
 
     # ------------------------------------------------------------------------------------------ one case
@@ -241,7 +251,8 @@ class Validator:
         try:
             broker = EffectBroker(env.execute, [e.key for e in rec.effects], key_fn=ad.action_key,
                                   is_write=ad.is_write, max_actions=self.max_actions, obs_filter=obs_filter)
-            run = run_sandboxed(sources, rec.name, args, broker, namespace=namespace, limits=self.limits)
+            run = run_sandboxed(sources, rec.name, args, broker, namespace=namespace, limits=self.limits,
+                                backend=self.backend)
             return run, list(broker.log)
         finally:
             release_env(ad, env)
@@ -261,7 +272,8 @@ class Validator:
         execute = env.execute if execute_wrapper is None else execute_wrapper(env.execute)
         broker = EffectBroker(execute, [e.key for e in rec.effects], key_fn=ad.action_key, is_write=ad.is_write,
                               max_actions=self.max_actions)
-        run = run_sandboxed(sources, rec.name, args, broker, namespace=namespace, limits=self.limits)
+        run = run_sandboxed(sources, rec.name, args, broker, namespace=namespace, limits=self.limits,
+                            backend=self.backend)
         executed = [a for a in broker.log if a["verdict"] == "executed"]
         steps = [Step(a["action"], a["args"], a["ok"], a.get("obs", ""), a["write"], a["key"]) for a in executed]
         keys = [a.get("key", a["action"]) + ("" if a["ok"] else "!") if a["verdict"] == "executed" else
@@ -307,7 +319,7 @@ class Validator:
         res = CaseResult(case.case_id, case.level, case.instance_ref, verdict, reasons, run.ok, run.error, keys, eq,
                          readbacks, wall_s=round(time.time() - t0, 3),
                          writes_done=sorted({st.key for st in steps if st.write and st.ok}),
-                         args=dict(args), log=list(broker.log))
+                         args=dict(args), log=list(broker.log), backend=run.backend, error_type=run.error_type)
         # ---- AUDIT CHANNEL: computed only now, after the verdict is final; never read back by the pipeline
         try:
             if self.audit is not None:
@@ -462,6 +474,7 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
 
     def stop(what: str) -> LadderResult:
         # admit stores the failure on the candidate; a lift stores nothing (the admitted record stays as it was)
+        _note_backend(rec, l1 + l2, validator)
         if lift:
             return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons,
                                 lift=("blocked: " + "; ".join(reasons))[:400])
@@ -509,6 +522,7 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
     if rec.holds:
         reasons.append(("held at " + rec.status + ": " if lift else "held at candidate: ") + "; ".join(rec.holds))
         return stop("L1 passed but held")
+    _note_backend(rec, l1, validator, validated=True)
     if not lift:
         library.set_status(rec, "admitted_L1", f"S and L1 passed on {len(l1)} case(s)")
     # ---- L2
@@ -525,6 +539,7 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
     passed = (({r.instance_ref for r in l2 if r.verdict == "pass"} if lift else rec.l2_instances_passed())
               - source_instances)
     failed = sorted({r.instance_ref for r in l2 if r.verdict == "fail"})
+    _note_backend(rec, l1 + l2, validator, validated=True)
     l2_holds: list[str] = []
     if l2 and not failed:
         # review 3: the contract, the parameter rule and the read-back rule over every passing case (L1 + L2)
@@ -547,6 +562,67 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
         library.save(rec, f"skill {rec.record_id}: L2 evidence recorded")
     return LadderResult(rec.record_id, rec.status, rep.to_dict(), l1, l2, reasons,
                         lift="re-validated" if lift else "")
+
+
+def _note_backend(rec: SkillRecord, cases: Iterable[CaseResult], validator: Validator, *,
+                  validated: bool = False) -> None:
+    """Keep on the record (a) a machine-readable reason when a case could not run because the requested sandbox
+    backend is unavailable (``meta["sandbox_error"]``; a candidate then carries the reason instead of nothing), and
+    (b) with ``validated``, the backend its passing cases ran under (``meta["validated_backend"]``): plugin.py
+    refuses to execute the skill under a backend of another family until ``revalidate_backend`` has re-run them."""
+    cases = list(cases)
+    meta = dict(rec.meta)
+    down = [c for c in cases if c.error_type == UNAVAILABLE]
+    if down:
+        meta["sandbox_error"] = {"error_type": UNAVAILABLE, "backend": down[0].backend,
+                                 "reason": down[0].error[:400], "cases": [c.case_id for c in down][:20],
+                                 "run_id": validator.run_id}
+    else:
+        meta.pop("sandbox_error", None)
+    if validated:
+        used = sorted({c.backend for c in cases if c.backend})
+        if len(used) == 1:
+            meta["validated_backend"] = used[0]
+        elif used:                                         # never happens with one validator; never trusted
+            meta["validated_backend"] = "mixed:" + ",".join(used)
+    rec.meta = meta
+
+
+def revalidate_backend(library: Any, rec: SkillRecord, validator: Validator, *, namespace: str = "swm2",
+                       reference_traces: dict[str, Trace] | None = None) -> tuple[bool, list[str]]:
+    """Re-validate an admitted record under the validator's backend (after a change of backend: a library admitted
+    under ``nsbox`` on Linux and now used with ``interp`` on macOS, or the reverse). Runs the static gate's
+    interpretability check when the target is an interpreter backend, then every L1 / L2 regression case; the new
+    evidence is stored either way. Only when no case fails and every case that had passed passes again is
+    ``meta["validated_backend"]`` moved to the new backend. Status, thresholds and the contract are untouched (a
+    failure here leaves the record refused by the plugin under this backend; ``maintain.rerun`` decides suspect)."""
+    target = select_backend(validator.backend)
+    refs = dict(reference_traces or {})
+    fails: list[str] = []
+    try:
+        sources = library.sources_for(rec) if rec.uses else {rec.name: rec.code}
+    except Exception as e:  # noqa: BLE001 -- a component is no longer admitted
+        return False, [str(e)]
+    if backend_family(target) == "interp":
+        from .interp import check_source
+        for n, src in sources.items():
+            fails += [f"{n} is not interpretable by backend interp: {p}" for p in check_source(src, n)[:4]]
+    results: list[CaseResult] = []
+    if not fails:
+        passed_before = {e.case for e in rec.evidence_at("L1")} | {e.case for e in rec.evidence_at("L2")}
+        for case in [c for c in rec.regression_cases if c.level in ("L1", "L2")]:
+            r = validator.run_case(rec, case, sources, namespace=namespace,
+                                   reference_trace=refs.get(case.instance_ref))
+            results.append(r)
+            rec.evidence.append(r.evidence(validator.run_id))
+            if r.verdict == "fail" or (r.verdict != "pass" and case.case_id in passed_before):
+                fails.append(f"{case.case_id} ({r.verdict} under {r.backend}): {'; '.join(r.reasons[:2])}")
+        if not results:
+            fails.append("no regression case to re-run")
+    _note_backend(rec, results, validator, validated=not fails)
+    library.save(rec, f"skill {rec.record_id}: " + (f"re-validated under backend {target}" if not fails else
+                                                    f"re-validation under backend {target} failed"))
+    return not fails, fails
 
 
 def _caps(rec: SkillRecord) -> list[str]:
@@ -815,6 +891,7 @@ def l2_case_from_unit(rec: SkillRecord, unit_trace: Trace, unit_step: int, args:
 
 
 __all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Validator", "LadderResult", "admit",
+           "revalidate_backend",
            "lift_l2",
            "unexercised_writes", "effect_contract", "parameter_rule", "readback_rule", "effect_view", "pinned_schema",
            "l1_case", "reference_writes", "trace_steps", "reexecute", "l2_case_from_proposer", "l2_case_from_unit",

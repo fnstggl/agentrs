@@ -23,6 +23,9 @@ from swm2.skills.component import SkillsComponent  # noqa: E402
 from swm2.skills.fakes import ScriptedSkillLearner, SkillAwareToyExecutor, TemplateSkillWriter  # noqa: E402
 from swm2.skills.library import ProvenanceError  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from swm3_backends import needs_executor  # noqa: E402  (a capability probe: any skill executor backend)
+
 N = 30
 
 
@@ -55,7 +58,7 @@ def run(tmp_path_factory):
     return {"swm": swm, "dev": dev, "ex": ex, "recs": recs, "root": root, "events": ev}
 
 
-@pytest.mark.skipif(sys.platform == "darwin", reason="sandbox requires Linux (os.memfd_create unavailable on macOS)")
+@needs_executor
 def test_trace_bundle_shows_the_whole_skills_path(run):
     swm, root, ev = run["swm"], run["root"], run["events"]
     comp = swm.skills
@@ -96,7 +99,7 @@ def test_trace_bundle_shows_the_whole_skills_path(run):
     assert skill_authors and skill_authors <= {"learner/L2", "learner/L3"}, skill_authors
 
 
-@pytest.mark.skipif(sys.platform == "darwin", reason="sandbox requires Linux (os.memfd_create unavailable on macOS)")
+@needs_executor
 def test_fake_skills_never_count_as_evidence(run):
     comp = run["swm"].skills
     rep = comp.evidence_report()

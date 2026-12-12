@@ -49,10 +49,12 @@ from swm2.skills.record import ADMITTED, Provenance, SkillRecord  # noqa: E402
 from swm2.skills.sandbox_exec import EffectBroker, run_sandboxed  # noqa: E402
 from swm2.skills.synthesis import call_logged  # noqa: E402
 
+from swm3_backends import executor_ok  # noqa: E402  (capability probe, not a platform check)
+
 pytestmark = pytest.mark.skipif(
-    sys.platform == "darwin" or not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
+    not executor_ok() or not ((PILOT / "trajectories").is_dir() and GMAIL_PAYLOAD.exists()
                                      and SLACK_PAYLOAD.exists() and LEDGER.exists()),
-    reason="sandbox requires Linux (os.memfd_create) or pilot/smoke artefacts absent"
+    reason="no skill executor backend can run here, or pilot/smoke artefacts absent"
 )
 
 C1_UNIT = SLACK_UNIT                                              # learn_0003 asana_fire_drill#30

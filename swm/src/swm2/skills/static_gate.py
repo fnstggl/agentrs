@@ -15,6 +15,7 @@ Checks, with the severity that a failure carries:
 | literals | hold | no literal copied from the source instance's observations (1 instance; step-aware: observed before the agent wrote it), or equal to -- or containing -- a value that varies across instances (>= 2 instances, anti-unification); a zero-parameter skill with writes holds on any instance literal (1 instance) |
 | composition | reject | composed skills are admitted; the record's effects are the union of its own and theirs |
 | post | reject | no vacuous ``check`` (a condition that reads nothing, e.g. ``check(True)``) |
+| interp | reject (backend interp / interp-proc) / flag (nsbox) | the code is inside the interpretable dialect (interp.check_source: node whitelist, method whitelist, no attribute access) |
 
 A "hold" lets the candidate run L1 for diagnosis but blocks admission (stage 4: "the candidate is held at
 candidate"). Every write effect gets ``post_kind``: "readback" when the environment adapter has an agent-visible
@@ -118,7 +119,8 @@ def _effects(ext_effects: list, adapter: Any, catalogue: Any, uncovered: Iterabl
 def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", mode: str = "swm2",
                 param_docs: dict[str, str] | None = None, callable_skills: dict[str, SkillRecord] | None = None,
                 literals: Iterable[dict[str, Any]] | None = None, n_instances: int = 1,
-                varying_values: Iterable[str] = (), arg_values: Iterable[str] = ()) -> GateReport:
+                varying_values: Iterable[str] = (), arg_values: Iterable[str] = (),
+                backend: str | None = None) -> GateReport:
     """Run the static gate on a skill's source. ``callable_skills``: admitted skills it may compose (name ->
     record). ``literals``: ``discovery.classify_literals`` output for the source trace(s). ``varying_values``:
     request values that differ across the instances (``generalize.anti_unify``). ``arg_values``: the string values
@@ -141,6 +143,16 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
     # the broker's runtime contract is what bounds the writes)
     misuse = helper_misuse(code, name)
     checks.append(Check("helpers", not misuse, "reject", "; ".join(misuse[:4])))
+    # the skill must be runnable by the executor that will run it: under an interpreter backend (sandbox_exec:
+    # "interp", "interp-proc") code outside the interpretable dialect is rejected here, with the construct and its
+    # line, instead of failing every L1 run; under nsbox (full Python) the same finding is only a portability flag
+    from .interp import check_source
+    from .sandbox_exec import backend_family, select_backend
+    not_interp = check_source(code, name)
+    checks.append(Check("interp", not not_interp,
+                        "reject" if backend_family(select_backend(backend)) == "interp" else "flag",
+                        ("not interpretable by backend interp (rewrite with plain data, the listed methods and "
+                         "f-strings): " + "; ".join(not_interp[:6])) if not_interp else ""))
     try:
         sig = signature_from_source(code, name, param_docs=param_docs, require_annotations=(mode == "swm2"))
         rep.signature = sig

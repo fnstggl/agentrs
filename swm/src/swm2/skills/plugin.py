@@ -29,7 +29,7 @@ from swm2.sandbox.skills import SkillLimits
 
 from .record import SkillRecord
 from .routing import pre_holds, route
-from .sandbox_exec import EffectBroker, run_sandboxed
+from .sandbox_exec import EffectBroker, backend_family, run_sandboxed, select_backend
 from .signature import ArgumentError, Signature, coerce_args
 
 TOOL_PREFIX = "skill__"
@@ -40,7 +40,8 @@ class SkillsPlugin(BasePlugin):
 
     def __init__(self, library: Any, adapter: Any, *, limits: SkillLimits | None = None, max_actions: int = 40,
                  k: int = 8, precheck: bool = True, show_advice: bool = True, run_id: str = "",
-                 context: dict[str, Any] | None = None):
+                 context: dict[str, Any] | None = None, backend: str | None = None):
+        self.backend = backend                   # skill executor (sandbox_exec.BACKENDS); None = process selection
         self.library = library
         self.adapter = adapter
         self.limits = limits or SkillLimits(wall_s=30, cpu_s=10)
@@ -86,11 +87,24 @@ class SkillsPlugin(BasePlugin):
                          f"{' '.join(r.doc.split())[:300]} [evidence: {r.evidence_summary()}]")
         return "\n".join(lines)
 
+    def backend_mismatch(self, rec: SkillRecord) -> str:
+        """"" when the record was validated under the family of the active backend; else why it may not run. A
+        skill admitted under one backend (nsbox = real Python; interp / interp-proc = the dialect interpreter) is
+        NOT executed under the other until its regression cases have been re-run there
+        (``admission.revalidate_backend``): the simplest safe rule -- refuse, never re-run cases inside an episode.
+        A record without ``validated_backend`` predates the interpreter: it was validated under nsbox."""
+        active = select_backend(self.backend)
+        validated = str(rec.meta.get("validated_backend") or "nsbox")
+        if backend_family(validated) == backend_family(active) and not validated.startswith("mixed:"):
+            return ""
+        return (f"validated under skill backend {validated!r}, but the active backend is {active!r}: it must be "
+                "re-validated under this backend before it can run")
+
     def tools(self, task: Any) -> list[ToolSpec]:
         out = []
         self._listed = {}
         for r in self._visible(task):
-            if route(r).route != "execute":
+            if route(r).route != "execute" or self.backend_mismatch(r):
                 continue
             self._listed[r.name] = (r.version, r.digest)
             desc = (f"{' '.join(r.doc.split())[:600]}\nEvidence: {r.evidence_summary()}. Effects: "
@@ -112,6 +126,9 @@ class SkillsPlugin(BasePlugin):
                 (listed is not None and listed != (rec.version, rec.digest)):
             return ToolResult(False, f"skill {name} is not available for execution (not admitted at an execute "
                                      "level, or changed since it was listed)")
+        mismatch = self.backend_mismatch(rec)
+        if mismatch:
+            return ToolResult(False, f"skill {name} is not available for execution: {mismatch}")
         try:
             a = coerce_args(Signature.from_dict(rec.signature), args) if rec.signature else dict(args)
         except ArgumentError as e:
@@ -136,7 +153,7 @@ class SkillsPlugin(BasePlugin):
             return ctx.execute(action, x, source=src)
 
         if self.precheck and rec.pre:
-            pc = pre_holds(rec, sources, a, self.adapter, execute, limits=self.limits)
+            pc = pre_holds(rec, sources, a, self.adapter, execute, limits=self.limits, backend=self.backend)
             if not pc.holds:
                 use = {"skill": name, "version": rec.version, "ok": False, "pre": False, "reason": pc.reason,
                        **self.context}
@@ -148,7 +165,7 @@ class SkillsPlugin(BasePlugin):
                               is_write=self.adapter.is_write, max_actions=self.max_actions,
                               contract=contract if rec.writes() else None, skill_args=a,
                               normalize=self.adapter.normalize_request)
-        run = run_sandboxed(sources, name, a, broker, limits=self.limits)
+        run = run_sandboxed(sources, name, a, broker, limits=self.limits, backend=self.backend)
         if run.ok and broker.checker is not None:
             # review 4: a run that reports success wrote every distinct element of a count list exactly once
             broker.contract_violations.extend(broker.checker.finish())
@@ -176,7 +193,8 @@ class SkillsPlugin(BasePlugin):
         rb_hold = None if not readbacks else all(r["holds"] for r in readbacks)
         use = {"skill": name, "version": rec.version, "ok": run.ok, "pre": True, "readbacks_hold": rb_hold,
                "error": run.error[:300], "violations": run.violations[:5], "n_actions": len(broker.log),
-               "contract_violations": broker.contract_violations[:5], "args": a, **self.context}
+               "contract_violations": broker.contract_violations[:5], "args": a, "backend": run.backend,
+               **self.context}
         self.uses.append(use)
         ctx.log(self.name, "skill_use", **use)
         obs = {"ok": run.ok, "result": run.result, "error": run.error[:500] or None,

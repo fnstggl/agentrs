@@ -40,9 +40,11 @@ from swm2.skills.v1_pilot import import_all  # noqa: E402
 TRACK = Path(__file__).resolve().parents[3]
 RUN = TRACK / "results" / "ab_pilot_swm_s0"
 LEDGER = TRACK / "results" / "cost_ledger.jsonl"
+from swm3_backends import executor_ok  # noqa: E402  (capability probe, not a platform check)
+
 pytestmark = pytest.mark.skipif(
-    sys.platform == "darwin" or not (RUN / "memory" / "final" / "swm.json").exists(),
-    reason="sandbox requires Linux (os.memfd_create) or pilot artefacts absent"
+    not executor_ok() or not (RUN / "memory" / "final" / "swm.json").exists(),
+    reason="no skill executor backend can run here, or pilot artefacts absent"
 )
 
 # ANALYST FIXTURE: replay arguments reconstructed by the diagnosis (replay_gate.py CASES), with their trace steps

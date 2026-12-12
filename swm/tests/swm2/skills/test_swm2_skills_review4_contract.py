@@ -282,14 +282,13 @@ def test_admission_keeps_a_loosely_bound_write_at_advise(monkeypatch):
 
 
 def _sandbox_ok() -> bool:
-    try:
-        from swm2.sandbox.skills import run_skill
-        return run_skill("def f():\n    return 1\n", "f", {}).ok
-    except Exception:  # noqa: BLE001
-        return False
+    """A capability probe, not a platform check: some skill executor backend (nsbox on Linux, else the dialect
+    interpreter) runs a trivial skill behind a broker."""
+    from swm3_backends import executor_ok
+    return executor_ok()
 
 
-@pytest.mark.skipif(not _sandbox_ok(), reason="swm2 sandbox unavailable here")
+@pytest.mark.skipif(not _sandbox_ok(), reason="no skill executor backend can run here")
 def test_plugin_marks_suspect_when_a_successful_run_left_an_element_unwritten(tmp_path, monkeypatch):
     """The plugin asks the checker's ``finish`` after a run that reports success; what it reports is a contract
     violation (suspect, not recoverable). Toy world; ``finish`` is replaced to report one element unwritten."""

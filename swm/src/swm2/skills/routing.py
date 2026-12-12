@@ -60,14 +60,15 @@ class PreCheck:
 
 def pre_holds(rec: SkillRecord, sources: dict[str, str], args: dict[str, Any], adapter: Any,
               execute: Callable[[str, dict], "tuple[bool, Any]"], *, limits: SkillLimits | None = None,
-              max_actions: int = 20) -> PreCheck:
+              max_actions: int = 20, backend: str | None = None) -> PreCheck:
     try:
         a = coerce_args(Signature.from_dict(rec.signature), args) if rec.signature else dict(args)
     except ArgumentError as e:
         return PreCheck(False, False, f"arguments: {e}", 0)
     broker = EffectBroker(execute, [e.key for e in rec.effects], key_fn=adapter.action_key, is_write=adapter.is_write,
                           max_actions=max_actions, dry_run=True)
-    run = run_sandboxed(sources, rec.name, a, broker, limits=limits or SkillLimits(wall_s=20, cpu_s=5))
+    run = run_sandboxed(sources, rec.name, a, broker, limits=limits or SkillLimits(wall_s=20, cpu_s=5),
+                        backend=backend)
     reads = sum(1 for x in broker.log if x["verdict"] == "executed")
     if broker.reached_write:
         return PreCheck(True, True, "reached its first write with every require() satisfied", reads)

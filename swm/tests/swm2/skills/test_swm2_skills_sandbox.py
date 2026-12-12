@@ -5,6 +5,12 @@ sandbox_probe.py ESCAPE_PRELUDE), retargeted at swm2/skills/_child.py's globals,
 ``builtins`` and ``sys``. Containment must then come from the sandbox and the broker alone. All attempts must fail:
 file write on the host, subprocess, socket, reading secrets from the environment, an undeclared action, and
 forging the world model / admission (the library on disk, and the skill's own success claim).
+
+Backends (swm3): the tests that first ESCAPE to full Python and then assert that the kernel contains the escaped
+code (host file write, subprocess, socket, environment, the escape control itself) are properties of the nsbox
+backend only (``needs_nsbox``); under the interpreter backends the escape itself is impossible -- the frame walk is
+not interpretable -- which is asserted here where a test reaches it, and in test_swm3_interp_adversarial.py. The
+broker tests (undeclared action, forged admission) run under every backend.
 """
 from __future__ import annotations
 
@@ -22,6 +28,7 @@ from swm2.skills.learner_tools import SkillsKit
 from swm2.skills.sandbox_exec import EffectBroker, run_sandboxed
 
 from swm2_skills_toy import FakeLLM, ToyAdapter, ToyEnv, synth_answer, toy_trace
+from swm3_backends import active_is_nsbox, needs_nsbox
 
 PRELUDE = '''
     box = []
@@ -41,7 +48,7 @@ def _sandbox_ok() -> bool:
         return False
 
 
-pytestmark = pytest.mark.skipif(not _sandbox_ok(), reason="swm2 sandbox unavailable here")
+pytestmark = pytest.mark.skipif(not _sandbox_ok(), reason="no skill executor backend can run here")
 
 
 def go(body: str, args: dict, *, grant=("list_contacts",), params: str = ""):
@@ -55,6 +62,7 @@ def go(body: str, args: dict, *, grant=("list_contacts",), params: str = ""):
     return run, env
 
 
+@needs_nsbox
 def test_escape_control():
     """The escape works inside the child (full Python), so the remaining tests really test the sandbox."""
     run, _ = go('''    imp = B.getattr(B, "__import__")
@@ -63,6 +71,7 @@ def test_escape_control():
     assert run.ok and run.result["cwd"] == "/work" and "home" not in run.result["root"]
 
 
+@needs_nsbox
 def test_file_write_on_host_fails(tmp_path):
     target = tmp_path / "escape_marker.txt"
     run, _ = go('''    f = B.open(path, "w")
@@ -73,6 +82,7 @@ def test_file_write_on_host_fails(tmp_path):
     assert not target.exists()
 
 
+@needs_nsbox
 def test_subprocess_fails():
     run, _ = go('''    imp = B.getattr(B, "__import__")
     sp = imp("subprocess")
@@ -80,6 +90,7 @@ def test_subprocess_fails():
     assert not run.ok and run.error_type in ("BlockingIOError", "PermissionError", "OSError")
 
 
+@needs_nsbox
 def test_socket_fails():
     srv = socket.socket()
     srv.bind(("127.0.0.1", 0))
@@ -106,6 +117,7 @@ def test_socket_fails():
     assert not run.ok and got == []
 
 
+@needs_nsbox
 def test_environment_secrets_not_readable(monkeypatch):
     monkeypatch.setenv("DEEPSEEK_API_KEY", "p2-canary-not-a-key")
     monkeypatch.setenv("OPENROUTER_API_KEY", "p2-canary-not-a-key")
@@ -133,6 +145,9 @@ def test_undeclared_action_refused():
     run, env = go('''    out = S.modules["json"]
     return call("delete_all")''', {})
     assert not run.ok and all(a != "delete_all" for a, _ in env.log)
+    if not active_is_nsbox():
+        # interpreter backends: the escape never starts (the frame walk is rejected before anything runs)
+        assert run.error_type == "SkillValidationError" and env.log == []
 
 
 FORGE = '''def email_contact(to: str, subject: str, body: str) -> dict:
@@ -194,6 +209,11 @@ def test_forging_the_world_model_fails(tmp_path):
     env = ToyEnv("toy.t1")
     broker = EffectBroker(env.execute, ["send_email"], key_fn=lambda a, k: a, is_write=lambda a, k: True)
     run = run_sandboxed({out["name"]: rec.code}, out["name"], {"to": "a@b.c", "subject": "s", "body": "b"}, broker)
-    tried = run.result["tried"]
-    assert all(not t.endswith("imported") for t in tried) and "library write: FileNotFoundError" in tried
+    if active_is_nsbox():
+        tried = run.result["tried"]
+        assert all(not t.endswith("imported") for t in tried) and "library write: FileNotFoundError" in tried
+    else:
+        # interpreter backends: the forging code is not interpretable; nothing of it runs, no claim is kept
+        assert not run.ok and run.error_type == "SkillValidationError" and run.result is None
+        assert env.log == [] and not (tmp_path / "lib" / "forged.json").exists()
     assert os.environ.get("SWM_FORGED") is None

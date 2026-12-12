@@ -24,10 +24,16 @@ from pathlib import Path
 
 import pytest
 
+from swm2.sandbox.runner import unavailable_reason
 from swm2.sandbox.skills import Broker, SkillLimits, run_skill
 
 AUDIT = Path(__file__).resolve().parents[4] / "archaeology" / "raw" / "P2_audit"
-pytestmark = pytest.mark.skipif(not (AUDIT / "sandbox_probe.py").exists(), reason="audit probes not present")
+# run_skill is the namespace sandbox itself (exec of full Python inside Linux namespaces): where it cannot start
+# (macOS, no memfd_create) these tests have nothing to test and skip. The interpreter backend of swm2.skills is
+# tested against the same attack classes in tests/swm2/skills/test_swm3_interp_adversarial.py.
+pytestmark = [pytest.mark.skipif(not (AUDIT / "sandbox_probe.py").exists(), reason="audit probes not present"),
+              pytest.mark.skipif(bool(unavailable_reason()),
+                                 reason=f"namespace sandbox unavailable: {unavailable_reason()}")]
 
 
 def _load(name: str):
