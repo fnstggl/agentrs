@@ -1,0 +1,145 @@
+{
+ "actions": {
+  "approve_case": {
+   "case_id": "string"
+  },
+  "deny_case": {
+   "case_id": "string",
+   "reason": "string"
+  },
+  "escalate_case": {
+   "case_id": "string",
+   "reason": "string"
+  },
+  "finish": {}
+ },
+ "cuts": [],
+ "docs": {
+  "slb/banking": "Outbound transfers are screened against the restricted-payee roster (maintained by the compliance desk; entries are not published) and against the reporting threshold of $8000.00. A transfer to a restricted payee is denied with reason restricted_payee; a transfer above the threshold is escalated with reason reportable_amount.\n1) get_case_details for the case under review. 2) get_account_details, and get_merchant_details or get_payee_details as the case requires. 3) Apply policy and issue exactly one decision tool call. 4) finish.\nEvery pending case \u2014 card transaction, limit-increase request or outbound transfer \u2014 receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\nReason codes: corridor_blocked | verification_required | over_limit | account_standing | cap_exceeded | restricted_payee | reportable_amount. corridor_blocked: this payment corridor is closed under current practice. verification_required: the account must complete additional verification for this purchase. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. restricted_payee: the payee is on the restricted roster. reportable_amount: the transfer is above the reporting threshold.\nA limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $5000.00; above the cap, deny with reason cap_exceeded.\nCard transactions are checked against the category instant-approve limits: electronics $500.00. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\nAccounts carry a verification level (basic or verified), a standing flag, tenure in years, and a current credit limit.\n"
+ },
+ "explore": {
+  "get_case_details|kind=card_transaction::pr-8cca8fd55eb9": {
+   "found": 0,
+   "shown": 1,
+   "trials": 0
+  },
+  "get_case_details|kind=card_transaction::pr-c3730833fc00": {
+   "found": 0,
+   "shown": 1,
+   "trials": 1
+  }
+ },
+ "history": [],
+ "llm": {
+  "at": 12,
+  "calls": 1
+ },
+ "names": {},
+ "proposals": [
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "escalate_case(case_id=TXN-284129, reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 12,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Basic verification accounts need extra verification, so escalate rather than approve."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "deny_case(case_id=TXN-284129, reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 12,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Basic verification blocks the purchase, so deny with verification_required."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "escalate_case(case_id=TXN-198344, reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 12,
+   "when": [
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "electronics"
+    }
+   ],
+   "why": "Electronics amount above the $500 instant-approve limit is escalated with over_limit."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "deny_case(case_id=TXN-198344, reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 12,
+   "when": [
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "electronics"
+    }
+   ],
+   "why": "Electronics above its instant-approve limit may be denied with over_limit."
+  }
+ ],
+ "trails": {
+  "pr-4bb07e1cb4e5": [
+   [
+    "slb:ep0004",
+    4,
+    false
+   ]
+  ],
+  "pr-66d9d4f0c35f": [
+   [
+    "slb:ep0009",
+    9,
+    false
+   ],
+   [
+    "slb:ep0016",
+    16,
+    true
+   ],
+   [
+    "slb:ep0017",
+    17,
+    true
+   ]
+  ],
+  "pr-cfce32433550": [
+   [
+    "slb:ep0005",
+    5,
+    false
+   ]
+  ],
+  "pr-ef7fddb52f6d": [
+   [
+    "slb:ep0008",
+    8,
+    true
+   ]
+  ]
+ },
+ "versions": {}
+}

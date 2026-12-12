@@ -102,8 +102,14 @@ class SkillAcquisition:
     def __init__(self, component: Any, *, max_synth_per_task: int = 1, budget_usd: float = 0.5,
                  min_instances: int = L2_MIN_INSTANCES, use_mining: bool = True, repair_attempts: int = 1,
                  successful_sources_only: bool = False, max_retests: int = 3, max_reopens: int = 2,
-                 fault: Callable[[str], None] | None = None) -> None:
+                 fault: Callable[[str], None] | None = None, compile: bool = False,  # noqa: A002
+                 subfamilies: bool = False) -> None:
         self.c = component
+        # SWM3 thick skills: ``compile`` -- deterministic gather / act candidates (compile.py) are proposed and
+        # validated first, without any model call; ``subfamilies`` -- decision 1 (a unit is its sub-family)
+        self.compile = bool(compile)
+        self.subfamilies = bool(subfamilies)
+        component.kit.subfamilies = self.subfamilies
         self.max_synth_per_task = int(max_synth_per_task)
         self.budget_usd = float(budget_usd)
         self.min_instances = max(1, int(min_instances))
@@ -161,6 +167,15 @@ class SkillAcquisition:
                 for k in ("record", "record_id", "status"):
                     cd.pop(k, None)
                 cd["stage"] = "ready"
+            if cd.get("compiled"):
+                # a compiled candidate has no model call to reuse: what was in flight is compiled again from the
+                # same traces (deterministic), or -- when its candidate record survived -- validated as it is
+                if cd.get("stage") in ("validating", "ready", "validate"):
+                    cd["stage"] = "validate" if cd.get("record") else "seen"
+                    if not cd.get("record"):
+                        cd.pop("spec", None)
+                    reopened.append(key)
+                continue
             if cd.get("stage") in ("synthesizing", "validating", "repairing"):
                 cd["stage"] = "ready" if not cd.get("record") else "validate"
                 reopened.append(key)
@@ -201,6 +216,8 @@ class SkillAcquisition:
         try:
             self._retest(rep)
             self._lift(rep)
+            if self.compile:
+                self._compile(rep)
             cands = self.candidates()
             self._merge(cands)
             self._write()
@@ -254,7 +271,7 @@ class SkillAcquisition:
         units = kit.units()
         by: dict[str, list[Any]] = {}
         for u in units:
-            by.setdefault(u.key, []).append(u)
+            by.setdefault(kit.subkey(u), []).append(u)       # decision 1: one candidate per sub-family
         mined: dict[str, Any] = {}
         if self.use_mining and by:
             known = {u.unit_id: u for u in units}
@@ -268,7 +285,7 @@ class SkillAcquisition:
                 anchors = [f"{occ['trace_id']}#{i}" for i, s in zip(occ["steps"], p.sigs) if s.startswith("W:")]
                 anchors = [a for a in anchors if a in known]
                 if anchors and len(p.sigs) > 1:
-                    mined.setdefault(known[anchors[-1]].key, p)       # best pattern first (mine() is ranked)
+                    mined.setdefault(kit.subkey(known[anchors[-1]]), p)   # best pattern first (mine() is ranked)
         out = []
         for key, us in by.items():
             inst = sorted({u.instance_ref for u in us})
@@ -279,7 +296,8 @@ class SkillAcquisition:
                 occ = p.occurrences[0]
                 a = [f"{occ['trace_id']}#{i}" for i, s in zip(occ["steps"], p.sigs) if s.startswith("W:")]
                 src = next((u for u in us if u.unit_id == a[-1]), src)
-            out.append({"key": key, "instances": inst, "n_instances": len(inst), "readback": us[0].has_readback,
+            out.append({"key": key, "unit_key": us[0].key, "instances": inst, "n_instances": len(inst),
+                        "readback": us[0].has_readback,
                         "source_unit": src.unit_id if src is not None else "",
                         "sources": [u.unit_id for u in ranked][:12],
                         "pattern": p.pattern_id if p is not None else "",
@@ -292,13 +310,37 @@ class SkillAcquisition:
         """Fold the fresh candidate list into the durable table (stage transitions seen -> pending -> ready)."""
         have = self.c.kit._skills_by_key()
         table = self.state["candidates"]
+        if self.subfamilies:
+            # decision 1: a key that has since been split into sub-families (or merged back) is no candidate any
+            # more; its entry is kept, marked, and never paid for
+            now = {c["key"] for c in cands}
+            for key, cd in table.items():
+                if key not in now and not cd.get("compiled") and not cd.get("record") and \
+                        cd.get("stage") in ("seen", "pending", "ready", "covered"):
+                    cd["stage"] = "regrouped"
         for c in cands:
             cd = table.setdefault(c["key"], {"key": c["key"], "stage": "seen", "first_seen": time.time(),
                                              "infra_failures": 0, "repairs": 0, "rungs": {}})
             cd.update(instances=c["instances"], n_instances=c["n_instances"], readback=c["readback"],
                       pattern=c["pattern"], pattern_len=c["pattern_len"])
+            if cd["stage"] == "regrouped":
+                cd["stage"] = "seen"
+            # decision 4 (one active skill per unit): an admitted skill for this sub-family, or a FAMILY-LEVEL one
+            # for its whole key (a compiled act skill: every field is a parameter), covers the candidate; and while
+            # a compiled act candidate for the key is on its way, no model call is spent on the unit
+            ukey = str(c.get("unit_key") or c["key"])
+            existing = [x for x in have.get(c["key"], []) if x.get("status") in ADMITTED] + \
+                ([x for x in have.get(ukey, []) if x.get("status") in ADMITTED and x.get("family_level")]
+                 if ukey != c["key"] else [])
+            comp = table.get("act:" + ukey)
+            if cd["stage"] in ("seen", "pending", "ready") and not cd.get("record") and comp is not None \
+                    and comp.get("stage") != "parked":
+                cd.update(stage="covered", covered_by="act:" + ukey)
+                continue
+            if cd["stage"] == "covered" and str(cd.get("covered_by", "")).startswith("act:") and \
+                    (comp is None or comp.get("stage") == "parked"):
+                cd["stage"] = "seen"                       # the compiled route failed: the model may try this unit
             if cd["stage"] in ("seen", "pending"):
-                existing = [s for s in have.get(c["key"], []) if s.get("status") in ADMITTED]
                 if existing and not cd.get("record"):
                     cd.update(stage="covered", covered_by=existing[0]["record_id"])   # e.g. the learner's own tools
                 elif c["n_instances"] >= self.min_instances and c["source_unit"]:
@@ -322,6 +364,105 @@ class SkillAcquisition:
                           repairs=0, rungs={}, reopens=int(cd.get("reopens", 0)) + 1, pattern="")
                 self._event("auto_reopened", key=cd["key"], reopens=cd["reopens"], n_instances=c["n_instances"],
                             source_unit=src)
+
+    # ------------------------------------------------------------------------------------------ compile (no LLM)
+    def _compile(self, rep: dict[str, Any]) -> None:
+        """SWM3 thick skills. Every deterministically compiled candidate (``SkillsKit.compiled_candidates``: gather
+        skills from the recurring lookups, act skills from the recurring decision writes) is proposed and taken
+        through the SAME ladder as a model-written one (``SkillsKit.admit``); nothing is paid. Keys ``gather:<root
+        operation>`` and ``act:<unit key>`` in the candidate table (``compiled`` = its kind).
+
+        One active skill per unit, supersession only after the ladder (decision 4): a unit whose spec changed (more
+        lookups with support, a new allowed value) gets a NEW VERSION only when the new spec is thicker than the
+        admitted one and the unit has at least two more real instances than when that one was compiled; the old
+        version stays in service until the new one is admitted at least as high (``SkillLibrary.set_status``)."""
+        kit, lib = self.c.kit, self.c.library
+        kit._units = None
+        table = self.state["candidates"]
+        for cand in kit.compiled_candidates(min_support=self.min_instances):
+            key = cand["ckey"]
+            cd = table.setdefault(key, {"key": key, "stage": "seen", "compiled": cand["kind"],
+                                        "first_seen": time.time(), "rungs": {}, "repairs": 0, "infra_failures": 0})
+            cd.update(n_instances=cand["n_instances"], thickness=cand["thickness"])
+            stage, same = cd.get("stage"), cd.get("spec") == cand["digest"]
+            name = cand["spec"]["name"]
+            if cand["n_instances"] < self.min_instances + 1:
+                cd["stage"] = "waiting" if stage in ("seen", "waiting") else stage
+                continue                                   # the L1 source and two other instances are needed
+            if stage in ("admitted", "admitted_L1"):
+                grown = cand["n_instances"] >= int(cd.get("spec_n") or 0) + 2
+                if same or not grown or cand["thickness"] <= int(cd.get("spec_thickness") or 0):
+                    continue
+            elif stage == "parked":
+                if same or cand["n_instances"] < int(cd.get("parked_at") or 0) + 2 \
+                        or int(cd.get("reopens", 0)) >= self.max_reopens + 2:
+                    continue
+                cd["reopens"] = int(cd.get("reopens", 0)) + 1
+                cd.setdefault("parked_history", []).append({**(cd.get("failure") or {}), "spec": cd.get("spec")})
+            prev = {k: cd.get(k) for k in ("record", "record_id", "status", "stage", "route", "spec")} \
+                if stage in ("admitted", "admitted_L1") else None
+            try:
+                held = lib._by_id(str(cd.get("record_id"))) if stage == "validate" and same else None
+                if held is not None and held.status == "candidate":
+                    out = {"ok": True, "name": held.name, "record_id": held.record_id}   # proposed before a restart
+                elif held is not None and held.status in ADMITTED:
+                    cd.update(stage="admitted" if held.status in ("admitted_L2", "trusted") else "admitted_L1",
+                              status=held.status, route=held.route_default)
+                    continue
+                else:
+                    out = kit.propose_compiled(cand)
+                if not out.get("ok"):
+                    code = "PROVENANCE_REFUSED" if "Provenance" in str(out.get("error")) else "SYNTHESIS_FAILED"
+                    if prev is None:
+                        self._park(cd, code, str(out.get("error"))[:600], rep, rung="synthesis")
+                    continue
+                cd.update(stage="validating", record=out["name"], record_id=out["record_id"], spec=cand["digest"],
+                          spec_n=cand["n_instances"], spec_thickness=cand["thickness"], rungs={"synthesis": "pass"})
+                for k in ("failure", "failed_rung", "note"):
+                    cd.pop(k, None)
+                rep["synthesized"].append({"key": key, "record_id": out["record_id"], "cost_usd": 0.0,
+                                           "compiled": cand["kind"]})
+                self._write()
+                self._point("proposed")
+                rec = lib.get(name)
+                summary = kit.admit(name, int(out["record_id"].rsplit("-v", 1)[1]))
+                rec = lib.get(name, int(out["record_id"].rsplit("-v", 1)[1])) or rec
+                self._rungs(cd, kit.last_ladder if summary.get("ok") else None, rec.status)
+                cd.update(status=rec.status, record_id=rec.record_id)
+                self._write()
+                self._point("validated")
+                if rec.status in ADMITTED and (cd.get("rungs") or {}).get("L2") != "fail":
+                    if prev is not None and rec.status == "admitted_L1" and prev.get("status") != "admitted_L1":
+                        # the thicker version did not reach the level of the one in service: that one stays
+                        cd.update({**{k: v for k, v in prev.items() if v is not None}, "superseded_attempt": {
+                            "record_id": rec.record_id, "status": rec.status}})
+                        self._write()
+                        continue
+                    cd.update(stage="admitted" if rec.status in ("admitted_L2", "trusted") else "admitted_L1",
+                              record=rec.name, route=rec.route_default)
+                    rep["admitted"].append({"record_id": rec.record_id, "status": rec.status,
+                                            "route": rec.route_default, "via": "compile", "kind": cand["kind"]})
+                    self._write()
+                    self._point("candidate_settled")
+                    self._event("auto_admitted", key=key, record_id=rec.record_id, status=rec.status,
+                                route=rec.route_default, instances=cand["n_instances"], compiled=cand["kind"])
+                    continue
+                code, rung, msg = classify(summary) if summary.get("ok") else \
+                    ("ERROR", "static_gate", str(summary.get("error"))[:600])
+                if prev is not None:                       # the version in service stays; the attempt is recorded
+                    cd.update({**{k: v for k, v in prev.items() if v is not None}, "spec_n": cand["n_instances"],
+                               "superseded_attempt": {"record_id": rec.record_id, "code": code, "message": msg[:300]}})
+                    self._write()
+                    self._event("auto_parked", key=key, code=code, rung=rung, record_id=rec.record_id,
+                                message=msg[:600], kept=prev.get("record_id"))
+                else:
+                    self._park(cd, code, msg, rep, rung=rung)
+            except Exception as e:  # noqa: BLE001 -- one candidate's failure is recorded on it; the job goes on
+                if prev is not None:
+                    cd.update({k: v for k, v in prev.items() if v is not None})
+                    self._write()
+                else:
+                    self._park(cd, "ERROR", f"{type(e).__name__}: {e}"[:600], rep, rung="synthesis")
 
     def _may_reopen(self, cd: dict[str, Any], c: dict[str, Any]) -> bool:
         code = (cd.get("failure") or {}).get("code")
@@ -415,7 +556,8 @@ class SkillAcquisition:
                 cd.update(failed_rung="L2", failure={"code": "L2_FAILED", "message": msg})
                 kit.reuse_calls = True
                 try:
-                    if int(cd.get("repairs", 0)) >= self.repair_attempts or self._may_spend(0):
+                    if cd.get("compiled") or int(cd.get("repairs", 0)) >= self.repair_attempts or self._may_spend(0):
+                        # (a compiled record is never handed to the model for repair: its code is its spec's)
                         self._settle_admitted(cd, now, rep, note=f"L2_FAILED: {msg}")
                     else:
                         self._repair(cd, now, kit.last_ladder, "L2_FAILED", "L2", msg, rep)
@@ -625,7 +767,8 @@ class SkillAcquisition:
         its write (record.route_for: such a skill is never executed) gets the candidate's ONE repair with exactly
         that message, when the environment does offer a read-back for the write. The repaired version replaces it
         only if it is itself admitted at L2 through the whole ladder. -> whether a repair was attempted."""
-        if rec.status != "admitted_L2" or rec.route_default != "advise" or cd.get("advise_repair"):
+        if rec.status != "admitted_L2" or rec.route_default != "advise" or cd.get("advise_repair") \
+                or cd.get("compiled"):
             return False
         if int(cd.get("repairs", 0)) >= self.repair_attempts or self._may_spend(0):
             return False
@@ -692,6 +835,9 @@ class SkillAcquisition:
                 if r in rungs and v in rungs[r]:
                     rungs[r][v] += 1
         return {"candidates": len(cands), "by_stage": by_stage, "parked_by_code": by_code, "rungs": rungs,
+                "compiled": {k: {"candidates": sum(1 for c in cands if c.get("compiled") == k),
+                                 "admitted": sum(1 for c in cands if c.get("compiled") == k
+                                                 and c.get("stage") == "admitted")} for k in ("gather", "act")},
                 "synthesized": sum(1 for c in cands if (c.get("rungs") or {}).get("synthesis") == "pass"),
                 "admitted": {s: sum(1 for c in cands if c.get("status") == s)
                              for s in ("admitted_L1", "admitted_L2", "trusted")},

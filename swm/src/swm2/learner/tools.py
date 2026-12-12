@@ -32,7 +32,7 @@ from swm2.knowledge import (Candidate, Entry, Repository, Scope, SettleCase, Val
                             record_contradiction)
 from swm2.knowledge.hygiene import (CLAIM_KINDS, DEDUP_CLASSES, DuplicateCandidate, EpisodeIndex, WritePolicy, claim_signature,
                                     episode_scope, identifier_reason, identifier_tokens, is_episode_scoped, jaccard,
-                                    outcome_claim, outcome_gate, outcome_reason, policy_of, promotion_check,
+                                    outcome_claim, outcome_gate, outcome_gate_for, outcome_reason, policy_of, promotion_check,
                                     support_episodes, widening_check, write_duplicates)
 from swm2.knowledge.schema import BRIEF_MAX_CHARS, path_ok
 from swm2.runtime.loop import ToolResult, ToolSpec
@@ -245,7 +245,7 @@ def check_claim(lc: LearnContext, e: Entry, ev: list[str], ref: Scope | None) ->
     eps = idx.episodes(ev)
     why = outcome_claim(e)
     if why:
-        ok, detail = outcome_gate(eps, idx)
+        ok, detail = outcome_gate_for(e, eps, idx)  # SWM3 policy: contrast / what-does-not-score claims
         if not ok:
             return _refuse("outcome", outcome_reason(why, detail, pol))
     if ref is not None:
@@ -309,7 +309,7 @@ def _promotion_reasons(tx: Any, e: Entry, pol: WritePolicy) -> list[str]:
     reasons = promotion_check(tx, e, pol, idx)
     why = outcome_claim(e)
     if why:
-        ok, detail = outcome_gate(support_episodes(e, idx), idx)
+        ok, detail = outcome_gate_for(e, support_episodes(e, idx), idx)
         if not ok:
             reasons.append(outcome_reason(why, detail, pol))
     return reasons
@@ -482,7 +482,7 @@ def knowledge_tools(lc: LearnContext) -> list[ToolSpec]:
         cur = repo.view.peek(eid)
         why = outcome_claim(cur)
         if why:
-            ok, detail = outcome_gate(idx.episodes(list(cur.evidence_for) + ev), idx)
+            ok, detail = outcome_gate_for(cur, idx.episodes(list(cur.evidence_for) + ev), idx)
             if not ok:
                 return _refuse("outcome", outcome_reason(why, detail, pol))
         want = bool(a.get("promote", False))

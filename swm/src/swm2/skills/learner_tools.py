@@ -58,6 +58,9 @@ class SkillsKit:
         self.last_ladder: Any = None               # admission.LadderResult of the last admit / lift call
         self.reuse_calls = False                   # auto pipeline: reuse an identical logged call after a restart
         self.default_unbound_optionals = False     # auto pipeline: see ``_default_unbound``
+        self.subfamilies = False                   # SWM3 decision 1 (auto pipeline turns it on)
+        self._subs: Any = None
+        self.origin = "fake"                       # origin of the run's traces for COMPILED records (component)
 
     # -------------------------------------------------------------------------------------------- discovery
     def units(self) -> list[EffectUnit]:
@@ -74,6 +77,34 @@ class SkillsKit:
     def same_key(self, key: str) -> list[EffectUnit]:
         return [u for u in self.units() if u.key == key]
 
+    # ---- SWM3 decision 1: sub-families. A skill's unit is the SUB-FAMILY of its source unit: the units of the same
+    # key whose categorical request fields (compile.subfamily) carry the same values. With ``subfamilies`` off, or
+    # for a record that is not marked specialised, the family is the whole key (as before).
+    def sub_of(self, u: EffectUnit) -> str:
+        if not self.subfamilies:
+            return ""
+        if self._subs is None or self._subs[0] is not self._units:
+            self._subs = (self._units, {})
+        memo = self._subs[1]
+        if u.unit_id not in memo:
+            from .compile import subfamily
+            memo[u.unit_id] = subfamily(u, self.units(), self.traces.traces)
+        return memo[u.unit_id]
+
+    def subkey(self, u: EffectUnit) -> str:
+        sub = self.sub_of(u)
+        return u.key + ("#" + sub if sub else "")
+
+    def family(self, u: EffectUnit, rec: SkillRecord | None = None) -> list[EffectUnit]:
+        """The units a skill made from ``u`` is validated on and stands for."""
+        same = self.same_key(u.key)
+        if rec is not None and "subfamily" not in rec.meta:
+            return same                                   # a family-level skill (e.g. a compiled act skill)
+        sub = rec.meta["subfamily"] if rec is not None else self.sub_of(u)
+        if not sub:
+            return same
+        return [x for x in same if self.sub_of(x) == sub]
+
     def candidates(self, k: int = 20, key: str | None = None) -> list[dict[str, Any]]:
         fam = {f.key: len(f.traces) for f in families(self.units(), min_traces=1)}
         have = self._skills_by_key()
@@ -89,20 +120,22 @@ class SkillsKit:
         return out
 
     def _skills_by_key(self) -> dict[str, list[str]]:
-        """unit key (" > "-joined for a sequence) -> {record_id, status, source unit} of the library's non-retired
-        skills for it."""
+        """unit key (" > "-joined for a sequence; ``<key>#<sub-family>`` for a specialised skill) -> {record_id,
+        status, source unit} of the library's non-retired skills for it."""
         out: dict[str, list[dict[str, str]]] = {}
         for r in self.library.records():
             if r.status != "retired" and r.unit_key:
-                out.setdefault(r.unit_key, []).append({"record_id": r.record_id, "status": r.status,
-                                                        "unit": str(r.meta.get("unit", ""))})
+                sub = str(r.meta.get("subfamily") or "")
+                out.setdefault(r.unit_key + ("#" + sub if sub else ""), []).append(
+                    {"record_id": r.record_id, "status": r.status, "unit": str(r.meta.get("unit", "")),
+                     "route": r.route_default, "family_level": "subfamily" not in r.meta})
         return out
 
     # -------------------------------------------------------------------------------------------- synthesis
     def synthesize(self, unit_id: str) -> dict[str, Any]:
         u = self.unit(unit_id)
         tr = self.traces.get(u.trace_id)
-        others = [x for x in self.same_key(u.key) if x.trace_id != u.trace_id]
+        others = [x for x in self.family(u) if x.trace_id != u.trace_id]
         res = synthesize(self.llm, self.log, u, tr, self.adapter, learner_run=self.learner_run, other_units=others,
                          budget=self.budget, retry_budget=self.retry_budget, reuse=self.reuse_calls)
         if res.status != "ok" or res.record is None:
@@ -130,6 +163,8 @@ class SkillsKit:
             rec.meta.update(self._mined_meta)
         if isinstance(res.proposed_contract, dict):
             rec.meta["proposed_contract"] = res.proposed_contract     # SWM3: checked on the validation cases
+        if self.subfamilies:
+            rec.meta["subfamily"] = self.sub_of(u)                    # decision 1: its unit is this sub-family
         self.library.propose(rec)
         self.unit_of[rec.name] = unit_id
         return {"ok": True, "unit": unit_id, "record_id": rec.record_id, "name": rec.name, "calls": res.call_ids,
@@ -184,6 +219,143 @@ class SkillsKit:
         finally:
             self._mined_meta = None
         return {**out, "pattern": pat.pattern_id}
+
+    # -------------------------------------------------------------------------------------------- SWM3: compile
+    def compiled_candidates(self, min_support: int = 2) -> list[dict[str, Any]]:
+        """Deterministically compiled whole-procedure candidates (compile.py; no LLM): gather skills from the
+        recurring lookup sequences and act skills from the recurring decision writes. -> [{"ckey", "kind", "spec",
+        "digest", "n_instances", "thickness", ...}], best first."""
+        from . import compile as C
+        out = []
+        try:
+            for g in C.mine_gather(self.traces.all(), self.adapter, min_support=min_support):
+                spec = g["spec"]
+                out.append({"ckey": "gather:" + g["root_op"], "kind": "gather", "spec": spec, "mined": g,
+                            "digest": C.spec_digest(spec), "n_instances": len(g["exact"]),
+                            "thickness": 1 + len(spec["reads"]) + len(spec["consts"])})
+        except Exception as e:  # noqa: BLE001 -- mining never breaks the job
+            self.synth_failures.append({"unit": "gather", "error": f"{type(e).__name__}: {e}"[:300], "calls": []})
+        try:
+            for a in C.mine_act(self.units(), self.traces.traces, self.adapter, min_support=min_support):
+                enums = {k: sorted({C._body(u.request).get(k) for u in self.same_key(a["key"])
+                                    if C._body(u.request).get(k) is not None}, key=str) for k in a["enums"]}
+                out.append({"ckey": "act:" + a["key"], "kind": "act", "spec": a["spec"], "mined": {**a, "enums": enums},
+                            "digest": C.spec_digest({"spec": a["spec"], "enums": enums}),
+                            "n_instances": a["n_instances"], "thickness": sum(len(v) for v in enums.values())})
+        except Exception as e:  # noqa: BLE001
+            self.synth_failures.append({"unit": "act", "error": f"{type(e).__name__}: {e}"[:300], "calls": []})
+        return out
+
+    def propose_compiled(self, cand: dict[str, Any]) -> dict[str, Any]:
+        """Render a compiled candidate and store it as a library candidate with its L1 case (provenance
+        "compiled": the code is the template output of its spec; library.verify_provenance re-renders it)."""
+        from . import compile as C
+        from .record import Provenance
+        spec, kind = cand["spec"], cand["kind"]
+        compiler = C.GATHER if kind == "gather" else C.ACT
+        try:
+            code = C.render(compiler, spec)
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": f"spec does not compile: {e}"[:300]}
+        name = spec["name"]
+        version = self.library.next_version(name) if self.library.versions(name) else 1
+        m = cand["mined"]
+        fp = self.adapter.catalogue().fingerprint()
+        meta: dict[str, Any] = {"origin": "swm3-compile", "kind": kind, "supersedes_on_ladder": True,
+                                "compiled": {"compiler": compiler, "spec": spec, "digest": cand["digest"]}}
+        if kind == "gather":
+            order = sorted(m["exact"], key=lambda r: (not self.traces.get(m["instances"][r]).success, r))
+            if not order:
+                return {"ok": False, "error": "no instance reproduces the lookups exactly"}
+            ref = order[0]
+            tr = self.traces.get(m["instances"][ref])
+            exp = C.expected_reads(tr, self.adapter, spec)
+            root = next((e for e in exp if e["op"] == spec["root"]["op"]
+                         and e["args"] == C._canon(m["root_args"][ref])), None)
+            steps = [e["step"] for e in exp if e.get("core")] or [exp[0]["step"]]
+            prov = Provenance(learner_run=self.learner_run, kind="compiled", transform=compiler, origin=self.origin,
+                              source_transitions=[f"trace:{tr.trace_id}#{i}" for i in steps]
+                              + [f"trace:{m['instances'][r]}" for r in order[1:6]])
+            meta.update({"read_only": True, "instance": ref, "gather": {"root_op": m["root_op"],
+                                                                        "support": m["support"]},
+                         "proposed_contract": C.gather_contract(
+                             spec, C._obs_json(next((s.obs for s in tr.steps if root and s.i == root["step"]), "")))})
+            rec = SkillRecord(name=name, version=version, code=code, doc=C.doc_of(spec),
+                              unit_key="gather:" + m["root_op"], provenance=prov, meta=meta)
+            args = dict(m["root_args"][ref])
+            rec.regression_cases.append(RegressionCase(
+                f"L1:{tr.trace_id}#gather", ref, args, "L1", f"trace:{tr.trace_id}#{steps[0]}",
+                {k: "argument of the root lookup in the trace (from the task text)" for k in args}, [], True, [],
+                fp, expected_reads=exp))
+        else:
+            src = self.unit(m["units"][0])
+            tr = self.traces.get(src.trace_id)
+            others = [u for u in self.same_key(src.key) if u.unit_id != src.unit_id]
+            prov = Provenance(learner_run=self.learner_run, kind="compiled", transform=compiler, origin=self.origin,
+                              source_transitions=[f"trace:{src.unit_id}"] + [f"trace:{u.unit_id}" for u in others[:5]])
+            meta.update({"unit": src.unit_id, "instance": src.instance_ref, "act": {"enums": m["enums"]},
+                         "proposed_contract": C.act_contract(m["enums"])})
+            rec = SkillRecord(name=name, version=version, code=code, doc=C.doc_of(spec), unit_key=src.key,
+                              provenance=prov, meta=meta)
+            args = {p["name"]: C._body(src.request)[p["name"]] for p in spec["params"]}
+            prov_args, ungrounded = ground_args(args, tr, skill_doc=rec.doc)
+            rec.regression_cases.append(l1_case(rec, tr, self.adapter, args, source=f"trace:{src.unit_id}",
+                                                unit_steps=[src.write_step], require_all=True,
+                                                arg_provenance={k: prov_args.get(k) or "the write's own request"
+                                                                for k in args}))
+            self.unit_of[name] = src.unit_id
+        try:
+            self.library.propose(rec)
+        except Exception as e:  # noqa: BLE001 -- e.g. provenance refused
+            return {"ok": False, "error": f"{type(e).__name__}: {e}"[:400]}
+        return {"ok": True, "record_id": rec.record_id, "name": name, "kind": kind, "cost": 0.0, "calls": []}
+
+    MAX_GATHER_L2 = 8
+
+    def _gather_l2(self, rec: SkillRecord, l1: list[RegressionCase]) -> list[RegressionCase]:
+        """L2 cases of a compiled gather skill: other REAL instances whose trace holds its root lookup and whose
+        lookups the spec reproduces exactly (compile.exact_on), chosen so that every read of the spec is exercised
+        (least covered first), at most MAX_GATHER_L2. Arguments: that trace's own root-lookup arguments."""
+        from . import compile as C
+        spec = (rec.meta.get("compiled") or {}).get("spec") or {}
+        g = next((x for x in C.mine_gather(self.traces.all(), self.adapter, min_support=1)
+                  if x["root_op"] == spec.get("root", {}).get("op")), None)
+        if g is None:
+            return []
+        src = {c.instance_ref for c in l1}
+        have = {c.instance_ref for c in rec.regression_cases}
+        read_ops = C._read_ops(self.adapter)
+        recurring = C._recurring(self.traces.all(), read_ops)
+        pool = []
+        for ref, tid in sorted(g["instances"].items()):
+            if ref in src:
+                continue
+            tr = self.traces.get(tid)
+            reads = C._sources(tr, read_ops, self.adapter, recurring)
+            if C.exact_on(spec, tr, reads):
+                pool.append((ref, tr, set(C.predicted_requests(spec, reads)[1])))
+        cover: dict[str, int] = {}
+        chosen = [p for p in pool if p[0] in have]
+        for _, _, fired in chosen:
+            for f in fired:
+                cover[f] = cover.get(f, 0) + 1
+        rest = [p for p in pool if p[0] not in have]
+        while rest and len(chosen) < self.MAX_GATHER_L2:
+            rest.sort(key=lambda p: (-sum(1 for f in p[2] if cover.get(f, 0) < 2), not p[1].success, p[0]))
+            p = rest.pop(0)
+            chosen.append(p)
+            for f in p[2]:
+                cover[f] = cover.get(f, 0) + 1
+        fp = self.adapter.catalogue().fingerprint()
+        out = []
+        for ref, tr, _ in chosen:
+            args = dict(g["root_args"][ref])
+            exp = C.expected_reads(tr, self.adapter, spec)
+            step = next((e["step"] for e in exp if e["op"] == spec["root"]["op"]), 0)
+            out.append(RegressionCase(f"L2:{tr.trace_id}#gather", ref, args, "L2", f"trace:{tr.trace_id}#{step}",
+                                      {k: f"{tr.trace_id}: argument of the root lookup" for k in args}, [], True,
+                                      [], fp, expected_reads=exp))
+        return out
 
     # -------------------------------------------------------------------------------------------- composition
     def occurrences(self, keys: Iterable[str]) -> list[list[EffectUnit]]:
@@ -383,13 +555,15 @@ class SkillsKit:
         out: list[RegressionCase] = []
         l1 = [c for c in rec.regression_cases if c.level == "L1"]
         unit_id = self.unit_of.get(rec.name) or rec.meta.get("unit")
+        if rec.meta.get("kind") == "gather":
+            return self._gather_l2(rec, l1)
         if unit_id and l1 and str(unit_id).startswith("seq:"):
             return self._composite_l2(rec, l1, unit_id)
         if unit_id and l1:
             u = self.unit(unit_id)
             src_instances = {c.instance_ref for c in l1}
             seen = set()
-            for o in self.same_key(u.key):
+            for o in self.family(u, rec):
                 if o.instance_ref in src_instances or o.instance_ref in seen:
                     continue
                 # review fix 6 (LT1) + review 2 fix 1: partial bindings, the signature first (``_bind_args_prov``).
@@ -432,14 +606,14 @@ class SkillsKit:
 
     def varying(self, rec: SkillRecord) -> tuple[set[str], int]:
         unit_id = self.unit_of.get(rec.name) or rec.meta.get("unit")
-        if not unit_id:
+        if not unit_id or rec.meta.get("kind") == "gather":
             return set(), 1
         if str(unit_id).startswith("seq:"):
             occ = self.occurrences([u.key for u in self.occurrence(unit_id)])
             _, varying = anti_unify([self._pseudo(o) for o in occ])
             return varying, max(1, len({o[0].instance_ref for o in occ}))
         u = self.unit(unit_id)
-        same = self.same_key(u.key)
+        same = self.family(u, rec)
         _, varying = anti_unify([x.request for x in same])
         return varying, max(1, len({x.instance_ref for x in same}))
 
@@ -454,9 +628,14 @@ class SkillsKit:
             occ = self.occurrence(unit_id)
             traces = [self.traces.get(occ[0].trace_id)]
             others = [o[0].trace_id for o in self.occurrences([u.key for u in occ])]
+        elif rec.meta.get("kind") == "gather":
+            # a compiled read-only skill: no unit. Its literals are the constant arguments of its spec, each of which
+            # must be exercised on >= 2 distinct instances (admission.unexercised_reads), so the trace-based literal
+            # classification of the gate is not what bounds them here
+            traces, others = [], []
         else:
             traces = [self.traces.get(self.unit(unit_id).trace_id)] if unit_id else []
-            others = [u.trace_id for u in self.same_key(self.unit(unit_id).key)] if unit_id else []
+            others = [u.trace_id for u in self.family(self.unit(unit_id), rec)] if unit_id else []
         varying, n_inst = self.varying(rec)
         if n_inst > 1:
             traces += [self.traces.get(t) for t in dict.fromkeys(others) if t != traces[0].trace_id]
@@ -475,19 +654,21 @@ class SkillsKit:
         if rec.status != "admitted_L1":
             return {"ok": False, "error": f"{rec.record_id} is {rec.status}, not admitted_L1"}
         unit_id = self.unit_of.get(rec.name) or rec.meta.get("unit")
-        if not unit_id:
+        if not unit_id and rec.meta.get("kind") != "gather":
             return {"ok": False, "error": f"{rec.record_id} has no source unit"}
         have = {c.case_id for c in rec.regression_cases}
         new = [c for c in self.l2_cases(rec) if c.case_id not in have]
         if not new:
             return {"ok": True, "record_id": rec.record_id, "status": rec.status, "lift": "no new L2 case",
                     "reasons": []}
-        if str(unit_id).startswith("seq:"):
+        if rec.meta.get("kind") == "gather":
+            tids = []
+        elif str(unit_id).startswith("seq:"):
             occ = self.occurrence(unit_id)
             tids = [occ[0].trace_id] + [o[0].trace_id for o in self.occurrences([u.key for u in occ])]
         else:
             u = self.unit(unit_id)
-            tids = [u.trace_id] + [x.trace_id for x in self.same_key(u.key)]
+            tids = [u.trace_id] + [x.trace_id for x in self.family(u, rec)]
         traces = [self.traces.get(t) for t in dict.fromkeys(tids)]
         varying, _ = self.varying(rec)
         res = lift_l2(self.library, rec, self.validator, new, traces=traces, mode=self.mode,

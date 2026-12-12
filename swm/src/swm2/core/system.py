@@ -120,6 +120,10 @@ class SWMConfig:
     skills_auto_max_synth_per_task: int = 1
     skills_auto_budget_usd: float = 0.5
     skills_auto_min_instances: int | None = None  # None: record.L2_MIN_INSTANCES
+    # skills_thick (SWM3 thick skills): whole-procedure skills -- deterministic gather / act compilation and
+    # sub-family units in the acquisition job, and the bounded skill surface of the plugin (one tool per unit, at
+    # most 4 tools, the gather skill named first in the task-start text, compact results).
+    skills_thick: bool = False
     # <<< SWM3 skills wiring <<<
     # Knowledge write policy (R2.2-R2.4, knowledge/hygiene.py), fixed when the repository is created: "enforce"
     # makes every transaction (L0, L2, L3) pass the promotion and identifier checks; "off" leaves them to the
@@ -187,6 +191,15 @@ class SWMConfig:
     control: dict[str, Any] = dataclasses.field(default_factory=dict)
     notes_memory: bool = False
     notes_tokens: int = 800
+    # >>> SWM3 policy learning (swm2.policy), off by default >>>
+    # policy_learning: after every learning episode its (looked-up field values, decision, score) row joins
+    # <root>/policy and the decision tables per request kind are re-induced without an LLM (rules, default,
+    # situations in which a decision is known to score 0, versions, policy-change cuts); ``PolicyPlugin`` shows the
+    # table of the request's kind and the line about the request itself before the executor decides. ``policy``:
+    # overrides of ``swm2.policy.store.DEFAULTS`` (serve, explore, llm_every, token budgets, ...).
+    policy_learning: bool = False
+    policy: dict[str, Any] = dataclasses.field(default_factory=dict)
+    # <<< SWM3 policy learning <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
         """The executor budget this config gives on ``dev``: explicit fields win over ``dev.protocol``."""
@@ -340,6 +353,15 @@ class SWMv2:
                 enrich_max_tokens=cfg.experience_enrich_max_tokens)
             self._xp_llm()
             self._xp("recover", lambda xp: xp.recover())  # pending jobs and records of killed tasks
+        # >>> SWM3 policy learning >>>
+        self.policy: Any = None
+        if self.config.policy_learning:
+            from swm2.policy import PolicyStore  # noqa: PLC0415
+            self.policy = PolicyStore(self.root, self.config.policy)
+            self.policy.has_llm = learner_llm is not None or bool((self.policy.state.get("plausible") or {}))
+            if self.resumed:  # rows of a task killed after the checkpoint are dropped with it
+                self.policy.truncate(self._episodes)
+        # <<< SWM3 policy learning <<<
 
     def _xp_llm(self) -> None:
         xp = getattr(self, "experience", None)
@@ -465,10 +487,14 @@ class SWMv2:
     def _xp_hidden(self) -> dict[str, str] | None:
         """Extra retrieval situation that keeps experience entries out of the ordinary briefing and pull channel
         (they are served by ``ExperiencePlugin`` only); None when the experience pipeline is off."""
+        # >>> SWM3 thick skills (clean no-skills control): with the skills component off, admitted-skill entries
+        # (Scope.where = {"skills": ["on"]}, swm2.skills.library) are not served as knowledge text either >>>
+        off = {"skills": "off"} if getattr(self.skills, "name", "null") == "null" else {}
+        # <<< SWM3 thick skills <<<
         if self.experience is None:
-            return None
+            return off or None
         from swm2.experience import HIDDEN_CONTEXT  # noqa: PLC0415
-        return dict(HIDDEN_CONTEXT)
+        return {**dict(HIDDEN_CONTEXT), **off}
 
     def plugins(self, task: Task, *, dev: Any = None, env: Any = None, trace: dict[str, Any] | None = None,
                 episode: str | None = None) -> list[Any]:
@@ -483,6 +509,21 @@ class SWMv2:
         if cfg.notes_memory:  # baseline R1: the whole notes file in the prompt (swm2.control.notes)
             from swm2.control.notes import NotesMemory  # noqa: PLC0415
             out.append(NotesMemory(self.root, cfg.notes_tokens).plugin(trace.setdefault("notes_memory", {})))
+        # >>> SWM3 policy learning: the induced decision policy, matched on request kind and looked-up fields >>>
+        if getattr(self, "policy", None) is not None:
+            from swm2.policy import PolicyPlugin  # noqa: PLC0415
+            if env is not None and not self.policy.state.get("actions"):
+                self.policy.state["actions"] = {
+                    f["name"]: {a: (sorted(map(str, p["enum"])) if isinstance(p, dict) and p.get("enum") else
+                                    str((p or {}).get("type", "")))
+                                for a, p in ((f.get("parameters") or {}).get("properties") or {}).items()}
+                    for f in (s_.get("function", {}) for s_ in env.tool_schemas())
+                    if f.get("name") and not self.wm.is_read(keyer(f["name"], {})[0])}
+            out.append(PolicyPlugin(self.policy, scope, instruction=task.instruction,
+                                    episode=episode or trace.get("evidence_id") or str(task.id), keyer=keyer,
+                                    is_read=lambda k: bool(self.wm.is_read(k)), learn=bool(trace.get("learn")),
+                                    trace=trace.setdefault("policy", {})))
+        # <<< SWM3 policy learning <<<
         if cfg.controller:  # SWM3: the controller replaces every static serving plugin below
             return out + self._controlled_plugins(task, dev=dev, env=env, trace=trace, scope=scope, ctx=ctx,
                                                   keyer=keyer)
@@ -691,6 +732,28 @@ class SWMv2:
                 ctl.finish(fb.score, fb.success, learn=learn)
             except Exception as ex:  # noqa: BLE001 -- bookkeeping must not lose the episode
                 self._journal("controller_error", episode=epid, error=f"{type(ex).__name__}: {ex}"[:500])
+        # >>> SWM3 policy learning: the graded episode joins the evidence table; tables are re-induced >>>
+        if learn and getattr(self, "policy", None) is not None:
+            try:
+                from swm2.policy import episode_case  # noqa: PLC0415
+                pp = next((p for p in plugins if getattr(p, "name", None) == "policy"), None)
+                case = episode_case(task.instruction, [x.as_dict() for x in ep.transitions], keyer=dev.action_key,
+                                    is_read=lambda k: bool(self.wm.is_read(k)))
+                if case is not None:
+                    pol = self.policy.observe(case, episode=ep_ev, ref=ref, t=t, scope=scope, score=fb.score,
+                                              full=bool(fb.success), instruction=task.instruction,
+                                              advised=dict(pp.advised) if pp is not None else None)
+                    every = int(self.policy.opts["llm_every"])
+                    if every and self.learner_llm is not None and len(self.policy.rows) % every == 0:
+                        from swm2.policy.llm import propose  # noqa: PLC0415
+                        pol["llm"] = propose(self.policy, scope, Metered(self.learner_llm.llm, self.usage,
+                                                                         "learner_policy"), t=t)
+                    trace.setdefault("policy", {})["learned"] = pol
+                    self._journal("policy", episode=epid, request_kind=pol.get("kind"),
+                                  **{k: v for k, v in pol.items() if k not in ("episode", "kind")})
+            except Exception as ex:  # noqa: BLE001 -- bookkeeping must not lose the episode
+                self._journal("policy_error", episode=epid, error=f"{type(ex).__name__}: {ex}"[:500])
+        # <<< SWM3 policy learning <<<
         xp_out = None
         if self.experience is not None:  # deterministic extraction: needs no LLM and does not wait for L2
             self._xp("extract", lambda xp: xp.drain(("extract",)))

@@ -1,0 +1,333 @@
+{
+ "slb/banking": {
+  "get_case_details|kind=card_transaction": {
+   "avoid": [
+    {
+     "alts": [],
+     "decision": "deny_case(reason=verification_required)",
+     "evidence": [
+      "slb:ep0026",
+      "slb:ep0031"
+     ],
+     "id": "pr-7f75b41e8140",
+     "inside": [],
+     "last_t": 31,
+     "n": 2,
+     "then": null,
+     "when": [
+      {
+       "f": "get_account_details.verification",
+       "op": "eq",
+       "v": "basic"
+      }
+     ]
+    }
+   ],
+   "confidence": 1.0,
+   "conflicts": [],
+   "decisions": {
+    "approve_case": {
+     "below": 0,
+     "full": 6
+    },
+    "deny_case(reason=verification_required)": {
+     "below": 2,
+     "full": 0
+    },
+    "escalate_case(reason=over_limit)": {
+     "below": 0,
+     "full": 1
+    }
+   },
+   "default": "approve_case",
+   "default_id": "pr-66d9d4f0c35f",
+   "default_version": 1,
+   "features": [
+    "get_account_details.verification",
+    "get_merchant_details.category"
+   ],
+   "kind": "get_case_details|kind=card_transaction",
+   "n": 9,
+   "named": [
+    500.0
+   ],
+   "prior": [
+    "get_account_details.credit_limit",
+    "get_account_details.standing",
+    "get_account_details.tenure_years",
+    "get_account_details.verification",
+    "get_case_details.amount",
+    "get_merchant_details.category"
+   ],
+   "proposals": [
+    {
+     "check": "fits (errors 1 <= 1)",
+     "decision": "approve_case(case_id=<case_id>)",
+     "kind": "get_case_details|kind=card_transaction",
+     "scope": "slb/banking",
+     "status": "accepted",
+     "t": 18,
+     "when": [
+      {
+       "f": "get_account_details.verification",
+       "op": "eq",
+       "v": "basic"
+      },
+      {
+       "f": "get_case_details.amount",
+       "hi": 500.0,
+       "lo": 500.0,
+       "named": true,
+       "op": "le",
+       "thr": 500.0
+      }
+     ],
+     "why": "Basic-verification transaction within the limit has no written blocker."
+    }
+   ],
+   "rules": [
+    {
+     "alts": [
+      [
+       {
+        "f": "get_account_details.credit_limit",
+        "hi": 1500,
+        "lo": 1000,
+        "named": false,
+        "op": "le",
+        "thr": 1250.0
+       }
+      ]
+     ],
+     "decision": "escalate_case(reason=over_limit)",
+     "evidence": [
+      "slb:ep0009"
+     ],
+     "id": "pr-f519fb69007d",
+     "name": "",
+     "support": {
+      "below": 0,
+      "full": 1
+     },
+     "version": 1,
+     "when": [
+      {
+       "f": "get_merchant_details.category",
+       "op": "eq",
+       "v": "electronics"
+      }
+     ]
+    }
+   ],
+   "scope": "slb/banking"
+  },
+  "get_case_details|kind=limit_increase": {
+   "avoid": [],
+   "confidence": 0.8571,
+   "conflicts": [
+    "slb:ep0003"
+   ],
+   "decisions": {
+    "approve_case": {
+     "below": 0,
+     "full": 3
+    },
+    "deny_case(reason=account_standing)": {
+     "below": 0,
+     "full": 1
+    },
+    "deny_case(reason=cap_exceeded)": {
+     "below": 0,
+     "full": 3
+    }
+   },
+   "default": "approve_case",
+   "default_id": "pr-20a17d31e58b",
+   "default_version": 1,
+   "features": [
+    "get_case_details.requested_limit"
+   ],
+   "kind": "get_case_details|kind=limit_increase",
+   "n": 7,
+   "named": [
+    5000.0
+   ],
+   "prior": null,
+   "proposals": [],
+   "rules": [
+    {
+     "alts": [
+      [
+       {
+        "f": "get_case_details.kind",
+        "op": "eq",
+        "v": "limit_increase"
+       },
+       {
+        "f": "get_case_details.requested_limit",
+        "hi": 5324.79,
+        "lo": 3867.63,
+        "named": true,
+        "op": "gt",
+        "thr": 5000.0
+       }
+      ],
+      [
+       {
+        "f": "get_case_details.reason",
+        "op": "eq",
+        "v": null
+       },
+       {
+        "f": "get_case_details.requested_limit",
+        "hi": 5324.79,
+        "lo": 3867.63,
+        "named": true,
+        "op": "gt",
+        "thr": 5000.0
+       }
+      ]
+     ],
+     "decision": "deny_case(reason=cap_exceeded)",
+     "evidence": [
+      "slb:ep0006",
+      "slb:ep0010",
+      "slb:ep0032"
+     ],
+     "id": "pr-7b88a396b445",
+     "name": "",
+     "support": {
+      "below": 0,
+      "full": 3
+     },
+     "version": 1,
+     "when": [
+      {
+       "f": "get_case_details.requested_limit",
+       "hi": 5324.79,
+       "lo": 3867.63,
+       "named": true,
+       "op": "gt",
+       "thr": 5000.0
+      }
+     ]
+    }
+   ],
+   "scope": "slb/banking"
+  },
+  "get_case_details|kind=outbound_transfer": {
+   "avoid": [
+    {
+     "alts": [],
+     "decision": "escalate_case(reason=reportable_amount)",
+     "evidence": [
+      "slb:ep0014",
+      "slb:ep0018"
+     ],
+     "id": "pr-9d3116e5383d",
+     "inside": [
+      "pr-c0484120fa39"
+     ],
+     "last_t": 18,
+     "n": 2,
+     "then": "approve_case",
+     "when": [
+      {
+       "f": "get_account_details.credit_limit",
+       "hi": 2000,
+       "lo": 1500,
+       "named": false,
+       "op": "le",
+       "thr": 1750.0
+      }
+     ]
+    }
+   ],
+   "confidence": 0.8182,
+   "conflicts": [
+    "slb:ep0021",
+    "slb:ep0029"
+   ],
+   "decisions": {
+    "approve_case": {
+     "below": 2,
+     "full": 4
+    },
+    "escalate_case(reason=reportable_amount)": {
+     "below": 2,
+     "full": 3
+    }
+   },
+   "default": "approve_case",
+   "default_id": "pr-ef7fddb52f6d",
+   "default_version": 1,
+   "features": [
+    "get_account_details.credit_limit",
+    "get_case_details.amount"
+   ],
+   "kind": "get_case_details|kind=outbound_transfer",
+   "n": 11,
+   "named": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    8000.0
+   ],
+   "prior": [
+    "get_account_details.credit_limit",
+    "get_account_details.standing",
+    "get_account_details.tenure_years",
+    "get_account_details.verification",
+    "get_case_details.amount",
+    "get_merchant_details.category"
+   ],
+   "proposals": [],
+   "rules": [
+    {
+     "alts": [
+      [
+       {
+        "f": "get_account_details.standing",
+        "op": "eq",
+        "v": "good"
+       },
+       {
+        "f": "get_case_details.amount",
+        "hi": 8024.79,
+        "lo": 7406.78,
+        "named": true,
+        "op": "gt",
+        "thr": 8000.0
+       }
+      ]
+     ],
+     "decision": "escalate_case(reason=reportable_amount)",
+     "evidence": [
+      "slb:ep0002",
+      "slb:ep0022",
+      "slb:ep0025"
+     ],
+     "id": "pr-c0484120fa39",
+     "name": "",
+     "support": {
+      "below": 1,
+      "full": 3
+     },
+     "version": 1,
+     "when": [
+      {
+       "f": "get_case_details.amount",
+       "hi": 8024.79,
+       "lo": 7406.78,
+       "named": true,
+       "op": "gt",
+       "thr": 8000.0
+      }
+     ]
+    }
+   ],
+   "scope": "slb/banking"
+  }
+ }
+}

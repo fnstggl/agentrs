@@ -1,0 +1,86 @@
+== S_r1: 84 serving tasks ==
+OWN vs SKILL-RUN ENVIRONMENT ACTIONS per task, blocks of 12 tasks in stream order
+tasks  n   own_actions  skill_actions  probe_actions  skill_share  tasks_using_skills  attempted  succeeded  refused_precondition  refused_other  postcondition_failed  failed_other  turns  prompt_tokens  cost_per_task  score
+1-12   12  5.083        3.667          0.5            0.419        9                   12         12         0                     0              0                     0             7.0    14223.25       0.00242        0.833
+13-24  12  1.417        8.667          2.0            0.86         12                  24         24         0                     0              0                     0             4.583  10890.917      0.00278        0.667
+25-36  12  1.667        8.833          2.0            0.841        12                  24         24         0                     0              0                     0             4.667  11408.083      0.00257        0.833
+37-48  12  1.667        8.833          2.0            0.841        12                  24         24         0                     0              0                     0             4.75   11627.25       0.00294        0.667
+49-60  12  1.667        8.5            2.0            0.836        12                  24         24         0                     0              0                     0             5.0    12555.667      0.00311        0.583
+61-72  12  1.583        8.667          2.0            0.846        12                  24         24         0                     0              0                     0             4.75   11783.833      0.00278        0.667
+73-84  12  1.917        8.833          2.0            0.822        12                  24         24         0                     0              0                     0             5.0    12133.667      0.0027         0.75 
+
+SKILL LIBRARY SIZE BY STATE (after every 5th acquisition job)
+episode  candidate  admitted_L1  admitted_L2  trusted  suspect  retired  executable
+ep0005   0          0            1            0        0        0        1         
+ep0010   0          0            4            0        0        2        4         
+ep0015   0          0            2            2        0        2        4         
+ep0020   0          0            2            2        0        2        4         
+ep0025   0          0            2            2        0        2        4         
+ep0030   0          0            2            2        0        2        4         
+ep0035   0          0            1            3        0        2        4         
+ep0040   0          0            1            3        0        2        4         
+ep0045   0          0            1            3        0        2        4         
+ep0050   0          0            1            3        0        2        4         
+ep0055   0          0            0            4        0        2        4         
+ep0060   0          0            0            4        0        2        4         
+ep0065   0          0            0            4        0        2        4         
+ep0070   0          0            0            4        0        2        4         
+ep0075   0          0            0            4        0        2        4         
+ep0080   0          0            0            4        0        2        4         
+ep0084   0          0            0            4        0        2        4         
+
+ACQUISITION {
+ "candidates": 7,
+ "by_stage": {
+  "admitted": 4,
+  "covered": 3
+ },
+ "synthesized": 4,
+ "by_status": {
+  "admitted_L2": 4
+ },
+ "rungs": {
+  "synthesis": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "static_gate": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "L1": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "rules": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "contract": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "L2": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  }
+ },
+ "parked": [],
+ "spent_usd": 0.0,
+ "synth_calls": 0,
+ "repair_calls": 0,
+ "reused_calls": 0,
+ "retests": {
+  "s-act-escalate-case-v1": {
+   "n": 1,
+   "total": 1,
+   "uses_ok": 4
+  }
+ }
+}

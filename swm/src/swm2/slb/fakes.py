@@ -175,11 +175,20 @@ class SkillAwareSLBExecutor(ScriptedSLBExecutor):
     effect) is not repeated in that conversation: it continues by hand with the ordinary tool. Mechanics only."""
 
     _PERFORMS = re.compile(r"Performs: ([A-Za-z0-9_]+)\.")
+    _GATHERS = re.compile(r"^Gathers .*read-only", re.S)
+
+    @staticmethod
+    def _slot(tool: str) -> str:
+        """The key a gather result files a lookup tool's answer under (swm2.skills.compile._slot)."""
+        from swm2.skills.compile import _slot
+        return _slot(tool)
 
     def __init__(self, *a: Any, **kw: Any) -> None:
         super().__init__(*a, **kw)
         self.skill_calls: list[dict[str, Any]] = []
         self._skill_failed: dict[int, set[str]] = {}
+        self._gathers: dict[int, set[str]] = {}
+        self._gathered: dict[int, set[str]] = {}
 
     def _observe(self, st: _Conv, call: tuple[str, dict[str, Any]], content: str) -> None:
         name, args = call
@@ -191,13 +200,41 @@ class SkillAwareSLBExecutor(ScriptedSLBExecutor):
         except (ValueError, AttributeError):
             ok = False
         self.skill_calls.append({"skill": name, "args": dict(args), "ok": ok})
-        if ok:
+        if ok and name in self._gathers.get(id(st), ()):
+            # SWM3 thick skills: the gather skill made the lookups -- take the identifiers from its structured
+            # result and make no lookup by hand
+            try:
+                res = json.loads(body).get("result") or {}
+            except (ValueError, AttributeError):
+                res = {}
+            for v in res.values() if isinstance(res, dict) else []:
+                if isinstance(v, dict):
+                    for k, x in v.items():
+                        if k.endswith("_id") and isinstance(x, str) and x:
+                            st.ids.setdefault(k, x)
+            st.entry = st.entry or name
+            self._gathered.setdefault(id(st), set()).update(str(k) for k in res) if isinstance(res, dict) else None
+            self._gathered.setdefault(id(st), set())
+        elif ok:
             st.decided = True
         else:
             self._skill_failed.setdefault(id(st), set()).add(name)
 
     def _next(self, st: _Conv, specs: dict[str, Any], messages: list[dict[str, Any]],
               user: str) -> tuple[str, dict[str, Any]] | None:
+        failed = self._skill_failed.get(id(st), set())
+        if not st.finished and not st.decided and st.entry is None and st.tokens:
+            # gather -> decide -> act: a read-only gather procedure, when one is offered, replaces the lookups
+            for n, spec in specs.items():
+                req = self._required(spec)
+                if n.startswith("skill__") and n not in failed and len(req) == 1 and \
+                        self._GATHERS.search(str(spec["function"].get("description", ""))):
+                    self._gathers.setdefault(id(st), set()).add(n)
+                    st.ids.setdefault(req[0], st.tokens[0])
+                    return n, {req[0]: st.tokens[0]}
+        if id(st) in self._gathered:               # no lookup by hand of what the gather result already holds
+            have = self._gathered[id(st)]
+            specs = {n: t for n, t in specs.items() if not (is_read_action(n) and self._slot(n) in have)}
         call = super()._next(st, specs, messages, user)
         if call is None or call[0] not in specs or is_read_action(call[0]) or call[0] == "finish":
             return call

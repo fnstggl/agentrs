@@ -202,6 +202,117 @@ def brief_lines(recs: Iterable[Any], instruction: str, *, env_ops: Iterable[str]
     return "\n".join([head] + lines), shown
 
 
+# ----------------------------------------------------------------------------------------------- SWM3 thick skills
+def approx_tokens(text: str) -> int:
+    return (len(text) + 3) // 4
+
+
+def kind_of(rec: Any) -> str:
+    """"gather" (read-only lookups), "act" (a compiled decision write) or "" (any other skill)."""
+    k = str((getattr(rec, "meta", None) or {}).get("kind") or "")
+    return k if k in ("gather", "act") else ""
+
+
+def unit_group(rec: Any) -> tuple:
+    """Decision 4: the unit a skill stands for -- one active skill per group is offered. A gather skill: its root
+    lookup. A writing skill: its write operations and, for a specialised skill, its sub-family. Else its name."""
+    meta = getattr(rec, "meta", None) or {}
+    if kind_of(rec) == "gather":
+        return ("gather", str((meta.get("gather") or {}).get("root_op") or rec.unit_key))
+    writes = tuple(sorted(e.key for e in rec.effects if e.write))
+    if writes:
+        return ("write", writes, str(meta.get("subfamily") or ""))
+    return ("read", rec.name)
+
+
+def one_per_unit(recs: Iterable[Any]) -> list[Any]:
+    """The best skill of every unit (decision 4). Within a unit: compiled before model-written, higher evidence
+    level, more verified uses, newer. A family-level writing skill (every field a parameter: no sub-family) stands
+    for all the sub-families of its write operations, so their specialised skills are not offered beside it."""
+    from .record import LEVEL_RANK
+    recs = list(recs)
+
+    def rank(r: Any) -> tuple:
+        return (-int(bool(kind_of(r))), -LEVEL_RANK.get(r.status, 0), -int(getattr(r, "uses_ok", 0)), -r.version,
+                r.name)
+    best: dict[tuple, Any] = {}
+    for r in sorted(recs, key=rank):
+        best.setdefault(unit_group(r), r)
+    general = {g[1] for g in best if g[0] == "write" and not g[2]}
+    return [r for g, r in best.items() if not (g[0] == "write" and g[2] and g[1] in general)]
+
+
+def enums_of(rec: Any) -> dict[str, list[Any]]:
+    """Parameter -> allowed values, from the contract's ``ParamIn`` preconditions (literal values only)."""
+    out: dict[str, list[Any]] = {}
+    for x in (rec.contract or {}).get("pre") or []:
+        p = x.get("pred") if isinstance(x, dict) and isinstance(x.get("pred"), dict) else x
+        if isinstance(p, dict) and p.get("pred") == "ParamIn":
+            vals = [v["lit"] for v in p.get("values") or [] if isinstance(v, dict) and "lit" in v]
+            if vals:
+                out[str(p.get("name"))] = vals
+    return out
+
+
+def thick_schema(rec: Any) -> dict[str, Any]:
+    """The tool schema of the thick surface. The values a categorical parameter was VALIDATED on are named in the
+    parameter's description, not as a schema ``enum``: they are what earlier tasks happened to need, not the
+    environment's whole vocabulary, and the executor must stay free to make another documented choice by hand."""
+    sch = json.loads(json.dumps(rec.tool_schema or {"type": "object", "properties": {}}))
+    for k, vals in enums_of(rec).items():
+        if isinstance((sch.get("properties") or {}).get(k), dict):
+            sch["properties"][k]["description"] = "validated so far: " + ", ".join(str(v) for v in vals)
+    return sch
+
+
+def thick_description(rec: Any, *, limit: int = 520) -> str:
+    """A SHORT tool description (the whole skill surface of a task is bounded): what it does in one line and when
+    to use it. Compiled skills: their generated one-line doc."""
+    doc = " ".join((rec.doc or rec.name).split())
+    k = kind_of(rec)
+    if k == "gather":
+        txt = doc + " Call it first, instead of making these lookups one by one; read-only, verified on earlier tasks."
+    elif k == "act":
+        en = "; ".join(f"{p} validated so far: {', '.join(str(v) for v in vs)}" for p, vs in enums_of(rec).items())
+        op = str(((rec.meta.get("compiled") or {}).get("spec") or {}).get("op") or "the plain tool")
+        txt = doc + " Use it for this decision instead of the plain call." + \
+            (f" {en} (for any other documented value it refuses, writing nothing: then call {op} yourself)."
+             if en else "")
+    else:
+        cp = _contract_parts(rec)
+        pre = _join(cp["pre"], 160)
+        txt = doc[:220] + " Runs: " + ", ".join(cp["writes"] + [r for r in cp["reads"] if r not in cp["writes"]])[:160] \
+            + "." + (f" Applies when: {pre}." if pre else "") + " Verified procedure; refuses, writing nothing, when " \
+            "it does not apply."
+    return txt[:limit]
+
+
+def thick_brief(recs: Iterable[Any], *, prefix: str = "skill__", max_tokens: int = 220) -> str:
+    """Task-start text of the thick surface: the gather skill is named FIRST ("Start with ..."), then the act
+    skills; nothing else."""
+    recs = list(recs)
+    gather = [r for r in recs if kind_of(r) == "gather"]
+    acts = [r for r in recs if kind_of(r) != "gather"]
+    if not recs:
+        return ""
+    lines = ["Verified procedures learned from earlier tasks are offered as tools. Use them instead of doing the "
+             "same steps by hand:"]
+    for r in gather:
+        spec = ((r.meta.get("compiled") or {}).get("spec")) or {}
+        n = 1 + len(spec.get("reads") or []) + len(spec.get("consts") or [])
+        ops = list(dict.fromkeys([spec.get("root", {}).get("op")] + [x["op"] for x in spec.get("reads") or []]
+                                 + [x["op"] for x in spec.get("consts") or []]))
+        lines.append(f"- Start with {prefix}{r.name}({arguments(r, short=True)}): it performs the lookups this "
+                     f"kind of request needs (up to {n}: {', '.join(o for o in ops if o)}) in one call and returns "
+                     "their answers. Do not repeat those lookups yourself.")
+    if acts:
+        lines.append("- Then decide, and make the decision with " + ", ".join(
+            f"{prefix}{r.name}({arguments(r, short=True)})" for r in acts) + " (each performs the write, reads it "
+            "back and verifies it).")
+    text = "\n".join(lines)
+    return text[: max_tokens * 4]
+
+
 _HINTS = {
     "ARGUMENT_TYPE": "Fix the arguments (see the tool's schema) and call it again; nothing was written.",
     "PRECONDITION_FALSE": "This procedure does not apply to the current state. Nothing was written: decide what the "
@@ -227,4 +338,5 @@ FAILED_HINT = ("The effect was NOT confirmed and this procedure has been taken o
                "took effect).")
 
 __all__ = ["tool_description", "brief_lines", "match_score", "pred_text", "refusal_hint", "arguments", "words",
-           "FAILED_HINT"]
+           "FAILED_HINT", "approx_tokens", "kind_of", "unit_group", "one_per_unit", "enums_of", "thick_schema",
+           "thick_description", "thick_brief"]

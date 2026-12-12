@@ -53,6 +53,10 @@ def episode_metrics(ep: Any) -> dict[str, Any]:
             own += 1
     inv = {k: 0 for k in INVOCATION_KEYS}
     refusals: dict[str, int] = {}
+    surface = 0                                # tokens of the skill surface (tool descriptions + schemas + brief)
+    for e in _get(ep, "events", []) or []:
+        if _get(e, "plugin") == "skills" and _get(e, "kind") == "skill_surface":
+            surface = int(_get(e, "tool_tokens", 0) or 0) + int(_get(e, "brief_tokens", 0) or 0)
     for c in _get(ep, "tool_calls", []) or []:
         name = str(_get(c, "name", ""))
         if name.startswith(TOOL_PREFIX):
@@ -87,6 +91,7 @@ def episode_metrics(ep: Any) -> dict[str, Any]:
     return {"own_actions": own, "skill_actions": skill, "probe_actions": probe,
             "skill_share": round(skill / total, 4) if total else 0.0, "invocations": inv, "refusals": refusals,
             "by_skill": by_skill, "skills_used": sorted(k for k, v in by_skill.items() if v["actions"]),
+            "surface_tokens": surface,
             "turns": int(_get(ep, "n_turns", _get(ep, "turns", 0)) or 0),
             "prompt_tokens": int(u.get("prompt_tokens", 0) or 0),
             "completion_tokens": int(u.get("completion_tokens", 0) or 0),
@@ -100,7 +105,8 @@ def flat(m: dict[str, Any] | None) -> dict[str, Any]:
     return {"own_actions": m.get("own_actions"), "skill_actions": m.get("skill_actions"),
             "probe_actions": m.get("probe_actions"), "skill_share": m.get("skill_share"),
             **{f"skill_{k}": inv.get(k, 0) for k in INVOCATION_KEYS},
-            "skills_used": m.get("skills_used") or [], "exec_turns": m.get("turns"),
+            "skills_used": m.get("skills_used") or [], "skill_surface_tokens": m.get("surface_tokens", 0),
+            "exec_turns": m.get("turns"),
             "exec_prompt_tokens": m.get("prompt_tokens"), "exec_completion_tokens": m.get("completion_tokens"),
             "exec_cost_usd": m.get("cost_usd")}
 

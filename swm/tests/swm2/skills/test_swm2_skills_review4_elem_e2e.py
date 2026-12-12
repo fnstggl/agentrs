@@ -60,6 +60,12 @@ def test_elem_e2e_list_element_is_bound_to_the_validated_position(world, label, 
     assert row["status"] == "admitted_L2" and row["route"] == "execute" and row["origin"] == "fake", row
     rule = rec.meta["contract"]["writes"][KEY]["fields"]["body.channel"]
     assert rule["mode"] == "elem" and rule["param"] == "channels" and rule["index"] == {"0": 0}, rule
+    # SWM3 decision 4 (one active skill per unit): the plugin offers only the best skill of a unit, and both skills
+    # of this test stand for the same write. The twin validated by the other parametrised case is taken out of
+    # service here so that THIS one is the unit's skill (the property under test is the broker's, not the listing's).
+    for other in world["lib"].admitted():
+        if other.name != name and other.name in ("post_primary", "post_primary_x"):
+            world["lib"].set_status(other, "retired", "one active skill per unit: replaced for this case")
     res, posts, listed = use(world, world["lib"], name, {"channels": USE_CHANNELS, "text": base["text"]})
     assert "skill__" + name in listed
     if label == "honest":

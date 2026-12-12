@@ -52,7 +52,15 @@ class SkillsPlugin(BasePlugin):
                  context: dict[str, Any] | None = None, backend: str | None = None,
                  enforce_contract: bool = True, planner: bool = False, auto_establish: bool = False,
                  smap: Any = None, max_probes: int = 8, planner_limits: dict[str, int] | None = None,
-                 brief_skills: int = 5, brief_tokens: int = 200):
+                 brief_skills: int = 5, brief_tokens: int = 200, thick: bool = False, max_tools: int = 4,
+                 surface_tokens: int = 1500):
+        # SWM3 thick skills: the bounded skill surface -- one tool per unit (always), and with ``thick`` at most
+        # ``max_tools`` tools whose descriptions, schemas and task-start text together stay under ``surface_tokens``
+        self.thick = bool(thick)
+        self.max_tools = int(max_tools)
+        self.surface_tokens = int(surface_tokens)
+        self.max_gather = 1
+        self.surface: dict[str, Any] = {}
         self.brief_skills = int(brief_skills)    # bounds of the task-start text (describe.brief_lines)
         self.brief_tokens = int(brief_tokens)
         self.offered: list[dict[str, Any]] = []  # the skills named in this task's brief, with their match score
@@ -96,8 +104,39 @@ class SkillsPlugin(BasePlugin):
     def _executable(self, task: Any) -> list[SkillRecord]:
         """The visible records that are offered as tools: execute route, validated under the active backend, not
         queued for revalidation."""
-        return [r for r in self._visible(task)
+        from .describe import (approx_tokens, kind_of, match_score, one_per_unit, thick_description, thick_schema)
+        recs = [r for r in self._visible(task)
                 if route(r).route == "execute" and not self.backend_mismatch(r) and not r.meta.get("revalidate")]
+        recs = one_per_unit(recs)                # decision 4: only the best skill of a unit is offered
+        if not self.thick:
+            return recs
+        instruction = getattr(task, "instruction", "") or ""
+        ops = self._env_ops()
+        scored = [(match_score(r, instruction, ops), r) for r in recs]
+        scored = sorted([x for x in scored if x[0] > 0 or kind_of(x[1])],
+                        key=lambda x: (kind_of(x[1]) != "gather", -x[0], -int(x[1].uses_ok), x[1].name))
+        out, used, n_gather = [], 0, 0
+        for _, r in scored:
+            if len(out) >= self.max_tools:
+                break
+            if kind_of(r) == "gather":
+                if n_gather >= self.max_gather:              # ONE gather skill is named first ("Start with ...")
+                    continue
+                n_gather += 1
+            cost = approx_tokens(thick_description(r)) + approx_tokens(json.dumps(thick_schema(r))) + 30
+            if out and used + cost > self.surface_tokens - 250:      # room for the task-start text
+                break
+            used += cost
+            out.append(r)
+        return out
+
+    def on_task_end(self, ctx: Any, episode: Any) -> None:
+        """The measured size of this task's skill surface (tool descriptions + schemas + task-start text)."""
+        try:
+            if self.surface:
+                ctx.log(self.name, "skill_surface", **self.surface)
+        except Exception:  # noqa: BLE001 -- a context without a log
+            pass
 
     def _env_ops(self) -> list[str] | None:
         try:
@@ -110,7 +149,13 @@ class SkillsPlugin(BasePlugin):
         match this task -- by the operations and entities their contracts name and the words of the instruction
         (describe.match_score) -- as ``skill__name(args) -- does ...; verifies ...``, with the request to prefer
         them over doing the same steps by hand; then, if room is left, advise-route skills as suggestions."""
-        from .describe import brief_lines
+        from .describe import approx_tokens, brief_lines, thick_brief
+        if self.thick:
+            recs = self._executable(task)
+            text = thick_brief(recs, prefix=TOOL_PREFIX)
+            self.offered = [{"skill": r.name, "score": 1.0} for r in recs]
+            self.surface = {**self.surface, "brief_tokens": approx_tokens(text)}
+            return text
         instruction = getattr(task, "instruction", "") or ""
         text, shown = brief_lines(self._executable(task), instruction, env_ops=self._env_ops(),
                                   max_skills=self.brief_skills, max_tokens=self.brief_tokens, prefix=TOOL_PREFIX)
@@ -136,14 +181,18 @@ class SkillsPlugin(BasePlugin):
         return backend_mismatch(rec, self.backend)
 
     def tools(self, task: Any) -> list[ToolSpec]:
-        from .describe import tool_description
+        from .describe import approx_tokens, thick_description, thick_schema, tool_description
         out = []
         self._listed = {}
+        n_tok = 0
         for r in self._executable(task):         # SWM3: a record queued for revalidation is not auto-executable
             self._listed[r.name] = (r.version, r.full_digest)
-            out.append(ToolSpec(TOOL_PREFIX + r.name, tool_description(r),
-                                r.tool_schema or {"type": "object", "properties": {}},
-                                self._handler(r.name), self.name))
+            desc = thick_description(r) if self.thick else tool_description(r)
+            schema = thick_schema(r) if self.thick else (r.tool_schema or {"type": "object", "properties": {}})
+            n_tok += approx_tokens(TOOL_PREFIX + r.name) + approx_tokens(desc) + approx_tokens(json.dumps(schema))
+            out.append(ToolSpec(TOOL_PREFIX + r.name, desc, schema, self._handler(r.name), self.name))
+        self.surface = {**self.surface, "tools": len(out), "tool_tokens": n_tok,
+                        "skills": [t.name[len(TOOL_PREFIX):] for t in out]}
         if self.planner and out:
             from .planner import plan_tool
             out.append(plan_tool(self))
@@ -297,6 +346,15 @@ class SkillsPlugin(BasePlugin):
                         "deferred_component_checks": ex.deferred[:6] or None})
         self.uses.append(use)
         ctx.log(self.name, "skill_use", **use)
+        # decision 3: what a LATER observation of the episode could contradict -- the writes this use made, and
+        # where the episode stood when it returned (kept out of the logged / stored use)
+        use["_writes"] = [{"action": x["action"], "args": x["args"], "obs": x.get("obs", "")}
+                          for x in executed if x.get("write") and x.get("ok")]
+        use["_after"] = len(getattr(ctx, "transitions", []) or [])
+        if ok and fc is not None and rec.provenance.kind == "compiled":
+            # SWM3 thick skills: a compact, structured result that REPLACES the raw observations (fields only)
+            return ToolResult(True, json.dumps({"ok": True, "verified": True, "result": run.result},
+                                               default=str)[:12000])
         obs = {"ok": ok, "result": run.result if ok or fc is None else None, "error": run.error[:500] or None,
                "violations": run.violations[:5] or None, "actions": [x.get("key") for x in logs][:40],
                "readbacks": [{"check": r["description"], "holds": r["holds"]} for r in readbacks] or None,
@@ -333,7 +391,39 @@ class SkillsPlugin(BasePlugin):
             return []
 
     # -------------------------------------------------------------------------------------------- L3
-    def settle(self, *, episode_ok: bool | None) -> list[Any]:
+    def contradiction(self, use: dict[str, Any], transitions: Any) -> str:
+        """Decision 3: was the effect a writing skill claimed CONTRADICTED by a later observation of the same
+        episode? A read the agent (or anyone) made after the use, of the object the adapter's read-back probe of
+        that write names, on which the probe's predicate does not hold -- looked for only up to the next write of
+        the episode (after it the state is someone else's doing). "" = no contradiction observed."""
+        writes = use.get("_writes") or []
+        later = list(transitions or [])[int(use.get("_after") or 0):]
+        if not writes or not later:
+            return ""
+        for w in writes:
+            try:
+                probes = self.adapter.readback_probes(w["action"], w["args"], w.get("obs", ""))
+            except Exception:  # noqa: BLE001
+                probes = []
+            for p in probes:
+                for tr in later:
+                    act, a = getattr(tr, "action", None), dict(getattr(tr, "args", {}) or {})
+                    try:
+                        if self.adapter.is_write(act, a):
+                            break
+                    except Exception:  # noqa: BLE001
+                        break
+                    if act == p.action and a == dict(p.args) and getattr(tr, "ok", False):
+                        try:
+                            holds = bool(p.predicate(True, str(getattr(tr, "observation", ""))))
+                        except Exception:  # noqa: BLE001
+                            holds = True
+                        if not holds:
+                            return f"{p.description}: a later read of the episode (step {getattr(tr, 'step', '?')}) " \
+                                   "shows otherwise"
+        return ""
+
+    def settle(self, *, episode_ok: bool | None, transitions: Any = None) -> list[Any]:
         """Record this episode's uses as L3 evidence once the scalar feedback is known; returns the records."""
         from .maintain import record_use
         out = []
@@ -345,12 +435,18 @@ class SkillsPlugin(BasePlugin):
             rec = self.library.get(u["skill"], u["version"])
             if rec is not None:
                 code = str((u.get("failure") or {}).get("code") or "")
+                contra = self.contradiction(u, transitions) if u.get("ok") else ""
+                u = {k: v for k, v in u.items() if not k.startswith("_")}
+                if contra:                     # decision 3: a later observed contradiction of the claimed effect
+                    u = {**u, "ok": False, "failure": {"code": "EFFECT_CONTRADICTED", "reason": contra[:300]}}
+                    code = "EFFECT_CONTRADICTED"
                 out.append(record_use(self.library, rec, ok=u["ok"], readbacks_hold=u.get("readbacks_hold"),
                                       episode_ok=episode_ok, run_id=self.run_id, detail=u,
                                       adapter=self.adapter, smap=self._map(),
                                       code={"POSTCONDITION_FALSE": "POSTCONDITION_FAILED",
                                             "INVARIANT_VIOLATED": "INVARIANT_FAILED",
-                                            "PARTIAL_EXECUTION": "POSTCONDITION_FAILED"}.get(code, "")))
+                                            "PARTIAL_EXECUTION": "POSTCONDITION_FAILED",
+                                            "EFFECT_CONTRADICTED": "EFFECT_CONTRADICTED"}.get(code, "")))
         self.uses = []
         return out
 

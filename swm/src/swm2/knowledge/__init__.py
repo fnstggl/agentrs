@@ -22,7 +22,8 @@ from .consolidate import (ConsolidationReport, DuplicateGroup, MergeCandidate, c
 from .docket import (OVERFLOW_POLICIES, DocketItem, SettleMatch, advance, as_dicts, close_question,
                      contradiction_question, docket, open_question, promote_deferred, settleable)
 from .hygiene import (POLICY_DEFAULTS, DuplicateCandidate, EpisodeIndex, WritePolicy, claim_signature,
-                      identifier_tokens, outcome_claim, outcome_gate, policy_of, promotion_check, support_episodes,
+                      identifier_tokens, outcome_claim, outcome_gate, outcome_gate_for, grading_claims,
+                      negative_outcome_claim, policy_of, promotion_check, support_episodes,
                       unresolved_contradictions, widening_check, widens, write_duplicates)
 from .gitstore import AUTHOR_EMAIL_DOMAIN, canonical_author, git_identity
 from .repository import (HAND_EDIT_AUTHOR, CommitResult, LockError, Repository, SnapshotInfo, Transaction,
@@ -47,6 +48,7 @@ __all__ = [
     "record_contradiction", "resolve_contradiction", "compression_report", "ConsolidationReport",
     "DuplicateGroup", "MergeCandidate", "BM25Index", "CorpusStats", "HashingEmbedder", "tokenize",
     "merge_duplicate", "contradiction_question", "POLICY_DEFAULTS", "WritePolicy", "policy_of", "EpisodeIndex",
-    "DuplicateCandidate", "claim_signature", "identifier_tokens", "outcome_claim", "outcome_gate", "promotion_check",
+    "DuplicateCandidate", "claim_signature", "identifier_tokens", "outcome_claim", "outcome_gate", "outcome_gate_for", "grading_claims", "negative_outcome_claim",
+    "promotion_check",
     "support_episodes", "unresolved_contradictions", "widening_check", "widens", "write_duplicates",
 ]

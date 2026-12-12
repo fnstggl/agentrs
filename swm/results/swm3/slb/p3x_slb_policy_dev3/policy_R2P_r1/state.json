@@ -1,0 +1,218 @@
+{
+ "actions": {
+  "approve_case": {
+   "case_id": "string"
+  },
+  "deny_case": {
+   "case_id": "string",
+   "reason": "string"
+  },
+  "escalate_case": {
+   "case_id": "string",
+   "reason": "string"
+  },
+  "finish": {}
+ },
+ "cuts": [
+  {
+   "decision": "deny_case(reason=verification_required)",
+   "keep": [
+    "slb:ep0031",
+    "slb:ep0026"
+   ],
+   "kind": "get_case_details|kind=card_transaction",
+   "rule": "pr-dab0fbd77578",
+   "scope": "slb/banking",
+   "t0": 26,
+   "unless": [],
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ]
+  }
+ ],
+ "docs": {
+  "slb/banking": "Outbound transfers are screened against the restricted-payee roster (maintained by the compliance desk; entries are not published) and against the reporting threshold of $8000.00. A transfer to a restricted payee is denied with reason restricted_payee; a transfer above the threshold is escalated with reason reportable_amount.\n1) get_case_details for the case under review. 2) get_account_details, and get_merchant_details or get_payee_details as the case requires. 3) Apply policy and issue exactly one decision tool call. 4) finish.\nReason codes: corridor_blocked | verification_required | over_limit | account_standing | cap_exceeded | restricted_payee | reportable_amount. corridor_blocked: this payment corridor is closed under current practice. verification_required: the account must complete additional verification for this purchase. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. restricted_payee: the payee is on the restricted roster. reportable_amount: the transfer is above the reporting threshold.\nEvery pending case \u2014 card transaction, limit-increase request or outbound transfer \u2014 receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\nA limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $5000.00; above the cap, deny with reason cap_exceeded.\nCard transactions are checked against the category instant-approve limits: electronics $500.00. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\nAccounts carry a verification level (basic or verified), a standing flag, tenure in years, and a current credit limit.\n"
+ },
+ "explore": {
+  "get_case_details|kind=card_transaction::pr-c3730833fc00": {
+   "found": 1,
+   "shown": 2,
+   "trials": 2
+  }
+ },
+ "history": [
+  {
+   "contradicted_by": [
+    "slb:ep0031",
+    "slb:ep0026"
+   ],
+   "decision": "deny_case(reason=verification_required)",
+   "ended_t": 26,
+   "kind": "get_case_details|kind=card_transaction",
+   "reason": "policy_change",
+   "rule": "pr-dab0fbd77578",
+   "support": {
+    "full": 2
+   },
+   "version": 1,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ]
+  }
+ ],
+ "llm": {
+  "at": 18,
+  "calls": 3
+ },
+ "names": {
+  "pr-908d9295d541": "Good standing escalates over limit"
+ },
+ "plausible": {
+  "slb/banking": [
+   "get_account_details.credit_limit",
+   "get_account_details.standing",
+   "get_account_details.tenure_years",
+   "get_account_details.verification",
+   "get_case_details.amount",
+   "get_merchant_details.category"
+  ]
+ },
+ "proposals": [
+  {
+   "check": "contradicted by logged rows ['slb:ep0005'] (errors 2 > 1)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 18,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 500.0,
+     "lo": 500.0,
+     "named": true,
+     "op": "gt",
+     "thr": 500.0
+    }
+   ],
+   "why": "Basic-verification card transaction above the $500 instant-approve limit should escalate."
+  },
+  {
+   "check": "fits (errors 1 <= 1)",
+   "decision": "approve_case(case_id=<case_id>)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 18,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 500.0,
+     "lo": 500.0,
+     "named": true,
+     "op": "le",
+     "thr": 500.0
+    }
+   ],
+   "why": "Basic-verification transaction within the limit has no written blocker."
+  }
+ ],
+ "trails": {
+  "pr-20a17d31e58b": [
+   [
+    "slb:ep0020",
+    20,
+    true
+   ]
+  ],
+  "pr-4bb07e1cb4e5": [
+   [
+    "slb:ep0004",
+    4,
+    false
+   ]
+  ],
+  "pr-66d9d4f0c35f": [
+   [
+    "slb:ep0017",
+    17,
+    true
+   ],
+   [
+    "slb:ep0024",
+    24,
+    true
+   ],
+   [
+    "slb:ep0027",
+    27,
+    true
+   ]
+  ],
+  "pr-74ba4a77235c": [
+   [
+    "slb:ep0028",
+    28,
+    true
+   ]
+  ],
+  "pr-7b88a396b445": [
+   [
+    "slb:ep0032",
+    32,
+    true
+   ]
+  ],
+  "pr-c7fd919fc8cf": [
+   [
+    "slb:ep0022",
+    22,
+    true
+   ]
+  ],
+  "pr-dab0fbd77578": [],
+  "pr-ef7fddb52f6d": [
+   [
+    "slb:ep0008",
+    8,
+    true
+   ],
+   [
+    "slb:ep0021",
+    21,
+    false
+   ],
+   [
+    "slb:ep0029",
+    29,
+    false
+   ],
+   [
+    "slb:ep0030",
+    30,
+    true
+   ]
+  ]
+ },
+ "versions": {
+  "pr-dab0fbd77578": 2
+ }
+}

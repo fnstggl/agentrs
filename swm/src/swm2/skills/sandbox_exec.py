@@ -59,7 +59,8 @@ class EffectBroker(Broker):
                  max_actions: int = 40, max_obs_chars: int = 20000, dry_run: bool = False,
                  contract: dict | None = None, skill_args: dict | None = None,
                  normalize: Callable[[str, dict], Any] | None = None,
-                 obs_filter: Callable[[str, dict, bool, Any, list], Any] | None = None):
+                 obs_filter: Callable[[str, dict, bool, Any, list], Any] | None = None,
+                 read_only: bool = False):
         caps = list(dict.fromkeys(capabilities))
         super().__init__(execute, allowed_actions=caps, max_actions=max_actions, max_obs_chars=max_obs_chars)
         self.capabilities = caps
@@ -76,6 +77,10 @@ class EffectBroker(Broker):
         self.contract_violations: list[str] = []
         # review 3 (R2.8b iv): validation only -- what the skill reads in the counterfactual read-back run
         self.obs_filter = obs_filter
+        # SWM3 thick skills: a READ-ONLY skill (a gather skill; any record without a declared write) gets no write
+        # through, whatever capability matches: the request is refused before it reaches the environment
+        self.read_only = bool(read_only)
+        self.write_attempts: list[str] = []
 
     def handle(self, action: Any, args: Any) -> dict:
         if not isinstance(action, str) or not isinstance(args, dict):
@@ -87,6 +92,13 @@ class EffectBroker(Broker):
             return self._refuse(action, args, f"unparsable request: {type(exc).__name__}")
         if not any(capability_matches(c, key) for c in self.capabilities):
             return self._refuse(action, args, f"undeclared effect {key!r} (granted: {self.capabilities})")
+        if write and self.read_only:
+            self.write_attempts.append(str(key)[:200])
+            self.contract_violations.append(f"read-only skill attempted the write {str(key)[:200]}")
+            self.log.append({"action": action, "args": loggable_args(args), "verdict": "refused", "ok": False,
+                             "key": str(key)[:500], "write": True, "obs": "",
+                             "reason": "read-only skill: writes are refused"})
+            return {"refused": "read-only skill: writes are refused"}
         if write and self.checker is not None:
             why = self.checker.check(action, args, key)
             if why:

@@ -1,0 +1,67 @@
+== S_r1: 36 serving tasks ==
+OWN vs SKILL-RUN ENVIRONMENT ACTIONS per task, blocks of 12 tasks in stream order
+tasks  n   own_actions  skill_actions  probe_actions  skill_share  tasks_using_skills  attempted  succeeded  refused_precondition  refused_other  postcondition_failed  failed_other  turns  prompt_tokens  cost_per_task  score
+1-12   12  4.667        4.333          0.5            0.481        9                   12         12         0                     0              0                     0             6.667  13591.417      0.00267        0.833
+13-24  12  1.167        9.667          2.0            0.892        12                  24         24         0                     0              0                     0             4.333  10289.083      0.00278        0.667
+25-36  12  1.583        9.833          2.0            0.861        12                  24         24         0                     0              0                     0             4.917  12886.583      0.00298        0.833
+
+SKILL LIBRARY SIZE BY STATE (after every 5th acquisition job)
+episode  candidate  admitted_L1  admitted_L2  trusted  suspect  retired  executable
+ep0005   0          0            1            0        0        1        1         
+ep0010   0          0            4            0        0        2        4         
+ep0015   0          0            3            1        0        3        4         
+ep0020   0          0            2            2        0        3        4         
+ep0025   0          0            2            2        0        3        4         
+ep0030   0          0            2            2        0        3        4         
+ep0035   0          0            1            3        0        3        4         
+ep0036   0          0            1            3        0        3        4         
+
+ACQUISITION {
+ "candidates": 7,
+ "by_stage": {
+  "admitted": 4,
+  "covered": 3
+ },
+ "synthesized": 4,
+ "by_status": {
+  "admitted_L2": 4
+ },
+ "rungs": {
+  "synthesis": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "static_gate": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "L1": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "rules": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "contract": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  },
+  "L2": {
+   "pass": 4,
+   "fail": 0,
+   "short": 0
+  }
+ },
+ "parked": [],
+ "spent_usd": 0.0,
+ "synth_calls": 0,
+ "repair_calls": 0,
+ "reused_calls": 0,
+ "retests": {}
+}

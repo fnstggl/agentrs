@@ -38,7 +38,7 @@ from .dialect import DialectError
 from .envs import release_env
 from .equivalence import Step, compare, generated_ids, normalised_writes
 from .generalize import ground_args
-from .record import (L2_MIN_INSTANCES, EvidenceItem, RegressionCase, SkillRecord, StatusError)
+from .record import (L2_MIN_INSTANCES, EvidenceItem, RegressionCase, SkillRecord, StatusError, read_only)
 from .sandbox_exec import UNAVAILABLE, EffectBroker, backend_family, run_sandboxed, select_backend
 from .signature import ArgumentError, Signature, coerce_args
 from .static_gate import GateReport, apply_report, static_gate
@@ -267,7 +267,8 @@ class Validator:
         env, _task = ad.make(instance_ref)
         try:
             broker = EffectBroker(env.execute, [e.key for e in rec.effects], key_fn=ad.action_key,
-                                  is_write=ad.is_write, max_actions=self.max_actions, obs_filter=obs_filter)
+                                  is_write=ad.is_write, max_actions=self.max_actions, obs_filter=obs_filter,
+                                  read_only=read_only(rec))
             run = run_sandboxed(sources, rec.name, args, broker, namespace=namespace, limits=self.limits,
                                 backend=self.backend)
             return run, list(broker.log)
@@ -288,7 +289,7 @@ class Validator:
         env, _task = ad.make(case.instance_ref)           # a fresh copy of the instance
         execute = env.execute if execute_wrapper is None else execute_wrapper(env.execute)
         broker = EffectBroker(execute, [e.key for e in rec.effects], key_fn=ad.action_key, is_write=ad.is_write,
-                              max_actions=self.max_actions)
+                              max_actions=self.max_actions, read_only=read_only(rec))
         run = run_sandboxed(sources, rec.name, args, broker, namespace=namespace, limits=self.limits,
                             backend=self.backend)
         executed = [a for a in broker.log if a["verdict"] == "executed"]
@@ -298,10 +299,18 @@ class Validator:
         if not run.ok:
             reasons.append(f"run failed: {run.error_type or 'violation'} {run.error[:200]}".strip())
             reasons += run.violations[:5]
+        if broker.write_attempts:
+            reasons.append(f"read-only skill attempted a write ({broker.write_attempts[0]}): refused by the broker")
+        # SWM3 thick skills: the REPLAY path of a read-only skill (decision 2) -- its requests against the lookups
+        # the agent made on this real instance, its returned fields against what those observations contained
+        replay = None
+        if case.expected_reads:
+            replay = replay_reads(broker.log, run.result if run.ok else None, case.expected_reads)
+            reasons += replay["fail"]
         # request equivalence (agent-visible requests)
         eq = None
         writes = normalised_writes(steps, ad)
-        has_ref = bool(case.expected_requests) or case.level == "L1"
+        has_ref = bool(case.expected_requests) or case.level == "L1" or bool(case.expected_reads)
         if has_ref:
             e = compare(writes, case.expected_requests, require_all=case.require_all,
                         declares_writes=bool(rec.writes()))
@@ -331,8 +340,13 @@ class Validator:
             reasons.append(f"{unconfirmed} write(s) without reference request or read-back (request-equivalence "
                            "only, and no reference on this instance)" if unconfirmed else
                            "no reference request on this instance and no write confirmed by a read-back")
+        elif replay is not None and not reasons and (not run.ok or replay["inconclusive"]):
+            verdict = "inconclusive"                      # nothing wrong, but not the lookups the agent made here
+            reasons += replay["inconclusive"]
         else:
             verdict = "pass" if not reasons else "fail"
+        if replay is not None:
+            eq = {**(eq or {}), "replay": {k: replay[k] for k in ("matched", "unmatched", "missed")}}
         res = CaseResult(case.case_id, case.level, case.instance_ref, verdict, reasons, run.ok, run.error, keys, eq,
                          readbacks, wall_s=round(time.time() - t0, 3),
                          writes_done=sorted({st.key for st in steps if st.write and st.ok}),
@@ -367,6 +381,107 @@ class Validator:
             row["reference_diff"] = d_ref
             row["harness_consistent"] = _subset_added(d_skill, d_ref)
         return self.audit.record(**row)
+
+
+def replay_reads(log: list[dict[str, Any]], result: Any, expected: list[dict[str, Any]]) -> dict[str, Any]:
+    """Decision 2: judge a run of a READ-ONLY skill on a real instance against the agent's own lookups there.
+
+    ``expected``: every successful read of the agent in that instance's trace ({"op", "args", "sha", "core"}).
+    -> {"fail": [...], "inconclusive": [...], "matched", "unmatched", "missed"}.
+
+    FAIL (any): an executed or attempted write; a read that did not succeed; a request with an operation the agent
+    used here as a root / flow lookup (``core``) but with other arguments (a wrong value flow); a request the agent
+    also made whose observation differs from the trace's (digest); a returned field that is not, by digest, one of
+    the observations the run read -- or an observation the run read that is not returned.
+    INCONCLUSIVE (no failure, but not a pass): a request the agent did not make on this instance, or a root / flow
+    lookup of the agent that the skill did not make. Order is not compared (the reads are independent requests).
+    A PASS therefore means: the skill's requests are lookups the agent made on this instance (same operations, same
+    arguments from the same sources), they cover the agent's root / flow lookups, and what it returns equals what
+    those observations contained."""
+    from .compile import obs_digest, request_id
+    out: dict[str, Any] = {"fail": [], "inconclusive": [], "matched": 0, "unmatched": [], "missed": []}
+    want = {request_id(e["op"], e.get("args") or {}): e for e in expected}
+    core_ops = {e["op"] for e in expected if e.get("core")}
+    got: dict[str, str] = {}
+    for e in log:
+        key = str(e.get("key") or e.get("action"))
+        if e.get("write") or e.get("verdict") == "dry_run_stop":
+            out["fail"].append(f"replay: the skill attempted a write ({key})")
+            continue
+        if e.get("verdict") != "executed":
+            out["fail"].append(f"replay: request {key} was refused ({str(e.get('reason'))[:80]})")
+            continue
+        if not e.get("ok"):
+            out["fail"].append(f"replay: read {key} failed ({str(e.get('obs'))[:80]})")
+            continue
+        rid = request_id(str(e.get("action")), e.get("args") or {})
+        sha = obs_digest(e.get("obs", ""))
+        got[rid] = sha
+        ref = want.get(rid)
+        if ref is None:
+            if str(e.get("action")) in core_ops:
+                out["fail"].append(f"replay: {key} was asked with arguments the agent never used on this instance "
+                                   "(the value does not come from where the agent took it)")
+            else:
+                out["unmatched"].append(rid[:120])
+        elif ref.get("sha") != sha:
+            out["fail"].append(f"replay: the observation of {key} differs from the one in the instance's trace")
+        else:
+            out["matched"] += 1
+    out["missed"] = [rid[:120] for rid, e in want.items() if e.get("core") and rid not in got]
+    if result is not None:
+        vals = list(result.values()) if isinstance(result, dict) else [result]
+        ret = sorted(obs_digest(v) for v in vals)
+        if ret != sorted(got.values()):
+            out["fail"].append("replay: the returned fields are not exactly the observations the run read "
+                               f"({len(ret)} returned, {len(got)} read)")
+    if not got and not out["fail"]:
+        out["fail"].append("replay: the skill made no read")
+    if out["unmatched"]:
+        out["inconclusive"].append(f"replay: {len(out['unmatched'])} request(s) the agent did not make on this "
+                                   f"instance: {out['unmatched'][:2]}")
+    if out["missed"]:
+        out["inconclusive"].append(f"replay: {len(out['missed'])} lookup(s) of the agent not made by the skill: "
+                                   f"{out['missed'][:2]}")
+    return out
+
+
+def unexercised_reads(rec: SkillRecord, cases: Iterable[CaseResult], adapter: Any = None,
+                      min_instances: int = L2_MIN_INSTANCES) -> list[str]:
+    """Read-only skills: every read call site must have run in passing cases of >= ``min_instances`` DISTINCT real
+    instances (a branch or a documentation read that only one instance ever took is not validated). Counted from
+    the broker logs: per operation, the number of call sites in the source must not exceed the number of requests
+    exercised that often -- an identical request (constant arguments) seen in that many instances counts one site
+    each; all other requests of the operation together count one."""
+    from collections import Counter, defaultdict
+
+    from .compile import request_id
+    from .dialect import extract_effects
+    passing = [c for c in cases if c.verdict == "pass"]
+    try:
+        ext = extract_effects(rec.code, rec.name, fetch_tool=getattr(adapter, "fetch_tool", None) or "\0",
+                              skill_names=set(rec.uses or []))
+    except Exception as exc:  # noqa: BLE001
+        return [f"(read call sites not extractable: {type(exc).__name__})"]
+    sites = Counter(x.key for x in ext.effects)
+    per_req: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for c in passing:
+        for e in c.log:
+            if e.get("verdict") == "executed" and e.get("ok") and not e.get("write"):
+                per_req[str(e.get("key"))][request_id(str(e.get("action")), e.get("args") or {})].add(c.instance_ref)
+    out = []
+    for k, n in sorted(sites.items()):
+        reqs = per_req.get(k, {})
+        const_sites = sum(1 for refs in reqs.values() if len(refs) >= min_instances)
+        other: set[str] = set()
+        for refs in reqs.values():
+            if len(refs) < min_instances:
+                other |= refs
+        seen = const_sites + (1 if len(other) >= min_instances else 0)
+        if seen < n:
+            out.append(f"{k}: {n} read call site(s) but only {seen} exercised on >= {min_instances} distinct "
+                       "instances (broker-counted)")
+    return out
 
 
 def _subset_added(d_skill: dict[str, Any], d_ref: dict[str, Any]) -> bool:
@@ -566,6 +681,9 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
         # review 3: the contract, the parameter rule and the read-back rule over every passing case (L1 + L2)
         l2_holds = _apply_rules(rec, l1 + l2, validator, sources, namespace=namespace, stage="L2")
         l2_holds += _contract_rung(library, rec, l1 + l2, validator, sources, namespace=namespace, stage="L2")
+        if read_only(rec) and any(c.expected_reads for c in rec.regression_cases):
+            # SWM3 thick skills: every read call site of a gather skill ran on >= 2 distinct real instances
+            l2_holds += [f"read-only: {x}" for x in unexercised_reads(rec, l1 + l2, validator.adapter)]
     if failed:
         # a known failing regression case blocks promotion (maintain.rerun would mark the skill suspect anyway)
         reasons.append(f"L2 blocked: failed on {failed}; passed on {sorted(passed)}: "
@@ -1050,4 +1168,5 @@ __all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Valid
            "lift_l2",
            "unexercised_writes", "effect_contract", "parameter_rule", "readback_rule", "effect_view", "pinned_schema",
            "l1_case", "reference_writes", "trace_steps", "reexecute", "l2_case_from_proposer", "l2_case_from_unit",
+           "replay_reads", "unexercised_reads",
            "ground_args"]

@@ -555,6 +555,8 @@ def cmd_analyze(a: argparse.Namespace) -> int:
                 "attempted", "succeeded", "refused_precondition", "refused_other", "postcondition_failed",
                 "failed_other", "unverified")},
             "tasks_using_skills": sum(1 for r in rs if (r.get("skill_actions") or 0) > 0),
+            "skill_surface_tokens": _mean([r.get("skill_surface_tokens") or 0 for r in rs]),
+            "probe_actions": _mean([r.get("probe_actions") or 0 for r in rs]),
             "exec_turns": _mean([r.get("exec_turns") or 0 for r in rs]),
             "exec_prompt_tokens": _mean([r.get("exec_prompt_tokens") or 0 for r in rs]),
             "cost_per_task_usd": round(cost(rs) / max(1, len(rs)), 5),
@@ -571,7 +573,13 @@ def cmd_analyze(a: argparse.Namespace) -> int:
     def rcost(r: dict[str, Any]) -> float:
         return sum(float(u.get("cost_usd", 0.0)) for k, u in (r.get("usage") or {}).items() if k != "learner_total")
 
+    def share(r: dict[str, Any]) -> float:
+        tot = float((r.get("own_actions") or 0) + (r.get("skill_actions") or 0))
+        return float(r.get("skill_actions") or 0) / tot if tot else 0.0
+
     paired_metrics = {"own_actions": lambda r: float(r.get("own_actions") or 0),
+                      "skill_share": share,
+                      "exec_completion_tokens": lambda r: float(r.get("exec_completion_tokens") or 0),
                       "skill_actions": lambda r: float(r.get("skill_actions") or 0),
                       "actions": lambda r: float(r.get("actions") or 0),
                       "exec_turns": lambda r: float(r.get("exec_turns") or 0),
@@ -591,8 +599,30 @@ def cmd_analyze(a: argparse.Namespace) -> int:
                 if arm == x and (y, rep, ref) in rows and r.get("own_actions") is not None:
                     bt.setdefault(ref, []).append(fn(r) - fn(rows[(y, rep, ref)]))
             pairs_use[f"{x}-{y}:{mname}"] = swm3dev.boot_cluster(bt)
+    # relative change of own actions per test task (x vs y on the same tasks), bootstrap over tasks: the mean of
+    # x's own actions divided by the mean of y's, minus 1 (SWM3 thick skills: the pre-registered primary metric)
+    rel: dict[str, Any] = {}
+    import random as _random
+    for x, y in itertools.permutations(names, 2):
+        both = [(float(rows[(x, rep, ref)].get("own_actions") or 0), float(rows[(y, rep, ref)].get("own_actions") or 0))
+                for (arm, rep, ref) in rows if arm == x and (y, rep, ref) in rows
+                and rows[(x, rep, ref)].get("own_actions") is not None]
+        if not both or not sum(b for _, b in both):
+            continue
+        rng = _random.Random(20261212)
+        pt = sum(a_ for a_, _ in both) / sum(b for _, b in both) - 1.0
+        bs = []
+        for _ in range(5000):
+            smp = [both[rng.randrange(len(both))] for _ in both]
+            den = sum(b for _, b in smp)
+            if den:
+                bs.append(sum(a_ for a_, _ in smp) / den - 1.0)
+        bs.sort()
+        rel[f"{x}-{y}:own_actions_rel"] = [round(pt, 4), round(bs[int(0.025 * len(bs))], 4),
+                                           round(bs[int(0.975 * len(bs)) - 1], 4), len(both)]
     plan = json.loads((out / "plan.json").read_text()) if (out / "plan.json").exists() else {}
     summary = {"out": str(out), "plan_sha256": plan.get("sha256"), "scenario": plan.get("scenario"),
+               "paired_rel_own_actions_ci95": rel,
                "non_ok_rows": n_bad, "per_arm": per_arm,
                "paired_diff_points_task_cluster_ci95": pairs,
                "paired_diff_use_task_cluster_ci95": pairs_use,

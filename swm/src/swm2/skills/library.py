@@ -64,6 +64,7 @@ from .record import (ADMITTED, ENTRY_STATUS, L2_MIN_INSTANCES, L3_USES_FOR_TRUST
                      EvidenceItem, SkillRecord, StatusError, check_transition, code_digest, record_id, route_for)
 
 SKILL_PURPOSES = ("skill_synthesize", "skill_repair")
+SERVE_FIELD, SERVE_ON, SERVE_OFF = "skills", "on", "off"   # Scope.where of every skill entry; see _entry
 
 
 class ProvenanceError(ValueError):
@@ -476,6 +477,8 @@ class SkillLibrary:
             errs += self._verify_derived(rec, _depth)
         elif p.kind == "v1_artifact":
             errs += self._verify_v1(rec)
+        elif p.kind == "compiled":               # SWM3 thick skills (compile.py)
+            errs += self._verify_compiled(rec)
         else:
             errs.append(f"unknown provenance kind {p.kind!r} (a skill must come from a learner LLM call)")
         return errs
@@ -569,6 +572,36 @@ class SkillLibrary:
             errs.append("the code is not the output of any verified llm call")
         return errs
 
+    def _verify_compiled(self, rec: SkillRecord) -> list[str]:
+        """SWM3 thick skills: a record compiled without an LLM. Its code must BE what the registered compiler renders
+        from the spec it carries (so nothing but that template can be in it), the spec must validate, a gather spec
+        may name read operations only, the record names the trace steps it was mined from, and -- as for a
+        fake-model call -- a record mined from a mechanics run (origin "fake") is accepted only with allow_fake."""
+        from . import compile as C
+        p = rec.provenance
+        comp = rec.meta.get("compiled") if isinstance(rec.meta.get("compiled"), dict) else None
+        if comp is None or comp.get("compiler") != p.transform or p.transform not in C.COMPILERS:
+            return [f"compiled record without a known compiler ({p.transform!r}) and spec"]
+        spec = comp.get("spec")
+        errs = [f"spec: {e}" for e in C.check_spec(spec)]
+        if errs:
+            return errs
+        try:
+            code = C.render(p.transform, spec)
+        except Exception as e:  # noqa: BLE001
+            return [f"the spec does not compile: {e}"[:200]]
+        if _norm_code(code) != _norm_code(rec.code):
+            errs.append(f"code is not {p.transform}(spec)")
+        if not all(str(s).startswith("trace:") for s in p.source_transitions):
+            errs.append("a compiled record names the captured trace steps it was mined from")
+        if p.llm_call_ids:
+            errs.append("a compiled record has no llm call")
+        if p.origin not in ("live", "fake"):
+            errs.append(f"unknown origin {p.origin!r} of the traces it was mined from")
+        elif p.origin == "fake" and not self.allow_fake:
+            errs.append("compiled from the traces of a fake-model run: accepted only in mechanics mode (allow_fake)")
+        return errs
+
     def _verify_derived(self, rec: SkillRecord, depth: int) -> list[str]:
         p = rec.provenance
         if depth > 8:
@@ -635,7 +668,10 @@ class SkillLibrary:
         derived = list(dict.fromkeys(s.replace("\n", " ")[:200] for s in rec.provenance.source_transitions if s))
         scope = rec.meta.get("scope") or []
         tags = list(dict.fromkeys(["skill", rec.status] + ([rec.unit_key.split("|")[0]] if rec.unit_key else [])))
-        return Entry(id=rec.record_id, kind="skill", brief=rec.brief(), body=body, scope=Scope(paths=list(scope)),
+        # SWM3 (clean no-skills control): where={"skills": ["on"]} -- a system that runs with the skills component
+        # off retrieves with the situation {"skills": "off"} (core.system), so no admitted-skill text is served there
+        return Entry(id=rec.record_id, kind="skill", brief=rec.brief(), body=body,
+                     scope=Scope(paths=list(scope), where={SERVE_FIELD: [SERVE_ON]}),
                      status=ENTRY_STATUS[rec.status], derived_from=derived, evidence_for=ev_for,
                      evidence_against=ev_against, tags=tags, payload=json.loads(json.dumps(rec.to_payload())),
                      payload_type=PAYLOAD_TYPE,
@@ -761,9 +797,16 @@ class SkillLibrary:
         supersede = None
         if new in ADMITTED:
             # the new version replaces an older version once it is admitted at least as high (never before)
+            # SWM3 decision 4 (thick skills): a COMPILED version of the same unit, re-compiled from more experience,
+            # supersedes its predecessor once it has passed the whole ladder (admitted_L2) -- also a predecessor
+            # that use evidence had made trusted, which could otherwise never be replaced (the new version gets no
+            # use while the old one is current). A quarantine of the new version rolls the old one back in.
+            ladder = new in ("admitted_L2", "trusted") and rec.provenance.kind == "compiled" and \
+                bool(rec.meta.get("supersedes_on_ladder"))
             for old in self.versions(rec.name):
                 if old.version < rec.version and old.status != "retired" and \
-                        LEVEL_RANK.get(old.level, 0) <= LEVEL_RANK[new]:
+                        (LEVEL_RANK.get(old.level, 0) <= LEVEL_RANK[new] or
+                         (ladder and old.provenance.kind == "compiled" and old.status in ADMITTED)):
                     supersede = old.record_id
                     break
         self._write(rec, f"skill {rec.record_id}: {stored.status} -> {new} ({reason[:120]})", t=t,

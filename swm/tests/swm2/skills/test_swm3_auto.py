@@ -294,16 +294,35 @@ def test_unconfirmed_effect_quarantines_and_the_executor_continues_by_hand(tmp_p
 
 
 def test_quarantine_for_a_failed_episode_only_is_retested_with_a_bound(tmp_path):
-    """A use whose own checks were TRUE in an episode that scored 0 (the toy executor's wrong decisions): the
-    version is quarantined by the L3 rule and retested on its regression cases by the job, at most 3 times in a row."""
+    """SWM3 decision 3 (thick-skills round). A use whose own checks were TRUE in an episode that scored 0 (the toy
+    executor's wrong decisions) is INCONCLUSIVE: no quarantine, no promotion. The consecutive-failure safeguard is
+    kept: ``maintain.MAX_INCONCLUSIVE_STREAK`` such uses in a row quarantine the version (USE_FAILED), and the job
+    retests it on its regression cases, at most 3 times in a row."""
+    from swm2.skills.maintain import MAX_INCONCLUSIVE_STREAK
     dev = ToyShopDev(n_tasks=20, seed=0, orders_per_task=(2, 2), p_pending=0.0)
     swm = H.toy_system(tmp_path / "sys")
     swm.run_stream(dev, dev.task_refs(), stream="t")
     ev = H.events(tmp_path / "sys")
+    settles = [e for e in ev if e["kind"] == "settle"]
+    first_bad = next(e for e in settles if e["episode_ok"] is False)
+    assert first_bad["settled"] and all(u["use"]["ok"] and u["status_after"] in ("admitted_L2", "trusted")
+                                        for u in first_bad["settled"])               # not quarantined by the episode
+    rec = swm.skills.library.get("do_escalate")
+    l3 = [e.verdict for e in rec.evidence if e.level == "L3"]
+    assert "inconclusive" in l3 and rec.uses_ok == l3.count("pass")                  # and not counted as a use
+    # the safeguard: only a run of MAX_INCONCLUSIVE_STREAK inconclusive uses ends in a quarantine ...
+    runs, n = [], 0
+    for v in l3:
+        n = n + 1 if v != "pass" else 0
+        if v == "fail":
+            runs.append(n)
+            n = 0
+    assert runs and all(r == MAX_INCONCLUSIVE_STREAK for r in runs)
+    # ... which the job answers with its bounded retest on the regression cases
     rt = [e for e in ev if e["kind"] == "auto_retest"]
-    assert rt and all(e["status"] in ("admitted_L2", "trusted", "suspect") for e in rt)
+    assert len(rt) == len(runs) and all(e["status"] in ("admitted_L2", "trusted", "suspect") for e in rt)
     assert max(e["retest"] for e in rt) <= swm.skills.auto.max_retests
-    assert any(e["status"] == "admitted_L2" for e in rt)                         # back in service after its cases pass
+    assert any(e["status"] in ("admitted_L2", "trusted") for e in rt)                # back in service after its cases pass
     settled = [u for e in ev if e["kind"] == "settle" for u in e["settled"]]
     assert any(u["status_after"] == "suspect" and u["use"]["ok"] for u in settled)
     swm.close()

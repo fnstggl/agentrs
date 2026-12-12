@@ -1,0 +1,222 @@
+{
+ "check": "swm3.accept_skills",
+ "root": "/tmp/m1_copy",
+ "mechanics_only": false,
+ "backend": "nsbox",
+ "anchor": {
+  "run_log": "/tmp/m1_copy/skills/skill_runs.jsonl",
+  "run_log_exists": true
+ },
+ "by_stored_status": {
+  "trusted": 4,
+  "retired": 3
+ },
+ "skills": {
+  "s-act-approve-case-v1": {
+   "status": "trusted",
+   "lifecycle": "ACTIVE",
+   "origin": "live",
+   "admitted_through_library_api": {
+    "ok": true,
+    "why": []
+   },
+   "resolvable_real_instance_evidence": {
+    "ok": true,
+    "why": [],
+    "instances": [
+     "s0004",
+     "s0007"
+    ]
+   },
+   "contract_with_pre_and_post": {
+    "ok": true,
+    "why": [],
+    "version": 1,
+    "pre": 4,
+    "post": 1
+   },
+   "contract_passed_the_non_vacuity_rung": {
+    "ok": true,
+    "runs": [
+     "vr-309a039d70563e74cd7b",
+     "vr-df7f4dbc2b94894c69fb"
+    ],
+    "why": []
+   },
+   "execute_use_with_postconditions_true": {
+    "ok": true,
+    "n": 43,
+    "runs": [
+     "vr-d2073fc41882865f9d2d",
+     "vr-9a9e685f76fef47c97f5",
+     "vr-dc1dfa4759a1eca55bcd",
+     "vr-c839102a85bf6bcc8400",
+     "vr-0027170cf77cb09a1642"
+    ],
+    "why": []
+   }
+  },
+  "s-act-deny-case-v1": {
+   "status": "trusted",
+   "lifecycle": "ACTIVE",
+   "origin": "live",
+   "admitted_through_library_api": {
+    "ok": true,
+    "why": []
+   },
+   "resolvable_real_instance_evidence": {
+    "ok": true,
+    "why": [],
+    "instances": [
+     "s0006",
+     "s0010"
+    ]
+   },
+   "contract_with_pre_and_post": {
+    "ok": true,
+    "why": [],
+    "version": 1,
+    "pre": 6,
+    "post": 2
+   },
+   "contract_passed_the_non_vacuity_rung": {
+    "ok": true,
+    "runs": [
+     "vr-5f6d27206a89d6af104a",
+     "vr-cbe17689afcbaa45aecf"
+    ],
+    "why": []
+   },
+   "execute_use_with_postconditions_true": {
+    "ok": true,
+    "n": 5,
+    "runs": [
+     "vr-323d58b325a120498dcf",
+     "vr-57eb50d7c888ca00add5",
+     "vr-6eefc962c16e7efa01cf",
+     "vr-7a865dfa98bf0112fa84",
+     "vr-0d371adbf15429c66932"
+    ],
+    "why": []
+   }
+  },
+  "s-act-escalate-case-v1": {
+   "status": "trusted",
+   "lifecycle": "ACTIVE",
+   "origin": "live",
+   "admitted_through_library_api": {
+    "ok": true,
+    "why": []
+   },
+   "resolvable_real_instance_evidence": {
+    "ok": true,
+    "why": [],
+    "instances": [
+     "s0005",
+     "s0009"
+    ]
+   },
+   "contract_with_pre_and_post": {
+    "ok": true,
+    "why": [],
+    "version": 1,
+    "pre": 6,
+    "post": 2
+   },
+   "contract_passed_the_non_vacuity_rung": {
+    "ok": true,
+    "runs": [
+     "vr-455ea7e8cdedab97bc85",
+     "vr-960673a43abd2c0f0505"
+    ],
+    "why": []
+   },
+   "execute_use_with_postconditions_true": {
+    "ok": true,
+    "n": 5,
+    "runs": [
+     "vr-70d9c9bb5be3a66a73b5",
+     "vr-edde009fe7344f1aa577",
+     "vr-b018fd23148c05025c02",
+     "vr-d46a0ba37e1fbf9c7b6b",
+     "vr-5bf31bc5035f3f4cd014"
+    ],
+    "why": []
+   }
+  },
+  "s-gather-case-v4": {
+   "status": "trusted",
+   "lifecycle": "ACTIVE",
+   "origin": "live",
+   "admitted_through_library_api": {
+    "ok": true,
+    "why": []
+   },
+   "resolvable_real_instance_evidence": {
+    "ok": true,
+    "why": [],
+    "instances": [
+     "s0003",
+     "s0006",
+     "s0007",
+     "s0009",
+     "s0010",
+     "s0012",
+     "s0013",
+     "s0018"
+    ]
+   },
+   "contract_with_pre_and_post": {
+    "ok": true,
+    "why": [],
+    "version": 2,
+    "pre": 6,
+    "post": 3
+   },
+   "contract_passed_the_non_vacuity_rung": {
+    "ok": true,
+    "runs": [
+     "vr-b14ba680c6b39137e929"
+    ],
+    "why": []
+   },
+   "execute_use_with_postconditions_true": {
+    "ok": true,
+    "n": 46,
+    "runs": [
+     "vr-e791c8e2c77db75255db",
+     "vr-4fa6ced724c490a93bec",
+     "vr-378cd5d8192ff574ff41",
+     "vr-8a6f06a92d3261c3ea91",
+     "vr-bfc7603bd8ee145c5311"
+    ],
+    "why": []
+   }
+  }
+ },
+ "passing_before_reload": [
+  "s-act-approve-case-v1",
+  "s-act-deny-case-v1",
+  "s-act-escalate-case-v1",
+  "s-gather-case-v4"
+ ],
+ "reload": {
+  "ok": true,
+  "same_admitted_set": true,
+  "survived": [
+   "s-act-approve-case-v1",
+   "s-act-deny-case-v1",
+   "s-act-escalate-case-v1",
+   "s-gather-case-v4"
+  ]
+ },
+ "passing": [
+  "s-act-approve-case-v1",
+  "s-act-deny-case-v1",
+  "s-act-escalate-case-v1",
+  "s-gather-case-v4"
+ ],
+ "verdict": "PASS",
+ "exit_code": 0,
+ "reason": "4 skill(s) admitted through the library API with real-instance evidence that resolves to recorded runs, a non-vacuous contract, a recorded live execute-route use with postconditions TRUE, and reload survival"
+}

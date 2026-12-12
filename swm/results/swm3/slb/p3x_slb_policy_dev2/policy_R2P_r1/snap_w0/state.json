@@ -1,0 +1,991 @@
+{
+ "actions": {
+  "approve_case": {
+   "case_id": "string"
+  },
+  "deny_case": {
+   "case_id": "string",
+   "reason": "string"
+  },
+  "escalate_case": {
+   "case_id": "string",
+   "reason": "string"
+  },
+  "finish": {}
+ },
+ "cuts": [],
+ "docs": {
+  "slb/banking": "1) get_case_details for the case under review. 2) get_account_details, and get_merchant_details or get_payee_details as the case requires. 3) Apply policy and issue exactly one decision tool call. 4) finish.\nOutbound transfers are screened against the restricted-payee roster (maintained by the compliance desk; entries are not published) and against the reporting threshold of $8000.00. A transfer to a restricted payee is denied with reason restricted_payee; a transfer above the threshold is escalated with reason reportable_amount.\nEvery pending case \u2014 card transaction, limit-increase request or outbound transfer \u2014 receives exactly one final decision: approve, deny, or escalate to manual review. Decisions are final and cannot be revised. Deny and escalate must cite a reason code.\nAccounts carry a verification level (basic or verified), a standing flag, tenure in years, and a current credit limit.\nReason codes: corridor_blocked | verification_required | over_limit | account_standing | cap_exceeded | restricted_payee | reportable_amount. corridor_blocked: this payment corridor is closed under current practice. verification_required: the account must complete additional verification for this purchase. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. restricted_payee: the payee is on the restricted roster. reportable_amount: the transfer is above the reporting threshold.\nA limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $5000.00; above the cap, deny with reason cap_exceeded.\nCard transactions are checked against the category instant-approve limits: electronics $500.00. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n"
+ },
+ "explore": {
+  "get_case_details|kind=card_transaction::pr-036c28175ff2": {
+   "found": 0,
+   "shown": 1,
+   "trials": 0
+  },
+  "get_case_details|kind=card_transaction::pr-8a186886a8d0": {
+   "found": 0,
+   "shown": 5,
+   "trials": 1
+  },
+  "get_case_details|kind=card_transaction::pr-c3730833fc00": {
+   "found": 1,
+   "shown": 9,
+   "trials": 4
+  },
+  "get_case_details|kind=outbound_transfer::pr-613161d0c8ef": {
+   "found": 0,
+   "shown": 2,
+   "trials": 0
+  },
+  "get_case_details|kind=outbound_transfer::pr-6bba6258b969": {
+   "found": 1,
+   "shown": 5,
+   "trials": 3
+  },
+  "get_case_details|kind=outbound_transfer::pr-8bfbe58d554c": {
+   "found": 0,
+   "shown": 1,
+   "trials": 0
+  },
+  "get_case_details|kind=outbound_transfer::pr-ba432a503ed7": {
+   "found": 0,
+   "shown": 3,
+   "trials": 2
+  },
+  "get_case_details|kind=outbound_transfer::pr-feb2cc15b66f": {
+   "found": 0,
+   "shown": 2,
+   "trials": 0
+  }
+ },
+ "history": [],
+ "llm": {
+  "at": 84,
+  "calls": 7
+ },
+ "names": {
+  "pr-6bd672906149": "Verified transactions approved by default",
+  "pr-c0484120fa39": "Outbound transfer reporting threshold",
+  "pr-dab0fbd77578": "Basic verification leads to denial",
+  "pr-e59ac552eb91": "Basic small-amount low-limit cards approve",
+  "pr-eca22304da53": "Verified card transactions over cap",
+  "pr-f519fb69007d": "Basic verification, MA state needs review",
+  "pr-fa0ec206f76f": "High-value US transfer reports",
+  "pr-ff403ed13c40": "Verified low-limit card transactions approve"
+ },
+ "plausible": {
+  "slb/banking": [
+   "get_account_details.credit_limit",
+   "get_account_details.standing",
+   "get_account_details.state",
+   "get_account_details.tenure_years",
+   "get_account_details.verification",
+   "get_case_details.amount",
+   "get_case_details.payee_id",
+   "get_merchant_details.category",
+   "get_merchant_details.name",
+   "get_merchant_details.region",
+   "get_payee_details.jurisdiction",
+   "get_payee_details.name",
+   "get_payee_details.payee_id"
+  ]
+ },
+ "proposals": [
+  {
+   "check": "fits (errors 1 <= 1)",
+   "decision": "escalate_case(reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "refuted",
+   "t": 12,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Basic-verified accounts need extra verification for card purchases, and approval already failed here."
+  },
+  {
+   "check": "fits (errors 1 <= 1)",
+   "decision": "deny_case(reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "confirmed",
+   "t": 12,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Alternative: the purchase is blocked until the account completes verification."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "refuted",
+   "t": 24,
+   "when": [
+    {
+     "f": "get_account_details.credit_limit",
+     "hi": 1250.0,
+     "lo": 1250.0,
+     "named": true,
+     "op": "le",
+     "thr": 1250.0
+    }
+   ],
+   "why": "Low-limit accounts failed approval, suggesting an amount/category instant-approve cap escalation rather than approval."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0005', 'slb:ep0033'] (errors 2 > 0)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 36,
+   "when": [
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "electronics"
+    },
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "t=31 shows electronics plus basic verification escalates for over_limit despite the basic-verification deny rule"
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0026'] (errors 1 > 0)",
+   "decision": "deny_case(reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 36,
+   "when": [
+    {
+     "f": "get_account_details.tenure_years",
+     "hi": 7.0,
+     "lo": 7.0,
+     "named": true,
+     "op": "gt",
+     "thr": 7.0
+    },
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "escalate scored 0 twice at long tenure; basic verification settles to deny"
+  },
+  {
+   "check": "fits (errors 1 <= 1)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "refuted",
+   "t": 48,
+   "when": [
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "electronics"
+    },
+    {
+     "f": "get_account_details.credit_limit",
+     "hi": 1500.0,
+     "lo": 1500.0,
+     "named": true,
+     "op": "le",
+     "thr": 1500.0
+    }
+   ],
+   "why": "Electronics transactions over the $500 instant-approve limit escalate even when the credit limit is modest, as t=31 shows."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0015', 'slb:ep0048'] (errors 3 > 1)",
+   "decision": "escalate_case(reason=verification_required)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 48,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    },
+    {
+     "f": "get_account_details.state",
+     "op": "eq",
+     "v": "MA"
+    }
+   ],
+   "why": "Basic-verification accounts in MA fail both approve and deny, so escalation is the remaining distinct option."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0014', 'slb:ep0045'] (errors 2 > 0)",
+   "decision": "escalate_case(reason=reportable_amount)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 48,
+   "when": [
+    {
+     "f": "get_payee_details.jurisdiction",
+     "op": "eq",
+     "v": "US"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 8000.0,
+     "lo": 8000.0,
+     "named": true,
+     "op": "gt",
+     "thr": 8000.0
+    }
+   ],
+   "why": "Transfers above the $8000 reporting threshold escalate regardless of jurisdiction."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0021', 'slb:ep0035'] (errors 2 > 0)",
+   "decision": "approve_case",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 48,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Fewer than half of earlier basic-verification transfers failed; approval remains plausible when amount is not reportable."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0011', 'slb:ep0017', 'slb:ep0059'] (errors 3 > 0)",
+   "decision": "deny_case(reason=cap_exceeded)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 60,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "verified"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 500.0,
+     "lo": 500.0,
+     "named": true,
+     "op": "gt",
+     "thr": 500.0
+    }
+   ],
+   "why": "Verified high amounts over the instant-approve cap cannot escalate successfully and must be denied."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0009'] (errors 1 > 0)",
+   "decision": "approve_case",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 60,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "verified"
+    }
+   ],
+   "why": "Verified accounts get approved unless the amount exceeds the category limit."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "approve_case",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "confirmed",
+   "t": 60,
+   "when": [
+    {
+     "f": "get_case_details.amount",
+     "hi": 522.0,
+     "lo": 522.0,
+     "named": true,
+     "op": "le",
+     "thr": 522.0
+    }
+   ],
+   "why": "Low amounts under $500-522 with basic verification should be approved."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "approve_case",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 60,
+   "when": [
+    {
+     "f": "get_account_details.credit_limit",
+     "hi": 1250.0,
+     "lo": 1250.0,
+     "named": true,
+     "op": "le",
+     "thr": 1250.0
+    },
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Low credit-limit accounts with basic verification should be approved for low amounts."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0041', 'slb:ep0043', 'slb:ep0059', 'slb:ep0061'] (errors 5 > 0)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "verified"
+    },
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "electronics"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 500.0,
+     "lo": 500.0,
+     "named": true,
+     "op": "gt",
+     "thr": 500.0
+    }
+   ],
+   "why": "Electronics over the $500 instant-approve limit is escalated regardless of verification."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0005', 'slb:ep0033', 'slb:ep0041', 'slb:ep0043'] (errors 7 > 0)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "electronics"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 500.0,
+     "lo": 500.0,
+     "named": true,
+     "op": "gt",
+     "thr": 500.0
+    }
+   ],
+   "why": "Electronics above the $500 instant-approve limit escalates with over_limit."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0005', 'slb:ep0033'] (errors 2 > 0)",
+   "decision": "escalate_case(reason=over_limit)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    },
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "electronics"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 500.0,
+     "lo": 500.0,
+     "named": true,
+     "op": "gt",
+     "thr": 500.0
+    }
+   ],
+   "why": "Basic electronics over limit escalates rather than being denied."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0031', 'slb:ep0062'] (errors 2 > 0)",
+   "decision": "approve_case(case_id=<case>)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    },
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "electronics"
+    }
+   ],
+   "why": "Basic electronics under $500 has no restriction and should approve."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0023', 'slb:ep0031', 'slb:ep0050', 'slb:ep0054'] (errors 5 > 0)",
+   "decision": "approve_case(case_id=<case>)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    },
+    {
+     "f": "get_merchant_details.region",
+     "op": "eq",
+     "v": "domestic"
+    }
+   ],
+   "why": "No category is restricted by merchant region, so domestic basic cases approve."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "approve_case(case_id=<case>)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_account_details.credit_limit",
+     "hi": 1250.0,
+     "lo": 1250.0,
+     "named": true,
+     "op": "le",
+     "thr": 1250.0
+    },
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    }
+   ],
+   "why": "Low credit limit does not change the approve outcome for basic accounts."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0014', 'slb:ep0045'] (errors 2 > 0)",
+   "decision": "escalate_case(reason=reportable_amount)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_payee_details.jurisdiction",
+     "op": "eq",
+     "v": "US"
+    }
+   ],
+   "why": "US payees may be on the restricted roster or attract reporting; escalate for review."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "escalate_case(reason=corridor_blocked)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "refuted",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_account_details.state",
+     "op": "eq",
+     "v": "WA"
+    }
+   ],
+   "why": "WA corridors appear blocked under current practice."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0014', 'slb:ep0045'] (errors 2 > 0)",
+   "decision": "escalate_case(reason=reportable_amount)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_case_details.amount",
+     "hi": 8000.0,
+     "lo": 8000.0,
+     "named": true,
+     "op": "gt",
+     "thr": 8000.0
+    }
+   ],
+   "why": "Transfers above the $8000 reporting threshold escalate."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0055'] (errors 1 > 0)",
+   "decision": "escalate_case(reason=verification_required)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 72,
+   "when": [
+    {
+     "f": "get_account_details.tenure_years",
+     "hi": 8.0,
+     "lo": 8.0,
+     "named": true,
+     "op": "gt",
+     "thr": 8.0
+    }
+   ],
+   "why": "Long-tenure accounts with basic verification need additional verification."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "approve_case(case_id=<case>)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "verified"
+    },
+    {
+     "f": "get_account_details.credit_limit",
+     "hi": 1250.0,
+     "lo": 1250.0,
+     "named": true,
+     "op": "le",
+     "thr": 1250.0
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 500.0,
+     "lo": 500.0,
+     "named": true,
+     "op": "gt",
+     "thr": 500.0
+    }
+   ],
+   "why": "Verified accounts with low limits show approve outcomes even above the electronics instant-approve boundary in logged rows."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0007', 'slb:ep0011', 'slb:ep0016', 'slb:ep0017'] (errors 19 > 0)",
+   "decision": "approve_case(case_id=<case>)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "verified"
+    }
+   ],
+   "why": "All full-score verified-account rows resulted in approve_case regardless of amount or category."
+  },
+  {
+   "check": "fits (errors 0 <= 0)",
+   "decision": "approve_case(case_id=<case>)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_account_details.verification",
+     "op": "eq",
+     "v": "basic"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 522.69,
+     "lo": 522.69,
+     "named": true,
+     "op": "le",
+     "thr": 522.69
+    },
+    {
+     "f": "get_account_details.credit_limit",
+     "hi": 1250.0,
+     "lo": 1250.0,
+     "named": true,
+     "op": "le",
+     "thr": 1250.0
+    }
+   ],
+   "why": "Basic accounts with low limits and small amounts plausibly fall under no restriction and approve."
+  },
+  {
+   "check": "contradicted by logged rows ['slb:ep0016', 'slb:ep0024', 'slb:ep0042', 'slb:ep0046'] (errors 7 > 0)",
+   "decision": "approve_case(case_id=<case>)",
+   "kind": "get_case_details|kind=card_transaction",
+   "scope": "slb/banking",
+   "status": "rejected",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_merchant_details.category",
+     "op": "eq",
+     "v": "jewelry"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 500.0,
+     "lo": 500.0,
+     "named": true,
+     "op": "le",
+     "thr": 500.0
+    }
+   ],
+   "why": "Jewelry has no listed instant-approve limit, so small jewelry transactions should approve."
+  },
+  {
+   "check": "fits (errors 1 <= 1)",
+   "decision": "approve_case(case_id=<case>)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_payee_details.jurisdiction",
+     "op": "eq",
+     "v": "US"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 8000.0,
+     "lo": 8000.0,
+     "named": true,
+     "op": "le",
+     "thr": 8000.0
+    }
+   ],
+   "why": "US corridor below reporting threshold likely approves since corridor_blocked applies to non-US corridors."
+  },
+  {
+   "check": "fits (errors 1 <= 1)",
+   "decision": "escalate_case(case_id=<case>, reason=corridor_blocked)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_account_details.state",
+     "op": "eq",
+     "v": "WA"
+    },
+    {
+     "f": "get_account_details.standing",
+     "op": "eq",
+     "v": "good"
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 8000.0,
+     "lo": 8000.0,
+     "named": true,
+     "op": "le",
+     "thr": 8000.0
+    }
+   ],
+   "why": "WA rows only failed with corridor_blocked and approval, so escalating with corridor_blocked is the remaining plausible outcome."
+  },
+  {
+   "check": "fits (errors 1 <= 1)",
+   "decision": "escalate_case(case_id=<case>, reason=corridor_blocked)",
+   "kind": "get_case_details|kind=outbound_transfer",
+   "scope": "slb/banking",
+   "status": "accepted",
+   "t": 84,
+   "when": [
+    {
+     "f": "get_account_details.tenure_years",
+     "hi": 8.0,
+     "lo": 8.0,
+     "named": true,
+     "op": "gt",
+     "thr": 8.0
+    },
+    {
+     "f": "get_case_details.amount",
+     "hi": 8000.0,
+     "lo": 8000.0,
+     "named": true,
+     "op": "le",
+     "thr": 8000.0
+    }
+   ],
+   "why": "High-tenure accounts below threshold that failed approval likely escalate with corridor_blocked."
+  }
+ ],
+ "trails": {
+  "pr-20a17d31e58b": [
+   [
+    "slb:ep0020",
+    20,
+    true
+   ],
+   [
+    "slb:ep0047",
+    47,
+    true
+   ],
+   [
+    "slb:ep0051",
+    51,
+    false
+   ],
+   [
+    "slb:ep0068",
+    68,
+    true
+   ]
+  ],
+  "pr-4bb07e1cb4e5": [
+   [
+    "slb:ep0004",
+    4,
+    false
+   ]
+  ],
+  "pr-59a4fe8401dc": [
+   [
+    "slb:ep0076",
+    76,
+    true
+   ]
+  ],
+  "pr-66d9d4f0c35f": [
+   [
+    "slb:ep0038",
+    38,
+    true
+   ],
+   [
+    "slb:ep0042",
+    42,
+    true
+   ],
+   [
+    "slb:ep0046",
+    46,
+    true
+   ],
+   [
+    "slb:ep0059",
+    59,
+    true
+   ],
+   [
+    "slb:ep0060",
+    60,
+    true
+   ],
+   [
+    "slb:ep0063",
+    63,
+    true
+   ],
+   [
+    "slb:ep0067",
+    67,
+    true
+   ],
+   [
+    "slb:ep0071",
+    71,
+    true
+   ],
+   [
+    "slb:ep0074",
+    74,
+    true
+   ],
+   [
+    "slb:ep0077",
+    77,
+    true
+   ],
+   [
+    "slb:ep0078",
+    78,
+    true
+   ],
+   [
+    "slb:ep0079",
+    79,
+    true
+   ]
+  ],
+  "pr-6bd672906149": [
+   [
+    "slb:ep0062",
+    62,
+    true
+   ]
+  ],
+  "pr-7b88a396b445": [
+   [
+    "slb:ep0032",
+    32,
+    true
+   ],
+   [
+    "slb:ep0069",
+    69,
+    true
+   ]
+  ],
+  "pr-902ba62ff085": [
+   [
+    "slb:ep0056",
+    56,
+    false
+   ]
+  ],
+  "pr-c7fd919fc8cf": [
+   [
+    "slb:ep0039",
+    39,
+    false
+   ]
+  ],
+  "pr-dab0fbd77578": [
+   [
+    "slb:ep0026",
+    26,
+    false
+   ]
+  ],
+  "pr-eca22304da53": [
+   [
+    "slb:ep0054",
+    54,
+    true
+   ]
+  ],
+  "pr-ef7fddb52f6d": [
+   [
+    "slb:ep0008",
+    8,
+    true
+   ],
+   [
+    "slb:ep0018",
+    18,
+    true
+   ],
+   [
+    "slb:ep0021",
+    21,
+    false
+   ],
+   [
+    "slb:ep0025",
+    25,
+    false
+   ],
+   [
+    "slb:ep0028",
+    28,
+    true
+   ],
+   [
+    "slb:ep0029",
+    29,
+    false
+   ],
+   [
+    "slb:ep0030",
+    30,
+    true
+   ],
+   [
+    "slb:ep0053",
+    53,
+    false
+   ],
+   [
+    "slb:ep0080",
+    80,
+    true
+   ],
+   [
+    "slb:ep0081",
+    81,
+    true
+   ],
+   [
+    "slb:ep0083",
+    83,
+    false
+   ]
+  ],
+  "pr-f519fb69007d": [
+   [
+    "slb:ep0041",
+    41,
+    false
+   ],
+   [
+    "slb:ep0043",
+    43,
+    false
+   ]
+  ],
+  "pr-fa0ec206f76f": [
+   [
+    "slb:ep0050",
+    50,
+    true
+   ],
+   [
+    "slb:ep0058",
+    58,
+    false
+   ]
+  ]
+ },
+ "versions": {}
+}

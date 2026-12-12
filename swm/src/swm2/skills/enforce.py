@@ -203,8 +203,9 @@ def dry_run(rec: Any, sources: dict[str, str], args: dict[str, Any], adapter: An
     """The READ-ONLY run behind ``routing.pre_holds``: the skill's reads go through the agent's action interface,
     its first write is stopped by the broker and never executed. -> (SkillRun, broker)."""
     from swm2.sandbox.skills import SkillLimits
+    from .record import read_only
     broker = EffectBroker(execute, [e.key for e in rec.effects], key_fn=adapter.action_key, is_write=adapter.is_write,
-                          max_actions=max_actions, dry_run=True)
+                          max_actions=max_actions, dry_run=True, read_only=read_only(rec))
     run = run_sandboxed(sources, rec.name, args, broker, limits=limits or SkillLimits(wall_s=20, cpu_s=5),
                         backend=backend)
     return run, broker
@@ -263,6 +264,7 @@ def guarded_run(library: Any, adapter: Any, rec: Any, args: dict[str, Any],
     staleness -> components runnable -> dry run -> preconditions (own, then components') -> brokered run (retried
     once only when the contract says every write is idempotent) -> postconditions / effect changes / invariants.
     """
+    from .record import read_only as _read_only
     from .routing import pre_holds, route
     from .signature import ArgumentError, Signature, coerce_args
     from swm2.sandbox.skills import SkillLimits
@@ -368,7 +370,7 @@ def guarded_run(library: Any, adapter: Any, rec: Any, args: dict[str, Any],
         broker = EffectBroker(execute, caps, key_fn=adapter.action_key, is_write=adapter.is_write,
                               max_actions=max_actions,
                               contract=effect_contract if rec.writes() and isinstance(effect_contract, dict) else None,
-                              skill_args=a, normalize=adapter.normalize_request)
+                              skill_args=a, normalize=adapter.normalize_request, read_only=_read_only(rec))
         run = run_sandboxed(sources, name, a, broker, namespace=namespace, limits=limits, backend=backend)
         if run.ok and broker.checker is not None:
             # review 4: a run that reports success wrote every distinct element of a count list exactly once

@@ -153,6 +153,8 @@ class SkillsComponent:
         self._n_lines = len(lines)
         self.kit = SkillsKit(self.library, self.adapter, self.llm, self.log, self.validator, traces=self.traces,
                              learner_run=self.run_id, max_l2=max_l2)
+        self.kit.origin = self.origin              # SWM3 thick skills: origin of the traces compiled records come from
+        self.thick = bool(getattr(cfg, "skills_thick", False))
         self.plugin_k = plugin_k
         self.planner_tool, self.enforce_contract, self.smap = bool(planner_tool), bool(enforce_contract), smap
         self.bound = True
@@ -168,6 +170,8 @@ class SkillsComponent:
             opts = {k[len("skills_auto_"):]: getattr(cfg, k) for k in (
                 "skills_auto_max_synth_per_task", "skills_auto_budget_usd", "skills_auto_min_instances")
                 if getattr(cfg, k, None) is not None}
+            if self.thick:                          # SWM3 thick skills (SWMConfig.skills_thick)
+                opts.update(compile=True, subfamilies=True)
             self.auto = SkillAcquisition(self, **{**opts, **(auto_options or {})})
             self.auto.recover(self._manifest.get("auto"), have_checkpoint=bool(self._manifest))
         queued = self.queue_stale()
@@ -312,7 +316,7 @@ class SkillsComponent:
         self._plugin = SkillsPlugin(self.library, self.adapter, run_id=self.run_id, k=self.plugin_k,
                                     context={"episode": getattr(task, "id", ""), "instance": meta.get("ref", "")},
                                     planner=self.planner_tool, enforce_contract=self.enforce_contract,
-                                    smap=self.smap)
+                                    smap=self.smap, thick=getattr(self, "thick", False))
         return self._plugin
 
     def learner_tools(self, lc: Any) -> list[Any]:
@@ -351,7 +355,8 @@ class SkillsComponent:
         if self._plugin is not None and self._plugin.uses:
             uses = list(self._plugin.uses)
             with self._author("learner/L3"):
-                recs = self._plugin.settle(episode_ok=fb["success"])
+                recs = self._plugin.settle(episode_ok=fb["success"],
+                                           transitions=getattr(episode, "transitions", None))
             settled = [{"use": {k: u.get(k) for k in ("skill", "version", "ok", "readbacks_hold", "instance",
                                                        "episode", "args")},
                         "record_id": r.record_id, "status_after": r.status, "uses_ok": r.uses_ok}
@@ -446,18 +451,23 @@ class SkillsComponent:
         """Which admitted skills count as LEARNED: only those whose LLM call is ledger-verified "live"."""
         if not self.bound:
             return {"component": "null", "learned": [], "not_counted": []}
-        learned, not_counted = [], []
+        learned, not_counted, compiled = [], [], []
         for r in self.library.admitted():
             verdicts = [self.library.call_verdict(c) for c in r.provenance.llm_call_ids]
             row = {"record_id": r.record_id, "status": r.status, "calls": r.provenance.llm_call_ids,
                    "verdicts": [v for v, _ in verdicts], "origin": r.provenance.origin}
-            if verdicts and all(v == "live" for v, _ in verdicts) and r.provenance.origin != "fake":
+            if r.provenance.kind == "compiled":
+                # SWM3: compiled without a model call from this run's captured traces (no ledger row to verify)
+                (compiled if r.provenance.origin == "live" else not_counted).append(
+                    {**row, "compiler": r.provenance.transform,
+                     **({} if r.provenance.origin == "live" else {"why": "compiled from a fake-model run"})})
+            elif verdicts and all(v == "live" for v, _ in verdicts) and r.provenance.origin != "fake":
                 learned.append(row)
             else:
                 not_counted.append({**row, "why": "fake-model call (mechanics only)" if any(
                     v == "fake" for v, _ in verdicts) else "not ledger-verified"})
         return {"component": self.name, "learned": learned, "not_counted": not_counted,
-                "counted": len(learned)}
+                "compiled": compiled, "counted": len(learned), "counted_compiled": len(compiled)}
 
 
 def bind_system(system: Any, dev: Any, *, run_id: str = "", llm: Any = None, fake: bool = False,

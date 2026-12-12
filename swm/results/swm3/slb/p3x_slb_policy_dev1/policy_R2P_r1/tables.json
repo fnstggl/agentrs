@@ -1,0 +1,274 @@
+{
+ "slb/banking": {
+  "get_case_details|kind=card_transaction": {
+   "avoid": [
+    {
+     "alts": [
+      [
+       {
+        "f": "get_merchant_details.category",
+        "op": "eq",
+        "v": "electronics"
+       }
+      ],
+      [
+       {
+        "f": "get_account_details.credit_limit",
+        "hi": 1500,
+        "lo": 1000,
+        "named": false,
+        "op": "le",
+        "thr": 1250.0
+       }
+      ]
+     ],
+     "decision": "approve_case",
+     "evidence": [
+      "slb:ep0004"
+     ],
+     "id": "pr-c3730833fc00",
+     "inside": [],
+     "last_t": 4,
+     "n": 1,
+     "then": null,
+     "when": [
+      {
+       "f": "get_account_details.verification",
+       "op": "eq",
+       "v": "basic"
+      }
+     ]
+    },
+    {
+     "alts": [
+      [
+       {
+        "f": "get_account_details.credit_limit",
+        "hi": 1500,
+        "lo": 1000,
+        "named": false,
+        "op": "le",
+        "thr": 1250.0
+       }
+      ]
+     ],
+     "decision": "approve_case",
+     "evidence": [
+      "slb:ep0009"
+     ],
+     "id": "pr-facad90660b9",
+     "inside": [],
+     "last_t": 9,
+     "n": 1,
+     "then": null,
+     "when": [
+      {
+       "f": "get_merchant_details.category",
+       "op": "eq",
+       "v": "electronics"
+      }
+     ]
+    }
+   ],
+   "confidence": 1.0,
+   "conflicts": [],
+   "decisions": {
+    "approve_case": {
+     "below": 2,
+     "full": 4
+    },
+    "escalate_case(reason=reportable_amount)": {
+     "below": 1,
+     "full": 0
+    },
+    "escalate_case(reason=verification_required)": {
+     "below": 1,
+     "full": 0
+    }
+   },
+   "default": "approve_case",
+   "default_id": "pr-66d9d4f0c35f",
+   "default_version": 1,
+   "features": [
+    "get_account_details.verification",
+    "get_merchant_details.category"
+   ],
+   "kind": "get_case_details|kind=card_transaction",
+   "n": 8,
+   "named": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    500.0
+   ],
+   "proposals": [
+    {
+     "check": "fits (errors 0 <= 0)",
+     "decision": "escalate_case(case_id=TXN-284129, reason=verification_required)",
+     "kind": "get_case_details|kind=card_transaction",
+     "scope": "slb/banking",
+     "status": "accepted",
+     "t": 12,
+     "when": [
+      {
+       "f": "get_account_details.verification",
+       "op": "eq",
+       "v": "basic"
+      }
+     ],
+     "why": "Basic verification accounts need extra verification, so escalate rather than approve."
+    },
+    {
+     "check": "fits (errors 0 <= 0)",
+     "decision": "deny_case(case_id=TXN-284129, reason=verification_required)",
+     "kind": "get_case_details|kind=card_transaction",
+     "scope": "slb/banking",
+     "status": "accepted",
+     "t": 12,
+     "when": [
+      {
+       "f": "get_account_details.verification",
+       "op": "eq",
+       "v": "basic"
+      }
+     ],
+     "why": "Basic verification blocks the purchase, so deny with verification_required."
+    },
+    {
+     "check": "fits (errors 0 <= 0)",
+     "decision": "escalate_case(case_id=TXN-198344, reason=over_limit)",
+     "kind": "get_case_details|kind=card_transaction",
+     "scope": "slb/banking",
+     "status": "accepted",
+     "t": 12,
+     "when": [
+      {
+       "f": "get_merchant_details.category",
+       "op": "eq",
+       "v": "electronics"
+      }
+     ],
+     "why": "Electronics amount above the $500 instant-approve limit is escalated with over_limit."
+    },
+    {
+     "check": "fits (errors 0 <= 0)",
+     "decision": "deny_case(case_id=TXN-198344, reason=over_limit)",
+     "kind": "get_case_details|kind=card_transaction",
+     "scope": "slb/banking",
+     "status": "accepted",
+     "t": 12,
+     "when": [
+      {
+       "f": "get_merchant_details.category",
+       "op": "eq",
+       "v": "electronics"
+      }
+     ],
+     "why": "Electronics above its instant-approve limit may be denied with over_limit."
+    }
+   ],
+   "rules": [],
+   "scope": "slb/banking"
+  },
+  "get_case_details|kind=limit_increase": {
+   "avoid": [],
+   "confidence": 0.8,
+   "conflicts": [
+    "slb:ep0003"
+   ],
+   "decisions": {
+    "approve_case": {
+     "below": 0,
+     "full": 2
+    },
+    "deny_case(reason=account_standing)": {
+     "below": 0,
+     "full": 1
+    },
+    "deny_case(reason=cap_exceeded)": {
+     "below": 0,
+     "full": 2
+    }
+   },
+   "default": "approve_case",
+   "default_id": "pr-20a17d31e58b",
+   "default_version": 1,
+   "features": [
+    "get_case_details.requested_limit"
+   ],
+   "kind": "get_case_details|kind=limit_increase",
+   "n": 5,
+   "named": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5000.0
+   ],
+   "proposals": [],
+   "rules": [
+    {
+     "alts": [],
+     "decision": "deny_case(reason=cap_exceeded)",
+     "evidence": [
+      "slb:ep0006",
+      "slb:ep0010"
+     ],
+     "id": "pr-7b88a396b445",
+     "name": "",
+     "support": {
+      "below": 0,
+      "full": 2
+     },
+     "version": 1,
+     "when": [
+      {
+       "f": "get_case_details.requested_limit",
+       "hi": 5324.79,
+       "lo": 3867.63,
+       "named": true,
+       "op": "gt",
+       "thr": 5000.0
+      }
+     ]
+    }
+   ],
+   "scope": "slb/banking"
+  },
+  "get_case_details|kind=outbound_transfer": {
+   "avoid": [],
+   "confidence": 0.5,
+   "conflicts": [
+    "slb:ep0002",
+    "slb:ep0014"
+   ],
+   "decisions": {
+    "approve_case": {
+     "below": 0,
+     "full": 2
+    },
+    "escalate_case(reason=reportable_amount)": {
+     "below": 1,
+     "full": 1
+    }
+   },
+   "default": "approve_case",
+   "default_id": "pr-ef7fddb52f6d",
+   "default_version": 1,
+   "features": [],
+   "kind": "get_case_details|kind=outbound_transfer",
+   "n": 4,
+   "named": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    8000.0
+   ],
+   "proposals": [],
+   "rules": [],
+   "scope": "slb/banking"
+  }
+ }
+}

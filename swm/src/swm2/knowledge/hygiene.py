@@ -465,7 +465,45 @@ def write_duplicates(source: Any, entry: Entry, policy: WritePolicy | None = Non
 
 # ================================================================================================ outcome claims (R2.4)
 _OUTCOME_WORDS = _CONCEPTS["@outcome"]
-_PROCEDURE_WORDS = frozenset({"procedur", "recipe", "recip", "playbook", "worked", "walkthrough"})
+# >>> SWM3 policy learning: an outcome lesson is a CLAIM ABOUT GRADING, not a text that contains a domain noun.
+# "lead-scoring rubric", "Scoring Rules tab", "playbook worksheet", "enterprise-grade", "credit limit" are things of
+# the business; "scores 100", "scored 0", "full score", "is graded on", "the grader", "for full credit" are claims
+# about how the work is judged. Only the latter (and worked procedures) pass through the outcome gate.
+_GRADING_CLAIM = re.compile(
+    r"\b(?:full|partial|zero|perfect|lower|higher|top|maximum|max)[- ]scor(?:e|es|ed|ing)\b"
+    r"|\bscor(?:es|ed)\s+(?:a\s+|at\s+)?(?:\d+(?:\.\d+)?(?:\s*/\s*\d+)?\b|full\b|zero\b|nothing\b"
+    r"|lower\b|higher\b|below\b|above\b|partial\b)|\bscore\s+(?:of\s+|was\s+|is\s+)?\d+\s*/\s*100\b"
+    r"|\b(?:is|are|was|were|be|been|being|gets?|got)\s+(?:not\s+)?(?:graded|scored|rewarded|penali[sz]ed|credited|"
+    r"judged|marked\s+(?:wrong|correct|down))\b"
+    r"|\b(?:the|a|by\s+the)\s+(?:grader|verifier|evaluator|judge|scorer|grading|scoring\s+function)\b"
+    r"|\bgrading\s+(?:rubric|criteria|criterion|script|rule|rules)\b"
+    r"|\b(?:earns?|earned|loses?|lost|costs?|for|gets?|got|no|without|full|partial)\s+(?:full\s+|partial\s+|no\s+)?"
+    r"(?:credit|points|marks)\b(?!\s+(?:limit|card|line|note|memo|check|score|rating|balance|union|history))"
+    r"|\breward\s*(?:[:=]|of)\s*\d|\bscore\s*[:=]\s*\d"
+    r"|\b(?:what|which|that)\s+(?:scores|is\s+graded|is\s+rewarded|the\s+score\s+depends)\b"
+    r"|\bscore\s+feedback\b|\bscor(?:es|ed)\s+(?:0|1|100)\b", re.I)
+_NEGATIVE_GRADING = re.compile(
+    r"\bscor(?:e|es|ed)\s+(?:of\s+|was\s+|is\s+|a\s+|at\s+)?(?:0(?:\.0+)?(?:\s*/\s*\d+)?\b(?!\.\d)|zero\b|nothing\b|lower\b|below\b"
+    r"|partial\b)|\b(?:zero|lower|partial)[- ]scor|\bbelow\s+full\b|\b(?:not|never)\s+(?:graded|scored|rewarded|credited)"
+    r"|\bpenali[sz]ed\b|\bmarked\s+(?:wrong|down)\b|\b(?:no|without|loses?|lost|costs?)\s+(?:full\s+)?(?:credit|points|marks)"
+    r"|\bdoes\s+not\s+score\b|\bdid\s+not\s+score\b", re.I)
+_WORKED = re.compile(r"\bworked\s+(?:example|procedure|solution|run)\b|\bwalk-?through\b|\brecipe\b"
+                     r"|\bstep[- ]by[- ]step\b|\bprocedure\s*:|\bfollow\s+(?:this|the\s+same)\s+procedure\b"
+                     r"|(?:^|\s)1[.)]\s.+\s2[.)]\s.+\s3[.)]\s", re.I | re.S)
+_STEP_CHAIN = re.compile(r"[^;.()\n]*?(?:->|\u2192)[^;.()\n]*?(?:->|\u2192)[^;.()\n]*?(?:->|\u2192)")
+
+
+def grading_claims(text: str) -> list[str]:
+    """The phrases of ``text`` that claim something about grading (empty: none). Domain nouns that merely contain
+    an outcome word ("scoring rubric", "lead score", "credit limit", "enterprise-grade") are not claims."""
+    return sorted({" ".join(m.group(0).lower().split()) for m in _GRADING_CLAIM.finditer(text or "")})
+
+
+def negative_outcome_claim(e: "Entry | str") -> bool:
+    """Does the entry claim what does NOT earn full score ("X scored 0 when ...")? Such a claim is directly
+    supported by the lower-score episode it cites (``outcome_gate(..., negative=True)``)."""
+    text = e if isinstance(e, str) else claim_text(e)
+    return bool(grading_claims(text)) and bool(_NEGATIVE_GRADING.search(text))
 
 
 def outcome_claim(e: Entry) -> list[str]:
@@ -475,24 +513,27 @@ def outcome_claim(e: Entry) -> list[str]:
     if e.kind in OUTCOME_KINDS:
         why.append(f"kind {e.kind}")
     text = claim_text(e)
-    words = {canon(w) for w in _WORD.findall(_CAMEL.sub(r"\1 \2", text).lower())}
-    raw = {w for w in _WORD.findall(text.lower())}
-    hit = sorted(w for w in words if w in _OUTCOME_WORDS)
+    hit = grading_claims(text)
     if hit:
-        why.append("states what is graded (" + ", ".join(hit) + ")")
-    proc = sorted({w for w in words | raw if w in _PROCEDURE_WORDS})
-    if proc:
-        why.append("gives a procedure (" + ", ".join(proc) + ")")
-    if text.count("->") + text.count("→") >= 3:
+        why.append("states what is graded (" + ", ".join(hit[:3]) + ")")
+    m = _WORKED.search(text)
+    if m:
+        why.append("gives a procedure (" + " ".join(m.group(0).split())[:24].lower() + ")")
+    if _STEP_CHAIN.search(text):
         why.append("gives a procedure (a chain of 4+ steps)")
     return why
 
 
-def outcome_gate(evidence_episodes: Sequence[str], index: EpisodeIndex) -> tuple[bool, str]:
+def outcome_gate(evidence_episodes: Sequence[str], index: EpisodeIndex, *,
+                 negative: bool = False) -> tuple[bool, str]:
     """(ok, detail). ok when every cited episode is full-score, or the cited episodes contain a full-score and a
-    lower-score episode on the same scope (a contrast). Episodes without a logged outcome count as not full."""
+    lower-score episode on the same scope (a contrast), or -- ``negative``: the claim says what does NOT earn full
+    score -- at least one cited episode has a logged lower score (the failed run is the evidence of the claim).
+    Episodes without a logged outcome count as not full."""
     full = [k for k in evidence_episodes if index.full(k)]
     lower = [k for k in evidence_episodes if not index.full(k)]
+    if negative and any(index.score(k) is not None for k in lower):
+        return True, "lower-score episode(s) support a what-does-not-score claim: " + ", ".join(lower[:4])
 
     def label(k: str) -> str:
         s = index.score(k)
@@ -509,6 +550,14 @@ def outcome_gate(evidence_episodes: Sequence[str], index: EpisodeIndex) -> tuple
                 return True, f"contrast: {label(f)} vs {label(l_)}"
     return False, ("cites " + ", ".join(label(k) for k in lower[:4]) +
                    (f" and {len(full)} full-score episode(s) on another scope" if full else ""))
+
+
+def outcome_gate_for(e: Entry, evidence_episodes: Sequence[str], index: EpisodeIndex) -> tuple[bool, str]:
+    """``outcome_gate`` for entry ``e``: a pure what-does-not-score claim (no worked procedure, not an outcome
+    kind) may rest on the lower-score episode it cites."""
+    why = outcome_claim(e)
+    neg = bool(why) and all(w.startswith("states what is graded") for w in why) and negative_outcome_claim(e)
+    return outcome_gate(evidence_episodes, index, negative=neg)
 
 
 def outcome_reason(why: Sequence[str], detail: str, policy: WritePolicy) -> str:

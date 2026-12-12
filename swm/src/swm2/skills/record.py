@@ -91,6 +91,10 @@ class RegressionCase:
     require_all: bool = True      # every reference write must be reproduced (unit), or only skill writes ⊆ reference
     expected_readbacks: list[str] = dataclasses.field(default_factory=list)  # probe ids that must hold
     env_fingerprint: str = ""     # digest of the agent-visible catalogue (+ pinned clock, if any) at recording time
+    # SWM3 thick skills: the REPLAY reference of a read-only (gather) skill -- every successful read the agent made
+    # on this real instance ({"op", "args", "sha": digest of the observation, "core": bool}; compile.expected_reads).
+    # A case that carries it is judged by admission.replay_reads instead of by a reference write.
+    expected_reads: list[dict[str, Any]] = dataclasses.field(default_factory=list)
 
 
 @dataclasses.dataclass
@@ -114,6 +118,8 @@ class Provenance:
     llm_call_ids: list[str] = dataclasses.field(default_factory=list)
     kind: str = ""                # "llm" (swm2 synthesis/repair call log) | "v1_artifact" (v1 learner output on disk)
                                   # | "derived" (deterministic transform of a verified parent)
+                                  # | "compiled" (SWM3: template code of a declarative spec mined from captured
+                                  #   traces; ``transform`` names the compiler, ``meta["compiled"]`` holds the spec)
     parent: str = ""              # record id of the parent version (derived / repaired)
     transform: str = ""           # e.g. "dictify_bodies", "anti_unify", "repair"
     artifact: str = ""            # v1_artifact: path of the v1 store file holding the code
@@ -243,6 +249,12 @@ class SkillRecord:
         return "; ".join(parts)
 
 
+def read_only(rec: "SkillRecord") -> bool:
+    """SWM3 thick skills: a record that may make NO write -- declared a gather skill (``meta["read_only"]``), or one
+    whose statically extracted effects hold no write. The broker of every run of such a record refuses writes."""
+    return bool(rec.meta.get("read_only")) or (bool(rec.effects) and not rec.writes())
+
+
 def record_id(name: str, version: int) -> str:
     return f"s-{name.replace('_', '-')}-v{int(version)}"
 
@@ -266,4 +278,4 @@ def route_for(rec: SkillRecord) -> str:
 
 __all__ = ["PAYLOAD_TYPE", "STATUSES", "ADMITTED", "TRANSITIONS", "ENTRY_STATUS", "ROUTES", "L3_USES_FOR_TRUSTED",
            "MAX_REPAIRS", "L2_MIN_INSTANCES", "StatusError", "check_transition", "code_digest", "Effect",
-           "RegressionCase", "EvidenceItem", "Provenance", "LiteralInfo", "SkillRecord", "record_id", "route_for"]
+           "RegressionCase", "EvidenceItem", "Provenance", "LiteralInfo", "SkillRecord", "record_id", "route_for", "read_only"]
