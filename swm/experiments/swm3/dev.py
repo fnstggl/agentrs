@@ -80,8 +80,8 @@ class Guard:
                         r = json.loads(line)
                     except json.JSONDecodeError:
                         continue
-                    if r.get("run_id") == self.run_id:
-                        tot += float(r.get("cost_usd", 0.0))
+                    if r.get("run_id") == self.run_id and r.get("provider") == "deepseek":
+                        tot += float(r.get("cost_usd", 0.0))  # this guard caps the DeepSeek side only
         return tot
 
     def chat(self, messages: Any, **kw: Any) -> Any:
@@ -171,6 +171,12 @@ def cmd_learn(a: argparse.Namespace) -> int:
         for pos in range(start, len(refs)):
             t0 = time.time()
             rec = swm.step(dev, refs[pos], learn=True)
+            tr = json.loads(Path(rec["trace_path"]).read_text())
+            if tr.get("stopped") == "error" and "reached" in str(tr.get("final", "")) and "cap" in str(tr.get("final", "")):
+                # the executor was refused by a cost cap: the runtime records that as an agent error and would go on
+                # learning from empty episodes; stop instead (this episode is not counted in the stream position)
+                log(f"cap reached inside task {pos + 1} ({refs[pos]}): stop; episode not counted")
+                return 3
             swm.state.setdefault("stream", {})[key] = pos + 1
             swm.save(note=f"stream {key} pos {pos + 1}")
             log(f"pos {pos + 1}/{len(refs)} {refs[pos]} score={rec['feedback']['score']:.2f} "

@@ -56,3 +56,16 @@ world model was built by Opus and then used by smaller models). Added:
 - H6 (teacher-built store): r2opus − fresh2 > 0; and r2opus − r2 is reported with its CI (builder effect at equal
   experience when all 40 tasks are learned; otherwise descriptive only). Kept separate from the same-model claim:
   H1–H3 remain about the ds-flash-built store.
+
+## Amendment 2 (2026-12-12 ~03:55 UTC, before any probe) — the first Opus-builder run is INVALID; rerun
+Run `p3x_dev_d2opus_20261212` is discarded. Cause: a bug in my runner. The DeepSeek-side cost guard summed ledger
+spend by run id across providers, so once the Opus learner's spend under the same run id passed $0.60 (during
+task 6) the executor was refused on every later task; the runtime recorded each refusal as an agent error with
+zero actions, and the Opus learner went on being called on 35 empty episodes. Tasks 1–5 were genuine; the store
+is contaminated by the rest and is not probed. Cost of the invalid run: $2.78 Anthropic, $0.03 DeepSeek.
+Fix: the guard counts DeepSeek spend only, and a cap refusal inside a task now stops the stream.
+Rerun from scratch: `r2opus2_sys`, run id `p3x_dev_d2opus2_20261212`, same design, code snapshot
+`agentrs-swm3-run3`. Anthropic cap for the rerun $5.20, so that total Anthropic spend on this arm stays within the
+$8.00 stated to the user (observed cost on the 5 valid tasks: about $0.13 per task). If the cap is reached before
+task 40 the partial store is probed and the number of learned tasks reported, as registered. The probe arm is
+`r2opus` on `r2opus2_sys`.
