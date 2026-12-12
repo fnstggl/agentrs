@@ -1,0 +1,836 @@
+{
+ "arms": [
+  {
+   "name": "plain20",
+   "kind": "plain",
+   "base": null,
+   "max_turns": 20,
+   "max_actions": 40
+  },
+  {
+   "name": "fresh20",
+   "kind": "fresh",
+   "base": null,
+   "max_turns": 20,
+   "max_actions": 40
+  },
+  {
+   "name": "r5_20",
+   "kind": "learned",
+   "base": "results/swm3/bases/AR5",
+   "max_turns": 20,
+   "max_actions": 40
+  },
+  {
+   "name": "r1_20",
+   "kind": "learned",
+   "base": "results/swm3/bases/R1",
+   "max_turns": 20,
+   "max_actions": 40
+  },
+  {
+   "name": "fresh50",
+   "kind": "fresh",
+   "base": null,
+   "max_turns": null,
+   "max_actions": null
+  },
+  {
+   "name": "r1_50",
+   "kind": "learned",
+   "base": "results/swm3/bases/R1",
+   "max_turns": null,
+   "max_actions": null
+  }
+ ],
+ "plan_sha256": "3434a8c52bdb91724b925e332880c30a54f8e0477f8fb4626cb0cc1a07fb839d",
+ "units_planned": 70,
+ "units_complete": 70,
+ "rows": {
+  "ok": 420,
+  "error": 0,
+  "aborted_cap": 0
+ },
+ "per_arm": {
+  "plain20": {
+   "score": 0.5842,
+   "success": 0.2429,
+   "actions": 27.3857,
+   "api_search": 11.7571,
+   "errors": 1.9,
+   "pulls": 0.0,
+   "capped": 0.1714,
+   "prompt_tokens": 253213.4857,
+   "cost_usd": 0.0062
+  },
+  "fresh20": {
+   "score": 0.57,
+   "success": 0.2286,
+   "actions": 26.2571,
+   "api_search": 10.1143,
+   "errors": 1.6571,
+   "pulls": 2.1,
+   "capped": 0.1857,
+   "prompt_tokens": 237349.6,
+   "cost_usd": 0.0056
+  },
+  "r5_20": {
+   "score": 0.6496,
+   "success": 0.3143,
+   "actions": 23.0714,
+   "api_search": 4.9571,
+   "errors": 0.8714,
+   "pulls": 4.8286,
+   "capped": 0.1143,
+   "prompt_tokens": 231431.0714,
+   "cost_usd": 0.0055
+  },
+  "r1_20": {
+   "score": 0.7213,
+   "success": 0.3571,
+   "actions": 26.9143,
+   "api_search": 6.8857,
+   "errors": 0.9143,
+   "pulls": 3.9,
+   "capped": 0.2143,
+   "prompt_tokens": 249656.1143,
+   "cost_usd": 0.0058
+  },
+  "fresh50": {
+   "score": 0.7042,
+   "success": 0.4143,
+   "actions": 34.7571,
+   "api_search": 12.2,
+   "errors": 2.2286,
+   "pulls": 2.1857,
+   "capped": 0.0,
+   "prompt_tokens": 451189.4571,
+   "cost_usd": 0.0079
+  },
+  "r1_50": {
+   "score": 0.7045,
+   "success": 0.4429,
+   "actions": 26.9429,
+   "api_search": 6.8714,
+   "errors": 0.8286,
+   "pulls": 3.6857,
+   "capped": 0.2286,
+   "prompt_tokens": 253075.4857,
+   "cost_usd": 0.0059
+  }
+ },
+ "paired_diff_cluster_ci95": {
+  "plain20-fresh20:score": [
+   0.0141,
+   -0.0484,
+   0.0773
+  ],
+  "plain20-fresh20:success": [
+   0.0143,
+   -0.0857,
+   0.1143
+  ],
+  "plain20-r5_20:score": [
+   -0.0655,
+   -0.1675,
+   0.0337
+  ],
+  "plain20-r5_20:success": [
+   -0.0714,
+   -0.2143,
+   0.0714
+  ],
+  "plain20-r1_20:score": [
+   -0.1371,
+   -0.2604,
+   -0.025
+  ],
+  "plain20-r1_20:success": [
+   -0.1143,
+   -0.2857,
+   0.0571
+  ],
+  "plain20-fresh50:score": [
+   -0.12,
+   -0.227,
+   -0.0236
+  ],
+  "plain20-fresh50:success": [
+   -0.1714,
+   -0.3143,
+   -0.0286
+  ],
+  "plain20-r1_50:score": [
+   -0.1204,
+   -0.2686,
+   0.0226
+  ],
+  "plain20-r1_50:success": [
+   -0.2,
+   -0.3714,
+   -0.0286
+  ],
+  "fresh20-r5_20:score": [
+   -0.0796,
+   -0.184,
+   0.0217
+  ],
+  "fresh20-r5_20:success": [
+   -0.0857,
+   -0.2143,
+   0.0429
+  ],
+  "fresh20-r1_20:score": [
+   -0.1512,
+   -0.2633,
+   -0.0461
+  ],
+  "fresh20-r1_20:success": [
+   -0.1286,
+   -0.2857,
+   0.0286
+  ],
+  "fresh20-fresh50:score": [
+   -0.1341,
+   -0.2364,
+   -0.0402
+  ],
+  "fresh20-fresh50:success": [
+   -0.1857,
+   -0.3,
+   -0.0857
+  ],
+  "fresh20-r1_50:score": [
+   -0.1345,
+   -0.2652,
+   -0.0016
+  ],
+  "fresh20-r1_50:success": [
+   -0.2143,
+   -0.3714,
+   -0.0571
+  ],
+  "r5_20-r1_20:score": [
+   -0.0716,
+   -0.1549,
+   0.0075
+  ],
+  "r5_20-r1_20:success": [
+   -0.0429,
+   -0.1857,
+   0.1
+  ],
+  "r5_20-fresh50:score": [
+   -0.0545,
+   -0.1203,
+   0.0109
+  ],
+  "r5_20-fresh50:success": [
+   -0.1,
+   -0.2143,
+   0.0143
+  ],
+  "r5_20-r1_50:score": [
+   -0.0549,
+   -0.1639,
+   0.0622
+  ],
+  "r5_20-r1_50:success": [
+   -0.1286,
+   -0.2714,
+   0.0
+  ],
+  "r1_20-fresh50:score": [
+   0.0171,
+   -0.0664,
+   0.0995
+  ],
+  "r1_20-fresh50:success": [
+   -0.0571,
+   -0.2,
+   0.0857
+  ],
+  "r1_20-r1_50:score": [
+   0.0167,
+   -0.0823,
+   0.1249
+  ],
+  "r1_20-r1_50:success": [
+   -0.0857,
+   -0.2143,
+   0.0429
+  ],
+  "fresh50-r1_50:score": [
+   -0.0004,
+   -0.0994,
+   0.105
+  ],
+  "fresh50-r1_50:success": [
+   -0.0286,
+   -0.1714,
+   0.1143
+  ]
+ },
+ "per_task": {
+  "sales.call_transcription#r1": {
+   "plain20": 0.0,
+   "fresh20": 0.0,
+   "r5_20": 0.8,
+   "r1_20": 0.8,
+   "fresh50": 0.2,
+   "r1_50": 0.2
+  },
+  "sales.sheets_reconciliation#r1": {
+   "plain20": 0.0,
+   "fresh20": 0.6667,
+   "r5_20": 0.3333,
+   "r1_20": 0.25,
+   "fresh50": 1.0,
+   "r1_50": 0.1667
+  },
+  "sales.chatgpt_lead_classification_pipeline#r1": {
+   "plain20": 0.4615,
+   "fresh20": 0.6923,
+   "r5_20": 1.0,
+   "r1_20": 0.5385,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.recency_selection#r1": {
+   "plain20": 0.6,
+   "fresh20": 0.25,
+   "r5_20": 0.25,
+   "r1_20": 0.75,
+   "fresh50": 0.75,
+   "r1_50": 0.8
+  },
+  "sales.docusign_completion_processor#r1": {
+   "plain20": 0.3333,
+   "fresh20": 0.3333,
+   "r5_20": 1.0,
+   "r1_20": 0.6364,
+   "fresh50": 0.8182,
+   "r1_50": 0.9091
+  },
+  "sales.contract_renewal_coordinator#r1": {
+   "plain20": 0.8571,
+   "fresh20": 1.0,
+   "r5_20": 0.8571,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.job_posting_contact#r1": {
+   "plain20": 1.0,
+   "fresh20": 0.7143,
+   "r5_20": 0.7143,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.partnership_contract#r1": {
+   "plain20": 0.0,
+   "fresh20": 0.25,
+   "r5_20": 0.375,
+   "r1_20": 0.7143,
+   "fresh50": 0.375,
+   "r1_50": 0.7143
+  },
+  "sales.demo_scheduling#r1": {
+   "plain20": 0.6667,
+   "fresh20": 0.8333,
+   "r5_20": 0.5,
+   "r1_20": 1.0,
+   "fresh50": 0.5,
+   "r1_50": 1.0
+  },
+  "sales.calendly_discovery_call#r1": {
+   "plain20": 1.0,
+   "fresh20": 1.0,
+   "r5_20": 0.3333,
+   "r1_20": 0.3333,
+   "fresh50": 0.3333,
+   "r1_50": 0.5
+  },
+  "sales.cold_email_personalization#r1": {
+   "plain20": 0.8,
+   "fresh20": 0.6,
+   "r5_20": 0.8,
+   "r1_20": 0.6,
+   "fresh50": 0.6,
+   "r1_50": 0.8
+  },
+  "sales.chatgpt_lead_summary_generator#r1": {
+   "plain20": 0.5,
+   "fresh20": 0.5,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.calendly_no_show_followup#r1": {
+   "plain20": 0.8333,
+   "fresh20": 1.0,
+   "r5_20": 1.0,
+   "r1_20": 0.8333,
+   "fresh50": 0.8333,
+   "r1_50": 0.6667
+  },
+  "sales.historical_win_loss_recap#r1": {
+   "plain20": 0.1667,
+   "fresh20": 0.1667,
+   "r5_20": 0.1667,
+   "r1_20": 0.1667,
+   "fresh50": 0.1667,
+   "r1_50": 0.8
+  },
+  "sales.create_note_on_contact#r1": {
+   "plain20": 0.0,
+   "fresh20": 0.0,
+   "r5_20": 0.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.unreliable_label_account_review#r1": {
+   "plain20": 0.8571,
+   "fresh20": 1.0,
+   "r5_20": 0.8571,
+   "r1_20": 0.5714,
+   "fresh50": 1.0,
+   "r1_50": 0.4286
+  },
+  "sales.docusign_compliance_template#r1": {
+   "plain20": 0.4615,
+   "fresh20": 1.0,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 0.0,
+   "r1_50": 1.0
+  },
+  "sales.multi_hop_lookup#r1": {
+   "plain20": 1.0,
+   "fresh20": 0.6667,
+   "r5_20": 0.3333,
+   "r1_20": 0.3333,
+   "fresh50": 0.6667,
+   "r1_50": 1.0
+  },
+  "sales.zoom_calendar_conflict#r1": {
+   "plain20": 1.0,
+   "fresh20": 1.0,
+   "r5_20": 1.0,
+   "r1_20": 0.6667,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.five_level_conditional#r1": {
+   "plain20": 0.8,
+   "fresh20": 1.0,
+   "r5_20": 0.8,
+   "r1_20": 0.8,
+   "fresh50": 1.0,
+   "r1_50": 0.8
+  },
+  "sales.milestone_celebration#r1": {
+   "plain20": 1.0,
+   "fresh20": 1.0,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.cross_reference_validation#r1": {
+   "plain20": 0.2,
+   "fresh20": 0.6,
+   "r5_20": 0.0,
+   "r1_20": 0.0,
+   "fresh50": 0.2,
+   "r1_50": 1.0
+  },
+  "sales.vendor_review_prep#r1": {
+   "plain20": 0.8571,
+   "fresh20": 0.8571,
+   "r5_20": 0.8571,
+   "r1_20": 0.8571,
+   "fresh50": 0.8571,
+   "r1_50": 0.0
+  },
+  "sales.email_zoom_fuzzy#r1": {
+   "plain20": 0.4,
+   "fresh20": 0.6667,
+   "r5_20": 0.5,
+   "r1_20": 0.6667,
+   "fresh50": 0.5,
+   "r1_50": 0.6667
+  },
+  "sales.zoom_meeting_followup#r1": {
+   "plain20": 0.0,
+   "fresh20": 0.25,
+   "r5_20": 0.125,
+   "r1_20": 0.75,
+   "fresh50": 0.375,
+   "r1_50": 1.0
+  },
+  "sales.docusign_sequential_signing#r1": {
+   "plain20": 0.0,
+   "fresh20": 0.4,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.dependency_chain#r1": {
+   "plain20": 0.5,
+   "fresh20": 1.0,
+   "r5_20": 0.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 0.0
+  },
+  "sales.docusign_contract_send#r1": {
+   "plain20": 1.0,
+   "fresh20": 1.0,
+   "r5_20": 0.5833,
+   "r1_20": 0.0,
+   "fresh50": 1.0,
+   "r1_50": 0.0
+  },
+  "sales.docusign_deal_workspace#r1": {
+   "plain20": 0.0,
+   "fresh20": 0.0,
+   "r5_20": 0.4444,
+   "r1_20": 0.5556,
+   "fresh50": 0.5556,
+   "r1_50": 0.5556
+  },
+  "sales.update_contact_phone#r1": {
+   "plain20": 0.5,
+   "fresh20": 0.5,
+   "r5_20": 0.5,
+   "r1_20": 0.5,
+   "fresh50": 0.5,
+   "r1_50": 0.5
+  },
+  "sales.calendly_capacity_management#r1": {
+   "plain20": 0.75,
+   "fresh20": 0.25,
+   "r5_20": 0.0,
+   "r1_20": 0.25,
+   "fresh50": 0.75,
+   "r1_50": 0.5
+  },
+  "sales.overdue_followup_flag#r1": {
+   "plain20": 0.0,
+   "fresh20": 0.0,
+   "r5_20": 1.0,
+   "r1_20": 0.6667,
+   "fresh50": 0.4444,
+   "r1_50": 0.3333
+  },
+  "sales.gcal_travel_time_buffer#r1": {
+   "plain20": 1.0,
+   "fresh20": 0.8333,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.negative_selection#r1": {
+   "plain20": 0.4615,
+   "fresh20": 0.7143,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 0.4615,
+   "r1_50": 1.0
+  },
+  "sales.calendly_timezone_aware_scheduling#r1": {
+   "plain20": 0.8,
+   "fresh20": 0.4,
+   "r5_20": 0.6,
+   "r1_20": 1.0,
+   "fresh50": 0.8,
+   "r1_50": 0.4
+  },
+  "sales.milestone_celebration#r2": {
+   "plain20": 1.0,
+   "fresh20": 1.0,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.update_contact_phone#r2": {
+   "plain20": 1.0,
+   "fresh20": 0.5,
+   "r5_20": 0.5,
+   "r1_20": 0.0,
+   "fresh50": 0.25,
+   "r1_50": 0.5
+  },
+  "sales.dependency_chain#r2": {
+   "plain20": 0.5,
+   "fresh20": 0.5,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 0.0,
+   "r1_50": 0.0
+  },
+  "sales.overdue_followup_flag#r2": {
+   "plain20": 0.0,
+   "fresh20": 0.3333,
+   "r5_20": 0.5556,
+   "r1_20": 0.8889,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.docusign_contract_send#r2": {
+   "plain20": 0.5833,
+   "fresh20": 0.5455,
+   "r5_20": 1.0,
+   "r1_20": 0.9091,
+   "fresh50": 1.0,
+   "r1_50": 0.3333
+  },
+  "sales.cross_reference_validation#r2": {
+   "plain20": 0.2,
+   "fresh20": 0.2,
+   "r5_20": 1.0,
+   "r1_20": 0.8,
+   "fresh50": 0.75,
+   "r1_50": 1.0
+  },
+  "sales.vendor_review_prep#r2": {
+   "plain20": 1.0,
+   "fresh20": 0.5714,
+   "r5_20": 0.8571,
+   "r1_20": 0.8571,
+   "fresh50": 0.5714,
+   "r1_50": 0.0
+  },
+  "sales.calendly_discovery_call#r2": {
+   "plain20": 1.0,
+   "fresh20": 1.0,
+   "r5_20": 0.3333,
+   "r1_20": 0.8333,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.job_posting_contact#r2": {
+   "plain20": 0.7143,
+   "fresh20": 0.2857,
+   "r5_20": 0.7143,
+   "r1_20": 1.0,
+   "fresh50": 0.5714,
+   "r1_50": 0.4286
+  },
+  "sales.email_zoom_fuzzy#r2": {
+   "plain20": 1.0,
+   "fresh20": 0.8333,
+   "r5_20": 0.4286,
+   "r1_20": 1.0,
+   "fresh50": 0.6667,
+   "r1_50": 0.6667
+  },
+  "sales.chatgpt_lead_summary_generator#r2": {
+   "plain20": 0.75,
+   "fresh20": 0.25,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.docusign_deal_workspace#r2": {
+   "plain20": 0.5556,
+   "fresh20": 0.0,
+   "r5_20": 1.0,
+   "r1_20": 0.3333,
+   "fresh50": 0.8889,
+   "r1_50": 0.0
+  },
+  "sales.recency_selection#r2": {
+   "plain20": 0.75,
+   "fresh20": 0.75,
+   "r5_20": 0.25,
+   "r1_20": 0.8,
+   "fresh50": 0.8,
+   "r1_50": 0.8
+  },
+  "sales.calendly_no_show_followup#r2": {
+   "plain20": 0.6667,
+   "fresh20": 0.8333,
+   "r5_20": 0.6667,
+   "r1_20": 0.8333,
+   "fresh50": 1.0,
+   "r1_50": 0.6667
+  },
+  "sales.five_level_conditional#r2": {
+   "plain20": 1.0,
+   "fresh20": 0.8,
+   "r5_20": 0.8,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.sheets_reconciliation#r2": {
+   "plain20": 1.0,
+   "fresh20": 0.25,
+   "r5_20": 0.25,
+   "r1_20": 1.0,
+   "fresh50": 0.2,
+   "r1_50": 0.75
+  },
+  "sales.negative_selection#r2": {
+   "plain20": 1.0,
+   "fresh20": 1.0,
+   "r5_20": 0.75,
+   "r1_20": 0.7143,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.calendly_timezone_aware_scheduling#r2": {
+   "plain20": 0.6,
+   "fresh20": 0.6,
+   "r5_20": 0.4,
+   "r1_20": 0.0,
+   "fresh50": 0.6,
+   "r1_50": 0.6
+  },
+  "sales.docusign_sequential_signing#r2": {
+   "plain20": 0.4,
+   "fresh20": 0.4,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.zoom_meeting_followup#r2": {
+   "plain20": 0.0,
+   "fresh20": 0.375,
+   "r5_20": 0.375,
+   "r1_20": 0.375,
+   "fresh50": 0.375,
+   "r1_50": 1.0
+  },
+  "sales.create_note_on_contact#r2": {
+   "plain20": 0.0,
+   "fresh20": 0.0,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.docusign_compliance_template#r2": {
+   "plain20": 0.6923,
+   "fresh20": 0.0,
+   "r5_20": 0.6923,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.multi_hop_lookup#r2": {
+   "plain20": 0.3333,
+   "fresh20": 0.6667,
+   "r5_20": 0.6667,
+   "r1_20": 0.3333,
+   "fresh50": 1.0,
+   "r1_50": 0.6667
+  },
+  "sales.demo_scheduling#r2": {
+   "plain20": 0.6667,
+   "fresh20": 0.8333,
+   "r5_20": 0.5,
+   "r1_20": 1.0,
+   "fresh50": 0.6667,
+   "r1_50": 1.0
+  },
+  "sales.docusign_completion_processor#r2": {
+   "plain20": 1.0,
+   "fresh20": 0.0,
+   "r5_20": 0.5833,
+   "r1_20": 0.8182,
+   "fresh50": 0.4167,
+   "r1_50": 1.0
+  },
+  "sales.call_transcription#r2": {
+   "plain20": 0.0,
+   "fresh20": 0.0,
+   "r5_20": 0.0,
+   "r1_20": 0.4,
+   "fresh50": 0.6,
+   "r1_50": 1.0
+  },
+  "sales.calendly_capacity_management#r2": {
+   "plain20": 0.5,
+   "fresh20": 0.5,
+   "r5_20": 1.0,
+   "r1_20": 0.5,
+   "fresh50": 0.5,
+   "r1_50": 0.2
+  },
+  "sales.gcal_travel_time_buffer#r2": {
+   "plain20": 0.8,
+   "fresh20": 1.0,
+   "r5_20": 0.8,
+   "r1_20": 0.8,
+   "fresh50": 1.0,
+   "r1_50": 0.8
+  },
+  "sales.contract_renewal_coordinator#r2": {
+   "plain20": 0.8571,
+   "fresh20": 0.8571,
+   "r5_20": 0.8571,
+   "r1_20": 1.0,
+   "fresh50": 0.8571,
+   "r1_50": 1.0
+  },
+  "sales.zoom_calendar_conflict#r2": {
+   "plain20": 1.0,
+   "fresh20": 1.0,
+   "r5_20": 1.0,
+   "r1_20": 1.0,
+   "fresh50": 1.0,
+   "r1_50": 1.0
+  },
+  "sales.historical_win_loss_recap#r2": {
+   "plain20": 0.1667,
+   "fresh20": 0.1667,
+   "r5_20": 0.1667,
+   "r1_20": 0.1429,
+   "fresh50": 0.1667,
+   "r1_50": 0.1667
+  },
+  "sales.partnership_contract#r2": {
+   "plain20": 0.0,
+   "fresh20": 0.25,
+   "r5_20": 0.125,
+   "r1_20": 0.7143,
+   "fresh50": 0.125,
+   "r1_50": 0.0
+  },
+  "sales.chatgpt_lead_classification_pipeline#r2": {
+   "plain20": 0.6923,
+   "fresh20": 1.0,
+   "r5_20": 0.6154,
+   "r1_20": 0.5385,
+   "fresh50": 1.0,
+   "r1_50": 0.7692
+  },
+  "sales.unreliable_label_account_review#r2": {
+   "plain20": 0.8571,
+   "fresh20": 0.8571,
+   "r5_20": 0.8571,
+   "r1_20": 0.8571,
+   "fresh50": 0.0,
+   "r1_50": 0.4286
+  },
+  "sales.cold_email_personalization#r2": {
+   "plain20": 0.8,
+   "fresh20": 0.6,
+   "r5_20": 1.0,
+   "r1_20": 0.8,
+   "fresh50": 0.6,
+   "r1_50": 0.8
+  }
+ }
+}
