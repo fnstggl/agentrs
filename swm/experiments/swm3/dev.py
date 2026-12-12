@@ -271,6 +271,12 @@ def run_one(item: dict[str, Any], arm: dict[str, Any], a: argparse.Namespace, ll
         ctl = [json.loads(x) for x in ctl_log.read_text().splitlines()] if ctl_log.exists() else []
     finally:
         swm.close()
+    if tr.get("stopped") == "error":
+        # the executor's model call failed (network / provider): an infrastructure failure, not a scored attempt.
+        # Recorded as a non-ok row so that a resume re-runs the unit; never counted in an arm's mean.
+        shutil.rmtree(root, ignore_errors=True)
+        row.update(status="infra_error", error=str(tr.get("final", ""))[:300], actions=len(tr.get("transitions", [])))
+        return row
     trs = tr.get("transitions", [])
     acts = [t.get("action") for t in trs]
     shown = [it for d in ctl for it in (d.get("selected") or [])]

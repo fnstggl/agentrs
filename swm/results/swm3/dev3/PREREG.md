@@ -37,3 +37,15 @@ errors, prompt tokens, cost.
 Decision rule: if H4 is SUPPORTED on both comparisons, the next step is a fresh learning run with these serving
 settings and a revised learner (so that the principles are learned online, not distilled post hoc) before any
 larger evaluation. Otherwise continue diagnosis; no scaling. No rerun of this design after seeing results.
+
+## Amendment 1 (2026-12-12 ~07:00 UTC, after a first look at arm means) — 79 infrastructure failures; rerun of those units
+A network outage on the host (DNS resolution failed for several minutes; the same outage ended a concurrent agent
+session) hit the probe run: 79 of 280 episodes ended with `stopped = error` and the final message "LLM call failed
+after 5 attempts: ... Name or service not known" (75) or "IncompleteRead" (4); the median such episode took 0
+actions. They are spread evenly over the arms (nr 20, pre 20, r2g 19, r2gp 20). My runner recorded them as scored
+attempts (score from an unfinished episode), which depressed every arm to 0.55–0.60; I saw those arm means and
+paired differences before noticing the cause, so this amendment is written with that knowledge. The exclusion
+criterion is mechanical and outcome-independent: an episode whose trace has `stopped == "error"` is an
+infrastructure failure. Such rows are relabelled `infra_error`, kept in the rows files, never counted, and their
+units are re-run with the same code (the runner now labels them itself). The D2 runs had no such episodes (all 420
+ended `final`). Everything else in the registration stands.
