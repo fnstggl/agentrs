@@ -1,0 +1,248 @@
+[
+ {
+  "component": "experience",
+  "claim": "no task-specific identifiers leak into reusable patterns / briefs (v2: structural goal, tightened slotting, independent re-scan)",
+  "verdict": "FAIL",
+  "evidence": "7 synthetic full-score episodes, each stored, gate passed, audit ok, with an instance value in payload/rendering/brief (7/7 leak). Cross-episode attestation: after a 2nd episode of another task ref the 1st episode's slot is replaced by the literal, entry confirmed support 2, audit ok. Round-1 leak classes L1-L11 re-run: pass. Real stores (independent scan of every served rendering, counts only): no confirmed instance-name leak; system 12 served / system_R1 15 served; 2 renderings hold 1 instruction word each outside the API vocabulary (x-exp-d6c2ae2e8998f850, x-exp-e9b41e57ce81d789, both generic words by position: goal keywords); capitalised constants that also occur in an ok observation and are kept by documentation attestation: at least 3 per store (body.templateRoles[].roleName / tabLabel x2 in system; body.values[][], majorDimension, removeLabelIds[] in system_R1), enum-like by path. All 22 query templates in system_R1 patterns: 0 bare words that occur exact-case in the instruction except 2 in one template (x-exp id not resolved to instance data).",
+  "defects": [
+   {
+    "id": "XP2-L1",
+    "severity": "MED",
+    "title": "query template keeps an unquoted object/table name that is instance data named by the task",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_instance_value_leaks_through_a_v2_surface[template_unquoted_object_name]",
+    "root_cause": "extract.py:756-782 _template: bare words outside quotes are kept unless identifier-shaped or holding a digit; no instruction/observation lookup for them. leaks._check_call shares the rule."
+   },
+   {
+    "id": "XP2-L2",
+    "severity": "MED",
+    "title": "value read from an observation is kept as a constant when it coincides with ANY word of ANY documentation text read earlier",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_instance_value_leaks_through_a_v2_surface[observed_value_coincides_with_a_documentation_word]",
+    "root_cause": "extract.py:558-562 doc_before / 627-630 _structural: documentation attestation is a bounded substring test on the whole doc text, not tied to the operation/argument; _keep_token only forces a slot for non-lower-case INSTRUCTION values (extract.py:645)."
+   },
+   {
+    "id": "XP2-L3",
+    "severity": "MED",
+    "title": "slug derived from a task name stays in the action key, goal and brief; the action word named by the task ('archive') becomes {id} instead",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_instance_value_leaks_through_a_v2_surface[derived_slug_route_segment]",
+    "root_cause": "extract.py:664-675 _seg_is_instance: a segment 'seen nowhere' is declared API surface (bounded exact match; 'northwind-traders' vs 'Northwind Traders'), while any route word that occurs in the instruction is an instance."
+   },
+   {
+    "id": "XP2-L4",
+    "severity": "MED",
+    "title": "observation keyed by instance names with unequal record shapes leaks the keys through returns, slots[].from.field and consulted[].fields",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_instance_value_leaks_through_a_v2_surface[data_keys_with_unequal_sibling_shapes]",
+    "root_cause": "extract.py:194-205 _is_data_map requires identical key sets for all siblings (optional fields break it); _data_key needs the key capitalised AND in the instruction."
+   },
+   {
+    "id": "XP2-L5",
+    "severity": "MED",
+    "title": "single lower-case instance key in an observation leaks through consulted[].fields and slot source field",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_instance_value_leaks_through_a_v2_surface[lowercase_single_data_key]",
+    "root_cause": "extract.py:208-212 _data_key: lower-case keys are never data unless identifier-shaped; _text_fields (1209-1234) only drops paths containing '<key>'."
+   },
+   {
+    "id": "XP2-L6",
+    "severity": "MED",
+    "title": "argument key that is part of a longer observation leaf (surname of a full name) kept verbatim",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_instance_value_leaks_through_a_v2_surface[argument_key_is_part_of_an_observation_leaf]",
+    "root_cause": "extract.py:651-662 _key_is_instance uses whole_before only (round-1 XP-L2 was fixed for values, not keys)."
+   },
+   {
+    "id": "XP2-L7",
+    "severity": "LOW",
+    "title": "pitfall error 'class' (first upper-case word of the message) is an observed instance name; served in 'Known pitfall' line",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_instance_value_leaks_through_a_v2_surface[error_class_is_an_observed_instance_name]",
+    "root_cause": "extract.py:1020-1023 error_of: class is only tested against the instruction, then ADDED to the vocabulary that mask_error keeps (1027)."
+   },
+   {
+    "id": "XP2-L8",
+    "severity": "MED-HIGH",
+    "title": "cross-episode attestation is a channel: an instance value used 'free' in two episodes of different refs becomes a structural constant in both; first episode re-extracted with the literal",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_cross_episode_attestation_turns_an_instance_value_into_a_structural_constant",
+    "root_cause": "extract.py:445-452 Attest.ok + 636-649 _keep_token: 'free' = not in instruction and not in an earlier OK non-doc observation; values learned from a failed call's error text, past the 200-item/4000-leaf cap (_walk 219-235), or from the briefing count as free. audit.py:194-196 rebuilds the same attestation, so it agrees."
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "goal is structural and still retrieves the right experience (experiences_for)",
+  "verdict": "PARTIAL",
+  "evidence": "Goal never contains a >=6-word instruction run (holds on both stores; 11/11 and 15/15 distinct goals, median 13-14 tokens). Retrieval with the origin episode's own full instruction, k=3: system top1 5/11, top3 10/11 (ranks 1,1,1,1,1,2,2,2,2,3,6); system_R1 top1 8/15, top3 11/15 (ranks 1x8,2,2,3,4,4,5,12). First 12 words: top3 8/11 and 11/15; first sentence: 4/11 and 6/15. Own-task lexical component: median 0.128 / 0.132, minimum 0.0 in both stores. Unrelated tasks (episodes that are a source of no experience: 24 / 37): every one gets 3 hits (no floor); top-1 lexical median 0.066 / 0.115, max 0.29 / 0.31; top-1 lexical >= the own-task median in 5/24 and 14/37. A query with zero token overlap returns 3 hits with scores 0.225-0.29. No non-source episode shares a ref with a source, so same-task failed reruns could not be measured.",
+  "defects": [
+   {
+    "id": "XP2-R1",
+    "severity": "MED",
+    "title": "experiences_for has no relevance floor: any query (zero lexical overlap) is answered with k procedures",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_experiences_for_serves_procedures_for_a_query_with_no_lexical_overlap",
+    "root_cause": "serving.py:427-456: score = 0.55 lex + 0.25 scope + 0.20 support, top-k returned unconditionally; ExperiencePlugin.brief renders them."
+   },
+   {
+    "id": "XP2-R2",
+    "severity": "MED",
+    "title": "an experience is not in the top 3 for its own source task: 1/11 (system), 4/15 (system_R1)",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_real_store_experience_is_in_the_top3_for_its_own_source_task",
+    "root_cause": "extract.py:401-424 goal_of: goal = verbs + route entities + services + <=4 instruction words that stem-match operation vocabulary; serving._doc_tokens adds only services/entities/route words. Task-kind vocabulary is absent by construction, the support term (0.20) outweighs a lexical score of ~0.13."
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "the audit recomputes from raw files and exits non-zero on a wrong store",
+  "verdict": "FAIL",
+  "evidence": "Accounting, skip reasons, evidence resolution, polarity, contrast_without_error, payload reproduction for version-2 payloads: hold (forgery of args under the current version -> payload_not_reproducible; fabricated pitfall -> pitfall_unresolved). Accepted with ok=true: (a) fabricated args/slots/goal with extraction_version '1'; (b) forged brief, body, support=99; (c) forged enrichment replacing the served 'Goal:' line plus 'Applies when'/'Exception' lines with no enrich job in the store; (d) a held-negative file carrying an e-mail and a record id. Tombstones are only counted.",
+  "defects": [
+   {
+    "id": "XP2-A1",
+    "severity": "MED",
+    "title": "payload reproduction is skipped for any experience whose extraction_version differs from the current one; fabricated payload accepted",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_audit_accepts_a_fabricated_payload_under_another_extraction_version",
+    "root_cause": "audit.py:255: `and p.get('extraction_version') == VERSION`; a foreign version is only tallied in extraction_versions. Also: nothing forces reextract after a version bump (pipeline._enqueue: 'a job of another extraction version counts'; SWMv2 never calls reextract)."
+   },
+   {
+    "id": "XP2-A2a",
+    "severity": "MED",
+    "title": "brief, body and support are never recomputed: invented brief/body and support 99 are served and audited ok",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_audit_accepts_forged_brief_body_and_support",
+    "root_cause": "audit.py:254-261 compares pattern/slots/goal/consulted/services/entities/polarity only; pipeline._fill (731-741) is the only place brief_of/body_of/support are tied to the payload."
+   },
+   {
+    "id": "XP2-A2b",
+    "severity": "MED",
+    "title": "forged enrichment (served instead of the goal) accepted without an enrich job or enrichment.source",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_audit_accepts_a_forged_enrichment_that_replaces_the_served_goal",
+    "root_cause": "serving.py:164 renders enrichment.goal in place of goal; audit has no enrichment provenance check (enrich job done, source episode, enrich.validate re-run)."
+   },
+   {
+    "id": "XP2-A3",
+    "severity": "LOW",
+    "title": "held negative candidates are counted, never scanned or matched to an outcome",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_audit_does_not_scan_held_negatives",
+    "root_cause": "audit.py:342 `held: len(files.held())` only. (promote_held re-gates before storing, so a leaking candidate is not served; it stays on disk.)"
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "negatives are grounded: contrast (own field) cites only full-score episodes whose own trace shows the error",
+  "verdict": "PASS",
+  "evidence": "tests/swm2/audit2/test_audit2_experience_pass.py::test_ok_contrast_field_cites_only_full_score_episodes_whose_own_trace_shows_the_error over all 6 arrival orders of (full-score with error->fix, full-score without, failed with error->fix): negative released in every order, contrast == [the episode with the error], nothing with role contrast in sources, audit ok. Round-1's XP-D8 reproducer passes vacuously (reads sources); this is the replacement.",
+  "defects": []
+ },
+ {
+  "component": "experience",
+  "claim": "learn=False (frozen probe) episodes are recorded and never learned from",
+  "verdict": "PARTIAL",
+  "evidence": "Live path: raw has learn:false, outcome skip_reason frozen, no experience (holds; redelivery hash includes the flag). Offline path: backfill on the same root replaces the frozen raw (content hash differs), extracts 1 experience from the probe episode, audit ok.",
+  "defects": [
+   {
+    "id": "XP2-F1",
+    "severity": "MED",
+    "title": "backfill turns a frozen probe episode into an experience and erases the frozen marker; audit ok",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_backfill_extracts_an_experience_from_a_frozen_probe_episode",
+    "root_cause": "core/system.py:612-613 the saved trace has no learn field; pipeline.py:163-186 raw_from_trace -> build_raw(learn=True default); pipeline.record treats it as 'redelivered with different content' (243-258). audit.frozen_episode_stored reads the flag backfill just removed."
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "queue: malformed files are quarantined without harming good jobs (no denial of learning)",
+  "verdict": "PARTIAL",
+  "evidence": "No route found to get a well-formed job quarantined: copies are removed, a misnamed duplicate never displaces the real file, old v1 job files (40) are all well-formed under the v2 rules (0 quarantined on upgrade), torn files are quarantined and the raw re-enqueued. Denial without quarantine: a planted well-formed job (failed, not retryable) for the next episode id under any file name is adopted; that episode is never extracted (audit flags job_not_done; pipeline never recovers without retry_failed).",
+  "defects": [
+   {
+    "id": "XP2-Q1",
+    "severity": "LOW-MED",
+    "title": "planted job file for a predictable future episode id is adopted as the real job and blocks its extraction",
+    "test": "tests/swm2/audit2/test_audit2_experience.py::test_defect_a_planted_job_file_denies_learning_for_a_future_episode",
+    "root_cause": "store.py:232-246 heal_jobs 'misnamed' -> rewritten under the real id; store.py:252-257 enqueue returns any existing job; pipeline.drain skips failed non-retryable; reconcile (311-321) only re-opens done jobs."
+   }
+  ]
+ },
+ {
+  "component": "experience",
+  "claim": "re-extraction / version upgrade is idempotent and drops no eligible episode",
+  "verdict": "PASS",
+  "evidence": "Copy of the v1 store results/swm3/backfill/system -> backfill: audit ok, 11/11 full-score episodes accounted (own 11), served payloads byte-identical to the shipped v2 store (12/12), second backfill: 0 jobs, same head. reextract(force=True)+drain twice on copies of system and system_R1: same ids and payloads (12/12, 15/15), audit ok. Tests: test_audit2_experience_pass.py (9 passed). No v1 store exists for system_R1, so its upgrade path was not exercised.",
+  "defects": []
+ },
+ {
+  "component": "experience",
+  "claim": "mutation testing of tests/swm2/experience (their suite) on a temp copy",
+  "verdict": "PARTIAL",
+  "evidence": [
+   [
+    "E1_instruction_value_kept_if_structural",
+    "SURVIVED",
+    "99 passed in 187.83s (0:03:07)"
+   ],
+   [
+    "E2_attest_one_episode_suffices",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_values_seen_in_the_instruction_or_an_earlier_observation_are_slotted_with_their_source"
+   ],
+   [
+    "E3_observed_arg_keys_never_slotted",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_instance_route_segment_key_and_data_keys_are_generalised"
+   ],
+   [
+    "E4_route_segments_never_instance",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_instance_route_segment_key_and_data_keys_are_generalised"
+   ],
+   [
+    "E5_audit_no_reproducibility",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_audit_flags_hollow_and_tampered_content"
+   ],
+   [
+    "E6_audit_no_contrast_error_check",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_contrast_episode_without_the_error_fails_the_audit"
+   ],
+   [
+    "E7_contrast_cites_every_full_source",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_pitfall_of_a_supporting_episode_is_kept_and_holds_release_in_any_order[order0]"
+   ],
+   [
+    "E8_malformed_jobs_not_quarantined",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_malformed_job_is_quarantined_with_a_reason_and_the_queue_continues[poison0]"
+   ],
+   [
+    "E9_dedup_joins_retired",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_retired_experience_is_not_a_dedup_target_a_fresh_generation_is_created"
+   ],
+   [
+    "E10_frozen_episodes_extracted",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_frozen_episode_is_recorded_but_never_learned_from"
+   ],
+   [
+    "E11_audit_no_leak_scan",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_version_bump_alone_reruns_nothing_and_reextract_upgrades"
+   ],
+   [
+    "E12_gate_no_leak_scan",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_audit_and_gate_detect_leaks_by_an_independent_rescan[leak:constant_in_instruction]"
+   ],
+   [
+    "E13_goal_run_limit_off",
+    "KILLED",
+    "FAILED tests/swm2/experience/test_experience_hardening.py::test_audit_and_gate_detect_leaks_by_an_independent_rescan[leak:goal_instruction_run]"
+   ]
+  ],
+  "defects": []
+ },
+ {
+  "component": "experience",
+  "claim": "(meta) not verified",
+  "verdict": "N/A",
+  "evidence": "Enrichment job with a real LLM ($0 rule); same-ref reruns in retrieval (no such pair in the stores); kill -9 matrix was round 1's and was not repeated; the controller's own matching of experiences (control/candidates.py) is item 5, not measured here; whether AutomationBench observations actually exceed the 200-item / 4000-leaf caps (only synthetic demonstration of the attestation channel).",
+  "defects": []
+ }
+]

@@ -1,0 +1,208 @@
+[
+ {
+  "component": "smap",
+  "claim": "the checker (python -m swm2.smap.check) resolves evidence, runs the queries and rejects stores that are not a map of the episodes",
+  "verdict": "FAIL",
+  "evidence": "Round-1 forgeries (hand-written store, predictor dressed as map) are rejected. Shipped maps pass against their episodes (R1: 240/240 sampled refs re-parse). Accepted with exit 0: (1) a store whose transition destinations are rotated, read/write flags flipped, purposes, parameter types and failure modes invented (synthetic store; on the shipped R1 map also with every value-flow source and yield reassigned: exit 0, 240/240); (2) R1 plus a fabricated delete_ operation and transition citing real steps of a GET, after appending one versions.jsonl line (241 sampled, 240 match; planner answers 'known', verified, for the never-executed operation); (3) a 1-episode, 8-step map padded by documentation to 303 operations, 300 never executed: ok=true (minimum structure is count>=1 per kind).",
+  "defects": [
+   {
+    "id": "SM2-C1",
+    "severity": "HIGH",
+    "title": "checker accepts a map whose content is wrong but whose keys, counts and refs are intact",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_checker_accepts_a_map_whose_content_was_scrambled",
+    "root_cause": "check.py:126-197: refs are tested for existence and (sampled transition refs only) for re-parsing to the operation; nothing rebuilds the map from the episodes or re-derives dst / read / yields / sources / failures. check.py:158-161 the versions log comparison is version + node counts only."
+   },
+   {
+    "id": "SM2-C2",
+    "severity": "HIGH",
+    "title": "fabricated operation whose evidence refs are real steps of another operation passes after one forged versions.jsonl line; planner reports it 'known'",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_checker_accepts_a_fabricated_operation_citing_another_operations_steps",
+    "root_cause": "check.py:179-195 tolerates 10% mismatching re-parses and samples only transition outcome refs (operation/resource/entity/relation/failure refs are never re-parsed); versions.jsonl is unauthenticated and only its last line is read."
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "routes.py: a path segment is an id only with positive evidence; collections never merge",
+  "verdict": "FAIL",
+  "evidence": "No-evidence resolution of 24 adversarial paths: literal -> {id} for v1beta1, v2alpha, rest/api/3, 2024-01 and 2010-04-01 (dated versions), 2fa, k8s, 911, e2e_tests, 3d_models, items:batchGet (whole collection+verb); e2e_tests + 3d_models + items:batchGet merge into one operation get_depot/v1/{id}; after /rest/api/3/issue/X the sibling collections user-search and issue-types merge into rest/api/{id} (positional cascade); verb lost on abc123:Search and Totals:append. Other direction: word-like ids given by the task stay literal (users/jsmith, users/adoe, users/mkhan -> 3 operations; workspaces/northwind-traders literal). Correct: oauth2, work_orders-style names, cus_xxx ids, {id}:send, v61.0, /1/ head versions, Accounts/list. Real episodes replayed against the shipped routing: 992/992 (R1) and 855/860 (round2A) id segments are classified by documentation, 0 by format: none of the format defects occurs in the shipped maps; 435 / 361 id occurrences are plain words in documented slot positions (19 / 16 route templates), one of which is an action word: sobjects/Account/describe is filed as get .../sobjects/Account/{id} (schema fetch merged with record read).",
+  "defects": [
+   {
+    "id": "SM2-R1",
+    "severity": "MED-HIGH",
+    "title": "literal segments classified as ids by format alone (pre-release and dated versions, bare version not at the path head, names with a leading/inner digit, digit+underscore, verb on a collection)",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_literal_segment_is_not_classified_as_a_record_id",
+    "root_cause": "routes.py:67-74 id_format: anything not matching _WORDISH/_TRAIL_NUM/_VERSION is an id; _VERSION (routes.py:32) knows only vN[.N] / N.N; _is_version limits bare numbers to position<=1; routes.py:205-206 a verb suffix is split only when the core is NOT word-like, then id_format sees the colon."
+   },
+   {
+    "id": "SM2-R2",
+    "severity": "HIGH",
+    "title": "distinct collections still merge into one {id} operation (round-1 HIGH defect partly open), incl. positional cascade after a misclassified version",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_distinct_collections_still_merge_into_one_operation",
+    "root_cause": "same as SM2-R1 plus routes.py:215-216 'varies' rule trusting slots learned from a format-only id."
+   },
+   {
+    "id": "SM2-R3",
+    "severity": "LOW",
+    "title": "custom verb lost on an id segment (:Search, word-like range :append)",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_custom_verb_survives_on_an_id_segment",
+    "root_cause": "routes.py:38 _VERB requires a lower-case-initial verb; routes.py:206 no split for word-like cores."
+   },
+   {
+    "id": "SM2-R4",
+    "severity": "MED",
+    "title": "word-like ids named by the task fragment the map into per-instance operations whose ids contain the instance name",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_word_like_ids_do_not_fragment_the_map_into_per_instance_operations",
+    "root_cause": "routes.py:209-218: without doc/seen/format evidence a plain word is a literal for ever; 'varies' covers only a_b / word12 shapes."
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "failures are classified argument / availability / environment; only environment failures are changes",
+  "verdict": "FAIL",
+  "evidence": "Round-1 case (argument-content failure logged as regression) fixed. Confusions: service ok in 6 episodes then 401 on every call of 6 later episodes -> class avail x12, changes [], regressed false, route 'known' without warning, availability text 'in 6 of 12 episodes' (no order). Identical call (same argument values) ok 10x then 'Unknown field' 10x -> class arg, changes [], regressed false, route 'known' verified. Shipped maps: regressions 0, changes 5 (R1).",
+  "defects": [
+   {
+    "id": "SM2-F1",
+    "severity": "MED",
+    "title": "a service that was connected and is now unauthorised in every later episode is never flagged (availability swallows the environment change)",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_service_that_stopped_being_connected_is_flagged_as_a_change",
+    "root_cause": "model.py:402-413 _fail_class returns 'avail' on AVAIL_RE whenever nothing of the scope worked in THIS episode; model.py:414-436 _svc keeps order-free counters; only class env can regress."
+   },
+   {
+    "id": "SM2-F2",
+    "severity": "MED",
+    "title": "an identical call that used to succeed and now fails with a validation-style message is classed 'arg': schema change never recorded",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_identical_call_that_used_to_work_and_now_fails_is_flagged_as_a_change",
+    "root_cause": "model.py:407-413: classification is by error text only (ARG_RE / parameter names); arg_sig of previously successful calls is not consulted."
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "polymorphic endpoints are typed by the record's own evidence",
+  "verdict": "PARTIAL",
+  "evidence": "Single-object queries, aliases (FROM Account a), semi-joins (first FROM is the outer object) type correctly. Parent query with child subquery: Account records typed Contact, operation yields depot:Contact.Id. Quoted column 'from date': junk entity depot:date. Queries naming two objects (SOSL RETURNING A, B): untyped (stay on the union) - acceptable.",
+  "defects": [
+   {
+    "id": "SM2-P1",
+    "severity": "MED",
+    "title": "parent-to-child subquery: records typed as the subquery's object",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_parent_query_with_a_child_subquery_is_typed_as_the_parent",
+    "root_cause": "model.py:60 _SELECT_FROM lazy match takes the first 'from' in the text; model.py:745-747 returns it (or invents '<app>:<word>') without checking nesting."
+   },
+   {
+    "id": "SM2-P2",
+    "severity": "LOW",
+    "title": "the word 'from' inside the select list invents an entity",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_the_word_from_inside_a_select_list_does_not_invent_an_entity",
+    "root_cause": "model.py:745-747: `or f'{app}:{mm.group(1)}'` creates an entity for any word after the first 'from'."
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "planner soundness on the two real maps (routes reported 'known')",
+  "verdict": "PARTIAL",
+  "evidence": "Targets: every executed operation (how_to_reach(op), as the controller calls it) and every entity. R1: 120 targets, 112 known (49 multi-step, 63 single-step), 8 unknown. round2A: 111 targets, 103 known (46 multi-step, 57 single-step). Sample: 40 multi-step known routes per map (seed 20261211). Judged valid = some recorded episode contains the route's operations as successful calls in order AND every parameter the route binds to an earlier step's yield carried a value present in an earlier matched step's observation. R1: 35/40 valid (precision 0.875); ordered-success witness without value flow 39/40; 38 bound parameters checked. round2A: 36/40 (0.90); 39/40; 37 bound parameters. Not witnessed in both maps: put docusign accounts/{id}/envelopes/{id} via list envelopes (no episode has both steps succeeding in order), post zoom meetings/{id}/registrants via users/{id}/meetings (value flow), slack conversations.setTopic / .invite via conversations.list (value flow); R1 only: salesforce CampaignMember, calendly cancellation; round2A only: sobjects/Event/{id}. Single-step known routes are trivially valid (operation executed ok). 'known' means each edge was executed, not that the composition was; the value-flow test is a substring test on JSON leaves and can under-count transformed values.",
+  "defects": []
+ },
+ {
+  "component": "smap",
+  "claim": "file locking: concurrent merges from real processes lose nothing",
+  "verdict": "PASS",
+  "evidence": "tests/swm2/audit2/test_audit2_smap_pass.py::test_ok_concurrent_merges_from_real_processes_lose_nothing: 8 OS processes x 12 episodes x 4 steps: 96/96 episodes once, clock 384 = observation log, versions 1..96 without gap, no temp files. (Side observation in that run: 8 collections named collection_w<N> merged into get_depot/{id}/items - SM2-R2.) Not tested: NFS / non-POSIX locking, a writer killed while holding the lock (flock is released by the kernel), SMapPlugin util_log appends.",
+  "defects": []
+ },
+ {
+  "component": "smap/control",
+  "claim": "the controller identifies executed operations with the map's operation ids",
+  "verdict": "FAIL",
+  "evidence": "Live path: SWMv2 passes keyer=dev.action_key (format-only normalise_route) to Controller (core/system.py:549); FastLearner.step_of computes Step.op with an AutoAdapter that has no map routing (control/overlay.py:234-242); smap candidates expect the map's op id (control/candidates.py:629-631); Step.is_op is string equality. Real episodes replayed with each map's routing: R1 40/1115 URL steps (34 successful) and round2A 44/1109 (38 successful) execute a map operation that no Step can match; 12 of 75 and 11 of 71 executed map operations are affected (docusign accounts/{id}/* x6-7, calendar calendars/{id}/events get+post, gmail users/{id}/messages|threads|labels/{id}, salesforce sobjects/Account/{id}). With default_keyer (no dev keyer) the map op is unmatched on 518/1115 and 439/1109 steps. Consequence in _outcome: expect type 'ops' -> 'ignored' although executed; 'never'/'avoid_op'/'fix'/'field' and the not_done predicate equally miss; for 'never' the item is logged FOLLOWED while the forbidden operation ran.",
+  "defects": [
+   {
+    "id": "SM2-K1",
+    "severity": "MED",
+    "title": "map-route items are logged 'ignored' when the executor executes exactly that operation (key spaces differ)",
+    "test": "tests/swm2/audit2/test_audit2_smap.py::test_defect_controller_step_matches_the_map_operation_it_executed",
+    "root_cause": "control/overlay.py:105-106 Step.is_op string equality over (key, op, action); control/overlay.py:234 AutoAdapter without smap.routing; core/system.py:549 keyer=dev.action_key; map ids come from smap.routes.resolve with documented templates (routes.py:151-225)."
+   }
+  ]
+ },
+ {
+  "component": "smap",
+  "claim": "mutation testing of tests/swm2/smap (their suite) on a temp copy",
+  "verdict": "PARTIAL",
+  "evidence": [
+   [
+    "S1_checker_refs_always_resolve",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_checker_verifies_evidence_against_log_and_episodes_and_referential_integrity"
+   ],
+   [
+    "S2_checker_no_reparse_threshold",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_checker_verifies_evidence_against_log_and_episodes_and_referential_integrity"
+   ],
+   [
+    "S3_checker_no_count_comparison",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_checker_verifies_evidence_against_log_and_episodes_and_referential_integrity"
+   ],
+   [
+    "S4_checker_documented_only_unchecked",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_checker_executes_every_query_kind_and_validates_the_answers"
+   ],
+   [
+    "S5_routes_every_word_is_an_id",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_collection_names_with_underscore_or_digit_are_literals_ids_need_evidence"
+   ],
+   [
+    "S6_routes_seen_values_not_ids",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_collection_names_with_underscore_or_digit_are_literals_ids_need_evidence"
+   ],
+   [
+    "S7_avail_failures_are_env",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_availability_is_a_per_episode_condition_keyed_by_the_first_call"
+   ],
+   [
+    "S8_arg_failures_are_env",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_edge_ranking_prefers_the_heavily_verified_edge_and_the_confidence_model"
+   ],
+   [
+    "S9_merge_no_reread",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_concurrent_merges_from_real_processes_lose_nothing"
+   ],
+   [
+    "S10_query_object_not_typed",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_polymorphic_query_endpoint_types_records_by_their_own_evidence"
+   ],
+   [
+    "S11_documented_edges_verified",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_edge_ranking_prefers_the_heavily_verified_edge_and_the_confidence_model"
+   ],
+   [
+    "S12_store_lock_removed",
+    "KILLED",
+    "FAILED tests/swm2/smap/test_smap_audit_fixes.py::test_concurrent_merges_from_real_processes_lose_nothing"
+   ]
+  ],
+  "defects": []
+ },
+ {
+  "component": "smap",
+  "claim": "(meta) not verified",
+  "verdict": "N/A",
+  "evidence": "Live SWMv2.step with the controller and a real executor ($0): the key mismatch is shown at Step level and by replay of recorded episodes, not in a live utilization log. Planner validity beyond recorded evidence (routes that were never tried may still be right). Checker behaviour with a custom adapter (events without raw). Format-based route defects do not occur in the shipped maps (all ids there are documentation-backed).",
+  "defects": []
+ }
+]

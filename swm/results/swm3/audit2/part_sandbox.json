@@ -1,0 +1,118 @@
+[
+ {
+  "component": "sandbox",
+  "claim": "self-test: 18 isolation properties hold",
+  "verdict": "PASS",
+  "evidence": "scripts/vm/run.sh python -m swm2.sandbox.selftest -> 'OK: 18 properties verified by attempted violation' (kernel 6.8.0-117, aarch64, unprivileged mode, delegated swm2-* leaf)",
+  "defects": []
+ },
+ {
+  "component": "sandbox",
+  "claim": "a skill cannot read the mounted /Users/.../Projects tree by any path",
+  "verdict": "PASS",
+  "evidence": "escaped payload through sandbox_exec.run_sandboxed(backend=nsbox): root = bin dev etc lib sbin skill tmp usr work; no /proc /sys /run /var /Users; open fds = 0,1 (chr /dev/null), 2 + two broker pipes (fifo), no directory or regular-file fd; in a nested user+mount+cgroup namespace: mount proc/sysfs/devtmpfs/virtiofs (5 tags)/9p EPERM, overlay EACCES, remount rw of /skill/child.py and /usr EPERM, open for write EROFS, umount EINVAL (locked mounts); cgroup2 mount shows only the box subtree without memory.max/pids.max; ptrace/process_vm_readv of pid 1 EPERM. /usr/local holds 17 files, none secret-like.",
+  "defects": []
+ },
+ {
+  "component": "sandbox",
+  "claim": "a skill cannot reach the network; its only channel out is the broker pipe",
+  "verdict": "PARTIAL",
+  "evidence": "IPv4 gateway 192.168.5.2, lima host 192.168.5.15, link-local 169.254.169.254, IPv6 global and link-local, UDP DNS: ENETUNREACH; getaddrinfo fails; raw ICMP and AF_PACKET EPERM; only lo (also after unshare(NEWNET) in a nested userns). BUT AF_VSOCK: socket OK, connect to CID 2 (hypervisor host) answered ECONNRESET on every port tried (ENODEV for a non-existent CID), bind+listen on a vsock port succeeds. Host scan from the VM over vsock, ports 1-1024 + 2222/5000/8080/10000: 1028 x ECONNRESET, 0 listeners, so no usable egress target today; the root lima-guestagent (3:2222) is NOT reachable from the guest side (no vsock loopback, ENODEV). Second channel: the kernel keyring (below).",
+  "defects": [
+   {
+    "id": "SBX2-3",
+    "severity": "MED",
+    "title": "AF_VSOCK is outside the network namespace: skill can talk to the hypervisor host CID and listen for host connections; self-test 'network' never tries it",
+    "test": "tests/swm2/audit2/test_audit2_sandbox.py::test_sbx2_3_vsock_is_closed_for_skills",
+    "root_cause": "src/swm2/sandbox/nsbox.py: isolation is namespaces only (no seccomp/socket-family filter; README 'nsbox has no seccomp filter'); vsock is not netns-aware on this kernel/transport. src/swm2/sandbox/selftest.py network property covers AF_INET/AF_INET6/AF_UNIX only."
+   },
+   {
+    "id": "SBX2-2",
+    "severity": "MED",
+    "title": "Skill shares the agent's session keyring: add_key in one sandbox run is read back by a later, separate run (verified across two separate run.sh invocations); persistent store + covert channel between skills, and read access to any key the VM user holds there",
+    "test": "tests/swm2/audit2/test_audit2_sandbox.py::test_sbx2_2_no_state_survives_a_sandbox_run_through_the_kernel_keyring",
+    "root_cause": "src/swm2/sandbox/nsbox.py _pid1()/C2 (lines ~965-1005): no keyctl(KEYCTL_JOIN_SESSION_KEYRING) before exec and no syscall filter; in unprivileged mode the command keeps uid 501 and the inherited session keyring (possession survives CLONE_NEWUSER). Contradicts README 'private tmpfs ... vanish with it' / 'only channel out is the JSON-lines pipe'."
+   }
+  ]
+ },
+ {
+  "component": "sandbox",
+  "claim": "cgroup limits cannot be escaped (pids, memory incl. tmpfs/shm/page cache, swap)",
+  "verdict": "PASS",
+  "evidence": "fork: EAGAIN before and after a nested user namespace (0 of 40 forks; RLIMIT_NPROC=1 survives the userns); memfd writes stop at RLIMIT_FSIZE (EFBIG at 8 MB/file, nofile=32 caps the count below memory.max); tmpfs in a nested userns mounts but is unusable (EOVERFLOW, unmapped uid; no /proc to write uid_map); /work 16 MB + /tmp 16 MB + /dev/shm 64 MB are all tmpfs charged to the memcg (self-test memory-cgroup kills at the limit); VM has no swap (free: Swap 0) and memory.swap.max=0 is written; cgroup.freeze write EPERM. Note: /dev/shm is 64 MB regardless of SkillLimits.tmp_mb (16).",
+  "defects": []
+ },
+ {
+  "component": "sandbox",
+  "claim": "wall-clock kill cannot be survived; a killed run is a failed run",
+  "verdict": "PARTIAL",
+  "evidence": "kill holds (linger run: exit 124 after wall_s, every process gone; fork is impossible so no setsid/double-fork survivor; ptrace of init EPERM). But the run is reported ok=True with timed_out=True/exit 124 when the skill sent a result line first; same for exit!=0 after the result (oom_after_result: exit_code 1, ok True).",
+  "defects": [
+   {
+    "id": "SBX2-4",
+    "severity": "LOW",
+    "title": "SkillRun.ok ignores exit status/timeout once a result line was received: a run killed by the wall clock or a limit is 'ok' and blocks the caller for the full wall limit",
+    "test": "tests/swm2/audit2/test_audit2_sandbox.py::test_sbx2_4_a_run_killed_by_the_wall_clock_is_not_ok",
+    "root_cause": "src/swm2/skills/sandbox_exec.py:270 (run.ok = run.claimed_ok and not run.violations) and _rpc() lines ~496-511: returncode/timed_out are recorded but never turned into a violation; same in src/swm2/sandbox/skills.py:247."
+   }
+  ]
+ },
+ {
+  "component": "sandbox",
+  "claim": "a skill cannot tamper with results or harm the agent process",
+  "verdict": "FAIL",
+  "evidence": "Forged call lines after a forged result are not executed (0 actions, pass test). Signals: kill(1,KILL) is ignored by init, host pids invisible. But the agent process itself is not protected from the skill's output: 128-256 MB written to fd 2 after the result grew the agent's peak RSS 27.6 MB -> 796 MB (256 MB case, 2.1 s); 60 refused requests of 0.9 MB left 54 MB in SkillRun.actions (limit: 1000 messages x ~1 MB).",
+  "defects": [
+   {
+    "id": "SBX2-1",
+    "severity": "MED",
+    "title": "Unbounded stderr buffering in the agent: an escaped skill can exhaust the agent process's memory (about 3x the bytes written, for up to wall_s+7 s) -- outside every cgroup/rlimit of the sandbox",
+    "test": "tests/swm2/audit2/test_audit2_sandbox.py::test_sbx2_1_stderr_of_the_skill_is_bounded_in_the_agent_process",
+    "root_cause": "src/swm2/skills/sandbox_exec.py:360 (stderr=subprocess.PIPE) + :496-502 (proc.communicate() reads everything, then .decode() and [-2000:]); stderr is never drained during the loop nor capped. Same code in src/swm2/sandbox/skills.py:161,228-235; also applies to interp-proc (sandbox_exec.py:339)."
+   },
+   {
+    "id": "SBX2-5",
+    "severity": "LOW",
+    "title": "Refused requests are logged with their complete arguments (up to ~1 MB each, 1000 per run): ~1 GB can be pinned in the agent and in whatever persists SkillRun.actions",
+    "test": "tests/swm2/audit2/test_audit2_sandbox.py::test_sbx2_5_refused_requests_do_not_accumulate_megabytes_in_the_broker_log",
+    "root_cause": "src/swm2/sandbox/skills.py:100-102 Broker._refuse keeps args; src/swm2/skills/sandbox_exec.py:81-90 EffectBroker refusals likewise; no per-run byte budget on inbound lines (only per-line max_line_bytes and max_messages)."
+   }
+  ]
+ },
+ {
+  "component": "sandbox",
+  "claim": "secrets forwarded by run.sh never touch the mounted tree, ps, or anything a skill can read",
+  "verdict": "PASS",
+  "evidence": "canary forwarded with -e: 0 files under /tmp /dev/shm /run/user/501 /var/tmp contain it during the run (env file already deleted; bash 5.2 here-strings use a pipe), 0 hits under the mounted worktree, 0 foreign /proc/*/cmdline hits in the VM or in macOS ps, 0 journal hits; only the command's own process tree has it in environ; the engine is started with env={LANG, XDG_RUNTIME_DIR} and the skill with 4 fixed variables (self-test 'environment' PASS; no /proc inside). Value with $(), backticks and both quote kinds arrives byte-identical. Residual: with --selftest the 0600 env file sits on the VM tmpfs for the duration of the self-test and is left behind if run.sh is interrupted then.",
+  "defects": []
+ },
+ {
+  "component": "sandbox",
+  "claim": "fail closed when cgroup delegation is absent",
+  "verdict": "PASS",
+  "evidence": "plain `colima ssh` shell (session-N.scope, not delegated): probe() -> cgroup 'scope' (transient systemd-run scope per run), select_backend nsbox. With the user manager unreachable (XDG_RUNTIME_DIR/DBUS pointed at nothing): probe reason 'cannot enforce the requested cgroup limit(s) [memory, pids] ... refusing to start (strict)', explicit backend=nsbox -> SandboxUnavailable, nothing executed; engine direct: exit 1. Caveats (by design, documented): automatic selection then silently uses 'interp' (recorded in SkillRun.backend only), and Limits(mem_mb=0, pids=0) starts with no cgroup at all without a strict error (exit 0).",
+  "defects": []
+ },
+ {
+  "component": "sandbox",
+  "claim": "run.sh/_inner.sh are not injectable through arguments",
+  "verdict": "PARTIAL",
+  "evidence": "15 hostile arguments ($(id), ; id, backticks, quotes, newline, empty, -e, --selftest, --in-scope, glob, backslash, $HOME) arrive verbatim; SWM_VM_CWD with '; touch' is quoted (cd fails, no file created); -e 'X;id' rejected. One argument is rewritten: '~' arrives as the VM home directory. _inner.sh accepts env-file paths matching /run/user/* with '..' components and deletes the file it names (only reachable by a caller who is already the VM user).",
+  "defects": [
+   {
+    "id": "SBX2-6",
+    "severity": "LOW",
+    "title": "run.sh: an argument beginning with ~ is tilde-expanded in the VM (macOS bash 3.2 printf %q does not quote '~')",
+    "test": "tests/swm2/audit2/test_audit2_sandbox.py::test_sbx2_6_run_sh_passes_a_tilde_argument_unchanged",
+    "root_cause": "scripts/vm/run.sh:78 (quoted+=\" $(printf '%q' \"$arg\")\") evaluated by bash 3.2 on macOS, re-parsed by bash -lc in the VM."
+   }
+  ]
+ },
+ {
+  "component": "sandbox",
+  "claim": "reproduction",
+  "verdict": "INFO",
+  "evidence": "SWM_VM_FORWARD=\"\" scripts/vm/run.sh python -m pytest tests/swm2/audit2/test_audit2_sandbox.py tests/swm2/audit2/test_audit2_sandbox_pass.py -q -p no:cacheprovider  -> 5 failed, 6 passed, 1 skipped (VM); SBX2-6 from macOS: 1 failed",
+  "defects": []
+ }
+]

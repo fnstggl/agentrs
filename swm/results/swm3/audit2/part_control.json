@@ -1,0 +1,352 @@
+[
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "zero selection leaves the prompt identical to plain (at most one line) and offers no tool; R2-on-empty-store vs R0; no_retrieval arm",
+  "verdict": "FAIL",
+  "evidence": "Real SWMv2.step with a scripted executor, full message lists and tool lists compared at every turn. Script without a failing call: R2, R4, R5, R6, no_retrieval, direct_no_lookup, irrelevant_context, procedures_only, trajectories_only on an empty store are byte-identical to R0 in messages and tools (9/9 arms; also no_retrieval on a learned store). Script with ONE failing call (4 turns): every R2-derived arm differs from R0 in the tool message of the failed call at all 3 later turns: +286 chars '[note from your world model] L0: ... first time seeing ... candidate explanations: IF action = ... THEN status = ...'.",
+  "defects": [
+   {
+    "id": "C1",
+    "severity": "HIGH",
+    "title": "World-model 'novel error' notes reach the executor in R2/R4/R5/R6/no_retrieval and every R2-derived arm although the presets set note_bits=1e9 ('shows the executor nothing' / 'injects nothing'); the empty-store R2 prompt is not the plain agent's as soon as one call fails",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c1_empty_store_arm_is_message_identical_to_r0_when_a_call_fails[R2] , [no_retrieval]",
+    "root_cause": "src/swm2/wm/plugin.py:176 (_note): events of kind 'novel' with an err status are appended without the note_bits threshold; src/swm2/control/presets.py:89 relies on note_bits alone"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "irrelevant / expired / contradicted / quarantined items are never shown",
+  "verdict": "PARTIAL",
+  "evidence": "Statuses set BEFORE task start are filtered at every decision point and in recall (existing tests for retired / contradicted / expired / quarantined; mutant M5 -- superseded entries servable -- SURVIVES: no test covers `superseded`). An item quarantined through control/quarantined.json while the task runs is still injected at a later boundary. Not verified: expiry when system state t == 0 (now_t is passed as None, system.py:551).",
+  "defects": [
+   {
+    "id": "C5",
+    "severity": "MED",
+    "title": "An item quarantined mid-task (control/quarantined.json) is still injected later in the same task",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c5_an_item_quarantined_mid_task_is_not_injected_afterwards",
+    "root_cause": "src/swm2/control/controller.py:181-196 (_refresh returns before re-reading the quarantine file unless the repository head moved; pool.never is computed once in _build_pool)"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "conflicting items are never both shown",
+  "verdict": "FAIL",
+  "evidence": "Within one decision the better-supported side wins (existing tests). Across decision points both sides of one claim key are shown: r-a in the brief, r-b (gated on failing(op)) in a later turn note.",
+  "defects": [
+   {
+    "id": "C2",
+    "severity": "HIGH",
+    "title": "Two items with the same claim key and different values are both shown in one task when they become eligible at different decision points",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c2_conflicting_items_are_never_both_shown_across_decision_points",
+    "root_cause": "src/swm2/control/select.py:168-170 and 222-243: already-shown items are filtered ('already_shown') before conflict resolution, which only compares candidates live in the same decision; Controller keeps no record of shown claims"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "UNKNOWN never unlocks a gating item (conditional entries are shown only after the task observed their outcome)",
+  "verdict": "FAIL",
+  "evidence": "Brief and turn notes: holds (mutant M1 killed). recall tool: a consolidation-conditional rule whose gate outcome(post_fakecrm/v1/quotes) is UNKNOWN is returned and registered as shown (decision record: applicability UNKNOWN, reason 'selected').",
+  "defects": [
+   {
+    "id": "C3",
+    "severity": "MED",
+    "title": "recall serves items whose gating predicate is UNKNOWN, including consolidation-conditional entries",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c3_recall_does_not_unlock_a_conditional_item_whose_gate_is_unknown",
+    "root_cause": "src/swm2/control/controller.py:331 gate_free=trigger == 'recall'; src/swm2/control/select.py:183"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "token budgets hold (per decision point, per task, single oversized item, recall)",
+  "verdict": "FAIL",
+  "evidence": "Single oversized item: cut to item_max_tokens / kind caps (held). Per decision: held in brief. Per task: replay of the real stores (40 + 52 tasks, 1456 + 1568 decisions): Controller.tokens_injected reaches 1201 > 1200 in 1/40 and 2/52 tasks; text actually added to the context incl. note headers up to 1205 / 1206 tokens (1-4 tasks per store over 1200). Synthetic: cap 38 -> 41 injected. recall: each answer <= recall_tokens but not counted against task_budget_tokens and it re-serves items already in the prompt: 6 calls put 993 tokens of stored knowledge in context under a 300-token task cap.",
+  "defects": [
+   {
+    "id": "C4",
+    "severity": "MED",
+    "title": "recall answers are not counted against the per-task budget and repeat items already shown (unbounded total via repeated calls)",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c4_recall_output_counts_against_the_task_budget_and_does_not_repeat_shown_items ; tests/swm2/audit2/test_audit2_control.py::test_c4b_recall_does_not_repeat_what_the_prompt_already_holds",
+    "root_cause": "src/swm2/control/controller.py:377-378 (tokens_injected skipped for channel 'recall') and :327-328 (exclude keeps only withdrawn items for recall)"
+   },
+   {
+    "id": "C8",
+    "severity": "LOW",
+    "title": "Per-task cap overshoots by a few tokens: the budget is checked on the sum of per-item estimates, the injected text is their newline join",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c8_the_task_budget_is_a_hard_cap_on_injected_tokens",
+    "root_cause": "src/swm2/control/select.py:261-270 vs controller.py:376-378 (approx_tokens of the joined text > sum of floor(len/4)); reminders and the '[context update]' header are outside the per-decision budget"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "nothing is written to persistent stores before task end",
+  "verdict": "PASS",
+  "evidence": "Hash of control/, knowledge/entries, smap/, experience/raw, ckpt/ and the repository head taken at each of 5 executor turns of a live SWMv2.step (R2-like, learn_utility on): identical; they change only after the last turn. tests/swm2/audit2/test_audit2_control_pass.py::test_nothing_persistent_changes_between_task_start_and_the_last_executor_turn.",
+  "defects": []
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "context injection never rewrites earlier messages (prompt-cache safety)",
+  "verdict": "PASS",
+  "evidence": "Live SWMv2.step with turn notes: the message list sent at turn k+1 has the list of turn k as an exact prefix, tool list constant (test_online_context_never_rewrites_a_message_that_was_already_sent); mutant M12 (notes appended to the system message) is killed by the component's tests.",
+  "defects": []
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "provisional overlay entries are never promoted; promoted overlay facts are generalizable (not workspace-specific)",
+  "verdict": "PARTIAL",
+  "evidence": "Provisional (works_with_fields) and task-local kinds are not promoted (mutant M7, status check removed, is killed). A fact observed in ONE workspace that enforces approvals ('requires the field approver') is promoted scope-wide and then shown, unconditionally worded, in a workspace without that requirement when the operation fails for another reason.",
+  "defects": [
+   {
+    "id": "C9",
+    "severity": "MED",
+    "title": "Workspace-specific requires_field fact promoted after one episode and served on any failure of the operation in other workspaces",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c9_a_workspace_specific_overlay_fact_is_not_served_as_a_general_fact_elsewhere",
+    "root_cause": "src/swm2/control/controller.py:671 (applies = failing(op) with no error condition / arg2) and :649 (unconditional brief); overlay.py:39 PROMOTABLE treats every requires_field as general"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "the controller really runs on the live SWMv2.step path",
+  "verdict": "PASS",
+  "evidence": "Seeded store, R2-like config through SWMv2.step: brief in the system prompt, turn notes in tool messages, utilization.jsonl with the graded score, promotion commit; reproduced in C7/C9 runs and the pass tests. (Operation-id keying of the live keyer vs the map is covered by another part of the audit.)",
+  "defects": []
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "presets differ exactly as declared",
+  "verdict": "PARTIAL",
+  "evidence": "Config diffs: the component's tests recompute them (not re-attacked beyond reading). Behavioural difference not declared: see C1 (R2 vs R0 on an empty store; no_retrieval injecting a world-model note).",
+  "defects": []
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "utility statistics cannot be poisoned by an interrupted task",
+  "verdict": "FAIL",
+  "evidence": "KeyboardInterrupt mid-task: nothing written (existing test). (a) Executor API failure (stopped='error', 0 actions) is graded 0 and booked: 5 outages -> rule with expect.type 'never' has followed=5, followed_sum=0, flagged in quarantine_review.json, not selected at the 6th task. (b) Kill between Controller.finish and the checkpoint: utility.json keeps the dead run (score 0); the restarted task re-uses the episode id, its outcomes (score 1.0) are skipped as 'episode already applied'; utilization.jsonl holds 2 episode records for ws:ep0004. Mutant M14 (never-items always counted as followed) SURVIVES the component's tests.",
+  "defects": [
+   {
+    "id": "C6",
+    "severity": "HIGH",
+    "title": "Zero-action tasks ended by an executor API error count shown 'never'/'avoid' items as followed with score 0; five outages flag and suppress a sound item (R4)",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c6_tasks_interrupted_by_an_executor_api_error_do_not_poison_utility",
+    "root_cause": "src/swm2/control/controller.py:520-553 (_outcome: followed = not bad, vacuously true without actions); src/swm2/core/system.py:665-670 calls finish() whatever ep.stopped is"
+   },
+   {
+    "id": "C7",
+    "severity": "MED",
+    "title": "A task killed after Controller.finish but before the checkpoint leaves its outcomes in utility.json and makes the re-run's outcomes be dropped; duplicate episode records in the log",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c7_a_task_killed_after_finish_but_before_its_checkpoint_leaves_no_statistics",
+    "root_cause": "src/swm2/core/system.py:665-670 (finish before extraction / L2 / L3 / save at :728-730); src/swm2/control/utility.py:178 (idempotence keyed on the re-used episode id)"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "follow / ignored classification by actions is right",
+  "verdict": "PARTIAL",
+  "evidence": "Plans executed in order -> followed, deviation -> ignored (existing tests). Wrong both ways: every plan step executed in order with score 1.0 but one off-plan failing write in between -> 'ignored' (1/3 steps credited); a hint for skill_send is 'followed' when skill_send_long ran; 'never' items are followed with zero actions (C6). Mutant M14 survives; M16 is killed only because an existing test pins the 'ignored' booking of C11.",
+  "defects": [
+   {
+    "id": "C11",
+    "severity": "LOW",
+    "title": "A plan completed after a withdrawal is booked as ignored with the episode's full score (raises the ignored reference used for flagging)",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c11_a_plan_that_was_completed_after_a_withdrawal_is_not_booked_as_ignored_success",
+    "root_cause": "src/swm2/control/controller.py:490-491; utility.py:163-169"
+   },
+   {
+    "id": "C12",
+    "severity": "LOW",
+    "title": "Skill hint credited as followed when a different skill with the same name prefix ran",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c12_a_skill_hint_is_followed_only_when_that_skill_ran",
+    "root_cause": "src/swm2/control/controller.py:566-567 (startswith on the source)"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "items are rendered without instance data (scan of the real stores)",
+  "verdict": "PARTIAL",
+  "evidence": "Replay of every recorded episode of results/swm3/backfill_v2/system (40) and system_R1 (52) through Controller + run_task with a scripted replay executor, own episode excluded and as a fresh probe. 427-437 / 570-581 shown items. Tokens of the rendered text that occur in instructions / argument values / observation values of at most 2 episodes and not in route / field vocabulary: 77 and 75 renderings (system), 269 and 269 (system_R1), from 19 / 40 distinct items -- ALL of them knowledge-repository entries written by the learner (ids f-*, r-*, m-*, p-*); experience-sourced plans and pitfalls: 0. Mutant M10 (scrub = identity) SURVIVES the component's tests: no test exercises scrub. Most flagged tokens are ordinary words; clear single-episode instance tokens are rendered by f-zoom-meeting-list-get-get-zoom-v2-users-me, f-unmodeled-sobject-names-pricebookentry (system) and f-hendricks-ep0009-policy-stack-emailed-vp, r-dedup-hendricks-has-two-similarly-named, r-displacement-campaign-tasks-newest-guidance, f-pricing-memo-thread-trap-one-thread-holds-v1, f-linkedin-bench-get-linkedin-v2-organizations (system_R1), all status hypothesis.",
+  "defects": [
+   {
+    "id": "C10",
+    "severity": "MED",
+    "title": "Learner entries that name records of one source episode are compiled verbatim into other tasks' prompts; scrub removes identifier-shaped tokens only",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c10_instance_data_of_one_source_episode_is_not_rendered_to_another_task",
+    "root_cause": "src/swm2/control/candidates.py:208-214 (scrub) and :523-524 (rule / fact compiled from the stored brief)"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "matching procedures through source-episode instructions does not leak / is controllable when the probe task is itself a source",
+  "verdict": "FAIL",
+  "evidence": "Source instructions are used for matching only (not rendered, not in Candidate.record). But a re-run of a source task matches its own earlier wording: real stores, fresh-probe replay: 16/40 (system) and 13/52 (system_R1) tasks are shown an experience extracted from the same task ref; even with the own episode id excluded 13/40 and 6/52 are shown an experience whose sources include that very episode. Not reported in the decision record and no option to exclude by task ref.",
+  "defects": [
+   {
+    "id": "C13",
+    "severity": "MED",
+    "title": "Probing a task that produced an experience retrieves it through its own instruction; neither reported nor excludable (train/test leakage in evaluation on source tasks)",
+    "test": "tests/swm2/audit2/test_audit2_control.py::test_c13_a_probe_of_a_source_task_is_reported_or_excludable",
+    "root_cause": "src/swm2/control/candidates.py:483-503 and controller.py:158-161 (exclusion by running episode id only; Candidate.record carries no source episodes)"
+   }
+  ]
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "concurrency of control/ state with two systems on one root",
+  "verdict": "PARTIAL",
+  "evidence": "UtilityStore updates are locked read-modify-write and the log is one O_APPEND write (existing concurrent test passes). Two SWMv2 instances on one root compute the same episode id; the second raises ValidationError '[e-ep0004] already exists' in the L0 transaction after its task ran, before promote/finish: control/ stays consistent, the second system's work is lost loudly. Not tested with real parallel processes mid-task.",
+  "defects": []
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "mutants": [
+   {
+    "id": "M1",
+    "file": "src/swm2/control/select.py",
+    "mutation": "gating UNKNOWN no longer rejects",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_online.py::test_an_entry_retired_by_a_concurrent_writer_mid_task_is_not_injected_afterwards",
+    "summary": "1 failed, 19 passed, 1 deselected in 70.28s (0:01:10)"
+   },
+   {
+    "id": "M2",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "recall keeps gates (fix-like)",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_selection.py::test_recall_answers_on_demand_within_its_budget_and_is_logged",
+    "summary": "1 failed, 76 passed, 1 deselected in 222.92s (0:03:42)"
+   },
+   {
+    "id": "M3",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "recall output counted against the task budget (fix-like)",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "101 passed, 1 deselected in 294.43s (0:04:54)"
+   },
+   {
+    "id": "M4",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "per-task cap ignored in _decide",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_selection.py::test_task_budget_caps_all_decision_points_together",
+    "summary": "1 failed, 78 passed, 1 deselected in 238.00s (0:03:58)"
+   },
+   {
+    "id": "M5",
+    "file": "src/swm2/control/candidates.py",
+    "mutation": "superseded entries servable",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "101 passed, 1 deselected in 294.63s (0:04:54)"
+   },
+   {
+    "id": "M6",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "stale-snapshot refresh disabled",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_online.py::test_an_entry_retired_by_a_concurrent_writer_mid_task_is_not_injected_afterwards",
+    "summary": "1 failed, 19 passed, 1 deselected in 68.45s (0:01:08)"
+   },
+   {
+    "id": "M7",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "status check on promotion removed",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_online.py::test_only_observed_generalizable_overlay_facts_are_promoted_at_task_end_through_the_gates",
+    "summary": "1 failed, 15 passed, 1 deselected in 54.19s"
+   },
+   {
+    "id": "M8",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "utility learned on learn=False steps",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_online.py::test_nothing_is_promoted_and_no_statistics_are_learned_on_a_non_learning_step",
+    "summary": "1 failed, 16 passed, 1 deselected in 68.70s (0:01:08)"
+   },
+   {
+    "id": "M9",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "reminders ignore the task budget",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_selection.py::test_task_budget_caps_all_decision_points_together",
+    "summary": "1 failed, 78 passed, 1 deselected in 210.34s (0:03:30)"
+   },
+   {
+    "id": "M10",
+    "file": "src/swm2/control/candidates.py",
+    "mutation": "scrub is the identity",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "101 passed, 1 deselected in 250.99s (0:04:10)"
+   },
+   {
+    "id": "M11",
+    "file": "src/swm2/control/utility.py",
+    "mutation": "utility update not idempotent per episode",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_selection.py::test_new_items_start_below_the_fixed_prior_and_successes_raise_them",
+    "summary": "1 failed, 87 passed, 1 deselected in 227.01s (0:03:47)"
+   },
+   {
+    "id": "M12",
+    "file": "src/swm2/runtime/loop.py",
+    "mutation": "context notes rewrite the system message",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_online.py::test_context_notes_are_appended_and_nothing_already_sent_is_rewritten[tool]",
+    "summary": "1 failed, 1 passed, 1 deselected in 1.12s"
+   },
+   {
+    "id": "M13",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "recall offered with serve=False",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_presets.py::test_arm_learned_store_with_retrieval_disabled",
+    "summary": "1 failed, 47 passed, 1 deselected in 105.18s (0:01:45)"
+   },
+   {
+    "id": "M14",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "never-items always followed",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "101 passed, 1 deselected in 242.71s (0:04:02)"
+   },
+   {
+    "id": "M15",
+    "file": "src/swm2/control/select.py",
+    "mutation": "open contradiction records ignored in selection",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_selection.py::test_two_contradictory_items_are_never_both_shown[record]",
+    "summary": "1 failed, 68 passed, 1 deselected in 164.94s (0:02:44)"
+   },
+   {
+    "id": "M16",
+    "file": "src/swm2/control/controller.py",
+    "mutation": "actions after a withdrawal credited",
+    "result": "killed",
+    "killed_by": "tests/swm2/control/test_control_selection.py::test_fallback_after_deviation_with_an_error_withdraws_the_plan_silently",
+    "summary": "1 failed, 83 passed, 1 deselected in 194.73s (0:03:14)"
+   }
+  ],
+  "claim": "mutation testing of tests/swm2/control (out-of-repo copy; test_controller_on_the_live_automationbench_path deselected: it fails in a copied tree, passes in the worktree)",
+  "verdict": "PARTIAL",
+  "evidence": "12 killed / 4 survived of 16: survivors M3 (recall output counted against the task budget (fix-like)), M5 (superseded entries servable), M10 (scrub is the identity), M14 (never-items always followed)",
+  "defects": []
+ },
+ {
+  "component": "utilization controller + online context + presets",
+  "claim": "not verified",
+  "verdict": "PARTIAL",
+  "evidence": "Expiry on the live path at state t=0; real-process concurrency of two controllers mid-task; R3 predictor items; decoy arm length matching beyond the component's tests; AutomationBench live keyer vs map ids (other part).",
+  "defects": []
+ }
+]

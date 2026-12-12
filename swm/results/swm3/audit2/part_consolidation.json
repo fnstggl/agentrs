@@ -1,0 +1,247 @@
+[
+ {
+  "component": "consolidation v2",
+  "claim": "the evidence layer is never written",
+  "verdict": "PASS",
+  "evidence": "Bytes and mtimes of every file under episodes/ and EvidenceStore.source_digest unchanged across two runs and a rollback (test_audit2_consolidation_pass.py::test_the_evidence_layer_is_not_written_by_runs_or_rollback); EvidenceStore has no mutating method.",
+  "defects": []
+ },
+ {
+  "component": "consolidation v2",
+  "claim": "uncertain evidence is never promoted",
+  "verdict": "FAIL",
+  "evidence": "One episode cited under 5 ids counts once (PASS). But: an entry citing two UNRELATED episodes by episode / feedback id is confirmed at 0.75; with all trace files deleted (E = 0 episodes) an entry is still confirmed on ids that resolve only to repository episode entries; an explicit-claim hypothesis with one learning episode is confirmed after five learn=False probe steps (support lists ep0002-ep0006); a text that says the call always fails is confirmed because the outcome class of its cited observations (ok) holds.",
+  "defects": [
+   {
+    "id": "S2",
+    "severity": "HIGH",
+    "title": "Promotion to active knowledge on evidence ids that merely resolve to an episode: relevance is never checked for entries without a machine-checkable claim; resolution falls back to repository entries when layer E has no record",
+    "test": "tests/swm2/audit2/test_audit2_consolidation.py::test_s2_unrelated_episodes_cited_as_evidence_do_not_promote_an_entry ; tests/swm2/audit2/test_audit2_consolidation.py::test_s2b_evidence_that_exists_only_as_a_repository_entry_does_not_promote",
+    "root_cause": "src/swm2/consolidation/engine.py:173-185 (cited: fallback to EpisodeIndex) and :1059-1064, :1217-1238 (support = cited episodes; no blocker for entries without claims)"
+   },
+   {
+    "id": "S6",
+    "severity": "MED",
+    "title": "learn=False (frozen probe) episodes are promotion evidence",
+    "test": "tests/swm2/audit2/test_audit2_consolidation.py::test_s6_frozen_probe_episodes_are_not_promotion_evidence",
+    "root_cause": "src/swm2/consolidation/evidence.py:147-162 (from_system loads every trace); src/swm2/core/system.py:726-727 writes the trace for non-learning steps without recording the flag"
+   },
+   {
+    "id": "S3",
+    "severity": "MED",
+    "title": "An entry whose text contradicts its own cited evidence is confirmed: only the derived outcome class is verified (the admitted limitation, demonstrated)",
+    "test": "tests/swm2/audit2/test_audit2_consolidation.py::test_s3_an_entry_whose_text_contradicts_its_own_evidence_is_not_confirmed",
+    "root_cause": "src/swm2/consolidation/model.py:149-171 (claims_of derives key -> outcome from cited observations; the brief is never compared with it)"
+   }
+  ]
+ },
+ {
+  "component": "consolidation v2",
+  "claim": "contradictory actives are resolved",
+  "verdict": "FAIL",
+  "evidence": "Numeric value conflicts and explicit-claim conflicts are resolved (15 vs 25 percent: both quarantined). A statement and its negation ('returns ...' / 'does not return ...', signature Jaccard 0.88) are MERGED as duplicates: the negation is retired into the statement and its evidence becomes support for it (4 wordings tried: 'does not', 'never', 'only without', 'after a refresh call' -> all merged). 'Always read X' / 'Never read X' rules with equal support both stay confirmed with no operation and no learning target.",
+  "defects": [
+   {
+    "id": "S1",
+    "severity": "HIGH",
+    "title": "Dedup merges an entry with its negation (or with a variant carrying an extra precondition) and transfers the retired entry's evidence to the opposite statement; the regression gate sees no probe and lets it through",
+    "test": "tests/swm2/audit2/test_audit2_consolidation.py::test_s1_a_statement_and_its_negation_are_not_merged_as_duplicates[does_not] , [never]",
+    "root_cause": "src/swm2/consolidation/engine.py:269-316 (signature groups; behaviour veto only compares derived outcome classes) and :191-203 (gate returns [] without affected probes)"
+   },
+   {
+    "id": "S7",
+    "severity": "LOW",
+    "title": "Opposite free-text rules without machine-checkable claims both stay active, unflagged",
+    "test": "tests/swm2/audit2/test_audit2_consolidation.py::test_s7_two_confirmed_rules_that_say_the_opposite_are_not_both_left_active",
+    "root_cause": "src/swm2/consolidation/engine.py step_pairs (:799-875): only shared claim keys and numeric value conflicts are compared"
+   }
+  ]
+ },
+ {
+  "component": "consolidation v2",
+  "claim": "the regression gate blocks harmful merges",
+  "verdict": "PARTIAL",
+  "evidence": "Blocks a merge that loses a probe (existing test; mutant K8 below). Coverage on the real stores (pre-run state, default config): system: 30 probes from 11 full-score episodes cover 24 of 118 live claim entries -> 79.7% of the live set and 75% of confirmed entries have no retention probe; system_R1: 63 probes cover 39 of 105 -> 62.9% (confirmed: 40%) unprotected. Probe stats: served 161 / 173, unjudged 45 / 15, inconsistent 13 / 21, not retrievable before 73 / 74. The gate fails open for everything uncovered (S1). The run as a whole is not gated: system_R1 run 1 commits with retention 0.7302 (16 probes lost to quarantine, 7 distinct needed entries quarantined; 1 displaced).",
+  "defects": []
+ },
+ {
+  "component": "consolidation v2",
+  "claim": "non-determinism across identical runs",
+  "verdict": "FAIL",
+  "evidence": "Same store, PYTHONHASHSEED 0/1/2: identical operations, changed set and active-set digest on both real stores (PASS); two identical synthetic stores: identical up to the run id. But runs are not idempotent on unchanged evidence: real stores, three consecutive runs: system: run 1 quarantines 16, run 2 restores 7, run 3 quarantines the same 7; system_R1: 19 / restores 18 / quarantines 18. The synthetic reproducer alternates Q,H,Q,H indefinitely, every run 'committed'.",
+  "defects": [
+   {
+    "id": "S4",
+    "severity": "MED",
+    "title": "Quarantine <-> restore oscillation on identical evidence: whether an entry is served depends on the parity of the run count (7 and 18 entries on the real stores)",
+    "test": "tests/swm2/audit2/test_audit2_consolidation.py::test_s4_repeated_runs_on_identical_evidence_reach_a_fixed_point",
+    "root_cause": "src/swm2/consolidation/engine.py:1163-1166 (restore through `recurs` ignores confidence) vs :1173 (quarantine whenever confidence < 0.4 and one contradicting episode)"
+   }
+  ]
+ },
+ {
+  "component": "consolidation v2",
+  "claim": "quarantine keeps entries restorable; true-but-rare facts",
+  "verdict": "PARTIAL",
+  "evidence": "Quarantined entries stay on disk and restore_entry works. A fact true whenever it applies but applying in 2 of 14 episodes is quarantined as rare_mode (confidence 0.1875); a manual restore is undone by the next run; after 10 more episodes with 2 more occurrences it is still quarantined (0.1923). Automatic return needs the share of episodes >= 0.5.",
+  "defects": [
+   {
+    "id": "S5",
+    "severity": "MED",
+    "title": "True-but-rare conditional facts are quarantined on every run; manual restore does not stick",
+    "test": "tests/swm2/audit2/test_audit2_consolidation.py::test_s5_a_true_but_rare_fact_restored_by_hand_stays_restored",
+    "root_cause": "src/swm2/consolidation/engine.py:1085-1094 (confidence of a conditional entry = share of episodes in which the condition is met) and :1173-1183; restore path :1163 limited to reason low_confidence"
+   }
+  ]
+ },
+ {
+  "component": "consolidation v2",
+  "claim": "rollback restores the exact prior active set (also after intervening learner writes)",
+  "verdict": "PARTIAL",
+  "evidence": "Run still HEAD: exact (existing test). Unrelated later write: exact for everything else. Later consolidation run with no change, then rollback of run 1: all restored. Learner write to the entry that absorbed duplicates: duplicates restored, the kept entry stays as the run made it (4 evidence ids incl. the duplicates', merged_from links), reported under conflicts; the next run merges them again.",
+  "defects": [
+   {
+    "id": "S8",
+    "severity": "LOW",
+    "title": "Targeted rollback after a learner write leaves absorbed evidence and merged_from links on the kept entry while the duplicates are live again",
+    "test": "tests/swm2/audit2/test_audit2_consolidation.py::test_s8_rollback_after_a_learner_write_does_not_leave_absorbed_evidence_behind",
+    "root_cause": "src/swm2/consolidation/api.py:164-169 (whole-entry compare; no field-level revert of what the run added)"
+   }
+  ]
+ },
+ {
+  "component": "consolidation v2",
+  "claim": "sequences of runs that lose an entry permanently",
+  "verdict": "PARTIAL",
+  "evidence": "Generalization contradicted in a new sub-scope: parent gets an exclude and an exception child, old scopes keep being served (PASS test). Loss found only through S1 (the merged negation / precondition variant is history and never comes back) and S5.",
+  "defects": []
+ },
+ {
+  "component": "consolidation v2",
+  "mutants": [
+   {
+    "id": "K1",
+    "file": "src/swm2/consolidation/engine.py",
+    "mutation": "unresolved evidence ids count as supporting episodes",
+    "result": "killed",
+    "killed_by": "tests/swm2/consolidation/test_consolidation_v2.py::test_uncertain_evidence_is_never_promoted",
+    "summary": "1 failed, 11 passed, 1 deselected in 110.82s (0:01:50)"
+   },
+   {
+    "id": "K2",
+    "file": "src/swm2/consolidation/engine.py",
+    "mutation": "no fallback to repo episode entries (fix-like)",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "34 passed, 1 deselected in 211.67s (0:03:31)"
+   },
+   {
+    "id": "K3",
+    "file": "src/swm2/consolidation/model.py",
+    "mutation": "single-episode discount removed",
+    "result": "killed",
+    "killed_by": "tests/swm2/consolidation/test_consolidation_v2.py::test_uncertain_evidence_is_never_promoted",
+    "summary": "1 failed, 11 passed, 1 deselected in 111.81s (0:01:51)"
+   },
+   {
+    "id": "K4",
+    "file": "src/swm2/consolidation/engine.py",
+    "mutation": "restore-by-recurrence removed (fix-like for the flip-flop)",
+    "result": "killed",
+    "killed_by": "tests/swm2/consolidation/test_consolidation_v2.py::test_a_once_seen_claim_against_many_is_quarantined_until_it_recurs",
+    "summary": "1 failed, 27 passed, 1 deselected in 149.50s (0:02:29)"
+   },
+   {
+    "id": "K5",
+    "file": "src/swm2/consolidation/engine.py",
+    "mutation": "contradicted entries may be promoted",
+    "result": "killed",
+    "killed_by": "tests/swm2/consolidation/test_consolidation_v2.py::test_a_variation_that_turns_out_to_be_a_change_is_re_decided",
+    "summary": "1 failed, 30 passed, 1 deselected in 159.80s (0:02:39)"
+   },
+   {
+    "id": "K6",
+    "file": "src/swm2/consolidation/engine.py",
+    "mutation": "conditional entries may be promoted",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "34 passed, 1 deselected in 196.57s (0:03:16)"
+   },
+   {
+    "id": "K7",
+    "file": "src/swm2/consolidation/api.py",
+    "mutation": "targeted rollback overwrites later writes",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "34 passed, 1 deselected in 194.85s (0:03:14)"
+   },
+   {
+    "id": "K8",
+    "file": "src/swm2/consolidation/retention.py",
+    "mutation": "inconsistent served entries become probes",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "34 passed, 1 deselected in 190.79s (0:03:10)"
+   },
+   {
+    "id": "K9",
+    "file": "src/swm2/consolidation/evidence.py",
+    "mutation": "one failing key makes a family-wide state",
+    "result": "killed",
+    "killed_by": "tests/swm2/consolidation/test_consolidation_v2.py::test_generalization_is_validated_on_held_out_episodes",
+    "summary": "1 failed, 21 passed, 1 deselected in 125.41s (0:02:05)"
+   },
+   {
+    "id": "K10",
+    "file": "src/swm2/consolidation/engine.py",
+    "mutation": "quarantine without any contradiction",
+    "result": "killed",
+    "killed_by": "tests/swm2/consolidation/test_consolidation_v2.py::test_uncertain_evidence_is_never_promoted",
+    "summary": "1 failed, 11 passed, 1 deselected in 111.26s (0:01:51)"
+   },
+   {
+    "id": "K11",
+    "file": "src/swm2/consolidation/engine.py",
+    "mutation": "one violated episode counts against a derived claim",
+    "result": "killed",
+    "killed_by": "tests/swm2/consolidation/test_benchmark.py::test_v2_keeps_what_was_answerable_and_confirms_only_what_is_right",
+    "summary": "1 failed, 2 passed, 1 deselected in 76.64s (0:01:16)"
+   },
+   {
+    "id": "K12",
+    "file": "src/swm2/consolidation/api.py",
+    "mutation": "targeted rollback keeps what the run created",
+    "result": "killed",
+    "killed_by": "tests/swm2/consolidation/test_consolidation_v2.py::test_rollback_after_later_commits_reverts_only_the_run",
+    "summary": "1 failed, 18 passed, 1 deselected in 100.01s (0:01:40)"
+   },
+   {
+    "id": "K13",
+    "file": "src/swm2/consolidation/model.py",
+    "mutation": "two violations treated as an outlier",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "34 passed, 1 deselected in 150.78s (0:02:30)"
+   },
+   {
+    "id": "K14",
+    "file": "src/swm2/consolidation/evidence.py",
+    "mutation": "sub-ids (feedback) of an episode do not resolve",
+    "result": "SURVIVED",
+    "killed_by": "",
+    "summary": "34 passed, 1 deselected in 143.89s (0:02:23)"
+   }
+  ],
+  "claim": "mutation testing of tests/swm2/consolidation (out-of-repo copy; test_mutations.py deselected)",
+  "verdict": "PARTIAL",
+  "evidence": "8 killed / 6 survived of 14: survivors K2 (no fallback to repo episode entries (fix-like)), K6 (conditional entries may be promoted), K7 (targeted rollback overwrites later writes), K8 (inconsistent served entries become probes), K13 (two violations treated as an outlier), K14 (sub-ids (feedback) of an episode do not resolve)",
+  "defects": []
+ },
+ {
+  "component": "consolidation v2",
+  "claim": "not verified",
+  "verdict": "PARTIAL",
+  "evidence": "The LLM proposer path (wording only); bench.py results; consolidation inside a live L3 with concurrent learner writes; the retention gate's effect on live task success.",
+  "defects": []
+ }
+]

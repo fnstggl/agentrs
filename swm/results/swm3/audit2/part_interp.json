@@ -1,0 +1,309 @@
+[
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "construction-time nesting bounds: no hashable value deeper than MAX_HASH_NESTING exists; no recursive host walk on a deep value (INT-1 repair)",
+  "verdict": "FAIL",
+  "evidence": "Passing: 100,000-deep list and dict chains built through aliases x 20 uses (==, in, index, count, sorted, min, max key, str, f-string, %, json_dumps, return, call arg, tuple key, set/frozenset/dict of tuple, check msg, raise, drop) x 2 backends = 80 cases all end in a resource error or are safe; enumerate/zip/map/exception chains of 50k-100k end in DepthExceeded/FuelExhausted; deep source (60000-term chain etc.) is a validation error. Failing: dict.popitem() and list(dict.items()) hand host (key, value) tuples to the skill without _hdepth, one more level per call (90-deep tuple accepted as a dict key; 120,000-deep built within default fuel), and `d |= [[t, 1]]` (operator.ior on a dict with an iterable of pairs) hashes the key in the host without Interpreter._key. Together: SIGSEGV of the host process under backend interp (exit 139, CPython 3.13.13, threshold between 50,000 and 100,000 levels); under interp-proc the child dies (-11) and the run fails closed as SandboxError.",
+  "defects": [
+   {
+    "id": "INT2-1",
+    "severity": "HIGH",
+    "title": "host process segfault under backend interp: deep tuple via dict.popitem(), hashed via `d |= [[t, 1]]`",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_dict_ior_hashes_an_unbounded_deep_tuple_and_segfaults_the_host",
+    "root_cause": "interp.py:2193-2194 (_d_popitem returns o.popitem() raw) and 2183-2185 (_d_items: pairs inside a list, _out does not _hdepth them) + interp.py:1272-1280 (_binop: _IBIN[BitOr] = operator.ior on dict with a non-dict right operand = host dict.update; no _key)"
+   },
+   {
+    "id": "INT2-1a",
+    "severity": "LOW",
+    "title": "popitem()/items() build hashable tuples deeper than MAX_HASH_NESTING (64); the documented invariant is false",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_popitem_and_items_build_hashable_tuples_deeper_than_the_construction_bound",
+    "root_cause": "interp.py:2183-2194"
+   },
+   {
+    "id": "INT2-1b",
+    "severity": "MED",
+    "title": "`dict |= <iterable of pairs>` bypasses Interpreter._key (key refused by {t: 1} is accepted)",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_dict_ior_with_pairs_bypasses_the_key_guard",
+    "root_cause": "interp.py:1272-1280 (_binop has no dict branch for |= with a list / LazyIter operand)"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "reserved runtime names: a skill cannot influence name resolution (INT-2 repair)",
+  "verdict": "PASS",
+  "evidence": "19 binding positions x 2 backends refused as SkillValidationError (comprehension / dict-comprehension / generator targets, nested def name and parameter, lambda parameter and default name, *args / **kwargs / keyword-only names, except-as, star / tuple / augmented / annotated assignment, for targets, exception type name, NFKC lookalike); `del check` is a NameError and check stays the runtime's; exception-variable cleanup only pops the handler name; keyword arguments named check/call/len are data; a component skill named check/call/require/len/json_loads/ToolError/isinstance is never loaded and the real helper runs (7 names x 2 backends); top-level statements in a component are refused by check_source. NAMESPACES['swm2'] == RESERVED_NAMES; v1 namespace is a subset. _lookup consults builtins first (interp.py:1183). Residual: exception names that exist only internally (PreconditionFailed, PostconditionFailed, AssertionError, LookupError, ArithmeticError, OverflowError, NameError, UnboundLocalError) are not reserved, but they are not resolvable either (no effect found).",
+  "defects": []
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "run_interp / run_sandboxed never raise for anything the skill does; composition is bounded (component skills, capability union, one budget)",
+  "verdict": "PARTIAL",
+  "evidence": "Passing: a component that swallows a refused undeclared action still aborts the run (ActionRefused, environment untouched); a looping component stops at max_actions=5 with exactly 5 environment calls; a component cannot swallow the entry's failed check. Failing: default-argument expressions of EVERY source are evaluated by Interpreter.load, which run_interp calls outside its try: SkillRaise (1 // 0), SizeExceeded ([0] * 10**9) and ActionRefusedAbort (call of an ungranted action) propagate out of run_sandboxed under backend interp (4/4 cases raise); a component the entry never calls is enough, and its default expressions run (and may call granted actions) before the entry starts. Under interp-proc the same input is 'SandboxError: sandbox exited -9 without a result' (child traceback). The static gate rejects non-literal defaults of the top-level signature only in mode swm2 (flag in mode v1) and never for nested defs; plugin.invoke (plugin.py:277) and routing.pre_holds do not catch.",
+  "defects": [
+   {
+    "id": "INT2-2",
+    "severity": "MED",
+    "title": "default-argument expressions are evaluated at load time outside every guard: skill exceptions / resource errors / refusals propagate out of run_sandboxed (backend interp)",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_default_argument_expression_raises_out_of_run_sandboxed",
+    "root_cause": "interp.py:2312-2320 (load loop of run_interp catches only UnsupportedSyntax / RecursionError and sits outside the try at 2321) with interp.py:1108-1111 (_closure evaluates defaults when the def is loaded)"
+   },
+   {
+    "id": "INT2-2b",
+    "severity": "MED",
+    "title": "the same load-time error is a Python exception under interp and 'SandboxError' under interp-proc (neither is the skill's error)",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_load_time_error_is_reported_differently_by_the_two_interpreter_backends",
+    "root_cause": "same as INT2-2; _interp_child.py:80 has no guard either"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "byte-accounted allocation (64 MB): worst-case memory of a run under default limits stays under 512 MB (INT-4 repair)",
+  "verdict": "FAIL",
+  "evidence": "Measured peak RSS growth of the host under backend interp, DEFAULT limits, run ok=True: 560-600 MB with list(map(abs, [-(1<<4095)]*100000)) x 9 (0.6 s unloaded), 516-563 MB with map(divmod, xs, ones) x 9, 818 MB with list(map(str, [1<<4095]*100000)) x 6 (10 s). abs / divmod return the host result without _out; str(<scalar>) returns str(v) without _out. Cost: 2 fuel units per object when driven by map (LazyIter tick + _each tick), i.e. up to ~640 uncharged bytes per fuel unit vs the documented 'about 100'. Charged correctly (checked by reading + runs): slices, str.join, list/tuple/str multiplication, concatenation, %-format (bounded before formatting; '%9999%' is not a padding route: ValueError), f-string padding (width <= 9999, result through _out), dict/set construction, sorted copies, range, dict.items pairs, closures (200 + 16/var), LazyIter objects, json_loads output (_admit), observations, arguments.",
+  "defects": [
+   {
+    "id": "INT2-3",
+    "severity": "MED",
+    "title": "abs(), divmod() and str(<int>) are not charged to the allocation budget: > 512 MB (up to ~1.3 GB by fuel arithmetic; 818 MB measured) inside default limits with ok=True under backend interp",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_uncharged_host_allocations_exceed_512mb_under_default_limits",
+    "root_cause": "interp.py:1988-1990 (b_abs), 1998-2000 (b_divmod), 862-867 (sstr scalar branch used by b_str 1820-1823)"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "parent-side RSS watchdog for interp-proc bounds the child's memory (INT-4 repair)",
+  "verdict": "PARTIAL",
+  "evidence": "The abs bomb above is killed under interp-proc: error_type MemoryLimitExceeded at 546 MB resident, child peak RSS 573 MB (limit 512). Nothing bounds the burst between two 50 ms polls except the allocation rate (measured overshoot 34-61 MB at ~1 GB/s; single host operations are bounded to tens of MB by max_str / max_collection). The watchdog is fail-open by design: _child_rss_mb returns 0.0 when the resident size cannot be read (sandbox_exec.py:381-383) and the run continues unlimited on macOS (no enforced rlimit). Not verified: behaviour under macOS memory compression / swap (resident size drops while the footprint grows), and Linux (RLIMIT_AS path).",
+  "defects": []
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "work-proportional fuel for host calls; a single host operation cannot overrun the wall clock (INT-3 repair)",
+  "verdict": "PARTIAL",
+  "evidence": "No single host operation was found that overruns the deadline by more than about 1 s (every _measure walk is capped at 1,000,000 units and re-checks the clock; _work refuses operations that cannot finish). But fuel is not charged for a long list of host operations (see the 'uncharged operations' entry): with fuel=60,000 (0.03 s of ordinary evaluation) three loops run until the 6 s WALL CLOCK stops them (DeadlineExceeded after 6.0-8.9 s); one d.get(<800,000-unit tuple key>) costs ~8 fuel units and about 0.9 s (host under load). Fuel is therefore not a deterministic bound on work: outcomes of such skills depend on host speed (the component's own FuelExhausted tests flipped to DeadlineExceeded under CPU contention during this audit: 9 of 20 mutant runs were first 'killed' by test_resource_limits_fail_closed_with_a_distinct_error[...-FuelExhausted] on unrelated mutants and passed when re-run with less load).",
+  "defects": [
+   {
+    "id": "INT2-4",
+    "severity": "LOW",
+    "title": "fuel does not bound uncharged host operations (key measure + hash, scalar-needle list scans, isinstance with a long spec, ...): only the wall clock stops them",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_fuel_does_not_bound_the_work_of_uncharged_host_operations",
+    "root_cause": "interp.py:776-784 (_key: _measure without _work), 791-805 (_scan: non-str scalars uncharged), 2012-2026 (b_isinstance), 786-789 (_cmp_guard returns on scalars), 2135-2159 (list pop/insert/reverse)"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "uncharged operations (enumerated from the code; requested inventory)",
+  "verdict": "PARTIAL",
+  "evidence": "NOT charged to the ALLOCATION budget: abs, divmod (new big ints / pair), str(<int|float|bool|None>) via sstr, float(), chr(), bool(), dict.popitem pair, ExcValue construction (Exception(*args): args tuple, also unchecked by _hdepth), messages of converted host exceptions (<= 500 chars each, _conv), check_failures texts (<= 500 chars each, unbounded count under interp), s[i] one-character strings, zip / enumerate tuples of <= 4 items, per-call scopes, transient copies (list(o) in list.sort, key lists in sorted / min / max, _hashables lists beyond 8 bytes/slot, tuple(args) of an exception). NOT charged in FUEL (beyond the node ticks of the call): _measure walks (every _key on tuple / frozenset keys, _cmp_guard operands, sstr / srepr / json_dumps / plain_json / %-format arguments), tuple hashing, `x in list|tuple`, list.count / index / remove with int / float / None / bool needles or short str needles, list.reverse / pop(i) / insert(i), del list[slice], list / dict / set .copy(), dict.keys / values / items, slices, sum(), min / max / sorted of numbers (alloc only), range(), isinstance() with a long tuple spec, str == / < str (scalars skip _cmp_guard), str methods on strings shorter than 1024 chars, int() / float() parsing (int('0' * 1000000, 16) is accepted), big-int arithmetic up to 4096 bits, str(<int>), json_loads parse + _admit walk, set operators (| & - ^) and dict | dict, _hdepth is charged only AFTER its walk. All of these are still inside the wall clock.",
+  "defects": []
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "admission of all inbound values through caps (INT-6 repair); values that leave are plain JSON",
+  "verdict": "PARTIAL",
+  "evidence": "Passing: json_loads of 5000-deep / 101-deep text, a 100,001-element array, int('f' * 2000, 16) and 40 x a 100,000-list document (budget) all end in resource errors on both backends; arguments and observations go through _admit (read). Failing: (a) NaN / Infinity enter through json_loads and LEAVE as call() arguments (plain_json uses allow_nan=True for requests): the environment's execute() received {'q': nan, 'limit': inf} on both backends; (b) chr(0xD800) gives lone surrogates that are returned as 'plain JSON' results (json.dumps(result, ensure_ascii=False).encode('utf-8') raises UnicodeEncodeError). Also observed, no test: Closure / BuiltinFn / ExcValue / ExcType objects are accepted as dict keys and set members inside the interpreter (identity hash; refused at return / call).",
+  "defects": [
+   {
+    "id": "INT2-6a",
+    "severity": "LOW",
+    "title": "NaN / Infinity reach the environment as call() arguments (INT-12 fixed for results only)",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_nan_and_infinity_reach_the_environment_as_call_arguments",
+    "root_cause": "interp.py:1753 (allow_nan=not hard) with b_call passing hard=False (1773); json_loads accepts NaN / Infinity (1810)"
+   },
+   {
+    "id": "INT2-6b",
+    "severity": "LOW",
+    "title": "lone-surrogate strings are produced (chr) and returned as plain JSON; not UTF-8 encodable downstream",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_lone_surrogate_strings_are_returned_as_plain_json",
+    "root_cause": "interp.py:2002-2005 (b_chr unchecked); plain_json's ASCII round trip preserves surrogates"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "broker logs the executed action before anything is done with its observation (INT-7 repair)",
+  "verdict": "PARTIAL",
+  "evidence": "Passing (6 cases): observation whose str() raises, obs_filter that raises, non-JSON dict keys, cyclic observation, execute raising an Exception, execute returning a non-pair: the action is in broker.log as executed / write=True in every case. Failing (2 cases): `entry = {..., 'ok': bool(ok), ...}` is built before log.append, so an ok flag whose bool() raises (numpy array) leaves executed == 1 and an empty log; an environment call that ends in a BaseException after writing (asyncio.CancelledError, KeyboardInterrupt) is not caught by `except Exception` and is not logged either.",
+  "defects": [
+   {
+    "id": "INT2-7",
+    "severity": "LOW",
+    "title": "an executed action can still be missing from broker.log (bool(ok) raising; BaseException from execute)",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_executed_action_missing_from_the_broker_log",
+    "root_cause": "sandbox_exec.py:102-111 (executed += 1; except Exception only; entry built with bool(ok) before self.log.append)"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "interp and interp-proc are one validation family (validation under one holds under the other)",
+  "verdict": "PARTIAL",
+  "evidence": "Differential run of 26 probe skills on both backends: identical (ok, result, error_type) except set order. Differences found: (1) iteration order of a set of strings is randomised per process: 7 different orders in 7 runs (6 interp-proc + 1 interp) of the same skill; the child runs `python -I` with a scrubbed environment, so no hash seed can be pinned; (2) SkillLimits.cpu_s is RLIMIT_CPU in the interp-proc child and ignored by interp: with cpu_s=1 a 4 s loop is ok=True under interp and 'SandboxError: sandbox exited -24' under interp-proc; with DEFAULT limits (cpu_s=10 < wall_s=20) the 10 s list(map(str, ...)) skill was ok=True under interp and exit -24 under interp-proc; (3) memory: watchdog under interp-proc only (INT2-3); (4) load-time errors (INT2-2b); (5) deep-hash crash: host SIGSEGV vs SandboxError (INT2-1). Also noted, not security: a generator expression evaluates its first iterable lazily (`g = (x for x in g)` -> 'generator already executing'), unlike Python (cross-family difference only).",
+  "defects": [
+   {
+    "id": "INT2-5a",
+    "severity": "MED",
+    "title": "set iteration order (and set.pop) differs between runs under interp-proc and from the validating process: effects chosen by iterating a set are not reproducible",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_set_iteration_order_changes_between_runs_under_interp_proc",
+    "root_cause": "sandbox_exec.py:322, 339-340 (child started with -I and env without PYTHONHASHSEED); interp.py exposes host set order (_iter / _mat / set.pop) unsorted"
+   },
+   {
+    "id": "INT2-5b",
+    "severity": "LOW",
+    "title": "cpu_s is enforced only under interp-proc (SIGXCPU -> SandboxError); default cpu_s=10 < wall_s=20 makes 10-20 s skills pass under interp and fail under interp-proc",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_cpu_limit_is_enforced_under_interp_proc_only",
+    "root_cause": "_interp_child.py:46 (RLIMIT_CPU) vs sandbox_exec.py:222-232 (_interp_limits has no CPU limit for backend interp)"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "static gate handles any source without raising",
+  "verdict": "PARTIAL",
+  "evidence": "static_gate on deep sources: 3000-term chains, 150 nested parens / lists, 90 nested ifs are handled (rejected or passed); a `1+1+...+1` chain of 10,000 terms (20 KB) raises RecursionError out of static_gate (interp._parse handles the same input as a validation error). Non-literal top-level defaults are rejected by the signature check in mode swm2; calls in nested-def defaults are extracted as effects.",
+  "defects": [
+   {
+    "id": "INT2-8",
+    "severity": "LOW",
+    "title": "static_gate raises RecursionError ('during ast construction') on a long expression chain",
+    "test": "tests/swm2/audit2/test_audit2_interp.py::test_FINDING_static_gate_raises_recursion_error_on_a_long_expression_chain",
+    "root_cause": "src/swm/skills.py:92 (validate_skill_source: ast.parse, only SyntaxError handled) reached from dialect.v1_check (dialect.py:103); dialect.parse_function:89 has the same gap"
+   }
+  ]
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "the component's own tests (tests/swm2/skills/test_swm3_interp_{adversarial,backends,e2e,repairs,semantics}.py, 723 tests) detect regressions of the repairs",
+  "verdict": "PARTIAL",
+  "evidence": "20 mutants of interp.py / sandbox_exec.py, each run on a copy outside the repo (src + tests copied; PYTHONPATH on the copy). Killed: 16; survived: 4: ['M02_load_accepts_reserved_name', 'M06_admit_not_charged', 'M07_key_skips_frozenset', 'M17_closure_not_charged']. Baseline (unmutated copy, same conditions): 723 passed. Per mutant: {\"M01_lookup_scopes_first\": {\"by\": \"tests/swm2/skills/test_swm3_interp_adversarial.py::test_names_outside_the_runtime_do_not_exist[interp-open]\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}, \"M02_load_accepts_reserved_name\": {\"by\": \"\", \"killed\": false, \"n_failed\": 0, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M03_hdepth_disabled\": {\"by\": \"tests/swm2/skills/test_swm3_interp_adversarial.py::test_resource_limits_fail_closed_with_a_distinct_error[interp-busy comprehension-    return [[i * j for j in range(1000)] for i in range(10000\", \"killed\": true, \"n_failed\": 16, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M04_nonascii_str_charged_as_ascii\": {\"by\": \"tests/swm2/skills/test_swm3_interp_adversarial.py::test_resource_limits_fail_closed_with_a_distinct_error[interp-busy comprehension-    return [[i * j for j in range(1000)] for i in range(10000\", \"killed\": true, \"n_failed\": 6, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M05_work_charges_no_fuel\": {\"by\": \"tests/swm2/skills/test_swm3_interp_adversarial.py::test_resource_limits_fail_closed_with_a_distinct_error[interp-proc-loop that swallows everything-    while True:\\\\n        try:\\\\n            x \", \"killed\": true, \"n_failed\": 2, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M06_admit_not_charged\": {\"by\": \"\", \"killed\": false, \"n_failed\": 0, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M07_key_skips_frozenset\": {\"by\": \"\", \"killed\": false, \"run\": \"parallel x5, fail-fast\"}, \"M08_broker_logs_after_obs\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int7_an_executed_action_is_logged_whatever_its_observation[str_raises-obs1]\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}, \"M09_rss_watchdog_x10\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int4_parent_kills_an_interp_proc_child_above_the_memory_limit\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}, \"M10_measure_no_depth_bound\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int1_deep_values_through_mutable_containers_are_stopped_where_they_are_walked[interp]\", \"killed\": true, \"n_failed\": 4, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M11_lazyiter_no_hdepth\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int1_no_route_builds_a_deeper_hashable_value[zip-t = list(zip([t]))[0]]\", \"killed\": true, \"n_failed\": 2, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M12_items_not_charged\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int4_the_budget_counts_bytes_not_characters\", \"killed\": true, \"n_failed\": 1, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M13_no_final_deadline_check\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int3_an_overrun_inside_the_last_host_call_fails_the_run\", \"killed\": true, \"n_failed\": 1, \"run\": \"re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)\"}, \"M14_except_as_not_reserved\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int2_a_runtime_name_cannot_be_bound_in_any_position[check-except_as]\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}, \"M15_result_allows_nan\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int12_non_finite_floats_are_not_a_result[interp-float('inf')]\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}, \"M16_no_hostcall_timeout\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int3_interp_proc_reports_the_same_stall_as_a_timeout_and_the_child_is_killed\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}, \"M17_closure_not_charged\": {\"by\": \"\", \"killed\": false, \"run\": \"parallel x5, fail-fast\"}, \"M18_json_loads_not_admitted\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int4_peak_memory_of_a_run_under_default_limits_stays_under_512_mb[json_loads]\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}, \"M19_alloc_budget_x100\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int4_default_budget_is_64_mb_and_cannot_be_raised_through_skill_limits\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}, \"M20_bind_varargs_no_hdepth\": {\"by\": \"tests/swm2/skills/test_swm3_interp_repairs.py::test_int1_no_route_builds_a_deeper_hashable_value[varargs-t = g(t)]\", \"killed\": true, \"run\": \"parallel x5, fail-fast\"}}",
+  "surviving_mutants": [
+   "M02_load_accepts_reserved_name",
+   "M06_admit_not_charged",
+   "M07_key_skips_frozenset",
+   "M17_closure_not_charged"
+  ],
+  "mutants": {
+   "M01_lookup_scopes_first": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_adversarial.py::test_names_outside_the_runtime_do_not_exist[interp-open]",
+    "run": "parallel x5, fail-fast"
+   },
+   "M02_load_accepts_reserved_name": {
+    "killed": false,
+    "by": "",
+    "n_failed": 0,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M03_hdepth_disabled": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_adversarial.py::test_resource_limits_fail_closed_with_a_distinct_error[interp-busy comprehension-    return [[i * j for j in range(1000)] for i in range(10000",
+    "n_failed": 16,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M04_nonascii_str_charged_as_ascii": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_adversarial.py::test_resource_limits_fail_closed_with_a_distinct_error[interp-busy comprehension-    return [[i * j for j in range(1000)] for i in range(10000",
+    "n_failed": 6,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M05_work_charges_no_fuel": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_adversarial.py::test_resource_limits_fail_closed_with_a_distinct_error[interp-proc-loop that swallows everything-    while True:\\n        try:\\n            x ",
+    "n_failed": 2,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M06_admit_not_charged": {
+    "killed": false,
+    "by": "",
+    "n_failed": 0,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M07_key_skips_frozenset": {
+    "killed": false,
+    "by": "",
+    "run": "parallel x5, fail-fast"
+   },
+   "M08_broker_logs_after_obs": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int7_an_executed_action_is_logged_whatever_its_observation[str_raises-obs1]",
+    "run": "parallel x5, fail-fast"
+   },
+   "M09_rss_watchdog_x10": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int4_parent_kills_an_interp_proc_child_above_the_memory_limit",
+    "run": "parallel x5, fail-fast"
+   },
+   "M10_measure_no_depth_bound": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int1_deep_values_through_mutable_containers_are_stopped_where_they_are_walked[interp]",
+    "n_failed": 4,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M11_lazyiter_no_hdepth": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int1_no_route_builds_a_deeper_hashable_value[zip-t = list(zip([t]))[0]]",
+    "n_failed": 2,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M12_items_not_charged": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int4_the_budget_counts_bytes_not_characters",
+    "n_failed": 1,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M13_no_final_deadline_check": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int3_an_overrun_inside_the_last_host_call_fails_the_run",
+    "n_failed": 1,
+    "run": "re-run x2 parallel, no fail-fast (first run was a false kill by a timing-dependent FuelExhausted test under load)"
+   },
+   "M14_except_as_not_reserved": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int2_a_runtime_name_cannot_be_bound_in_any_position[check-except_as]",
+    "run": "parallel x5, fail-fast"
+   },
+   "M15_result_allows_nan": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int12_non_finite_floats_are_not_a_result[interp-float('inf')]",
+    "run": "parallel x5, fail-fast"
+   },
+   "M16_no_hostcall_timeout": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int3_interp_proc_reports_the_same_stall_as_a_timeout_and_the_child_is_killed",
+    "run": "parallel x5, fail-fast"
+   },
+   "M17_closure_not_charged": {
+    "killed": false,
+    "by": "",
+    "run": "parallel x5, fail-fast"
+   },
+   "M18_json_loads_not_admitted": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int4_peak_memory_of_a_run_under_default_limits_stays_under_512_mb[json_loads]",
+    "run": "parallel x5, fail-fast"
+   },
+   "M19_alloc_budget_x100": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int4_default_budget_is_64_mb_and_cannot_be_raised_through_skill_limits",
+    "run": "parallel x5, fail-fast"
+   },
+   "M20_bind_varargs_no_hdepth": {
+    "killed": true,
+    "by": "tests/swm2/skills/test_swm3_interp_repairs.py::test_int1_no_route_builds_a_deeper_hashable_value[varargs-t = g(t)]",
+    "run": "parallel x5, fail-fast"
+   }
+  },
+  "defects": []
+ },
+ {
+  "component": "skill interpreter (src/swm2/skills/interp.py, _interp_child.py, sandbox_exec.py, static_gate.py) at 764581e92",
+  "claim": "what could not be verified",
+  "verdict": "PARTIAL",
+  "evidence": "Linux behaviour of interp-proc (RLIMIT_AS / RLIMIT_DATA path, /proc statm watchdog) and nsbox were not exercised in this item (macOS host only). RSS watchdog under macOS memory compression / swap. The 1.3 GB figure for str(<int>) is fuel arithmetic (1,000,000 objects x 1.28 KB); 818 MB was measured with 6 of the 10 lists that fit the fuel. Thread-stack variants of the segfault (smaller stacks than the main thread) were tried only at 20,000 levels (no crash). No end-to-end run through SkillsPlugin.invoke / admission for INT2-2 (reproduced at run_sandboxed). Impact of lone surrogates / NaN on concrete downstream sinks (knowledge store, HTTP adapter) was not traced. One note outside the directive: library.sources_for composes the CURRENT version of each component (library.py:236), not the version the composer was validated with.",
+  "defects": []
+ }
+]

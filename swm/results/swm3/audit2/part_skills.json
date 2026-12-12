@@ -1,0 +1,559 @@
+{
+ "item": 4,
+ "commit": "764581e92",
+ "claims": [
+  {
+   "component": "skills.predicates",
+   "claim": "Predicates evaluate only against broker log / read probes / map overlay / capabilities (no hidden state)",
+   "verdict": "PARTIAL",
+   "evidence": "Handles: EvalContext rejects env objects, bare execute fns, non-JSON args/before, foreign log keys (HiddenStateError); ReadProbe refuses writes before the broker and the broker refuses reads outside the declared capabilities and over budget (pass tests test_expression_forms_and_handles_cannot_smuggle_state, test_a_probe_never_writes_and_stays_inside_the_declared_capabilities). No path/wildcard/expr form reaches other state. BUT the fmt expr form is not restricted to '{}' (SK-18: host-side unbounded allocation) and regex patterns are unbounded (SK-11).",
+   "defects": [
+    {
+     "id": "SK-18",
+     "severity": "MED",
+     "title": "fmt expressions accept conversions and width specs ({!r}, {:>2000000000}); one predicate allocates an arbitrary-size string in the HOST process at admission and at every precondition check (measured: 600 MB peak for width 2e8)",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f18_fmt_takes_only_plain_placeholders",
+     "root_cause": "predicates.py:138-143 _check_expr rejects only NAMED fields (any(f != '')); format spec and conversion are never inspected, contrary to the grammar ('one {} per argument')."
+    },
+    {
+     "id": "SK-11",
+     "severity": "LOW",
+     "title": "Unbounded regex evaluation (ReDoS) in ParamMatches/FieldMatches on the live precondition path: ~1-3 s at 25 chars, doubling per char",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f11_predicate_patterns_cannot_stall_the_executor",
+     "root_cause": "predicates.py:197-201 only checks that the pattern compiles; re.search runs unbounded in the host process."
+    }
+   ]
+  },
+  {
+   "component": "skills.predicates",
+   "claim": "TRUE/FALSE/UNKNOWN with UNKNOWN never treated as TRUE",
+   "verdict": "FAIL",
+   "evidence": "Kleene And/Or/Not are correct and Tri has no truth value (pass test test_unknown_is_not_laundered_by_the_connectives; mutants M01, M02 killed). The laundering is in the leaf classifiers: failed read with 'not found'/'404'/'no such' text -> absent -> Not(...) TRUE (SK-09, 3/3 texts); stale map evidence overrides a failure observed in this run (SK-10); EntityExists TRUE on an empty answer (SK-08, 3/3 shapes).",
+   "defects": [
+    {
+     "id": "SK-08",
+     "severity": "MED",
+     "title": "EntityExists is TRUE on any successful read, including an empty search result",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f08_entity_exists_is_not_true_on_an_empty_result",
+     "root_cause": "predicates.py:617-623 _entity_exists tests only status == 'ok'; inference emits bare EntityExists as the sole postcondition for read-backs it cannot tie to a parameter (skill_contract.py:713-714, 726-730)."
+    },
+    {
+     "id": "SK-09",
+     "severity": "MED",
+     "title": "UNKNOWN laundered to TRUE through Not: a failed read of an unavailable/unauthorised service whose text contains 'not found'/'404'/'no such' is 'absent', so Not(EntityExists) is TRUE",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f09_a_failed_read_of_an_unavailable_service_is_not_absence",
+     "root_cause": "predicates.py:518-522 _observation applies NOT_FOUND_RE to every failed read and never consults UNAVAILABLE_RE first."
+    },
+    {
+     "id": "SK-10",
+     "severity": "MED",
+     "title": "OperationAvailable is TRUE from the structural map although the operation just failed in this run (UNKNOWN without a map)",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f10_operation_available_is_not_true_from_the_map_after_it_failed_in_this_run",
+     "root_cause": "predicates.py:693-701: the log loop breaks on an unclassified failure and falls through to the map's n_for > 0."
+    }
+   ]
+  },
+  {
+   "component": "skills.enforce+plugin",
+   "claim": "Preconditions checked before and postconditions after every execution",
+   "verdict": "FAIL",
+   "evidence": "Holds on SkillsPlugin.invoke for a record that carries a contract, including planner steps (achieve -> plugin.invoke) and auto_establish (pass tests; UNKNOWN pre and UNKNOWN post never ok). Bypasses: composite does not check its components' preconditions (SK-05: 1 unintended non-idempotent write), composite runs a revalidation-pending component (SK-06), CandidateSkillPlugin re-attempt/practice path has no enforcement at all (SK-07), a record whose contract is empty is run unenforced and the contract can be emptied via save() or by hand (SK-03, SK-04). Advise route: not executed (no bypass). enforce_contract=False is a constructor flag (component.py:81) -- default True; not set False anywhere in src/ or experiments/.",
+   "defects": [
+    {
+     "id": "SK-05",
+     "severity": "MED",
+     "title": "Composite skill executes a non-idempotent write (approve) although an admitted precondition of its second component (record not locked) is observably FALSE; ends in PARTIAL_EXECUTION",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f05_composite_checks_its_components_preconditions_before_writing",
+     "root_cause": "skill_contract.py:600-601 _gates counts a read as gating only if the mutated run made NO successful write, so preconditions of any non-first component can never be inferred; plugin.invoke evaluates rec.contract only and never the components' contracts."
+    },
+    {
+     "id": "SK-06",
+     "severity": "MED",
+     "title": "A composite still runs a component that is queued for revalidation (refused when invoked directly)",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f06_composite_does_not_run_a_component_queued_for_revalidation",
+     "root_cause": "skill_contract.py:858-862 staleness and library.py:236-238 sources_for check only status in ADMITTED and the digest of a dependency, not meta['revalidate'] nor status_errors."
+    },
+    {
+     "id": "SK-07",
+     "severity": "MED",
+     "title": "CandidateSkillPlugin (practice / re-attempt tool path) runs skills with no status, precondition or postcondition check and returns the skill's own claim (false success reported ok)",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f07_candidate_reattempt_path_enforces_the_contract",
+     "root_cause": "sw_port/reattempt.py:55-83 calls run_sandboxed directly; enforce.check_pre/check_post are only wired into SkillsPlugin.invoke."
+    },
+    {
+     "id": "SK-03",
+     "severity": "MED",
+     "title": "The contract of a genuinely admitted record can be emptied by a hand edit: record stays ACTIVE and a wrong-channel publish is reported ok with postconditions TRUE",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f03_a_hand_edited_contract_is_detected",
+     "root_cause": "lifecycle.py:108 events store contract_version only, not the contract digest; library._status_errors never looks at rec.contract."
+    },
+    {
+     "id": "SK-04",
+     "severity": "MED",
+     "title": "SkillLibrary.save() silently erases the contract of an admitted record (no lifecycle event); the plugin then runs it with no pre/post enforcement",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f04_save_cannot_drop_the_contract",
+     "root_cause": "library.py:497 records a contract event only `if rec.contract and digest differs`; plugin.py:199 `fc = rec.contract if ... else None` treats a missing contract as 'pre-SWM3, do not enforce'."
+    }
+   ]
+  },
+  {
+   "component": "skills.enforce+plugin",
+   "claim": "False success is detected",
+   "verdict": "PARTIAL",
+   "evidence": "Detected for wrong-channel and silent-publish on contracted records (authors' tests; pass test planner silent publish). Not detected when the postcondition is EntityExists on an empty read (SK-08), when the contract was stripped (SK-03/04), on the re-attempt path (SK-07), or when the only postconditions are tautological proposals (SK-12).",
+   "defects": [
+    {
+     "id": "SK-08",
+     "severity": "MED",
+     "title": "EntityExists is TRUE on any successful read, including an empty search result",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f08_entity_exists_is_not_true_on_an_empty_result",
+     "root_cause": "predicates.py:617-623 _entity_exists tests only status == 'ok'; inference emits bare EntityExists as the sole postcondition for read-backs it cannot tie to a parameter (skill_contract.py:713-714, 726-730)."
+    },
+    {
+     "id": "SK-12",
+     "severity": "MED",
+     "title": "Tautological model-proposed postconditions (HasCapability, WriteCountAtMost(999), ParamNonEmpty, Or(p, Not p)) are admitted into the contract",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f12_tautological_proposed_postconditions_are_not_admitted",
+     "root_cause": "skill_contract.py:794 runs the constructed-violation test for kind == 'pre' only; sc.nontrivial (:978) is never called by the ladder."
+    }
+   ]
+  },
+  {
+   "component": "skills.enforce",
+   "claim": "Non-idempotent writes are never blindly retried",
+   "verdict": "PASS",
+   "evidence": "pass test test_non_idempotent_write_is_not_retried_and_recovery_never_claims_rollback: write applied-then-error -> exactly 1 publish; recovery() returns return_to_agent/retry_safe False for failed, repeated, contract-less and effect-less cases. Mutants M09 (always retry) and M26 (POST treated as idempotent) are killed by the authors' tests.",
+   "defects": []
+  },
+  {
+   "component": "skills.library+lifecycle",
+   "claim": "A hand-edited status does not count as admitted",
+   "verdict": "FAIL",
+   "evidence": "True only for the bare field edit and for a forged chain WITHOUT evidence (the authors' test). With evidence rows fabricated too and history deleted: status_errors == [], lifecycle ACTIVE, tool listed, invoke ok=True and 1 write executed (SK-01). What must be forged: one knowledge entry payload (status, route_default, evidence[], regression_cases[], effects[], meta.contract, meta.validated_backend); history can be dropped. Provenance IS required (a logged skill-learning call whose output contains the code) -- but every genuine, unvalidated candidate has it, so the forgery promotes real unvalidated model output. Production-mode ledger matching was not attacked (needs a real ledger row; not constructible at $0 without fabricating one).",
+   "defects": [
+    {
+     "id": "SK-01",
+     "severity": "HIGH",
+     "title": "A never-validated candidate becomes ADMITTED/ACTIVE, is offered as a tool and executes a write after one hand-written entry (status + fabricated evidence/regression-case/effect rows + history deleted)",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f01_forged_evidence_with_deleted_history_is_not_admitted",
+     "root_cause": "library.py:192-211 _status_errors trusts EvidenceItem/RegressionCase rows as plain data (no link to audit.jsonl, a broker log or a validator run); lifecycle.py:145 verify_history accepts an EMPTY history ('predates SWM3'), so the hash chain can simply be deleted; the chain is unkeyed (lifecycle._hash) and can also be recomputed with the public make_event. Only provenance (a logged LLM call containing the code) is really required, and every genuine candidate has that."
+    },
+    {
+     "id": "SK-03",
+     "severity": "MED",
+     "title": "The contract of a genuinely admitted record can be emptied by a hand edit: record stays ACTIVE and a wrong-channel publish is reported ok with postconditions TRUE",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f03_a_hand_edited_contract_is_detected",
+     "root_cause": "lifecycle.py:108 events store contract_version only, not the contract digest; library._status_errors never looks at rec.contract."
+    }
+   ]
+  },
+  {
+   "component": "skills.skill_contract",
+   "claim": "LLM-proposed predicates are admitted only if they hold on validation cases",
+   "verdict": "PARTIAL",
+   "evidence": "Literally true (pass test test_proposed_preconditions_need_a_case_they_exclude: FALSE/UNKNOWN/garbage proposals rejected 10/10, tautological PREconditions rejected by the violating-case test; mutant M22 killed). But postconditions need no discriminating case: 4/4 tautologies admitted as post (SK-12). Proposals are also evaluated in-process with unrestricted fmt/regex (SK-18, SK-11).",
+   "defects": [
+    {
+     "id": "SK-12",
+     "severity": "MED",
+     "title": "Tautological model-proposed postconditions (HasCapability, WriteCountAtMost(999), ParamNonEmpty, Or(p, Not p)) are admitted into the contract",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f12_tautological_proposed_postconditions_are_not_admitted",
+     "root_cause": "skill_contract.py:794 runs the constructed-violation test for kind == 'pre' only; sc.nontrivial (:978) is never called by the ladder."
+    }
+   ]
+  },
+  {
+   "component": "skills.admission",
+   "claim": "Admission rung rejects vacuous contracts",
+   "verdict": "FAIL",
+   "evidence": "check_on_cases({}) == [] (SK-13); nontrivial() has zero callers (grep). A blind-write skill is admitted_L2 with post == [ResponseHas] plus any tautological proposals; it is kept from executing only by the advise route (pass test test_a_skill_without_read_back_is_admitted_only_as_advice).",
+   "defects": [
+    {
+     "id": "SK-13",
+     "severity": "LOW",
+     "title": "The contract admission rung passes a contract with no pre, post, effect change or invariant (vacuous truth); only the ADVISE route keeps such a skill from executing",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f13_the_contract_rung_rejects_a_contract_that_says_nothing",
+     "root_cause": "skill_contract.py:128-147 check_on_cases iterates only what the contract lists; nontrivial() is dead code."
+    }
+   ]
+  },
+  {
+   "component": "skills.admission",
+   "claim": "Synthetic practice never authorizes admission",
+   "verdict": "PASS",
+   "evidence": "By code inspection only: practice-sourced records carry PRACTICE_HOLD in rec.holds (sw_port/practice.py:654-656), set_status refuses admission with holds (library.py:522; mutant M36 SURVIVED the SWM3 tests -- no test in the five SWM3 files exercises it), the hold is lifted only by _rebase_practice onto a natural-instance L1 case (:413-437). Not executed end-to-end (needs the SWLoop fixture). Caveat: holds is a plain field, covered by SK-01.",
+   "defects": []
+  },
+  {
+   "component": "skills.planner",
+   "claim": "The planner composes skills from contracts and fails closed",
+   "verdict": "PARTIAL",
+   "evidence": "Fails closed on depth/node/step/probe bounds (7 limit settings), unknown state, unobservable entity, non-predicate goal, unbound required parameter, silent write, existential goal with no establisher; revalidation-pending skills are not operators (pass test test_planner_fails_closed_on_unknown_cycles_and_bounds). Unsound: vacuous goals reported reached with zero reads, 4/4 (SK-14); EntityExists goals on empty reads 'already hold' (SK-08). The authors' planner tests do not pin these properties: mutants M16 (UNKNOWN step precondition planned over), M17 (no cycle check), M18 (final goal check ignored), M20 (no step limit) and M21 (state after a step not re-observed) all SURVIVE the five SWM3 test files.",
+   "defects": [
+    {
+     "id": "SK-14",
+     "severity": "MED",
+     "title": "planner.achieve / skill_plan report ok=True 'the goal already holds' for goals that say nothing about the environment (WriteCountAtMost, WritesWithin, HasCapability, ParamNonEmpty via `given`), with zero reads",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f14_planner_does_not_report_a_vacuous_goal_as_reached",
+     "root_cause": "planner.py:232 and :375 evaluate any predicate kind through StateView with log=[]; the restriction of goals to FieldEquals/EntityExists atoms exists only in the docstring."
+    }
+   ]
+  },
+  {
+   "component": "skills.library",
+   "claim": "Quarantine rolls back to the previous admitted version",
+   "verdict": "PARTIAL",
+   "evidence": "Works (authors' test); the re-verification of the restored version is untested (M32 survives). A version superseded while suspect is not restored (code). But the restored version is not revalidated nor checked for staleness: restored ACTIVE and listed with INTERFACE_CHANGED pending (SK-15).",
+   "defects": [
+    {
+     "id": "SK-15",
+     "severity": "LOW",
+     "title": "Rollback restores a superseded version whose interface is stale as ACTIVE and offers it as a tool (first invocation then refuses)",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f15_rollback_does_not_put_a_stale_version_back_as_active",
+     "root_cause": "library.py:586 rollback re-checks _status_errors only (provenance/evidence/history), not staleness and not the regression cases."
+    }
+   ]
+  },
+  {
+   "component": "skills.mining",
+   "claim": "Mining produces recurring, parameterised, de-duplicated candidates",
+   "verdict": "PARTIAL",
+   "evidence": "Planted pattern found, failed traces excluded (M27 killed). Instance-specific: support counted by trace id, 1 instance x 2 runs -> pattern with 0 params / 3 instance constants (SK-16). Near-duplicates: optional-field variants give 2 candidates (SK-17).",
+   "defects": [
+    {
+     "id": "SK-16",
+     "severity": "MED",
+     "title": "Mining counts support in trace ids: one instance run twice yields a 'recurring' pattern with zero parameters and that instance's recipient/subject/body as constants",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f16_one_instance_run_twice_is_not_a_recurring_pattern",
+     "root_cause": "mining.py:230-234 keys occurrences by t.trace_id; instance_ref is never used for support; const needs only equality across occurrences (:250)."
+    },
+    {
+     "id": "SK-17",
+     "severity": "LOW",
+     "title": "The same procedure with and without an optional request field yields two candidates that are never collapsed",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f17_optional_field_variants_are_one_candidate",
+     "root_cause": "mining.py:103-105 puts the request's field names in the step signature; collapse() (:314) only compares patterns with identical write signatures."
+    }
+   ]
+  },
+  {
+   "component": "experiments/swm3/accept_skills.py",
+   "claim": "PASS requires a genuinely admitted, executed, contracted skill",
+   "verdict": "FAIL",
+   "evidence": "Exit 0 / verdict PASS on a root with one forged entry and the unmodified traces.jsonl; no validation run, no use (SK-02). Run with --allow-fake (toy provenance); in production mode the same forgery needs a genuine candidate's ledger-verified call, which exists for every real candidate.",
+   "defects": [
+    {
+     "id": "SK-02",
+     "severity": "HIGH",
+     "title": "accept_skills.py exits 0/PASS on a root where no skill was ever validated or executed",
+     "test": "tests/swm2/audit2/test_audit2_skills.py::test_f02_accept_skills_fails_on_a_fabricated_root",
+     "root_cause": "experiments/swm3/accept_skills.py: criterion 1 = status_errors (SK-01); criterion 2 (:108-120) only checks that a trace id exists in traces.jsonl (or that ANY call id exists in the call log, purpose unchecked), never that the case ran; criterion 3 (:135-148) only parses predicates, so HasCapability as pre and post passes; criterion 4 (:150-152) reads self-asserted detail fields of an evidence row; criterion 5 re-reads the same entry."
+    }
+   ]
+  }
+ ],
+ "mutants": [
+  {
+   "id": "M01",
+   "file": "src/swm2/skills/predicates.py",
+   "line": 883,
+   "change": "Not(UNKNOWN) -> TRUE",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_three_valued_evaluation_and_kleene_logic"
+  },
+  {
+   "id": "M02",
+   "file": "src/swm2/skills/predicates.py",
+   "line": 583,
+   "change": "And ignores UNKNOWN items (-> TRUE)",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_three_valued_evaluation_and_kleene_logic"
+  },
+  {
+   "id": "M03",
+   "file": "src/swm2/skills/predicates.py",
+   "line": 494,
+   "change": "observe(): a read made BEFORE the last write counts as fresh",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M04",
+   "file": "src/swm2/skills/predicates.py",
+   "line": 334,
+   "change": "ReadProbe no longer refuses writes itself",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_evaluator_reaches_nothing_but_log_probe_map_capabilities"
+  },
+  {
+   "id": "M05",
+   "file": "src/swm2/skills/predicates.py",
+   "line": 522,
+   "change": "any failed read = entity absent (FALSE instead of UNKNOWN)",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_three_valued_evaluation_and_kleene_logic"
+  },
+  {
+   "id": "M06",
+   "file": "src/swm2/skills/predicates.py",
+   "line": 843,
+   "change": "ResponseHas TRUE on any successful response",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M07",
+   "file": "src/swm2/skills/enforce.py",
+   "line": 73,
+   "change": "check_pre: UNKNOWN precondition allowed",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_unknown_applicability_is_not_auto_executed[True]"
+  },
+  {
+   "id": "M08",
+   "file": "src/swm2/skills/enforce.py",
+   "line": 111,
+   "change": "check_post: UNKNOWN reported TRUE",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_unverifiable_postcondition_is_never_reported_as_success"
+  },
+  {
+   "id": "M09",
+   "file": "src/swm2/skills/enforce.py",
+   "line": 134,
+   "change": "recovery: always retry_once after writes",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_partial_execution_records_actual_state_and_is_not_retried"
+  },
+  {
+   "id": "M10",
+   "file": "src/swm2/skills/enforce.py",
+   "line": 103,
+   "change": "check_post: invariant violations ignored",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M11",
+   "file": "src/swm2/skills/enforce.py",
+   "line": 99,
+   "change": "check_post: effect change predicates not evaluated",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_unverifiable_postcondition_is_never_reported_as_success"
+  },
+  {
+   "id": "M12",
+   "file": "src/swm2/skills/lifecycle.py",
+   "line": 123,
+   "change": "verify_history: event hash not checked",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts_lifecycle.py::test_status_cannot_be_set_by_editing_the_field"
+  },
+  {
+   "id": "M13",
+   "file": "src/swm2/skills/lifecycle.py",
+   "line": 140,
+   "change": "verify_history: illegal transitions accepted",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M14",
+   "file": "src/swm2/skills/lifecycle.py",
+   "line": 127,
+   "change": "verify_history: code digest of events not checked",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M15",
+   "file": "src/swm2/skills/lifecycle.py",
+   "line": 145,
+   "change": "verify_history: final status mismatch not detected",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts_lifecycle.py::test_status_cannot_be_set_by_editing_the_field"
+  },
+  {
+   "id": "M16",
+   "file": "src/swm2/skills/planner.py",
+   "line": 240,
+   "change": "planner: UNKNOWN step precondition is planned over",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M17",
+   "file": "src/swm2/skills/planner.py",
+   "line": 249,
+   "change": "planner: no cycle check",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M18",
+   "file": "src/swm2/skills/planner.py",
+   "line": 379,
+   "change": "achieve: final goal check ignored",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M19",
+   "file": "src/swm2/skills/planner.py",
+   "line": 60,
+   "change": "planner operators include records queued for revalidation",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_planner.py::test_operators_and_unification_come_from_the_contracts"
+  },
+  {
+   "id": "M20",
+   "file": "src/swm2/skills/planner.py",
+   "line": 347,
+   "change": "achieve: no step limit",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M21",
+   "file": "src/swm2/skills/planner.py",
+   "line": 361,
+   "change": "achieve: state after a step not re-observed",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M22",
+   "file": "src/swm2/skills/skill_contract.py",
+   "line": 794,
+   "change": "admit_proposed: no violating-case test for proposed preconditions",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_proposed_predicates_enter_only_if_they_hold_on_the_validation_cases"
+  },
+  {
+   "id": "M23",
+   "file": "src/swm2/skills/skill_contract.py",
+   "line": 142,
+   "change": "check_on_cases: invariants not checked on validation cases",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M24",
+   "file": "src/swm2/skills/skill_contract.py",
+   "line": 859,
+   "change": "staleness: non-admitted dependency accepted",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M25",
+   "file": "src/swm2/skills/skill_contract.py",
+   "line": 601,
+   "change": "_gates: every candidate read counts as gating",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_a_read_becomes_a_precondition_only_if_it_gates_behaviour"
+  },
+  {
+   "id": "M26",
+   "file": "src/swm2/skills/skill_contract.py",
+   "line": 811,
+   "change": "retry_safe: POST treated as idempotent",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_contracts_on_the_in_process_automationbench_like_fixture"
+  },
+  {
+   "id": "M27",
+   "file": "src/swm2/skills/mining.py",
+   "line": 222,
+   "change": "mining: failed traces support patterns",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_mining.py::test_mining_finds_the_planted_recurring_subsequence_and_parameterises_it"
+  },
+  {
+   "id": "M28",
+   "file": "src/swm2/skills/mining.py",
+   "line": 319,
+   "change": "collapse: support overlap not required",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M29",
+   "file": "src/swm2/skills/mining.py",
+   "line": 250,
+   "change": "mining: externally supplied equal values become constants",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M30",
+   "file": "src/swm2/skills/mining.py",
+   "line": 283,
+   "change": "mining: every pattern cohesive",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_mining.py::test_near_duplicate_candidates_collapse"
+  },
+  {
+   "id": "M31",
+   "file": "src/swm2/skills/library.py",
+   "line": 205,
+   "change": "status_errors: L2 evidence on the source instance counts",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M32",
+   "file": "src/swm2/skills/library.py",
+   "line": 586,
+   "change": "rollback: restored version not re-verified",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M33",
+   "file": "src/swm2/skills/plugin.py",
+   "line": 335,
+   "change": "plugin: UNKNOWN postconditions reported as success",
+   "result": "survived",
+   "killed_by": null
+  },
+  {
+   "id": "M34",
+   "file": "src/swm2/skills/plugin.py",
+   "line": 195,
+   "change": "plugin.invoke: revalidation-pending record executed",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts_lifecycle.py::test_interface_change_is_not_executed_and_is_revalidated"
+  },
+  {
+   "id": "M35",
+   "file": "src/swm2/skills/plugin.py",
+   "line": 388,
+   "change": "settle: unverified uses recorded as L3 successes",
+   "result": "killed",
+   "killed_by": "tests/swm2/skills/test_swm3_contracts.py::test_unverifiable_postcondition_is_never_reported_as_success"
+  },
+  {
+   "id": "M36",
+   "file": "src/swm2/skills/library.py",
+   "line": 522,
+   "change": "set_status: holds do not block admission",
+   "result": "survived",
+   "killed_by": null
+  }
+ ],
+ "mutant_scope_note": "18 of 36 survive the five SWM3 component test files. A rerun of the survivors against the WHOLE tests/swm2/skills directory was abandoned as uninformative: on an UNMUTATED copy of src outside the repo that directory gives 4 failed / 59 errors (AutomationBench-path-dependent tests) and takes 12 min per run, so every mutant is 'killed' by test_dev_only_and_reserved_names_refused regardless of the mutation. Survivors are therefore unconfirmed against the older review suites (test_swm2_skills_*).",
+ "mutant_targets": "tests/swm2/skills/test_swm3_contracts.py test_swm3_contracts_lifecycle.py test_swm3_planner.py test_swm3_mining.py test_swm3_contracts_accept.py (-x), package copy under /tmp via PYTHONPATH; the accept test's subprocess imports the repo's src (hard-coded SRC), so in-process mutations only",
+ "tests": {
+  "failing_reproducers": "tests/swm2/audit2/test_audit2_skills.py (24 test ids, 18 findings, all fail)",
+  "passing_verifications": "tests/swm2/audit2/test_audit2_skills_pass.py (9 pass)"
+ },
+ "not_verified": [
+  "Production-mode provenance (cost-ledger matching, call-log hash chain) was not attacked; all end-to-end runs use allow_fake mechanics mode on the toy environment.",
+  "nsbox / interp-proc backends: every run here used backend 'interp'.",
+  "Synthetic-practice (SWLoop) admission path: code inspection only, not executed.",
+  "AutomationBench adapter: is_write / idempotent / NOT_FOUND text classes were only exercised on toy adapters; SK-09 texts are constructed, not sampled from real AB error strings.",
+  "Concurrency of two processes on one skill library; revalidate_backend; recover().",
+  "skills/maintain.py, component.py, record.py were read only where they touch the attacked claims (record_use, plugin construction, dataclasses)."
+ ]
+}
