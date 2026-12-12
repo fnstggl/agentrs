@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 import os
 import select
 import subprocess
@@ -39,7 +40,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from swm2.sandbox.runner import Limits, SandboxSpec, SandboxUnavailable, popen, unavailable_reason
-from swm2.sandbox.skills import PYTHON, Broker, SkillLimits, SkillRun
+from swm2.sandbox.skills import (PYTHON, BoundedTail, Broker, SkillLimits, SkillRun, finish_child, loggable_args,
+                                 unclean_exit, wait_readable)
 
 from .dialect import DIALECT_HELPERS, NAMESPACES, SWM2_BUILTINS, V1_RUNTIME_NAMES, capability_matches
 from .interp import InterpLimits, run_interp
@@ -89,34 +91,45 @@ class EffectBroker(Broker):
             why = self.checker.check(action, args, key)
             if why:
                 self.contract_violations.append(why)
-                self.log.append({"action": action, "args": args, "verdict": "refused", "ok": False, "key": key,
-                                 "write": True, "obs": "", "reason": "contract violation: " + why})
+                self.log.append({"action": action, "args": loggable_args(args), "verdict": "refused", "ok": False,
+                                 "key": str(key)[:500], "write": True, "obs": "",
+                                 "reason": ("contract violation: " + why)[:2000]})
                 return {"refused": "contract violation: " + why}
         if self.dry_run and write:
             self.reached_write = True
-            self.log.append({"action": action, "args": args, "verdict": "dry_run_stop", "ok": False, "key": key,
-                             "write": True, "obs": ""})
+            self.log.append({"action": action, "args": loggable_args(args), "verdict": "dry_run_stop", "ok": False,
+                             "key": key, "write": True, "obs": ""})
             return {"refused": DRY_RUN_STOP}
         if self.executed >= self.max_actions:
             return self._refuse(action, args, f"action budget of {self.max_actions} exhausted")
         self.executed += 1
+        # audit INT-7 / INT2-7: the action is in the log BEFORE the environment is called, so nothing the
+        # environment returns or raises -- an observation that cannot be used, an ``ok`` whose bool() raises, a
+        # BaseException (cancellation, KeyboardInterrupt) after it wrote -- can leave an executed write out of it
+        # (contract checking, read-back, accounting). ``ok`` / ``obs`` are filled in afterwards.
+        entry = {"action": action, "args": args, "verdict": "executed", "ok": False, "key": key, "write": write,
+                 "obs": ""}
+        self.log.append(entry)
+        unusable = ""
         try:
             ok, obs = self.execute(action, args)
         except Exception as exc:  # noqa: BLE001 - an env bug is a failed action
             ok, obs = False, f"{type(exc).__name__}: {exc}"
-        # audit INT-7: the executed action is in the log BEFORE anything is done with its observation, so nothing
-        # the environment returns can leave an executed write out of it (contract checking, read-back, accounting)
-        entry = {"action": action, "args": args, "verdict": "executed", "ok": bool(ok), "key": key, "write": write,
-                 "obs": ""}
-        self.log.append(entry)
-        unusable = ""
+        except BaseException as exc:
+            entry["obs"] = f"<interrupted: {type(exc).__name__}>"
+            raise
+        try:
+            ok = bool(ok)
+        except Exception as exc:  # noqa: BLE001 -- e.g. an array: "the truth value ... is ambiguous"
+            ok, unusable, obs = False, f"ok flag: {type(exc).__name__}", ""
+        entry["ok"] = ok
         try:
             if not isinstance(obs, (str, int, float, bool, type(None), list, dict)):
                 obs = str(obs)
         except Exception as exc:  # noqa: BLE001 -- an object whose str() raises
             unusable, obs = type(exc).__name__, ""
         if self.obs_filter is not None:
-            obs = self.obs_filter(action, args, bool(ok), obs, self.log[:-1])
+            obs = self.obs_filter(action, args, ok, obs, [e for e in self.log if e is not entry])
         try:
             text = obs if isinstance(obs, str) else json.dumps(obs, default=str)
         except Exception as exc:  # noqa: BLE001 -- non-JSON keys, a cycle, too deep, an int json refuses
@@ -127,10 +140,10 @@ class EffectBroker(Broker):
             obs = text[:self.max_obs_chars] + "...[truncated]"
         entry["obs"] = text[:self.max_obs_chars]
         if self.checker is not None:
-            self.checker.record(action, args, bool(ok), text[:self.max_obs_chars], write, key)
+            self.checker.record(action, args, ok, text[:self.max_obs_chars], write, key)
         if unusable:                                    # fail safe: the action ran and is logged; the run stops
             return {"refused": f"{action} was executed but its observation cannot be serialised ({unusable})"}
-        return {"ok": bool(ok), "obs": obs}
+        return {"ok": ok, "obs": obs}
 
 
 # ----------------------------------------------------------------------------------------------- backends
@@ -154,6 +167,13 @@ class EffectBroker(Broker):
 # ``meta["validated_backend"]``; plugin.py refuses on a mismatch).
 BACKENDS = ("nsbox", "interp", "interp-proc")
 BACKEND_ENV = "SWM2_SKILL_BACKEND"
+# audit round 2 (fail-closed caveat): with $SWM2_SKILL_BACKEND_STRICT=1 (or set_strict(True)) automatic selection
+# never falls back from nsbox to the interpreter: where nsbox cannot run, a run fails closed (SandboxUnavailable).
+# Without it the fallback stays, but it is visible: one logged warning per reason and ``SkillRun.backend_fallback``.
+STRICT_ENV = "SWM2_SKILL_BACKEND_STRICT"
+_log = logging.getLogger("swm2.skills.sandbox_exec")
+_strict: bool | None = None
+_warned: set[str] = set()
 UNAVAILABLE = "SandboxUnavailable"
 INTERP_CHILD = Path(__file__).resolve().with_name("_interp_child.py")
 INTERP_SOURCE = Path(__file__).resolve().with_name("interp.py")
@@ -213,10 +233,39 @@ def requested_backend(backend: str | None = None) -> str | None:
     return name
 
 
+def set_strict(value: bool | None) -> None:
+    """Process-wide override of $SWM2_SKILL_BACKEND_STRICT (config); ``None`` returns to the environment."""
+    global _strict
+    _strict = None if value is None else bool(value)
+
+
+def strict_backend() -> bool:
+    if _strict is not None:
+        return _strict
+    return os.environ.get(STRICT_ENV, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def select_backend_explained(backend: str | None = None) -> tuple[str, str]:
+    """(backend, fallback): the backend ``run_sandboxed`` will use and, when automatic selection could not use
+    nsbox, why ("" otherwise). Asked for by name: that one, whether or not it can run here (a run then fails
+    closed with ``SandboxUnavailable``). Automatic: nsbox when it works on this host; else interp with a logged
+    warning -- unless strict (``strict_backend``): then nsbox stays selected and the run fails closed."""
+    name = requested_backend(backend)
+    if name is not None:
+        return name, ""
+    usable, why = backend_status("nsbox")
+    if usable or strict_backend():
+        return "nsbox", ""
+    why = f"nsbox unavailable ({why}); the interpreter backend 'interp' is used instead (no OS isolation)"
+    if why not in _warned:
+        _warned.add(why)
+        _log.warning("skill backend fallback: %s. Set %s=1 to forbid this fallback.", why, STRICT_ENV)
+    return "interp", why
+
+
 def select_backend(backend: str | None = None) -> str:
-    """The backend ``run_sandboxed`` will use: the one asked for (whether or not it can run here -- a run then
-    fails closed with ``SandboxUnavailable``), else nsbox when it works on this host, else interp."""
-    return requested_backend(backend) or ("nsbox" if backend_status("nsbox")[0] else "interp")
+    """The backend ``run_sandboxed`` will use (see ``select_backend_explained``)."""
+    return select_backend_explained(backend)[0]
 
 
 def _interp_limits(limits: SkillLimits) -> InterpLimits:
@@ -229,7 +278,9 @@ def _interp_limits(limits: SkillLimits) -> InterpLimits:
                         max_alloc=min(getattr(limits, "max_alloc", d.max_alloc), d.max_alloc),
                         # the result / one request must fit one pipe line of interp-proc: same limit in both (INT-9)
                         max_wire=max(1024, int(getattr(limits, "max_line_bytes", 1 << 20)) - 4096),
-                        wall_s=float(limits.wall_s))
+                        wall_s=float(limits.wall_s),
+                        # audit INT2-5b: the same CPU-time verdict under interp and interp-proc
+                        cpu_s=float(getattr(limits, "cpu_s", 0) or 0))
 
 
 def run_sandboxed(sources: dict[str, str], entry: str, args: dict[str, Any], broker: Broker, *,
@@ -242,9 +293,9 @@ def run_sandboxed(sources: dict[str, str], entry: str, args: dict[str, Any], bro
     limits = limits or SkillLimits()
     if namespace not in NAMESPACES:
         raise ValueError(f"unknown namespace {namespace!r}")
-    name = select_backend(backend)
+    name, fallback = select_backend_explained(backend)
     bad_args = _bad_args(args)
-    run = SkillRun(entry, {} if bad_args else dict(args), False, backend=name)
+    run = SkillRun(entry, {} if bad_args else dict(args), False, backend=name, backend_fallback=fallback)
     started = time.time()
     if entry not in sources:
         run.error, run.error_type = f"skill {entry!r} not in the sources", "SkillValidationError"
@@ -257,7 +308,9 @@ def run_sandboxed(sources: dict[str, str], entry: str, args: dict[str, Any], bro
     if not usable:
         # fail closed: asked for by name, cannot run, and there is no fallback to exec in this process
         run.error_type = UNAVAILABLE
-        run.error = (f"sandbox unavailable: skill backend {name!r} was requested but cannot run on this host "
+        asked = "was requested" if requested_backend(backend) else f"is required (${STRICT_ENV} forbids the " \
+                                                                   "fallback to the interpreter)"
+        run.error = (f"sandbox unavailable: skill backend {name!r} {asked} but cannot run on this host "
                      f"({why}); nothing was executed (use backend 'interp', or unset ${BACKEND_ENV})")
     elif name == "interp":
         _run_interp(run, sources, entry, args, broker, namespace, limits)
@@ -356,12 +409,31 @@ def _run_nsbox(run: SkillRun, sources: dict[str, str], entry: str, args: dict[st
             limits=Limits(wall_s=limits.wall_s, cpu_s=limits.cpu_s, mem_mb=limits.mem_mb, as_mb=limits.as_mb,
                           nproc=limits.nproc, pids=limits.pids, fsize_mb=limits.fsize_mb, nofile=limits.nofile,
                           tmp_mb=limits.tmp_mb),
-            pass_fds=(to_parent_w, to_child_r), record_dir=record_dir)
+            pass_fds=(to_parent_w, to_child_r), record_dir=record_dir, seccomp="skill")
         return popen(spec, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     _rpc(run, start, job, broker, limits, grace_s=5.0, timeout_code=124)
 
 
 _libproc: Any = None
+
+
+# The resident-memory watchdog of interp-proc (audit INT-4; round 2 "RSS watchdog"). The parent reads the child's
+# resident size every RSS_POLL_S and kills it once it is within RSS_HEADROOM_MB of the limit, so the resident size
+# AT THE KILL stays at or under the limit as long as the child grows by less than RSS_HEADROOM_MB between two polls.
+# What the interpreter child can grow by between two polls is capped by construction: everything it allocates is
+# charged to its byte budget (InterpLimits.max_alloc, at most 64 MB for a whole run: sandbox_exec._interp_limits)
+# except about 100 bytes of small objects per fuel unit (a few MB in 10 ms). RSS_HEADROOM_MB is that whole budget
+# plus 8 MB, so for a limit of at least 4 * RSS_HEADROOM_MB (288 MB; the default is 512 MB, killed at 440 MB) the
+# bound does not depend on how fast the child allocates. For a smaller limit the kill threshold is 3/4 of the
+# limit and the overshoot is bounded by the byte budget instead (tested). Fail closed: a child whose resident size
+# cannot be read RSS_UNREADABLE_POLLS times in a row while it is alive is killed and the run fails.
+RSS_POLL_S = 0.01
+RSS_HEADROOM_MB = 72.0
+RSS_UNREADABLE_POLLS = 3
+
+
+def _rss_kill_above(limit_mb: float) -> float:
+    return float(limit_mb) - min(RSS_HEADROOM_MB, float(limit_mb) / 4)
 
 
 def _child_rss_mb(pid: int) -> float:
@@ -390,7 +462,8 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
     ``swm2.sandbox.skills.run_skill``). ``timeout_code``: the exit code that means the sandbox's own wall clock
     fired (nsbox: 124); ``None``: this process is the wall clock (the child is killed at the deadline).
     ``rss_limit_mb`` (interp-proc; audit INT-4): this process is also the memory limit -- it polls the child's
-    resident size every 50 ms and kills it above the limit (macOS enforces no memory rlimit)."""
+    resident size every RSS_POLL_S and kills it RSS_HEADROOM_MB before the limit (macOS enforces no memory rlimit);
+    a child whose resident size cannot be read is killed too (fail closed)."""
     to_parent_r, to_parent_w = os.pipe()
     to_child_r, to_child_w = os.pipe()
     started = time.time()
@@ -417,7 +490,8 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
     final: dict | None = None
     messages = 0
     killed = False
-    rss_mb, next_rss = 0.0, 0.0
+    tail = BoundedTail()                                # audit round 2 (SBX2-1): the child's stderr, bounded
+    rss_mb, next_rss, rss_unreadable = 0.0, 0.0, 0
     try:
         try:
             writer.write((json.dumps(job, default=str) + "\n").encode())
@@ -432,14 +506,18 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
                 break
             if rss_limit_mb:
                 if time.time() >= next_rss:
-                    next_rss = time.time() + 0.05
+                    next_rss = time.time() + RSS_POLL_S
                     rss_mb = _child_rss_mb(proc.pid)
-                    if rss_mb > rss_limit_mb:
+                    if rss_mb > _rss_kill_above(rss_limit_mb):
                         run.violations.append("memory limit exceeded")
                         break
-                left = min(left, 0.05)
-            ready, _, _ = select.select([reader], [], [], left)
-            if not ready:
+                    # fail closed: no reading of a child that is alive = no memory limit = no run
+                    rss_unreadable = rss_unreadable + 1 if (rss_mb <= 0.0 and proc.poll() is None) else 0
+                    if rss_unreadable >= RSS_UNREADABLE_POLLS:
+                        run.violations.append("memory watchdog cannot read the child's resident size")
+                        break
+                left = min(left, RSS_POLL_S)
+            if not wait_readable(reader, proc, tail, left):
                 continue
             chunk = os.read(to_parent_r, 65536)
             if not chunk:
@@ -492,14 +570,13 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
             # now when this process is its wall clock; nsbox's own monitor gets its grace period first
             if timeout_code is None and proc.poll() is None:
                 proc.kill()
-        try:
-            _, err = proc.communicate(timeout=max(1.0, deadline - time.time() + 2))
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            _, err = proc.communicate()
+        # never communicate(): it buffers everything the child wrote to stderr in THIS process. The interpreter
+        # child has no wall clock of its own after its result: it gets 2 s to exit, then it is killed
+        finish_child(proc, tail, 2.0 if (final and timeout_code is None and not killed)
+                     else max(1.0, deadline - time.time() + 2))
     run.exit_code = proc.returncode
     run.timed_out = (proc.returncode == timeout_code) if timeout_code is not None else killed
-    run.stderr_tail = (err or b"").decode(errors="replace")[-2000:]
+    run.stderr_tail, run.stderr_truncated = tail.text(2000), tail.truncated
     if final:
         run.claimed_ok = bool(final.get("ok"))
         run.result = final.get("result")
@@ -507,10 +584,19 @@ def _rpc(run: SkillRun, start: Callable[[int, int], subprocess.Popen], job: dict
         run.error_type = str(final.get("error_type") or "")
         if run.error_type == "DeadlineExceeded":
             run.timed_out = True
+        # audit round 2 (SBX2-4): a reported success counts only if the child then exited cleanly within limits
+        unclean = unclean_exit(proc.returncode, run.timed_out) if run.claimed_ok else ""
+        if unclean:
+            run.violations.append(unclean)
+            run.error_type, run.error = ("Timeout" if run.timed_out else "SandboxError"), unclean
     elif "memory limit exceeded" in run.violations:
         run.error_type = "MemoryLimitExceeded"
-        run.error = (f"the child's resident memory ({rss_mb:.0f} MB) exceeded the limit of {rss_limit_mb} MB: "
-                     "it was killed")
+        run.error = (f"the child's resident memory ({rss_mb:.0f} MB) passed the kill threshold of "
+                     f"{_rss_kill_above(rss_limit_mb):.0f} MB (limit {rss_limit_mb} MB): it was killed")
+    elif "memory watchdog cannot read the child's resident size" in run.violations:
+        run.error_type = "MemoryWatchdogUnavailable"
+        run.error = ("the resident size of the child could not be read, so its memory limit cannot be enforced: "
+                     "it was killed (fail closed)")
     elif not run.error:
         run.error_type = "Timeout" if run.timed_out else "SandboxError"
         run.error = ("wall-clock limit reached" if run.timed_out else
@@ -526,4 +612,5 @@ def broker_for(adapter: Any, execute: Callable[[str, dict], "tuple[bool, Any]"],
 
 
 __all__ = ["EffectBroker", "run_sandboxed", "broker_for", "DRY_RUN_STOP", "CHILD", "BACKENDS", "BACKEND_ENV",
-           "UNAVAILABLE", "set_backend", "select_backend", "requested_backend", "backend_status", "backend_family"]
+           "UNAVAILABLE", "set_backend", "select_backend", "requested_backend", "backend_status", "backend_family",
+           "STRICT_ENV", "set_strict", "strict_backend", "select_backend_explained"]

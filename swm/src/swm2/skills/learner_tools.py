@@ -55,6 +55,9 @@ class SkillsKit:
         self._units: list[EffectUnit] | None = None
         self.unit_of: dict[str, str] = {}          # skill name -> unit id
         self.synth_failures: list[dict[str, Any]] = []
+        self.last_ladder: Any = None               # admission.LadderResult of the last admit / lift call
+        self.reuse_calls = False                   # auto pipeline: reuse an identical logged call after a restart
+        self.default_unbound_optionals = False     # auto pipeline: see ``_default_unbound``
 
     # -------------------------------------------------------------------------------------------- discovery
     def units(self) -> list[EffectUnit]:
@@ -101,13 +104,17 @@ class SkillsKit:
         tr = self.traces.get(u.trace_id)
         others = [x for x in self.same_key(u.key) if x.trace_id != u.trace_id]
         res = synthesize(self.llm, self.log, u, tr, self.adapter, learner_run=self.learner_run, other_units=others,
-                         budget=self.budget, retry_budget=self.retry_budget)
+                         budget=self.budget, retry_budget=self.retry_budget, reuse=self.reuse_calls)
         if res.status != "ok" or res.record is None:
             self.synth_failures.append({"unit": unit_id, "error": res.error, "calls": res.call_ids})
             return {"ok": False, "unit": unit_id, "error": res.error, "calls": res.call_ids, "cost": res.cost_usd}
         rec = res.record
         if self.library.versions(rec.name):
             rec.version = self.library.next_version(rec.name)
+        if self.default_unbound_optionals:
+            res.replay_args, dropped = self._default_unbound(rec, res.replay_args, u.request)
+            if dropped:
+                rec.meta["replay_args_defaulted"] = dropped
         prov, ungrounded = ground_args(res.replay_args, tr, skill_doc=rec.doc)
         for k, v in res.arg_provenance.items():
             if k in prov:
@@ -127,6 +134,27 @@ class SkillsKit:
         self.unit_of[rec.name] = unit_id
         return {"ok": True, "unit": unit_id, "record_id": rec.record_id, "name": rec.name, "calls": res.call_ids,
                 "cost": res.cost_usd, "replay_args": res.replay_args, "ungrounded_args": ungrounded}
+
+    @staticmethod
+    def _default_unbound(rec: SkillRecord, replay: dict[str, Any], request: dict[str, Any]
+                         ) -> tuple[dict[str, Any], list[str]]:
+        """Replay arguments without the values the model gave for OPTIONAL parameters that are not fields of the
+        unit's write request (so the declared default applies in the L1 case). Such a value can never be derived
+        LLM-free for another instance (``_bind_args_prov``: an unbound parameter must be empty or at its default),
+        which would leave the skill without any L2 case for ever; with the default the L1 replay must still pass
+        and every L2 case runs with the same default. Nothing is dropped for a required parameter."""
+        try:
+            from .signature import signature_from_source
+            sig = signature_from_source(rec.code, rec.name, require_annotations=False).to_dict()
+        except Exception:  # noqa: BLE001 -- the gate will reject it
+            return dict(replay), []
+        defaults = {p["name"]: p.get("default") for p in sig.get("params") or [] if p.get("has_default")}
+        bound = infer_bindings(replay, request)
+        dropped = [k for k, v in replay.items() if k in defaults and k not in bound
+                   and not (v in ([], {}, None, "") and not isinstance(v, bool))
+                   and json.dumps(defaults[k], sort_keys=True, default=str) != json.dumps(v, sort_keys=True,
+                                                                                         default=str)]
+        return {k: v for k, v in replay.items() if k not in dropped}, dropped
 
     # -------------------------------------------------------------------------------------------- SWM3: mining
     def mined(self, k: int = 10, **kw: Any) -> list[Any]:
@@ -434,6 +462,37 @@ class SkillsKit:
             traces += [self.traces.get(t) for t in dict.fromkeys(others) if t != traces[0].trace_id]
         res = admit(self.library, rec, self.validator, traces=traces, mode=self.mode, l2_cases=self.l2_cases(rec),
                     varying_values=varying)
+        self.last_ladder = res                    # the full LadderResult (case results) of the last admit call
+        return {"ok": True, **res.summary()}
+
+    def lift(self, name: str, version: int | None = None) -> dict[str, Any]:
+        """Offer an ``admitted_L1`` record the L2 cases that became derivable since it was admitted (new captured
+        instances of its unit): ``admission.lift_l2`` with every check of ``admit`` unchanged. LLM-free."""
+        from .admission import lift_l2
+        rec = self.library.get(name, version)
+        if rec is None:
+            return {"ok": False, "error": f"no skill {name}"}
+        if rec.status != "admitted_L1":
+            return {"ok": False, "error": f"{rec.record_id} is {rec.status}, not admitted_L1"}
+        unit_id = self.unit_of.get(rec.name) or rec.meta.get("unit")
+        if not unit_id:
+            return {"ok": False, "error": f"{rec.record_id} has no source unit"}
+        have = {c.case_id for c in rec.regression_cases}
+        new = [c for c in self.l2_cases(rec) if c.case_id not in have]
+        if not new:
+            return {"ok": True, "record_id": rec.record_id, "status": rec.status, "lift": "no new L2 case",
+                    "reasons": []}
+        if str(unit_id).startswith("seq:"):
+            occ = self.occurrence(unit_id)
+            tids = [occ[0].trace_id] + [o[0].trace_id for o in self.occurrences([u.key for u in occ])]
+        else:
+            u = self.unit(unit_id)
+            tids = [u.trace_id] + [x.trace_id for x in self.same_key(u.key)]
+        traces = [self.traces.get(t) for t in dict.fromkeys(tids)]
+        varying, _ = self.varying(rec)
+        res = lift_l2(self.library, rec, self.validator, new, traces=traces, mode=self.mode,
+                      varying_values=varying)
+        self.last_ladder = res
         return {"ok": True, **res.summary()}
 
     def repair(self, name: str) -> dict[str, Any]:

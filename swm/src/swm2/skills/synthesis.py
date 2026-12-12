@@ -53,10 +53,18 @@ _CONTRACT_TAIL = f"""- `require(cond, "message")` for preconditions (checked bef
   `check(cond, "message")` for postconditions -- after a write, READ IT BACK with a read action when the environment
   has one and check what the read returned. A check on the write's own response or on a constant is not a read-back
   (a `check` whose condition reads nothing, e.g. `check(True, ...)`, is rejected); without a read action, skip it.
+  A check counts as a read-back ONLY if it compares a value read AFTER the write, from the object that was written,
+  with (a) a value the skill sent in that write (`after["x"] == x`), or (b) the same field read BEFORE the write
+  (`after["status"] != before["status"]`). Comparing it with a constant (`after["status"] != "open"`) does not
+  count, and a skill without such a check is only ever shown to the agent as advice, never run for it.
 - The only names available: {", ".join(sorted(RUNTIME_NAMES))}. Nothing else exists at run time.
 - GENERALISE: every value that is specific to this task instance (ids, names, emails, dates, amounts, free text,
   status words or labels that you saw in observations) must be a parameter or be read at run time from the
   environment. Fix the general logic; never hard-code answers or instance data.
+- PARAMETERS: the skill is re-run on other tasks with its arguments taken from THAT task's own write request,
+  so every required parameter must be a field of the write request above. Anything else (a document name, a
+  section, an option) must have a default and stay at that default in `replay_args`; do not add a parameter the
+  write does not need.
 - Return a small JSON-serialisable summary of what was done (ids created, counts)."""
 
 
@@ -95,6 +103,10 @@ def _step_text(s: Any, obs_chars: int = OBS_CHARS) -> str:
 def _catalogue_text(entries: Iterable[Any]) -> str:
     out = []
     for e in entries:
+        if str(e.id).startswith("tool:"):            # a plain tool (no URL): its call form, not an HTTP line
+            out.append(f"- {e.url}({', '.join(e.body_fields)}) [{'read' if e.method == 'GET' else 'write'}]: "
+                       f"{e.description[:300]}")
+            continue
         out.append(f"- {e.id}: {e.method} https://{e.url}\n  body fields: {e.body_fields or 'none documented'}; "
                    f"query: {e.query_params or 'none'}\n  {e.description[:300]}"
                    + (f"\n  request: {e.request[:600]}" if e.request else ""))
@@ -118,9 +130,59 @@ def touched_entries(unit: EffectUnit, trace: Trace, adapter: Any) -> list[Any]:
     return out
 
 
+def readback_section(unit: EffectUnit, trace: Trace, adapter: Any) -> tuple[str, list[Any]]:
+    """What the environment offers to READ BACK the unit's write (the adapter's own read-back probes for that write:
+    agent-visible reads), with what that read returned in this trace before and after the write when the agent made
+    it -> (prompt text, the catalogue entries of the read actions). Without it the writer is asked for a read-back
+    it was never shown: the slice of a write whose values come from the task text holds no read at all, and a
+    writing skill without a read of the state it changes cannot get a postcondition from its validation runs."""
+    idx = {s.i: s for s in trace.steps}
+    st = idx.get(unit.write_step)
+    if st is None:
+        return "", []
+    try:
+        probes = list(adapter.readback_probes(st.action, st.args, st.obs))[:2]
+    except Exception:  # noqa: BLE001 -- an adapter without probes for this write
+        probes = []
+    if not probes:
+        return "", []
+    cat = adapter.catalogue()
+    lines = ["READ-BACK the environment offers for this write (call it after the write and check what it returns; "
+             "calling it before the write too lets the skill see the change):"]
+    entries, seen = [], set()
+    for p in probes:
+        args = ", ".join(f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in (p.args or {}).items())
+        lines.append(f'- call("{p.action}", {args})')
+        same = [s for s in trace.steps if s.ok and s.action == p.action and dict(s.args) == dict(p.args or {})
+                and not str(s.source).startswith("probe")]
+        before = [s for s in same if s.i < st.i]
+        after = [s for s in same if s.i > st.i]
+        if before:
+            lines.append(f"  what it returned BEFORE the write (step {before[-1].i}): {before[-1].obs[:1200]}")
+        if after:
+            lines.append(f"  what it returned AFTER the write (step {after[0].i}): {after[0].obs[:1200]}")
+        else:
+            lines.append("  The agent did not make this read after the write, so the values its fields take after "
+                         "the write are NOT known to you: do not compare with a guessed constant; read before and "
+                         "after and check that the field the write is about changed.")
+        try:
+            k = adapter.action_key(p.action, p.args or {})
+            ids = cat.ground(k) if " " not in k else [e.id for e in cat.match(*k.split(" ", 1))]
+        except Exception:  # noqa: BLE001
+            ids = []
+        for cid in ids:
+            if cid in cat.by_id and cid not in seen:
+                seen.add(cid)
+                entries.append(cat.by_id[cid])
+    return "\n".join(lines), entries
+
+
 def build_prompt(unit: EffectUnit, trace: Trace, adapter: Any, *, other_units: Iterable[EffectUnit] = (),
                  name_hint: str = "") -> list[dict[str, str]]:
     idx = {s.i: s for s in trace.steps}
+    rb_txt, rb_entries = readback_section(unit, trace, adapter)
+    touched = touched_entries(unit, trace, adapter)
+    touched += [e for e in rb_entries if e.id not in {x.id for x in touched}]
     slice_ids = sorted(set(unit.slice_steps) | {unit.write_step})
     reasoning = [idx[i].reasoning for i in slice_ids if i in idx and idx[i].reasoning]
     steps = "\n".join(_step_text(idx[i]) for i in slice_ids if i in idx)
@@ -140,9 +202,10 @@ values (backward data-flow slice). The skill must perform this write (and only t
 {steps}
 {('Agent reasoning around these steps:' + chr(10) + chr(10).join(r[:800] for r in reasoning[:4])) if reasoning else ''}
 {other_txt}
+{rb_txt}
 
 DOCUMENTED ENDPOINTS (agent-visible API catalogue):
-{_catalogue_text(touched_entries(unit, trace, adapter))}
+{_catalogue_text(touched)}
 
 Answer with one JSON object:
 {{"name": "{name_hint or 'snake_case_verb_object'}", "doc": "one paragraph: what it does, when to use it, what it returns",
@@ -176,19 +239,51 @@ def _parse(text: str) -> dict[str, Any] | None:
     return d
 
 
+def logged_answer(log: LLMCallLog, messages: list[dict[str, Any]], *, purpose: str, learner_run: str,
+                  origin: str, parse=_parse) -> tuple[dict[str, Any], str] | None:
+    """The newest SUCCESSFUL logged call of this learner run with exactly these messages, as (parsed answer, call
+    id); None when there is none. Used by the automatic acquisition job (auto.py) after a restart: a task killed
+    after its synthesis call was paid is re-run from the checkpoint, and the identical request must not be paid
+    (and logged) twice. The call log is append-only and hash-chained, so the answer is the model's own."""
+    sha = messages_sha(messages)
+    try:
+        log.refresh()
+        chain = log.chain()
+        calls = list(log.all())
+    except Exception:  # noqa: BLE001 -- an unreadable log: nothing to reuse
+        return None
+    for c in reversed(calls):
+        if c.get("status") != "ok" or c.get("purpose") != purpose or c.get("learner_run", "") != learner_run \
+                or c.get("msgs_sha") != sha or chain.get(c.get("call_id"), "") != "ok":
+            continue
+        if (c.get("origin") or (c.get("meta") or {}).get("origin") or "") != origin:
+            continue
+        parsed = parse(c.get("text") or "")
+        if parsed is not None:
+            return parsed, str(c["call_id"])
+    return None
+
+
 def call_logged(llm: Any, log: LLMCallLog, messages: list[dict[str, Any]], *, purpose: str, learner_run: str,
                 budget: int = DEFAULT_BUDGET, retry_budget: int = RETRY_BUDGET, meta: dict[str, Any] | None = None,
-                parse=_parse) -> tuple[str, dict[str, Any] | None, list[str], float, str]:
+                parse=_parse, reuse: bool = False) -> tuple[str, dict[str, Any] | None, list[str], float, str]:
     """One logged call with the truncation policy. Returns (status, parsed, call_ids, cost, error).
 
     Every attempt carries a fresh ``nonce`` and the model's ``origin`` ("live" | "fake", llmlog.origin_of) in its meta:
     the same meta goes to the model (``swm.llm.LLMClient`` writes it into the cost ledger) and into the call log, so
-    a live call can be matched to its ledger line (component.evidence_report)."""
+    a live call can be matched to its ledger line (component.evidence_report).
+
+    ``reuse`` (default off): when the log already holds a successful call of this learner run with exactly these
+    messages, its answer is returned and no call is made (``logged_answer``; cost 0)."""
     ids: list[str] = []
     cost = 0.0
     prev = ""
     origin = origin_of(llm)
     llm_run_id = str(getattr(base_llm(llm), "run_id", "") or "")
+    if reuse:
+        got = logged_answer(log, messages, purpose=purpose, learner_run=learner_run, origin=origin, parse=parse)
+        if got is not None:
+            return "ok", got[0], [got[1]], 0.0, ""
     for attempt, mt in ((1, budget), (2, retry_budget)):
         meta = {**(meta or {}), "nonce": uuid.uuid4().hex[:20], "origin": origin, "msgs_sha": messages_sha(messages)}
         try:
@@ -238,10 +333,11 @@ def _record_name(d: dict[str, Any]) -> str:
 
 def synthesize(llm: Any, log: LLMCallLog, unit: EffectUnit, trace: Trace, adapter: Any, *, learner_run: str,
                other_units: Iterable[EffectUnit] = (), budget: int = DEFAULT_BUDGET,
-               retry_budget: int = RETRY_BUDGET, version: int = 1) -> SynthesisResult:
+               retry_budget: int = RETRY_BUDGET, version: int = 1, reuse: bool = False) -> SynthesisResult:
     msgs = build_prompt(unit, trace, adapter, other_units=other_units)
     status, d, ids, cost, err = call_logged(llm, log, msgs, purpose=PURPOSE, learner_run=learner_run, budget=budget,
-                                            retry_budget=retry_budget, meta={"unit": unit.unit_id, "key": unit.key})
+                                            retry_budget=retry_budget, meta={"unit": unit.unit_id, "key": unit.key},
+                                            reuse=reuse)
     if status != "ok" or d is None:
         return SynthesisResult(unit.unit_id, "failed", ids, error=err, cost_usd=cost)
     name = _record_name(d)

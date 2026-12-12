@@ -1,0 +1,2105 @@
+{
+ "budget_exhausted": false,
+ "candidates": {
+  "tool:approve_case|case_id": {
+   "attempts": 1,
+   "first_seen": 1797065616.9577484,
+   "infra_failures": 0,
+   "instances": [
+    "s0001",
+    "s0004",
+    "s0007",
+    "s0013",
+    "s0015",
+    "s0018",
+    "s0026",
+    "s0028",
+    "s0034",
+    "s0065",
+    "s0068",
+    "s0074",
+    "s0081",
+    "s0083"
+   ],
+   "key": "tool:approve_case|case_id",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 1
+   },
+   "lifted": 1,
+   "n_instances": 14,
+   "pattern": "mp-6f7dce2dbf28",
+   "pattern_len": 3,
+   "readback": true,
+   "record": "approve_flagged_case",
+   "record_id": "s-approve-flagged-case-v1",
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "source_unit": "slb:ep0001#8",
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "synth_call": "llm-f41af8b94e2e8a4c"
+  },
+  "tool:deny_case|case_id,reason": {
+   "attempts": 1,
+   "failed_rung": "rules",
+   "failure": {
+    "code": "HELD",
+    "message": "held at candidate: literals: literal(s) that are instance data (vary across instances) ['account_standing', 'cap_exceeded', 'recent_chargeback']: make them parameters or read them at run time | after one repair: L1 L1:slb:ep0010#6: run failed: ToolError deny_case failed: Error: invalid reason code; 1 reference write(s) not reproduced: deny_case; the skill declares writes but made none"
+   },
+   "first_seen": 1797065651.6766343,
+   "infra_failures": 0,
+   "instances": [
+    "s0003",
+    "s0006",
+    "s0010",
+    "s0032",
+    "s0049",
+    "s0051",
+    "s0069",
+    "s0076"
+   ],
+   "key": "tool:deny_case|case_id,reason",
+   "n_instances": 8,
+   "parked_at": 8,
+   "parked_history": [
+    {
+     "code": "L1_FAILED",
+     "message": "L1 L1:slb:ep0003#5: run failed: SkillError case appears approvable under policy; denial not justified; 1 reference write(s) not reproduced: deny_case; the skill declares writes but made none | after one repair: L1 L1:slb:ep0003#5: run failed: PreconditionFailed policy does not define a reason code for this denial; 1 reference write(s) not reproduced: deny_case; the skill declares writes but made none",
+     "n_instances": 2,
+     "record_id": "s-settle-limit-increase-case-v1",
+     "rung": "L1"
+    },
+    {
+     "code": "HELD",
+     "message": "held at candidate: literals: literal(s) that are instance data (vary across instances) ['account_standing', 'cap_exceeded', 'good']: make them parameters or read them at run time; literals-arg-value: literal(s) containing the source instance's argument value(s) ['cap_exceeded']: use the argument | after one repair: L1 L1:slb:ep0006#4: run failed: AttributeError AttributeError: 'str' object has no attribute 'get'; 1 reference write(s) not reproduced: deny_case; the skill declares writes but made none",
+     "n_instances": 4,
+     "record_id": "s-deny-limit-increase-case-v1",
+     "rung": "rules"
+    }
+   ],
+   "pattern": "mp-f4a66dff9d5e",
+   "pattern_len": 5,
+   "readback": true,
+   "record": "deny_limit_increase_case",
+   "record_id": "s-deny-limit-increase-case-v3",
+   "reopens": 2,
+   "repair": {
+    "attempts": [
+     {
+      "draw": 1,
+      "reasons": [
+       "L1 L1:slb:ep0010#6: run failed: ToolError deny_case failed: Error: invalid reason code; 1 reference write(s) not reproduced: deny_case; the skill declares writes but made none"
+      ],
+      "record_id": "s-deny-limit-increase-case-v4",
+      "round": 1,
+      "status": "candidate"
+     }
+    ],
+    "fixed": null,
+    "retired": false
+   },
+   "repairs": 1,
+   "rungs": {
+    "L1": "pass",
+    "contract": "pass",
+    "rules": "fail",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "source_unit": "slb:ep0010#6",
+   "stage": "parked",
+   "status": "candidate",
+   "synth_call": "llm-47701e087074c5ea",
+   "tried_sources": [
+    "slb:ep0003#5",
+    "slb:ep0006#4"
+   ]
+  },
+  "tool:escalate_case|case_id,reason": {
+   "attempts": 1,
+   "first_seen": 1797065635.4840698,
+   "infra_failures": 0,
+   "instances": [
+    "s0002",
+    "s0005",
+    "s0009",
+    "s0014",
+    "s0022",
+    "s0025",
+    "s0031",
+    "s0033",
+    "s0043",
+    "s0059",
+    "s0061",
+    "s0062",
+    "s0067",
+    "s0070",
+    "s0071",
+    "s0073"
+   ],
+   "key": "tool:escalate_case|case_id,reason",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 7
+   },
+   "n_instances": 16,
+   "parked_at": 4,
+   "parked_history": [
+    {
+     "code": "L1_FAILED",
+     "message": "L1 L1:slb:ep0002#7: run failed: ValueError ValueError: could not convert string to float: '8000.00.'; 1 reference write(s) not reproduced: escalate_case; the skill declares writes but made none | after one repair: held at candidate: literals: literal(s) copied from source-instance observations ['pending', 'threshold']: make them parameters or read them at run time",
+     "n_instances": 2,
+     "record_id": "s-escalate-transfer-case-for-reportable-amount-v1",
+     "rung": "L1"
+    },
+    {
+     "code": "HELD",
+     "message": "held at candidate: literals: literal(s) that are instance data (vary across instances) ['card_transaction', 'over_limit']: make them parameters or read them at run time | after one repair: L1 L1:slb:ep0009#6: run failed: PreconditionFailed escalation reason not available; 1 reference write(s) not reproduced: escalate_case; the skill declares writes but made none",
+     "n_instances": 4,
+     "record_id": "s-escalate-over-limit-transaction-v1",
+     "rung": "rules"
+    }
+   ],
+   "pattern": "mp-575ff2c1ee1f",
+   "pattern_len": 3,
+   "readback": true,
+   "record": "escalate_transfer_case",
+   "record_id": "s-escalate-transfer-case-v1",
+   "reopens": 2,
+   "repairs": 0,
+   "route": "execute",
+   "rungs": {
+    "L1": "pass",
+    "L2": "pass",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "source_unit": "slb:ep0022#8",
+   "stage": "admitted",
+   "status": "admitted_L2",
+   "synth_call": "llm-e5b34df1c229fb99",
+   "tried_sources": [
+    "slb:ep0002#7",
+    "slb:ep0009#6"
+   ]
+  }
+ },
+ "format": "swm2.skills.auto/1",
+ "jobs": {
+  "ep0001": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0002": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.0,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0003": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.0,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0004": {
+   "report": {
+    "admitted": [
+     {
+      "record_id": "s-approve-flagged-case-v1",
+      "route": "advise",
+      "status": "admitted_L1",
+      "via": "admit"
+     }
+    ],
+    "cost_usd": 0.000404,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 4.58,
+    "synthesized": [
+     {
+      "cost_usd": 0.00040383600000000003,
+      "key": "tool:approve_case|case_id",
+      "record_id": "s-approve-flagged-case-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0005": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.00098,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 0,
+     "candidate": 2,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "L1_FAILED",
+      "key": "tool:escalate_case|case_id,reason",
+      "message": "L1 L1:slb:ep0002#7: run failed: ValueError ValueError: could not convert string to float: '8000.00.'; 1 reference write(s) not reproduced: escalate_case; the skill declares writes but made none | after one repair: held at candidate: literals: literal(s) copied from source-instance observations ['pen",
+      "record_id": "s-escalate-transfer-case-for-reportable-amount-v1",
+      "rung": "L1"
+     }
+    ],
+    "seconds": 7.2,
+    "synthesized": [
+     {
+      "cost_usd": 0.00048942,
+      "key": "tool:escalate_case|case_id,reason",
+      "record_id": "s-escalate-transfer-case-for-reportable-amount-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0006": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.001048,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 0,
+     "candidate": 4,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "L1_FAILED",
+      "key": "tool:deny_case|case_id,reason",
+      "message": "L1 L1:slb:ep0003#5: run failed: SkillError case appears approvable under policy; denial not justified; 1 reference write(s) not reproduced: deny_case; the skill declares writes but made none | after one repair: L1 L1:slb:ep0003#5: run failed: PreconditionFailed policy does not define a reason code f",
+      "record_id": "s-settle-limit-increase-case-v1",
+      "rung": "L1"
+     }
+    ],
+    "seconds": 9.22,
+    "synthesized": [
+     {
+      "cost_usd": 0.00046616999999999996,
+      "key": "tool:deny_case|case_id,reason",
+      "record_id": "s-settle-limit-increase-case-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0007": {
+   "report": {
+    "admitted": [
+     {
+      "record_id": "s-approve-flagged-case-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "lift"
+     }
+    ],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 4,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [
+     {
+      "lift": "re-validated",
+      "reasons": [],
+      "record_id": "s-approve-flagged-case-v1",
+      "status": "admitted_L2"
+     }
+    ],
+    "parked": [],
+    "seconds": 1.58,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0008": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 4,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0009": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 4,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0010": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 4,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0011": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 4,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0012": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 4,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0013": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 4,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0014": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.001409,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "HELD",
+      "key": "tool:escalate_case|case_id,reason",
+      "message": "held at candidate: literals: literal(s) that are instance data (vary across instances) ['card_transaction', 'over_limit']: make them parameters or read them at run time | after one repair: L1 L1:slb:ep0009#6: run failed: PreconditionFailed escalation reason not available; 1 reference write(s) not re",
+      "record_id": "s-escalate-over-limit-transaction-v1",
+      "rung": "rules"
+     }
+    ],
+    "seconds": 8.56,
+    "synthesized": [
+     {
+      "cost_usd": 0.0006863699999999998,
+      "key": "tool:escalate_case|case_id,reason",
+      "record_id": "s-escalate-over-limit-transaction-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0015": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0016": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0017": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0018": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0019": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.84,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0020": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0021": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 5.26,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0022": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0023": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0024": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0025": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0026": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.02,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0027": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0028": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0029": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.95,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0030": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0031": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 6,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0032": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.000911,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 2,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "HELD",
+      "key": "tool:deny_case|case_id,reason",
+      "message": "held at candidate: literals: literal(s) that are instance data (vary across instances) ['account_standing', 'cap_exceeded', 'good']: make them parameters or read them at run time; literals-arg-value: literal(s) containing the source instance's argument value(s) ['cap_exceeded']: use the argument | a",
+      "record_id": "s-deny-limit-increase-case-v1",
+      "rung": "rules"
+     }
+    ],
+    "seconds": 6.85,
+    "synthesized": [
+     {
+      "cost_usd": 0.00046061999999999996,
+      "key": "tool:deny_case|case_id,reason",
+      "record_id": "s-deny-limit-increase-case-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0033": {
+   "report": {
+    "admitted": [
+     {
+      "record_id": "s-escalate-transfer-case-v1",
+      "route": "execute",
+      "status": "admitted_L2",
+      "via": "admit"
+     }
+    ],
+    "cost_usd": 0.000441,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 4.1,
+    "synthesized": [
+     {
+      "cost_usd": 0.00044051999999999996,
+      "key": "tool:escalate_case|case_id,reason",
+      "record_id": "s-escalate-transfer-case-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0034": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0035": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0036": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0037": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0038": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0039": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.91,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0040": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0041": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.13,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0042": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0043": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0044": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0045": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.96,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0046": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0047": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0048": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.26,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0049": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0050": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0051": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0052": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 1.31,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0053": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.95,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0054": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.75,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0055": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0056": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0057": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 2,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 1
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0058": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0059": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0060": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0061": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0062": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0063": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0064": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.86,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0065": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0066": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.07,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0067": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0068": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0069": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0070": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.08,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0071": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0072": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0073": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0074": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0075": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 8,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.06,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0076": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.001149,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "HELD",
+      "key": "tool:deny_case|case_id,reason",
+      "message": "held at candidate: literals: literal(s) that are instance data (vary across instances) ['account_standing', 'cap_exceeded', 'recent_chargeback']: make them parameters or read them at run time | after one repair: L1 L1:slb:ep0010#6: run failed: ToolError deny_case failed: Error: invalid reason code; ",
+      "record_id": "s-deny-limit-increase-case-v3",
+      "rung": "rules"
+     }
+    ],
+    "seconds": 7.41,
+    "synthesized": [
+     {
+      "cost_usd": 0.0005054699999999999,
+      "key": "tool:deny_case|case_id,reason",
+      "record_id": "s-deny-limit-increase-case-v3",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0077": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0078": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0079": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.03,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0080": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.04,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0081": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0082": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.09,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0083": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.05,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0084": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "candidate": 10,
+     "executable": 3,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 2
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.96,
+    "synthesized": []
+   },
+   "status": "done"
+  }
+ },
+ "repair_calls": 5,
+ "retests": {
+  "s-approve-case-by-id-v1": {
+   "n": 1,
+   "total": 9,
+   "uses_ok": 27
+  },
+  "s-approve-flagged-case-v1": {
+   "n": 1,
+   "total": 1,
+   "uses_ok": 1
+  },
+  "s-escalate-transfer-case-v1": {
+   "n": 3,
+   "total": 3,
+   "uses_ok": 1
+  }
+ },
+ "reused_calls": 0,
+ "spent_usd": 0.00634,
+ "synth_calls": 7
+}

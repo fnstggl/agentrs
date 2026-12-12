@@ -9,7 +9,12 @@ successful traces:
   write (and per run of consecutive writes), its VALUE-FLOW CLOSURE: the write, the earlier steps whose
   observations supplied values of its request (discovery.backward_slice, transitively) and the later reads that use
   an id the write returned -- a gapped subsequence that is closed under value flow by construction;
-* a **pattern** is a signature sequence with occurrences in at least ``min_support`` distinct successful traces;
+* a **pattern** is a signature sequence with occurrences in successful traces of at least ``min_support`` DISTINCT
+  TASK INSTANCES (``Trace.instance_ref``; audit round 2, SK-16: the same instance run twice -- a re-run, a retry,
+  two arms of an experiment -- is ONE observation of the procedure, and its recipient / subject / body must not be
+  baked in as "constants"). One trace per instance (the first by trace id) parameterises the pattern, so a
+  ``const`` is a value that is equal across distinct instances and that no observation outside the pattern
+  supplied; everything else is a slot (``param`` / ``flow``);
 * **variable arguments**: every significant request value of every step is classed across the occurrences as a
   ``flow`` (supplied by the observation of an earlier step of the pattern), a ``const`` (the same in every
   occurrence) or a ``param`` (varies; slots that always carry the same value share one parameter). A value supplied
@@ -230,9 +235,13 @@ def mine(traces: Iterable[Trace], adapter: Any, *, min_support: int = 2, max_len
             occs[key].setdefault(t.trace_id, (pos, gapped))    # the first occurrence of each trace parameterises
     out: list[MinedPattern] = []
     for key, per in occs.items():
-        if len(per) < min_support:
+        # SK-16: support is counted in DISTINCT INSTANCES; one trace per instance carries the occurrence
+        first: dict[str, str] = {}
+        for tid in sorted(per):
+            first.setdefault(str(by_id[tid].instance_ref or tid), tid)
+        if len(first) < min_support:
             continue
-        tids = sorted(per)
+        tids = sorted(first.values())
         slot_maps = [_slots(by_id[t], per[t][0]) for t in tids]
         common = set(slot_maps[0])
         for m in slot_maps[1:]:
@@ -292,7 +301,7 @@ def mine(traces: Iterable[Trace], adapter: Any, *, min_support: int = 2, max_len
             plist, consts, flows, sorted(prereq), {}, closed, any(per[t][1] for t in tids),
             round(freq * saved * prone, 4), {"frequency": freq, "actions_saved": saved,
                                              "failure_proneness": round(prone, 4),
-                                             "occurrences": n_occ[key]}, cohesive=cohesive))
+                                             "occurrences": n_occ[key], "traces": len(per)}, cohesive=cohesive))
     for m in out:
         m.state_change = _state_change(by_id, m.occurrences, m.sigs)
     out.sort(key=_rank)
@@ -303,14 +312,36 @@ def _rank(m: MinedPattern) -> tuple:
     return (-int(m.cohesive), -m.score, -int(m.closed), -len(m.sigs), m.sigs)
 
 
+def _shape(sigs: tuple[str, ...]) -> tuple[tuple[str, frozenset[str]], ...]:
+    """(read/write + operation, request field names) of each step of a signature sequence."""
+    out = []
+    for s in sigs:
+        op, _, fields = s.partition("|")
+        out.append((op, frozenset(f for f in fields.split(",") if f)))
+    return tuple(out)
+
+
+def field_variants(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
+    """Audit round 2 (SK-17): the SAME procedure with and without optional request fields -- the same operations in
+    the same order, and at every step the field names of one are a subset of the other's."""
+    sa, sb = _shape(a), _shape(b)
+    return a != b and len(sa) == len(sb) and all(x[0] == y[0] and (x[1] <= y[1] or y[1] <= x[1])
+                                                 for x, y in zip(sa, sb))
+
+
 def collapse(patterns: list[MinedPattern], dup_jaccard: float = 0.6) -> list[MinedPattern]:
-    """Near-duplicate suppression: same writes, overlapping signatures and supporting traces -> the best one."""
+    """Near-duplicate suppression: same writes, overlapping signatures and supporting traces -> the best one; and
+    optional-field variants of one procedure (``field_variants``) -> one candidate, whatever traces they occur in
+    (the variants never share a trace step, so trace overlap cannot be asked of them)."""
     ranked = sorted(patterns, key=lambda m: (-int(m.cohesive), -int(m.closed), -m.score, -len(m.sigs), m.sigs))
     kept: list[MinedPattern] = []
     for m in ranked:
         w = sorted(s for s in m.sigs if s.startswith("W:"))
         dup = None
         for k in kept:
+            if field_variants(m.sigs, k.sigs):
+                dup = k
+                break
             if sorted(s for s in k.sigs if s.startswith("W:")) != w:
                 continue
             a, b = set(m.sigs), set(k.sigs)
@@ -334,6 +365,12 @@ def collapse(patterns: list[MinedPattern], dup_jaccard: float = 0.6) -> list[Min
             kept.append(m)
         else:
             dup.absorbed = sorted(set(dup.absorbed) | {m.pattern_id} | set(m.absorbed))
+            if field_variants(m.sigs, dup.sigs):
+                opt = sorted({f"{i}:{f}" for i, (x, y) in enumerate(zip(_shape(m.sigs), _shape(dup.sigs)))
+                              for f in x[1] ^ y[1]})
+                dup.score_parts = {**dup.score_parts, "optional_fields": opt,
+                                   "variant_support": sorted(set(dup.score_parts.get("variant_support", []))
+                                                             | set(m.support))}
     return sorted(kept, key=_rank)
 
 
@@ -370,4 +407,4 @@ def compare(traces: Iterable[Trace], adapter: Any, *, min_support: int = 2, max_
     }
 
 
-__all__ = ["MinedPattern", "signature", "mine", "collapse", "compare"]
+__all__ = ["MinedPattern", "signature", "mine", "collapse", "compare", "field_variants"]

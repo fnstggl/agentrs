@@ -17,8 +17,7 @@ from swm2.runtime.loop import BasePlugin, RunContext, ToolResult, ToolSpec
 from swm2.sandbox.skills import SkillLimits
 
 from ..record import SkillRecord
-from ..sandbox_exec import EffectBroker, run_sandboxed
-from ..signature import ArgumentError, Signature, coerce_args, signature_from_source
+from ..signature import Signature, signature_from_source
 
 TOOL_PREFIX = "skill__"
 
@@ -53,31 +52,52 @@ class CandidateSkillPlugin(BasePlugin):
                          lambda ctx, args: self.invoke(ctx, args), self.name)]
 
     def invoke(self, ctx: RunContext, args: dict[str, Any]) -> ToolResult:
+        """Audit round 2 (SK-07): the run goes through ``enforce.guarded_run`` (policy "candidate"), the same entry
+        point as the executor's tool path. A pending revalidation refuses; when the record carries a first-class
+        contract its preconditions are checked before and its postconditions after the run, and a run whose
+        postconditions are not TRUE is NOT reported ok, whatever the skill returned. A record without a contract (a
+        candidate before its L1 rung) runs UNVERIFIED and the observation says so."""
+        from .. import enforce
         rec = self.rec
-        _, sig = self._schema()
-        try:
-            a = coerce_args(sig, args) if sig is not None else dict(args)
-        except ArgumentError as e:
-            return ToolResult(False, f"bad arguments for {rec.name}: {e}")
-        try:
-            sources = self.library.sources_for(rec, admitted_only=False)
-        except Exception as e:  # noqa: BLE001
-            return ToolResult(False, f"skill {rec.name} is not runnable: {e}")
         src = f"skill:{rec.name}"
-        contract = rec.meta.get("contract") if rec.writes() and isinstance(rec.meta.get("contract"), dict) else None
-        broker = EffectBroker(lambda action, x: ctx.execute(action, x, source=src), [e.key for e in rec.effects],
-                              key_fn=self.adapter.action_key, is_write=self.adapter.is_write,
-                              max_actions=self.max_actions, contract=contract, skill_args=a,
-                              normalize=self.adapter.normalize_request)
-        run = run_sandboxed(sources, rec.name, a, broker, limits=self.limits)
-        use = {"skill": rec.name, "record_id": rec.record_id, "ok": run.ok, "args": a, "error": run.error[:300],
+        ex = enforce.guarded_run(self.library, self.adapter, rec, args,
+                                 lambda action, x: ctx.execute(action, x, source=src), policy="candidate",
+                                 probe_execute=lambda action, x: ctx.execute(action, x, source="probe:skills"),
+                                 limits=self.limits, max_actions=self.max_actions)
+        if ex.rejected is not None:
+            code, reason = ex.rejected["code"], ex.rejected["reason"]
+            use = {"skill": rec.name, "record_id": rec.record_id, "ok": False, "args": ex.args, "error": reason[:300],
+                   "code": code, "violations": [], "actions": [], "contract_violations": []}
+            self.uses.append(use)
+            ctx.log(self.name, "candidate_skill_use", **use)
+            if code == "ARGUMENT_TYPE":
+                return ToolResult(False, reason)
+            if code == "DEPENDENCY_CHANGED":
+                return ToolResult(False, f"skill {rec.name} is not runnable: {reason}")
+            return ToolResult(False, json.dumps({"ok": False, "code": code, "error": reason[:500],
+                                                 "failed": (ex.pre.failed[:4] if ex.pre is not None else None)},
+                                                default=str)[:6000])
+        run, broker = ex.run, ex.broker
+        post = ex.post.state if ex.post is not None else None
+        verified = ex.verified
+        ok = bool(run.ok and (ex.contract is None or verified))
+        use = {"skill": rec.name, "record_id": rec.record_id, "ok": ok, "args": ex.args, "error": run.error[:300],
                "violations": run.violations[:5], "actions": [x.get("key") for x in broker.log][:20],
-               "contract_violations": list(getattr(broker, "contract_violations", []) or [])[:5]}
+               "contract_violations": list(getattr(broker, "contract_violations", []) or [])[:5],
+               "post": post, "verified": verified, "claimed_ok": bool(run.ok)}
         self.uses.append(use)
         ctx.log(self.name, "candidate_skill_use", **use)
-        obs = {"ok": run.ok, "result": run.result, "error": run.error[:500] or None,
+        obs = {"ok": ok, "result": run.result if ok else None, "error": run.error[:500] or None,
                "violations": run.violations[:5] or None, "actions": use["actions"]}
-        return ToolResult(bool(run.ok), json.dumps(obs, default=str)[:6000])
+        if ex.contract is not None:
+            obs["postconditions"] = post
+            if not ok and run.ok:
+                obs["claimed_result"] = run.result         # what the skill returned; NOT confirmed by observation
+                obs["failure"] = {"code": ex.post.code if ex.post is not None else "POSTCONDITION_UNKNOWN",
+                                  "failed": ex.post.failed[:4] if ex.post is not None else []}
+        else:
+            obs["verified"] = False                        # no contract yet: the skill's own claim, nothing more
+        return ToolResult(ok, json.dumps(obs, default=str)[:6000])
 
 
 __all__ = ["CandidateSkillPlugin", "TOOL_PREFIX"]

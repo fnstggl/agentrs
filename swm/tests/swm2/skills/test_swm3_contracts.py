@@ -267,7 +267,9 @@ def test_proposed_predicates_enter_only_if_they_hold_on_the_validation_cases(tmp
     assert P.FieldEquals(ent, "status", P.Lit("approved")).key() not in \
         {json.dumps(x["pred"], sort_keys=True) for x in c["pre"]}
     why = [r["why"] for r in c["rejected"] if r["src"] == "proposed"]
-    assert len(why) == 4
+    # audit round 2 (SK-12): the proposed POSTcondition "locked == False" is also rejected -- it is already TRUE
+    # before the skill's write on every case (not made true by the skill), so 5 proposals are rejected, not 4
+    assert len(why) == 5 and sum("not made true by the skill" in x for x in why) == 1
     assert any(x.startswith("FALSE on passing case") and "archived" in x for x in why)
     assert any(x.startswith("FALSE on passing case") and "approved" in x for x in why)
     assert any("excludes nothing" in x for x in why) and any("not a predicate" in x for x in why)

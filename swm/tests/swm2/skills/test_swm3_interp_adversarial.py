@@ -341,6 +341,12 @@ def test_returning_a_non_plain_object_fails_closed(backend, label, expr, what):
                               "    return a == b\n", "DepthExceeded"),
 ])
 def test_resource_limits_fail_closed_with_a_distinct_error(backend, label, body, error_type):
+    if error_type == "FuelExhausted":
+        # audit round 2: deterministic -- the FUEL COUNT ends these runs (300,000 units, the clocks far away), so
+        # the verdict cannot flip to DeadlineExceeded on a loaded host
+        run, env, _ = attack(backend, "def f():\n" + body, limits=SkillLimits(wall_s=900, cpu_s=600, fuel=300_000))
+        assert run.error_type == error_type and "(300000 evaluation steps)" in run.error, (label, run.error)
+        return
     t0 = time.time()
     run, env, _ = attack(backend, "def f():\n" + body)
     assert run.error_type == error_type, (label, run.error_type, run.error)
@@ -363,7 +369,7 @@ def test_resource_errors_cannot_be_caught_and_finally_does_not_run(backend):
         return "caught by a bare except"
     return "after"
 '''
-    run, env, _ = attack(backend, src)
+    run, env, _ = attack(backend, src, limits=SkillLimits(wall_s=900, cpu_s=600, fuel=300_000))   # the fuel count
     assert run.error_type == "FuelExhausted" and env.log == []        # no handler, no finally block ran
     src = "def f():\n    try:\n        return 'a' * 10 ** 9\n    except Exception:\n        return 'caught'\n"
     assert attack(backend, src)[0].error_type == "SizeExceeded"

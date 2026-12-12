@@ -16,7 +16,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Any, Iterable
 
-from .admission import Validator
+from .admission import Validator, case_evidence
 from .record import ADMITTED, L3_USES_FOR_TRUSTED, EvidenceItem, SkillRecord
 from .static_gate import static_gate
 
@@ -85,7 +85,8 @@ def rerun(library: Any, validator: Validator, *, endpoints: Iterable[str] | None
 
 
 def record_use(library: Any, rec: SkillRecord, *, ok: bool, readbacks_hold: bool | None, episode_ok: bool | None,
-               run_id: str, detail: dict[str, Any] | None = None, code: str = "") -> SkillRecord:
+               run_id: str, detail: dict[str, Any] | None = None, code: str = "", adapter: Any = None,
+               smap: Any = None) -> SkillRecord:
     """One L3 use. ``readbacks_hold`` None = the use's writes had no read-back (request-equivalence only).
     SWM3: a failed use quarantines the version (``code``: the machine-readable reason, default USE_FAILED) and the
     version it had superseded, if any, is rolled back into service (``library.quarantine``)."""
@@ -96,6 +97,16 @@ def record_use(library: Any, rec: SkillRecord, *, ok: bool, readbacks_hold: bool
     ev = EvidenceItem("L3", "", "pass" if success else "fail",
                       [] if success else [f"use failed: ok={ok} readbacks={readbacks_hold} episode={episode_ok}"],
                       run_id, detail=dict(detail or {}))
+    # audit round 2 (SK-01 / SK-02): the use is recorded in the library's run log with the digest of its broker log
+    # and what was CHECKED (route, preconditions allowed, postconditions state): accept_skills and status_errors
+    # read that row, not the self-asserted detail of the evidence item
+    d = detail or {}
+    from .admission import attest
+    attest(library, rec, ev, backend=str(d.get("backend") or ""), log=d, log_digest=str(d.get("log_digest") or ""),
+           detail={"route": d.get("route"), "post": d.get("post"), "ok": bool(ok),
+                   "pre_allow": bool((d.get("pre_check") or {}).get("allow")),
+                   "contract_digest": d.get("contract_digest"), "episode_ok": episode_ok,
+                   "readbacks_hold": readbacks_hold, "instance": d.get("instance"), "episode": d.get("episode")})
     if success:
         rec.uses_ok += 1
         rec.evidence.append(ev)
@@ -106,7 +117,8 @@ def record_use(library: Any, rec: SkillRecord, *, ok: bool, readbacks_hold: bool
     if hasattr(library, "quarantine"):
         reason = "failure in use" + (f": {code}" if code else "")
         return library.quarantine(rec, code or "USE_FAILED", reason, evidence=[ev],
-                                  detail={"run_id": run_id, "failure": (detail or {}).get("failure")})
+                                  detail={"run_id": run_id, "failure": (detail or {}).get("failure")},
+                                  adapter=adapter, smap=smap)
     return library.set_status(rec, "suspect", "failure in use", evidence=[ev])
 
 
@@ -126,7 +138,7 @@ def recover(library: Any, rec: SkillRecord, validator: Validator, *, namespace: 
     evs = []
     for case in rec.regression_cases:
         r = validator.run_case(rec, case, sources, namespace=namespace)
-        evs.append(r.evidence(validator.run_id))
+        evs.append(case_evidence(library, rec, r, validator.run_id))
         if r.verdict != "pass":
             fails.append(f"{case.case_id}: {r.verdict} {r.reasons[:2]}")
     if not fails and rec.status_before_suspect in ADMITTED:

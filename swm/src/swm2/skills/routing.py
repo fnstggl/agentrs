@@ -22,7 +22,6 @@ from typing import Any, Callable
 from swm2.sandbox.skills import SkillLimits
 
 from .record import SkillRecord, route_for
-from .sandbox_exec import EffectBroker, run_sandboxed
 from .signature import ArgumentError, Signature, coerce_args
 
 
@@ -66,10 +65,8 @@ def pre_holds(rec: SkillRecord, sources: dict[str, str], args: dict[str, Any], a
         a = coerce_args(Signature.from_dict(rec.signature), args) if rec.signature else dict(args)
     except ArgumentError as e:
         return PreCheck(False, False, f"arguments: {e}", 0)
-    broker = EffectBroker(execute, [e.key for e in rec.effects], key_fn=adapter.action_key, is_write=adapter.is_write,
-                          max_actions=max_actions, dry_run=True)
-    run = run_sandboxed(sources, rec.name, a, broker, limits=limits or SkillLimits(wall_s=20, cpu_s=5),
-                        backend=backend)
+    from .enforce import dry_run                # the one module that runs skills against an environment
+    run, broker = dry_run(rec, sources, a, adapter, execute, limits=limits, max_actions=max_actions, backend=backend)
     reads = sum(1 for x in broker.log if x["verdict"] == "executed")
     if log_out is not None:                  # SWM3: the dry run's reads are observations the contract check reuses
         log_out.extend(broker.log)

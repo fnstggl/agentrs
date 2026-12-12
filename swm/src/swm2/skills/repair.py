@@ -79,12 +79,14 @@ class RepairResult:
 def repair(llm: Any, log: LLMCallLog, library: Any, rec: SkillRecord, failing: list[CaseResult],
            validator: Validator, *, learner_run: str, traces: Iterable[Trace] = (), mode: str = "swm2",
            l2_cases: Iterable[RegressionCase] = (), rounds: int = 2, draws: int = 2, budget: int = 12000,
-           retry_budget: int = 24000) -> RepairResult:
+           retry_budget: int = 24000, extra_failures: str = "", reuse: bool = False) -> RepairResult:
+    """``extra_failures``: validator messages that are not case results (holds, ladder reasons), appended to the
+    failure text of the first round. ``reuse``: see ``synthesis.call_logged`` (the automatic acquisition job)."""
     traces = list(traces)
     l2_cases = list(l2_cases)
     attempts: list[dict[str, Any]] = []
     cost = 0.0
-    failures = _failure_text(failing)
+    failures = "\n".join(x for x in (_failure_text(failing), extra_failures.strip()) if x)
     gate_problems = list(rec.gate.get("rejections") or []) + list(rec.gate.get("holds") or [])
     target = max(LEVEL_RANK.get(rec.level, 0), 1)
     current = rec
@@ -101,7 +103,8 @@ def repair(llm: Any, log: LLMCallLog, library: Any, rec: SkillRecord, failing: l
                                  getattr(validator, "adapter", None))
             status, d, ids, c, err = call_logged(llm, log, msgs, purpose=PURPOSE, learner_run=learner_run,
                                                  budget=budget, retry_budget=retry_budget,
-                                                 meta={"repair_of": current.record_id, "round": rnd, "draw": draw})
+                                                 meta={"repair_of": current.record_id, "round": rnd, "draw": draw},
+                                                 reuse=reuse)
             cost += c
             if status != "ok" or d is None:
                 attempts.append({"round": rnd, "draw": draw, "status": "llm_failed", "error": err, "calls": ids})

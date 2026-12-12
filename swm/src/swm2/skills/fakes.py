@@ -93,8 +93,10 @@ class TemplateSkillWriter:
         tools = [t.strip() for t in (_TOOLS_RE.search(user).group(1).split(",") if _TOOLS_RE.search(user) else [])]
         read = None
         for k in args:
-            if k.endswith("_id") and f"get_{k[:-3]}" in tools:
-                read = (f"get_{k[:-3]}", k)
+            got = next((t for t in (f"get_{k[:-3]}", f"get_{k[:-3]}_details") if k.endswith("_id") and t in tools),
+                       None)
+            if got:
+                read = (got, k)
                 break
         params = ", ".join(f"{k}: {_ann(v)}" for k, v in args.items())
         kwargs = ", ".join(f"{k}={k}" for k in args)

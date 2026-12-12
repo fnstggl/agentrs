@@ -12,7 +12,9 @@ protocol of ``_child.py``:
 argv: <fd to parent> <fd from parent> <path of interp.py>. Started with ``python -I -S -B`` and a scrubbed
 environment; on macOS under ``sandbox-exec`` with a deny-default profile (no network, no file writes, no fork /
 exec; reads limited to the Python installation and these two files). It lowers its own resource limits (CPU time,
-open files, file size, no core dumps, memory) right after it reads the job. Stdlib only.
+open files, file size, no core dumps, memory) right after it reads the job. Stdlib only. The CPU-time limit itself is
+enforced by the interpreter (InterpLimits.cpu_s: a failed run with error_type "DeadlineExceeded", as under backend
+"interp"); RLIMIT_CPU is set 2 s above it as the kernel's backstop.
 
 Memory (audit INT-4): ``as_mb`` is set as RLIMIT_AS, RLIMIT_DATA and RLIMIT_RSS wherever the kernel accepts it. Linux
 enforces RLIMIT_AS / RLIMIT_DATA (an allocation past it is a MemoryError, reported as SizeExceeded). macOS (probed on
@@ -43,7 +45,9 @@ def _rlimits(spec):
         except (ValueError, OSError):
             pass
     lower(resource.RLIMIT_CORE, 0)
-    lower(resource.RLIMIT_CPU, max(1, int(spec.get("cpu_s") or 10)))
+    # audit INT2-5b: the CPU-time LIMIT is the interpreter's (InterpLimits.cpu_s, checked where the wall clock is:
+    # the same failed run as under backend "interp"); RLIMIT_CPU, 2 s above it, is the kernel's backstop
+    lower(resource.RLIMIT_CPU, int(-(-float(spec.get("cpu_s") or 10) // 1)) + 2)
     lower(resource.RLIMIT_FSIZE, int(spec.get("fsize_mb") or 0) << 20)
     lower(resource.RLIMIT_NOFILE, max(16, int(spec.get("nofile") or 32)))
     mem = int(spec.get("as_mb") or 0) << 20

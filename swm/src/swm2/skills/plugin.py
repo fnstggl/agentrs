@@ -38,9 +38,8 @@ from swm2.runtime.loop import BasePlugin, RunContext, ToolResult, ToolSpec
 from swm2.sandbox.skills import SkillLimits
 
 from .record import SkillRecord
-from .routing import pre_holds, route
-from .sandbox_exec import EffectBroker, backend_family, run_sandboxed, select_backend
-from .signature import ArgumentError, Signature, coerce_args
+from .routing import route
+from .signature import Signature
 
 TOOL_PREFIX = "skill__"
 
@@ -52,7 +51,11 @@ class SkillsPlugin(BasePlugin):
                  k: int = 8, precheck: bool = True, show_advice: bool = True, run_id: str = "",
                  context: dict[str, Any] | None = None, backend: str | None = None,
                  enforce_contract: bool = True, planner: bool = False, auto_establish: bool = False,
-                 smap: Any = None, max_probes: int = 8, planner_limits: dict[str, int] | None = None):
+                 smap: Any = None, max_probes: int = 8, planner_limits: dict[str, int] | None = None,
+                 brief_skills: int = 5, brief_tokens: int = 200):
+        self.brief_skills = int(brief_skills)    # bounds of the task-start text (describe.brief_lines)
+        self.brief_tokens = int(brief_tokens)
+        self.offered: list[dict[str, Any]] = []  # the skills named in this task's brief, with their match score
         self.backend = backend                   # skill executor (sandbox_exec.BACKENDS); None = process selection
         self.enforce_contract = enforce_contract  # SWM3: pre / post / invariant checks of the first-class contract
         self.planner = planner                   # SWM3: offer the ``skill_plan`` tool (config flag, default off)
@@ -90,46 +93,56 @@ class SkillsPlugin(BasePlugin):
         except Exception:  # noqa: BLE001
             return False
 
+    def _executable(self, task: Any) -> list[SkillRecord]:
+        """The visible records that are offered as tools: execute route, validated under the active backend, not
+        queued for revalidation."""
+        return [r for r in self._visible(task)
+                if route(r).route == "execute" and not self.backend_mismatch(r) and not r.meta.get("revalidate")]
+
+    def _env_ops(self) -> list[str] | None:
+        try:
+            return list(self.adapter.tool_names())
+        except Exception:  # noqa: BLE001 -- an adapter without a tool list: no environment filter
+            return None
+
     def brief(self, task: Any) -> str:
-        recs = self._visible(task)
-        tools = [r for r in recs if route(r).route == "execute"]
-        advice = [r for r in recs if route(r).route == "advise"] if self.show_advice else []
-        if not tools and not advice:
-            return ""
-        lines = ["LEARNED SKILLS (validated procedures; evidence is stated for each, nothing more is claimed):"]
-        for r in tools:
-            lines.append(f"- tool {TOOL_PREFIX}{r.name}: {r.brief()[len('skill ' + r.name + ': '):][:200]} "
-                         f"[evidence: {r.evidence_summary()}]")
-        for r in advice:
+        """Task-start text (bounded: ``brief_skills`` skills, ``brief_tokens`` tokens): the admitted skills that
+        match this task -- by the operations and entities their contracts name and the words of the instruction
+        (describe.match_score) -- as ``skill__name(args) -- does ...; verifies ...``, with the request to prefer
+        them over doing the same steps by hand; then, if room is left, advise-route skills as suggestions."""
+        from .describe import brief_lines
+        instruction = getattr(task, "instruction", "") or ""
+        text, shown = brief_lines(self._executable(task), instruction, env_ops=self._env_ops(),
+                                  max_skills=self.brief_skills, max_tokens=self.brief_tokens, prefix=TOOL_PREFIX)
+        self.offered = shown
+        lines = [text] if text else []
+        room = self.brief_tokens * 4 - len(text)
+        advice = [r for r in self._visible(task) if route(r).route == "advise"] if self.show_advice else []
+        for r in advice[: max(0, self.brief_skills - len(shown))]:
             sig = Signature.from_dict(r.signature).render(omit=r.meta.get("pinned_params") or ()) \
                 if r.signature else r.name
-            lines.append(f"- suggestion (not a tool; do the steps yourself if they fit): {sig} -- "
-                         f"{' '.join(r.doc.split())[:300]} [evidence: {r.evidence_summary()}]")
+            line = (f"- suggestion (not a tool; do the steps yourself if they fit): {sig} -- "
+                    f"{' '.join(r.doc.split())[:120]} [evidence: {r.status}]")
+            if len(line) + 1 > room:
+                break
+            room -= len(line) + 1
+            lines.append(line)
         return "\n".join(lines)
 
     def backend_mismatch(self, rec: SkillRecord) -> str:
-        """"" when the record was validated under the family of the active backend; else why it may not run. A
-        skill admitted under one backend (nsbox = real Python; interp / interp-proc = the dialect interpreter) is
-        NOT executed under the other until its regression cases have been re-run there
-        (``admission.revalidate_backend``): the simplest safe rule -- refuse, never re-run cases inside an episode.
-        A record without ``validated_backend`` predates the interpreter: it was validated under nsbox."""
-        active = select_backend(self.backend)
-        validated = str(rec.meta.get("validated_backend") or "nsbox")
-        if backend_family(validated) == backend_family(active) and not validated.startswith("mixed:"):
-            return ""
-        return (f"validated under skill backend {validated!r}, but the active backend is {active!r}: it must be "
-                "re-validated under this backend before it can run")
+        """"" when the record was validated under the family of the active backend; else why it may not run
+        (enforce.backend_mismatch: refuse, never re-run cases inside an episode)."""
+        from .enforce import backend_mismatch
+        return backend_mismatch(rec, self.backend)
 
     def tools(self, task: Any) -> list[ToolSpec]:
+        from .describe import tool_description
         out = []
         self._listed = {}
-        for r in self._visible(task):
-            if route(r).route != "execute" or self.backend_mismatch(r) or r.meta.get("revalidate"):
-                continue                         # SWM3: a record queued for revalidation is not auto-executable
+        for r in self._executable(task):         # SWM3: a record queued for revalidation is not auto-executable
             self._listed[r.name] = (r.version, r.full_digest)
-            desc = (f"{' '.join(r.doc.split())[:600]}\nEvidence: {r.evidence_summary()}. Effects: "
-                    + ", ".join(e.catalogue_id or e.key for e in r.effects)[:400])
-            out.append(ToolSpec(TOOL_PREFIX + r.name, desc, r.tool_schema or {"type": "object", "properties": {}},
+            out.append(ToolSpec(TOOL_PREFIX + r.name, tool_description(r),
+                                r.tool_schema or {"type": "object", "properties": {}},
                                 self._handler(r.name), self.name))
         if self.planner and out:
             from .planner import plan_tool
@@ -143,13 +156,15 @@ class SkillsPlugin(BasePlugin):
     def _reject(self, ctx: Any, name: str, code: str, text: str, **extra: Any) -> ToolResult:
         """A structured refusal: nothing was executed. The decision is kept (``decisions``), logged, and returned to
         the agent after the human-readable sentence."""
+        from .describe import refusal_hint
         d = {"skill": name, "executed": False, "code": code, "reason": text[:400], **extra}
+        d["next"] = refusal_hint(code, establish=extra.get("establish"))      # what the executor can do now
         self.decisions.append(d)
         try:
             ctx.log(self.name, "skill_rejected", **d)
         except Exception:  # noqa: BLE001 -- a context without a log
             pass
-        return ToolResult(False, f"{text}\nDECISION: {json.dumps(d, default=str)[:3000]}")
+        return ToolResult(False, f"{text}\n{d['next']}\nDECISION: {json.dumps(d, default=str)[:3000]}")
 
     # -------------------------------------------------------------------------------------------- execution
     def _handler(self, name: str):
@@ -158,59 +173,17 @@ class SkillsPlugin(BasePlugin):
         return handle
 
     def invoke(self, ctx: RunContext, name: str, args: dict[str, Any], *, _establishing: bool = False) -> ToolResult:
+        """Run one admitted skill for the executor. Every check and the run itself happen in the ONE enforcement
+        entry point, ``enforce.guarded_run`` (policy "admitted"); this method turns its outcome into the tool
+        result, the use record (L3 bookkeeping) and the lifecycle consequences (queue, quarantine)."""
+        from . import enforce
+        from .anchor import digest as log_digest
         rec = self.library.current(name)
-        listed = self._listed.get(name)
-        if rec is None or not rec.admitted or route(rec).route != "execute" or \
-                (listed is not None and listed != (rec.version, rec.full_digest)):
+        if rec is None:
             return self._reject(ctx, name, "NOT_ADMITTED",
                                 f"skill {name} is not available for execution (not admitted at an execute "
                                 "level, or changed since it was listed)")
-        errs = self.library.status_errors(rec) if hasattr(self.library, "status_errors") else []
-        if errs:
-            return self._reject(ctx, name, "STATUS_NOT_VERIFIED",
-                                f"skill {name} is not available for execution: its stored status is not supported "
-                                f"by its provenance, evidence and lifecycle history ({errs[0]})", errors=errs[:4])
-        mismatch = self.backend_mismatch(rec)
-        if mismatch:
-            self._queue(rec, "BACKEND_CHANGED", mismatch)
-            return self._reject(ctx, name, "BACKEND_CHANGED",
-                                f"skill {name} is not available for execution: {mismatch}")
-        try:
-            a = coerce_args(Signature.from_dict(rec.signature), args) if rec.signature else dict(args)
-        except ArgumentError as e:
-            return self._reject(ctx, name, "ARGUMENT_TYPE", f"bad arguments for {name}: {e}")
-        pins = rec.meta.get("pinned_params") or {}
-        from .equivalence import norm_value
-        bad = [k for k, d in pins.items() if k in a and norm_value(a[k]) != norm_value(d)]
-        if bad:
-            return self._reject(ctx, name, "ARGUMENT_TYPE",
-                                f"bad arguments for {name}: parameter(s) {bad} were never validated with a value "
-                                "other than their default; they are pinned to it")
-        contract = rec.meta.get("contract")
-        if rec.writes() and not isinstance(contract, dict):
-            return self._reject(ctx, name, "NO_CONTRACT",
-                                f"skill {name} has no runtime effect contract (admitted before review 3); "
-                                "it must be re-validated before it can run")
-        pending = rec.meta.get("revalidate")
-        if pending:
-            return self._reject(ctx, name, "REVALIDATION_PENDING",
-                                f"skill {name} is queued for revalidation ({pending.get('code')}: "
-                                f"{pending.get('reason')}); it is not executed until its cases pass again")
-        fc = rec.contract if (self.enforce_contract and rec.contract) else None      # SWM3 first-class contract
-        if fc is not None:
-            from .skill_contract import staleness
-            code, detail = staleness(rec, self.library, self.adapter, self._map())
-            if code:
-                self._queue(rec, code, detail)
-                return self._reject(ctx, name, code, f"skill {name} is not executed: {detail}. It is queued for "
-                                                     "revalidation. Nothing was written.")
-        try:
-            sources = self.library.sources_for(rec)
-        except Exception as e:  # noqa: BLE001 -- a component stopped being admitted since the listing
-            self._queue(rec, "DEPENDENCY_CHANGED", str(e))
-            return self._reject(ctx, name, "DEPENDENCY_CHANGED", f"skill {name} is not available: {e}")
         src = f"skill:{name}"
-        caps = [e.key for e in rec.effects]
 
         def execute(action: str, x: dict) -> tuple[bool, Any]:
             return ctx.execute(action, x, source=src)
@@ -218,32 +191,33 @@ class SkillsPlugin(BasePlugin):
         def probe_execute(action: str, x: dict) -> tuple[bool, Any]:
             return ctx.execute(action, x, source="probe:skills")
 
-        dry_log: list[dict[str, Any]] = []
-        dry_fail = ""
-        if self.precheck and rec.pre:
-            pc = pre_holds(rec, sources, a, self.adapter, execute, limits=self.limits, backend=self.backend,
-                           log_out=dry_log)
-            if not pc.holds:
-                dry_fail = pc.reason
-        before: dict[str, Any] = {}
-        pre_info: dict[str, Any] | None = None
-        pd = None
-        if fc is not None:
-            from . import enforce
-            pd = enforce.check_pre(fc, a, log=dry_log, smap=self._map(), known=enforce.known_ops(self.adapter, caps),
-                                   probe=enforce.probe_for(self.adapter, probe_execute, caps,
-                                                           max_probes=self.max_probes))
-        if dry_fail and (pd is None or pd.allow):
-            # the skill's own require() stopped the dry run (a condition the contract has no predicate for)
-            use = {"skill": name, "version": rec.version, "ok": False, "pre": False, "reason": dry_fail,
-                   **self.context}
-            self.uses.append(use)
-            ctx.log(self.name, "skill_pre_failed", skill=name, reason=dry_fail)
-            return self._reject(ctx, name, "PRECONDITION_FALSE",
-                                f"skill {name} does not apply here (precondition): {dry_fail}. "
-                                "Nothing was written.", source="dry_run")
-        if pd is not None:
-            if not pd.allow and pd.code == "PRECONDITION_FALSE" and not _establishing:
+        ex = enforce.guarded_run(self.library, self.adapter, rec, args, execute, policy="admitted",
+                                 probe_execute=probe_execute, enforce_contract=self.enforce_contract,
+                                 precheck=self.precheck, limits=self.limits, max_actions=self.max_actions,
+                                 backend=self.backend, smap=self._map(), max_probes=self.max_probes,
+                                 pinned=self._listed.get(name))
+        a, fc, pd = ex.args, ex.contract, ex.pre
+        rec = ex.rec if ex.rec is not None else rec
+        if ex.rejected is not None:
+            rj = dict(ex.rejected)
+            code, reason = rj.pop("code"), rj.pop("reason")
+            queue = rj.pop("queue", None)
+            source = rj.pop("source", None)
+            if queue:
+                self._queue(rec, *queue)
+            if code not in ("PRECONDITION_FALSE", "PRECONDITION_UNKNOWN"):
+                return self._reject(ctx, name, code, reason, **rj)
+            if source == "dry_run":
+                # the skill's own require() stopped the dry run (a condition the contract has no predicate for)
+                use = {"skill": name, "version": rec.version, "ok": False, "pre": False, "reason": reason,
+                       **self.context}
+                self.uses.append(use)
+                ctx.log(self.name, "skill_pre_failed", skill=name, reason=reason)
+                return self._reject(ctx, name, "PRECONDITION_FALSE",
+                                    f"skill {name} does not apply here (precondition): {reason}. "
+                                    "Nothing was written.", source="dry_run")
+            pd_extra: dict[str, Any] = {}
+            if pd.code == "PRECONDITION_FALSE" and not _establishing:
                 establish = self._establishers(pd, a, name)
                 if self.auto_establish and establish:
                     from .planner import achieve
@@ -255,37 +229,16 @@ class SkillsPlugin(BasePlugin):
                         return self.invoke(ctx, name, args, _establishing=True)
                     establish = establish + [{"attempted": True, "result": res.get("explanation")}]
                 pd_extra = {"establish": establish}
-            else:
-                pd_extra = {}
-            if not pd.allow:
-                use = {"skill": name, "version": rec.version, "ok": False, "pre": False, "reason": pd.reason,
-                       "code": pd.code, **self.context}
-                self.uses.append(use)
-                ctx.log(self.name, "skill_pre_failed", skill=name, reason=pd.reason, code=pd.code)
-                what = "does not apply here (precondition is FALSE)" if pd.code == "PRECONDITION_FALSE" else \
-                    "is not executed automatically (applicability UNKNOWN)"
-                return self._reject(ctx, name, pd.code, f"skill {name} {what}: {pd.reason}. Nothing was written.",
-                                    failed=pd.failed[:4], dry_run=dry_fail or None, **pd_extra)
-            before, pre_info = pd.before, pd.to_dict()
-        logs: list[dict[str, Any]] = []
-        retried = False
-        while True:
-            broker = EffectBroker(execute, caps, key_fn=self.adapter.action_key,
-                                  is_write=self.adapter.is_write, max_actions=self.max_actions,
-                                  contract=contract if rec.writes() else None, skill_args=a,
-                                  normalize=self.adapter.normalize_request)
-            run = run_sandboxed(sources, name, a, broker, limits=self.limits, backend=self.backend)
-            if run.ok and broker.checker is not None:
-                # review 4: a run that reports success wrote every distinct element of a count list exactly once
-                broker.contract_violations.extend(broker.checker.finish())
-            logs += broker.log
-            if fc is None or run.ok or retried or broker.contract_violations:
-                break
-            from . import enforce
-            rc = enforce.recovery(fc, logs)
-            if rc["policy"] != "retry_once" or not rc["writes_executed"]:
-                break                                # never re-run after a non-idempotent write; and a run that
-            retried = True                           # wrote nothing is handed back to the agent, not looped
+            use = {"skill": name, "version": rec.version, "ok": False, "pre": False, "reason": pd.reason,
+                   "code": pd.code, **self.context}
+            self.uses.append(use)
+            ctx.log(self.name, "skill_pre_failed", skill=name, reason=pd.reason, code=pd.code)
+            what = "does not apply here (precondition is FALSE)" if pd.code == "PRECONDITION_FALSE" else \
+                "is not executed automatically (applicability UNKNOWN)"
+            return self._reject(ctx, name, pd.code, f"skill {name} {what}: {pd.reason}. Nothing was written.",
+                                failed=pd.failed[:4], dry_run=ex.dry_fail or None, **pd_extra)
+        pre_info = pd.to_dict() if pd is not None else None
+        run, broker, logs, retried = ex.run, ex.broker, ex.logs, ex.retried
         suspect = ""
         if broker.contract_violations:
             suspect = "contract violation at use: " + broker.contract_violations[0]
@@ -294,7 +247,8 @@ class SkillsPlugin(BasePlugin):
             try:
                 if hasattr(self.library, "quarantine"):     # SWM3: machine-readable reason; previous version back
                     self.library.quarantine(rec, "CONTRACT_VIOLATION", suspect[:300],
-                                            detail={"violations": broker.contract_violations[:5]})
+                                            detail={"violations": broker.contract_violations[:5]},
+                                            adapter=self.adapter, smap=self._map())
                 else:
                     self.library.set_status(rec, "suspect", suspect[:300])
             except Exception as e:  # noqa: BLE001 -- recorded in the use either way
@@ -314,13 +268,9 @@ class SkillsPlugin(BasePlugin):
         rb_hold = None if not readbacks else all(r["holds"] for r in readbacks)
         # ---- SWM3: postconditions, effect changes and invariants against what is actually observable now
         post_state, failure = None, None
-        wrote = [x for x in logs if x["verdict"] == "executed" and x.get("write")]     # reached the environment
         if fc is not None:
-            from . import enforce
-            if run.ok or wrote:
-                pr = enforce.check_post(fc, a, log=broker.log, before=before, smap=self._map(),
-                                        probe=enforce.probe_for(self.adapter, probe_execute, caps,
-                                                                max_probes=self.max_probes))
+            pr = ex.post
+            if pr is not None:
                 post_state = pr.state
                 if pr.state != "TRUE":
                     failure = {"code": pr.code if run.ok else "PARTIAL_EXECUTION", "failed": pr.failed[:4],
@@ -338,11 +288,13 @@ class SkillsPlugin(BasePlugin):
                "pre": True, "readbacks_hold": rb_hold,
                "error": run.error[:300], "violations": run.violations[:5], "n_actions": len(logs),
                "contract_violations": broker.contract_violations[:5], "args": a, "backend": run.backend,
-               **self.context}
+               "log_digest": log_digest(logs), **self.context}
         if fc is not None:
             use.update({"route": "execute", "contract_version": fc.get("version"), "pre_check": pre_info,
                         "post": post_state, "failure": failure, "retried": retried,
-                        "unverified": bool(run.ok and post_state == "UNKNOWN")})
+                        "contract_digest": rec.contract_digest,
+                        "unverified": bool(run.ok and post_state == "UNKNOWN"),
+                        "deferred_component_checks": ex.deferred[:6] or None})
         self.uses.append(use)
         ctx.log(self.name, "skill_use", **use)
         obs = {"ok": ok, "result": run.result if ok or fc is None else None, "error": run.error[:500] or None,
@@ -353,8 +305,11 @@ class SkillsPlugin(BasePlugin):
             obs.update({"postconditions": post_state, "failure": failure})
             if not ok and run.ok:
                 obs["claimed_result"] = run.result       # what the skill returned; NOT confirmed by observation
+            if failure is not None:
+                from .describe import FAILED_HINT
+                obs["next"] = FAILED_HINT
         if fc is None:
-            obs["ok"] = run.ok                           # pre-SWM3 records: the run's own flag, as before
+            obs["ok"] = run.ok                           # contract enforcement switched off: the run's own flag
         return ToolResult(ok, json.dumps(obs, default=str)[:6000])
 
     def _queue(self, rec: SkillRecord, code: str, reason: str) -> None:
@@ -392,6 +347,7 @@ class SkillsPlugin(BasePlugin):
                 code = str((u.get("failure") or {}).get("code") or "")
                 out.append(record_use(self.library, rec, ok=u["ok"], readbacks_hold=u.get("readbacks_hold"),
                                       episode_ok=episode_ok, run_id=self.run_id, detail=u,
+                                      adapter=self.adapter, smap=self._map(),
                                       code={"POSTCONDITION_FALSE": "POSTCONDITION_FAILED",
                                             "INVARIANT_VIOLATED": "INVARIANT_FAILED",
                                             "PARTIAL_EXECUTION": "POSTCONDITION_FAILED"}.get(code, "")))

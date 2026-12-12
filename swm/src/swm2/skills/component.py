@@ -66,6 +66,27 @@ from .record import ADMITTED, STATUSES
 NULL_DIGEST = hashlib.sha256(b"null-skills").hexdigest()[:16]     # = swm2.core.skills_slot.NullSkills().digest()
 
 
+def _persistent_map(root: Path) -> Any:
+    """A loader of the system's persistent structural map (``<root>/smap/map.json``), or None when there is none.
+    Re-read when the file changes; an unreadable map is "no map"."""
+    path = root / "smap" / "map.json"
+    if not path.exists():
+        return None
+    state: dict[str, Any] = {"sig": None, "map": None}
+
+    def load() -> Any:
+        try:
+            st = path.stat()
+            sig = (st.st_size, st.st_mtime_ns)
+            if sig != state["sig"]:
+                from swm2.smap.store import load_map
+                state["map"], state["sig"] = load_map(path), sig
+        except (OSError, ValueError):
+            state["map"] = None
+        return state["map"]
+    return load
+
+
 class SkillsComponent:
     def __init__(self, root: str | Path) -> None:
         self.ckpt_root = Path(root)
@@ -74,14 +95,30 @@ class SkillsComponent:
         self.system: Any = None
         self._manifest: dict[str, Any] = {}
         self._plugin: SkillsPlugin | None = None
+        self.auto: Any = None                   # auto.SkillAcquisition when automatic acquisition is on
+        self.bind_error = ""
 
     # ================================================================================================= binding
     def bind(self, system: Any, *, llm: Any = None, dev: Any = None, adapter: Any = None, run_id: str = "",
              allow_fake: bool | None = None, ledger: Any = None, max_l2: int = 3, plugin_k: int = 8,
-             data_dir: str | Path | None = None, planner_tool: bool = False, enforce_contract: bool = True,
-             revalidate_on_bind: bool = True, smap: Any = None) -> "SkillsComponent":
+             data_dir: str | Path | None = None, planner_tool: bool | None = None,
+             enforce_contract: bool | None = None, revalidate_on_bind: bool = True, smap: Any = None,
+             anchor_key: Any = None, auto: bool | None = None,
+             auto_options: dict[str, Any] | None = None) -> "SkillsComponent":
         """Attach to a running system. ``llm``: the synthesis/repair model (default: the system's learner model).
-        ``allow_fake``: default True exactly when that model is a fake (mechanics runs)."""
+        ``allow_fake``: default True exactly when that model is a fake (mechanics runs).
+
+        Audit round 2: ``planner_tool`` / ``enforce_contract`` default to the system's configuration
+        (``SWMConfig.skills_planner`` = False, ``SWMConfig.skills_enforce_contract`` = True); ``smap`` defaults to
+        the system's persistent structural map (``<root>/smap``) when one exists, so that the interface hashes of
+        the contracts use the learned map; ``anchor_key``: the library's integrity-anchor key file (anchor.py)."""
+        cfg = getattr(system, "config", None)
+        if planner_tool is None:
+            planner_tool = bool(getattr(cfg, "skills_planner", False))
+        if enforce_contract is None:
+            enforce_contract = bool(getattr(cfg, "skills_enforce_contract", True))
+        if smap is None:
+            smap = _persistent_map(Path(system.root))
         from .adapters import adapter_for
         self.system = system
         self.data = Path(data_dir) if data_dir else Path(system.root) / "skills"
@@ -91,11 +128,13 @@ class SkillsComponent:
         self.llm = llm if llm is not None else getattr(system, "learner_llm", None)
         self.origin = origin_of(self.llm) if self.llm is not None else "fake"
         self.allow_fake = (self.origin == "fake") if allow_fake is None else bool(allow_fake)
-        self.run_id = run_id or f"swm2skills_{Path(system.root).name}"
+        self.run_id = run_id or str(self._manifest.get("run_id") or "") or f"swm2skills_{Path(system.root).name}"
         self.log = LLMCallLog(self.data / "llm_calls.jsonl")
         self.library = SkillLibrary(system.repo, self.log, author="learner/L2", ledger=ledger,
-                                    allow_fake=self.allow_fake)
+                                    allow_fake=self.allow_fake, anchor_key=anchor_key)
         self.validator = Validator(self.adapter, run_id=self.run_id, audit=AuditLog(self.data / "audit.jsonl"))
+        self.smap = smap
+        self.validator.smap = self._smap()      # admission.derive_contract: interface hashes over the learned map
         self.traces = TraceStore()
         n_keep = self._manifest.get("n_traces")
         p = self.data / "traces.jsonl"
@@ -120,10 +159,62 @@ class SkillsComponent:
         self.name = "swm2.skills"
         self._event("bind", run_id=self.run_id, origin=self.origin, allow_fake=self.allow_fake,
                     adapter=getattr(self.adapter, "name", "?"), n_traces=len(self.traces.all()))
+        # automatic acquisition (auto.py; SWMConfig.skills_auto): the durable job state is the checkpointed one
+        self.auto = None
+        if auto is None:
+            auto = bool(getattr(cfg, "skills_auto", False))
+        if auto:
+            from .auto import SkillAcquisition
+            opts = {k[len("skills_auto_"):]: getattr(cfg, k) for k in (
+                "skills_auto_max_synth_per_task", "skills_auto_budget_usd", "skills_auto_min_instances")
+                if getattr(cfg, k, None) is not None}
+            self.auto = SkillAcquisition(self, **{**opts, **(auto_options or {})})
+            self.auto.recover(self._manifest.get("auto"), have_checkpoint=bool(self._manifest))
         queued = self.queue_stale()
         if queued and revalidate_on_bind:
             self.revalidate_pending()
         return self
+
+    def ensure_bound(self, system: Any, dev: Any = None, **kw: Any) -> bool:
+        """Bind with defaults if not bound yet (called by ``SWMv2.run_task``, where a ``dev`` is available, so that
+        a system constructed or loaded with ``skills="auto"`` needs no manual ``bind``). The synthesis model is
+        ``system.skills_llm`` when the caller set one (a fake writer in mechanics runs), else the system's learner
+        model, booked under the usage role ``learner_skills``. -> whether the component is bound now.
+        Binding is attempted when the configuration asks for automatic acquisition or when the checkpoint shows the
+        component was bound before (admitted skills must come back after a restart)."""
+        if self.bound:
+            return True
+        cfg = getattr(system, "config", None)
+        if dev is None or not (getattr(cfg, "skills_auto", False) or self._manifest.get("run_id") or kw):
+            return False
+        try:
+            bind_system(system, dev, **kw)
+        except Exception as e:  # noqa: BLE001 -- e.g. no skill adapter for this environment: stays dormant
+            self.bind_error = f"{type(e).__name__}: {e}"[:300]
+            return False
+        return self.bound
+
+    def known_episode(self, episode_id: str) -> bool:
+        """Is ``episode_id`` (``ep0007``) an episode of the loaded system (in its checkpointed state)?"""
+        try:
+            return any(str(x).endswith(f":{episode_id}") for x in self.system.state.get("episode_ids") or [])
+        except Exception:  # noqa: BLE001
+            return True
+
+    def after_learning(self, *, episode_id: str = "", learn: bool = True, **kw: Any) -> dict[str, Any] | None:
+        """Post-task hook of ``SWMv2.run_task`` (after L2, before the checkpoint): enqueue and run the automatic
+        acquisition job of this episode. It never breaks the task. -> the job reports, or None when off."""
+        if not self.bound or self.auto is None:
+            return None
+        self._set_time(self._t())
+        try:
+            with self._author("learner/L2"):
+                self.auto.enqueue(episode_id, learn=learn)
+                jobs = self.auto.drain() if learn else []
+        except Exception as e:  # noqa: BLE001
+            self._event("auto_error", episode=episode_id, error=f"{type(e).__name__}: {e}"[:500])
+            return {"error": f"{type(e).__name__}: {e}"[:500]}
+        return {"jobs": jobs, "status": {k: v for k, v in self.auto.status().items() if k != "parked"}}
 
     # ================================================================================================= SWM3
     def queue_stale(self) -> list[dict[str, Any]]:
@@ -249,8 +340,12 @@ class SkillsComponent:
                 f.write(json.dumps(tr.to_dict(), default=str) + "\n")
             self._n_lines += 1
             self.kit._units = None
+        from .metrics import episode_metrics
+        m = episode_metrics(episode)
         self._event("capture", episode=episode_id, instance=ref, captured=captured,
-                    n_steps=len(getattr(episode, "transitions", []) or []), feedback=fb)
+                    n_steps=len(getattr(episode, "transitions", []) or []), feedback=fb,
+                    offered=list(getattr(self._plugin, "offered", []) or []),
+                    use={k: m[k] for k in ("own_actions", "skill_actions", "probe_actions", "invocations")})
         # L3 use evidence: this episode's skill uses, now that the scalar feedback is known
         settled = []
         if self._plugin is not None and self._plugin.uses:
@@ -311,6 +406,10 @@ class SkillsComponent:
             return
         man = {"format": "swm2.skills.component/1", "run_id": self.run_id, "n_traces": self._n_lines,
                "digest": self.digest(), "status": self.status(), "data_dir": str(self.data)}
+        if getattr(self, "auto", None) is not None:
+            man["auto"] = self.auto.snapshot()
+        elif self._manifest.get("auto"):
+            man["auto"] = self._manifest["auto"]     # kept across a run that had automatic acquisition off
         self._manifest = man
         (d / "skills.json").write_text(json.dumps(man, indent=1, sort_keys=True, default=str))
 
@@ -361,9 +460,43 @@ class SkillsComponent:
                 "counted": len(learned)}
 
 
+def bind_system(system: Any, dev: Any, *, run_id: str = "", llm: Any = None, fake: bool = False,
+                adapter: Any = None, **kw: Any) -> Any:
+    """THE way to bring the skills component of a system alive (runners call this; ``SWMv2.run_task`` calls it with
+    defaults through ``ensure_bound``). No-op for a system without the component (``skills=None``).
+
+    * adapter: ``adapter`` or ``adapters.adapter_for(dev)`` (toy, AutomationBench, ServeLearnBench);
+    * synthesis model: ``llm``; else ``system.skills_llm``; else, with ``fake``, the template writer of fakes.py
+      (mechanics only); else the system's learner model, metered under the role ``learner_skills`` (None in a
+      frozen system: admitted skills are still served and executed, nothing is synthesised);
+    * the structural map: the system's persistent one when it exists (``bind`` default);
+    * automatic acquisition: ``SWMConfig.skills_auto`` (``bind`` default)."""
+    comp = getattr(system, "skills", None)
+    if not hasattr(comp, "bind"):
+        return comp
+    if llm is None:
+        llm = getattr(system, "skills_llm", None)
+    if llm is None and fake:
+        from .fakes import TemplateSkillWriter
+        llm = TemplateSkillWriter()
+    if llm is None and getattr(system, "learner_llm", None) is not None:
+        base = getattr(system.learner_llm, "llm", system.learner_llm)
+        try:
+            from swm2.core.metering import Metered
+            llm = Metered(base, system.usage, "learner_skills")
+        except Exception:  # noqa: BLE001 -- a system object without a usage book
+            llm = base
+    if adapter is None:
+        from .adapters import adapter_for
+        adapter = adapter_for(dev)
+    if "smap" not in kw and getattr(system, "smap", None) is not None:
+        kw["smap"] = system.smap
+    return comp.bind(system, llm=llm, dev=dev, adapter=adapter, run_id=run_id, **kw)
+
+
 def make_component(root: str | Path) -> SkillsComponent:
     """Factory for ``swm2.core.skills_slot.load_skills("auto", root)``: a dormant component (see module docstring)."""
     return SkillsComponent(root)
 
 
-__all__ = ["SkillsComponent", "make_component", "NULL_DIGEST"]
+__all__ = ["SkillsComponent", "make_component", "bind_system", "NULL_DIGEST"]

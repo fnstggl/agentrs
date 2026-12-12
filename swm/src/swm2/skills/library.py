@@ -31,6 +31,18 @@ admitted level) only if all of these hold:
   second. The other kinds are verified only against the library's own call log and cost ledger (fixed at open).
 A record with any other provenance -- in particular none -- is refused with ``ProvenanceError``.
 
+Audit round 2 (SK-01): an admitted status is DERIVED at every read (``status_errors``), never trusted as stored. A
+record counts as admitted only if (a) its lifecycle history is an intact hash chain from the proposal through every
+rung, with legal transitions and reasons, ending in the stored status and naming the digest of the current contract;
+(b) every passing evidence item resolves -- in every mode, ``allow_fake`` included -- to a line of the append-only
+run log (``anchor.RunLog``: run id, backend, case id, broker-log digest) that verifies and whose digest matches;
+(c) that line is a run of this record id and this code digest; (d) provenance verifies; (e) the record's integrity
+anchor verifies (an HMAC over the stored payload under a key kept OUTSIDE the system root); (f) its contract is one
+that a recorded contract-rung run passed. ``set_status`` applies the same derivation before it stores an admitted
+level. A record that fails is not listed, not executed and never the base of a library write; ``heal`` puts back the
+last state the library itself wrote, ``admission.migrate_unverified`` re-validates what has none (legacy records, a
+library moved from another machine). The threat model is stated in anchor.py.
+
 Admission is protocol-enforced as in hermit's capabilities.py (only admitted tools are discoverable; invoke re-checks
 admission; Apache-2.0, see NOTICE): ``admitted()`` is the only list the runtime plugin reads.
 """
@@ -46,9 +58,10 @@ from swm.llm import extract_json
 from swm2.knowledge import Entry, Repository, Scope
 
 from .llmlog import LedgerIndex, LLMCallLog
+from . import anchor as _anchor
 from . import lifecycle
 from .record import (ADMITTED, ENTRY_STATUS, L2_MIN_INSTANCES, L3_USES_FOR_TRUSTED, LEVEL_RANK, PAYLOAD_TYPE,
-                     EvidenceItem, SkillRecord, StatusError, check_transition, code_digest, record_id)
+                     EvidenceItem, SkillRecord, StatusError, check_transition, code_digest, record_id, route_for)
 
 SKILL_PURPOSES = ("skill_synthesize", "skill_repair")
 
@@ -101,7 +114,16 @@ TRANSFORMS: dict[str, Callable[[str], str]] = {"dictify_bodies": _dictify}
 class SkillLibrary:
     def __init__(self, repo: Repository, call_log: LLMCallLog | None = None, *, author: str = "learner",
                  v1_ledger: str | Path | None = None, ledger: str | Path | LedgerIndex | None = None,
-                 allow_fake: bool = False):
+                 allow_fake: bool = False, anchor_key: str | Path | bytes | None = None,
+                 run_log: str | Path | None = None):
+        # audit round 2 (SK-01): the integrity anchor (anchor.py). ``anchor_key``: the key bytes, or the path of the
+        # key file (default: SWM_SKILLS_ANCHOR_KEY, else the user's state directory -- never inside the system
+        # root); ``run_log``: the append-only log of validation runs (default: next to the LLM call log, else next
+        # to the repository)
+        self._anchor_key_src = anchor_key
+        self._key_bytes: bytes | None = anchor_key if isinstance(anchor_key, (bytes, bytearray)) else None
+        self._run_log_path = Path(run_log) if run_log else None
+        self._runs: _anchor.RunLog | None = None
         self.repo = repo
         self.call_log = call_log
         self.author = author
@@ -118,6 +140,152 @@ class SkillLibrary:
         repo = Repository.open(root) if (root / "repo.json").exists() else Repository.init(root)
         log = call_log if isinstance(call_log, LLMCallLog) or call_log is None else LLMCallLog(call_log)
         return cls(repo, log, **kw)
+
+    # -------------------------------------------------------------------------------------------- integrity anchor
+    def _data_dir(self) -> Path:
+        if self.call_log is not None and getattr(self.call_log, "path", None) is not None:
+            return Path(self.call_log.path).parent
+        return Path(self.repo.root).parent
+
+    @property
+    def _key(self) -> bytes:
+        if self._key_bytes is None:
+            roots = [Path(self.repo.root)]
+            if self.call_log is not None and getattr(self.call_log, "path", None) is not None:
+                roots.append(Path(self.call_log.path).parent)      # the data directory of the system root
+            self._key_bytes = bytes(_anchor.load_key(self._anchor_key_src, forbid_under=roots))
+        return self._key_bytes
+
+    @property
+    def runs(self) -> "_anchor.RunLog":
+        """The append-only run log (anchor.RunLog): validation runs and settled uses, each line MACed."""
+        if self._runs is None:
+            self._runs = _anchor.RunLog(self._run_log_path or (self._data_dir() / _anchor.RUN_LOG_NAME), self._key)
+        return self._runs
+
+    def record_run(self, rec: SkillRecord, *, level: str, case: str = "", verdict: str, backend: str = "",
+                   run_id: str = "", log: Any = None, log_digest: str = "",
+                   detail: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Append one run of ``rec`` to the run log. Called by the code that RAN it (admission.Validator cases, the
+        static gate, the contract rung, maintain.record_use) -- never with a verdict taken from stored data."""
+        return self.runs.append(record_id=rec.record_id, code_digest=rec.digest, level=level, case=case,
+                                verdict=verdict, backend=backend, run_id=run_id, log=log, log_digest=log_digest,
+                                detail=detail)
+
+    def attest(self, rec: SkillRecord, item: EvidenceItem, *, log: Any = None, log_digest: str = "",
+               backend: str = "", detail: dict[str, Any] | None = None) -> EvidenceItem:
+        """Record the run behind an evidence item and tie the item to it (``detail["run"] = {id, log_digest}``)."""
+        row = self.record_run(rec, level=item.level, case=item.case, verdict=item.verdict, backend=backend,
+                              run_id=item.run_id, log=log, log_digest=log_digest, detail=detail)
+        item.detail = {**(item.detail or {}), "run": {"id": row["id"], "log_digest": row["log_digest"]}}
+        return item
+
+    def resolve_evidence(self, rec: SkillRecord, item: EvidenceItem) -> tuple[dict[str, Any] | None, str]:
+        """(the verified run-log row behind ``item``, "") or (None, why the item does not count): the row must
+        exist, verify under the anchor key, be a run of THIS record and THIS code, of the item's level, case and
+        verdict, and carry the broker-log digest the item states."""
+        ref = (item.detail or {}).get("run") if isinstance(item.detail, dict) else None
+        if not isinstance(ref, dict) or not ref.get("id"):
+            return None, "it names no recorded run"
+        row, why = self.runs.get(str(ref["id"]))
+        if row is None:
+            return None, why
+        if row["record_id"] != rec.record_id:
+            return None, f"run {row['id']} is a run of {row['record_id']}, not of this record"
+        if row["code_digest"] != rec.digest:
+            return None, f"run {row['id']} validated other code (digest {row['code_digest'][:12]})"
+        if (row["level"], row["case"], row["verdict"]) != (item.level, item.case, item.verdict):
+            return None, f"run {row['id']} is {row['level']} {row['case']!r} {row['verdict']}, not what the item says"
+        if row["log_digest"] != ref.get("log_digest"):
+            return None, f"run {row['id']}: the broker-log digest does not match the recorded run"
+        return row, ""
+
+    def anchor_errors(self, rec: SkillRecord) -> list[str]:
+        """Why the stored record is not the one this library last wrote ([] = it is): the HMAC over its payload."""
+        a = rec.meta.get("anchor") if isinstance(rec.meta, dict) else None
+        if not isinstance(a, dict) or not a.get("mac"):
+            return ["integrity anchor: the record carries no anchor (written outside the library API, or before "
+                    "anchoring: it must be re-validated -- admission.migrate_unverified)"]
+        if a.get("key_id") != _anchor.key_id(self._key):
+            return ["integrity anchor: the record was anchored under another key (a library moved from another "
+                    "machine or account: it must be re-validated here -- admission.migrate_unverified)"]
+        import hmac as _hmac
+        if not _hmac.compare_digest(str(a.get("mac")), _anchor.payload_mac(self._key, rec.to_payload())):
+            return ["integrity anchor: the stored record differs from what the library wrote (edited outside the "
+                    "library API)"]
+        return []
+
+    def last_anchored(self, rid: str, *, limit: int = 200) -> SkillRecord | None:
+        """The NEWEST state of record ``rid`` in the repository's history whose integrity anchor verifies: the last
+        state this library itself wrote (None: none within ``limit`` snapshots). Never an older state than the
+        newest anchored one -- a record the library quarantined is not "restored" to an earlier admitted state."""
+        from swm2.knowledge.repository import parse_files
+        git = self.repo.git
+        try:
+            snaps = self.repo.history(limit)
+        except Exception:  # noqa: BLE001
+            return None
+        seen: set[str] = set()
+        for snap in snaps:
+            try:
+                files = [(p, b) for p, b in git.ls_tree(snap.snapshot_id, "entries/skill")
+                         if p.rsplit("/", 1)[-1] in (f"{rid}.md", f"{rid}.payload.json")]
+                key = "|".join(sorted(b for _, b in files))
+                if not files or key in seen:
+                    continue
+                seen.add(key)
+                blobs = git.cat_blobs(sorted({b for _, b in files}))
+                ents, _ = parse_files({p: blobs[b].decode("utf-8") for p, b in files})
+            except Exception:  # noqa: BLE001 -- an unreadable snapshot is skipped
+                continue
+            e = ents.get(rid)
+            if e is None or e.payload_type != PAYLOAD_TYPE:
+                continue
+            try:
+                r = SkillRecord.from_payload(e.payload)
+            except Exception:  # noqa: BLE001
+                continue
+            if r.record_id == rid and not self.anchor_errors(r):
+                return r
+        return None
+
+    def heal(self, rid: str, *, t: int | None = None) -> SkillRecord | None:
+        """When the stored record ``rid`` was changed outside the library API (its anchor does not verify), write
+        back the last state the library itself wrote (``last_anchored``) -- the hand edit is reverted, in either
+        direction -- and return it. None: the stored record verifies (nothing to do), or no anchored state exists
+        (a legacy or foreign record: ``admission.migrate_unverified``)."""
+        stored = self._by_id(rid)
+        if stored is None or not self.anchor_errors(stored):
+            return None
+        good = self.last_anchored(rid)
+        if good is None:
+            return None
+        with self.repo.transaction(f"skill {rid}: restored the last state written by the library (an edit made "
+                                   "outside the library API was reverted)", t=t, author=self.author) as tx:
+            tx.put(self._entry(good))
+        self._status_cache.clear()
+        return good
+
+    def _trusted(self, rid: str) -> SkillRecord | None:
+        """The stored record for a library WRITE: one whose anchor verifies. A record edited outside the API is
+        never the base of a write (its edits would be re-anchored): it is healed first, else the write is
+        refused."""
+        stored = self._by_id(rid)
+        if stored is None:
+            return None
+        errs = self.anchor_errors(stored)
+        if errs:
+            healed = self.heal(rid)
+            if healed is None:
+                raise StatusError(f"{rid}: the stored record does not verify ({errs[0]}); nothing is written on "
+                                  "top of it")
+            return healed
+        return stored
+
+    def _stamp(self, rec: SkillRecord) -> None:
+        rec.meta = {k: v for k, v in (rec.meta or {}).items() if k != "anchor"}
+        rec.meta["anchor"] = {"alg": _anchor.ALG, "key_id": _anchor.key_id(self._key),
+                              "mac": _anchor.payload_mac(self._key, rec.to_payload())}
 
     # -------------------------------------------------------------------------------------------- reading
     def _view(self):
@@ -181,7 +349,11 @@ class SkillLibrary:
             size = self.call_log.path.stat().st_size if self.call_log is not None else 0
         except OSError:
             size = -1
-        key = json.dumps([rec.to_payload(), self.allow_fake, size], sort_keys=True, default=str)
+        try:
+            rsize = self.runs.path.stat().st_size
+        except OSError:
+            rsize = -1
+        key = json.dumps([rec.to_payload(), self.allow_fake, size, rsize], sort_keys=True, default=str)
         key = code_digest(key)
         if key not in self._status_cache:
             if len(self._status_cache) > 512:
@@ -189,25 +361,45 @@ class SkillLibrary:
             self._status_cache[key] = self._status_errors(rec)
         return list(self._status_cache[key])
 
-    def _status_errors(self, rec: SkillRecord) -> list[str]:
+    def _status_errors(self, rec: SkillRecord, *, anchored: bool = True) -> list[str]:
+        """The derivation of an admitted status (audit round 2, SK-01). ``anchored=False``: for a record that is
+        about to be written by this API (its anchor is computed at the write)."""
         errs = lifecycle.verify_history(rec)
+        if anchored:
+            errs += self.anchor_errors(rec)
         errs += [f"provenance: {e}" for e in self.verify_provenance(rec)]
         by_id = {c.case_id: c for c in rec.regression_cases}
-        if not rec.evidence_at("S"):
+        ok: list[EvidenceItem] = []                     # the passing items that resolve to a recorded run
+        for i, e in enumerate(rec.evidence):
+            if e.verdict != "pass" or e.level not in ("S", "L1", "L2", "L3", "C"):
+                continue
+            row, why = self.resolve_evidence(rec, e)
+            if row is None:
+                errs.append(f"evidence item {i} ({e.level} {e.case!r} pass) does not resolve to a recorded "
+                            f"validation run: {why}")
+            else:
+                ok.append(e)
+
+        def at(level: str) -> list[EvidenceItem]:
+            return [e for e in ok if e.level == level]
+        if not at("S"):
             errs.append("no passing static-gate evidence")
-        l1 = [e for e in rec.evidence_at("L1") if e.case in by_id and by_id[e.case].level == "L1"]
+        l1 = [e for e in at("L1") if e.case in by_id and by_id[e.case].level == "L1"]
         if not l1:
             errs.append("no passing L1 case among the record's regression cases")
         level = rec.status
         if level in ("admitted_L2", "trusted"):
             source = {c.instance_ref for c in rec.regression_cases if c.level == "L1"}
-            inst = {by_id[e.case].instance_ref for e in rec.evidence_at("L2")
+            inst = {by_id[e.case].instance_ref for e in at("L2")
                     if e.case in by_id and by_id[e.case].level == "L2"} - source
             if len(inst) < L2_MIN_INSTANCES:
                 errs.append(f"L2 evidence on {len(inst)} other instance(s); {L2_MIN_INSTANCES} are required")
-        if level == "trusted" and (rec.uses_ok < L3_USES_FOR_TRUSTED
-                                   or len(rec.evidence_at("L3")) < L3_USES_FOR_TRUSTED):
+        if level == "trusted" and (rec.uses_ok < L3_USES_FOR_TRUSTED or len(at("L3")) < L3_USES_FOR_TRUSTED):
             errs.append(f"fewer than {L3_USES_FOR_TRUSTED} recorded successful uses")
+        # the contract in force is one that passed the contract rung (a recorded run names its digest)
+        if rec.contract and not any((self.resolve_evidence(rec, e)[0] or {}).get("detail", {}).get("contract_digest")
+                                    == rec.contract_digest for e in at("C")):
+            errs.append("the contract is not one that passed the contract rung (no recorded rung names its digest)")
         return errs
 
     def lifecycle(self, rec: SkillRecord) -> str:
@@ -236,6 +428,17 @@ class SkillLibrary:
             c = self.current(n)
             if c is None or (admitted_only and c.status not in ADMITTED):
                 raise ProvenanceError(f"{rec.name} composes {n!r}, which is not an admitted skill")
+            if admitted_only:
+                # audit round 2 (SK-06): a component runs inside its composite, so it must itself be runnable --
+                # not queued for revalidation, and its stored status supported (status_errors)
+                pend = c.meta.get("revalidate") or lifecycle.pending_revalidation(c)
+                if pend:
+                    raise ProvenanceError(f"{rec.name} composes {n!r}, which is queued for revalidation "
+                                          f"({pend.get('code')}): it is not executed until its cases pass again")
+                errs = self.status_errors(c)
+                if errs:
+                    raise ProvenanceError(f"{rec.name} composes {n!r}, whose stored status is not verified "
+                                          f"({errs[0][:160]})")
             out[n] = c.code
             todo.extend(c.uses)
         return out
@@ -443,9 +646,11 @@ class SkillLibrary:
                            "contract_version": int((rec.contract or {}).get("version") or 0)})
 
     def _write(self, rec: SkillRecord, message: str, *, t: int | None = None, supersede: str | None = None) -> None:
-        old = self._by_id(supersede) if supersede else None
+        old = self._trusted(supersede) if supersede else None
         with self.repo.transaction(message, t=t, author=self.author) as tx:
-            e = self._entry(rec)
+            if old is None:
+                self._stamp(rec)
+                e = self._entry(rec)
             if old is not None:
                 check_transition(old.status, "retired")
                 was, view = old.status, lifecycle.view_state(old)
@@ -455,7 +660,10 @@ class SkillLibrary:
                             "superseded": {"by": rec.record_id, "was": was}}
                 self._event(old, old.history, kind="transition", frm=was, to="retired", code="SUPERSEDED",
                             reason=f"superseded by {rec.record_id}", view_from=view)
+                self._stamp(old)
                 tx.put(self._entry(old))
+                self._stamp(rec)
+                e = self._entry(rec)
                 tx.supersede(old.record_id, e, note=message)
             else:
                 tx.put(e)
@@ -484,7 +692,7 @@ class SkillLibrary:
 
     def save(self, rec: SkillRecord, message: str, *, t: int | None = None) -> SkillRecord:
         """Persist evidence / counters / holds of an existing version (status unchanged)."""
-        old = self._by_id(rec.record_id)
+        old = self._trusted(rec.record_id)
         if old is None:
             raise StatusError(f"{rec.record_id} is not in the library (propose it first)")
         if old.status != rec.status:
@@ -494,7 +702,12 @@ class SkillLibrary:
         if rec.history[:len(old.history)] != old.history:
             # ``save`` never rewrites or drops a lifecycle event: a stale or edited copy keeps the stored history
             rec.history = list(old.history)
-        if rec.contract and rec.contract_digest != old.contract_digest:
+        if old.contract and not rec.contract:
+            # audit round 2 (SK-04): a contract is never dropped. A copy without it (a stale object, a payload that
+            # lost the field) is refused; nothing is stored
+            raise StatusError(f"{rec.record_id}: refusing to store the record without its contract (the stored "
+                              "version carries one; a contract changes only through the contract rung)")
+        if rec.contract_digest != old.contract_digest:
             self._event(rec, rec.history, kind="contract", frm=rec.status, to=rec.status, code="CONTRACT_UPDATED",
                         reason=f"contract v{rec.contract.get('version')} recorded ({message[:120]})",
                         view_from=lifecycle.view_state(old))
@@ -506,7 +719,7 @@ class SkillLibrary:
         """Move along the state machine. Promotion to an admitted level re-verifies provenance and requires the
         record to carry no hold. SWM3: every transition needs a reason and appends a lifecycle event (``code``: its
         machine-readable reason code; inferred from the transition when the caller gives only text)."""
-        stored = self._by_id(rec.record_id)
+        stored = self._trusted(rec.record_id)
         if stored is None:
             raise StatusError(f"{rec.record_id} is not in the library")
         if not isinstance(reason, str) or not reason.strip():
@@ -531,9 +744,20 @@ class SkillLibrary:
         rec.meta = {**rec.meta, "status_reason": reason[:300]}
         if new in ADMITTED and stored.status == "suspect":
             rec.meta.pop("quarantine", None)
+        prev_state = (rec.history, stored.status)
         self._event(rec, stored.history, kind="transition", frm=stored.status, to=new,
                     code=code or lifecycle.infer_code(stored.status, new, reason), reason=reason,
                     view_from=view_from)
+        if new in ADMITTED:
+            # audit round 2 (SK-01): the status is DERIVED. The record about to be stored must itself support the
+            # level: history, provenance, and evidence that resolves to recorded validation runs of this code
+            errs = self._status_errors(rec, anchored=False)
+            if errs:
+                rec.history = rec.history[:-1]
+                rec.status = prev_state[1]
+                rec.route_default = route_for(rec)
+                raise StatusError(f"{rec.record_id}: admission to {new} refused, the record does not support it: "
+                                  + "; ".join(errs[:4]))
         supersede = None
         if new in ADMITTED:
             # the new version replaces an older version once it is admitted at least as high (never before)
@@ -549,21 +773,27 @@ class SkillLibrary:
     # -------------------------------------------------------------------------------------------- SWM3 lifecycle
     def quarantine(self, rec: SkillRecord, code: str, reason: str, *, evidence: Iterable[EvidenceItem] = (),
                    detail: dict[str, Any] | None = None, rollback: bool = True,
-                   t: int | None = None) -> SkillRecord:
+                   t: int | None = None, adapter: Any = None, smap: Any = None) -> SkillRecord:
         """Take an admitted version out of service with a machine-readable reason (stored status ``suspect``,
         ``meta["quarantine"] = {code, reason, ...}``; lifecycle view QUARANTINED), then -- ``rollback`` -- put the
         version it had superseded back in service (``rollback``)."""
         rec.meta = {**rec.meta, "quarantine": {"code": code, "reason": reason[:300], "detail": detail or {}}}
         rec = self.set_status(rec, "suspect", reason, evidence=evidence, t=t, code=code)
         if rollback:
-            self.rollback(rec.name, f"{rec.record_id} quarantined ({code})", t=t)
+            self.rollback(rec.name, f"{rec.record_id} quarantined ({code})", t=t, adapter=adapter, smap=smap)
         return rec
 
-    def rollback(self, name: str, reason: str, *, t: int | None = None) -> SkillRecord | None:
+    def rollback(self, name: str, reason: str, *, t: int | None = None, adapter: Any = None,
+                 smap: Any = None) -> SkillRecord | None:
         """When the newest version of ``name`` is out of service (suspect / retired), return to the previous
         admitted version it superseded. Only a version that was retired BY SUPERSESSION is restored, to the level it
         had, and only if its provenance and evidence still support that level; nothing is restored while any
-        version of the name is admitted. -> the restored record, or None."""
+        version of the name is admitted. -> the restored record, or None.
+
+        Audit round 2 (SK-15): the restored version was validated in the past. It goes back IN SERVICE only when
+        ``adapter`` is given and its interface and dependencies are unchanged (skill_contract.staleness); when they
+        changed, or when there is no adapter to check against, it is restored QUEUED FOR REVALIDATION (lifecycle
+        view VALIDATING: not listed, not executed until admission.revalidate has re-run its cases)."""
         vs = self.versions(name)
         if not vs or any(r.status in ADMITTED for r in vs):
             return None
@@ -571,6 +801,8 @@ class SkillLibrary:
             sup = old.meta.get("superseded") or {}
             if old.status != "retired" or not lifecycle.is_superseded(old) or sup.get("was") not in ADMITTED:
                 continue
+            if self.anchor_errors(old):
+                continue                       # edited outside the API: never the source of a restored version
             by = self._by_id(str(sup.get("by") or ""))
             if by is None or by.status in ADMITTED or by.status == "candidate":
                 continue
@@ -581,9 +813,27 @@ class SkillLibrary:
             new.meta = {**{k: v for k, v in new.meta.items() if k != "superseded"},
                         "status_reason": f"rollback: {reason}"[:300],
                         "rolled_back_from": by.record_id}
+            queue = dict(new.meta.get("revalidate") or {})
+            if not queue:
+                if adapter is None:
+                    queue = {"code": "ROLLBACK_UNCHECKED",
+                             "reason": "rolled back without an environment to check its interface against"}
+                else:
+                    from .skill_contract import staleness
+                    try:
+                        scode, why = staleness(new, self, adapter, smap)
+                    except Exception as e:  # noqa: BLE001 -- cannot be checked: not put back in service
+                        scode, why = "ROLLBACK_UNCHECKED", f"staleness could not be checked: {e}"[:300]
+                    if scode:
+                        queue = {"code": scode, "reason": why[:300]}
+            if queue:
+                new.meta["revalidate"] = queue
             self._event(new, old.history, kind="rollback", frm="retired", to=new.status, code="ROLLBACK",
                         reason=f"rollback: {reason}", view_from="SUPERSEDED")
-            errs = self._status_errors(new)
+            if queue and not (old.meta.get("revalidate") or {}):
+                self._event(new, new.history, kind="revalidation_queued", frm=new.status, to=new.status,
+                            code=queue["code"], reason=queue["reason"], view_from=lifecycle.view_state(new))
+            errs = self._status_errors(new, anchored=False)
             if errs:
                 continue                       # its evidence no longer supports the level: stays retired
             self._write(new, f"skill {new.record_id}: rollback to {new.status} ({reason[:120]})", t=t)
@@ -593,7 +843,7 @@ class SkillLibrary:
     def queue_revalidation(self, rec: SkillRecord, code: str, reason: str, *, t: int | None = None) -> SkillRecord:
         """Mark an admitted record as needing its regression cases re-run (interface / dependency / backend changed).
         It keeps its status but is not auto-executed while ``meta["revalidate"]`` is set (view VALIDATING)."""
-        stored = self._by_id(rec.record_id)
+        stored = self._trusted(rec.record_id)
         if stored is None:
             raise StatusError(f"{rec.record_id} is not in the library")
         if (stored.meta.get("revalidate") or {}).get("code") == code:
@@ -605,12 +855,40 @@ class SkillLibrary:
         self._write(stored, f"skill {stored.record_id}: revalidation queued ({code})", t=t)
         return stored
 
+    def reset_to_candidate(self, rec: SkillRecord, reason: str, *, t: int | None = None) -> SkillRecord:
+        """MIGRATION ONLY (admission.migrate_unverified): a stored record whose admitted status does not verify (a
+        legacy record without lifecycle history, a library moved from another machine, a hand-edited entry) is
+        written back as a CANDIDATE with a fresh history; its old status, evidence and history are kept under
+        ``meta["migrated"]`` for inspection and count for nothing. It must then pass the whole ladder again.
+        Provenance is required exactly as at ``propose``."""
+        stored = self._by_id(rec.record_id)
+        if stored is None:
+            raise StatusError(f"{rec.record_id} is not in the library")
+        if stored.status in ADMITTED and not self.status_errors(stored):
+            raise StatusError(f"{rec.record_id} verifies: there is nothing to migrate")
+        errs = self.verify_provenance(stored)
+        if errs:
+            raise ProvenanceError(f"{rec.record_id}: not migrated, provenance does not verify: {'; '.join(errs)}")
+        was = {"status": stored.status, "n_evidence": len(stored.evidence), "n_history": len(stored.history),
+               "contract_digest": stored.contract_digest, "reason": reason[:300]}
+        new = SkillRecord.from_payload(json.loads(json.dumps(stored.to_payload())))
+        new.status, new.route_default, new.status_before_suspect = "candidate", "skip", ""
+        new.evidence, new.history, new.contract, new.holds = [], [], {}, []
+        new.uses_ok = new.uses_failed = 0
+        new.meta = {**{k: v for k, v in new.meta.items()
+                       if k not in ("anchor", "revalidate", "quarantine", "superseded", "contract_gates")},
+                    "migrated": was, "status_reason": f"migrated: {reason}"[:300]}
+        self._event(new, [], kind="transition", frm=None, to="candidate", code="MIGRATED",
+                    reason=f"re-validation required: {reason}", view_from="DISCOVERED")
+        self._write(new, f"skill {new.record_id}: reset to candidate for re-validation ({reason[:100]})", t=t)
+        return new
+
     def pending_revalidation(self) -> list[SkillRecord]:
         return [r for r in self.records(ADMITTED) if r.meta.get("revalidate")]
 
     def clear_revalidation(self, rec: SkillRecord, reason: str, *, t: int | None = None) -> SkillRecord:
         """The record's cases passed again (admission.revalidate): back in service, with the event recorded."""
-        stored = self._by_id(rec.record_id)
+        stored = self._trusted(rec.record_id)
         if stored is None or stored.status != rec.status:
             raise StatusError(f"{rec.record_id}: not in the library with status {rec.status}")
         view = lifecycle.view_state(rec)

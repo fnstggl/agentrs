@@ -1,0 +1,242 @@
+{
+ "budget_exhausted": false,
+ "candidates": {
+  "tool:approve_case|case_id": {
+   "attempts": 1,
+   "first_seen": 1797060411.9508157,
+   "infra_failures": 0,
+   "instances": [
+    "s0001",
+    "s0004"
+   ],
+   "key": "tool:approve_case|case_id",
+   "l2_cases": {
+    "fail": 0,
+    "inconclusive": 0,
+    "pass": 1
+   },
+   "n_instances": 2,
+   "pattern": "",
+   "pattern_len": 1,
+   "readback": true,
+   "record": "approve_pending_case",
+   "record_id": "s-approve-pending-case-v1",
+   "repairs": 0,
+   "route": "advise",
+   "rungs": {
+    "L1": "pass",
+    "L2": "short",
+    "contract": "pass",
+    "rules": "pass",
+    "static_gate": "pass",
+    "synthesis": "pass"
+   },
+   "source_unit": "slb:ep0001#8",
+   "stage": "admitted_L1",
+   "status": "admitted_L1",
+   "synth_call": "llm-9c6ef1e4b6c59351"
+  },
+  "tool:deny_case|case_id,reason": {
+   "first_seen": 1797060455.276393,
+   "infra_failures": 0,
+   "instances": [
+    "s0003"
+   ],
+   "key": "tool:deny_case|case_id,reason",
+   "n_instances": 1,
+   "pattern": "",
+   "pattern_len": 1,
+   "readback": true,
+   "repairs": 0,
+   "rungs": {},
+   "stage": "pending"
+  },
+  "tool:escalate_case|case_id,reason": {
+   "attempts": 1,
+   "failed_rung": "static_gate",
+   "failure": {
+    "code": "STATIC_GATE",
+    "message": "static gate: dialect: forbidden construct: Import | after one repair: L1 L1:slb:ep0002#6: run failed: ValueError ValueError: could not convert string to float: '8000.00.'; 1 reference write(s) not reproduced: escalate_case; the skill declares writes but made none"
+   },
+   "first_seen": 1797060431.813346,
+   "infra_failures": 0,
+   "instances": [
+    "s0002",
+    "s0005"
+   ],
+   "key": "tool:escalate_case|case_id,reason",
+   "n_instances": 2,
+   "pattern": "",
+   "pattern_len": 1,
+   "readback": true,
+   "record": "escalate_outbound_transfer",
+   "record_id": "s-escalate-outbound-transfer-v1",
+   "repair": {
+    "attempts": [
+     {
+      "draw": 1,
+      "reasons": [
+       "L1 L1:slb:ep0002#6: run failed: ValueError ValueError: could not convert string to float: '8000.00.'; 1 reference write(s) not reproduced: escalate_case; the skill declares writes but made none"
+      ],
+      "record_id": "s-escalate-outbound-transfer-v2",
+      "round": 1,
+      "status": "candidate"
+     }
+    ],
+    "fixed": null,
+    "retired": false
+   },
+   "repairs": 1,
+   "rungs": {
+    "static_gate": "fail",
+    "synthesis": "pass"
+   },
+   "source_unit": "slb:ep0002#6",
+   "stage": "parked",
+   "status": "candidate",
+   "synth_call": "llm-befbe101513c79af"
+  }
+ },
+ "format": "swm2.skills.auto/1",
+ "jobs": {
+  "ep0001": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0002": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0003": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.0,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 0,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 0.01,
+    "synthesized": []
+   },
+   "status": "done"
+  },
+  "ep0004": {
+   "report": {
+    "admitted": [
+     {
+      "record_id": "s-approve-pending-case-v1",
+      "route": "advise",
+      "status": "admitted_L1",
+      "via": "admit"
+     }
+    ],
+    "cost_usd": 0.000458,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 0,
+     "candidate": 0,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [],
+    "seconds": 5.07,
+    "synthesized": [
+     {
+      "cost_usd": 0.0004584,
+      "key": "tool:approve_case|case_id",
+      "record_id": "s-approve-pending-case-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  },
+  "ep0005": {
+   "report": {
+    "admitted": [],
+    "cost_usd": 0.001046,
+    "deferred": [],
+    "library": {
+     "admitted_L1": 1,
+     "admitted_L2": 0,
+     "candidate": 2,
+     "executable": 0,
+     "retired": 0,
+     "suspect": 0,
+     "trusted": 0
+    },
+    "lifted": [],
+    "parked": [
+     {
+      "code": "STATIC_GATE",
+      "key": "tool:escalate_case|case_id,reason",
+      "message": "static gate: dialect: forbidden construct: Import | after one repair: L1 L1:slb:ep0002#6: run failed: ValueError ValueError: could not convert string to float: '8000.00.'; 1 reference write(s) not reproduced: escalate_case; the skill declares writes but made none",
+      "record_id": "s-escalate-outbound-transfer-v1",
+      "rung": "static_gate"
+     }
+    ],
+    "seconds": 6.2,
+    "synthesized": [
+     {
+      "cost_usd": 0.0004954019999999999,
+      "key": "tool:escalate_case|case_id,reason",
+      "record_id": "s-escalate-outbound-transfer-v1",
+      "reused_logged_call": false
+     }
+    ]
+   },
+   "status": "done"
+  }
+ },
+ "repair_calls": 1,
+ "retests": {},
+ "reused_calls": 0,
+ "spent_usd": 0.001503,
+ "synth_calls": 2
+}

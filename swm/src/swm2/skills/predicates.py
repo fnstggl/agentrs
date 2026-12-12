@@ -110,6 +110,9 @@ GRAMMAR: dict[str, dict[str, str]] = {
     "Not": {"item": "pred"},
 }
 EXPR_KINDS = ("lit", "param", "response", "fmt", "obj", "list", "any")
+MAX_FMT_TEXT = 2000             # characters of a fmt template
+MAX_FMT_OUT = 65536             # characters a fmt expression may produce
+MAX_PATTERN = 200               # characters of a regex pattern
 _PATH_RE = re.compile(r"^(?:[^.\[\]]+|\[(?:\d+|\*)\])(?:\.[^.\[\]]+|\[(?:\d+|\*)\])*$")
 
 
@@ -134,14 +137,18 @@ def _check_expr(x: Any, where: str) -> None:
             raise PredicateError(f"{where}: response needs exactly op and path")
         _check_path(v["path"], where)
     elif kind == "fmt":
+        # audit round 2 (SK-18): ONLY the plain placeholder "{}" -- no field name, no conversion ("{!r}"), no
+        # format spec ("{:>2000000000}" would build a string of that width in the host process)
         try:
-            fields = [f for _, f, spec, conv in string.Formatter().parse(v) if f is not None or spec or conv] \
-                if isinstance(v, str) else None
+            parsed = list(string.Formatter().parse(v)) if isinstance(v, str) and len(v) <= MAX_FMT_TEXT else None
         except ValueError:
-            fields = None
-        if fields is None or any(f != "" for f in fields) or not isinstance(x.get("args"), list) or \
-                len(fields) != len(x["args"]):
-            raise PredicateError(f"{where}: fmt needs a text with one '{{}}' per argument (literal braces doubled)")
+            parsed = None
+        fields = None if parsed is None else [(f, spec, conv) for _, f, spec, conv in parsed if f is not None]
+        if fields is None or any(f != "" or spec or conv for f, spec, conv in fields) or \
+                not isinstance(x.get("args"), list) or len(fields) != len(x["args"]):
+            raise PredicateError(f"{where}: fmt needs a text of at most {MAX_FMT_TEXT} characters with one plain "
+                                 "'{}' per argument (no field name, conversion or format spec; literal braces "
+                                 "doubled)")
         for a in x["args"]:
             _check_expr(a, where)
     elif kind == "obj":
@@ -156,6 +163,87 @@ def _check_expr(x: Any, where: str) -> None:
             _check_expr(a, where)
     elif v is not True:
         raise PredicateError(f"{where}: any must be true")
+
+
+def _regex_info(pattern: str) -> tuple[str, int]:
+    """("", number of unbounded repeats) for a pattern of the SAFE SUBSET, else (why it is refused, 0).
+
+    Audit round 2 (SK-11). The subset has no construct that makes ``re`` backtrack exponentially: no quantifier
+    inside a quantified group (star height 1), no alternation or group reference inside a quantified group, no
+    backreference, no look-around, at most 3 unbounded repeats, counted repeats of at most 64, at most
+    ``MAX_PATTERN`` characters. What remains is matched in time polynomial in the subject, of degree (number of
+    unbounded repeats + 1); ``_search`` bounds the subject length accordingly."""
+    try:
+        import re._parser as sre_parse                       # Python >= 3.11
+    except ImportError:                                       # pragma: no cover
+        import sre_parse  # type: ignore[no-redef]
+    if not isinstance(pattern, str):
+        return "a pattern must be a string", 0
+    if len(pattern) > MAX_PATTERN:
+        return f"longer than {MAX_PATTERN} characters", 0
+    try:
+        tree = sre_parse.parse(pattern)
+        re.compile(pattern)
+    except (re.error, RecursionError, OverflowError, ValueError, TypeError) as e:
+        return f"does not compile: {e}", 0
+    unbounded = 0
+
+    def walk(items: Any, inside_repeat: bool) -> str:
+        nonlocal unbounded
+        for op, av in items:
+            name = str(op)
+            if name in ("MAX_REPEAT", "MIN_REPEAT", "POSSESSIVE_REPEAT"):
+                lo, hi, sub = av
+                if inside_repeat:
+                    return "a quantifier inside a quantified group (nested quantifiers)"
+                big = hi is sre_parse.MAXREPEAT or int(hi) > 64
+                if hi is not sre_parse.MAXREPEAT and int(hi) > 64:
+                    return "a counted repeat of more than 64"
+                if big:
+                    unbounded += 1
+                if int(hi if hi is not sre_parse.MAXREPEAT else 2) > 1:
+                    why = walk(sub, True)
+                else:
+                    why = walk(sub, inside_repeat)
+                if why:
+                    return why
+            elif name == "BRANCH":
+                if inside_repeat:
+                    return "an alternation inside a quantified group"
+                for alt in av[1]:
+                    why = walk(alt, inside_repeat)
+                    if why:
+                        return why
+            elif name in ("SUBPATTERN", "ATOMIC_GROUP"):
+                why = walk(av[-1] if name == "SUBPATTERN" else av, inside_repeat)
+                if why:
+                    return why
+            elif name in ("GROUPREF", "GROUPREF_EXISTS"):
+                return "a backreference"
+            elif name in ("ASSERT", "ASSERT_NOT"):
+                return "a look-around assertion"
+        return ""
+    why = walk(tree, False)
+    if not why and unbounded > 3:
+        why = "more than 3 unbounded repeats"
+    return why, unbounded
+
+
+def unsafe_pattern(pattern: Any) -> str:
+    """"" when ``pattern`` is in the safe regex subset (see ``_regex_info``), else why it is refused."""
+    return _regex_info(pattern)[0]
+
+
+_SUBJECT_CAP = {0: 1_000_000, 1: 4096, 2: 256, 3: 64}
+
+
+def _search(pattern: str, text: str) -> bool | None:
+    """``re.search`` for a validated pattern; None (-> UNKNOWN) when the subject is too long to match in bounded
+    time for this pattern's number of unbounded repeats."""
+    why, n = _regex_info(pattern)
+    if why or len(text) > _SUBJECT_CAP.get(n, 64):
+        return None
+    return re.search(pattern, text) is not None
 
 
 def _check_path(p: Any, where: str) -> None:
@@ -195,10 +283,9 @@ def _check(kind: str, v: Any, where: str) -> None:
         if v not in CMPS:
             raise PredicateError(f"{where}: unknown comparison {v!r}")
     elif kind == "regex":
-        try:
-            re.compile(v)
-        except (re.error, TypeError) as e:
-            raise PredicateError(f"{where}: bad pattern {v!r}") from e
+        why = unsafe_pattern(v)
+        if why:
+            raise PredicateError(f"{where}: bad pattern {str(v)[:80]!r} ({why})")
     elif kind == "path":
         _check_path(v, where)
     elif kind == "expr":
@@ -308,8 +395,66 @@ def Entity(type: str, action: str, **args: Any) -> dict[str, Any]:  # noqa: A002
 # ----------------------------------------------------------------------------------------------- observable handles
 LOG_KEYS = frozenset(("action", "args", "verdict", "ok", "key", "write", "obs", "reason"))
 NOT_FOUND_RE = re.compile(r"not[ _]found|\b404\b|does not exist|no such|unknown (?:id|record|entity)", re.I)
-UNAVAILABLE_RE = re.compile(r"not connected|disconnected|unauthori[sz]ed|forbidden|\b40[13]\b|not enabled|"
-                            r"service unavailable|\b503\b|no (?:such )?(?:integration|connection)|not installed", re.I)
+# the service / operation is not usable here at all (OperationAvailable: FALSE)
+UNAVAILABLE_RE = re.compile(r"not connected|disconnected|unauthori[sz]ed|unauthenticated|forbidden|\b40[13]\b|"
+                            r"not enabled|disabled|service unavailable|\b503\b|"
+                            r"no (?:such )?(?:integration|connection|session|service|tool|operation|action)|"
+                            r"not installed|(?:connection|integration|service|session|tool|operation|action|"
+                            r"endpoint|route|method|url|path|page) (?:is |was )?not[ _]found|"
+                            r"unknown (?:action|tool|operation|method|endpoint)|permission denied|"
+                            r"access denied|invalid (?:api[ _-]?key|token|credentials)|"
+                            r"(?:token|session|credentials?) (?:has |is |are )?expired|expired token", re.I)
+# the call failed for a reason that says nothing about the entity or the operation (always UNKNOWN)
+TRANSIENT_RE = re.compile(r"time[ _-]?out|timed out|(?:http|status|code|error)\W{0,3}5\d\d\b|\b50[0234]\b|internal (?:server )?error|try (?:again )?later|"
+                          r"temporar|rate[ _-]?limit|too many requests|\b429\b|overloaded|unavailable|"
+                          r"connection (?:reset|refused|closed|error)|network|upstream|bad gateway", re.I)
+
+
+def error_class(text: Any) -> str:
+    """Class of a FAILED call's error text: "unavailable" (service / operation not usable: not connected, not
+    authorised, unknown tool), "transient" (timeout, 5xx, rate limit), "not_found" (the entity asked for does not
+    exist) or "other". Audit round 2 (SK-09): unavailable and transient are checked FIRST -- a 401 whose text says
+    "no such session", or "connection not found", is not evidence that an entity is absent."""
+    t = text if isinstance(text, str) else json.dumps(text, default=str)
+    if UNAVAILABLE_RE.search(t):
+        return "unavailable"
+    if TRANSIENT_RE.search(t):
+        return "transient"
+    if NOT_FOUND_RE.search(t):
+        return "not_found"
+    return "other"
+
+
+# keys under which a response LISTS results: an empty list there is an empty answer whatever else the envelope says
+_LIST_KEYS = frozenset(("results", "items", "records", "data", "entries", "messages", "matches", "hits", "values",
+                        "rows", "list", "files", "events", "objects", "elements", "nodes", "edges", "resources",
+                        "contacts", "threads", "members", "users", "tasks", "tickets", "issues", "documents"))
+
+
+def _void(x: Any) -> bool:
+    """No content: None, "", 0, False, an empty container, or a container of nothing but those."""
+    if x is None or x is False or x == "" or (isinstance(x, (int, float)) and not isinstance(x, bool) and x == 0):
+        return True
+    if isinstance(x, dict):
+        return all(_void(v) for v in x.values())
+    if isinstance(x, (list, tuple)):
+        return all(_void(v) for v in x)
+    return False
+
+
+def empty_answer(data: Any) -> bool:
+    """Did a SUCCESSFUL read answer with nothing (audit round 2, SK-08)? True for an answer without content (``[]``,
+    ``{}``, ``{"results": [], "total": 0}``, ``{"ok": true, "messages": []}``) and for an envelope whose result
+    list (a key in ``_LIST_KEYS``) is empty whatever else it echoes (``{"query": "acme", "results": []}``). An
+    entity with content and an empty attribute (``{"id": "r1", "tags": []}``) is not empty."""
+    if isinstance(data, str):
+        return not data.strip()
+    if isinstance(data, dict):
+        lists = [k for k, v in data.items() if str(k).lower() in _LIST_KEYS and isinstance(v, (list, dict))]
+        if lists:                               # an envelope: empty iff every result list in it is
+            return all(_void(data[k]) for k in lists)
+        return all(_void(v) for v in data.values())
+    return _void(data)
 
 
 class ReadProbe:
@@ -465,7 +610,10 @@ def resolve(x: dict[str, Any], ctx: EvalContext) -> Any:
                 raise _Unresolved(f"the logged response of {op} has no {path!r}")
         raise _Unresolved(f"no successful response of {op} in the log")
     if "fmt" in x:
-        return x["fmt"].format(*[str(resolve(a, ctx)) for a in x["args"]])
+        parts = [str(resolve(a, ctx)) for a in x["args"]]
+        if len(x["fmt"]) + sum(len(a) for a in parts) > MAX_FMT_OUT:      # SK-18: the output size is bounded
+            raise _Unresolved(f"a formatted value would be longer than {MAX_FMT_OUT} characters")
+        return x["fmt"].format(*parts)
     if "obj" in x:
         return {k: resolve(v, ctx) for k, v in x["obj"].items()}
     if "list" in x:
@@ -517,9 +665,13 @@ def _observation(ok: bool, obs: Any, ev: dict[str, Any]) -> dict[str, Any]:
     ev = {**ev, "ok": ok, "obs_head": text[:200]}
     if ok:
         return {"status": "ok", "data": _json(text), "ev": [ev], "reason": ""}
-    if NOT_FOUND_RE.search(text):
-        return {"status": "absent", "data": None, "ev": [ev], "reason": "the read says it does not exist"}
-    return {"status": "unknown", "data": None, "ev": [ev], "reason": f"the read failed: {text[:120]}"}
+    cls = error_class(text)
+    ev["error_class"] = cls
+    if cls == "not_found":                  # SK-09: absence only when the error is about the entity, never when
+        return {"status": "absent", "data": None, "ev": [ev],       # the service is unavailable / unauthorised
+                "reason": "the read says it does not exist"}
+    return {"status": "unknown", "data": None, "ev": [ev],
+            "reason": f"the read failed ({cls}): {text[:120]}"}
 
 
 def snapshot_key(entity: dict[str, Any], path: str, ctx: EvalContext) -> str | None:
@@ -617,6 +769,8 @@ def evaluate_all(preds: Iterable[Any], ctx: EvalContext) -> list[Verdict]:
 def _entity_exists(p: Pred, ctx: EvalContext) -> Verdict:
     o = observe(p["entity"], ctx)
     if o["status"] == "ok":
+        if empty_answer(o["data"]):         # SK-08: a read that answers with nothing shows absence, not existence
+            return Verdict(FALSE, f"the read of {p['entity']['type']} answered with an empty result", o["ev"])
         return Verdict(TRUE, f"{p['entity']['type']} was read", o["ev"])
     if o["status"] == "absent":
         return Verdict(FALSE, f"{p['entity']['type']} does not exist", o["ev"])
@@ -629,6 +783,9 @@ def _field(p: Pred, ctx: EvalContext) -> tuple[Verdict | None, list[Any], list[d
         return Verdict(FALSE, f"{p['entity']['type']} does not exist", o["ev"]), [], o["ev"]
     if o["status"] != "ok":
         return Verdict(UNKNOWN, o["reason"], o["ev"]), [], o["ev"]
+    if empty_answer(o["data"]):
+        return Verdict(FALSE, f"the read of {p['entity']['type']} answered with an empty result", o["ev"]), [], \
+            o["ev"]
     return None, values_at(o["data"], p["field"]), o["ev"]
 
 
@@ -660,7 +817,10 @@ def _field_matches(p: Pred, ctx: EvalContext) -> Verdict:
     v, vals, ev = _field(p, ctx)
     if v is not None:
         return v
-    ok = any(isinstance(x, (str, int, float)) and re.search(p["pattern"], str(x)) for x in vals)
+    hits = [_search(p["pattern"], str(x)) for x in vals if isinstance(x, (str, int, float))]
+    ok = any(h is True for h in hits)
+    if not ok and any(h is None for h in hits):
+        return Verdict(UNKNOWN, f"{p['field']} is too long to match {p['pattern']!r} in bounded time", ev)
     return Verdict(TRUE if ok else FALSE, f"{p['field']} is {_show(vals)}" + ("" if ok else
                                                                              f", does not match {p['pattern']!r}"),
                    ev + [{"observed": vals[:6], "pattern": p["pattern"]}])
@@ -690,16 +850,20 @@ def _operation_available(p: Pred, ctx: EvalContext) -> Verdict:
         ev = [{"source": "log", "index": i, "ok": bool(e.get("ok")), "obs_head": str(e.get("obs", ""))[:200]}]
         if e.get("ok"):
             return Verdict(TRUE, f"{op} succeeded in this run", ev)
-        if UNAVAILABLE_RE.search(str(e.get("obs", ""))):
+        if error_class(e.get("obs", "")) == "unavailable":
             return Verdict(FALSE, f"{op} is not available: {str(e.get('obs', ''))[:120]}", ev)
-        break
+        # SK-10: it FAILED in this run for another reason. What was observed now overrides what the map saw
+        # earlier: neither the map nor a side read may turn this into "available"
+        return Verdict(UNKNOWN, f"{op} failed in this run ({error_class(e.get('obs', ''))}): "
+                                f"{str(e.get('obs', ''))[:120]}", ev)
     if ctx.map is not None:
         o = _map_op(ctx.map, op)
         if o is not None:
             ev = [{"source": "map", "op": op, "n_for": o["ev"]["n_for"], "n_against": o["ev"]["n_against"]}]
             if o["ev"]["n_for"] > 0:
                 return Verdict(TRUE, f"the map saw {op} succeed here", ev)
-            if o["ev"]["n_against"] > 0 and any(UNAVAILABLE_RE.search(str(k)) for k in o.get("failures") or {}):
+            if o["ev"]["n_against"] > 0 and any(error_class(str(k)) == "unavailable"
+                                                 for k in o.get("failures") or {}):
                 return Verdict(FALSE, f"the map saw {op} fail here as unavailable", ev)
     via = p["via"]
     if via is not None:
@@ -712,7 +876,7 @@ def _operation_available(p: Pred, ctx: EvalContext) -> Verdict:
                 ev = [{"source": "log", "index": i, "ok": bool(e.get("ok")), "obs_head": str(e.get("obs", ""))[:200]}]
                 if e.get("ok"):
                     return Verdict(TRUE, f"the service answered {via['action']}", ev)
-                if UNAVAILABLE_RE.search(str(e.get("obs", ""))):
+                if error_class(e.get("obs", "")) == "unavailable":
                     return Verdict(FALSE, f"the service is not available: {str(e.get('obs', ''))[:120]}", ev)
                 break
         if ctx.probe is not None:
@@ -721,7 +885,7 @@ def _operation_available(p: Pred, ctx: EvalContext) -> Verdict:
                    "obs_head": r["obs"][:200]}]
             if r["status"] == "ok":
                 return Verdict(TRUE, f"the service answered {via['action']}", ev)
-            if r["status"] == "failed" and UNAVAILABLE_RE.search(r["obs"]):
+            if r["status"] == "failed" and error_class(r["obs"]) == "unavailable":
                 return Verdict(FALSE, f"the service is not available: {r['obs'][:120]}", ev)
             return Verdict(UNKNOWN, f"the availability read gave no answer ({r['status']}: "
                                     f"{(r['reason'] or r['obs'])[:120]})", ev)
@@ -762,7 +926,11 @@ def _param_matches(p: Pred, ctx: EvalContext) -> Verdict:
     v, x = _param(p, ctx)
     if v is not None:
         return v
-    ok = isinstance(x, (str, int, float)) and not isinstance(x, bool) and bool(re.search(p["pattern"], str(x)))
+    hit = _search(p["pattern"], str(x)) if isinstance(x, (str, int, float)) and not isinstance(x, bool) else False
+    if hit is None:
+        return Verdict(UNKNOWN, f"parameter {p['name']} is too long to match {p['pattern']!r} in bounded time",
+                       [{"source": "args", "name": p["name"]}])
+    ok = bool(hit)
     return Verdict(TRUE if ok else FALSE, f"parameter {p['name']} {'matches' if ok else 'does not match'} "
                                           f"{p['pattern']!r}", [{"source": "args", "name": p["name"]}])
 
@@ -922,4 +1090,4 @@ __all__ = ["Tri", "TRUE", "FALSE", "UNKNOWN", "Verdict", "Pred", "PredicateError
            "Entity", "EntityExists", "FieldEquals", "FieldIn", "FieldMatches", "OperationAvailable",
            "HasCapability", "ParamType", "ParamNonEmpty", "ParamMatches", "ParamIn", "ParamCompare",
            "StateChanged", "EntityCountChanged", "ResponseHas", "WritesWithin", "WriteCountAtMost", "And", "Or",
-           "Not", "NOT_FOUND_RE", "UNAVAILABLE_RE"]
+           "Not", "NOT_FOUND_RE", "UNAVAILABLE_RE", "TRANSIENT_RE", "error_class", "empty_answer", "unsafe_pattern"]

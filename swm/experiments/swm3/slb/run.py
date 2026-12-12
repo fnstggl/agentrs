@@ -85,7 +85,15 @@ def parse_arm(spec: str) -> dict[str, Any]:
             changes[k] = json.loads(v)
         except ValueError:
             changes[k] = v
-    return {"name": name, "preset": preset, "overrides": changes}
+    # two keys are the runner's own, not SWMConfig fields: ``snapshot=<arm>`` tests this arm on ANOTHER arm's
+    # window snapshots (it has no learning run of its own); ``skills=none`` loads the system without the skills
+    # component. Together: the same learned system with skills disabled, paired on the same test tasks.
+    arm = {"name": name, "preset": preset, "overrides": changes}
+    if "snapshot" in changes:
+        arm["snapshot"] = str(changes.pop("snapshot"))
+    if "skills" in changes:
+        arm["skills"] = str(changes.pop("skills"))
+    return arm
 
 
 def arm_config(arm: dict[str, Any], a: argparse.Namespace, *, learning: bool) -> tuple[Any, Any]:
@@ -104,7 +112,7 @@ def arm_config(arm: dict[str, Any], a: argparse.Namespace, *, learning: bool) ->
     if not learning:
         cfg = dataclasses.replace(cfg, l1=False, l2=False, l3_every=0)
     system = dict(p.system)
-    if a.no_skills:
+    if a.no_skills or arm.get("skills") == "none":
         system["skills"] = None
     return system, cfg
 
@@ -146,6 +154,7 @@ def build_plan(a: argparse.Namespace, dev: Any, arms: list[dict[str, Any]]) -> d
     for arm in arms:
         system, cfg = arm_config(arm, a, learning=True)
         cfgs[arm["name"]] = {"preset": arm["preset"], "overrides": arm.get("overrides") or {}, "system": system,
+                             **({"snapshot": arm["snapshot"]} if arm.get("snapshot") else {}),
                              "config": presets.flat(cfg),
                              "learns": learns(arm)}
     body = {"scenario": a.scenario, "upstream": UPSTREAM, "protocol": SLB_PROTOCOL, "windows": ws,
@@ -193,19 +202,17 @@ def fake_llms(arm: dict[str, Any], learning: bool) -> dict[str, Any]:
     learner = None
     if learning:
         learner = ScriptedNotesLearner() if arm["preset"] == "R1" else ScriptedL2()
+    if (arm.get("overrides") or {}).get("skills_auto"):  # mechanics of skill use: an executor that calls skills
+        from swm2.slb.fakes import SkillAwareSLBExecutor
+        return {"executor_llm": SkillAwareSLBExecutor(), "learner_llm": learner}
     return {"executor_llm": ScriptedSLBExecutor(probe_every=3 if learning else 0), "learner_llm": learner}
 
 
 def bind_skills(swm: Any, dev: Any, run_id: str, fake: bool) -> None:
-    if not hasattr(swm.skills, "bind"):
-        return
-    from swm2.slb.skillenv import SLBSkillEnv
-    writer = None
-    if fake:
-        from swm2.skills.fakes import TemplateSkillWriter
-        writer = TemplateSkillWriter()
-    swm.skills.bind(swm, llm=writer, dev=dev, adapter=SLBSkillEnv(dev), run_id=run_id,
-                    smap=getattr(swm, "smap", None))
+    """One call for every arm with the skills component (swm2.skills.component.bind_system: SLB adapter, the fake
+    template writer in mechanics runs, the learner model otherwise, automatic acquisition per the config)."""
+    from swm2.skills.component import bind_system
+    bind_system(swm, dev, run_id=run_id, fake=fake)
 
 
 def open_system(root: Path, arm: dict[str, Any], a: argparse.Namespace, dev: Any, llms: dict[str, Any], *,
@@ -282,6 +289,18 @@ def episode_row(rec: dict[str, Any], env: Any, root: Path) -> dict[str, Any]:
            "ctl_followed": sum(1 for o in outcomes if o.get("followed") is True),
            "context_notes": sum(1 for n in tr.get("notes") or [] if n.get("plugin") == "controller"),
            "usage": {r: usage[r] for r in usage if usage[r].get("calls")}}
+    from swm2.skills.metrics import flat  # own vs skill-run actions, invocations by outcome, executor turns/tokens
+    row.update(flat(rec.get("skills") or tr.get("skills")))
+    auto = rec.get("skills_auto") or {}
+    if auto:
+        jobs = auto.get("jobs") or []
+        row["skills_auto"] = {"synthesized": sum(len(j.get("synthesized") or []) for j in jobs),
+                              "admitted": [a for j in jobs for a in j.get("admitted") or []],
+                              "parked": [a for j in jobs for a in j.get("parked") or []],
+                              "lifted": [a for j in jobs for a in j.get("lifted") or []],
+                              "retested": [a for j in jobs for a in j.get("retested") or []],
+                              "library": (auto.get("status") or {}).get("library"),
+                              "error": auto.get("error") or next((j["error"] for j in jobs if j.get("error")), None)}
     return {"row": row, "trace": tr, "control": ctl}
 
 
@@ -301,6 +320,9 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
         raise SystemExit(f"--arm {a.arm!r} is not one of --arms")
     if not learns(arm):
         print(f"{arm['name']} ({arm['preset']}) does not learn: nothing to do (it is tested from empty stores)")
+        return 0
+    if arm.get("snapshot"):
+        print(f"{arm['name']} is tested on the snapshots of arm {arm['snapshot']}: it has no learning run")
         return 0
     dev = make_dev(a)
     pin_plan(a, build_plan(a, dev, arms))
@@ -336,19 +358,43 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
                        "seconds": round(time.time() - t0, 1)}
                 with open(rows_p, "a") as f:
                     f.write(json.dumps(row, default=str) + "\n")
+                lib = (row.get("skills_auto") or {}).get("library") or {}
                 log(f"w{w} pos {pos + 1}/{len(refs)} {refs[pos]} score={row['score']:.2f} actions={row['actions']} "
+                    f"own={row.get('own_actions')} skill={row.get('skill_actions')} "
+                    f"skill_calls={row.get('skill_attempted')}/{row.get('skill_succeeded')} "
+                    f"lib={lib.get('admitted_L1', 0)}/{lib.get('admitted_L2', 0)}/{lib.get('suspect', 0)} "
                     f"items={row['ctl_items']} l2={row['l2']} xp={row['xp']} ({row['seconds']}s)")
             info = take_snapshot(root, snap_dir(a, arm["name"], a.rep, w),
                                  {"arm": arm["name"], "rep": a.rep, "window": w, "scenario": a.scenario,
                                   "n_episodes": int(swm.state["n_episodes"]), "repo_head": swm.repo.head})
             log(f"w{w} done: snapshot {info['digest'][:16]} ({info['n_episodes']} episodes)")
+            export_skills(root, out, tag)
     except BudgetExceeded as e:
         log(f"cap reached: stop ({e})")
         return 3
     finally:
+        export_skills(root, out, tag)
         swm.close()
     log("learn done")
     return 0
+
+
+def export_skills(root: Path, out: Path, tag: str) -> None:
+    """Copy the skills component's evidence of a learning system next to the rows (the system root lives on the
+    VM's disk): the event log, the acquisition state, the validation run log and the library's records."""
+    sk = root / "skills"
+    if not sk.exists():
+        return
+    for src, dst in ((sk / "events.jsonl", out / f"skills_events_{tag}.jsonl"),
+                     (sk / "auto" / "state.json", out / f"skills_auto_{tag}.json"),
+                     (sk / "skill_runs.jsonl", out / f"skills_runs_{tag}.jsonl"),
+                     (sk / "llm_calls.jsonl", out / f"skills_llm_calls_{tag}.jsonl")):
+        if src.exists():
+            shutil.copy(src, dst)
+    for p in sk.glob("*.jsonl"):
+        if p.name not in ("events.jsonl", "llm_calls.jsonl", "traces.jsonl", "audit.jsonl") and \
+                not (out / f"skills_{p.stem}_{tag}.jsonl").exists():
+            shutil.copy(p, out / f"skills_{p.stem}_{tag}.jsonl")
 
 
 # ------------------------------------------------------------------------------------------------ test
@@ -366,7 +412,7 @@ def run_test(item: dict[str, Any], arm: dict[str, Any], a: argparse.Namespace, d
     root = Path(a.work) / "tmp" / f"s{a.shard}_{arm['name']}_r{item['rep']}_{item['ref']}"
     shutil.rmtree(root, ignore_errors=True)
     if learns(arm):
-        base = snap_dir(a, arm["name"], item["rep"], item["window"])
+        base = snap_dir(a, arm.get("snapshot") or arm["name"], item["rep"], item["window"])
         shutil.copytree(base, root, symlinks=True, ignore=shutil.ignore_patterns("episodes"))
         (root / "episodes").mkdir(exist_ok=True)
     t0 = time.time()
@@ -416,7 +462,7 @@ def cmd_test(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
             if (it["unit"], arm["name"]) in done:
                 continue
             if learns(arm):
-                k = (arm["name"], it["rep"], it["window"])
+                k = (arm.get("snapshot") or arm["name"], it["rep"], it["window"])
                 if k not in snaps:
                     sd = snap_dir(a, *k)
                     meta = sd.parent / f"{sd.name}.json"
@@ -500,6 +546,18 @@ def cmd_analyze(a: argparse.Namespace) -> int:
             "finished": _mean([float(r["finished"]) for r in rs]), "actions": _mean([r["actions"] for r in rs]),
             "ctl_items": _mean([r["ctl_items"] for r in rs]), "ctl_followed": _mean([r["ctl_followed"] for r in rs]),
             "skill_calls": _mean([r["skill_calls"] for r in rs]),
+            "own_actions": _mean([r["own_actions"] for r in rs if r.get("own_actions") is not None]),
+            "skill_actions": _mean([r.get("skill_actions") or 0 for r in rs]),
+            "skill_share": (round(sum(r.get("skill_actions") or 0 for r in rs)
+                                  / max(1, sum((r.get("own_actions") or 0) + (r.get("skill_actions") or 0)
+                                               for r in rs)), 4)),
+            "skill_invocations": {k: sum(int(r.get(f"skill_{k}") or 0) for r in rs) for k in (
+                "attempted", "succeeded", "refused_precondition", "refused_other", "postcondition_failed",
+                "failed_other", "unverified")},
+            "tasks_using_skills": sum(1 for r in rs if (r.get("skill_actions") or 0) > 0),
+            "exec_turns": _mean([r.get("exec_turns") or 0 for r in rs]),
+            "exec_prompt_tokens": _mean([r.get("exec_prompt_tokens") or 0 for r in rs]),
+            "cost_per_task_usd": round(cost(rs) / max(1, len(rs)), 5),
             "test_cost_usd": cost(rs), "test_prompt_tokens": toks(rs, "prompt_tokens"),
             "test_completion_tokens": toks(rs, "completion_tokens"),
             "serving": {"n": len(sv), "mean_score": _mean([r["score"] for r in sv]),
@@ -510,6 +568,16 @@ def cmd_analyze(a: argparse.Namespace) -> int:
                         "prompt_tokens": toks(sv, "prompt_tokens"),
                         "completion_tokens": toks(sv, "completion_tokens")}}
     pairs: dict[str, Any] = {}
+    def rcost(r: dict[str, Any]) -> float:
+        return sum(float(u.get("cost_usd", 0.0)) for k, u in (r.get("usage") or {}).items() if k != "learner_total")
+
+    paired_metrics = {"own_actions": lambda r: float(r.get("own_actions") or 0),
+                      "skill_actions": lambda r: float(r.get("skill_actions") or 0),
+                      "actions": lambda r: float(r.get("actions") or 0),
+                      "exec_turns": lambda r: float(r.get("exec_turns") or 0),
+                      "exec_prompt_tokens": lambda r: float(r.get("exec_prompt_tokens") or 0),
+                      "cost_usd": rcost}
+    pairs_use: dict[str, Any] = {}
     for x, y in itertools.combinations(names, 2):
         for c in (*cats, "all"):
             bt: dict[str, list[float]] = {}
@@ -517,15 +585,71 @@ def cmd_analyze(a: argparse.Namespace) -> int:
                 if arm == x and (y, rep, ref) in rows and (c == "all" or r["category"] == c):
                     bt.setdefault(ref, []).append(100 * (float(r["score"]) - float(rows[(y, rep, ref)]["score"])))
             pairs[f"{x}-{y}:{c}"] = swm3dev.boot_cluster(bt)
+        for mname, fn in paired_metrics.items():  # same tasks, x minus y, bootstrap over tasks
+            bt = {}
+            for (arm, rep, ref), r in rows.items():
+                if arm == x and (y, rep, ref) in rows and r.get("own_actions") is not None:
+                    bt.setdefault(ref, []).append(fn(r) - fn(rows[(y, rep, ref)]))
+            pairs_use[f"{x}-{y}:{mname}"] = swm3dev.boot_cluster(bt)
     plan = json.loads((out / "plan.json").read_text()) if (out / "plan.json").exists() else {}
     summary = {"out": str(out), "plan_sha256": plan.get("sha256"), "scenario": plan.get("scenario"),
                "non_ok_rows": n_bad, "per_arm": per_arm,
                "paired_diff_points_task_cluster_ci95": pairs,
+               "paired_diff_use_task_cluster_ci95": pairs_use,
                "note": "scores x100 over test tasks; pairs: [mean, lo, hi, n tasks], paired on (rep, test task), "
                        "bootstrap over tasks"}
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
     return 0
+
+
+def cmd_skills(a: argparse.Namespace) -> int:
+    """The skill-use curve of each serving stream (own vs skill-run actions per block of --block tasks), the skill
+    library size by state over time, cost per task, and what the automatic acquisition job did (candidates,
+    synthesised, admitted by level, parked with reasons, per-rung counts)."""
+    from swm2.skills import metrics
+    out = Path(a.out)
+    report: dict[str, Any] = {"out": str(out), "block": a.block, "streams": {}}
+    for p in sorted(glob.glob(str(out / "serving_*.jsonl"))):
+        tag = Path(p).stem[len("serving_"):]
+        rows = [json.loads(x) for x in open(p) if x.strip()]
+        ev_p = next((q for q in (out / f"skills_events_{tag}.jsonl", Path(a.work) / "systems" / tag / "skills"
+                                 / "events.jsonl") if q.exists()), None)
+        events = [json.loads(x) for x in ev_p.read_text().splitlines() if x.strip()] if ev_p else None
+        st_p = next((q for q in (out / f"skills_auto_{tag}.json", Path(a.work) / "systems" / tag / "skills" / "auto"
+                                 / "state.json") if q.exists()), None)
+        print(f"== {tag}: {len(rows)} serving tasks ==")
+        print(metrics.render(rows, block=a.block, events=events))
+        entry: dict[str, Any] = {"n": len(rows), "curve": metrics.curve(rows, block=a.block),
+                                 "library": metrics.library_series(events) if events is not None else None}
+        if st_p is not None:
+            st = json.loads(st_p.read_text())
+            cands = list((st.get("candidates") or {}).values())
+            acq = {"candidates": len(cands),
+                   "by_stage": {s: sum(1 for c in cands if c.get("stage") == s)
+                                for s in sorted({c.get("stage") for c in cands})},
+                   "synthesized": sum(1 for c in cands if (c.get("rungs") or {}).get("synthesis") == "pass"),
+                   "by_status": {s: sum(1 for c in cands if c.get("status") == s)
+                                 for s in sorted({str(c.get("status")) for c in cands if c.get("status")})},
+                   "rungs": {r: {v: sum(1 for c in cands if (c.get("rungs") or {}).get(r) == v)
+                                 for v in ("pass", "fail", "short")} for r in metrics_rungs()},
+                   "parked": [{"key": c["key"], "code": (c.get("failure") or {}).get("code"),
+                               "rung": c.get("failed_rung"), "record_id": c.get("record_id"),
+                               "message": (c.get("failure") or {}).get("message", "")[:500]}
+                              for c in cands if c.get("stage") == "parked"],
+                   "spent_usd": st.get("spent_usd"), "synth_calls": st.get("synth_calls"),
+                   "repair_calls": st.get("repair_calls"), "reused_calls": st.get("reused_calls"),
+                   "retests": st.get("retests")}
+            entry["acquisition"] = acq
+            print("\nACQUISITION", json.dumps(acq, indent=1))
+        report["streams"][tag] = entry
+    (out / "skills_report.json").write_text(json.dumps(report, indent=1, default=str))
+    return 0
+
+
+def metrics_rungs() -> tuple[str, ...]:
+    from swm2.skills.auto import RUNGS
+    return RUNGS
 
 
 def cmd_archive(a: argparse.Namespace) -> int:
@@ -570,7 +694,8 @@ def cmd_plan(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["plan", "learn", "test", "analyze", "archive"])
+    ap.add_argument("cmd", choices=["plan", "learn", "test", "analyze", "archive", "skills"])
+    ap.add_argument("--block", type=int, default=10, help="skills: tasks per block of the use curve")
     ap.add_argument("--scenario", default="banking_l1")
     ap.add_argument("--arms", nargs="*", default=["R0", "R1", "R2"])
     ap.add_argument("--arm", default="")
@@ -607,6 +732,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_test(a, arms)
     if a.cmd == "archive":
         return cmd_archive(a)
+    if a.cmd == "skills":
+        return cmd_skills(a)
     return cmd_analyze(a)
 
 

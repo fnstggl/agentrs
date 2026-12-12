@@ -75,12 +75,18 @@ class ToyShopSkillEnv(BaseSkillEnv):
 def adapter_for(dev: Any) -> Any:
     """The skill adapter of a dev environment (``dev.name``): toyshop -> ToyShopSkillEnv, automationbench ->
     ab.ABSkillEnv. Raises for environments without one."""
+    own = getattr(dev, "skill_adapter", None)     # a dev environment may carry its own adapter
+    if own is not None:
+        return own
     name = str(getattr(dev, "name", ""))
     if name == "toyshop":
         return ToyShopSkillEnv(dev)
     if name in ("automationbench", "ab"):
         from .ab import ABSkillEnv
         return ABSkillEnv()
+    if name == "slb" or type(dev).__name__ == "SLBDev":
+        from swm2.slb.skillenv import SLBSkillEnv
+        return SLBSkillEnv(dev)
     raise ValueError(f"no skill adapter for dev environment {name!r}")
 
 

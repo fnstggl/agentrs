@@ -1,0 +1,104 @@
+{
+ "check": "swm3.accept_skills",
+ "root": "/home/beckettzahedi.guest/swm/runs/slb/p3x_slb_skills_w0b/systems/S_r1",
+ "mechanics_only": false,
+ "backend": "nsbox",
+ "anchor": {
+  "run_log": "/home/beckettzahedi.guest/swm/runs/slb/p3x_slb_skills_w0b/systems/S_r1/skills/skill_runs.jsonl",
+  "run_log_exists": true
+ },
+ "by_stored_status": {
+  "admitted_L1": 1,
+  "candidate": 10,
+  "admitted_L2": 1
+ },
+ "skills": {
+  "s-approve-pending-case-v1": {
+   "status": "admitted_L1",
+   "lifecycle": "ADMITTED",
+   "origin": "live",
+   "admitted_through_library_api": {
+    "ok": false,
+    "why": [
+     "integrity anchor: the stored record differs from what the library wrote (edited outside the library API)"
+    ]
+   },
+   "resolvable_real_instance_evidence": {
+    "ok": false,
+    "why": [],
+    "instances": []
+   },
+   "contract_with_pre_and_post": {
+    "ok": true,
+    "why": [],
+    "version": 1,
+    "pre": 7,
+    "post": 1
+   },
+   "contract_passed_the_non_vacuity_rung": {
+    "ok": true,
+    "runs": [
+     "vr-d96c1b4eb098dfff5061"
+    ],
+    "why": []
+   },
+   "execute_use_with_postconditions_true": {
+    "ok": false,
+    "n": 0,
+    "runs": [],
+    "why": [
+     "no recorded L3 use"
+    ]
+   }
+  },
+  "s-escalate-reportable-case-v1": {
+   "status": "admitted_L2",
+   "lifecycle": "ACTIVE",
+   "origin": "live",
+   "admitted_through_library_api": {
+    "ok": true,
+    "why": []
+   },
+   "resolvable_real_instance_evidence": {
+    "ok": true,
+    "why": [],
+    "instances": [
+     "s0002",
+     "s0005",
+     "s0009",
+     "s0014",
+     "s0025",
+     "s0031",
+     "s0033"
+    ]
+   },
+   "contract_with_pre_and_post": {
+    "ok": true,
+    "why": [],
+    "version": 1,
+    "pre": 8,
+    "post": 2
+   },
+   "contract_passed_the_non_vacuity_rung": {
+    "ok": true,
+    "runs": [
+     "vr-7db3e5deec3a76c9976c",
+     "vr-67baf8a68ebd06bdd49d"
+    ],
+    "why": []
+   },
+   "execute_use_with_postconditions_true": {
+    "ok": false,
+    "n": 0,
+    "runs": [],
+    "why": [
+     "no recorded L3 use"
+    ]
+   }
+  }
+ },
+ "passing_before_reload": [],
+ "verdict": "FAIL",
+ "exit_code": 1,
+ "reason": "no admitted skill satisfies every criterion (see skills.*)"
+}

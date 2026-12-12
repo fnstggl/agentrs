@@ -139,6 +139,23 @@ class CaseResult:
                             audit={"audit_id": self.audit_id} if self.audit_id else {})
 
 
+def attest(library: Any, rec: SkillRecord, item: EvidenceItem, *, log: Any = None, backend: str = "",
+           detail: dict[str, Any] | None = None, log_digest: str = "") -> EvidenceItem:
+    """Audit round 2 (SK-01): tie an evidence item to the run that produced it, in the library's append-only run
+    log (``SkillLibrary.attest``: run id, backend, case id, broker-log digest). An item that is not attested counts
+    for nothing in ``SkillLibrary.status_errors``. A library without a run log (a test double) leaves it as is."""
+    f = getattr(library, "attest", None)
+    if callable(f):
+        f(rec, item, log=log, log_digest=log_digest, backend=backend, detail=detail)
+    return item
+
+
+def case_evidence(library: Any, rec: SkillRecord, r: "CaseResult", run_id: str) -> EvidenceItem:
+    """The evidence item of one validated case, attested with the broker log of that very run."""
+    return attest(library, rec, r.evidence(run_id), log=r.log, backend=r.backend,
+                  detail={"instance": r.instance_ref, "ok": bool(r.ok), "writes": r.writes_done[:20]})
+
+
 def _arg_strings(rec: SkillRecord) -> list[str]:
     """String values (list elements included) of the record's L1 arguments: the source instance's values."""
     out: list[str] = []
@@ -468,6 +485,7 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
     callable_skills = {r.name: r for r in library.admitted() if r.name != rec.name}
     rep = validator.gate(rec, traces=traces, mode=mode, namespace=namespace, callable_skills=callable_skills,
                          varying_values=varying_values)
+    attest(library, rec, rec.evidence[-1], log=rep.to_dict(), backend=select_backend(validator.backend))
     reasons: list[str] = []
     l1: list[CaseResult] = []
     l2: list[CaseResult] = []
@@ -495,15 +513,16 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
         comp_fail = revalidate_components(library, rec, validator, namespace=namespace, reference_traces=refs)
         reasons += comp_fail
         # recorded on the composite so the re-validation is inspectable (criterion D); no effect on the verdict
-        rec.evidence.append(EvidenceItem("L1", "revalidate_components:" + ",".join(rec.uses),
-                                         "fail" if comp_fail else "pass", comp_fail[:3], validator.run_id))
+        rec.evidence.append(attest(library, rec, EvidenceItem(
+            "L1", "revalidate_components:" + ",".join(rec.uses), "fail" if comp_fail else "pass", comp_fail[:3],
+            validator.run_id), log=comp_fail, backend=select_backend(validator.backend)))
     l1_cases = [c for c in rec.regression_cases if c.level == "L1"]
     if not l1_cases:
         reasons.append("no L1 case (source replay arguments missing)")
     for case in l1_cases:
         r = validator.run_case(rec, case, sources, namespace=namespace, reference_trace=refs.get(case.instance_ref))
         l1.append(r)
-        rec.evidence.append(r.evidence(validator.run_id))
+        rec.evidence.append(case_evidence(library, rec, r, validator.run_id))
     l1_ok = bool(l1) and all(r.verdict == "pass" for r in l1) and not reasons
     if not l1_ok:
         reasons += [f"L1 {r.case_id}: {'; '.join(r.reasons[:3])}" for r in l1 if r.verdict != "pass"]
@@ -536,7 +555,7 @@ def _ladder(library: Any, rec: SkillRecord, validator: Validator, *, traces: Ite
             rec.regression_cases.append(case)
         r = validator.run_case(rec, case, sources, namespace=namespace, reference_trace=refs.get(case.instance_ref))
         l2.append(r)
-        rec.evidence.append(r.evidence(validator.run_id))
+        rec.evidence.append(case_evidence(library, rec, r, validator.run_id))
     # a lift re-runs every L2 case, so only this run's passes count (no stale pass of a case that no longer passes)
     passed = (({r.instance_ref for r in l2 if r.verdict == "pass"} if lift else rec.l2_instances_passed())
               - source_instances)
@@ -618,7 +637,7 @@ def revalidate_backend(library: Any, rec: SkillRecord, validator: Validator, *, 
             r = validator.run_case(rec, case, sources, namespace=namespace,
                                    reference_trace=refs.get(case.instance_ref))
             results.append(r)
-            rec.evidence.append(r.evidence(validator.run_id))
+            rec.evidence.append(case_evidence(library, rec, r, validator.run_id))
             if r.verdict == "fail" or (r.verdict != "pass" and case.case_id in passed_before):
                 fails.append(f"{case.case_id} ({r.verdict} under {r.backend}): {'; '.join(r.reasons[:2])}")
         if not results:
@@ -657,16 +676,26 @@ def _contract_rung(library: Any, rec: SkillRecord, cases: list[CaseResult], vali
         contract = derive_contract(library, rec, cases, validator, sources, namespace=namespace, stage=stage)
     except Exception as e:  # noqa: BLE001 -- fail closed: no contract, no admission
         return [f"contract: could not be derived ({type(e).__name__}: {str(e)[:200]})"]
+    prev = rec.contract
     rec.contract = contract
     fails = sc.check_on_cases(contract, cases)
+    if not sc.passing(cases):
+        fails.append("no passing validation case: nothing shows that the contract holds or is non-vacuous")
     holds = [f"contract does not hold on its own validation cases: {f}" for f in fails[:4]]
-    rec.evidence.append(EvidenceItem("C", f"contract:{stage}", "fail" if holds else "pass", holds[:3],
-                                     validator.run_id,
-                                     detail={"contract_version": contract.get("version"),
-                                             "pre": len(contract.get("pre") or []),
-                                             "post": len(contract.get("post") or []),
-                                             "interface": (contract.get("interface") or {}).get("hash"),
-                                             "backend": select_backend(validator.backend)}))
+    item = EvidenceItem("C", f"contract:{stage}", "fail" if holds else "pass", holds[:3], validator.run_id,
+                        detail={"contract_version": contract.get("version"),
+                                "pre": len(contract.get("pre") or []), "post": len(contract.get("post") or []),
+                                "interface": (contract.get("interface") or {}).get("hash"),
+                                "backend": select_backend(validator.backend)})
+    # the run-log row of the rung names the digest of the contract it judged: status_errors accepts a record's
+    # contract only if a passing rung named it (audit round 2, SK-03)
+    rec.evidence.append(attest(library, rec, item, log={"contract": sc.contract_digest(contract), "fails": fails},
+                               backend=select_backend(validator.backend),
+                               detail={"contract_digest": sc.contract_digest(contract), "stage": stage,
+                                       "cases": [c.case_id for c in cases if c.verdict == "pass"][:40]}))
+    if holds and prev and rec.status in ("admitted_L1", "admitted_L2", "trusted"):
+        # an admitted record keeps the contract that DID pass its rung; the one that failed is in the evidence
+        rec.contract = prev
     return holds
 
 
@@ -707,8 +736,47 @@ def revalidate(library: Any, rec: SkillRecord, validator: Validator, *, reason: 
         library.clear_revalidation(rec, f"{code}: {reason}; {len(results)} regression case(s) pass again")
         return True, []
     library.quarantine(rec, "REVALIDATION_FAILED", f"revalidation ({code}: {reason}) failed: "
-                       + " | ".join(fails)[:200])
+                       + " | ".join(fails)[:200], adapter=validator.adapter, smap=getattr(validator, "smap", None))
     return False, fails
+
+
+def migrate_unverified(library: Any, validator: Validator, *, traces: Iterable[Trace] = (), mode: str | None = None,
+                       namespace: str | None = None, reason: str = "", dry_run: bool = False) -> dict[str, Any]:
+    """The explicit, one-time MIGRATION of records whose stored admitted status does not verify (audit round 2,
+    SK-01): legacy records without a lifecycle history or integrity anchor, a library moved from another machine or
+    account (anchored under another key), or an entry edited by hand. Nothing is grandfathered: each such record is
+    reset to a candidate (``SkillLibrary.reset_to_candidate``: fresh history, old evidence kept only for
+    inspection) and must pass the WHOLE ladder again (``admit``: static gate, L1, the contract rung, its stored L2
+    cases on >= L2_MIN_INSTANCES other instances) under this validator. Components are migrated before the
+    composites that call them. A record whose provenance does not verify is left as it is (not admitted).
+
+    -> {checked, verified: [ids], readmitted: {id: status}, not_readmitted: {id: why}, skipped: {id: why}}."""
+    from .record import ADMITTED
+    traces = list(traces)
+    out: dict[str, Any] = {"checked": 0, "verified": [], "readmitted": {}, "not_readmitted": {}, "skipped": {}}
+    recs = sorted(library.records(ADMITTED), key=lambda r: (len(r.uses), r.name, r.version))
+    for rec in recs:
+        out["checked"] += 1
+        errs = library.status_errors(rec)
+        if not errs:
+            out["verified"].append(rec.record_id)
+            continue
+        if dry_run:
+            out["not_readmitted"][rec.record_id] = "dry run: " + errs[0][:200]
+            continue
+        l2 = [c for c in rec.regression_cases if c.level == "L2"]
+        try:
+            cand = library.reset_to_candidate(rec, reason or errs[0][:200])
+        except Exception as e:  # noqa: BLE001 -- e.g. provenance does not verify: stays unverified, never admitted
+            out["skipped"][rec.record_id] = f"{type(e).__name__}: {str(e)[:240]}"
+            continue
+        res = admit(library, cand, validator, traces=traces, mode=mode or str(cand.meta.get("gate_mode") or "swm2"),
+                    namespace=namespace or str(cand.meta.get("gate_namespace") or "swm2"), l2_cases=l2)
+        if res.status in ADMITTED:
+            out["readmitted"][rec.record_id] = res.status
+        else:
+            out["not_readmitted"][rec.record_id] = "; ".join(res.reasons)[:300] or res.status
+    return out
 
 
 def _caps(rec: SkillRecord) -> list[str]:
@@ -977,6 +1045,7 @@ def l2_case_from_unit(rec: SkillRecord, unit_trace: Trace, unit_step: int, args:
 
 
 __all__ = ["AuditLog", "ArgProposer", "FixtureArgProposer", "CaseResult", "Validator", "LadderResult", "admit",
+           "attest", "case_evidence", "migrate_unverified",
            "revalidate_backend", "revalidate", "derive_contract",
            "lift_l2",
            "unexercised_writes", "effect_contract", "parameter_rule", "readback_rule", "effect_view", "pinned_schema",

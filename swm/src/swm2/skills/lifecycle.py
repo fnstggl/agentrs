@@ -4,8 +4,8 @@ Every change of a record's status made through ``SkillLibrary`` (``propose``, ``
 ``quarantine``, ``rollback``) appends one machine-readable event to ``SkillRecord.history``; the revalidation queue
 appends non-transition events (``kind`` "revalidation_queued" / "revalidated" / "contract"). An event is::
 
-    {kind, from, to, view_from, view_to, reason_code, reason, evidence_refs, backend, contract_version, ts,
-     record_id, code_digest, n_evidence, prev, h}
+    {kind, from, to, view_from, view_to, reason_code, reason, evidence_refs, backend, contract_version,
+     contract_digest, ts, record_id, code_digest, n_evidence, prev, h}
 
 ``h`` is the SHA-256 of the event body and the previous event's ``h`` (a hash chain per record), so an event cannot
 be removed or rewritten without rewriting every later one. ``verify_history`` checks the chain, that the transitions
@@ -40,7 +40,7 @@ REASON_CODES = ("PROPOSED", "ADMIT_L1", "ADMIT_L2", "TRUSTED_L3", "USE_FAILED", 
                 "POSTCONDITION_FAILED", "INVARIANT_FAILED", "REGRESSION_FAILED", "CATALOGUE_CHANGED",
                 "INTERFACE_CHANGED", "DEPENDENCY_CHANGED", "BACKEND_CHANGED", "REVALIDATION_FAILED", "REVALIDATED",
                 "RECOVERED", "SUPERSEDED", "REPAIR_RETIRED", "ROLLBACK", "RETIRED", "CONTRACT_UPDATED",
-                "QUARANTINED")
+                "QUARANTINED", "MIGRATED", "ROLLBACK_UNCHECKED")
 EVENT_KINDS = ("transition", "rollback", "revalidation_queued", "revalidated", "contract")
 
 
@@ -106,6 +106,7 @@ def make_event(rec: SkillRecord, history: list[dict[str, Any]], *, kind: str, fr
     body = {"kind": kind, "from": frm, "to": to, "view_from": view_from, "view_to": view_to, "reason_code": code,
             "reason": str(reason)[:300], "evidence_refs": refs[-40:], "backend": str(rec.meta.get("validated_backend") or ""),
             "contract_version": int((rec.contract or {}).get("version") or 0),
+            "contract_digest": rec.contract_digest,
             "ts": float(time.time() if ts is None else ts), "record_id": rec.record_id,
             "code_digest": code_digest(rec.code), "n_evidence": len(rec.evidence),
             "prev": history[-1]["h"] if history else ""}
@@ -114,10 +115,31 @@ def make_event(rec: SkillRecord, history: list[dict[str, Any]], *, kind: str, fr
     return {**body, "h": _hash(body)}
 
 
+def pending_revalidation(rec: SkillRecord) -> dict[str, Any] | None:
+    """The revalidation the HISTORY says is still pending: the last ``revalidation_queued`` event that no later
+    ``revalidated`` event has cleared."""
+    pending = None
+    for ev in rec.history:
+        if ev.get("kind") == "revalidation_queued":
+            pending = {"code": ev.get("reason_code"), "reason": ev.get("reason")}
+        elif ev.get("kind") == "revalidated":
+            pending = None
+    return pending
+
+
 def verify_history(rec: SkillRecord) -> list[str]:
-    """Why the record's history does not support its current status ([] = it does)."""
+    """Why the record's history does not support its current status ([] = it does).
+
+    Audit round 2 (SK-01, SK-03): an admitted record WITHOUT a history is not supported (a legacy record is
+    re-validated by ``admission.migrate_unverified``, never grandfathered); the history must start with the
+    proposal as a candidate; the last event must carry the digest of the record's current contract (every library
+    write that changes the contract appends an event, so a contract edited or emptied outside the API is seen);
+    and a revalidation that the history says is pending must still be marked on the record."""
     errs: list[str] = []
     prev, status = "", None
+    if not rec.history and rec.status != "candidate":
+        return [f"no lifecycle history: status {rec.status!r} is not supported by any recorded transition "
+                "(a record that predates lifecycle records must be re-validated: admission.migrate_unverified)"]
     for i, ev in enumerate(rec.history):
         body = {k: v for k, v in ev.items() if k != "h"}
         if ev.get("h") != _hash(body) or ev.get("prev") != prev:
@@ -145,6 +167,16 @@ def verify_history(rec: SkillRecord) -> list[str]:
     if rec.history and not errs and status != rec.status:
         errs.append(f"status is {rec.status!r} but the last recorded transition ended in {status!r}: the status "
                     "field was changed outside the library API")
+    if rec.history and not errs:
+        if rec.history[-1].get("contract_digest") != rec.contract_digest:
+            errs.append("the contract is not the one the last lifecycle event recorded (contract digest "
+                        f"{str(rec.history[-1].get('contract_digest'))[:12]!r} -> {rec.contract_digest[:12]!r}): it "
+                        "was changed outside the library API")
+        pend = pending_revalidation(rec)
+        if pend is not None and not rec.meta.get("revalidate") and rec.status not in ("suspect", "retired",
+                                                                                     "candidate"):
+            errs.append(f"the history says a revalidation is pending ({pend.get('code')}) but the record no longer "
+                        "carries it: it was cleared outside the library API")
     return errs
 
 
@@ -154,4 +186,5 @@ def summary(rec: SkillRecord) -> list[dict[str, Any]]:
 
 
 __all__ = ["VIEW_STATES", "REASON_CODES", "EVENT_KINDS", "view_state", "infer_code", "make_event", "verify_history",
+           "pending_revalidation",
            "is_superseded", "summary"]

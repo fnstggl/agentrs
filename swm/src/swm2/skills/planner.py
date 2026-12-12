@@ -39,6 +39,23 @@ from .routing import route
 
 DEFAULTS = {"max_depth": 4, "max_nodes": 60, "max_replans": 2, "max_steps": 8, "max_probes": 24}
 PLAN_TOOL = "skill_plan"
+# audit round 2 (SK-14): a GOAL is a condition on observable state. Predicates over the caller's own arguments, the
+# declared capabilities or an (empty) broker log say nothing about the environment: they are refused as goals.
+GOAL_OPS = ("FieldEquals", "FieldIn", "FieldMatches", "EntityExists")
+
+
+def bad_goal(goal_atoms: list[P.Pred]) -> str:
+    """"" when every atom is a condition on observable state, else why the goal is refused."""
+    for a in goal_atoms:
+        if a.op not in GOAL_OPS:
+            return (f"{a.op} is not a condition on observable state (a goal is an And of {', '.join(GOAL_OPS)}): "
+                    "it would hold or fail whatever the environment is")
+    return ""
+
+
+def observed(v: P.Verdict) -> bool:
+    """Was this verdict reached from an actual read of the environment (a probe or a logged read that answered)?"""
+    return any(e.get("source") in ("probe", "log") and "ok" in e for e in v.evidence)
 
 
 # ----------------------------------------------------------------------------------------------- operators
@@ -215,6 +232,10 @@ def plan(library: Any, goal: Any, state: StateView, *, given: dict[str, Any] | N
     except P.PredicateError as e:
         out.explanation = f"the goal is not a predicate: {e}"
         return out
+    why = bad_goal(goals)
+    if why:
+        out.explanation = "the goal is not plannable: " + why
+        return out
     assumed: dict[str, str] = {}                # (entity, field) -> the value an earlier planned step leaves there
     held: set[str] = set()                      # atoms an earlier planned step establishes
 
@@ -231,6 +252,9 @@ def plan(library: Any, goal: Any, state: StateView, *, given: dict[str, Any] | N
             return P.UNKNOWN                    # an existential goal cannot be observed before it is established
         v = state.evaluate(atom, given)
         note(f"observe {atom.op} {json.dumps(atom.to_dict())[:120]} -> {v.value.value} ({v.reason[:80]})")
+        if v.value is P.TRUE and atom.op in GOAL_OPS and not observed(v):
+            note(f"{atom.op} is TRUE without any read of the environment: not taken as holding")
+            return P.UNKNOWN                    # SK-14: "already holds" needs evidence
         return v.value
 
     def establish(atom: P.Pred, depth: int, stack: tuple[str, ...], top: bool) -> list[Step] | None:
@@ -329,6 +353,10 @@ def achieve(plugin: Any, ctx: Any, goal: Any, *, given: dict[str, Any] | None = 
     except P.PredicateError as e:
         res["explanation"] = f"the goal is not a predicate: {e}"
         return _done(plugin, ctx, res)
+    why = bad_goal(goal_atoms)
+    if why:
+        res["explanation"] = "failed closed: the goal is not plannable: " + why
+        return _done(plugin, ctx, res)
     done_steps = 0
     established: set[str] = set()
     while True:
@@ -373,8 +401,10 @@ def achieve(plugin: Any, ctx: Any, goal: Any, *, given: dict[str, Any] | None = 
                                    "by": "the postconditions of the step that established it"})
                 else:
                     v = state.evaluate(a, given)
-                    checks.append({"atom": a.to_dict(), "value": v.value.value, "by": "observation",
-                                   "reason": v.reason[:160]})
+                    val = v.value.value if (v.value is not P.TRUE or observed(v)) else "UNKNOWN"
+                    checks.append({"atom": a.to_dict(), "value": val, "by": "observation",
+                                   "reason": v.reason[:160] if val == v.value.value else
+                                   "TRUE without any read of the environment: not accepted"})
             res["goal_check"] = checks
             if all(c["value"] == "TRUE" for c in checks):
                 res["ok"] = True
@@ -444,5 +474,6 @@ def plan_tool(plugin: Any) -> Any:
     return ToolSpec(PLAN_TOOL, desc, schema, handle, plugin.name)
 
 
-__all__ = ["Operator", "operators", "unify", "establishers", "atoms", "StateView", "Step", "Plan", "plan", "achieve",
+__all__ = ["GOAL_OPS", "bad_goal", "observed",
+           "Operator", "operators", "unify", "establishers", "atoms", "StateView", "Step", "Plan", "plan", "achieve",
            "plan_tool", "achievable", "PLAN_TOOL", "DEFAULTS"]

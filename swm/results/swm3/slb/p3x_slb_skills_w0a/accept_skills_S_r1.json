@@ -1,0 +1,120 @@
+{
+ "check": "swm3.accept_skills",
+ "root": "/home/beckettzahedi.guest/swm/runs/slb/p3x_slb_skills_w0a/systems/S_r1",
+ "mechanics_only": false,
+ "backend": "nsbox",
+ "anchor": {
+  "run_log": "/home/beckettzahedi.guest/swm/runs/slb/p3x_slb_skills_w0a/systems/S_r1/skills/skill_runs.jsonl",
+  "run_log_exists": true
+ },
+ "by_stored_status": {
+  "admitted_L2": 1,
+  "retired": 2,
+  "trusted": 1,
+  "suspect": 1,
+  "candidate": 1
+ },
+ "skills": {
+  "s-approve-flagged-case-v1": {
+   "status": "admitted_L2",
+   "lifecycle": "ADMITTED",
+   "origin": "live",
+   "admitted_through_library_api": {
+    "ok": true,
+    "why": []
+   },
+   "resolvable_real_instance_evidence": {
+    "ok": true,
+    "why": [],
+    "instances": [
+     "s0004",
+     "s0007"
+    ]
+   },
+   "contract_with_pre_and_post": {
+    "ok": true,
+    "why": [],
+    "version": 1,
+    "pre": 7,
+    "post": 2
+   },
+   "contract_passed_the_non_vacuity_rung": {
+    "ok": true,
+    "runs": [
+     "vr-a4b7535dd0051d70e554",
+     "vr-e93ccb80e004868a5abe",
+     "vr-3cca47ecbbfa87c0f7ad"
+    ],
+    "why": []
+   },
+   "execute_use_with_postconditions_true": {
+    "ok": false,
+    "n": 0,
+    "runs": [],
+    "why": [
+     "no recorded L3 use"
+    ]
+   }
+  },
+  "s-deny-limit-increase-case-v3": {
+   "status": "trusted",
+   "lifecycle": "ACTIVE",
+   "origin": "live",
+   "admitted_through_library_api": {
+    "ok": true,
+    "why": []
+   },
+   "resolvable_real_instance_evidence": {
+    "ok": true,
+    "why": [],
+    "instances": [
+     "s0003",
+     "s0010",
+     "s0032"
+    ]
+   },
+   "contract_with_pre_and_post": {
+    "ok": true,
+    "why": [],
+    "version": 1,
+    "pre": 10,
+    "post": 3
+   },
+   "contract_passed_the_non_vacuity_rung": {
+    "ok": true,
+    "runs": [
+     "vr-42097f19761c19b65f6a",
+     "vr-d503733fc40ea8e6a99e"
+    ],
+    "why": []
+   },
+   "execute_use_with_postconditions_true": {
+    "ok": true,
+    "n": 4,
+    "runs": [
+     "vr-7b09522479a7bb117495",
+     "vr-abf2e3013c86d7095bdf",
+     "vr-3880390e89d9d8874152",
+     "vr-b6952005bf0d4cadb390"
+    ],
+    "why": []
+   }
+  }
+ },
+ "passing_before_reload": [
+  "s-deny-limit-increase-case-v3"
+ ],
+ "reload": {
+  "ok": true,
+  "same_admitted_set": true,
+  "survived": [
+   "s-deny-limit-increase-case-v3"
+  ]
+ },
+ "passing": [
+  "s-deny-limit-increase-case-v3"
+ ],
+ "verdict": "PASS",
+ "exit_code": 0,
+ "reason": "1 skill(s) admitted through the library API with real-instance evidence that resolves to recorded runs, a non-vacuous contract, a recorded live execute-route use with postconditions TRUE, and reload survival"
+}

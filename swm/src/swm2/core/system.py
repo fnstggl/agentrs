@@ -103,6 +103,24 @@ class SWMConfig:
     smap_tokens: int = 300
     smap_hint_tokens: int = 60
     smap_online: bool = True
+    # >>> SWM3 skills wiring (audit round 2; read by swm2.skills.component.SkillsComponent.bind / .plugin) >>>
+    # skills_planner: offer the ``skill_plan`` composition tool (swm2.skills.planner) to the executor.
+    # skills_enforce_contract: check every skill's first-class contract before and after each execution
+    # (swm2.skills.enforce.guarded_run); False is an explicit opt-out and is never a default anywhere.
+    # When a persistent structural map exists (<root>/smap/map.json), ``bind`` passes it as ``smap`` so that the
+    # interface hashes of skill contracts use the learned map.
+    skills_planner: bool = False
+    skills_enforce_contract: bool = True
+    # skills_auto: automatic skill acquisition (swm2.skills.auto) -- after every learning episode a durable job
+    # discovers candidates in the captured traces, synthesises at most skills_auto_max_synth_per_task per task with
+    # the learner model (own budget skills_auto_budget_usd per run), validates through the admission ladder and
+    # admits; it does not depend on the L2 learner calling a skill tool. With it on, ``run_task`` also binds the
+    # component by itself (swm2.skills.component.bind_system) when the caller has not.
+    skills_auto: bool = False
+    skills_auto_max_synth_per_task: int = 1
+    skills_auto_budget_usd: float = 0.5
+    skills_auto_min_instances: int | None = None  # None: record.L2_MIN_INSTANCES
+    # <<< SWM3 skills wiring <<<
     # Knowledge write policy (R2.2-R2.4, knowledge/hygiene.py), fixed when the repository is created: "enforce"
     # makes every transaction (L0, L2, L3) pass the promotion and identifier checks; "off" leaves them to the
     # learner tools only (they always apply them); None: the repository default ("off").
@@ -552,7 +570,8 @@ class SWMv2:
                               episode=trace.get("evidence_id") or str(task.id),
                               env_name=str(getattr(dev, "name", "") or "env"), env_tools=tools,
                               trace=trace.setdefault("controller", {}), predictor=predictor,
-                              skill_tools=skill_tools, online=cfg.online_context))
+                              skill_tools=skill_tools, online=cfg.online_context,
+                              learn=trace.get("learn")))  # C13: a frozen probe excludes same-task sources
         return out
 
     def procedures_for(self, scope: str, *, trace: dict[str, Any] | None = None,
@@ -609,9 +628,11 @@ class SWMv2:
         fb_id = f"{dev.name}:{epid}:feedback"
         self.inner_wm.env = dev.name
         trace: dict[str, Any] = {"episode": epid, "evidence_id": ep_ev, "ref": ref, "t": t, "scope": scope,
-                                 "config": dataclasses.asdict(cfg), "instruction": task.instruction[:3000]}
+                                 "config": dataclasses.asdict(cfg), "instruction": task.instruction[:3000],
+                                 "learn": bool(learn)}  # XP2-F1: a frozen probe run stays marked in the saved trace
         u0 = self.usage.as_dict()
         self._journal("task_start", episode=epid, ref=ref, t=t, repo_head=self.repo.head)
+        call(self.skills, "ensure_bound", self, dev)  # SWM3 skills: bind by itself when a dev is available
         plugins = self.plugins(task2, dev=dev, env=env, trace=trace, episode=ep_ev)
         wm_rt = next((p for p in plugins if isinstance(p, WorldModelRuntime)), None)
         proto = cfg.protocol(dev)
@@ -697,6 +718,13 @@ class SWMv2:
                                sources=_text_sources(ep.transitions) if cfg.l2_variant == "swm3" else [])
             trace["l2"] = self.learn(view, t=t)
             rec["l2"] = {k: trace["l2"][k] for k in ("engine", "stopped", "tool_calls", "ok_calls", "commits")}
+        # >>> SWM3 skills: per-episode measurement, then the automatic acquisition job (swm2.skills.auto) >>>
+        from swm2.skills.metrics import episode_metrics  # noqa: PLC0415
+        rec["skills"] = trace["skills"] = episode_metrics(ep)
+        sk_auto = call(self.skills, "after_learning", episode_id=epid, learn=learn)
+        if sk_auto is not None:
+            rec["skills_auto"] = trace["skills_auto"] = sk_auto
+        # <<< SWM3 skills <<<
         if self.experience is not None:
             if cfg.experience_enrich:
                 self._xp("enrich", lambda xp: xp.drain(("enrich",)))

@@ -128,11 +128,24 @@ def static_gate(code: str, name: str, adapter: Any, *, namespace: str = "swm2", 
     checks: list[Check] = []
     callable_skills = dict(callable_skills or {})
     rep = GateReport(checks)
+    # audit INT2-8: the size and nesting depth of the source are bounded at parse, BEFORE any recursive walk of it
+    # (v1's validator, the extractors below): a generated 10,000-term expression is a rejection, not a
+    # RecursionError out of the gate
+    from .interp import UnsupportedSyntax, _parse
+    try:
+        _parse(code)
+    except UnsupportedSyntax as e:
+        if not str(e).startswith("syntax error"):       # a syntax error keeps the dialect check's own wording
+            checks.append(Check("dialect", False, "reject", str(e)))
+            return rep
     try:
         v1_check(code, name)
         checks.append(Check("dialect", True, "reject"))
     except DialectError as e:
         checks.append(Check("dialect", False, "reject", str(e)))
+        return rep
+    except RecursionError:
+        checks.append(Check("dialect", False, "reject", "the source is too deeply nested"))
         return rep
     avail = set(NAMESPACES[namespace]) | set(callable_skills)
     missing = unresolved_names(code, avail, name)

@@ -35,6 +35,19 @@ Every admitted predicate is TRUE on every passing validation case (checked on th
 The admission ladder runs that check again as a rung of its own (admission._contract_rung): a contract whose
 postconditions do not hold on its own validation cases blocks admission.
 
+NON-VACUITY (audit round 2; ``vacuity``, enforced by ``build`` on every predicate it keeps and by the admission rung
+``check_on_cases`` on whatever contract is about to be stored), defined operationally on the passing cases:
+
+* a postcondition / effect change is non-vacuous iff on at least one case it is NOT TRUE (FALSE or UNKNOWN) on the
+  pre-state -- what was observable before the run's first write; before the run, for a run without a write -- and
+  TRUE on the post-state: it is made true BY the skill. ``FieldEquals(read(k=X), k, X)`` (the read echoes its own
+  argument) is refused outright;
+* a precondition is non-vacuous iff it is not TRUE on at least one constructed violating case (``_violations``);
+* an invariant is non-vacuous iff it is not TRUE on at least one constructed violating log (``_violating_logs``: the
+  case plus one undeclared write; the case with every write made once more);
+* the contract of a WRITING skill has at least one such postcondition or effect change; a contract with no
+  precondition, postcondition, effect change or invariant "says nothing" and is refused.
+
 Nothing here reads hidden state: the inputs are broker logs, coerced arguments, the agent-visible catalogue and,
 optionally, the structural map.
 """
@@ -125,9 +138,142 @@ def post_context(args: dict[str, Any], log: list[dict[str, Any]], caps: Iterable
     return P.EvalContext(log=log, args=args, capabilities=caps, before=before)
 
 
+# ----------------------------------------------------------------------------------------------- non-vacuity
+FOREIGN_WRITE = "__swm_undeclared_write__"
+
+
+def state_before(args: dict[str, Any], log: list[dict[str, Any]], caps: Iterable[str]) -> P.EvalContext:
+    """The PRE-STATE of a logged run for a postcondition: what was observable before its first write; for a run
+    that wrote nothing, before the run made any call (an empty log). No ``before`` snapshot: a change predicate is
+    UNKNOWN here."""
+    log = _clean(log)
+    fw = _first_write(log)
+    return P.EvalContext(log=log[:fw] if fw < len(log) else [], args=args, capabilities=caps)
+
+
+def vacuous_post(pred: Any, cases: list[tuple], caps: Iterable[str]) -> str:
+    """"" when the postcondition is NON-VACUOUS: on at least one passing validation case it is not TRUE on the
+    pre-state (FALSE or UNKNOWN) and TRUE on the post-state -- it is made true BY the skill. Else why not."""
+    p = P.parse(pred)
+    caps = list(caps)
+    if p.op == "FieldEquals" and any(k == p["field"] and P._canon(v) == P._canon(p["value"])
+                                     for k, v in p["entity"]["args"].items()):
+        # "the record read by id X has id X": true of ANY answer to that read, whatever the skill did
+        return "the read echoes its own argument: it is not made true by the skill (a tautology)"
+    for _cid, args, log in cases:
+        if P.evaluate(p, state_before(args, log, caps)).value is not P.TRUE and \
+                P.evaluate(p, post_context(args, log, caps, [p])).value is P.TRUE:
+            return ""
+    return ("already TRUE before the skill's first write on every validation case: it is not made true by the "
+            "skill (a tautology, or a fact the skill does not change)") if cases else "no validation case"
+
+
+def vacuous_pre(pred: Any, cases: list[tuple], caps: Iterable[str]) -> str:
+    """"" when the precondition is FALSIFIABLE: it is not TRUE on at least one constructed violating case
+    (``_violations``: its parameters perturbed / emptied / removed / retyped, the reads before the write mutated,
+    nothing observed and nothing declared). Else why not."""
+    p = P.parse(pred)
+    for case in cases[:3]:
+        if any(P.evaluate(p, ctx).value is not P.TRUE for ctx in _violations(p, case, list(caps))):
+            return ""
+    return "TRUE on every constructed violating case: it excludes nothing" if cases else "no validation case"
+
+
+def _violating_logs(log: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """What the skill COULD have done instead, for an invariant: the logged run plus one write outside every
+    declared operation; and the logged run with each of its executed writes made once more."""
+    log = _clean(log)
+    foreign = {"action": FOREIGN_WRITE, "args": {}, "verdict": "executed", "ok": True, "key": FOREIGN_WRITE,
+               "write": True, "obs": ""}
+    again = [dict(e) for e in log if e.get("verdict") == "executed" and e.get("write")]
+    return [log + [foreign]] + ([log + again] if again else [])
+
+
+def vacuous_invariant(pred: Any, cases: list[tuple], caps: Iterable[str]) -> str:
+    """"" when the invariant CONSTRAINS something the skill could do: it is not TRUE on at least one constructed
+    violating log of a passing case (``_violating_logs``). ``WriteCountAtMost(999)`` constrains nothing."""
+    p = P.parse(pred)
+    caps = list(caps)
+    for _cid, args, log in cases:
+        for bad in _violating_logs(log):
+            if P.evaluate(p, P.EvalContext(log=bad, args=args, capabilities=caps)).value is not P.TRUE:
+                return ""
+    return ("TRUE even when the run makes an undeclared write and repeats every write: it constrains nothing"
+            if cases else "no validation case")
+
+
+def writes_in(contract: dict[str, Any], cases: list[tuple] = ()) -> bool:
+    """Is this the contract of a WRITING skill (a declared write effect, or a write executed in a case)?"""
+    if any(e.get("write") for e in (contract or {}).get("effects") or []):
+        return True
+    return any(e.get("verdict") == "executed" and e.get("write") for _c, _a, log in cases for e in log)
+
+
+def vacuity(contract: dict[str, Any], cases: Iterable[Any]) -> list[str]:
+    """NON-VACUITY of a contract on its passing validation cases (audit round 2: SK-12, SK-13). -> the failures:
+
+    * the contract says something at all (``nontrivial``);
+    * every postcondition and effect change is non-vacuous (``vacuous_post``);
+    * every precondition is falsifiable (``vacuous_pre``);
+    * every invariant constrains something the skill could do (``vacuous_invariant``);
+    * a WRITING skill has at least one (non-vacuous) postcondition or effect change."""
+    cs = passing(cases)
+    caps = list((contract or {}).get("capabilities") or [])
+    out: list[str] = []
+    if not nontrivial(contract) and not (contract or {}).get("invariants") and not change_preds(contract):
+        out.append("the contract says nothing: no precondition, postcondition, effect change or invariant")
+    if not cs:
+        return out          # nothing to judge the predicates on (the admission rung itself requires a passing case)
+    post = preds(contract, "post") + change_preds(contract)
+    for p in post:
+        why = vacuous_post(p, cs, caps)
+        if why:
+            out.append(f"vacuous postcondition {p.op}: {why}")
+    for p in preds(contract, "pre"):
+        why = vacuous_pre(p, cs, caps)
+        if why:
+            out.append(f"vacuous precondition {p.op}: {why}")
+    for p in preds(contract, "invariants"):
+        why = vacuous_invariant(p, cs, caps)
+        if why:
+            out.append(f"vacuous invariant {p.op}: {why}")
+    if writes_in(contract, cs) and not post:
+        out.append("a writing skill needs at least one postcondition (or effect change) that its write makes true")
+    return out
+
+
+def executable_errors(contract: dict[str, Any] | None, *, writes: bool) -> list[str]:
+    """Why a stored contract cannot be what guards an execution ([] = it can). Checked at every use WITHOUT the
+    validation cases (audit round 2, SK-03 / SK-04): the contract exists, has the schema, every predicate parses,
+    its last validation on its own cases held, and -- for a writing skill -- it has at least one postcondition or
+    effect change and an invariant (non-vacuity itself was established on the cases by the admission rung)."""
+    c = contract or {}
+    if not c:
+        return ["the record carries no contract"]
+    errs: list[str] = []
+    if c.get("schema") != SCHEMA:
+        errs.append(f"unknown contract schema {c.get('schema')!r}")
+    try:
+        n_post = len(preds(c, "post")) + len(change_preds(c))
+        preds(c, "pre")
+        n_inv = len(preds(c, "invariants"))
+    except (P.PredicateError, AttributeError, TypeError, KeyError) as e:
+        return errs + [f"the contract does not parse: {e}"[:200]]
+    val = (c.get("validation") or [{}])[-1]
+    if not val.get("ok"):
+        errs.append("the contract's last validation on its own cases did not hold")
+    if writes and not n_post:
+        errs.append("the contract of a writing skill has no postcondition or effect change")
+    if writes and not n_inv:
+        errs.append("the contract of a writing skill has no invariant over its writes")
+    return errs
+
+
 def check_on_cases(contract: dict[str, Any], cases: Iterable[Any]) -> list[str]:
     """The admission rung: every precondition must be TRUE before, and every postcondition, effect change and
-    invariant TRUE after, each passing validation case (on its broker log). -> the failures ([] = it holds)."""
+    invariant TRUE after, each passing validation case (on its broker log); and the contract must be NON-VACUOUS
+    on those cases (``vacuity``). -> the failures ([] = it holds and says something)."""
+    cases = list(cases)
     caps = contract.get("capabilities") or []
     out: list[str] = []
     changes = change_preds(contract)
@@ -144,7 +290,7 @@ def check_on_cases(contract: dict[str, Any], cases: Iterable[Any]) -> list[str]:
                 v = P.evaluate(p, ctx)
                 if v.value is not P.TRUE:
                     out.append(f"{cid}: {part} {p.op} is {v.value.value} on a passing case ({v.reason[:120]})")
-    return out
+    return out + vacuity(contract, cases)
 
 
 # ----------------------------------------------------------------------------------------------- (b) static mapping
@@ -714,9 +860,11 @@ def infer(rec: SkillRecord, cases: list[tuple], adapter: Any, *, validator: Any 
             out["post"].add(lambda: P.EntityExists(ent))
     for cap in sorted({capability_of(e["key"], caps) for w in writes for _, e in w}):   # facts of write responses
         per = [[e for _, e in w if capability_of(e["key"], caps) == cap and e.get("ok")] for w in writes]
-        if not all(len(x) == 1 for x in per):
+        if not all(len(x) >= 1 for x in per):
             continue
-        objs = [_ok_obs(x[0]) for x in per]
+        # every successful response of this write, in every case (a skill that makes the write several times -- a
+        # loop over a list argument -- states the fact that holds for each of its responses)
+        objs = [_ok_obs(e) for x in per for e in x]
         if not all(isinstance(o, dict) for o in objs):
             continue
         keys = [k for k in objs[0] if all(k in o and o[k] is not None for o in objs)
@@ -791,8 +939,9 @@ def admit_proposed(proposed: Any, cases: list[tuple], caps: list[str]) -> tuple[
             if bad:
                 no(bad)
                 continue
-            if kind == "pre" and all(P.evaluate(p, ctx).value is P.TRUE for ctx in _violations(p, cases[0], caps)):
-                no("TRUE on every constructed violating case: it excludes nothing")
+            why = vacuous_pre(p, cases, caps) if kind == "pre" else vacuous_post(p, cases, caps)
+            if why:                             # audit round 2 (SK-12): a proposal must be non-vacuous either way
+                no(why)
                 continue
             (pre if kind == "pre" else post).append(p)
     return pre, post, rejected
@@ -858,6 +1007,15 @@ def staleness(rec: SkillRecord, library: Any, adapter: Any, smap: Any = None) ->
         cur = library.current(d["name"]) if library is not None else None
         if cur is None or not cur.admitted:
             return "DEPENDENCY_CHANGED", f"dependency {d['name']} is no longer admitted"
+        # audit round 2 (SK-06): a dependency that is itself queued for revalidation, or whose stored status is
+        # not supported, is not run inside this skill either
+        pend = cur.meta.get("revalidate")
+        if pend:
+            return "DEPENDENCY_CHANGED", (f"dependency {d['name']} is queued for revalidation "
+                                          f"({pend.get('code')}): not executed until its cases pass again")
+        errs = library.status_errors(cur) if hasattr(library, "status_errors") else []
+        if errs:
+            return "DEPENDENCY_CHANGED", f"dependency {d['name']}: its stored status is not verified ({errs[0][:120]})"
         if d.get("digest") and (cur.digest != d["digest"] or cur.version != d.get("version")):
             return "DEPENDENCY_CHANGED", (f"dependency {d['name']} changed (v{d.get('version')} -> v{cur.version})")
     old = c.get("interface") or {}
@@ -868,6 +1026,113 @@ def staleness(rec: SkillRecord, library: Any, adapter: Any, smap: Any = None) ->
             return "INTERFACE_CHANGED", f"the schema of {diff[:4]} changed since validation (interface " \
                                         f"{old.get('hash')} -> {now['hash']})"
     return "", ""
+
+
+# ----------------------------------------------------------------------------------------------- composites
+def component_calls(rec: SkillRecord, components: Iterable[str]) -> list[dict[str, Any]]:
+    """The calls a composite makes to its component skills, in source order: [{skill, args: {component parameter:
+    expr over the COMPOSITE's parameters | None}}]. ``None``: the argument is not determined by the composite's
+    parameters (it flows from an earlier step of the run). ``positional``: arguments given by position."""
+    names = set(components)
+    try:
+        fn = parse_function(rec.code, rec.name)
+    except (DialectError, SyntaxError):
+        return []
+    params = {a.arg for a in fn.args.args + fn.args.kwonlyargs}
+    assigns = _single_assignments(fn)
+
+    def expr(n: ast.AST, depth: int = 0) -> dict[str, Any] | None:
+        if isinstance(n, ast.Constant):
+            return P.Lit(n.value)
+        if isinstance(n, ast.Name):
+            if n.id in params:
+                return P.Param(n.id)
+            if n.id in assigns and depth < 6:
+                return expr(assigns[n.id], depth + 1)
+        return None
+    out = []
+    calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+             and n.func.id in names]
+    for n in sorted(calls, key=lambda c: (c.lineno, c.col_offset)):
+        out.append({"skill": n.func.id, "args": {k.arg: expr(k.value) for k in n.keywords if k.arg},
+                    "positional": [expr(a) for a in n.args], "opaque": any(k.arg is None for k in n.keywords)})
+    return out
+
+
+def _rebind(x: Any, mapping: dict[str, Any]) -> Any:
+    """A component predicate over the COMPOSITE's parameters: ``{"param": n}`` -> ``mapping[n]`` (an expression);
+    a ``Param*`` predicate's ``name`` -> the composite parameter it is bound to. Raises KeyError when a parameter
+    the predicate needs is not determined by the composite's parameters."""
+    if isinstance(x, dict):
+        if set(x) == {"param"}:
+            e = mapping[x["param"]]
+            if e is None:
+                raise KeyError(x["param"])
+            return e
+        d = {k: _rebind(v, mapping) for k, v in x.items()}
+        if x.get("pred") in ("ParamType", "ParamNonEmpty", "ParamMatches", "ParamIn", "ParamCompare"):
+            e = mapping[x["name"]]
+            if not (isinstance(e, dict) and set(e) == {"param"}):
+                raise KeyError(x["name"])          # bound to a constant or a flow: nothing to check on the caller
+            d["name"] = e["param"]
+        return d
+    if isinstance(x, list):
+        return [_rebind(v, mapping) for v in x]
+    return x
+
+
+def component_conditions(rec: SkillRecord, library: Any) -> list[dict[str, Any]]:
+    """Audit round 2 (SK-05): what a composite must satisfy BEFORE its first write, from the contracts of the
+    skills it calls. One row per component call, in source order::
+
+        {skill, pre: [pred over the composite's parameters], establishes: [pred], deferred: [why]}
+
+    ``establishes``: the component's FieldEquals postconditions and StateChanged targets, rebound the same way (a
+    later component's precondition on that field is taken as established, as in planner.plan). ``deferred``: a
+    precondition (or the whole call) that cannot be stated over the composite's parameters because an argument
+    flows from an earlier step of the run -- it is NOT checked up-front (the component's own ``require`` still
+    guards it inside the run, and the composite's postconditions are checked after)."""
+    out: list[dict[str, Any]] = []
+    if not rec.uses or library is None:
+        return out
+    for call in component_calls(rec, rec.uses):
+        comp = library.current(call["skill"])
+        row: dict[str, Any] = {"skill": call["skill"], "pre": [], "establishes": [], "deferred": []}
+        out.append(row)
+        if comp is None or not comp.contract:
+            row["deferred"].append("the component has no contract")
+            continue
+        names = list((comp.contract.get("params") or {}))
+        if not names and comp.signature:
+            names = [p.name for p in Signature.from_dict(comp.signature).params]
+        mapping: dict[str, Any] = {n: None for n in names}
+        if call["opaque"]:
+            row["deferred"].append("called with **kwargs: its arguments are not known statically")
+            continue
+        for n, e in zip(names, call["positional"]):
+            mapping[n] = e
+        mapping.update(call["args"])
+        given = {n for n in names[:len(call["positional"])]} | set(call["args"])
+        for part, dst in (("pre", row["pre"]),):
+            for p in preds(comp.contract, part):
+                if p.op.startswith("Param") and p["name"] not in given:
+                    continue                    # an argument the composite leaves to the component's default
+                try:
+                    dst.append(P.parse(_rebind(p.d, mapping)))
+                except KeyError as e:
+                    row["deferred"].append(f"{p.op}: argument {e.args[0]!r} is bound inside the run")
+                except P.PredicateError:
+                    row["deferred"].append(f"{p.op}: not expressible over the composite's parameters")
+        eff = [p for p in preds(comp.contract, "post") if p.op == "FieldEquals"]
+        for ch in change_preds(comp.contract):
+            if ch.op == "StateChanged" and ch["to"] is not None and "any" not in ch["to"]:
+                eff.append(P.FieldEquals(ch["entity"], ch["field"], ch["to"]))
+        for p in eff:
+            try:
+                row["establishes"].append(P.parse(_rebind(p.d, mapping)))
+            except (KeyError, P.PredicateError):
+                pass
+    return out
 
 
 # ----------------------------------------------------------------------------------------------- build
@@ -912,6 +1177,8 @@ def build(rec: SkillRecord, cases: Iterable[Any], adapter: Any, *, validator: An
                 if v.value is not P.TRUE:
                     bad = f"{v.value.value} on passing case {cid}: {v.reason}"
                     break
+            if not bad:                         # audit round 2: only non-vacuous predicates enter the contract
+                bad = vacuous_pre(p, cs, caps) if kind == "pre" else vacuous_post(p, cs, caps)
             if bad:
                 rejected.append({"pred": p.to_dict(), "kind": kind, "src": src, "why": bad[:300]})
             else:
@@ -1006,5 +1273,7 @@ def static_contract(code: str, name: str | None = None, adapter: Any = None) -> 
 
 
 __all__ = ["SCHEMA", "contract_digest", "preds", "change_preds", "pre_context", "post_context", "check_on_cases",
+           "state_before", "vacuous_post", "vacuous_pre", "vacuous_invariant", "vacuity", "writes_in",
+           "executable_errors", "component_calls", "component_conditions",
            "static_predicates", "infer", "admit_proposed", "interface", "dependencies", "staleness", "retry_safe",
            "build", "nontrivial", "static_contract", "passing"]
