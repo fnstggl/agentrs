@@ -22,6 +22,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # macOS ships bash 3.2: no empty-array expansion under `set -u`, so the profile is handled in a function
 colima_() { if [ -n "${COLIMA_PROFILE:-}" ]; then colima --profile "$COLIMA_PROFILE" "$@"; else colima "$@"; fi; }
 
+# sq <string>: the string as ONE single-quoted shell word. Not `printf %q`: macOS bash 3.2 leaves a leading `~`
+# unquoted (the VM's bash then tilde-expands the argument; audit round 2, SBX2-6). Inside single quotes nothing
+# is special; a single quote itself is written '\''.
+sq() { local s=$1 a="'" b="'\\''"; printf "'%s'" "${s//$a/$b}"; }
+
 forward=()
 for name in ${SWM_VM_FORWARD-DEEPSEEK_API_KEY}; do forward+=("$name"); done
 selftest=0
@@ -51,7 +56,7 @@ vm_sh() {
     if [ "$1" = "-t" ]; then shift; [ -t 0 ] && [ -t 1 ] && tty=(-t); fi
     if [ -r "$SSH_CONFIG" ] && grep -q "^Host $SSH_HOST\$" "$SSH_CONFIG"; then
         ssh -F "$SSH_CONFIG" -o ForwardAgent=no -o ForwardX11=no -o LogLevel=ERROR ${tty[@]+"${tty[@]}"} \
-            "$SSH_HOST" "bash -lc $(printf '%q' "$1")"
+            "$SSH_HOST" "bash -lc $(sq "$1")"
     else
         colima_ ssh -- bash -lc "$1"
     fi
@@ -75,14 +80,14 @@ fi
 unset payload b64
 
 quoted=""
-for arg in "$@"; do quoted+=" $(printf '%q' "$arg")"; done
-inner="$(printf '%q' "$HERE/_inner.sh") $(printf '%q' "$envfile")"
+for arg in "$@"; do quoted+=" $(sq "$arg")"; done
+inner="$(sq "$HERE/_inner.sh") $(sq "$envfile")"
 cwd=""
-[ -n "${SWM_VM_CWD:-}" ] && cwd="SWM_VM_CWD=$(printf '%q' "$SWM_VM_CWD") "
+[ -n "${SWM_VM_CWD:-}" ] && cwd="SWM_VM_CWD=$(sq "$SWM_VM_CWD") "
 
 if [ "$selftest" = 1 ]; then
-    if ! vm_sh "$(printf '%q' "$HERE/_inner.sh") - python -m swm2.sandbox.selftest" </dev/null; then
-        [ "$envfile" != "-" ] && vm_sh "rm -rf -- $(printf '%q' "$(dirname "$envfile")")" </dev/null
+    if ! vm_sh "$(sq "$HERE/_inner.sh") - python -m swm2.sandbox.selftest" </dev/null; then
+        [ "$envfile" != "-" ] && vm_sh "rm -rf -- $(sq "$(dirname "$envfile")")" </dev/null
         echo "scripts/vm: the sandbox self-test failed; the command was NOT started" >&2
         exit 3
     fi

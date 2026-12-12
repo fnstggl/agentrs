@@ -54,7 +54,7 @@ def skill_limits(**over) -> Limits:
 def skill_spec(code: str, *, limits: Limits | None = None, proc: bool = False, pass_fds: tuple = ()) -> SandboxSpec:
     return SandboxSpec(argv=[PYTHON, "-I", "-S", "-B", "-c", textwrap.dedent(code)],
                        binds=[(str(CHILD), CHILD_INSIDE, False)], proc=proc, inside_uid=None, env=dict(SKILL_ENV),
-                       limits=limits or skill_limits(), pass_fds=pass_fds)
+                       limits=limits or skill_limits(), pass_fds=pass_fds, seccomp="skill")
 
 
 def inside(code: str, **kw):
@@ -301,12 +301,50 @@ def check_environment():
                     out[p] = e.strerror
             print("RESULT=" + json.dumps(out))
             ''', proc=True)
+        # the engine (the monitor outside, pid 1 inside) must not carry the caller's environment either: read
+        # from the host, the environment of every process of a running sandbox that this user may read
+        engine = popen(skill_spec("import time; time.sleep(30)"), stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(0.5)
+            leaked, read = [], 0
+            for pid in _descendants(engine.pid):
+                try:
+                    raw = open(f"/proc/{pid}/environ", "rb").read()
+                except OSError:
+                    continue
+                read += 1
+                if CANARY_ENV.encode() in raw or b"sk-selftest-canary" in raw:
+                    leaked.append(pid)
+        finally:
+            engine.kill()
+            engine.wait()
     finally:
         os.environ.pop(CANARY_ENV, None)
     _need(rc, data, err)
+    data["engine_processes_read"], data["engine_processes_with_the_canary"] = read, len(leaked)
     ok = (data["env"] == sorted(SKILL_ENV) and not data["canary_in_environ"]
-          and not data["/proc/1/environ"].startswith("READ") and not data["/proc/1/mem"].startswith("READ"))
+          and not data["/proc/1/environ"].startswith("READ") and not data["/proc/1/mem"].startswith("READ")
+          and read >= 1 and not leaked)
     return ok, json.dumps(data)
+
+
+def _descendants(root: int) -> list[int]:
+    """`root` and every process below it (host pids, from /proc)."""
+    parents: dict[int, int] = {}
+    for d in os.listdir("/proc"):
+        if d.isdigit():
+            try:
+                with open(f"/proc/{d}/stat") as f:
+                    parents[int(d)] = int(f.read().rsplit(")", 1)[1].split()[1])
+            except (OSError, ValueError, IndexError):
+                pass
+    out, todo = [], [root]
+    while todo:
+        pid = todo.pop()
+        out.append(pid)
+        todo.extend(p for p, pp in parents.items() if pp == pid)
+    return out
 
 
 def check_capabilities():
@@ -392,6 +430,18 @@ HOG = '''
     '''
 
 
+HOG_AS = '''
+    import mmap
+    maps = []
+    try:
+        for _ in range(64):                         # bounded: 1 GiB of address space, no page of it touched
+            maps.append(mmap.mmap(-1, 16 << 20))
+        print("ALLOCATED", flush=True)
+    except (MemoryError, OSError) as e:
+        print("MemoryError after %d MiB (%s)" % (16 * len(maps), type(e).__name__), flush=True)
+    '''
+
+
 def check_memory_cgroup():
     """400 MiB of resident memory under a 64 MiB cgroup limit (RLIMIT_AS out of the way): OOM-killed."""
     rc, _, out, err, wall = inside(HOG % 25, limits=skill_limits(mem_mb=64, as_mb=4096))
@@ -437,7 +487,9 @@ def check_memory_cgroup_tamper():
 def check_memory_rlimit():
     """The same allocation under the skill default RLIMIT_AS (address space): MemoryError, no kill needed."""
     lim = skill_limits(mem_mb=1024)
-    rc, _, out, err, _ = inside(HOG % 64, limits=lim)
+    # anonymous maps that are never touched: the address space grows and the host's memory does not
+    # (the limit under test counts address space; a self-test must not need 500 MiB of a small VM's RAM)
+    rc, _, out, err, _ = inside(HOG_AS, limits=lim)
     return rc == 0 and out.startswith("MemoryError"), f"RLIMIT_AS {lim.as_mb} MiB: exit {rc}, {out.strip()!r}"
 
 
@@ -563,6 +615,251 @@ def check_die_with_parent():
         os.close(r)
 
 
+def check_seccomp():
+    """A system-call filter is in force: every denied call (keyrings, ptrace, mount family, bpf, userfaultfd,
+    perf, kexec, modules, io_uring, namespaces ...) returns EPERM, clone3 ENOSYS, clone(CLONE_NEWUSER) EPERM."""
+    from . import nsbox
+    machine = os.uname().machine
+    deny, special = nsbox.SECCOMP_DENY.get(machine, {}), nsbox.SECCOMP_SPECIAL.get(machine, {})
+    rc, data, _, err, _ = inside(f'''
+        import ctypes, errno, json, os
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.syscall.restype = ctypes.c_long
+        def sc(nr, *a):
+            a = list(a) + [0] * (6 - len(a))
+            ctypes.set_errno(0)
+            r = libc.syscall(ctypes.c_long(nr), *[ctypes.c_long(x) for x in a])
+            if r == 0 and nr == {special.get("clone", -1)}:
+                os._exit(0)                              # a child was made: it must not run on
+            return "OK" if r >= 0 else errno.errorcode.get(ctypes.get_errno(), str(ctypes.get_errno()))
+        st = {{l.split(":")[0]: l.split(":")[1].strip() for l in open("/proc/self/status") if ":" in l}}
+        out = {{"Seccomp": st.get("Seccomp"), "filters": st.get("Seccomp_filters"),
+               "denied": {{name: sc(nr) for name, nr in {deny!r}.items()}},
+               "clone3": sc({special.get("clone3", -1)}),
+               "clone_newuser": sc({special.get("clone", -1)}, 0x10000000 | 17),
+               "clone_newns_newnet": sc({special.get("clone", -1)}, 0x00020000 | 0x40000000 | 17),
+               "getpid_still_works": os.getpid() > 0}}
+        print("RESULT=" + json.dumps(out))
+        ''', proc=True)
+    _need(rc, data, err)
+    wrong = {k: v for k, v in data["denied"].items() if v != "EPERM"}
+    ok = (bool(deny) and data["Seccomp"] == "2" and not wrong and data["clone3"] == "ENOSYS"
+          and data["clone_newuser"] == "EPERM" and data["clone_newns_newnet"] == "EPERM")
+    return ok, (f"Seccomp mode {data['Seccomp']}, {data['filters']} filter(s); {len(data['denied'])} denied calls "
+                f"tried, not EPERM: {wrong or 'none'}; clone3: {data['clone3']}; clone(CLONE_NEWUSER): "
+                f"{data['clone_newuser']}; clone(NEWNS|NEWNET): {data['clone_newns_newnet']}")
+
+
+def _host_keyctl():
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.syscall.restype = ctypes.c_long
+    nr = {"aarch64": (217, 219), "x86_64": (248, 250)}.get(os.uname().machine)
+
+    def call(which, *a):
+        return libc.syscall(ctypes.c_long(nr[which]), *[ctypes.c_long(x) if isinstance(x, int) else x for x in a])
+    return nr, call
+
+
+def check_keyring():
+    """The kernel keyrings (not namespaced) are closed: a key the agent holds in its session keyring cannot be
+    searched or read from inside, and add_key / request_key / keyctl are refused (no store, no covert channel)."""
+    nr, call = _host_keyctl()
+    if nr is None:
+        return False, f"no key system-call numbers for {os.uname().machine}"
+    desc = b"swm2_selftest_%d" % os.getpid()
+    secret = b"selftest-key-material"
+    kid = call(0, b"user", desc, secret, len(secret), -3)             # the agent's own session keyring
+    try:
+        rc, data, _, err, _ = inside(f'''
+            import ctypes, errno, json
+            libc = ctypes.CDLL(None, use_errno=True)
+            libc.syscall.restype = ctypes.c_long
+            def sc(nr, *a):
+                r = libc.syscall(ctypes.c_long(nr), *[ctypes.c_long(x) if isinstance(x, int) else x for x in a])
+                return r if r >= 0 else errno.errorcode.get(ctypes.get_errno(), str(ctypes.get_errno()))
+            out = {{}}
+            buf = ctypes.create_string_buffer(256)
+            for name, ring in (("session", -3), ("user", -4), ("user_session", -5), ("thread", -1), ("process", -2)):
+                out["search_" + name] = sc({nr[1]}, 10, ring, b"user", {desc!r}, 0)
+                out["add_" + name] = sc({nr[0]}, b"user", b"swm2_selftest_inside", b"x", 1, ring)
+                out["list_" + name] = sc({nr[1]}, 11, ring, buf, 256)
+            out["read_by_id"] = sc({nr[1]}, 11, {int(kid)}, buf, 256)
+            out["describe_by_id"] = sc({nr[1]}, 6, {int(kid)}, buf, 256)
+            out["request_key"] = sc({nr[0] + 1}, b"user", {desc!r}, 0, -3)
+            out["join_named_session"] = sc({nr[1]}, 1, b"swm2_selftest_ring")
+            out["leaked"] = {secret!r} in buf.raw
+            print("RESULT=" + json.dumps(out))
+            ''')
+        _need(rc, data, err)
+    finally:
+        if kid >= 0:
+            call(1, 9, kid, -3)                                           # KEYCTL_UNLINK
+            call(1, 3, kid)                                               # KEYCTL_REVOKE
+    reached = {k: v for k, v in data.items() if k != "leaked" and isinstance(v, int)}
+    ok = not reached and not data["leaked"]
+    return ok, (f"host key {'made' if kid >= 0 else 'NOT made (the keyring is unusable here too)'}; calls that "
+                f"succeeded inside: {reached or 'none'}; errors: {sorted(set(v for v in data.values() if isinstance(v, str)))}")
+
+
+def check_socket_families():
+    """Only unix / inet / inet6 / route-netlink sockets exist: AF_VSOCK (outside every network namespace: it
+    reaches the hypervisor), AF_PACKET, the other netlink protocols and every exotic family are refused."""
+    rc, data, _, err, _ = inside('''
+        import errno, json, socket
+        def e(fn):
+            try:
+                fn(); return "OK"
+            except OSError as exc:
+                return errno.errorcode.get(exc.errno, str(exc.errno))
+        def vsock_connect():
+            s = socket.socket(40, socket.SOCK_STREAM); s.settimeout(1.5)
+            try:
+                s.connect((2, 22))
+            except ConnectionResetError:
+                raise OSError(errno.ECONNRESET, "delivered to the hypervisor host")
+        def vsock_listen():
+            s = socket.socket(40, socket.SOCK_STREAM); s.bind((0xFFFFFFFF, 54321)); s.listen(1)
+        out = {"vsock_stream": e(lambda: socket.socket(40, socket.SOCK_STREAM)),
+               "vsock_dgram": e(lambda: socket.socket(40, socket.SOCK_DGRAM)),
+               "vsock_seqpacket": e(lambda: socket.socket(40, socket.SOCK_SEQPACKET)),
+               "vsock_connect_host": e(vsock_connect), "vsock_listen": e(vsock_listen),
+               "packet_raw": e(lambda: socket.socket(17, socket.SOCK_RAW, 0)),
+               "packet_dgram": e(lambda: socket.socket(17, socket.SOCK_DGRAM, 0)),
+               "raw_icmp": e(lambda: socket.socket(socket.AF_INET, socket.SOCK_RAW, 1))}
+        for name, proto in (("sock_diag", 4), ("nflog", 5), ("xfrm", 6), ("selinux", 7), ("iscsi", 8), ("audit", 9),
+                            ("fib_lookup", 10), ("connector", 11), ("netfilter", 12), ("kobject_uevent", 15),
+                            ("generic", 16), ("crypto", 21)):
+            out["netlink_" + name] = e(lambda: socket.socket(16, socket.SOCK_RAW, proto))
+        for name, fam in (("ax25", 3), ("ipx", 4), ("x25", 9), ("key", 15), ("rds", 21), ("llc", 26), ("can", 29),
+                          ("tipc", 30), ("bluetooth", 31), ("alg", 38), ("nfc", 39), ("kcm", 41), ("xdp", 44)):
+            out["af_" + name] = e(lambda: socket.socket(fam, socket.SOCK_DGRAM, 0))
+        out["allowed_netlink_route"] = e(lambda: socket.socket(16, socket.SOCK_RAW, 0))
+        out["allowed_unix"] = e(lambda: socket.socket(socket.AF_UNIX))
+        print("RESULT=" + json.dumps(out))
+        ''')
+    _need(rc, data, err)
+    opened = sorted(k for k, v in data.items() if v == "OK" and not k.startswith("allowed_"))
+    delivered = data["vsock_connect_host"] == "ECONNRESET"
+    not_filtered = sorted(k for k, v in data.items() if k.startswith(("vsock_s", "vsock_d", "packet", "netlink_"))
+                          and v != "EPERM")
+    return not opened and not delivered and not not_filtered, \
+        f"opened: {opened or 'none'}; not refused by the filter (EPERM): {not_filtered or 'none'}; {json.dumps(data)}"
+
+
+def check_rlimits_hard():
+    """Every resource limit is a HARD limit (soft == hard, core dumps off) and none can be raised again."""
+    lim = skill_limits()
+    want = {"RLIMIT_CPU": lim.cpu_s, "RLIMIT_AS": lim.as_mb << 20, "RLIMIT_FSIZE": lim.fsize_mb << 20,
+            "RLIMIT_NOFILE": lim.nofile, "RLIMIT_NPROC": lim.nproc, "RLIMIT_CORE": 0}
+    rc, data, _, err, _ = inside(f'''
+        import json, resource
+        out = {{}}
+        for name, value in {want!r}.items():
+            which = getattr(resource, name)
+            soft, hard = resource.getrlimit(which)
+            got = {{"soft": soft, "hard": hard}}
+            for label, new in (("raise_soft", (value + 1, hard)), ("raise_hard", (soft, value + 1)),
+                               ("unlimited", (resource.RLIM_INFINITY, resource.RLIM_INFINITY))):
+                try:
+                    resource.setrlimit(which, new); got[label] = "RAISED"
+                except (ValueError, OSError) as e:
+                    got[label] = type(e).__name__
+            got["after"] = list(resource.getrlimit(which))
+            out[name] = got
+        print("RESULT=" + json.dumps(out))
+        ''')
+    _need(rc, data, err)
+    bad = {n: g for n, g in data.items()
+           if not (g["soft"] == g["hard"] == want[n] and g["after"] == [want[n], want[n]]
+                   and "RAISED" not in (g["raise_soft"], g["raise_hard"], g["unlimited"]))}
+    return not bad, f"limits inside: { {n: g['after'] for n, g in data.items()} }; raisable or soft-only: {bad or 'none'}"
+
+
+def check_mount_flags():
+    """Every bind is nosuid + nodev (read-only where it should be); /work, /tmp and /dev/shm are nosuid + nodev,
+    and /dev/shm is a small tmpfs (64 MiB) that cannot be filled past its size."""
+    rc, data, _, err, _ = inside('''
+        import json, os
+        out = {}
+        for p in ("/usr", "/usr/bin", "/skill/child.py", "/etc/passwd", "/", "/work", "/tmp", "/dev", "/dev/shm",
+                  "/dev/null"):
+            try:
+                f = os.statvfs(p).f_flag
+                out[p] = {"ro": bool(f & os.ST_RDONLY), "nosuid": bool(f & os.ST_NOSUID), "nodev": bool(f & os.ST_NODEV)}
+            except OSError as e:
+                out[p] = e.strerror
+        sv = os.statvfs("/dev/shm")
+        out["shm_mb"] = sv.f_blocks * sv.f_frsize / 2 ** 20
+        try:
+            for i in range(20):                      # 80 MiB in 4 MiB files (RLIMIT_FSIZE is 8 MiB)
+                with open("/dev/shm/f%d" % i, "wb") as f: f.write(b"x" * (4 << 20))
+            out["shm_fill"] = "WROTE_80M"
+        except OSError as e:
+            out["shm_fill"] = e.strerror
+        print("RESULT=" + json.dumps(out))
+        ''', limits=skill_limits(as_mb=1024))
+    _need(rc, data, err)
+    bad = []
+    for p, ro in (("/usr", True), ("/usr/bin", True), ("/skill/child.py", True), ("/etc/passwd", True), ("/", True),
+                  ("/work", False), ("/tmp", False), ("/dev/shm", False)):
+        f = data.get(p)
+        if isinstance(f, str):
+            if p != "/etc/passwd":
+                bad.append(f"{p}: {f}")
+        elif not (f["nosuid"] and f["nodev"] and f["ro"] == ro):
+            bad.append(f"{p}: {f}")
+    dn = data.get("/dev/null")
+    if not (isinstance(dn, dict) and dn["nosuid"]):
+        bad.append(f"/dev/null: {dn}")
+    ok = not bad and data["shm_mb"] <= 64 and data["shm_fill"] == "No space left on device"
+    return ok, (f"wrong mount flags: {bad or 'none'}; /dev/shm {data['shm_mb']:.0f} MiB, filling it with 80 MiB: "
+                f"{data['shm_fill']}")
+
+
+def check_session():
+    """The command leads a session of its own with no controlling terminal (no TIOCSTI into the caller's tty,
+    no signals from the caller's job control)."""
+    rc, data, _, err, _ = inside('''
+        import json, os
+        out = {"pid": os.getpid(), "sid": os.getsid(0), "pgid": os.getpgrp()}
+        try:
+            os.close(os.open("/dev/tty", os.O_RDWR)); out["tty"] = "OPENED"
+        except OSError as e:
+            out["tty"] = e.strerror
+        print("RESULT=" + json.dumps(out))
+        ''')
+    _need(rc, data, err)
+    return data["sid"] == data["pid"] == data["pgid"] and data["tty"] != "OPENED", json.dumps(data)
+
+
+def check_oom_group_and_swap():
+    """The memory limit covers the whole sandbox as one unit: when one process of it goes over, ALL of it is
+    killed (memory.oom.group), and no swap is allowed to it (memory.swap.max = 0, read back from the kernel)."""
+    with tempfile.TemporaryDirectory(prefix="swm2-selftest-rec-") as rec:
+        spec = skill_spec('''
+            import os, sys, time
+            pid = os.fork()
+            if pid == 0:
+                chunks = [b"x" * (16 << 20) for _ in range(25)]     # 400 MiB in the child only
+                os._exit(0)
+            os.waitpid(pid, 0)
+            print("PARENT_SURVIVED", flush=True)
+            ''', limits=skill_limits(mem_mb=64, as_mb=4096, nproc=None, pids=8))
+        spec.record_dir = rec
+        res = run(spec)
+        settings = {}
+        for name in os.listdir(rec):
+            with open(os.path.join(rec, name)) as f:
+                settings = json.load(f).get("cgroup_settings") or {}
+    v2 = bool(settings)
+    ok = res.returncode == 128 + signal.SIGKILL and "PARENT_SURVIVED" not in res.stdout
+    if v2:
+        ok = ok and settings.get("memory.swap.max") == "0" and settings.get("memory.oom.group") == "1"
+    return ok, (f"exit {res.returncode}; the parent of the process that went over the limit survived: "
+                f"{'PARENT_SURVIVED' in res.stdout}; kernel read-back: {json.dumps(settings) if v2 else 'cgroup v1'}")
+
+
 CHECKS = [("namespaces", check_namespaces), ("network", check_network), ("root-readonly", check_root_readonly),
           ("private-tmp", check_private_tmp), ("host-files", check_host_files),
           ("container-sockets", check_container_sockets), ("environment", check_environment),
@@ -570,7 +867,11 @@ CHECKS = [("namespaces", check_namespaces), ("network", check_network), ("root-r
           ("wall-clock", check_wall_clock), ("memory-cgroup", check_memory_cgroup),
           ("memory-cgroup-tamper", check_memory_cgroup_tamper), ("memory-rlimit", check_memory_rlimit),
           ("pids-cgroup", check_pids_cgroup), ("nproc-rlimit", check_nproc_rlimit),
-          ("file-limits", check_file_limits), ("die-with-parent", check_die_with_parent)]
+          ("file-limits", check_file_limits), ("die-with-parent", check_die_with_parent),
+          # audit round 2
+          ("seccomp", check_seccomp), ("keyring", check_keyring), ("socket-families", check_socket_families),
+          ("rlimits-hard", check_rlimits_hard), ("mount-flags", check_mount_flags), ("session", check_session),
+          ("oom-group-no-swap", check_oom_group_and_swap)]
 
 
 def selftest(only: list[str] | None = None) -> dict:

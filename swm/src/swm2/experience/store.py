@@ -16,7 +16,10 @@ removes the temp files of processes that no longer exist.
 A job file is well formed when it is a JSON object with string ``id`` / ``episode_id`` / ``kind``, an integer
 ``attempts``, and ``id`` equal to the job id of its episode, kind and version. ``scan_jobs`` separates the well
 formed jobs from the rest; ``heal_jobs`` moves malformed files to ``quarantine/`` (with the reason), renames a
-well-formed job stored under another file name, and removes it when the job's own file exists (a copy).
+well-formed job stored under another file name, and removes it when the job's own file exists (a copy). A job file
+is only ever written AFTER its episode's raw record: the pipeline quarantines a job without a raw record
+(``job_without_raw_record``) and any job that already names an episode at its first delivery
+(``job_predates_raw_record``) -- a planted file for a predictable future episode id never becomes its job.
 
 Job id = sha256(episode record id | job kind | extraction version): enqueueing the same episode twice is a no-op.
 States: ``pending`` -> ``done`` | ``failed`` (``retryable``, ``attempts``, ``reason``). A job is marked ``done``
@@ -243,6 +246,16 @@ class ExperienceFiles:
             else:
                 self.quarantine(p, f"malformed_job: {why}")
             out.append({"file": p.name, "problem": why})
+        return out
+
+    def quarantine_jobs_of(self, episode_id: str, reason: str) -> list[str]:
+        """Move every job file that names ``episode_id`` (under any file name) to quarantine; -> the file names."""
+        out = []
+        for p in sorted((self.dir / "jobs").glob("*.json")):
+            d = read_json(p)
+            if isinstance(d, dict) and d.get("episode_id") == episode_id:
+                self.quarantine(p, reason)
+                out.append(p.name)
         return out
 
     def jobs(self) -> list[dict[str, Any]]:

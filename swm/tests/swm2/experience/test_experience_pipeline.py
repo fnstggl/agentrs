@@ -300,7 +300,9 @@ def test_experiences_for_scores_and_render_fits_budget(tmp_path):
     h.run(ep_note(3, "c"))
     hits = experiences_for(h.repo, "Create a follow-up task for a contact", "crm/deals", 2)
     assert len(hits) == 2 and hits[0].score > hits[1].score and hits[0].support == 2
-    assert "post_fakecrm/v3/tasks" in render(hits[0], 400) and set(hits[0].components) == {"lexical", "scope", "support"}
+    # audit round 2 (XP2-R2): relevance ("lexical") is reported with its two parts, structure and keywords
+    assert "post_fakecrm/v3/tasks" in render(hits[0], 400) and set(hits[0].components) == {
+        "lexical", "structure", "keywords", "scope", "support"}
     assert experiences_for(h.repo, "Create a follow-up task", "billing/invoices", 5) == []  # disjoint scope
     for budget in (400, 120, 60, 25):
         assert len(render(hits[0], budget)) // 4 <= budget

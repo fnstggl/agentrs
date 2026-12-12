@@ -63,6 +63,119 @@ class SkillLimits:
 
 ActionFn = Callable[[str, dict], "tuple[bool, Any]"]
 
+# ---- what the agent process keeps of anything a sandboxed child sends (audit round 2: SBX2-1, SBX2-5). The child
+# is hostile; the memory cgroup protects the sandbox, these caps protect THIS process.
+OUTPUT_CAP_BYTES = 64 * 1024        # of the child's stderr: the last 64 KiB are kept, the rest is read and discarded
+REFUSED_ARGS_CAP = 2000             # characters of JSON of the arguments of a REFUSED request kept in the log
+REFUSED_TEXT_CAP = 500              # characters of the action name / the reason of a refused request
+REFUSED_LOG_CAP = 200               # refused requests logged in full per broker; later ones are counted only
+
+
+class BoundedTail:
+    """The last ``cap`` bytes of a stream that is read to its end: everything is drained (the writer never blocks
+    on a full pipe), nothing beyond the cap is kept."""
+
+    def __init__(self, cap: int = OUTPUT_CAP_BYTES):
+        self.cap, self.buf, self.total, self.eof = int(cap), bytearray(), 0, False
+
+    def feed(self, chunk: bytes) -> None:
+        self.total += len(chunk)
+        self.buf += chunk
+        if len(self.buf) > self.cap:
+            del self.buf[:len(self.buf) - self.cap]
+
+    @property
+    def truncated(self) -> bool:
+        return self.total > self.cap
+
+    def text(self, chars: int = 2000) -> str:
+        return bytes(self.buf).decode(errors="replace")[-chars:]
+
+
+def _drain_once(stream, tail: BoundedTail) -> None:
+    try:
+        chunk = os.read(stream.fileno(), 65536)
+    except (OSError, ValueError):
+        chunk = b""
+    if chunk:
+        tail.feed(chunk)
+    else:
+        tail.eof = True
+
+
+def wait_readable(reader, proc: subprocess.Popen, tail: BoundedTail, timeout: float) -> bool:
+    """Wait up to ``timeout`` for the protocol pipe ``reader``; meanwhile the child's stderr (``proc.stderr``, a
+    pipe) is drained into ``tail`` in pieces of 64 KiB. True when ``reader`` is readable."""
+    end = time.monotonic() + max(0.0, timeout)
+    while True:
+        fds = [reader] if (tail.eof or proc.stderr is None) else [reader, proc.stderr]
+        ready, _, _ = select.select(fds, [], [], max(0.0, end - time.monotonic()))
+        if not ready:
+            return False
+        if proc.stderr in ready:
+            _drain_once(proc.stderr, tail)
+        if reader in ready:
+            return True
+
+
+def finish_child(proc: subprocess.Popen, tail: BoundedTail, timeout: float) -> None:
+    """Replacement of ``proc.communicate()`` (which buffers ALL of the child's stderr in this process): wait for
+    the child to exit for at most ``timeout`` seconds while draining its stderr into ``tail``, kill it at the
+    timeout, then read what is left for at most one more second and close the pipe."""
+    end = time.monotonic() + max(0.0, timeout)
+    killed = False
+    while proc.poll() is None:
+        left = end - time.monotonic()
+        if left <= 0:
+            if killed:
+                break
+            proc.kill()
+            killed, end = True, time.monotonic() + 5.0
+            continue
+        if tail.eof or proc.stderr is None:
+            try:
+                proc.wait(timeout=min(left, 0.05))
+            except subprocess.TimeoutExpired:
+                pass
+        elif select.select([proc.stderr], [], [], min(left, 0.05))[0]:
+            _drain_once(proc.stderr, tail)
+    end = time.monotonic() + 1.0                    # a grandchild may still hold the pipe: bounded
+    while proc.stderr is not None and not tail.eof and time.monotonic() < end:
+        if select.select([proc.stderr], [], [], max(0.0, end - time.monotonic()))[0]:
+            _drain_once(proc.stderr, tail)
+    if proc.stderr is not None:
+        try:
+            proc.stderr.close()
+        except OSError:
+            pass
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def unclean_exit(returncode: int | None, timed_out: bool) -> str:
+    """"" when the child ended the way a finished run ends (exit 0, inside its limits); else what happened. A
+    result line counts only then (audit round 2, SBX2-4): a child that reports success and is then killed by the
+    wall clock, the OOM killer or a limit did not finish its run."""
+    if timed_out:
+        return "the sandbox hit the wall-clock limit after it reported a result"
+    if returncode != 0:
+        return f"the sandbox exited {returncode} after it reported a result"
+    return ""
+
+
+def loggable_args(args: Any) -> Any:
+    """The arguments of a request that was NOT executed, as kept in the broker log: themselves when small, else
+    a stub with their size and first characters (a refused request can be ~1 MB, and there can be 1000 of them)."""
+    try:
+        text = json.dumps(args, default=str)
+    except (TypeError, ValueError, RecursionError):
+        text = repr(type(args))
+    if len(text) <= REFUSED_ARGS_CAP:
+        return args
+    return {"_truncated": True, "json_chars": len(text), "head": text[:REFUSED_ARGS_CAP // 4]}
+
 
 class Broker:
     """Executes environment actions on behalf of sandboxed code, in this process. Enforces a per-skill allowlist
@@ -98,8 +211,24 @@ class Broker:
         return {"ok": bool(ok), "obs": obs}
 
     def _refuse(self, action: str, args: dict, reason: str) -> dict:
-        self.log.append({"action": action, "args": args, "verdict": "refused", "ok": False, "reason": reason})
-        return {"refused": reason}
+        # audit round 2 (SBX2-5): the log keeps a bounded description of what was refused, never the request
+        short = str(reason)[:REFUSED_TEXT_CAP]
+        refused = sum(1 for e in self.log if e.get("verdict") == "refused")
+        if refused < REFUSED_LOG_CAP:
+            self.log.append({"action": str(action)[:REFUSED_TEXT_CAP], "args": loggable_args(args),
+                             "verdict": "refused", "ok": False, "reason": short})
+        else:
+            if refused == REFUSED_LOG_CAP:
+                self.log.append({"action": "", "args": {}, "verdict": "refused", "ok": False,
+                                 "reason": "more refused requests (not logged one by one)", "more": 0})
+            self.log[self._more_index()]["more"] += 1
+        return {"refused": short}
+
+    def _more_index(self) -> int:
+        for i in range(len(self.log) - 1, -1, -1):
+            if "more" in self.log[i]:
+                return i
+        raise LookupError("no overflow entry")
 
     @property
     def refusals(self) -> list[dict]:
@@ -123,6 +252,8 @@ class SkillRun:
     stderr_tail: str = ""
     backend: str = ""                                         # which executor ran it: nsbox | interp | interp-proc
     isolation: str = ""                                       # what confined it (namespaces, interpreter, ...)
+    stderr_truncated: bool = False                            # the child wrote more stderr than is kept (64 KiB)
+    backend_fallback: str = ""                                # why an automatically selected backend is not nsbox
 
 
 def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_actions: Iterable[str] | None = None,
@@ -155,7 +286,7 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
         limits=Limits(wall_s=limits.wall_s, cpu_s=limits.cpu_s, mem_mb=limits.mem_mb, as_mb=limits.as_mb,
                       nproc=limits.nproc, pids=limits.pids, fsize_mb=limits.fsize_mb, nofile=limits.nofile,
                       tmp_mb=limits.tmp_mb),
-        pass_fds=(to_parent_w, to_child_r), record_dir=record_dir)
+        pass_fds=(to_parent_w, to_child_r), record_dir=record_dir, seccomp="skill")
     started = time.monotonic()                      # never the settable wall clock: a clock step must not
     try:                                            # stretch or shrink a deadline
         proc = popen(spec, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -170,6 +301,7 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
     deadline = started + limits.wall_s + 5          # the sandbox's own wall clock fires first; this is a backstop
     final: dict | None = None
     messages = 0
+    tail = BoundedTail()
     try:
         try:
             writer.write((json.dumps({"sources": sources, "entry": entry, "args": args}) + "\n").encode())
@@ -181,8 +313,7 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
             if left <= 0:
                 run.violations.append("broker deadline passed")
                 break
-            ready, _, _ = select.select([reader], [], [], left)
-            if not ready:
+            if not wait_readable(reader, proc, tail, left):
                 continue
             chunk = os.read(to_parent_r, 65536)
             if not chunk:
@@ -224,15 +355,11 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
                 f.close()
             except OSError:
                 pass
-        try:
-            _, err = proc.communicate(timeout=max(1.0, deadline - time.monotonic() + 2))
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            _, err = proc.communicate()
+        finish_child(proc, tail, max(1.0, deadline - time.monotonic() + 2))
     run.exit_code = proc.returncode
     run.timed_out = proc.returncode == 124
     run.wall_s = round(time.monotonic() - started, 3)
-    run.stderr_tail = (err or b"").decode(errors="replace")[-2000:]
+    run.stderr_tail, run.stderr_truncated = tail.text(2000), tail.truncated
     run.actions = list(broker.log)
     run.violations += [f"refused {e['action']}: {e['reason']}" for e in broker.refusals]
     if final:
@@ -240,6 +367,10 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
         run.result = final.get("result")
         run.error = str(final.get("error") or "")
         run.error_type = str(final.get("error_type") or "")
+        unclean = unclean_exit(proc.returncode, run.timed_out) if run.claimed_ok else ""
+        if unclean:                                     # SBX2-4: a result counts only after a clean exit in limits
+            run.violations.append(unclean)
+            run.error_type, run.error = ("Timeout" if run.timed_out else "SandboxError"), unclean
     elif not run.error:
         run.error_type = "Timeout" if run.timed_out else "SandboxError"
         run.error = ("wall-clock limit reached" if run.timed_out else
@@ -248,4 +379,5 @@ def run_skill(code: str | dict[str, str], entry: str, args: dict, allowed_action
     return run
 
 
-__all__ = ["Broker", "SkillLimits", "SkillRun", "run_skill"]
+__all__ = ["Broker", "SkillLimits", "SkillRun", "run_skill", "BoundedTail", "wait_readable", "finish_child",
+           "unclean_exit", "loggable_args", "OUTPUT_CAP_BYTES"]

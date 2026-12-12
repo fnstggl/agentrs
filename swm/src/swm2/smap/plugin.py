@@ -52,6 +52,10 @@ def compact(res: Any, limit: int) -> str:
         for st in (res.get("steps") or []) + [s for a in res.get("alternatives") or [] for s in a.get("steps", [])]:
             st.pop("edge", None)
             st.pop("needs", None)
+    for key in ("needs_from", "at", "known_failure", "evidence"):
+        if len(dump()) > limit and isinstance(res, dict):
+            for st in (res.get("steps") or []) + [s for a in res.get("alternatives") or [] for s in a.get("steps", [])]:
+                st.pop(key, None)
     s = dump()
     return s if len(s) <= limit else s[:limit - 14] + "...[truncated]"
 
@@ -236,8 +240,13 @@ class SMapPlugin(BasePlugin):
         self._open_hints = []
         self.steps.append((tr.action, dict(tr.args), bool(tr.ok), str(tr.observation)))
         # online: fold the transition into the overlay now; frozen: only track what was seen (a scratch map)
-        Learner(self.view if self.online else self.shadow).observe(ev, f"{self.episode}:{tr.step}", self.session)
-        self.ops.append(ev.op)
+        rep = Learner(self.view if self.online else self.shadow).observe(ev, f"{self.episode}:{tr.step}", self.session)
+        ren = rep.get("rekeyed") or {}
+        if ren:  # provisional operations were merged into their template: earlier ids now mean the template
+            self.ops = [ren.get(o, o) for o in self.ops]
+            for it in self.items:
+                it["op"] = ren.get(it["op"], it["op"])
+        self.ops.append(rep.get("op", ev.op))  # the map's own id of the executed step (routes.operation_key)
         if not self.serve or ev.skip or ev.kind == "doc":
             return None
         hint = self._hint(ev)
@@ -247,6 +256,13 @@ class SMapPlugin(BasePlugin):
         text = text[:self.hint_tokens * 4]
         self._open_hints.append(self._item("hint", 0, kind, op, text, turn=ctx.turn, step=tr.step, **extra))
         return text
+
+    def operation_key(self, action: str, args: dict[str, Any] | None) -> str:
+        """The id the CURRENT overlay gives a raw step (``swm2.smap.routes.operation_key`` with the overlay's
+        routing knowledge): what a controller must compare ``smap:`` items against."""
+        from .routes import operation_key  # noqa: PLC0415
+        return operation_key(action, args, (self.view if self.online else self.shadow).routing,
+                             self.session.known)
 
     def _hint(self, ev: Any) -> tuple[str, str, str, dict[str, Any]] | None:
         m = self.view

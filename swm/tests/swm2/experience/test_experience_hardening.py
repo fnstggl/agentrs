@@ -250,7 +250,12 @@ def test_redelivery_with_different_content_replaces_the_first_delivery(tmp_path,
     if second == "other_pattern":
         assert len(exps) == 2 and sum("crm:ep0001" in e.evidence_for for e in exps.values()) == 1
     else:
-        assert len(exps) == 1 and h.xp.files.outcome("crm:ep0001")["skip_reason"] == "failed_no_errors"
+        # extraction v3: the failed run made the same lookups and the same write as the full-score ep0002, so it
+        # is a labelled contrast record of that experience's decision group instead of a ``failed_no_errors`` skip
+        oc = h.xp.files.outcome("crm:ep0001")
+        assert len(exps) == 1 and oc["skip_reason"] is None and oc["skip_cleared"] == "failed_no_errors"
+        assert [(x["experience_id"], x["outcome"]) for x in oc["results"]] == [(task.id, "contrast")]
+        assert task.payload["decision_ambiguous"] and "crm:ep0001" in task.evidence_for
     assert len(list((tmp_path / "experience" / "orphans").glob("ep0001.*.json"))) == 1  # the first record is kept
     rep = audit(tmp_path, h.repo)
     assert rep["ok"], problems(rep)
@@ -496,7 +501,9 @@ def test_plain_text_observations_and_documentation_are_sources():
     assert body["priority"] == "HIGH"  # in the documentation text: a structural constant
     assert e["slots"][body["owner"][1:-1]]["from"] == {"step": 0, "field": "", "part": True}
     assert e["slots"][body["ticket"][1:-1]]["from"] == {"step": 0, "field": ""}
-    assert body["ref"] == "crm.tasks.create"  # a token (no digit) of the documentation text is structural too
+    # audit round 2 (XP2-L2): a token of the documentation text is structural for an argument only when the
+    # documentation names that argument; here it names "priority", not "ref" -> a slot whose source is the docs
+    assert e["slots"][body["ref"][1:-1]]["from"] == "documentation"
 
 
 def test_numbers_and_identifiers_in_the_path_are_slotted():
@@ -681,14 +688,17 @@ def test_text_bearing_reads_before_the_first_write_are_listed_as_consulted(tmp_p
 
 
 def test_attest_counts_task_refs_not_episodes():
+    # audit round 2 (XP2-L8): a "free" use carries a fingerprint (<other argument values>.<instruction>); two task
+    # refs attest a value only when both halves differ; documentation items carry their strength ("arg" | "text")
     a = Attest()
     item = ("arg", "post_x/v1/t", "body.mode", "strict")
-    a.add("task-1", {"free": [list(item)]})
-    assert not a.ok(item, "task-1", seen=False) and a.ok(item, "task-2", seen=False)
+    a.add("task-1", {"free": [list(item) + ["a1.i1"]]})
+    a.add("task-1", {"free": [list(item) + ["a1.i1"]]})  # a second episode of the same task ref adds nothing
+    assert not a.ok(item, "task-1", seen=False, fp="a2.i2") and a.ok(item, "task-2", seen=False, fp="a2.i2")
     assert not a.ok(item, "task-2", seen=True)  # a value the episode itself was shown needs two other tasks
-    a.add("task-3", {"free": [list(item)]})
+    a.add("task-3", {"free": [list(item) + ["a3.i3"]]})
     assert a.ok(item, "task-2", seen=True) and not a.ok(item, "task-2", seen=True, enum_like=False)
-    a.add("task-9", {"doc": [["arg", "post_x/v1/t", "body.kind", "text/plain"]]})
+    a.add("task-9", {"doc": [["arg", "post_x/v1/t", "body.kind", "text/plain", "arg"]]})
     assert a.ok(("arg", "post_x/v1/t", "body.kind", "text/plain"), "task-1", seen=True, enum_like=False)
 
 

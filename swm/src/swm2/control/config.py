@@ -20,7 +20,10 @@ Score of a candidate at a decision point (all terms in [0, 1] before weighting; 
 An item is injected only if relevance >= min_relevance, confidence >= min_confidence, score >= min_score, no
 predicate is FALSE and no gating predicate is UNKNOWN; then conflicts, redundancy, max_items, max_per_kind and the
 token budgets apply (budget_tokens per decision point, task_budget_tokens over the whole task -- one-line plan step
-reminders count against the task budget only). With nothing above the floor nothing is injected (and the executor prompt is the plain agent's)."""
+reminders count against the task budget only). The task budget is a HARD cap on everything the controller puts in
+front of the executor: the brief with its header and separators, every turn note with its header, every reminder
+and every answer of the recall tool. With nothing above the floor nothing is injected (and the executor prompt is
+the plain agent's)."""
 from __future__ import annotations
 
 import dataclasses
@@ -81,6 +84,22 @@ class ControlConfig:
     map_planning: bool = False     # multi-step routes from the structural map instead of single operations (R5)
     skill_hints: bool = False      # items that point at an admitted skill tool (R5)
     decoy: bool = False            # diagnostic: replace the selection by out-of-scope items of the same length
+    # ---- train / test hygiene
+    # An experience one of whose source episodes ran the SAME TASK REF as the running task is always reported
+    # (``same_task_source`` in the decision records, ``same_task_sources`` in the episode record). True: such
+    # experiences are not served (reason ``status:same_task_source``); False: served; None (default): not served
+    # on a frozen probe (a non-learning step, ``Controller(learn=False)``), served on a learning step.
+    exclude_same_task_sources: bool | None = None
+    # A satisfied gating predicate used to set relevance to 1.0, so entries whose only gate was "a mailbox / Drive
+    # list succeeded" outranked everything and filled the task budget (74% of the injected items of the D2 live
+    # run). Default False: a satisfied gate is necessary, not sufficient -- gated knowledge still needs lexical
+    # relevance; pitfalls, predictions and task-local overlay facts keep the trigger behaviour.
+    gate_is_relevance: bool = False
+    # Task-start preamble: the head of <root>/control/principles.md (generic principles, e.g. written by
+    # experiments/swm3/distill.py), whole lines up to this many tokens; 0: none. Counted in ``tokens_injected``
+    # but separate from the item budgets.
+    preamble_tokens: int = 0
+    leak_guard: bool = True        # scan every rendered stored item against its source episodes (leakguard.py)
     max_log_candidates: int = 40   # candidates written per decision record (the rest are counted by reason)
 
     def __post_init__(self) -> None:

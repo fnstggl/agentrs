@@ -12,8 +12,20 @@ regressions caused by this run).
 
 A probe is *retained* in a candidate state when the needed entry, or what now stands for it -- the end of its
 ``superseded_by`` chain, or a parent abstraction of that (``links.parent``) -- is in the top ``retention_k`` of the
-same search (over the kinds the push catalog serves: fact, rule, mechanism, skill, example). A needed entry that the run put in quarantine is reported separately (``quarantined``): quarantine is a
-deliberate withdrawal of contradicted or low-confidence knowledge, not a replacement.
+same search (over the kinds the push catalog serves: fact, rule, mechanism, skill, example). A needed entry that
+the run put in quarantine is listed separately (``quarantined``) but is NOT retained: ``retention`` = retained /
+probes counts it as lost.
+
+What the gate can and cannot see (audit round 2, S1):
+  * Coverage is partial. Only entries with a machine-checkable claim that a full-score episode was served and that
+    held in that episode give a probe; on the two saved real stores 58-76% of the live entries have none
+    (``report["retention"]["coverage"]``). For an entry without a probe the gate knows nothing, so the engine's
+    gate FAILS CLOSED: a merge / supersession that takes such an entry out of serving needs a structural proof that
+    nothing is lost (``Engine.gate``), and every such change is counted in ``retention.unprobed_changes``.
+  * Per operation: a change that would lose a probe is not made (merge, supersession, version, and quarantine --
+    an entry a past success needed stays served, marked contested).
+  * Per run: if the retention of the probed items still ends below ``ConsolidationConfig.min_retention`` (0.95),
+    the run aborts and commits nothing (``api.consolidate``, status ``aborted_retention``).
 """
 from __future__ import annotations
 

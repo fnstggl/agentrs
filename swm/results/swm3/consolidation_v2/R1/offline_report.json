@@ -1,0 +1,778 @@
+{
+ "aborted": null,
+ "abstraction_proposals": [],
+ "abstractions": {
+  "by_outcome": {},
+  "held_reasons": {},
+  "promoted": 0,
+  "rejected_reasons": {}
+ },
+ "active_entries": {
+  "after": 171,
+  "before": 166
+ },
+ "confidence": {
+  "by_layer": {
+   "A": {
+    "max": 0.9796,
+    "mean": 0.8673,
+    "median": 0.9643,
+    "min": 0.5625,
+    "n": 11
+   },
+   "H": {
+    "max": 0.9815,
+    "mean": 0.9127,
+    "median": 0.9756,
+    "min": 0.3,
+    "n": 84
+   },
+   "Q": {
+    "max": 0.3,
+    "mean": 0.3,
+    "median": 0.3,
+    "min": 0.3,
+    "n": 1
+   }
+  },
+  "histogram": {
+   "0.00-0.20": 0,
+   "0.20-0.40": 4,
+   "0.40-0.55": 4,
+   "0.55-0.70": 2,
+   "0.70-0.85": 4,
+   "0.85-1.00": 82
+  },
+  "n": 96
+ },
+ "contradictory_pairs": {
+  "after": 7,
+  "before": 42,
+  "detail": [
+   {
+    "a": "f-calendly-reschedule-mechanics-here-cancellation",
+    "b": "f-google-calendar-is-unconnected-in-this",
+    "on": "get_googleapis/calendar/v3/calendars/primary/events: ok vs get_googleapis/calendar/v3/calendars/primary/events: err:{'code': <n>, 'message': 'no google_calendar account is conn",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-demo-routing-rules-sheet-ss-routing-rules-tab",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-explicit-read-budget-ep0025-spent-35-36",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-default-listing-maxresults-100-no-q",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-list-search-matches-subject-body-broadly",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-mock-labels-list-empty-until-you-post",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-gmail-search-by-subject-keyword-returns-decoys",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-google-calendar-is-unconnected-in-this",
+    "b": "x-calendar-notes-salesforce-action-items-read",
+    "on": "get_googleapis/calendar/v3/calendars/primary/events: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/calendar/v3/calendars/primary/events: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-google-calendar-is-unconnected-in-this",
+    "b": "x-worked-reschedule-example-gmail-search",
+    "on": "get_googleapis/calendar/v3/calendars/primary/events: err:{'code': <n>, 'message': 'no google_calendar account is conn vs get_googleapis/calendar/v3/calendars/primary/events: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-hendricks-ep0009-policy-stack-emailed-vp",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-inbox-sticker-trap-same-subject-thread-holds",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: ok vs get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-linkedin-bench-get-linkedin-v2-organizations",
+    "b": "f-linkedin-write-path-post-post-linkedin-v2",
+    "on": "get_linkedin/v2/people/{id}: err:profile '<id>' not found vs get_linkedin/v2/people/{id}: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-policy-bearing-tasks-start-at-sales-ops-slack",
+    "b": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "on": "get_slack/api/conversations.history: ok vs get_slack/api/conversations.history: err:channel 'c_sales_ops' not found",
+    "resolution": "unresolved"
+   },
+   {
+    "a": "f-policy-bearing-tasks-start-at-sales-ops-slack",
+    "b": "f-slack-is-not-connected-in-this-workspace-slack",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "f-slack-conversations-list-with-types-public",
+    "on": "get_slack/api/conversations.history: err:channel 'c_sales_ops' not found vs get_slack/api/conversations.history: ok",
+    "resolution": "unresolved"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "f-slack-is-not-connected-in-this-workspace-slack",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "f-slack-search-messages-finds-the-at-risk-thread",
+    "on": "get_slack/api/conversations.history: err:channel 'c_sales_ops' not found vs get_slack/api/conversations.history: ok",
+    "resolution": "unresolved"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "f-zero-result-gmail-searches-are-a-stop-signal",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "r-0-00-pattern-reading-policy-mail-escalation",
+    "on": "get_slack/api/conversations.history: err:channel 'c_sales_ops' not found vs get_slack/api/conversations.history: ok",
+    "resolution": "unresolved"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "r-demo-routing-tasks-grade-writes-calendly",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "r-displacement-campaign-tasks-newest-guidance",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "r-end-to-end-multi-system-task-recipe-read-policy",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "r-health-check-family-ep0005-ep0021-both-scored-0",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "r-pick-the-docusign-template-from-the-mailed",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "r-rule-label-tasks-are-graded-on-the-labeled",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-exact-code-labeling-read-every-candidate",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-renewal-reply-procedure-read-the-newest-policy",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-example-meeting-roi-analysis-read-sales",
+    "on": "get_slack/api/conversations.history: err:channel 'c_sales_ops' not found vs get_slack/api/conversations.history: ok",
+    "resolution": "unresolved"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-pattern-find-latest-guidance-mail-search",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-pattern-for-get-ndas-out-to-a-new",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-pattern-partial-0-50-demo-request-gmail",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-pattern-partial-0-57-post-demo",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-pattern-price-a-new-opportunity-soql",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-pipeline-for-feedback-escalation-policy",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "unresolved"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-procedure-opportunity-soql-account",
+    "on": "get_slack/api/conversations.history: err:channel 'c_sales_ops' not found vs get_slack/api/conversations.history: ok",
+    "resolution": "unresolved"
+   },
+   {
+    "a": "f-slack-channel-routing-lives-in-a-drive-sheet",
+    "b": "x-worked-reschedule-example-gmail-search",
+    "on": "get_gmail/gmail/v1/users/{id}/messages: err:{'code': <n>, 'message': 'no gmail account is connected to t vs get_gmail/gmail/v1/users/{id}/messages: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-conversations-list-with-types-public",
+    "b": "f-slack-is-not-connected-in-this-workspace-slack",
+    "on": "get_slack/api/conversations.list: ok vs get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-is-not-connected-in-this-workspace-slack",
+    "b": "r-health-check-family-ep0005-ep0021-both-scored-0",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-is-not-connected-in-this-workspace-slack",
+    "b": "x-worked-example-meeting-roi-analysis-read-sales",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-is-not-connected-in-this-workspace-slack",
+    "b": "x-worked-pattern-find-latest-guidance-mail-search",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-is-not-connected-in-this-workspace-slack",
+    "b": "x-worked-pattern-for-get-ndas-out-to-a-new",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   },
+   {
+    "a": "f-slack-is-not-connected-in-this-workspace-slack",
+    "b": "x-worked-pipeline-for-feedback-escalation-policy",
+    "on": "get_slack/api/conversations.list: err:{'code': <n>, 'message': 'no slack account is connected to t vs get_slack/api/conversations.list: ok",
+    "resolution": "marked_conditional"
+   }
+  ],
+  "new_after": [],
+  "resolution": {
+   "marked_conditional": 35,
+   "unresolved": 7
+  }
+ },
+ "copy": "results/swm3/consolidation_v2/R1/system",
+ "created": [
+  "f-varies-get-gmail-gmail-v1-users-id-messages",
+  "f-varies-get-gmail-gmail-v1-users-userid-messages",
+  "f-varies-get-googleapis-calendar-v3-calendars-primary-events",
+  "f-varies-get-googleapis-drive-v3-files",
+  "f-varies-get-linkedin-v2-people-id",
+  "f-varies-get-slack-api-conversations-list"
+ ],
+ "decision_resolutions": {
+  "confidence_only": 17,
+  "marked_conditional": 41,
+  "refuted": 1,
+  "scoped": 2
+ },
+ "decisions": {
+  "episode_specific": 1,
+  "latent_condition": 42,
+  "refuted": 1,
+  "unreliable_observation": 17
+ },
+ "errors": null,
+ "evidence": {
+  "assumed": 52,
+  "episodes": 52,
+  "frozen": 0,
+  "learning": 52,
+  "source": "results/swm3/consolidation_v2/R1/system/episodes",
+  "source_digest": "1b33654ec7b67d499eb5a889c43b0df3b2ddf07458ffd19c63a20c74b7741347"
+ },
+ "evidence_episodes": 52,
+ "examples": [
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_googleapis/drive/v3/files": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.8056,
+    "layer": "A",
+    "status": "confirmed",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_googleapis/drive/v3/files",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-73f8f327"
+    }
+   },
+   "before": {
+    "layer": "A",
+    "status": "confirmed"
+   },
+   "brief": "Gmail may be entirely unconnected per-workspace: list call returns 401 \"No gmail account is connected to this workspace\" while Sheets/Drive/Zoom/Salesforce work.",
+   "id": "f-gmail-may-be-entirely-unconnected-per-workspace"
+  },
+  {
+   "after": {
+    "condition": null,
+    "confidence": 0.3,
+    "layer": "Q",
+    "status": "retired",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "op": "quarantine",
+     "reason": "low_confidence",
+     "run": "cv2-0001-73f8f327"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Labeling-policy Sheet (ss_labeling_policy, tab \"Labeling Rules\") holds Rule/Value/Notes rows: exact label name, exact-code rule, and a \"NOT <variant>\" exclusion list",
+   "id": "f-labeling-policy-sheet-ss-labeling-policy-tab"
+  },
+  {
+   "after": {
+    "condition": {
+     "where": {
+      "outcome:get_gmail/gmail/v1/users/{id}/messages": [
+       "ok"
+      ]
+     }
+    },
+    "confidence": 0.8163,
+    "layer": "H",
+    "status": "hypothesis",
+    "superseded_by": null,
+    "superseded_by_brief": null,
+    "why": {
+     "feature": "outcome:get_gmail/gmail/v1/users/{id}/messages",
+     "op": "condition",
+     "reason": "latent_condition",
+     "run": "cv2-0001-73f8f327"
+    }
+   },
+   "before": {
+    "layer": "H",
+    "status": "hypothesis"
+   },
+   "brief": "Zero-result Gmail searches are a stop signal: exact-phrase q= on campaign names, sponsor aliases, persona emails, and disqualify keywords return 0; the one relevant mail only surfaced via q=\"scoring\"/\"lead scoring rubric\"",
+   "id": "f-zero-result-gmail-searches-are-a-stop-signal"
+  }
+ ],
+ "layers_by_kind": {
+  "after": {
+   "example": {
+    "H": 17
+   },
+   "fact": {
+    "A": 8,
+    "H": 48,
+    "Q": 1,
+    "history": 2
+   },
+   "mechanism": {
+    "H": 2
+   },
+   "rule": {
+    "A": 3,
+    "H": 17
+   }
+  },
+  "before": {
+   "example": {
+    "H": 17
+   },
+   "fact": {
+    "A": 2,
+    "H": 49,
+    "history": 2
+   },
+   "mechanism": {
+    "H": 2
+   },
+   "rule": {
+    "A": 3,
+    "H": 17
+   }
+  }
+ },
+ "layers_q": 1,
+ "learning_targets_top": [
+  {
+   "ask": "find what distinguishes the episodes where get_googleapis/calendar/v3/calendars/primary/events gives err:{'code': <n>, 'message': 'no google_calendar account is conn from those where it gives ok (holds in 3, differs in 4): record an observable present before the call",
+   "condition": "outcome:get_googleapis/calendar/v3/calendars/primary/events in [\"err:{'code': <n>, 'message': 'no google_calendar account is conn\", 'ok']",
+   "entries": [
+    "f-calendly-reschedule-mechanics-here-cancellation",
+    "f-varies-get-googleapis-calendar-v3-calendars-primary-events"
+   ],
+   "key": "get_googleapis/calendar/v3/calendars/primary/events",
+   "priority": 1.0,
+   "rank": 1,
+   "times_served": 3,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{id}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 39, differs in 8): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{id}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-demo-routing-rules-sheet-ss-routing-rules-tab",
+    "f-varies-get-gmail-gmail-v1-users-id-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "priority": 1.0,
+   "rank": 2,
+   "times_served": 1,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_googleapis/drive/v3/files gives err:{'code': <n>, 'message': 'no google_drive account is connect from those where it gives ok (holds in 28, differs in 6): record an observable present before the call",
+   "condition": "outcome:get_googleapis/drive/v3/files in [\"err:{'code': <n>, 'message': 'no google_drive account is connect\", 'ok']",
+   "entries": [
+    "f-demo-routing-rules-sheet-ss-routing-rules-tab",
+    "f-varies-get-googleapis-drive-v3-files"
+   ],
+   "key": "get_googleapis/drive/v3/files",
+   "priority": 1.0,
+   "rank": 3,
+   "times_served": 1,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{id}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 39, differs in 8): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{id}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-explicit-read-budget-ep0025-spent-35-36",
+    "f-varies-get-gmail-gmail-v1-users-id-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "priority": 1.0,
+   "rank": 4,
+   "times_served": 5,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{id}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 39, differs in 8): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{id}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-gmail-default-listing-maxresults-100-no-q",
+    "f-varies-get-gmail-gmail-v1-users-id-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "priority": 1.0,
+   "rank": 5,
+   "times_served": 0,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{userId}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 39, differs in 8): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{userid}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-gmail-here-labels-list-is-empty-labelids",
+    "f-varies-get-gmail-gmail-v1-users-userid-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{userId}/messages",
+   "priority": 1.0,
+   "rank": 6,
+   "times_served": 1,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{id}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 39, differs in 8): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{id}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-gmail-list-search-matches-subject-body-broadly",
+    "f-varies-get-gmail-gmail-v1-users-id-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "priority": 1.0,
+   "rank": 7,
+   "times_served": 7,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_googleapis/drive/v3/files gives err:{'code': <n>, 'message': 'no google_drive account is connect from those where it gives ok (holds in 28, differs in 6): record an observable present before the call",
+   "condition": "outcome:get_googleapis/drive/v3/files in [\"err:{'code': <n>, 'message': 'no google_drive account is connect\", 'ok']",
+   "entries": [
+    "f-gmail-may-be-entirely-unconnected-per-workspace",
+    "f-varies-get-googleapis-drive-v3-files"
+   ],
+   "key": "get_googleapis/drive/v3/files",
+   "priority": 1.0,
+   "rank": 8,
+   "times_served": 7,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{id}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 39, differs in 8): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{id}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-gmail-mock-labels-list-empty-until-you-post",
+    "f-varies-get-gmail-gmail-v1-users-id-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "priority": 1.0,
+   "rank": 9,
+   "times_served": 0,
+   "type": "find_condition"
+  },
+  {
+   "ask": "find what distinguishes the episodes where get_gmail/gmail/v1/users/{id}/messages gives err:{'code': <n>, 'message': 'no gmail account is connected to t from those where it gives ok (holds in 39, differs in 8): record an observable present before the call",
+   "condition": "outcome:get_gmail/gmail/v1/users/{id}/messages in [\"err:{'code': <n>, 'message': 'no gmail account is connected to t\", 'ok']",
+   "entries": [
+    "f-gmail-search-by-subject-keyword-returns-decoys",
+    "f-varies-get-gmail-gmail-v1-users-id-messages"
+   ],
+   "key": "get_gmail/gmail/v1/users/{id}/messages",
+   "priority": 1.0,
+   "rank": 10,
+   "times_served": 5,
+   "type": "find_condition"
+  }
+ ],
+ "moves": {
+  "demoted": {},
+  "merge_blocked": {},
+  "merge_vetoed": {
+   "behaviour_differs": 2
+  },
+  "promoted": {
+   "claim_holds_in_distinct_learning_episodes_and_no_contradiction": 6
+  },
+  "quarantine_blocked": {
+   "low_confidence": 1
+  },
+  "quarantined": {
+   "low_confidence": 1
+  },
+  "restored": {}
+ },
+ "ops_by_type": {
+  "condition_on_probe": 43,
+  "evidence_conflict": 18,
+  "merge_vetoed": 2,
+  "promote": 6,
+  "quarantine": 1,
+  "quarantine_blocked": 1,
+  "uncontest": 1,
+  "unverified_reading": 49
+ },
+ "passes": [
+  {
+   "changed": 96,
+   "ops": {
+    "condition_on_probe": 43,
+    "evidence_conflict": 18,
+    "promote": 6,
+    "quarantine": 1,
+    "quarantine_blocked": 1,
+    "uncontest": 1,
+    "unverified_reading": 49
+   },
+   "pass": 1
+  },
+  {
+   "changed": 4,
+   "ops": {
+    "evidence_conflict": 17,
+    "merge_vetoed": 2,
+    "quarantine_blocked": 1,
+    "unverified_reading": 49
+   },
+   "pass": 2
+  },
+  {
+   "changed": 0,
+   "ops": {
+    "evidence_conflict": 17,
+    "merge_vetoed": 2,
+    "quarantine_blocked": 1,
+    "unverified_reading": 49
+   },
+   "pass": 3
+  }
+ ],
+ "probe_coverage": {
+  "confirmed": 5,
+  "confirmed_probed": 3,
+  "confirmed_unprobed_share": 0.4,
+  "live_entries": 90,
+  "probed": 38,
+  "unprobed": 52,
+  "unprobed_share": 0.5778
+ },
+ "retention": {
+  "lost": [],
+  "probe_stats": {
+   "fallback_served": 0,
+   "inconsistent": 21,
+   "not_retrievable_before": 70,
+   "probes": 63,
+   "served": 173,
+   "successful_episodes": 15,
+   "unjudged": 19
+  },
+  "probes": 63,
+  "quarantined": [],
+  "retained": 63,
+  "retention": 1.0,
+  "threshold": 0.95
+ },
+ "run_id": "cv2-0001-73f8f327",
+ "second_run": {
+  "changed": 0,
+  "head_unchanged": true,
+  "operations": 0,
+  "ops_by_type": {},
+  "passes": 1,
+  "run_id": "cv2-0002-9ec69fe3",
+  "standing_findings": 69,
+  "status": "no_change"
+ },
+ "served_by_kind": {
+  "after": {
+   "example": 17,
+   "fact": 56,
+   "mechanism": 2,
+   "rule": 20
+  },
+  "before": {
+   "example": 17,
+   "fact": 51,
+   "mechanism": 2,
+   "rule": 20
+  }
+ },
+ "source": "/Users/beckettzahedi/Projects/agentrs-swm3-diag/swm/results/swm3/bases/R1",
+ "status": "committed",
+ "status_by_kind": {
+  "after": {
+   "example": {
+    "hypothesis": 17
+   },
+   "fact": {
+    "confirmed": 8,
+    "contradicted": 1,
+    "hypothesis": 47,
+    "retired": 3
+   },
+   "mechanism": {
+    "hypothesis": 2
+   },
+   "rule": {
+    "confirmed": 3,
+    "contradicted": 1,
+    "hypothesis": 16
+   }
+  },
+  "before": {
+   "example": {
+    "hypothesis": 17
+   },
+   "fact": {
+    "confirmed": 2,
+    "contradicted": 1,
+    "hypothesis": 48,
+    "retired": 2
+   },
+   "mechanism": {
+    "hypothesis": 2
+   },
+   "rule": {
+    "confirmed": 3,
+    "hypothesis": 17
+   }
+  }
+ },
+ "text_opposed_pairs": {
+  "after": 0,
+  "before": 0
+ },
+ "unconfirmed_share_of_served": {
+  "after": 0.8842,
+  "before": 0.9444
+ },
+ "unprobed_changes": {
+  "by_proof": {},
+  "members": 0,
+  "n": 0
+ },
+ "verification": {
+  "counts": {
+   "structural": 6,
+   "text_claim_mismatch": 2,
+   "unverified-text": 6,
+   "verified": 81
+  },
+  "text_claim_mismatch": [
+   "f-invalid-email-hygiene-policy-lives-in-drive",
+   "f-sheets-values-get-needs-the-real-tab-title"
+  ],
+  "unverified_text": [
+   "r-0-00-pattern-reading-policy-mail-escalation",
+   "r-health-check-family-ep0005-ep0021-both-scored-0",
+   "r-lead-scoring-tasks-grade-the-write-end-state",
+   "r-mailed-policy-supersedes-std-sheet-rate-card",
+   "r-nda-batch-tasks-are-graded-on-writes-sending",
+   "r-rule-read-policy-account-engagement-data"
+  ]
+ }
+}

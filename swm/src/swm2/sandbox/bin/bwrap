@@ -68,9 +68,66 @@ PR_SET_DUMPABLE = 4
 PR_CAP_AMBIENT_CLEAR_ALL = 4
 # NOROOT(+LOCKED) | NO_SETUID_FIXUP(+LOCKED) | KEEP_CAPS_LOCKED | NO_CAP_AMBIENT_RAISE(+LOCKED)
 SECUREBITS_LOCKDOWN = 0b11101111
-SYSCALLS = {"x86_64": {"pivot_root": 155, "capset": 126, "open_tree": 428, "move_mount": 429, "mount_setattr": 442},
-            "aarch64": {"pivot_root": 41, "capset": 91, "open_tree": 428, "move_mount": 429, "mount_setattr": 442}}
+SYSCALLS = {"x86_64": {"pivot_root": 155, "capset": 126, "open_tree": 428, "move_mount": 429, "mount_setattr": 442,
+                       "capget": 125, "keyctl": 250},
+            "aarch64": {"pivot_root": 41, "capset": 91, "open_tree": 428, "move_mount": 429, "mount_setattr": 442,
+                        "capget": 90, "keyctl": 219}}
 NR = SYSCALLS.get(os.uname().machine, SYSCALLS["x86_64"])
+KEYCTL_JOIN_SESSION_KEYRING = 1
+
+# ---- seccomp (audit round 2, SBX2-2 / SBX2-3): a hand-assembled classic-BPF filter, installed with
+# prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER) in the command's process right before exec (no library is needed;
+# no_new_privs is already set, so no privilege is needed either). Profile "skill" (spec["seccomp"]; the skill
+# runners and the self-test ask for it):
+#   * the architecture of every system call must be the native one, else the process is killed; on x86_64 the x32
+#     numbers (bit 30) are refused (ENOSYS). A machine that has no table here cannot get the filter: the launch is
+#     refused (fail closed), never started unfiltered;
+#   * socket(): only AF_UNIX, AF_INET, AF_INET6 (both confined by the network namespace: loopback only) and
+#     AF_NETLINK with protocol NETLINK_ROUTE (glibc's if_nameindex / getaddrinfo; shows the namespace's own `lo`).
+#     Every other family -- AF_VSOCK (NOT confined by a network namespace: it reaches the hypervisor), AF_PACKET,
+#     the other netlink protocols, AF_BLUETOOTH, AF_ALG, ... -- is EPERM;
+#   * clone() with any CLONE_NEW* flag, unshare() and setns(): EPERM (no nested namespaces, so no capabilities in
+#     an own user namespace); clone3(): ENOSYS (its flags are behind a pointer; glibc falls back to clone());
+#   * EPERM for everything in SECCOMP_DENY: the kernel keyrings (not namespaced: the session / user keyrings
+#     are the agent's), ptrace and the process_vm calls, the mount family, bpf, userfaultfd, perf_event_open,
+#     kexec, modules, swap, reboot, io_uring, clocks, host / domain name, chroot, quotas, file handles, kcmp,
+#     pidfd_getfd, syslog, ...
+# The profile is NOT applied to hermit sandboxes (the bwrap shim) nor to plain runner.run() calls: those nest
+# sandboxes (unshare + mount inside), which this filter forbids.
+PR_SET_SECCOMP, SECCOMP_MODE_FILTER = 22, 2
+SECCOMP_RET_KILL_PROCESS, SECCOMP_RET_ERRNO, SECCOMP_RET_ALLOW = 0x80000000, 0x00050000, 0x7FFF0000
+AUDIT_ARCH = {"x86_64": 0xC000003E, "aarch64": 0xC00000B7}
+AF_UNIX, AF_INET, AF_INET6, AF_NETLINK, NETLINK_ROUTE = 1, 2, 10, 16, 0
+CLONE_NEWTIME = 0x00000080
+CLONE_NS_MASK = (CLONE_NEWNS | CLONE_NEWCGROUP | CLONE_NEWUTS | CLONE_NEWIPC | CLONE_NEWUSER | CLONE_NEWPID |
+                 CLONE_NEWNET | CLONE_NEWTIME)
+SECCOMP_SPECIAL = {"x86_64": {"socket": 41, "clone": 56, "clone3": 435},
+                   "aarch64": {"socket": 198, "clone": 220, "clone3": 435}}
+_SECCOMP_COMMON = {"open_tree": 428, "move_mount": 429, "fsopen": 430, "fsconfig": 431, "fsmount": 432,
+                   "fspick": 433, "mount_setattr": 442, "io_uring_setup": 425, "io_uring_enter": 426,
+                   "io_uring_register": 427, "pidfd_getfd": 438, "process_madvise": 440, "quotactl_fd": 443}
+SECCOMP_DENY = {
+    "x86_64": {**_SECCOMP_COMMON, "add_key": 248, "request_key": 249, "keyctl": 250, "ptrace": 101,
+               "process_vm_readv": 310, "process_vm_writev": 311, "mount": 165, "umount2": 166, "pivot_root": 155,
+               "bpf": 321, "userfaultfd": 323, "perf_event_open": 298, "kexec_load": 246, "kexec_file_load": 320,
+               "init_module": 175, "delete_module": 176, "finit_module": 313, "create_module": 174,
+               "swapon": 167, "swapoff": 168, "reboot": 169, "setns": 308, "unshare": 272, "acct": 163,
+               "settimeofday": 164, "clock_settime": 227, "clock_adjtime": 305, "adjtimex": 159,
+               "sethostname": 170, "setdomainname": 171, "chroot": 161, "quotactl": 179,
+               "open_by_handle_at": 304, "name_to_handle_at": 303, "kcmp": 312, "syslog": 103, "vhangup": 153,
+               "nfsservctl": 180, "lookup_dcookie": 212, "iopl": 172, "ioperm": 173, "uselib": 134,
+               "_sysctl": 156, "personality": 135},
+    "aarch64": {**_SECCOMP_COMMON, "add_key": 217, "request_key": 218, "keyctl": 219, "ptrace": 117,
+                "process_vm_readv": 270, "process_vm_writev": 271, "mount": 40, "umount2": 39, "pivot_root": 41,
+                "bpf": 280, "userfaultfd": 282, "perf_event_open": 241, "kexec_load": 104, "kexec_file_load": 294,
+                "init_module": 105, "delete_module": 106, "finit_module": 273,
+                "swapon": 224, "swapoff": 225, "reboot": 142, "setns": 268, "unshare": 97, "acct": 89,
+                "settimeofday": 170, "clock_settime": 112, "clock_adjtime": 266, "adjtimex": 171,
+                "sethostname": 161, "setdomainname": 162, "chroot": 51, "quotactl": 60,
+                "open_by_handle_at": 265, "name_to_handle_at": 264, "kcmp": 272, "syslog": 116, "vhangup": 58,
+                "nfsservctl": 42, "lookup_dcookie": 18, "personality": 92},
+}
+SECCOMP_PROFILES = ("skill",)
 DEV_NODES = ("null", "zero", "full", "random", "urandom", "tty")
 PROC_COVER = ("sys", "sysrq-trigger", "irq", "bus")      # covered only when the command's host uid would be 0
 CONTROL_PREFIX = "SWM2_SBX_"
@@ -181,6 +238,80 @@ def _capset_zero():
     _syscall("capset", ctypes.byref(hdr), ctypes.byref(data))
 
 
+def _caps_now() -> tuple[int, int, int]:
+    """(effective, permitted, inheritable) of this process, from capget(2) (there may be no /proc to read)."""
+    hdr, data = _CapHeader(0x20080522, 0), (_CapData * 2)()
+    _syscall("capget", ctypes.byref(hdr), ctypes.byref(data))
+    return tuple(getattr(data[0], f) | getattr(data[1], f) << 32 for f in ("effective", "permitted", "inheritable"))
+
+
+def _verify_no_caps() -> None:
+    """The command must hold no capability BEFORE exec (not only after it, where exec of a non-root uid clears
+    them anyway): the chdir, the session and everything between here and exec run with what is left."""
+    left = _caps_now()
+    if any(left):
+        raise SetupError(f"capabilities are still held before exec (effective/permitted/inheritable = "
+                         f"{[hex(x) for x in left]})")
+
+
+def _new_session_keyring() -> None:
+    """A fresh, empty session keyring for the command (keyrings are not namespaced: without this the command
+    keeps the caller's session keyring through every namespace). Defence in depth under the seccomp profile,
+    which denies the key system calls altogether."""
+    _syscall("keyctl", KEYCTL_JOIN_SESSION_KEYRING, 0, 0, 0, 0)
+
+
+class _SockFilter(ctypes.Structure):
+    _fields_ = [("code", ctypes.c_uint16), ("jt", ctypes.c_uint8), ("jf", ctypes.c_uint8), ("k", ctypes.c_uint32)]
+
+
+class _SockFprog(ctypes.Structure):
+    _fields_ = [("len", ctypes.c_uint16), ("filter", ctypes.POINTER(_SockFilter))]
+
+
+def seccomp_program(machine: str | None = None, profile: str = "skill") -> list[tuple[int, int, int, int]]:
+    """The filter as (code, jt, jf, k) instructions. SetupError for a machine without a table (fail closed)."""
+    machine = machine or os.uname().machine
+    if profile not in SECCOMP_PROFILES:
+        raise SetupError(f"unknown seccomp profile {profile!r}")
+    if machine not in AUDIT_ARCH or machine not in SECCOMP_DENY or machine not in SECCOMP_SPECIAL:
+        raise SetupError(f"no seccomp system-call table for machine {machine!r}: refusing to start a sandbox "
+                         f"that asks for the {profile!r} filter without it")
+    if sys.byteorder != "little":
+        raise SetupError("the seccomp filter is written for little-endian machines")
+    LD, JEQ, JSET, JGE, RET = 0x20, 0x15, 0x45, 0x35, 0x06       # BPF_LD|W|ABS, BPF_JMP|JEQ/JSET/JGE|K, BPF_RET|K
+    eperm, enosys = SECCOMP_RET_ERRNO | errno.EPERM, SECCOMP_RET_ERRNO | errno.ENOSYS
+    nr_off, arch_off, arg0, arg2 = 0, 4, 16, 32                  # struct seccomp_data (low words of the args)
+    sp = SECCOMP_SPECIAL[machine]
+    prog = [(LD, 0, 0, arch_off), (JEQ, 1, 0, AUDIT_ARCH[machine]), (RET, 0, 0, SECCOMP_RET_KILL_PROCESS),
+            (LD, 0, 0, nr_off)]
+    if machine == "x86_64":
+        prog += [(JGE, 0, 1, 0x40000000), (RET, 0, 0, enosys)]   # the x32 ABI's numbers
+    for nr in sorted(set(SECCOMP_DENY[machine].values())):
+        prog += [(JEQ, 0, 1, nr), (RET, 0, 0, eperm)]
+    prog += [(JEQ, 0, 1, sp["clone3"]), (RET, 0, 0, enosys)]
+    # clone: the flags are argument 0 on both machines; the branch returns (the accumulator no longer holds nr)
+    prog += [(JEQ, 0, 4, sp["clone"]), (LD, 0, 0, arg0), (JSET, 0, 1, CLONE_NS_MASK), (RET, 0, 0, eperm),
+             (RET, 0, 0, SECCOMP_RET_ALLOW)]
+    prog += [(JEQ, 1, 0, sp["socket"]), (RET, 0, 0, SECCOMP_RET_ALLOW),
+             (LD, 0, 0, arg0),
+             (JEQ, 6, 0, AF_UNIX), (JEQ, 5, 0, AF_INET), (JEQ, 4, 0, AF_INET6),
+             (JEQ, 0, 2, AF_NETLINK), (LD, 0, 0, arg2), (JEQ, 1, 0, NETLINK_ROUTE),
+             (RET, 0, 0, eperm), (RET, 0, 0, SECCOMP_RET_ALLOW)]
+    return prog
+
+
+def _install_seccomp(profile: str) -> None:
+    prog = seccomp_program(None, profile)
+    arr = (_SockFilter * len(prog))(*[_SockFilter(*ins) for ins in prog])
+    fprog = _SockFprog(len(prog), arr)
+    if _libc.prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, ctypes.cast(ctypes.byref(fprog), ctypes.c_void_p).value or 0,
+                   0, 0) != 0:
+        err = ctypes.get_errno()
+        raise SetupError(f"the seccomp filter could not be installed (prctl PR_SET_SECCOMP: {os.strerror(err)}); "
+                         "refusing to start the command without it")
+
+
 def _lo_up():
     import fcntl
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -222,7 +353,9 @@ def default_spec() -> dict:
                                                 "uts": False, "cgroup": False},
             "chdir": None, "env": dict(os.environ), "die_with_parent": False, "new_session": False,
             "hostname": None, "limits": {}, "ro_root": True, "tmpfs_mb": 1024, "record_dir": None,
-            "sandbox_uid": None, "inside_uid": 65534, "strip_setuid": True, "strict": False}
+            "sandbox_uid": None, "inside_uid": 65534, "strip_setuid": True, "strict": False,
+            "seccomp": None,          # "skill": the system-call filter of seccomp_program() around the command
+            "unlimited": False}       # strict only: a missing mem_mb / pids limit is intended, not an oversight
 
 
 def _env_int(env, name):
@@ -252,6 +385,9 @@ def apply_control_env(spec: dict, env: dict) -> None:
         spec["ro_root"] = False
     if env.get(CONTROL_PREFIX + "STRICT") == "1":
         spec["strict"] = True
+        spec["unlimited"] = True                       # the shim's own default (pids only) stays what it was
+    if env.get(CONTROL_PREFIX + "SECCOMP"):
+        spec["seccomp"] = env[CONTROL_PREFIX + "SECCOMP"]
     if _env_int(env, "UID") is not None:
         spec["sandbox_uid"] = _env_int(env, "UID")
     inside = env.get(CONTROL_PREFIX + "INSIDE_UID")
@@ -556,6 +692,17 @@ class Cgroups:
                 continue
             seen.add(key)
             _write(f"{name}/cgroup.procs", str(pid), dir_fd=parent)
+
+    def settings(self) -> dict:
+        """The limit files as the kernel reports them back (cgroup v2), for the run record."""
+        out = {}
+        if self.v2 is not None:
+            for fname in ("memory.max", "memory.swap.max", "memory.oom.group", "pids.max"):
+                try:
+                    out[fname] = _cg_read(f"{self.v2}/{fname}")
+                except OSError:
+                    pass
+        return out
 
     def stats(self) -> dict:
         out = {}
@@ -989,6 +1136,7 @@ def _pid1(spec, priv, uid, idmap_fd, go_r, ready_w, last_cap, old_cwd, host_root
             else:
                 _caps_drop_all(last_cap)
             _capset_zero()
+            _verify_no_caps()
             _prctl(PR_SET_NO_NEW_PRIVS, 1)
             _set_rlimits(spec.get("limits") or {})
             if spec.get("new_session"):
@@ -1000,6 +1148,13 @@ def _pid1(spec, priv, uid, idmap_fd, go_r, ready_w, last_cap, old_cwd, host_root
             _reset_signals()
             argv = spec["argv"]
             env = spec.get("env") or {}
+            try:
+                _new_session_keyring()
+            except OSError as exc:
+                if spec.get("seccomp"):
+                    _die(f"cannot give the command a fresh session keyring: {exc}")
+            if spec.get("seccomp"):
+                _install_seccomp(spec["seccomp"])          # last: everything above still needs the full kernel
             try:
                 os.execvpe(argv[0], argv, env)
             except OSError as exc:
@@ -1081,10 +1236,20 @@ def launch(spec: dict) -> int:
     record["strict"] = strict
     # privileged or not: a non-root caller can have a delegated cgroup v2 subtree (Cgroups, _v2_base). Made before
     # the monitor enters its user namespace; the kernel checks the cgroup files against the same host uid after it.
+    if spec.get("seccomp"):
+        seccomp_program(None, spec["seccomp"])            # unknown machine / profile: refused before anything runs
+    record["seccomp"] = spec.get("seccomp") or ""
     cg = Cgroups(f"swm2-sbx-{os.getpid()}", limits)
     if strict and cg.missing:
         cg.remove()
         raise SetupError(_unenforced(cg))
+    if strict and not spec.get("unlimited"):
+        absent = [k for k in ("mem_mb", "pids") if not limits.get(k)]
+        if absent:
+            # fail closed (audit round 2): "no limit" must be said (unlimited), it is never what a zero means
+            cg.remove()
+            raise SetupError(f"strict: no cgroup limit was requested for {absent} and the spec is not marked "
+                             "unlimited; refusing to start a sandbox without it")
     idmap_fd = None
     host_root = True
     try:
@@ -1131,6 +1296,7 @@ def launch(spec: dict) -> int:
             cg.missing = sorted(cg.want)
             cg.notes.append(f"cannot move the sandbox into its cgroup: {exc}")
         record["cgroup_notes"] = cg.notes
+        record["cgroup_settings"] = cg.settings()
         if strict and cg.missing:
             os.kill(child, signal.SIGKILL)                # it is still waiting for "g": nothing has run
             os.waitpid(child, 0)
@@ -1222,6 +1388,15 @@ def _strip_setuid(roots: list[str], max_entries: int = 200_000) -> list[str]:
                     except OSError:
                         pass
     return stripped
+
+
+def main_spec(spec: dict) -> int:
+    """Launch one engine spec in this process and return the exit status (setup errors: 1, as ``main``)."""
+    try:
+        return launch(spec)
+    except (SetupError, OSError) as exc:
+        print(f"bwrap: {exc}", file=sys.stderr)
+        return EXIT_SETUP
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -29,9 +29,33 @@ from typing import Any
 
 from swm2.map.l0 import id_shape, type_name
 
-from .routes import doc_literals, learn_id_value, learn_root, new_routing
+from .routes import (doc_literals, is_legacy, learn_id_value, learn_root, learn_seen, legacy_routing, new_routing,
+                     note_open, reresolve)
 
 SCHEMA = "swm2.smap/1"
+BUILDER = 2     # version of the deterministic builder (this module + routes + adapters) that wrote a map; a map
+#                 without the key was written by builder 1 (before audit round 2) and is replayed with ITS rules
+AVAIL_N = 3     # change point of a service's availability: available in the AVAIL_N episodes before, unavailable
+#                 in AVAIL_N consecutive later episodes, no return
+AVAIL_CRITERION = (f"the scope answered in each of the {AVAIL_N} episodes that used it before, then its first call "
+                   f"failed with a connectivity / authorisation error and nothing of it worked in {AVAIL_N} "
+                   "consecutive later episodes (no return in between); while availability merely VARIES between "
+                   "interleaved episodes it is a per-episode condition, not a change")
+SCHEMA_MIN_OK = 2    # successes of an argument-name pattern before its failures can mean a schema change
+SCHEMA_EPISODES = 2  # distinct episodes the failure must be seen in (no success in between)
+SCHEMA_ARG_CRITERION = (f"an argument-name pattern that succeeded >= {SCHEMA_MIN_OK} times fails in >= "
+                        f"{SCHEMA_EPISODES} episodes, no success in between, with an unknown-field style error "
+                        "naming one of its previously accepted argument NAMES (with >= 2 different argument "
+                        "values), or -- for a read -- with a validation error on a call identical to one that "
+                        "succeeded")
+RESP_PRIOR = 5       # responses a field must have been in (all of them) / absent from before a drift is considered
+RESP_RUN = 3         # consecutive responses (in >= 2 episodes) that must miss / carry it; a return cancels
+RESP_OPTIONAL = 0.2  # share of sometimes-present fields above which a response shape is "sparse": no drift events
+SCHEMA_RESP_CRITERION = (f"a field present in every one of >= {RESP_PRIOR} earlier responses of the same call "
+                         f"shape is missing from {RESP_RUN} consecutive later ones in >= 2 episodes (or a field "
+                         "never seen appears in all of them), and the shape is otherwise stable (at most "
+                         f"{RESP_OPTIONAL:.0%} of its fields are seen only sometimes); a field seen only sometimes "
+                         "is optional and never raises; a raised field that returns / disappears again is withdrawn")
 MAX_REFS = 8
 MAX_FIELDS = 40
 MAX_VALUES = 8
@@ -57,6 +81,12 @@ ARG_RE = re.compile(
     r"bad request|no such (column|field)|cannot be (blank|empty|null)|out of range|unrecognized", re.I)
 _DISCRIMINATORS = ("attributes.type", "type", "object", "kind", "sobjectType", "objectType", "object_type",
                    "__typename", "_type", "resource_type", "entity_type")
+SCHEMA_RE = re.compile(
+    r"unknown (field|column|property|parameter|attribute|key|argument)|"
+    r"unrecogni[sz]ed (field|property|parameter|key|argument)|unexpected (field|parameter|argument|property|key)|"
+    r"no such (column|field|property)|not (a valid|an allowed|a permitted|a supported) (field|property|parameter)|"
+    r"(field|property|parameter|argument) \S{0,40} ?(does not exist|is not (supported|allowed|recogni[sz]ed)|"
+    r"is no longer|was removed)|additional propert", re.I)
 _SELECT_FROM = re.compile(r"^\s*select\b.*?\bfrom\s+([A-Za-z_][A-Za-z0-9_]*)", re.I | re.S)
 _FROM = re.compile(r"\bfrom\s+([A-Za-z_][A-Za-z0-9_]*)", re.I)
 _TYPE_ARG = re.compile(r"(^|\.)(type|object|entity|sobject|resource|kind|object_type|objectType)$")
@@ -192,6 +222,8 @@ class Event:
     call: dict[str, Any] = dataclasses.field(default_factory=dict)  # how to issue it again (tool + arg template)
     raw: tuple | None = None      # the raw step (action, args, ok, obs): the learner re-derives the event from it
     scope: str = ""               # the unit that is connected / not connected in a workspace (service / product)
+    prov: list[str] = dataclasses.field(default_factory=list)   # candidate literals of the route (may be ids)
+    open: bool = False            # the route holds a literal decided without documentation (re-checked later)
 
 
 @dataclasses.dataclass
@@ -224,8 +256,20 @@ class SMap:
     KINDS = ("apps", "resources", "operations", "entities", "relations", "transitions")
 
     def __init__(self, d: dict[str, Any] | None = None) -> None:
-        self.d = d or {"schema": SCHEMA, "version": 0, "clock": 0, "episodes": [], "changes": [],
-                       **{k: {} for k in self.KINDS}}
+        self.d = d or {"schema": SCHEMA, "builder": BUILDER, "version": 0, "clock": 0, "episodes": [],
+                       "changes": [], **{k: {} for k in self.KINDS}}
+
+    @classmethod
+    def legacy_map(cls) -> "SMap":
+        """An empty map of builder 1 (only for re-deriving a store written before audit round 2)."""
+        m = cls()
+        del m.d["builder"]
+        m.d["routing"] = legacy_routing()
+        return m
+
+    @property
+    def legacy(self) -> bool:
+        return int(self.d.get("builder", 1)) < BUILDER
 
     def __getitem__(self, k: str) -> Any:
         return self.d[k]
@@ -233,7 +277,7 @@ class SMap:
     @property
     def routing(self) -> dict[str, Any]:
         """Routing knowledge (documented templates, hosts, id formats): see ``swm2.smap.routes``."""
-        return self.d.setdefault("routing", new_routing())
+        return self.d.setdefault("routing", legacy_routing() if self.legacy else new_routing())
 
     @property
     def obs(self) -> dict[str, dict[str, int]]:
@@ -323,6 +367,7 @@ class SMap:
                                         if self.relation_status(r) == "observed"),
                  relations_polymorphic=sum(1 for r in self.d["relations"].values() if r.get("via_poly")),
                  availability_conditions=len(self.availability_conditions()),
+                 operations_provisional=sum(1 for o in ops if o.get("provisional")),
                  regressions=sum(1 for c in self.d["changes"] if c["kind"] == "transition_regressed")
                  - sum(1 for c in self.d["changes"] if c["kind"] == "regression_reclassified"),
                  argument_failures=sum(t.get("n_arg", 0) for t in self.d["transitions"].values()),
@@ -336,6 +381,7 @@ class Learner:
 
     def __init__(self, smap: SMap) -> None:
         self.m = smap
+        self.v2 = not smap.legacy and not is_legacy(smap.routing)
 
     # ---- nodes
     def _app(self, app: str, ref: str, ok: bool = True) -> None:
@@ -372,7 +418,14 @@ class Learner:
                 "app": app, "resource": rid, "kind": kind, "label": label or op, "read": read, "located": located,
                 "purpose": "", "doc_params": {}, "params": {}, "failures": {}, "yields": {}, "creates": {},
                 "requires_ops": {}, "avail": {}, "resp_keys": {}, "n_doc": 0, "ev": new_ev()}
+            if self.v2:
+                o.update(provisional=False, doc_refs=[])
         return o
+
+    def _saw(self, value: str) -> None:
+        """The environment returned this id / id-like value: path segments equal to it are ids (hash only)."""
+        if self.v2:
+            learn_seen(self.m.routing, value)
 
     def _entity(self, name: str, app: str) -> dict:
         return self.m["entities"].setdefault(name, {"app": app, "fields": {}, "id_field": None, "id_shapes": {},
@@ -420,9 +473,11 @@ class Learner:
         if e.ok:
             if st is None:
                 a["connected"] += 1
+                self._avail_seq(a, "c", e.app, scope, ref)
             elif st == "unavailable":  # it did work later in the same episode: not a property of the workspace
                 a["unavailable"] -= 1
                 a["intermittent"] += 1
+                self._avail_seq(a, "i", e.app, scope, ref, flip=True)
             s.svc[scope] = "connected"
         elif fclass == "avail":
             if st is None:
@@ -430,11 +485,175 @@ class Learner:
                 a["unavailable"] += 1
                 if len(a["refs"]) < MAX_REFS:
                     a["refs"].append(ref)
+                self._avail_seq(a, "u", e.app, scope, ref)
             if e.error in a["errors"] or len(a["errors"]) < MAX_VALUES:
                 a["errors"][e.error] = a["errors"].get(e.error, 0) + 1
 
+    def _avail_seq(self, a: dict[str, Any], verdict: str, app: str, scope: str, ref: str, flip: bool = False) -> None:
+        """Per-episode availability verdicts of a scope IN ORDER (c connected, u unavailable, i both), and the
+        change point: see ``AVAIL_CRITERION``. A later return raises ``availability_restored``."""
+        if not self.v2:
+            return
+        seq = a.get("seq", "")
+        seq = (seq[:-1] if flip and seq else seq) + verdict
+        a["seq"] = seq[-200:]
+        run = len(seq) - len(seq.rstrip("u"))
+        before = seq[:len(seq) - run]
+        if verdict == "u" and not a.get("changed") and run >= AVAIL_N and len(before) >= AVAIL_N \
+                and "u" not in before[-AVAIL_N:]:
+            a["changed"] = {"ref": ref, "clock": self.m.d["clock"], "unavailable_run": run}
+            self._change("availability_changed", ref, app=app, scope=scope, unavailable_run=run,
+                         available_before=len(before) - before.count("u"), criterion=AVAIL_CRITERION)
+        elif verdict != "u" and a.get("changed"):
+            was = a.pop("changed")
+            self._change("availability_restored", ref, app=app, scope=scope, changed_ref=was.get("ref"))
+
+    # ---- re-keying provisional operations when evidence arrives
+    def _migrate(self, s: Session | None = None) -> dict[str, str]:
+        """Resolve every stored route that holds an undocumented literal again; a route whose name changed (a
+        literal now has id evidence: documented, returned as a value, or the position varies) is merged INTO the
+        template with its evidence. -> {old operation id: new operation id}."""
+        rt = self.m.routing
+        if not self.v2 or rt.get("epoch", 0) == rt.get("migrated", 0):
+            return {}
+        renames: dict[str, str] = {}
+        for _ in range(4):  # a merge can complete another template's evidence
+            epoch = rt.get("epoch", 0)
+            for service in sorted(rt.get("prov") or {}):
+                for route in sorted(rt["prov"][service]):
+                    rs = reresolve(rt, route, learn=True)
+                    if rs.route == route:
+                        continue
+                    del rt["prov"][service][route]
+                    if rs.open:
+                        note_open(rt, rs.route)
+                    renames.update(self._rekey(route, rs, s))
+            if rt.get("epoch", 0) == epoch:
+                break
+        rt["migrated"] = rt.get("epoch", 0)
+        return renames
+
+    def _rekey(self, old: str, rs: Any, s: Session | None) -> dict[str, str]:
+        m, new = self.m, rs.route
+        app = old.split("/", 1)[0]
+        osegs, nsegs = old.split("/")[1:], new.split("/")[1:]
+        pmap: dict[str, str] = {}
+        added: dict[str, str] = {}
+        oi = ni = 0
+        for a, b in zip(osegs, nsegs):
+            if b.startswith("{id}"):
+                if a.startswith("{id}"):
+                    pmap[f"path.p{oi}"] = f"path.p{ni}"
+                    oi += 1
+                else:
+                    added[f"path.p{ni}"] = a[:len(a) - len(b) + 4] if len(b) > 4 else a
+                ni += 1
+        ents = _path_entities(new)
+
+        def pk(k: str) -> str:
+            return pmap.get(k, k)
+        r_old = m["resources"].pop(old, None)
+        r_new = self.resource(new, app)
+        if r_old is not None:
+            _merge_ev(r_new["ev"], r_old["ev"])
+            if r_old["kind"] != "prefix" and r_new["kind"] == "prefix":
+                r_new["kind"] = "item" if nsegs[-1].startswith("{id}") else "collection"
+            if r_old.get("entity") and (r_new["ev"]["n_for"] == r_old["ev"]["n_for"] or not r_new.get("entity")):
+                r_new["entity"] = r_old["entity"]
+            if r_old["label"] != old and r_new["label"] == new:
+                r_new["label"] = r_old["label"]
+        for rid, r in m["resources"].items():
+            if r.get("parent") == old:
+                r["parent"] = new
+        ops: dict[str, str] = {}
+        tks: dict[str, str] = {}
+        for op_old in sorted(k for k, o in m["operations"].items() if o["resource"] == old and not o["located"]):
+            o = m["operations"].pop(op_old)
+            op_new = f"{o['kind']}_{new}" if op_old == f"{o['kind']}_{old}" else op_old
+            n_ok, n_err = o["ev"]["n_for"], o["ev"]["n_against"]
+            o["params"] = {pk(k): v for k, v in o["params"].items()}
+            for k, lit in added.items():
+                o["params"][k] = {"types": {"str": n_ok + n_err}, "n_ok": n_ok, "n_err": n_err,
+                                  "values": ({lit: n_ok} if n_ok and len(lit) <= 24 else {}),
+                                  "bad_values": ({lit: n_err} if n_err and len(lit) <= 24 else {}), "sources": {},
+                                  "given": n_ok, "missing_err": 0, "allowed": [], "entity": ents.get(k)}
+            for k, p_ in o["params"].items():
+                if k.startswith("path."):
+                    p_["entity"] = ents.get(k, p_.get("entity"))
+            o["resource"] = new
+            if o["label"] in (op_old, f"{o['kind'].upper()} {old}"):
+                o["label"] = f"{o['kind'].upper()} {new}"
+            call = o.get("call") or {}
+            if "url" in call and "://" in call["url"]:
+                scheme, rest = call["url"].split("://", 1)
+                call["url"] = f"{scheme}://{rest.split('/', 1)[0]}/" + "/".join(rs.tsegs)
+            o["resp_keys"] = {_repattern(k, pk, added): v for k, v in o["resp_keys"].items()}
+            o["provisional"] = bool(rs.prov)
+            dst = m["operations"].get(op_new)
+            if dst is None:
+                m["operations"][op_new] = o
+            else:
+                _merge_op(dst, o)
+                dst["provisional"] = bool(rs.prov)
+            ops[op_old] = op_new
+            for tk_old in sorted(k for k, t in m["transitions"].items() if t["op"] == op_old):
+                t = m["transitions"].pop(tk_old)
+                names = sorted([pk(k) for k in t["pattern"].split(",") if k] + list(added))
+                t.update(src=new if t["src"] == old else t["src"], op=op_new, pattern=",".join(names)[:200])
+                t["outcomes"] = {(f"ok->{new}" if k == f"ok->{old}" else k): dict(oc, dst=new if oc["dst"] == old
+                                                                                else oc["dst"])
+                                 for k, oc in t["outcomes"].items()}
+                tk_new = f"{t['src']}|{op_new}|{t['pattern']}"
+                cur = m["transitions"].get(tk_new)
+                if cur is None:
+                    m["transitions"][tk_new] = t
+                else:
+                    _merge_transition(cur, t)
+                tks[tk_old] = tk_new
+        for o in m["operations"].values():
+            for k in [k for k in o["requires_ops"] if k in ops]:
+                o["requires_ops"][ops[k]] = o["requires_ops"].get(ops[k], 0) + o["requires_ops"].pop(k)
+            for p_ in o["params"].values():
+                for fl in (p_.get("flows") or {}).values():
+                    for k in [k for k in fl if k in ops]:
+                        fl[ops[k]] = fl.get(ops[k], 0) + fl.pop(k)
+        # a path prefix that only existed for the old name
+        par = "/".join(old.split("/")[:-1])
+        while "/" in par:
+            r = m["resources"].get(par)
+            if r is None or r["kind"] != "prefix" or r["ev"]["n_for"] + r["ev"]["n_against"] > 0 \
+                    or any(x.get("parent") == par for x in m["resources"].values()) \
+                    or any(x["resource"] == par for x in m["operations"].values()):
+                break
+            del m["resources"][par]
+            par = "/".join(par.split("/")[:-1])
+        log = m.d.setdefault("rekeyed", [])
+        for a, b in sorted(ops.items()):
+            if len(log) < 500:
+                log.append({"from": a, "to": b, "clock": m.d["clock"], "basis": sorted(set(rs.basis))})
+        if s is not None:
+            s.done = {ops.get(x, x) for x in s.done}
+            s.state = new if s.state == old else s.state
+            s.values = {v: [(en, f, ops.get(o_, o_)) for en, f, o_ in xs] for v, xs in s.values.items()}
+            s.keyc = {v: [(en, f, ops.get(o_, o_)) for en, f, o_ in xs] for v, xs in s.keyc.items()}
+            s.pending = {ops.get(k, k): v for k, v in s.pending.items()}
+            s.touched = {k: tks.get(v, v) for k, v in s.touched.items()}
+        return {**ops, **tks}
+
     # ---- one event
     def observe(self, e: Event, ref: str, s: Session) -> dict[str, Any]:
+        """Fold one event into the map, then re-key the provisional operations for which evidence just arrived."""
+        rep = self._observe(e, ref, s)
+        ren = self._migrate(s)
+        if ren:
+            rep["rekeyed"] = ren
+            for k in ("op", "tkey"):
+                if rep.get(k) in ren:
+                    rep[k] = ren[rep[k]]
+            e.op = ren.get(e.op, e.op)
+        return rep
+
+    def _observe(self, e: Event, ref: str, s: Session) -> dict[str, Any]:
         m = self.m
         m.d["clock"] += 1
         clock = m.d["clock"]
@@ -453,6 +672,8 @@ class Learner:
             self.m["apps"].setdefault(doc["app"], {"ev": new_ev()})
             o = self.operation(doc["op"], doc["app"], doc["resource"], doc["kind"], read=doc.get("read", False))
             o["n_doc"] += 1
+            if self.v2 and ref not in o.setdefault("doc_refs", []) and len(o["doc_refs"]) < MAX_REFS:
+                o["doc_refs"].append(ref)  # the documented basis: an api_search observation that lists the route
             o["purpose"] = o["purpose"] or str(doc.get("purpose", ""))[:160]
             for k, v in (doc.get("params") or {}).items():
                 o["doc_params"].setdefault(k, v)
@@ -472,6 +693,10 @@ class Learner:
         self.resource(src, e.app, located=e.located)
         o = self.operation(e.op, e.app, src, e.kind, read=e.read, located=e.located, label=e.label)
         touch(o["ev"], ref, clock, e.ok)
+        if self.v2 and e.raw is not None and not e.located:
+            o["provisional"] = bool(e.prov)
+            if e.open:
+                note_open(m.routing, src)
         if e.call and (e.ok or not o.get("call")):
             o["call"] = e.call
         if e.located and e.call.get("args"):  # the argument NAME this environment uses for the control
@@ -511,6 +736,11 @@ class Learner:
                 if e.ok:
                     for key in sorted({f"{en}.{f}" for en, f, _ in srcs}):
                         p["sources"][key] = p["sources"].get(key, 0) + 1
+                    if self.v2:  # WHICH operation returned the value (the planner binds to observed producers only)
+                        for en, f, op2 in sorted(set(srcs)):
+                            fl = p.setdefault("flows", {}).setdefault(f"{en}.{f}", {})
+                            if op2 != e.op and (op2 in fl or len(fl) < MAX_VALUES):
+                                fl[op2] = fl.get(op2, 0) + 1
                 for en, _, _ in srcs:
                     rec = s.records.get((en, sv))
                     if rec is not None:
@@ -601,6 +831,8 @@ class Learner:
                 t["recent"] = t["recent"].replace("0", "")
                 self._change("regression_reclassified", ref, transition=tkey, regressed_ref=reg.get("ref"),
                              reason="same operation and argument names succeed with different values")
+        if self.v2:
+            self._schema_args(e, o, t, tkey, ref, s, sig, fclass, before, rep)
         r_dst = self.resource(dst, e.app, label=e.dst_label, located=e.located,
                               parent=src if (e.located and dst != src) else None)
         if (e.ok or e.located) and dst != src:
@@ -647,6 +879,107 @@ class Learner:
             if e.located:
                 s.flags = {k: v for k, v in (e.records[0][1] if e.records else {}).items() if is_flag(k, v)}
         return rep
+
+    def _schema_args(self, e: Event, o: dict, t: dict, tkey: str, ref: str, s: Session, sig: str,
+                     fclass: str | None, before: dict[str, Any], rep: dict[str, Any]) -> None:
+        """An argument-class failure is a failure mode of the CALL -- unless the same argument names used to be
+        accepted and are now rejected as unknown, repeatedly: then the environment's schema changed
+        (``SCHEMA_ARG_CRITERION``). A later success of the pattern withdraws the flag."""
+        if e.ok:
+            oks = t.setdefault("ok_sigs", [])
+            if sig not in oks and len(oks) < 16:
+                oks.append(sig)
+            t.pop("sch_fail", None)
+            if t.pop("schema_flag", None):
+                self._change("schema_restored", ref, operation=e.op, transition=tkey)
+            return
+        if fclass != "arg" or t["ev"]["n_for"] < SCHEMA_MIN_OK:
+            return
+        low = (e.raw_error or e.error).lower()
+        named = sorted(k.rsplit(".", 1)[-1] for k in e.params
+                       if len(k.rsplit(".", 1)[-1]) >= 2 and o["params"][k]["n_ok"] >= SCHEMA_MIN_OK
+                       and re.search(rf"(?<![a-z0-9_]){re.escape(k.rsplit('.', 1)[-1].lower())}(?![a-z0-9_])", low))
+        identical = sig in t.get("ok_sigs", [])
+        if not ((SCHEMA_RE.search(low) and named) or (identical and e.read)):
+            return
+        sf = t.setdefault("sch_fail", {"episodes": [], "sigs": [], "n": 0, "identical": 0})
+        sf["n"] += 1
+        sf["identical"] += int(identical)
+        for key, val in (("episodes", s.episode), ("sigs", sig)):
+            if val not in sf[key] and len(sf[key]) < MAX_REFS:
+                sf[key].append(val)
+        if not t.get("schema_flag") and len(sf["episodes"]) >= SCHEMA_EPISODES and (len(sf["sigs"]) >= 2
+                                                                                 or sf["identical"]):
+            t["schema_flag"] = True
+            t["history"].append(before)
+            t["ev"]["version"] += 1
+            t["regressed"] = True
+            self._change("schema_changed", ref, operation=e.op, transition=tkey, basis="arguments", arguments=named,
+                         error=e.error, episodes=len(sf["episodes"]), identical_call=bool(sf["identical"]),
+                         criterion=SCHEMA_ARG_CRITERION)
+            rep["contradiction"] = True
+
+    def _resp_drift(self, e: Event, o: dict, t: dict, ref: str, s: Session, all_fl: list[dict[str, Any]]) -> None:
+        """Response schema drift (``SCHEMA_RESP_CRITERION``): consistent loss / gain of a field, never a field
+        that is merely optional."""
+        have_any = set().union(*map(set, all_fl))
+        have_all = set(all_fl[0]).intersection(*map(set, all_fl[1:]))
+        asig = t["pattern"] + "#" + ";".join(f"{k}={v}" for k, v in sorted(e.params.items())
+                                             if not k.startswith("path.") and not is_id_value(k, v))[:300]
+        sch = o["resp_keys"].get(asig)
+        if sch is None:
+            if len(o["resp_keys"]) >= 6:
+                return
+            sch = o["resp_keys"][asig] = {"n": 0, "keys": {}, "miss": {}, "new": {}}
+        miss, new = sch.setdefault("miss", {}), sch.setdefault("new", {})
+        if sch["n"] and not have_any & set(sch["keys"]):
+            return  # nothing in common: another record type, not a drift
+
+        def pend(d: dict, k: str) -> dict:
+            x = d.setdefault(k, {"base": sch["n"], "n": 0, "eps": [], "raised": False})
+            x["n"] += 1
+            if s.episode not in x["eps"] and len(x["eps"]) < MAX_REFS:
+                x["eps"].append(s.episode)
+            return x
+        gone, added, back = [], [], []
+        pending = set(miss) | set(new)
+        sometimes = sum(1 for k, n in sch["keys"].items() if k not in pending and 0 < n < sch["n"])
+        stable = sometimes <= RESP_OPTIONAL * max(1, len(sch["keys"]))  # else: records of this shape are sparse
+        for k in sorted(sch["keys"]):
+            if k in have_any:
+                if (miss.pop(k, None) or {}).get("raised"):  # it is back: an optional field after all
+                    back.append(k)
+            elif k in miss or (sch["n"] >= RESP_PRIOR and sch["keys"][k] == sch["n"]):
+                x = pend(miss, k)
+                if not x["raised"] and stable and x["n"] >= RESP_RUN and len(x["eps"]) >= 2:
+                    x["raised"] = True
+                    gone.append(k)
+        for k in sorted(new):
+            if k not in have_any and new.pop(k).get("raised"):  # seen for a while, then absent again: optional
+                back.append(k)
+        for k in sorted(have_all):
+            if k in new or (k not in sch["keys"] and sch["n"] >= RESP_PRIOR):
+                x = pend(new, k)
+                if not x["raised"] and stable and x["n"] >= RESP_RUN and len(x["eps"]) >= 2:
+                    x["raised"] = True
+                    added.append(k)
+        if back:
+            self._change("schema_change_withdrawn", ref, operation=e.op, fields=back[:10],
+                         reason="the field returned / disappeared again: optional, not a schema change")
+        if gone or added:
+            o["ev"]["version"] += 1
+            ent = e.records[0][0]
+            en0 = self._entity(ent, e.app)
+            for k in gone:
+                f = en0["fields"].get(k)
+                if f is not None:
+                    f["against"] += 1
+            en0["ev"]["n_against"] += 1 if gone else 0
+            self._change("schema_changed", ref, operation=e.op, entity=ent, basis="response", missing=gone[:10],
+                         added=added[:10], criterion=SCHEMA_RESP_CRITERION)
+        sch["n"] += 1
+        for k in have_any:
+            sch["keys"][k] = sch["keys"].get(k, 0) + 1
 
     def _key_used(self, sv: str, s: Session) -> None:
         for en_name, k2, op2 in s.keyc.get(sv, []):
@@ -739,7 +1072,22 @@ class Learner:
                 cand = self._match_entity(app, v, docs=not generic)
                 if cand and cand != ent:
                     return cand, f"discriminator:{k}"
-        for k, v in sorted(e.params.items()):
+        for k, v in sorted(e.params.items()) if self.v2 else ():
+            if not isinstance(v, str) or k.startswith("path."):
+                continue
+            name = query_object(v, select=True)  # the OUTERMOST from of a select (quotes / parentheses respected)
+            if name:
+                return (self._match_entity(app, name, docs=True) or f"{app}:{name}"), f"query:{k}"
+            if _TYPE_ARG.search(k) and re.fullmatch(r"[A-Za-z]+", v):
+                cand = self._match_entity(app, v, docs=True)
+                if cand and cand != ent:
+                    return cand, f"query:{k}"
+            name = query_object(v, select=False)
+            if name:
+                cand = self._match_entity(app, name, docs=True)
+                if cand and cand != ent:
+                    return cand, f"query:{k}"
+        for k, v in sorted(e.params.items()) if not self.v2 else ():
             if not isinstance(v, str) or k.startswith("path."):
                 continue
             mm = _SELECT_FROM.search(v)
@@ -807,7 +1155,7 @@ class Learner:
         new_ids = 0
         created: str | None = None
         echo = {str(v) for v in e.params.values() if not isinstance(v, (dict, list))}
-        path_ids = {str(v) for k, v in e.params.items() if k.startswith("path.")}
+        path_ids = {str(v) for k, v in e.params.items() if k.startswith("path.")} | set(e.prov)  # (+ possible ids)
         all_fl = [flat(r) for _, r, _ in e.records[:50]]
         for (ent0, _rec, path), fl in zip(e.records[:50], all_fl):
             ent, basis = self._retype(e, o, ent0, fl)
@@ -866,9 +1214,11 @@ class Learner:
                         for a_ent, a_f in s.weak.get(sv, []):  # seen earlier as a field of another entity
                             self._relate(a_ent, a_f, ent, "value_match", ref, poly)
                         s.values.setdefault(sv, []).append((ent, cf, e.op))
+                        self._saw(sv)
                         tail = sv.rstrip("/").rsplit("/", 1)[-1] if "://" in sv else sv
                         if tail and tail != sv:  # a self link: its last path segment is what calls put in the path
                             s.values.setdefault(tail, []).append((ent, cf, e.op))
+                            self._saw(tail)
                         if sv not in echo and tail not in echo:  # an id it was given and echoes back is not a source of ids
                             yielded.add(f"{ent}.{cf}")
                             if poly:
@@ -882,6 +1232,7 @@ class Learner:
                                              poly or bool((m["operations"].get(b_op) or {}).get("poly")))
                         if (ent, k) not in s.weak.setdefault(sv, []):
                             s.weak[sv].append((ent, k))
+                        self._saw(sv)
                         self._name_relation(ent, k, e.app, sh)
             if not idk and not e.located and len(s.keyc) < 4000:
                 for k, v in fl.items():  # no identifier yet: a later call that uses one of these values names it
@@ -889,6 +1240,7 @@ class Learner:
                     if "." in k or isinstance(v, (dict, list, bool)) or v is None or not (4 <= len(sv) <= 64) \
                             or re.search(r"\s", sv) or not re.search(r"\d", sv) or _DATEISH.match(sv):
                         continue
+                    self._saw(sv)
                     kc = s.keyc.setdefault(sv, [])
                     if len(kc) < 4 and (ent, k, e.op) not in kc:
                         kc.append((ent, k, e.op))
@@ -917,7 +1269,9 @@ class Learner:
             for key in touched:
                 s.touched[key] = tkey
         # ---- response schema drift
-        if e.records:
+        if e.records and self.v2:
+            self._resp_drift(e, o, t, ref, s, all_fl)
+        elif e.records:
             keys = set(all_fl[0])
             asig = t["pattern"] + "#" + ";".join(f"{k}={v}" for k, v in sorted(e.params.items())
                                                  if not k.startswith("path.") and not is_id_value(k, v))[:300]
@@ -1004,6 +1358,173 @@ def _norm(k: Any) -> str:
     return re.sub(r"[_\-]", "", str(k)).lower()
 
 
+_QWORD = re.compile(r"[A-Za-z_][A-Za-z0-9_$.]*")
+
+
+def query_tokens(text: str) -> list[tuple[str, int]]:
+    """Words and punctuation of a query string with their parenthesis depth; quoted strings ('..', "..", `..`,
+    with backslash or doubled-quote escapes) are skipped whole, so a keyword inside a literal is not a keyword."""
+    out: list[tuple[str, int]] = []
+    i, n, depth = 0, len(text), 0
+    while i < n:
+        c = text[i]
+        if c in "'\"`":
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == c:
+                    if i + 1 < n and text[i + 1] == c:
+                        i += 2
+                        continue
+                    break
+                i += 1
+            i += 1
+            out.append(("''", depth))
+        elif c in "([{":
+            depth += 1
+            out.append((c, depth))
+            i += 1
+        elif c in ")]}":
+            out.append((c, depth))
+            depth = max(0, depth - 1)
+            i += 1
+        elif (mm := _QWORD.match(text, i)):
+            out.append((mm.group(0), depth))
+            i = mm.end()
+        else:
+            if not c.isspace():
+                out.append((c, depth))
+            i += 1
+    return out
+
+
+def query_object(text: str, select: bool = True) -> str | None:
+    """The object a query reads: the identifier after the OUTERMOST ``from`` (depth 0, outside string literals).
+    ``select``: the text must start with ``select``. A sub-query (``(select .. from Child)``), a quoted column
+    named "from ...", or a derived table (``from (select ..)``) never names it."""
+    toks = query_tokens(str(text))
+    if not toks or (select and toks[0][0].lower() != "select"):
+        return None
+    for j in range(1, len(toks) - 1):
+        w, d = toks[j]
+        if d == 0 and w.lower() == "from":
+            nxt, d2 = toks[j + 1]
+            if d2 == 0 and _QWORD.fullmatch(nxt) and nxt.lower() not in ("select", "where", "from"):
+                return nxt.rsplit(".", 1)[-1]
+            return None
+    return None
+
+
+def _path_entities(route: str) -> dict[str, str]:
+    app, _, rest = route.partition("/")
+    out, prev, i = {}, None, 0
+    for seg in rest.split("/"):
+        if seg.startswith("{id}"):
+            if prev:
+                out[f"path.p{i}"] = f"{app}:{prev}"
+            i += 1
+        else:
+            prev = seg
+    return out
+
+
+def _merge_ev(dst: dict[str, Any], src: dict[str, Any]) -> None:
+    dst["n_for"] += src["n_for"]
+    dst["n_against"] += src["n_against"]
+    for k, pick in (("first", min), ("last", max)):
+        both = [x for x in (dst.get(k), src.get(k)) if x]
+        dst[k] = pick(both, key=lambda x: x[0]) if both else None
+    for r in src["refs"]:
+        if r not in dst["refs"] and len(dst["refs"]) < MAX_REFS:
+            dst["refs"].append(r)
+    dst["version"] = max(dst.get("version", 1), src.get("version", 1))
+
+
+def _add(dst: dict[str, Any], src: dict[str, Any], cap: int | None = None) -> None:
+    for k, n in src.items():
+        if k in dst or cap is None or len(dst) < cap:
+            dst[k] = dst.get(k, 0) + n
+
+
+def _merge_op(dst: dict[str, Any], src: dict[str, Any]) -> None:
+    """Fold a provisional operation node into the template's node (counts add up, refs are kept)."""
+    _merge_ev(dst["ev"], src["ev"])
+    dst["purpose"] = dst["purpose"] or src["purpose"]
+    dst["n_doc"] += src.get("n_doc", 0)
+    for k, v in src["doc_params"].items():
+        dst["doc_params"].setdefault(k, v)
+    for k, p in src["params"].items():
+        q = dst["params"].get(k)
+        if q is None:
+            dst["params"][k] = p
+            continue
+        for f, cap in (("types", None), ("values", MAX_VALUES), ("bad_values", MAX_VALUES), ("sources", None)):
+            _add(q[f], p[f], cap)
+        for f in ("n_ok", "n_err", "given", "missing_err"):
+            q[f] += p[f]
+        q["allowed"] = sorted(set(q["allowed"]) | set(p["allowed"]))
+        q["entity"] = q.get("entity") or p.get("entity")
+        for y, fl in (p.get("flows") or {}).items():
+            _add(q.setdefault("flows", {}).setdefault(y, {}), fl, MAX_VALUES)
+    for k, f in src["failures"].items():
+        g = dst["failures"].get(k)
+        if g is None:
+            dst["failures"][k] = f
+            continue
+        g["n"] += f["n"]
+        g["refs"] = (g["refs"] + [r for r in f["refs"] if r not in g["refs"]])[:MAX_REFS]
+        _add(g["fixes"], f["fixes"])
+        g["mentions"] = sorted(set(g["mentions"]) | set(f["mentions"]))
+    for f in ("yields", "creates", "requires_ops"):
+        _add(dst[f], src[f])
+    for k, v in src["resp_keys"].items():
+        if k not in dst["resp_keys"] and len(dst["resp_keys"]) < 6:
+            dst["resp_keys"][k] = v
+    sv = (src.get("avail") or {}).get("svc")
+    if sv:
+        d2 = dst["avail"].setdefault("svc", {"scope": sv["scope"], "unavailable": 0})
+        d2["unavailable"] += sv["unavailable"]
+    for k in (r for r in src.get("doc_refs", []) if r not in dst.setdefault("doc_refs", [])):
+        if len(dst["doc_refs"]) < MAX_REFS:
+            dst["doc_refs"].append(k)
+    if src.get("poly"):
+        dst["poly"] = True
+        _add(dst.setdefault("typed", {}), src.get("typed", {}))
+        for y, w in (src.get("yields_when") or {}).items():
+            dst.setdefault("yields_when", {}).setdefault(y, {"basis": w["basis"], "n": 0})["n"] += w["n"]
+    if not dst.get("call") and src.get("call"):
+        dst["call"] = src["call"]
+
+
+def _merge_transition(dst: dict[str, Any], src: dict[str, Any]) -> None:
+    older, newer = (src, dst) if (src["ev"].get("last") or [0])[0] <= (dst["ev"].get("last") or [0])[0] else (dst, src)
+    dst["recent"] = (older["recent"] + newer["recent"])[-RECENT:]
+    _merge_ev(dst["ev"], src["ev"])
+    for k, oc in src["outcomes"].items():
+        cur = dst["outcomes"].get(k)
+        if cur is None:
+            dst["outcomes"][k] = oc
+        else:
+            cur["n"] += oc["n"]
+            cur["refs"] = (cur["refs"] + [r for r in oc["refs"] if r not in cur["refs"]])[:MAX_REFS]
+    for k, c in src["ctx"].items():
+        if k.partition("=")[0] not in dst["ctx_drop"]:
+            _add(dst["ctx"].setdefault(k, {}), c)
+    _add(dst["side_effects"], src["side_effects"])
+    dst["history"] += src["history"]
+    dst["regressed"] = bool(newer["regressed"])
+    dst["n_arg"] = dst.get("n_arg", 0) + src.get("n_arg", 0)
+    dst["n_avail"] = dst.get("n_avail", 0) + src.get("n_avail", 0)
+    dst["ok_sigs"] = (dst.get("ok_sigs", []) + [x for x in src.get("ok_sigs", []) if x not in dst.get("ok_sigs", [])])[:16]
+
+
+def _repattern(asig: str, pk: Any, added: dict[str, str]) -> str:
+    pat, sep, rest = asig.partition("#")
+    return ",".join(sorted([pk(k) for k in pat.split(",") if k] + list(added)))[:200] + sep + rest
+
+
 def _host(e: Event) -> str:
     url = str((e.call or {}).get("url") or "")
     return url.split("://", 1)[-1].split("/", 1)[0] if url else ""
@@ -1029,5 +1550,7 @@ def canon_event(smap: SMap, e: Event, s: Session | None = None, learn: bool = Fa
     return Learner(smap).canon(e, s, learn)
 
 
-__all__ = ["SCHEMA", "SMap", "Learner", "Session", "Event", "confidence", "laplace", "explain_split", "is_flag",
-           "is_id_key", "is_id_value", "flat", "new_ev", "touch", "canon_event", "arg_sig", "id_prefix"]
+__all__ = ["SCHEMA", "BUILDER", "SMap", "Learner", "Session", "Event", "confidence", "laplace", "explain_split",
+           "is_flag", "is_id_key", "is_id_value", "flat", "new_ev", "touch", "canon_event", "arg_sig", "id_prefix",
+           "query_object", "query_tokens", "AVAIL_N", "AVAIL_CRITERION", "SCHEMA_ARG_CRITERION",
+           "SCHEMA_RESP_CRITERION"]

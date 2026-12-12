@@ -78,10 +78,14 @@ def test_collection_names_with_underscore_or_digit_are_literals_ids_need_evidenc
                            "get_depot/oauth2/tokens", "get_depot/price_lists", "get_depot/work_orders",
                            "get_depot/work_orders/{id}"]
     assert {"depot:work_orders", "depot:price_lists", "depot:deals", "depot:tokens"} <= set(m["entities"])
-    # no evidence at all (stateless, or the very first call): a separator-word is a literal, a number-bearing token an id
+    # WITHOUT a map (no routing at all) the stateless pre-map convention is unchanged (format-based; not a map id)
     assert route_of(H + "/deals/opp_acme")[0] == "depot/deals/opp_acme"
     assert route_of(H + "/deals/dl_77/notes") == ("depot/deals/{id}/notes", ["dl_77"])
     assert route_of(H + "/v2/meetings/1/registrants")[0] == "depot/v2/meetings/{id}/registrants"   # not a version
+    # with a map and no evidence, FORMAT ALONE NEVER makes a segment an id (audit round 2, SM2-R1): a number-bearing
+    # token and a bare number stay literal and the operation is provisional
+    assert route_of(H + "/deals/dl_77/notes", SMap().routing) == ("depot/deals/dl_77/notes", [])
+    assert route_of(H + "/v2/meetings/1/registrants", SMap().routing)[0] == "depot/v2/meetings/1/registrants"
     assert route_of(H + "/v61.0/sobjects/Lead")[0] == "depot/v61.0/sobjects/Lead"
     assert route_of(H + "/deals/opp_acme", m.routing)[0] == "depot/deals/{id}"                     # the map's knowledge
 
@@ -123,7 +127,11 @@ def test_templates_migrate_on_rebuild_and_hosts_are_aliased_to_the_service(tmp_p
     online = SMap()
     for i, ep in enumerate((ep1, ep2)):
         replay(online, f"e{i}", ep)
-    assert "get_depot/deals/opp_acme" in online["operations"]            # online: classified with what was known then
+    # online (audit round 2): the first call is PROVISIONAL (no evidence that opp_acme is an id); its own answer
+    # returns that value as the record's id, so the provisional operation is re-keyed into the template at once
+    assert "get_depot/deals/opp_acme" not in online["operations"]
+    assert online["operations"]["get_depot/deals/{id}"]["ev"]["n_for"] == 2
+    assert online.d["rekeyed"][0]["from"] == "get_depot/deals/opp_acme" and online.d["rekeyed"][0]["basis"] == ["seen"]
     root = tmp_path / "sys"
     (root / "episodes").mkdir(parents=True)
     for i, ep in enumerate((ep1, ep2)):
@@ -379,9 +387,10 @@ def test_value_flow_preconditions_are_edges_of_the_planning_graph():
     by_op = {}
     for e in q.edges():
         by_op.setdefault(e["op"], []).append(e)
-    assert all("have:trackr:tasks.id" in e["pre"] for e in by_op[CLOSE] + by_op[PATCH])
-    assert "have:trackr:projects.id" in by_op["get_trackr/v1/projects/{id}/tasks"][0]["pre"]
-    assert any("have:trackr:projects.id" in e["pre"] for e in by_op["post_trackr/v1/tasks"])
+    base = lambda e: {f.split("@", 1)[0] for f in e["pre"]}  # noqa: E731  (facts are producer-specific: fact@producer)
+    assert all("have:trackr:tasks.id" in base(e) for e in by_op[CLOSE] + by_op[PATCH])
+    assert "have:trackr:projects.id@get_trackr/v1/projects" in by_op["get_trackr/v1/projects/{id}/tasks"][0]["pre"]
+    assert any("have:trackr:projects.id" in base(e) for e in by_op["post_trackr/v1/tasks"])
     assert by_op["get_trackr/v1/projects"][0]["pre"] == []
     yielders = {"get_trackr/v1/projects/{id}/tasks", "get_trackr/v1/search", "post_trackr/v1/tasks"}
     banned = {e["id"] for e in q.edges() if e["op"] in yielders}
@@ -486,7 +495,12 @@ def test_genuine_environment_change_is_a_regression_confirmed_across_episodes():
     assert m.counts()["regressions"] == 1
     # schema change: a field every earlier response carried disappears; a different record type is not a drift
     get = lambda i, rec: api("GET", f"/users/usr_{i}", rec)  # noqa: E731
+    # (audit round 2, SM2-F2: ONE response without a field seen 3 times is an optional field, not a schema change;
+    # the field must have been in >= 5 responses and then be missing from 3 consecutive ones in >= 2 episodes)
     m2 = fresh(*[get(i, {"id": f"usr_{i}", "name": "A", "role": "x"}) for i in range(3)], get(3, {"id": "usr_3", "name": "B"}))
+    assert m2["changes"] == []
+    m2 = fresh(*[get(i, {"id": f"usr_{i}", "name": "A", "role": "x"}) for i in range(5)], get(5, {"id": "usr_5", "name": "B"}))
+    replay(m2, "e2", [get(6, {"id": "usr_6", "name": "B"}), get(7, {"id": "usr_7", "name": "B"})])
     assert [c["missing"] for c in m2["changes"] if c["kind"] == "schema_changed"] == [["role"]]
     m3 = fresh(*[get(i, {"id": f"usr_{i}", "name": "A", "role": "x"}) for i in range(3)], get(3, {"code": "x", "detail": "y"}))
     assert m3["changes"] == []
@@ -627,7 +641,7 @@ def test_checker_verifies_evidence_against_log_and_episodes_and_referential_inte
             tr["args"] = {"method": "GET", "url": "https://api.trackr.test/v1/other"} if "url" in tr["args"] else tr["args"]
         f.write_text(json.dumps(d))
     out = cli("swm2.smap.check", str(r3 / "smap"))
-    assert out.returncode == 1 and "re-parse to the operation" in out.stdout
+    assert out.returncode == 1 and "NOT what the builder derives from the recorded steps" in out.stdout
     (r3 / "smap" / "versions.jsonl").unlink()
     assert "was not written by the store" in cli("swm2.smap.check", str(r3 / "smap")).stdout
     # malformed stores: a message and exit 2, never a traceback (finding 15)

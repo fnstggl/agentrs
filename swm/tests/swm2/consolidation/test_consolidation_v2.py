@@ -220,6 +220,7 @@ def test_uncertain_evidence_is_never_promoted(tmp_path):
     s.entry("f-none", "Delta lookups return the record")
     s.entry("f-two-episodes", "Epsilon lookups return the list", evidence=[f"{x}:0" for x in two])
     rep = s.run()
+    assert rep["status"] == "committed"
     for i in ("f-one-episode", "f-contested", "f-unresolved", "f-none"):
         assert s.get(i).status == "hypothesis", i
     assert s.get("f-one-episode").meta["swm3"]["stats"]["support_episodes"] == 1  # episodes, not mentions
@@ -235,10 +236,12 @@ def test_uncertain_evidence_is_never_promoted(tmp_path):
 
 
 # ------------------------------------------------------------------------------------------------ quarantine
-def _contested(tmp_path):
+def _contested(tmp_path, score=0.5):
     s = Stream(tmp_path)
-    a = s.episode([("get_shop/tax", "value:7")], instruction="what tax rate applies")
-    b = s.episode([("get_shop/tax", "value:9")], instruction="what tax rate applies")
+    # (score < 1: no past SUCCESS needed the entry, so no retention probe protects it -- see
+    #  test_an_entry_a_past_success_needed_is_not_quarantined for the protected case)
+    a = s.episode([("get_shop/tax", "value:7")], instruction="what tax rate applies", score=score)
+    b = s.episode([("get_shop/tax", "value:9")], instruction="what tax rate applies", score=score)
     s.entry("f-tax", "The tax rate lookup gives 7 percent", evidence=[f"{a}:0"], claim=("get_shop/tax", "value:7"))
     return s, s.run()
 

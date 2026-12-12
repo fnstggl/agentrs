@@ -30,13 +30,15 @@ import json
 import re
 from typing import Any, Callable
 
-from swm2.experience.extract import service_of
+from swm2.experience.decision import TaskObs
+from swm2.experience.extract import DOC_KEYS, service_of
 from swm2.smap.adapters import AutoAdapter, route_of
 
 from .events import (ActionExecuted, ConstraintDiscovered, EventBus, NovelStateDiscovered, ProcedureRepeated,
                      TransitionObserved)
 
 PROMOTABLE = ("requires_field", "endpoint_missing")   # generalizable, directly observed facts about operations
+MIN_PROMOTION_EPISODES = 2  # a promoted overlay fact is served only once this many DISTINCT episodes observed it
 TASK_LOCAL = ("service_not_connected", "entity_in_hand")  # state of this workspace: never promoted
 
 _NOT_CONNECTED = re.compile(
@@ -80,6 +82,27 @@ def default_keyer(action: str, args: dict[str, Any] | None) -> tuple[str, dict[s
     return f"{method}_{route}", kargs
 
 
+def _operation_key(action: str, args: dict[str, Any] | None, routing: Any) -> str:
+    """The structural map's id of a raw step: ``swm2.smap.routes.operation_key`` (THE canonical keyer; with the
+    map's ``routing`` it is the map's own id). "" when that function does not exist or cannot key the call."""
+    try:
+        from swm2.smap.routes import operation_key  # noqa: PLC0415
+        return str(operation_key(action, args, routing))
+    except Exception:  # noqa: BLE001 -- older map package / malformed call: the caller falls back to the adapter
+        return ""
+
+
+def _template_match(template: str, key: str) -> bool:
+    """Is ``key`` (computed with less routing knowledge) an instance of the map operation ``template``?"""
+    if "{id}" not in template or not key:
+        return False
+    try:
+        from swm2.smap.routes import key_matches  # noqa: PLC0415
+        return bool(key_matches(template, key))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def default_is_read(key: str) -> bool:
     k = str(key).lower()
     return k.startswith(("get", "list", "search", "read", "find", "query", "head_", "options_", "lookup", "fetch",
@@ -101,9 +124,17 @@ class Step:
     source: str = "llm"
     entities: tuple[str, ...] = ()
     status: str = ""    # outcome class as the world model names it: "ok" or "err:<template>" (lower case)
+    alt: tuple[str, ...] = ()  # further ids of the same call (the map's id under its routing knowledge)
 
     def is_op(self, name: str) -> bool:
-        return bool(name) and name in (self.key, self.op, self.action)
+        """Did this step execute ``name``? Equality with one of the step's ids (adapter key, map operation id --
+        ``swm2.smap.routes.operation_key`` -- or tool name); a map id with ``{id}`` slots also matches the id of
+        the same call computed with less routing knowledge (``swm2.smap.routes.key_matches``)."""
+        if not name:
+            return False
+        if name in (self.key, self.op, self.action) or name in self.alt:
+            return True
+        return any(_template_match(name, k) for k in dict.fromkeys((self.op, self.key) + self.alt))
 
 
 @dataclasses.dataclass
@@ -175,6 +206,7 @@ class TaskState:
         self.services_seen: set[str] = set()
         self.entities: set[str] = set()
         self.overlay = Overlay()
+        self.obs = TaskObs(instruction)   # what the successful reads of this task returned (value classes only)
 
     @property
     def action_index(self) -> int:
@@ -225,9 +257,14 @@ class FastLearner:
 
     def __init__(self, state: TaskState, bus: EventBus, *, keyer: Callable[..., Any] | None = None,
                  is_read: Callable[[str], bool] | None = None, adapter: Any = None, known_ops: Any = (),
-                 env_name: str = "env") -> None:
+                 env_name: str = "env", routing: Any = None, op_keyer: Callable[..., Any] | None = None) -> None:
+        """``routing``: the structural map's routing knowledge (``SMap.routing`` of the snapshot the candidates
+        came from), so that ``Step.op`` is the MAP's operation id; ``op_keyer(action, args) -> id``: a second
+        source of that id (the live map plugin's ``operation_key``)."""
         self.state = state
         self.bus = bus
+        self.routing = routing
+        self.op_keyer = op_keyer
         self.keyer = keyer or default_keyer
         self.is_read = is_read
         self.adapter = adapter or AutoAdapter(app=env_name)
@@ -243,6 +280,19 @@ class FastLearner:
             key = str(ev.action)
         me = self.adapter.parse(ev.action, ev.args, ev.ok, ev.observation)
         op = me.op
+        alt: list[str] = []
+        if "url" in (ev.args or {}):  # the canonical operation id (audit2 SM2-K1); the adapter's id stays an alias
+            canon = _operation_key(str(ev.action), dict(ev.args or {}), self.routing)
+            if canon and canon != op:
+                alt.append(str(op))
+                op = canon
+            if self.op_keyer is not None:
+                try:
+                    live = str(self.op_keyer(str(ev.action), dict(ev.args or {})))
+                except Exception:  # noqa: BLE001
+                    live = ""
+                if live and live != op:
+                    alt.append(live)
         service = service_of(str(key)) or (me.app if me.app not in ("_docs", "_tools") and "url" in (ev.args or {})
                                            else "")
         read = bool(self.is_read(str(key))) if self.is_read is not None else (bool(me.read) or default_is_read(key))
@@ -258,7 +308,8 @@ class FastLearner:
         if not status or (status == "ok") != ok:
             status = "ok" if ok else (status if status.startswith("err") else "err")
         st = Step(len(self.state.steps), str(ev.action), str(key), str(op), service, ok, read,
-                  "" if ok else str(ev.observation)[:600], names, sig, ev.source, ents, status)
+                  "" if ok else str(ev.observation)[:600], names, sig, ev.source, ents, status,
+                  tuple(dict.fromkeys(a for a in alt if a)))
         return st, me
 
     # ------------------------------------------------------------------ learning
@@ -283,6 +334,11 @@ class FastLearner:
                 and me.kind not in ("doc",) and not me.skip:
             self.bus.publish(NovelStateDiscovered(action_index=st.index, turn=ev.turn, what="operation", name=st.op))
         new_ents: list[str] = []
+        if st.ok and st.read and st.key not in DOC_KEYS:
+            try:
+                s.obs.add(st.key, str(ev.observation))
+            except Exception:  # noqa: BLE001 -- an observation that cannot be classified resolves no condition
+                pass
         if st.ok:
             if st.service:
                 s.services_ok.add(st.service)
@@ -342,5 +398,5 @@ def violated(state: TaskState, e: OverlayEntry) -> bool:
     return False
 
 
-__all__ = ["FastLearner", "Overlay", "OverlayEntry", "PROMOTABLE", "Step", "TASK_LOCAL", "TaskState", "default_is_read",
+__all__ = ["FastLearner", "MIN_PROMOTION_EPISODES", "Overlay", "OverlayEntry", "PROMOTABLE", "Step", "TASK_LOCAL", "TaskState", "default_is_read",
            "default_keyer", "required_fields", "violated"]

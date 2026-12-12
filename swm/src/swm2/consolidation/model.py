@@ -16,7 +16,14 @@ A ``Claim`` reads an entry as "action ``key`` ends with outcome class ``outcome`
 (paths, excludes, ``where`` / ``where_not``) and validity window. It is *explicit* when the writer gave it
 (``meta.claim = {"key", "outcome"}``, or ``meta.swm3.claim`` written by this package) and *derived* when it is read
 off the entry's cited evidence (every cited observation of one action key had the same outcome). A derived claim is
-a coarse reading of free text: it can **refute or condition** an entry but never adds support to it.
+a coarse reading of free text. It stands for the entry only as far as the TEXT states the same outcome
+(``text_check``, rules in ``textclaim``): ``verified`` (the text states it; an explicit claim the text does not
+contradict), ``unverified-text`` (the text states no outcome, or the entry has no claim at all: consolidation can
+never promote it) or ``text_claim_mismatch`` (the text states the opposite of what its own evidence shows: not
+supported, demoted, a correction candidate).
+
+Support (S2): an episode supports an entry only if a claim of the entry HOLDS in that episode's recorded
+transitions. Citing an episode is not support; a cited id that E cannot load counts as zero.
 
 Episode reading (existential): within an applicable episode a claim *holds* if at least one observation of the key
 shows the outcome, and is *violated* if the key was observed and never showed it.
@@ -25,7 +32,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
-from typing import Any, Iterable, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 from swm2.knowledge.schema import Entry, Scope, is_within
 
@@ -38,7 +45,10 @@ CLAIM_KINDS = ("fact", "rule", "mechanism", "procedure", "example")
 LEVELS = ("operation", "parameterized_procedure", "workflow", "principle")
 MECHANISMS = ("dedup", "behaviour_veto", "experience_parent", "generalize", "condition_feature", "condition_scope",
               "drift", "outlier", "promotion_guard", "quarantine", "restore", "retention_gate", "rollback",
-              "provenance", "briefing_layers", "pair_conflicts")
+              "provenance", "briefing_layers", "pair_conflicts",
+              # audit round 2
+              "merge_agreement", "text_check", "verified_support", "learn_flag", "pin", "fail_closed_gate",
+              "run_retention", "text_opposition", "rare_recurrence", "conditional_guard", "quarantine_gate")
 
 
 def env_disabled() -> frozenset[str]:
@@ -54,8 +64,15 @@ class ConsolidationConfig:
     promote_min_episodes: int = 2  # distinct supporting episodes needed for A (never below the repository policy)
     promote_confidence: float = 0.7
     demote_confidence: float = 0.55  # an A entry below this goes back to H
-    quarantine_confidence: float = 0.4  # any entry below this is quarantined
-    restore_margin: float = 0.1  # a quarantined entry returns at quarantine_confidence + restore_margin
+    quarantine_confidence: float = 0.4  # an entry with a contradiction and confidence below this is quarantined
+    restore_margin: float = 0.1  # ... and returns only at quarantine_confidence + restore_margin (hysteresis band)
+    rare_min_support: int = 4  # a latent mode seen in this many distinct episodes is a real mode, however rare
+    min_retention: float = 0.95  # a run whose retention of probed items is below this aborts (nothing committed)
+    retention_retries: int = 2  # ... after this many more conservative attempts (entries behind lost probes held)
+    text_identity: float = 1.0  # normalised-sequence ratio two wordings need to count as the same statement
+    opposition_overlap: float = 0.5  # shared content words (of the shorter wording) for a text contradiction
+    unverified_discount: float = 0.75  # confidence factor of an entry consolidation cannot verify
+    max_passes: int = 8  # a run repeats its pass until nothing changes (fixed point) or aborts as unstable
     single_episode_discount: float = 0.75  # confidence factor when support comes from <= 1 episode
     purity: float = 0.9  # share of episodes that must agree for a change point / a condition
     drift_min_run: int = 3  # latest consecutive episodes that must show the new outcome
@@ -108,6 +125,12 @@ def is_experience(e: Entry) -> bool:
 
 def is_abstraction(e: Entry) -> bool:
     return bool(sw_peek(e).get("abstraction"))
+
+
+def pin_of(e: Entry) -> dict[str, Any] | None:
+    """The manual-restore pin (``meta.swm3.pin``: who / when / why, and the contradicting episodes known then)."""
+    p = sw_peek(e).get("pin")
+    return p if isinstance(p, dict) else None
 
 
 def layer_of(e: Entry) -> str:
@@ -174,6 +197,48 @@ def claims_of(e: Entry, E: EvidenceStore) -> list[Claim]:
         if c not in out:
             out.append(c)
     return out
+
+
+VERIFIED, UNVERIFIED, MISMATCH, STRUCTURAL = "verified", "unverified-text", "text_claim_mismatch", "structural"
+
+
+def text_check(e: Entry, claims: Sequence[Claim]) -> dict[str, Any]:
+    """Is the entry's text consistent with its machine-checkable claims? (``textclaim.agreement`` per claim, on
+    the brief; the body is read only to turn an ``undetermined`` into an ``agree``.)
+
+    status: ``structural``            written by this package from a claim (its text is generated from the claim),
+                                      or a structured experience / pattern -- nothing to compare;
+            ``unverified-text``       no claim, or only derived claims the text says nothing about;
+            ``text_claim_mismatch``   no claim agrees and at least one is contradicted by the text;
+            ``verified``              some claim is stated by the text (derived) / not contradicted by it (explicit).
+    ``usable``: the claims that may stand for the entry (none on a mismatch; the mismatching ones dropped)."""
+    from . import textclaim  # noqa: PLC0415
+    if is_abstraction(e) or is_experience(e) or e.payload_type == ABS_PAYLOAD:
+        return {"status": STRUCTURAL, "by_claim": {}, "usable": list(claims)}
+    if not claims:
+        return {"status": UNVERIFIED, "by_claim": {}, "usable": [], "why": "no machine-checkable claim"}
+    brief = " ".join(x for x in (e.brief, e.scope.when) if x)
+    by: dict[str, str] = {}
+    usable: list[Claim] = []
+    for c in claims:
+        got = [textclaim.agreement(brief, o) for o in (c.outcome, *c.alts)]
+        st = "agree" if "agree" in got else "undetermined" if "undetermined" in got else "mismatch"
+        if st == "undetermined" and e.body:
+            if any(textclaim.agreement(brief + " " + e.body, o) == "agree" for o in (c.outcome, *c.alts)):
+                st = "agree"
+        if st == "undetermined" and c.explicit:
+            st = "stated"  # the writer gave the claim machine-readably and the text does not contradict it
+        by[f"{c.key}={c.outcome}"] = st
+        if st != "mismatch":
+            usable.append(c)
+    vals = set(by.values())
+    if vals & {"agree", "stated"}:
+        return {"status": VERIFIED, "by_claim": by, "usable": usable}
+    if "mismatch" in vals:
+        return {"status": MISMATCH, "by_claim": by, "usable": [],
+                "why": "the text states another outcome than its cited evidence shows"}
+    return {"status": UNVERIFIED, "by_claim": by, "usable": usable,
+            "why": "the text states no outcome its derived claim could be checked against"}
 
 
 def own_feature(claim: Claim) -> str:
@@ -478,12 +543,16 @@ def quarantine(e: Entry, run: str, reason: str, t: int | None, **info: Any) -> N
     log_op(e, run, "quarantine", reason)
 
 
-def restore(e: Entry, run: str, reason: str) -> None:
-    """Out of quarantine, back to H (an entry re-earns A through the ordinary promotion check)."""
+def restore(e: Entry, run: str, reason: str, pin: Mapping[str, Any] | None = None) -> None:
+    """Out of quarantine, back to H (an entry re-earns A through the ordinary promotion check). ``pin``: a manual
+    restore records who / when / why; consolidation leaves a pinned entry out of quarantine until contradicting
+    evidence arrives that was not known when it was pinned."""
     m = sw(e)
     q = m.pop("quarantine", None) or {}
     m["layer"] = "H"
     m["restored"] = {"from": q, "run": run, "reason": reason}
+    if pin is not None:
+        m["pin"] = dict(pin)
     e.status = "hypothesis"
     log_op(e, run, "restore", reason)
 

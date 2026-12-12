@@ -20,7 +20,9 @@ from swm2.knowledge.view import KnowledgeView
 from .api import active_set, confidence_distribution, consolidate, layer_counts
 from .evidence import FAMILY_PREFIX, EvidenceStore, family_of
 from .engine import Engine
-from .model import CLAIM_KINDS, Claim, ConsolidationConfig, claims_of, is_abstraction, layer_of, scopes_overlap, sw_peek
+from . import textclaim
+from .model import (CLAIM_KINDS, Claim, ConsolidationConfig, claims_of, is_abstraction, is_experience, layer_of,
+                    scopes_overlap, sw_peek, text_check)
 
 
 def claims_conflict(a: Claim, b: Claim) -> bool:
@@ -44,7 +46,7 @@ def contradictory_pairs(view: KnowledgeView, E: EvidenceStore, include_condition
         e = view.peek(i)
         if is_abstraction(e) and sw_peek(e)["abstraction"].get("type") == "varies":
             continue  # "the outcome varies" contradicts nothing
-        cs = [c for c in claims_of(e, E) if include_conditional or not Engine.is_conditional(e, c)]
+        cs = [c for c in text_check(e, claims_of(e, E))["usable"] if include_conditional or not Engine.is_conditional(e, c)]
         if cs:
             rows.append((e, cs))
     out = []
@@ -54,6 +56,31 @@ def contradictory_pairs(view: KnowledgeView, E: EvidenceStore, include_condition
             if hit is not None and scopes_overlap(a, b):
                 out.append({"a": a.id, "b": b.id, "on": f"{hit[0].key}: {hit[0].outcome} vs {hit[1].key}: {hit[1].outcome}"})
     return out
+
+
+def text_opposed_pairs(view: KnowledgeView, E: EvidenceStore, min_overlap: float = 0.5) -> list[dict[str, Any]]:
+    """Pairs of served facts / rules / mechanisms whose wordings state the opposite of each other in overlapping
+    scopes (``textclaim.opposed``), at least one of them without a machine-checkable claim (the engine's rule)."""
+    from swm2.knowledge.hygiene import claim_text  # noqa: PLC0415
+    rows = [(e, claim_text(e), bool(text_check(e, claims_of(e, E))["usable"]))
+            for e in (view.peek(i) for i in view.ids(("fact", "rule", "mechanism"), ("hypothesis", "confirmed", "contradicted")))
+            if not is_abstraction(e) and not is_experience(e)]
+    out = []
+    for n, (a, ta, ca) in enumerate(rows):
+        for b, tb, cb in rows[n + 1:]:
+            if not (ca and cb) and textclaim.opposed(ta, tb, min_overlap) and scopes_overlap(a, b):
+                out.append({"a": a.id, "b": b.id})
+    return out
+
+
+def _reasons(ops: list[dict[str, Any]], name: str) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for o in ops:
+        if o["op"] == name:
+            k = str(o.get("reason", "")).split(":")[0]
+            n = len(o["ids"]) if isinstance(o.get("ids"), list) else 1
+            out[k] = out.get(k, 0) + n
+    return dict(sorted(out.items()))
 
 
 def how_resolved(pair: dict[str, Any], before: KnowledgeView, after: KnowledgeView) -> str:
@@ -83,9 +110,17 @@ def run(src: str | Path, out: str | Path, cfg: ConsolidationConfig | None = None
     before = repo.view_at(repo.head)
     t = max((e.t for e in E.episodes()), default=0) + 1
     pairs_before = contradictory_pairs(before, E)
+    opposed_before = text_opposed_pairs(before, E)
     rep = consolidate(repo, E, t=t, cfg=cfg, report_dir=dst / "consolidation")
     after = repo.view_at(repo.head)
     pairs_after = contradictory_pairs(after, E)
+    opposed_after = text_opposed_pairs(after, E)
+    # idempotency: the same run again, on the same evidence at the same tick, must find nothing to do
+    head = repo.head
+    rep2 = consolidate(repo, EvidenceStore.from_system(dst), t=t, cfg=cfg, report_dir=dst / "consolidation")
+    second = {"run_id": rep2["run_id"], "status": rep2["status"], "operations": len(rep2["operations"]),
+              "ops_by_type": rep2["ops_by_type"], "changed": len(rep2["changed"]), "head_unchanged": repo.head == head,
+              "standing_findings": len(rep2["standing"]), "passes": len(rep2["passes"])}
     still = {(p["a"], p["b"]) for p in pairs_after}
     resolved: dict[str, int] = {}
     detail = []
@@ -134,8 +169,21 @@ def run(src: str | Path, out: str | Path, cfg: ConsolidationConfig | None = None
         "confidence": confidence_distribution(after),
         "abstractions": {k: rep["abstractions"][k] for k in ("by_outcome", "promoted", "rejected_reasons", "held_reasons")},
         "abstraction_proposals": rep["abstractions"]["proposals"],
-        "retention": {k: rep["retention"][k] for k in ("probes", "retained", "retention", "lost", "quarantined", "probe_stats")},
-        "ops_by_type": rep["ops_by_type"], "created": rep["created"],
+        "retention": {k: rep["retention"][k] for k in ("probes", "retained", "retention", "lost", "quarantined",
+                                                       "probe_stats", "threshold")},
+        "ops_by_type": rep["ops_by_type"], "created": rep["created"], "passes": rep["passes"],
+        "aborted": rep.get("aborted"), "second_run": second,
+        "layers_q": sum(1 for i in after.ids() if layer_of(after.peek(i)) == "Q"),
+        "evidence": rep["evidence"],
+        "text_opposed_pairs": {"before": len(opposed_before), "after": len(opposed_after)},
+        "moves": {"promoted": _reasons(rep["operations"], "promote"), "demoted": _reasons(rep["operations"], "demote"),
+                  "quarantined": _reasons(rep["operations"], "quarantine"),
+                  "quarantine_blocked": _reasons(rep["operations"], "quarantine_blocked"),
+                  "restored": _reasons(rep["operations"], "restore"),
+                  "merge_vetoed": _reasons(rep["operations"], "merge_vetoed"),
+                  "merge_blocked": _reasons(rep["operations"], "merge_blocked")},
+        "verification": rep["verification"],
+        "probe_coverage": rep["retention"]["coverage"], "unprobed_changes": rep["retention"]["unprobed_changes"],
         "learning_targets_top": rep["learning_targets"][:10], "examples": examples,
         "unconfirmed_share_of_served": {
             "before": _share(before), "after": _share(after)},
@@ -155,8 +203,12 @@ def main() -> None:
     ap.add_argument("out")
     a = ap.parse_args()
     s = run(a.src, a.out)
-    print(json.dumps({k: s[k] for k in ("status", "served_by_kind", "layers_by_kind", "contradictory_pairs", "decisions",
-                                        "confidence", "abstractions", "retention", "ops_by_type")}, indent=1,
+    s["contradictory_pairs"] = {k: v for k, v in s["contradictory_pairs"].items() if k != "detail"}
+    s["verification"] = s["verification"]["counts"]
+    s["retention"] = {k: v for k, v in s["retention"].items() if k not in ("lost", "quarantined")}
+    print(json.dumps({k: s[k] for k in ("status", "evidence", "ops_by_type", "moves", "contradictory_pairs",
+                                        "text_opposed_pairs", "verification", "probe_coverage", "unprobed_changes",
+                                        "retention", "second_run", "layers_by_kind", "aborted")}, indent=1,
                      default=str)[:6000])
 
 

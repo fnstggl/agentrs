@@ -34,9 +34,11 @@ class Stream:
 
     # ------------------------------------------------------------------------------------------ evidence
     def episode(self, steps: Sequence[Any], *, scope: str = "shop", score: float = 1.0, instruction: str = "",
-                served: Sequence[str] = (), features: Mapping[str, Any] | None = None, t: int | None = None) -> str:
+                served: Sequence[str] = (), features: Mapping[str, Any] | None = None, t: int | None = None,
+                learn: bool | None = None) -> str:
         """Append one episode to E. ``steps``: (key, outcome) or (key, outcome, args) or (key, outcome, args,
-        step features). Returns its evidence id; step i has evidence id ``<id>:<i>``."""
+        step features). ``learn``: False marks a frozen probe episode, True a learning one, None leaves the flag
+        out of the trace (a legacy trace). Returns its evidence id; step i has evidence id ``<id>:<i>``."""
         self.n += 1
         if t is None:
             t = self.t
@@ -54,6 +56,8 @@ class Stream:
                  "feedback": {"score": score, "success": score >= 1.0, "id": f"{ev}:feedback"},
                  "knowledge": {"package": {"catalog_ids": list(served)}, "pulls": []},
                  "features": dict(features or {}), "wm": {"steps": rows}}
+        if learn is not None:
+            trace["learn"] = bool(learn)
         (self.root / "episodes" / f"{epid}.json").write_text(json.dumps(trace, sort_keys=True))
         self._pending.append(Entry(
             id=f"e-{epid}", kind="episode", status="confirmed", scope=Scope(paths=[scope] if scope else []),

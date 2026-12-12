@@ -19,6 +19,8 @@ TASK = Task(id="t1", instruction=INSTRUCTION.format(name="Acme"))
 
 
 def seeded(tmp_path, *extra):
+    # NOTE: a write that worked ONCE is ``conditional_unknown`` (extraction version 3) and is shown "check first",
+    # never as a plan (test_control_decision.py); tests that need the chat PLAN add a second chat run
     return Store(tmp_path).add(mail_run(1, "Borealis"), mail_run(2, "Cirrus"), chat_run(3, "Dynamo"), *extra)
 
 
@@ -259,14 +261,24 @@ def test_one_lookup_tool_only_when_the_store_holds_something_servable(tmp_path):
 
 
 def test_recall_answers_on_demand_within_its_budget_and_is_logged(tmp_path):
+    # Audit round 2 (C3 / C4): recall is an ordinary decision point. It answers with what fits the QUESTION (here
+    # a rule the brief had no slot for), but a pitfall whose operation has not failed in this task stays behind
+    # its gate (UNKNOWN is not TRUE, also on request) and nothing the prompt already holds is repeated. Before,
+    # this test expected the gated pitfall itself at turn 0.
     st = seeded(tmp_path, fix_run(4, "Eon"))
+    st.entry("r-approver", "rule", "Always name the approver of the sales team when a quote is missing a required "
+             "field", status="confirmed")
     sc = Script([("recall", {"query": "quote fails missing required field approver"}), GET_MAIL])
     c, ep, _ = run(tmp_path, st.repo, sc, cfg=ControlConfig(policy_sources=False, max_items=1))
     out = [m["content"] for m in ep.messages if m["role"] == "tool"][0]
-    assert "If POST fakecrm/v1/quotes fails with" in out and "add approver" in out
+    assert out.startswith("[1] Always name the approver") and "If POST fakecrm/v1/quotes fails with" not in out
     assert approx_tokens(out) <= ControlConfig().recall_tokens
     rec = [d for d in decisions(tmp_path) if d["trigger"] == "recall"]
     assert len(rec) == 1 and rec[0]["query"].startswith("quote fails") and rec[0]["selected"]
+    assert [s["id"] for s in rec[0]["selected"]] == ["r-approver"] and c.shown["r-approver"].channel == "recall"
+    pit = [x for x in rec[0]["candidates"] if x["kind"] == "pitfall"]
+    assert pit and all(x["reason"].startswith("applicability_unknown:failing") for x in pit)
+    assert not {s["id"] for s in rec[0]["selected"]} & {i for i, sh in c.shown.items() if sh.channel == "brief"}
     assert ep.tool_calls[0]["plugin"] == "controller"
 
 
@@ -403,7 +415,7 @@ def follow_and_fail(root, st, n, start=0, cfg=None):
 
 
 def test_utility_statistics_persist_and_down_weight_an_item_that_is_followed_and_fails(tmp_path):
-    st = seeded(tmp_path)
+    st = seeded(tmp_path, chat_run(9, "Garnet"))
     mail, chat = st.plans()["mail"], st.plans()["chat"]
     cfg = ControlConfig(policy_sources=False, max_items=2)
     follow_and_fail(tmp_path, st, 1, cfg=cfg)
@@ -496,7 +508,7 @@ OUTCOME_FIELDS = {"type", "episode", "item", "kind", "source", "decision", "chan
 
 
 def test_utilization_log_has_every_field_and_classifies_followed_and_ignored_by_actions(tmp_path):
-    st = seeded(tmp_path)
+    st = seeded(tmp_path, chat_run(9, "Garnet"))
     mail, chat = st.plans()["mail"], st.plans()["chat"]
     # the executor follows the chat plan and ignores the mail plan and the source hint (it never reads the mailbox)
     sc = Script([GET_CHAT, GET_ACCOUNTS, quote(15, policy_thread="C_3001")])
@@ -533,7 +545,7 @@ def test_utilization_log_has_every_field_and_classifies_followed_and_ignored_by_
 
 
 def test_follow_classification_flips_with_the_scripted_behaviour(tmp_path):
-    st = seeded(tmp_path)
+    st = seeded(tmp_path, chat_run(9, "Garnet"), mail_run(8, "Fjord"))
     mail, chat = st.plans()["mail"], st.plans()["chat"]
     sc = Script([GET_MAIL, GET_ACCOUNTS, quote(15, policy_message="M_2001")])
     run(tmp_path, st.repo, sc)

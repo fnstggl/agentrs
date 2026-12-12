@@ -42,6 +42,9 @@ class Limits:
     strict: bool = True             # refuse to start (exit 1, nothing runs) when mem_mb / pids are requested and
                                     # the cgroup limit cannot be put in force (no privileged mode, no delegated
                                     # cgroup v2 subtree); False: best effort, as bubblewrap would
+    unlimited: bool = False         # strict only: mem_mb / pids left None or 0 is INTENDED (no cgroup limit for
+                                    # it). Without this flag a strict sandbox that lacks either limit does not
+                                    # start: a zero is never silently "no limit" (audit round 2)
 
 
 @dataclass
@@ -64,6 +67,9 @@ class SandboxSpec:
     chdir: str | None = None
     record_dir: str | None = None           # one JSON record of the applied policy per run
     sandbox_uid: int | None = None          # host uid of the command (default: 100000000 + monitor pid)
+    seccomp: str | None = None              # "skill": nsbox's system-call filter (socket families, keyrings,
+                                            # mount / namespace / ptrace / bpf ... denied). Not for sandboxes that
+                                            # nest sandboxes (hermit): the filter forbids unshare and mount
 
 
 @dataclass
@@ -117,7 +123,7 @@ def build(spec: SandboxSpec) -> dict:
                                          "fsize_mb": lim.fsize_mb, "nofile": lim.nofile}.items() if v},
             "tmpfs_mb": lim.tmp_mb, "ro_root": True, "inside_uid": spec.inside_uid,
             "sandbox_uid": spec.sandbox_uid, "record_dir": spec.record_dir, "strip_setuid": True,
-            "strict": bool(lim.strict)}
+            "strict": bool(lim.strict), "unlimited": bool(lim.unlimited), "seccomp": spec.seccomp}
 
 
 class SandboxUnavailable(RuntimeError):
@@ -153,6 +159,10 @@ def _scope_prefix() -> tuple[list[str], dict]:
 
 
 def _start(spec: SandboxSpec, prefix: list[str], extra_env: dict, **kwargs) -> subprocess.Popen:
+    lim = spec.limits
+    if lim.strict and not lim.unlimited and not (lim.mem_mb and lim.pids):
+        raise SandboxUnavailable("strict limits without a memory or pids cgroup limit (mem_mb / pids is None or 0) "
+                                 "and without Limits(unlimited=True): nothing was started")
     fd = _spec_fd(build(spec))
     try:
         return subprocess.Popen([*prefix, ENGINE_PYTHON, "-IS", str(NSBOX), "--spec-fd", str(fd)],

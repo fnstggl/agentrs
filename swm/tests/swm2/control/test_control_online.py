@@ -20,6 +20,8 @@ NOMAIL = "quote-acme@nomail"
 
 
 def seeded(tmp_path, *extra):
+    # NOTE: a write that worked ONCE is ``conditional_unknown`` (extraction version 3) and is shown "check first",
+    # never as a plan (test_control_decision.py); tests that need the chat PLAN add a second chat run
     return Store(tmp_path).add(mail_run(1, "Borealis"), mail_run(2, "Cirrus"), chat_run(3, "Dynamo"), *extra)
 
 
@@ -77,7 +79,7 @@ def test_a_failing_before_turn_hook_costs_its_note_not_the_task():
 
 # ================================================================================================ events, overlay
 def test_typed_runtime_events_are_published_on_the_bus(tmp_path):
-    st = seeded(tmp_path)
+    st = seeded(tmp_path, chat_run(9, "Garnet"))
     missing = ("api_fetch", {"method": "GET", "url": "https://api.fakecrm.test/v1/nowhere"})
     sc = Script([GET_MAIL, GET_MAIL, GET_ACCOUNTS, quote(15), quote(15), quote(15, approver="x"), GET_CHAT,
                  GET_ACCOUNTS, GET_CHAT, GET_ACCOUNTS, missing])
@@ -163,7 +165,7 @@ def test_a_provisional_inference_is_logged_but_not_served(tmp_path):
 # ================================================================================================ three arms
 def arm(tmp_path, name, online, controller=True, policy_sources=False, max_items=1, kinds=None):
     """One run of the memoryless executor in a workspace whose mailbox is NOT connected."""
-    st = seeded(tmp_path / name)
+    st = seeded(tmp_path / name, chat_run(9, "Garnet"), mail_run(8, "Fjord"))
     env, ex = Workspace(mail_connected=False), LatestOnlyExecutor()
     plugins = []
     if controller:
@@ -214,7 +216,7 @@ def test_overlay_fact_from_action_i_changes_the_context_before_action_i_plus_1_a
 def test_what_the_overlay_adds_is_the_alternative_not_the_error(tmp_path):
     """The executor that ignores injected notes sees the same errors as arm 1 and still fails: the gain comes from
     the context the controller resolves against the overlay, not from the observation itself."""
-    st = seeded(tmp_path)
+    st = seeded(tmp_path, chat_run(9, "Garnet"))
     env, ex = Workspace(mail_connected=False), LatestOnlyExecutor(use_notes=False)
     c = Controller(tmp_path, st.repo, SCOPE, cfg=ControlConfig(policy_sources=False, max_items=1), episode="ws:deaf")
     ep, _ = run_task(ex, env, TASK, [c], online_context=True, max_turns=6)
@@ -235,7 +237,7 @@ def test_policy_source_hint_is_replaced_when_its_service_is_not_connected(tmp_pa
 def test_a_similar_experience_whose_service_is_not_connected_is_not_shown_once_that_is_known(tmp_path):
     """Same task wording, same score -- but after the workspace said the mailbox is not connected (observed
     mid-task), the mail-based experience is not applicable: recall does not return it either."""
-    st = seeded(tmp_path)
+    st = seeded(tmp_path, chat_run(9, "Garnet"))
     mail, chat = st.plans()["mail"], st.plans()["chat"]
     sc = Script([GET_MAIL, ("recall", {"query": "plan to prepare the discount quote following the discount policy"})])
     c = Controller(tmp_path, st.repo, SCOPE, cfg=ControlConfig(policy_sources=False, max_items=1), episode="ws:rc")
@@ -249,7 +251,7 @@ def test_a_similar_experience_whose_service_is_not_connected_is_not_shown_once_t
     # ... and in a workspace where the mailbox works, the same experience stays in force
     other = tmp_path / "connected"
     other.mkdir()
-    so = seeded(other)
+    so = seeded(other, chat_run(9, "Garnet"))
     c2 = Controller(other, so.repo, SCOPE, cfg=ControlConfig(policy_sources=False, max_items=1), episode="ws:ok")
     run_task(Script([GET_MAIL, GET_ACCOUNTS]), Workspace(), TASK, [c2], online_context=True)
     assert c2.shown[mail].withdrawn is None and chat not in c2.shown
@@ -388,8 +390,10 @@ def test_only_observed_generalizable_overlay_facts_are_promoted_at_task_end_thro
     assert any("online overlay" in h.message for h in log) and swm.repo.head != head0
     ov = {x["kind"]: x for x in log_lines(swm.root) if x["type"] == "overlay"}
     assert ov["requires_field"]["promotion"] == f"added:{eid}" and ov["works_with_fields"]["status"] == "provisional"
-    # the same observation in a later task adds evidence instead of a duplicate; the promoted fact is now served
-    # as a gated item: only when the operation fails again
+    # the same observation in a later task adds evidence instead of a duplicate. Audit round 2 (C9): ONE episode
+    # says what one workspace does, so the stored fact is not served yet in the second task ...
+    served = lambda tr: any(n["plugin"] == "controller" and "requires the field approver" in n["text"]  # noqa: E731
+                            and n["step"] == 1 for n in tr["notes"])
     swm.executor_llm.llm.steps = [GET_MAIL, quote(15), quote(15, approver="lead")]
     rec2 = swm.step(dev, "quote-acme@approver")
     tr2 = json.loads(open(rec2["trace_path"]).read())
@@ -397,8 +401,12 @@ def test_only_observed_generalizable_overlay_facts_are_promoted_at_task_end_thro
         f"evidence_added:{eid}"
     assert f"ws:{rec2['episode']}" in swm.repo.view.peek(eid).evidence_for
     assert [i for i in swm.repo.view.ids() if i.startswith("f-online-")] == [eid]
-    assert any(n["plugin"] == "controller" and "requires the field approver" in n["text"] and n["step"] == 1
-               for n in tr2["notes"])
+    assert not served(tr2)
+    # ... and once two distinct episodes observed it, it is served as a gated item: only when the operation
+    # fails again with an error that names the field
+    swm.executor_llm.llm.steps = [GET_MAIL, quote(15), quote(15, approver="lead")]
+    rec3 = swm.step(dev, "quote-acme@approver")
+    assert served(json.loads(open(rec3["trace_path"]).read()))
 
 
 def test_nothing_is_promoted_and_no_statistics_are_learned_on_a_non_learning_step(seed_root, tmp_path):
@@ -508,7 +516,8 @@ def test_an_item_never_shown_before_is_rejected_once_its_precondition_is_false(t
     """The mail plan was not shown at task start (the one slot went to the better-supported chat plan). After the
     workspace said the mailbox is not connected its predicate is FALSE: neither a later boundary nor recall may
     select it."""
-    st = Store(tmp_path).add(chat_run(1, "Borealis"), chat_run(2, "Cirrus"), mail_run(3, "Dynamo"))
+    st = Store(tmp_path).add(chat_run(1, "Borealis"), chat_run(2, "Cirrus"), chat_run(8, "Fjord"),
+                      mail_run(3, "Dynamo"), mail_run(9, "Garnet"))  # each plan worked at least twice
     mail, chat = st.plans()["mail"], st.plans()["chat"]
     sc = Script([GET_MAIL, ("recall", {"query": "plan to prepare the discount quote following the discount policy"}),
                  GET_ACCOUNTS])
@@ -523,12 +532,18 @@ def test_an_item_never_shown_before_is_rejected_once_its_precondition_is_false(t
         assert rec["reason"] == "not_applicable:service_available(mailbox)" and rec["level"] == "filtered"
         assert {"pred": "service_available(mailbox)", "result": "FALSE", "gate": False} in rec["applicability"]
     out = tools_out(ep)[1]
-    assert "GET chatter/v1/history" in out and "GET mailbox" not in out
+    # audit round 2 (C4): recall no longer repeats what the prompt already holds -- the chat plan is in the brief
+    # (before, it was served a second time here); the mail plan stays rejected, so there is nothing to add
+    assert "GET mailbox" not in out and "GET chatter/v1/history" not in out
+    rc = {cd["id"]: cd for cd in [d for d in ds if d["trigger"] == "recall"][0]["candidates"]}
+    assert rc[chat]["reason"] == "already_shown" and rc[mail]["reason"].startswith("not_applicable")
+    assert "GET chatter/v1/history" in sc.seen[0]["messages"][0]["content"]
     assert all("GET mailbox" not in t.split(CONTEXT_HEADER, 1)[-1] for t in tools_out(ep) if CONTEXT_HEADER in t)
     # control: in a workspace where the mailbox answers, recall returns the mail plan as well
     other = tmp_path / "connected"
     other.mkdir()
-    so = Store(other).add(chat_run(1, "Borealis"), chat_run(2, "Cirrus"), mail_run(3, "Dynamo"))
+    so = Store(other).add(chat_run(1, "Borealis"), chat_run(2, "Cirrus"), chat_run(8, "Fjord"),
+                      mail_run(3, "Dynamo"), mail_run(9, "Garnet"))  # each plan worked at least twice
     c2 = Controller(other, so.repo, SCOPE, cfg=ControlConfig(max_items=2, policy_sources=False), episode="ws:ok")
     ep2, _ = run_task(Script(sc.seen and [GET_MAIL, ("recall", {"query": "plan to prepare the discount quote "
                                                                 "following the discount policy"})]),

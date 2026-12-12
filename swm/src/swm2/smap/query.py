@@ -145,7 +145,8 @@ class MapQuery:
         err = max(sorted(a["errors"]), key=lambda k: a["errors"][k]) if a["errors"] else ""
         return {"scope": scope, "flag": f"svc:{scope}", "connected_episodes": a["connected"],
                 "unavailable_episodes": a["unavailable"], "error": err[:100],
-                "own_failures": ((o.get("avail") or {}).get("svc") or {}).get("unavailable", 0)}
+                "own_failures": ((o.get("avail") or {}).get("svc") or {}).get("unavailable", 0),
+                **({"changed": a["changed"]} if a.get("changed") else {})}
 
     def availability(self, op: str) -> list[str]:
         o = self.m["operations"][op]
@@ -153,7 +154,11 @@ class MapQuery:
         if o["located"]:
             out.append(f"only on {o['resource']}")
         sc = self.service_condition(op)
-        if sc:
+        if sc and sc.get("changed"):
+            out.append(f"{sc['scope']} STOPPED being available: not connected in the last "
+                       f"{sc['changed']['unavailable_run']}+ episodes after working before (environment change "
+                       f"recorded; \"{sc['error'][:70]}\")")
+        elif sc:
             out.append(f"only when {sc['scope']} is connected in this workspace: in {sc['unavailable_episodes']} of "
                        f"{sc['unavailable_episodes'] + sc['connected_episodes']} episodes its first call answered "
                        f"\"{sc['error'][:70]}\" and no call to it worked (check with one cheap read first)")
@@ -227,20 +232,30 @@ class MapQuery:
                 continue
             o = m["operations"][t["op"]]
             used.add(t["op"])
-            pre, binds = ([f"at:{t['src']}"] if o["located"] else []), {}
-            for k in [x for x in t["pattern"].split(",") if x]:
-                b = binds[k] = self.param_source(o, k)
-                if b.get("fact") and b["fact"] not in pre:
-                    pre.append(b["fact"])
-            pre += [f"done:{x}" for x in sorted(o.get("requires_ops", {})) if x in m["operations"]]
+            binds0 = {k: self.param_source(o, k) for k in [x for x in t["pattern"].split(",") if x]}
+            # value-flow bindings are PRODUCER-SPECIFIC (builder >= 2): a parameter observed to carry values that
+            # operation P returned is bound to ``have:<entity.field>@P``; the same fact from a producer never
+            # observed to feed this parameter is a usable but UNWITNESSED binding (the route is then "unverified")
+            choices: dict[str, list[str]] = {}
+            for k, b in binds0.items():
+                if b.get("fact") and not m.legacy:
+                    y = b["fact"][5:]
+                    fl = ((o["params"].get(k) or {}).get("flows") or {}).get(y, {})
+                    choices[k] = [p2 for p2, _ in sorted(fl.items(), key=lambda kv: (-kv[1], kv[0]))
+                                  if (m["operations"].get(p2) or {}).get("yields", {}).get(y)][:3]
+            top = {k: (c[0] if c else None) for k, c in choices.items()}
+            variants: list[dict[str, str | None]] = [top] + [dict(top, **{k: alt}) for k, c in sorted(choices.items())
+                                                             for alt in c[1:]]
+            if any(top.values()):
+                variants.append(dict.fromkeys(choices))
             dsts = sorted({oc["dst"] for oc in t["outcomes"].values() if oc["ok"]})
             eff = [f"done:{t['op']}"] + [f"at:{d}" for d in dsts]
             if o["located"]:
                 eff += [f"arr:{d}" for d in dsts if d != t["src"]]  # arriving (not: already being there)
-            eff += [f"have:{y}" for y in sorted(o["yields"])]
+            eff += [f"have:{y}" for y in sorted(o["yields"])] + [f"have:{y}@{t['op']}" for y in sorted(o["yields"])]
             eff += sorted({f"set:{mm.group(1)}={mm.group(2)}" for se in t["side_effects"]
                            for mm in [_SET.match(se)] if mm})
-            p, cond, cstruct = confidence(t), None, None
+            p0, cond, cstruct, arr = confidence(t), None, None, False
             sp = m.split_of(t)
             if sp:
                 okv = sorted(v for v, c in sp[1].items() if c == "ok")
@@ -248,23 +263,43 @@ class MapQuery:
                 here = (not o["located"]) or at == t["src"]
                 if sp[0] in flags and here:
                     if str(flags[sp[0]]) in okv:
-                        p = m.conf(t)
+                        p0 = m.conf(t)
                     elif o["located"]:  # known to fail in the state the agent is in: only after arriving anew
-                        p = min(m.conf(t), 0.6)
-                        pre = [f"arr:{t['src']}" if f == f"at:{t['src']}" else f for f in pre]
+                        p0, arr = min(m.conf(t), 0.6), True
                     else:
-                        p = 0.02
+                        p0 = 0.02
                 else:
-                    p = min(m.conf(t), 0.6)  # the condition is not known to hold
+                    p0 = min(m.conf(t), 0.6)  # the condition is not known to hold
             sc = self.service_condition(t["op"])
             if sc and str(flags.get(sc["flag"], "")) == "unavailable":
-                p = 0.02  # the service is known not to be connected in this episode
-            cost = 1.0 / max(p, 0.02) + (2.0 if t["regressed"] else 0.0) + (0.0 if o["read"] or o["located"]
-                                                                               else WRITE_COST)
-            out.append({"id": tkey, "op": t["op"], "src": t["src"], "pre": pre, "eff": eff, "p": p, "binds": binds,
-                        "cost": round(cost, 3), "verified": True,
-                        "cond": cond, "cstruct": cstruct, "regressed": t["regressed"], "avail": sc,
-                        "evidence": f"ok {t['ev']['n_for']}/{t['ev']['n_for'] + t['ev']['n_against']}"})
+                p0 = 0.02  # the service is known not to be connected in this episode
+            gone = bool(sc and sc.get("changed")) and str(flags.get(sc["flag"], "")) != "connected"
+            if gone:
+                p0 = min(p0, 0.2)  # it stopped being available (sustained change), unless seen connected just now
+            cost = 1.0 / max(p0, 0.02) + (2.0 if t["regressed"] or gone else 0.0) + (0.0 if o["read"] or o["located"]
+                                                                                        else WRITE_COST)
+            for vi, var in enumerate(variants):
+                pre = ([f"arr:{t['src']}" if arr else f"at:{t['src']}"] if o["located"] else [])
+                binds, loose = {}, []
+                for k, b in binds0.items():
+                    b = dict(b)
+                    if b.get("fact"):
+                        prod = var.get(k)
+                        if prod:
+                            b["fact"] = f"{b['fact']}@{prod}"
+                            b["how"] = f"{b['fact'][5:].split('@')[0]} (from {prod})"
+                        elif k in var:
+                            loose.append(k)
+                        if b["fact"] not in pre:
+                            pre.append(b["fact"])
+                    binds[k] = b
+                pre += [f"done:{x}" for x in sorted(o.get("requires_ops", {})) if x in m["operations"]]
+                out.append({"id": tkey if vi == 0 else f"{tkey}#{vi}", "tkey": tkey, "op": t["op"], "src": t["src"],
+                            "pre": pre, "eff": eff, "p": p0, "binds": binds,
+                            "cost": round(cost + (1.5 if loose else 0.0), 3), "verified": True, "witnessed": not loose,
+                            "unwitnessed": loose, "cond": cond, "cstruct": cstruct, "regressed": t["regressed"],
+                            "avail": sc,
+                            "evidence": f"ok {t['ev']['n_for']}/{t['ev']['n_for'] + t['ev']['n_against']}"})
         for _, r in sorted(m["relations"].items()):  # two entity types OBSERVED to share record ids: same ids
             if r["basis"].get("same_id") and m.relation_status(r) == "observed" \
                     and r["field"] == (m["entities"].get(r["src"]) or {}).get("id_field") \
@@ -306,7 +341,7 @@ class MapQuery:
         need, acc = {}, {}
         pq: list[tuple[float, str, int]] = [(0.0, f, -1) for f in sorted(init)]
         for i, e in enumerate(edges):
-            if e["id"] in banned:
+            if e["id"] in banned or e.get("tkey") in banned:
                 continue
             pre = set(e["pre"])
             need[i], acc[i] = len(pre), e["cost"]
@@ -349,6 +384,7 @@ class MapQuery:
                 order.append(best[f])
         expand(goal)
         needed = {goal} | {f for i in order for f in edges[i]["pre"]}
+        needed |= {f.split("@", 1)[0] for f in needed if f.startswith("have:")}  # (producer-specific facts)
         steps, conf = [], 1.0
         for i in order:
             e = edges[i]
@@ -357,22 +393,39 @@ class MapQuery:
             o = self.m["operations"][e["op"]]
             conf *= e["p"]
             st = {"op": e["op"], "at": e["src"], "evidence": e["evidence"], "p": round(e["p"], 2),
-                  "verified": e["verified"], "edge": e["id"],
+                  "verified": e["verified"], "edge": e.get("tkey") or e["id"],
                   "params": {k: b["how"] for k, b in sorted(e["binds"].items())},
-                  "needs": [f for f in e["pre"] if f not in init]}
+                  "needs": list(dict.fromkeys(f.split("@", 1)[0] if f.startswith("have:") else f
+                                              for f in e["pre"] if f not in init))}
+            frm = {f.split("@", 1)[0]: f.split("@", 1)[1] for f in e["pre"] if f not in init and "@" in f
+                   and f.startswith("have:")}
+            if frm:  # the producer each value was OBSERVED to come from
+                st["needs_from"] = frm
+            if e.get("unwitnessed"):  # executed, but never with this parameter fed by a step of this route
+                st["witnessed"] = False
+                st["unwitnessed"] = list(e["unwitnessed"])
             if e["cond"]:
                 st["condition"] = e["cond"]
                 st["cond"] = e.get("cstruct")
             if e.get("avail"):
                 st["available_when"] = f"{e['avail']['scope']} is connected in this workspace"
             yw = {y: w for y, w in (o.get("yields_when") or {}).items() if f"have:{y}" in needed}
+            more: list[dict[str, Any]] = []
             if yw:  # a polymorphic endpoint: the step yields THIS entity only under this constraint
-                st["entity_constraint"] = {y.rpartition(".")[0]: _constraint(w["basis"], y.rpartition(".")[0])
-                                           for y, w in sorted(yw.items())}
+                cons = {y.rpartition(".")[0]: _constraint(w["basis"], y.rpartition(".")[0])
+                        for y, w in sorted(yw.items())}
+                st["entity_constraint"] = cons
+                if len(cons) > 1:  # several entity types are needed from it: one call per type, not one call
+                    first, *rest = sorted(cons)
+                    st["entity_constraint"] = {first: cons[first]}
+                    more = [{"entity_constraint": {x: cons[x]}} for x in rest]
             if o["creates"] and not o["read"]:
                 st["creates"] = sorted(o["creates"])
             if e["regressed"]:
                 st["warning"] = "this step used to work and failed last time (contradiction recorded)"
+            elif (e.get("avail") or {}).get("changed"):
+                st["warning"] = (f"{e['avail']['scope']} stopped being available: not connected in the last "
+                                 f"{e['avail']['changed']['unavailable_run']}+ episodes (environment change recorded)")
             fails = sorted(((k, f) for k, f in o["failures"].items() if f.get("class") != "avail"),
                            key=lambda kv: -kv[1]["n"])[:1]
             if fails:
@@ -380,10 +433,15 @@ class MapQuery:
                 fix = sorted(f["fixes"].items(), key=lambda kv: -kv[1])[:1]
                 st["known_failure"] = err[:80] + (f" -> fix: {fix[0][0]}" if fix else "")
             steps.append(st)
-        verified = all(s["verified"] for s in steps)
+            for x in more:
+                conf *= e["p"]
+                steps.append({**st, **x})
+        verified = all(s["verified"] and s.get("witnessed", True) for s in steps)
         return {"status": "known" if verified else "unverified", "goal": goal, "steps": steps,
                 "cost": round(sum(edges[i]["cost"] for i in order), 2), "confidence": round(conf, 3),
-                **({} if verified else {"note": "steps marked verified=false were never executed; not guaranteed"})}
+                **({} if verified else {"note": "steps marked verified=false were never executed; witnessed=false: "
+                                                "executed, but never with those parameters supplied by a step of "
+                                                "this route; not guaranteed"})}
 
     # ============================================================================================ 2. how_to_reach
     def services_named(self, text: str) -> set[str]:
@@ -494,6 +552,8 @@ class MapQuery:
             return {"status": "known", "goal": goal, "steps": [], "cost": 0, "confidence": 1.0, "note": "already holds"}
         edges = self.edges(flags, at)
         banned = set(banned)
+        held = {h for h in init if h.startswith("have:")}  # a value the agent already holds serves any binding
+        init |= {f for e in edges for f in e["pre"] if "@" in f and f.startswith("have:") and f.split("@", 1)[0] in held}
         first = self._route(goal, edges, init, banned)
         if first is None:
             prods = [e for e in edges if goal in e["eff"]]

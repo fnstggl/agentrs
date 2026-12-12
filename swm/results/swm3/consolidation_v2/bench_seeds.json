@@ -1,0 +1,784 @@
+{
+ "101-derived": {
+  "config": {
+   "claims": "derived",
+   "consolidate_every": 10,
+   "episodes": 240,
+   "k": 5,
+   "noise": 0.03,
+   "p_over": 0.5,
+   "p_write": 0.3,
+   "seed": 101
+  },
+  "l3": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.68,
+   "layers": {
+    "H": 140,
+    "history": 202
+   },
+   "precision": 0.6186,
+   "queries_served_stale": 0.7067,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "stale_rate": 0.3814,
+   "tokens_per_query": 1487.9,
+   "top_k_tokens_per_query": 82.5
+  },
+  "off": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.7333,
+   "layers": {
+    "H": 311
+   },
+   "precision": 0.6979,
+   "queries_served_stale": 0.5333,
+   "recall_at_k": 0.9333,
+   "retention": 0.9583,
+   "retention_base": 72,
+   "stale_rate": 0.3021,
+   "tokens_per_query": 1328.1,
+   "top_k_tokens_per_query": 83.2
+  },
+  "v2": {
+   "confirmed": {
+    "correct_everywhere_in_scope": 0.977,
+    "n": 86
+   },
+   "first_hit_accuracy": 0.9467,
+   "layers": {
+    "A": 98,
+    "H": 69,
+    "Q": 20,
+    "history": 164
+   },
+   "precision": 0.9085,
+   "queries_served_stale": 0.0933,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "runs": {
+    "min_probe_retention": 0.9851,
+    "ops": {
+     "abstraction_proposed": 4,
+     "abstraction_rejected": 30,
+     "condition_on_probe": 41,
+     "deduplicate": 137,
+     "evidence_conflict": 190,
+     "flag_revalidation": 8,
+     "lift_condition": 5,
+     "new_version": 13,
+     "promote": 109,
+     "quarantine": 23,
+     "quarantine_blocked": 5,
+     "restore": 5,
+     "retire_varies": 1,
+     "set_valid_from": 21,
+     "specialize": 79,
+     "unverified_reading": 441
+    },
+    "statuses": {
+     "committed": 24
+    }
+   },
+   "stale_rate": 0.0271,
+   "tokens_per_query": 1477.7,
+   "top_k_tokens_per_query": 91.3
+  },
+  "wall_s": 98
+ },
+ "101-explicit": {
+  "config": {
+   "claims": "explicit",
+   "consolidate_every": 10,
+   "episodes": 240,
+   "k": 5,
+   "noise": 0.03,
+   "p_over": 0.5,
+   "p_write": 0.3,
+   "seed": 101
+  },
+  "l3": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.68,
+   "layers": {
+    "H": 140,
+    "history": 202
+   },
+   "precision": 0.6186,
+   "queries_served_stale": 0.7067,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "stale_rate": 0.3814,
+   "tokens_per_query": 1487.9,
+   "top_k_tokens_per_query": 82.5
+  },
+  "off": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.7333,
+   "layers": {
+    "H": 311
+   },
+   "precision": 0.6979,
+   "queries_served_stale": 0.5333,
+   "recall_at_k": 0.9333,
+   "retention": 0.9583,
+   "retention_base": 72,
+   "stale_rate": 0.3021,
+   "tokens_per_query": 1328.1,
+   "top_k_tokens_per_query": 83.2
+  },
+  "v2": {
+   "confirmed": {
+    "correct_everywhere_in_scope": 1.0,
+    "n": 45
+   },
+   "first_hit_accuracy": 1.0,
+   "layers": {
+    "A": 52,
+    "H": 18,
+    "Q": 26,
+    "history": 265
+   },
+   "precision": 0.8642,
+   "queries_served_stale": 0.0,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 72,
+   "runs": {
+    "min_probe_retention": 1.0,
+    "ops": {
+     "abstraction_proposed": 65,
+     "abstraction_rejected": 125,
+     "condition_on_probe": 22,
+     "deduplicate": 113,
+     "evidence_conflict": 391,
+     "flag_revalidation": 3,
+     "lift_condition": 2,
+     "merge_vetoed": 12,
+     "new_version": 9,
+     "promote": 136,
+     "quarantine": 29,
+     "quarantine_blocked": 30,
+     "restore": 7,
+     "set_valid_from": 16,
+     "specialize": 70
+    },
+    "statuses": {
+     "committed": 24
+    }
+   },
+   "stale_rate": 0.0,
+   "tokens_per_query": 1472.2,
+   "top_k_tokens_per_query": 77.4
+  },
+  "wall_s": 99
+ },
+ "202-derived": {
+  "config": {
+   "claims": "derived",
+   "consolidate_every": 10,
+   "episodes": 240,
+   "k": 5,
+   "noise": 0.03,
+   "p_over": 0.5,
+   "p_write": 0.3,
+   "seed": 202
+  },
+  "l3": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.68,
+   "layers": {
+    "H": 140,
+    "history": 232
+   },
+   "precision": 0.5764,
+   "queries_served_stale": 0.8533,
+   "recall_at_k": 0.9867,
+   "retention": 1.0,
+   "retention_base": 73,
+   "stale_rate": 0.4236,
+   "tokens_per_query": 1486.6,
+   "top_k_tokens_per_query": 80.9
+  },
+  "off": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.6533,
+   "layers": {
+    "H": 338
+   },
+   "precision": 0.6773,
+   "queries_served_stale": 0.5333,
+   "recall_at_k": 0.8933,
+   "retention": 0.9697,
+   "retention_base": 66,
+   "stale_rate": 0.3227,
+   "tokens_per_query": 1321.6,
+   "top_k_tokens_per_query": 84.0
+  },
+  "v2": {
+   "confirmed": {
+    "correct_everywhere_in_scope": 1.0,
+    "n": 72
+   },
+   "first_hit_accuracy": 0.9467,
+   "layers": {
+    "A": 84,
+    "H": 80,
+    "Q": 30,
+    "history": 206
+   },
+   "precision": 0.8498,
+   "queries_served_stale": 0.12,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "runs": {
+    "min_probe_retention": 0.9851,
+    "ops": {
+     "abstraction_proposed": 18,
+     "abstraction_rejected": 8,
+     "condition_on_probe": 43,
+     "deduplicate": 150,
+     "evidence_conflict": 269,
+     "flag_revalidation": 13,
+     "lift_condition": 6,
+     "new_version": 22,
+     "promote": 105,
+     "quarantine": 36,
+     "quarantine_blocked": 7,
+     "restore": 7,
+     "retire_varies": 2,
+     "set_valid_from": 10,
+     "specialize": 77,
+     "unverified_reading": 465,
+     "version_blocked": 3
+    },
+    "statuses": {
+     "committed": 24
+    }
+   },
+   "stale_rate": 0.041,
+   "tokens_per_query": 1479.7,
+   "top_k_tokens_per_query": 93.7
+  },
+  "wall_s": 135
+ },
+ "202-explicit": {
+  "config": {
+   "claims": "explicit",
+   "consolidate_every": 10,
+   "episodes": 240,
+   "k": 5,
+   "noise": 0.03,
+   "p_over": 0.5,
+   "p_write": 0.3,
+   "seed": 202
+  },
+  "l3": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.68,
+   "layers": {
+    "H": 140,
+    "history": 232
+   },
+   "precision": 0.5764,
+   "queries_served_stale": 0.8533,
+   "recall_at_k": 0.9867,
+   "retention": 1.0,
+   "retention_base": 73,
+   "stale_rate": 0.4236,
+   "tokens_per_query": 1486.6,
+   "top_k_tokens_per_query": 80.9
+  },
+  "off": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.6533,
+   "layers": {
+    "H": 338
+   },
+   "precision": 0.6773,
+   "queries_served_stale": 0.5333,
+   "recall_at_k": 0.8933,
+   "retention": 0.9697,
+   "retention_base": 66,
+   "stale_rate": 0.3227,
+   "tokens_per_query": 1321.6,
+   "top_k_tokens_per_query": 84.0
+  },
+  "v2": {
+   "confirmed": {
+    "correct_everywhere_in_scope": 1.0,
+    "n": 47
+   },
+   "first_hit_accuracy": 0.9867,
+   "layers": {
+    "A": 58,
+    "H": 9,
+    "Q": 31,
+    "history": 289
+   },
+   "precision": 0.8089,
+   "queries_served_stale": 0.0133,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "runs": {
+    "min_probe_retention": 0.9821,
+    "ops": {
+     "abstraction_proposed": 96,
+     "abstraction_rejected": 93,
+     "condition_on_probe": 28,
+     "deduplicate": 105,
+     "evidence_conflict": 400,
+     "flag_revalidation": 1,
+     "lift_condition": 3,
+     "merge_vetoed": 37,
+     "new_version": 7,
+     "promote": 148,
+     "quarantine": 31,
+     "quarantine_blocked": 34,
+     "restore": 1,
+     "retire_varies": 2,
+     "set_valid_from": 15,
+     "specialize": 75,
+     "uncontest": 1
+    },
+    "statuses": {
+     "committed": 24
+    }
+   },
+   "stale_rate": 0.0064,
+   "tokens_per_query": 1471.9,
+   "top_k_tokens_per_query": 71.7
+  },
+  "wall_s": 106
+ },
+ "303-derived": {
+  "config": {
+   "claims": "derived",
+   "consolidate_every": 10,
+   "episodes": 240,
+   "k": 5,
+   "noise": 0.03,
+   "p_over": 0.5,
+   "p_write": 0.3,
+   "seed": 303
+  },
+  "l3": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.72,
+   "layers": {
+    "H": 119,
+    "history": 178
+   },
+   "precision": 0.5839,
+   "queries_served_stale": 0.7333,
+   "recall_at_k": 0.9733,
+   "retention": 0.9863,
+   "retention_base": 73,
+   "stale_rate": 0.4161,
+   "tokens_per_query": 1489.0,
+   "top_k_tokens_per_query": 74.1
+  },
+  "off": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.7333,
+   "layers": {
+    "H": 272
+   },
+   "precision": 0.6989,
+   "queries_served_stale": 0.5333,
+   "recall_at_k": 0.8933,
+   "retention": 0.9054,
+   "retention_base": 74,
+   "stale_rate": 0.3011,
+   "tokens_per_query": 1315.3,
+   "top_k_tokens_per_query": 82.6
+  },
+  "v2": {
+   "confirmed": {
+    "correct_everywhere_in_scope": 0.986,
+    "n": 70
+   },
+   "first_hit_accuracy": 0.9333,
+   "layers": {
+    "A": 78,
+    "H": 74,
+    "Q": 12,
+    "history": 159
+   },
+   "precision": 0.8764,
+   "queries_served_stale": 0.1467,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "runs": {
+    "min_probe_retention": 0.988,
+    "ops": {
+     "abstraction_proposed": 14,
+     "abstraction_rejected": 22,
+     "condition_on_probe": 22,
+     "deduplicate": 116,
+     "evidence_conflict": 117,
+     "flag_revalidation": 15,
+     "lift_condition": 3,
+     "new_version": 13,
+     "promote": 96,
+     "quarantine": 19,
+     "quarantine_blocked": 17,
+     "restore": 8,
+     "retire_varies": 2,
+     "set_valid_from": 17,
+     "specialize": 61,
+     "unverified_reading": 317,
+     "version_blocked": 4
+    },
+    "statuses": {
+     "committed": 24
+    }
+   },
+   "stale_rate": 0.0582,
+   "tokens_per_query": 1475.5,
+   "top_k_tokens_per_query": 89.6
+  },
+  "wall_s": 132
+ },
+ "303-explicit": {
+  "config": {
+   "claims": "explicit",
+   "consolidate_every": 10,
+   "episodes": 240,
+   "k": 5,
+   "noise": 0.03,
+   "p_over": 0.5,
+   "p_write": 0.3,
+   "seed": 303
+  },
+  "l3": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.72,
+   "layers": {
+    "H": 119,
+    "history": 178
+   },
+   "precision": 0.5839,
+   "queries_served_stale": 0.7333,
+   "recall_at_k": 0.9733,
+   "retention": 0.9863,
+   "retention_base": 73,
+   "stale_rate": 0.4161,
+   "tokens_per_query": 1489.0,
+   "top_k_tokens_per_query": 74.1
+  },
+  "off": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.7333,
+   "layers": {
+    "H": 272
+   },
+   "precision": 0.6989,
+   "queries_served_stale": 0.5333,
+   "recall_at_k": 0.8933,
+   "retention": 0.9054,
+   "retention_base": 74,
+   "stale_rate": 0.3011,
+   "tokens_per_query": 1315.3,
+   "top_k_tokens_per_query": 82.6
+  },
+  "v2": {
+   "confirmed": {
+    "correct_everywhere_in_scope": 0.956,
+    "n": 45
+   },
+   "first_hit_accuracy": 0.96,
+   "layers": {
+    "A": 52,
+    "H": 20,
+    "Q": 20,
+    "history": 226
+   },
+   "precision": 0.8081,
+   "queries_served_stale": 0.08,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "runs": {
+    "min_probe_retention": 0.9855,
+    "ops": {
+     "abstraction_proposed": 64,
+     "abstraction_rejected": 90,
+     "condition_on_probe": 13,
+     "deduplicate": 87,
+     "evidence_conflict": 266,
+     "flag_revalidation": 10,
+     "lift_condition": 1,
+     "merge_vetoed": 3,
+     "new_version": 6,
+     "promote": 129,
+     "quarantine": 25,
+     "quarantine_blocked": 45,
+     "restore": 9,
+     "retire_varies": 1,
+     "set_valid_from": 12,
+     "specialize": 56,
+     "version_blocked": 2
+    },
+    "statuses": {
+     "committed": 24
+    }
+   },
+   "stale_rate": 0.0581,
+   "tokens_per_query": 1467.7,
+   "top_k_tokens_per_query": 68.7
+  },
+  "wall_s": 98
+ },
+ "404-derived": {
+  "config": {
+   "claims": "derived",
+   "consolidate_every": 10,
+   "episodes": 240,
+   "k": 5,
+   "noise": 0.03,
+   "p_over": 0.5,
+   "p_write": 0.3,
+   "seed": 404
+  },
+  "l3": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.68,
+   "layers": {
+    "H": 131,
+    "history": 205
+   },
+   "precision": 0.6254,
+   "queries_served_stale": 0.76,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "stale_rate": 0.3746,
+   "tokens_per_query": 1489.0,
+   "top_k_tokens_per_query": 74.3
+  },
+  "off": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.72,
+   "layers": {
+    "H": 312
+   },
+   "precision": 0.7253,
+   "queries_served_stale": 0.52,
+   "recall_at_k": 0.9067,
+   "retention": 0.9714,
+   "retention_base": 70,
+   "stale_rate": 0.2747,
+   "tokens_per_query": 1322.1,
+   "top_k_tokens_per_query": 83.9
+  },
+  "v2": {
+   "confirmed": {
+    "correct_everywhere_in_scope": 1.0,
+    "n": 88
+   },
+   "first_hit_accuracy": 0.9867,
+   "layers": {
+    "A": 94,
+    "H": 43,
+    "Q": 19,
+    "history": 196
+   },
+   "precision": 0.9254,
+   "queries_served_stale": 0.0267,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "runs": {
+    "min_probe_retention": 0.9833,
+    "ops": {
+     "abstraction_proposed": 7,
+     "abstraction_rejected": 8,
+     "condition_on_probe": 19,
+     "deduplicate": 168,
+     "evidence_conflict": 127,
+     "flag_revalidation": 12,
+     "lift_condition": 3,
+     "new_version": 12,
+     "promote": 112,
+     "quarantine": 26,
+     "quarantine_blocked": 19,
+     "restore": 9,
+     "retire_varies": 2,
+     "set_valid_from": 17,
+     "specialize": 78,
+     "unverified_reading": 388
+    },
+    "statuses": {
+     "committed": 24
+    }
+   },
+   "stale_rate": 0.0088,
+   "tokens_per_query": 1485.1,
+   "top_k_tokens_per_query": 75.0
+  },
+  "wall_s": 146
+ },
+ "404-explicit": {
+  "config": {
+   "claims": "explicit",
+   "consolidate_every": 10,
+   "episodes": 240,
+   "k": 5,
+   "noise": 0.03,
+   "p_over": 0.5,
+   "p_write": 0.3,
+   "seed": 404
+  },
+  "l3": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.68,
+   "layers": {
+    "H": 131,
+    "history": 205
+   },
+   "precision": 0.6254,
+   "queries_served_stale": 0.76,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "stale_rate": 0.3746,
+   "tokens_per_query": 1489.0,
+   "top_k_tokens_per_query": 74.3
+  },
+  "off": {
+   "confirmed": {
+    "correct_everywhere_in_scope": null,
+    "n": 0
+   },
+   "first_hit_accuracy": 0.72,
+   "layers": {
+    "H": 312
+   },
+   "precision": 0.7253,
+   "queries_served_stale": 0.52,
+   "recall_at_k": 0.9067,
+   "retention": 0.9714,
+   "retention_base": 70,
+   "stale_rate": 0.2747,
+   "tokens_per_query": 1322.1,
+   "top_k_tokens_per_query": 83.9
+  },
+  "v2": {
+   "confirmed": {
+    "correct_everywhere_in_scope": 1.0,
+    "n": 41
+   },
+   "first_hit_accuracy": 1.0,
+   "layers": {
+    "A": 47,
+    "H": 16,
+    "Q": 21,
+    "history": 277
+   },
+   "precision": 0.8881,
+   "queries_served_stale": 0.0,
+   "recall_at_k": 1.0,
+   "retention": 1.0,
+   "retention_base": 75,
+   "runs": {
+    "min_probe_retention": 1.0,
+    "ops": {
+     "abstraction_proposed": 80,
+     "abstraction_rejected": 89,
+     "condition_on_probe": 12,
+     "deduplicate": 93,
+     "evidence_conflict": 355,
+     "flag_revalidation": 2,
+     "merge_vetoed": 22,
+     "new_version": 6,
+     "promote": 143,
+     "quarantine": 27,
+     "quarantine_blocked": 57,
+     "restore": 9,
+     "set_valid_from": 13,
+     "specialize": 74,
+     "version_blocked": 1
+    },
+    "statuses": {
+     "committed": 24
+    }
+   },
+   "stale_rate": 0.0,
+   "tokens_per_query": 1445.4,
+   "top_k_tokens_per_query": 63.3
+  },
+  "wall_s": 107
+ },
+ "_meta": {
+  "frozen_seeds": [
+   101,
+   202
+  ],
+  "metrics": "stale_rate = stale / on-topic served; first_hit_accuracy = first on-topic hit is correct; retention = retention_of_answerable",
+  "new_seeds": [
+   303,
+   404
+  ],
+  "rule_freeze_utc": "2026-12-12T05:27:36Z",
+  "seeds_used_before": [
+   7,
+   11,
+   23,
+   101,
+   202
+  ],
+  "source_digest_sha256_of_file_hashes": "9e6fc02e97b67b9753dd48b0ba72f74dbd62486851a2d75050dd1f4171986d64"
+ }
+}

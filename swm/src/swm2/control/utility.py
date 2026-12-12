@@ -23,7 +23,15 @@ flagged (``flagged(id)``); the controller adds the full risk penalty to a flagge
 condition no longer holds. Nothing is deleted.
 
 Concurrency: every update is read-modify-write under an exclusive file lock and applies DELTAS, so two controllers
-that started from the same file both land; an update for an episode id that was already applied is skipped."""
+that started from the same file both land; an update for an episode id that was already applied is skipped.
+
+Interrupted tasks (``runs``). ``utility.json`` also keeps, per applied episode id, what that episode contributed and
+the ``run`` token of the controller that wrote it. A task that was killed after its controller finished but before
+the system's checkpoint is re-run under the SAME episode id by a NEW controller (a new run token): its update
+REPLACES the dead run's contribution (subtracted, then the new one added; flags re-evaluated) instead of being
+skipped. The same run applying twice, or a caller without a run token, stays idempotent. A store opened with
+``exclude_episode`` reads the statistics WITHOUT that episode's stored contribution -- the controller of a re-run
+does not see what the dead run of its own episode left behind."""
 from __future__ import annotations
 
 import contextlib
@@ -85,9 +93,33 @@ def _atomic(path: Path, obj: Any) -> None:
     os.replace(tmp, path)
 
 
+def _retract(items: dict[str, Any], contribution: dict[str, Any]) -> list[str]:
+    """Subtract one episode's stored contribution from the item records (in place). -> ids it touched."""
+    score = float(contribution.get("score") or 0.0)
+    touched = []
+    for o in contribution.get("outcomes") or []:
+        rec = items.get(o.get("id"))
+        if not rec or o.get("outcome") not in OUTCOMES:
+            continue
+        s = ItemStats(**rec)
+        s.shown = max(0, s.shown - 1)
+        setattr(s, o["outcome"], max(0, getattr(s, o["outcome"]) - 1))
+        if o["outcome"] == "followed":
+            s.followed_sum = max(0.0, s.followed_sum - score)
+        elif o["outcome"] == "ignored":
+            s.ignored_sum = max(0.0, s.ignored_sum - score)
+        if s.shown == 0:
+            del items[o["id"]]
+        else:
+            items[o["id"]] = dataclasses.asdict(s)
+        touched.append(o["id"])
+    return touched
+
+
 class UtilityStore:
     def __init__(self, root: str | Path, *, min_n: int = 3, reference: float = 0.35,
-                 priors: dict[str, float] | None = None, strength: float = 2.0) -> None:
+                 priors: dict[str, float] | None = None, strength: float = 2.0,
+                 exclude_episode: str | None = None) -> None:
         self.priors = dict(priors or {})
         self.strength = float(strength)
         self.dir = Path(root) / "control"
@@ -99,6 +131,9 @@ class UtilityStore:
         self.reference = float(reference)
         self._cache: dict[str, Any] | None = None
         self._mtime: float | None = None
+        self.exclude_episode = exclude_episode  # read the statistics without this episode's contribution
+        self.run: str | None = None             # token of the writer (see ``apply``)
+        self._excluded: tuple[Any, dict[str, Any]] | None = None
 
     # ------------------------------------------------------------------ reading (a snapshot, refreshed on change)
     def _read(self) -> dict[str, Any]:
@@ -117,12 +152,32 @@ class UtilityStore:
             self._cache, self._mtime = d, mt
         return self._cache
 
+    def _items(self) -> dict[str, Any]:
+        """Item records as read, minus the contribution of ``exclude_episode`` when another run wrote one."""
+        d = self._read()
+        ep = self.exclude_episode
+        old = (d.get("runs") or {}).get(ep) if ep else None
+        if not old or (self.run is not None and old.get("run") == self.run):
+            return d["items"]
+        if self._excluded is None or self._excluded[0] is not d:
+            items = {k: dict(v) for k, v in d["items"].items()}
+            _retract(items, old)
+            self._excluded = (d, items)
+        return self._excluded[1]
+
+    def _dead(self, item: str) -> bool:
+        """Does ``exclude_episode`` hold a contribution of another run for ``item``?"""
+        ep = self.exclude_episode
+        old = (self._read().get("runs") or {}).get(ep) if ep else None
+        return bool(old) and not (self.run is not None and old.get("run") == self.run) and \
+            any(o.get("id") == item for o in old.get("outcomes") or [])
+
     def stats(self, item: str) -> ItemStats:
-        d = self._read()["items"].get(item)
+        d = self._items().get(item)
         return ItemStats(**d) if d else ItemStats()
 
     def items(self) -> dict[str, ItemStats]:
-        return {k: ItemStats(**v) for k, v in self._read()["items"].items()}
+        return {k: ItemStats(**v) for k, v in self._items().items()}
 
     def _json(self, path: Path) -> dict[str, Any]:
         try:
@@ -134,7 +189,12 @@ class UtilityStore:
         return self._json(self.flags_path)
 
     def flagged(self, item: str) -> bool:
-        return item in self.flags()
+        f = self.flags().get(item)
+        if f is None:
+            return False
+        if isinstance(f, dict) and f.get("basis") == "observational" and self._dead(item):
+            return self._reliably_worse(self.stats(item))[0]  # without the dead run of the excluded episode
+        return True
 
     def quarantined(self) -> set[str]:
         return set(self._json(self.quarantined_path).get("items") or [])
@@ -168,20 +228,32 @@ class UtilityStore:
         return (s.followed >= self.min_n and mf + sf < ref,
                 {"followed_upper": round(mf + sf, 4), "reference": round(ref, 4), "reference_basis": basis})
 
-    def apply(self, episode: str, outcomes: list[dict[str, Any]], score: float) -> dict[str, Any]:
+    def apply(self, episode: str, outcomes: list[dict[str, Any]], score: float, *,
+              run: str | None = None) -> dict[str, Any]:
         """Add one episode's outcomes: ``[{"id", "kind", "outcome": followed | ignored | unassessed}]`` with the
-        episode's verified ``score`` in [0, 1]. Idempotent per episode id. -> {"applied", "flagged", "cleared"}."""
+        episode's verified ``score`` in [0, 1]. Idempotent per episode id -- except that an update with a ``run``
+        token different from the one stored for the episode REPLACES that earlier contribution (the re-run of a
+        task that died before its checkpoint). -> {"applied", "flagged", "cleared"[, "replaced_run"]}."""
         score = max(0.0, min(1.0, float(score)))
+        for o in outcomes:
+            if o["outcome"] not in OUTCOMES:
+                raise ValueError(f"unknown outcome {o['outcome']!r}")
         with self._locked():
             self._cache = None
             d = self._read()
-            if episode in d["applied"]:
-                return {"applied": False, "reason": "episode already applied", "flagged": [], "cleared": []}
+            runs = d.setdefault("runs", {})
             flags = self.flags()
             new_flags, cleared = [], []
+            replaced = None
+            touched: list[str] = []
+            if episode in d["applied"]:
+                old = runs.get(episode)
+                if run is None or old is None or old.get("run") in (None, run):
+                    return {"applied": False, "reason": "episode already applied", "flagged": [], "cleared": []}
+                touched = _retract(d["items"], old)   # another run of the same episode: take its contribution back
+                replaced = old.get("run")
+                d["applied"] = [e for e in d["applied"] if e != episode]
             for o in outcomes:
-                if o["outcome"] not in OUTCOMES:
-                    raise ValueError(f"unknown outcome {o['outcome']!r}")
                 s = ItemStats(**d["items"].get(o["id"], {}))
                 s.shown += 1
                 s.kind = str(o.get("kind") or s.kind)
@@ -202,13 +274,26 @@ class UtilityStore:
                 elif not worse and o["id"] in flags and flags[o["id"]].get("basis") == "observational":
                     del flags[o["id"]]
                     cleared.append(o["id"])
+            for i in touched:  # items of the replaced run that the new run did not present: re-evaluate their flag
+                if i in flags and flags[i].get("basis") == "observational" and \
+                        not self._reliably_worse(ItemStats(**d["items"].get(i, {})))[0]:
+                    del flags[i]
+                    cleared.append(i)
             d["format"] = FORMAT
             d["applied"] = (d["applied"] + [episode])[-5000:]
+            runs[episode] = {"run": run, "score": score,
+                             "outcomes": [{"id": o["id"], "kind": str(o.get("kind") or ""), "outcome": o["outcome"]}
+                                          for o in outcomes]}
+            for e in [e for e in runs if e not in set(d["applied"])]:
+                del runs[e]
             _atomic(self.path, d)
             if new_flags or cleared:
                 _atomic(self.flags_path, flags)
             self._cache = None
-        return {"applied": True, "flagged": new_flags, "cleared": cleared}
+        out = {"applied": True, "flagged": new_flags, "cleared": cleared}
+        if replaced is not None:
+            out["replaced_run"] = replaced
+        return out
 
     # ------------------------------------------------------------------ causal estimates (controlled ablations)
     def record_ablation(self, item: str, arm: str, score: float, *, episode: str = "", design: str = "",

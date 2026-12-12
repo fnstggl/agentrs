@@ -7,6 +7,7 @@
 * ``controller``  ``Controller`` -- the runtime plugin: task-start and per-turn decisions, fallback, the ``recall``
                   tool, the utilization log, outcome linkage, gated promotion of overlay facts
 * ``utility``     ``UtilityStore`` -- per-item observational statistics, quarantine-review flags, ablation hook
+* ``leakguard``   ``LeakGuard`` -- every rendering of a stored item is scanned against its source episodes
 * ``events``      typed runtime events and the in-process bus
 * ``overlay``     ``TaskState``, ``Overlay`` and the LLM-free ``FastLearner``
 * ``sources``     policy-source awareness: "consulted sources before the writes" from raw episode records
@@ -21,6 +22,7 @@ from .config import DEFAULT_KINDS, KINDS, ControlConfig
 from .controller import BRIEF_HEAD, LOG_NAME, Controller
 from .events import (EVENT_TYPES, ActionExecuted, ConstraintDiscovered, EventBus, NovelStateDiscovered,
                      ObservationReceived, PredictionFailed, ProcedureRepeated, TaskCompleted, TransitionObserved)
+from .leakguard import LeakGuard
 from .notes import NotesMemory, NotesPlugin, ScriptedNotesLearner
 from .overlay import FastLearner, Overlay, OverlayEntry, TaskState
 from .select import Decision, decide
@@ -29,7 +31,7 @@ from .utility import ItemStats, UtilityStore
 
 __all__ = ["ActionExecuted", "BRIEF_HEAD", "Candidate", "ConstraintDiscovered", "ControlConfig", "Controller",
            "DEFAULT_KINDS", "Decision", "EVENT_TYPES", "EventBus", "FALSE", "FastLearner", "ItemStats", "KINDS",
-           "LOG_NAME", "NotesMemory", "NotesPlugin", "NovelStateDiscovered", "ObservationReceived", "Overlay",
+           "LOG_NAME", "LeakGuard", "NotesMemory", "NotesPlugin", "NovelStateDiscovered", "ObservationReceived", "Overlay",
            "OverlayEntry", "Pred", "PredictionFailed", "ProcedureRepeated", "ScriptedNotesLearner", "TRUE",
            "TaskCompleted", "TaskState", "TransitionObserved", "UNKNOWN", "UtilityStore", "consulted_sources",
            "decide", "evaluate", "source_hint", "source_kind"]

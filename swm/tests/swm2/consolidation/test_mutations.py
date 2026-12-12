@@ -1,7 +1,7 @@
 """Mutation pass: every scenario test must FAIL when the mechanism it depends on is switched off.
 
 ``SWM3_CONSOLIDATION_DISABLE=<mechanism>`` disables one mechanism of swm2.consolidation (model.MECHANISMS). For each
-(test, mechanism) pair of ``test_consolidation_v2.MUTATIONS`` the test is run in a child pytest with that variable
+(test, mechanism) pair of ``test_consolidation_v2.MUTATIONS`` and ``test_audit2_fixes.MUTATIONS`` the test is run in a child pytest with that variable
 set; the child must report exactly that test as failed. Results are written to ``mutation_report.json`` next to
 the pytest basetemp when ``SWM3_MUTATION_REPORT`` names a file."""
 from __future__ import annotations
@@ -16,20 +16,25 @@ from pathlib import Path
 import pytest
 
 from swm2.consolidation import MECHANISMS
-from test_consolidation_v2 import MUTATIONS
+from test_audit2_fixes import MUTATIONS as MUTATIONS_AUDIT2
+from test_consolidation_v2 import MUTATIONS as MUTATIONS_V2
+
+FILES = {"test_consolidation_v2.py": MUTATIONS_V2, "test_audit2_fixes.py": MUTATIONS_AUDIT2}
+MUTATIONS = {(f, t): m for f, d in FILES.items() for t, m in d.items()}
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parents[2] / "src"
 
 
-def _run(test: str, mechanism: str) -> dict:
+def _run(key: tuple[str, str], mechanism: str) -> dict:
+    file, test = key
     env = {**os.environ, "SWM3_CONSOLIDATION_DISABLE": mechanism,
            "PYTHONPATH": os.pathsep.join([str(SRC), os.environ.get("PYTHONPATH", "")])}
-    r = subprocess.run([sys.executable, "-m", "pytest", f"{HERE / 'test_consolidation_v2.py'}::{test}", "-q", "-x",
+    r = subprocess.run([sys.executable, "-m", "pytest", f"{HERE / file}::{test}", "-q", "-x",
                         "-p", "no:cacheprovider", "--tb=line"], capture_output=True, text=True, env=env, cwd=str(HERE))
     tail = [ln for ln in r.stdout.splitlines() if ln.strip()][-1] if r.stdout.strip() else r.stderr[-200:]
-    where = next((ln for ln in r.stdout.splitlines() if "test_consolidation_v2.py:" in ln), "")
-    return {"test": test, "disabled": mechanism, "returncode": r.returncode, "failed": "1 failed" in r.stdout,
+    where = next((ln for ln in r.stdout.splitlines() if f"{file}:" in ln), "")
+    return {"test": test, "file": file, "disabled": mechanism, "returncode": r.returncode, "failed": "1 failed" in r.stdout,
             "assertion": "AssertionError" in where or ": assert " in where, "where": where[-220:], "summary": tail}
 
 

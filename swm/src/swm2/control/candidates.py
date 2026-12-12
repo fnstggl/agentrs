@@ -7,7 +7,11 @@ A ``Candidate`` is the common record the controller reasons about:
     ``applies`` (predicates), status (confirmed | hypothesis | observed | provisional), support / against,
     confidence, services and ordered operations it talks about, an optional ``claim`` (key, value) used to detect
     conflicts, ``expect`` (what the executor's ACTIONS must look like for the item to count as followed), and
-    ``never`` -- the reason it may never be shown (retired, contradicted, expired, superseded, quarantined).
+    ``never`` -- the reason it may never be shown (retired, contradicted, expired, superseded, quarantined;
+    ``needs_2_episodes`` / ``workspace_state`` for a promoted overlay fact that one episode only observed or that
+    another episode contradicted; ``instance_data`` when its rendering names records of a source episode;
+    ``same_task_source`` when it was extracted from the very task being run and that is excluded).
+    ``meta["source_episodes"]``: the episodes the item came from (logged; the leak guard scans against them).
 
 Predicates return TRUE / FALSE / UNKNOWN against the observable ``TaskState`` (``evaluate``):
 
@@ -29,12 +33,21 @@ Predicates return TRUE / FALSE / UNKNOWN against the observable ``TaskState`` (`
                            Always gating: a conditional entry is shown only after the task-local evidence says it
                            holds here
 
+    decision(X)            the condition of a decision-aware experience X (``swm2.experience.decision``:
+                           ``applies_when`` / ``not_when`` over value classes of what a lookup returned) against the
+                           reads of THIS task: UNKNOWN before the lookup happened or when it shows a value no earlier
+                           run saw, TRUE / FALSE after. Always gating: a conditional plan is shown as a plan only
+                           after the lookup matched its branch; before that only its "check first" form is shown
+
 A predicate with ``gate=True`` gates an action: its candidate is shown only when the predicate is TRUE (UNKNOWN is
 not TRUE). A soft predicate that is UNKNOWN does not hide the item; it adds risk to its score. FALSE always hides.
 
 Compilation is per kind (no prose dump, no hedging words): a procedure becomes a numbered plan with slots and value
 flow, a rule one "Must / Never / Rule" line, a pitfall "If O fails with E: F", a map route "To X, in order: A -> B
-(p from ...)", a source hint "check A, then B"."""
+(p from ...)", a source hint "check A, then B". A decision item (an experience whose write depends on what a lookup
+shows, or a group of such experiences with the same lookups) becomes ONE "Check first" item: the lookups, one line
+per alternative ("if <condition> -> <write> (n/n full score)"), "otherwise decide from ...", and the call mechanics
+-- never a numbered plan; the matching branch is shown as "When <condition> ...: Plan" once ``decision`` is TRUE."""
 from __future__ import annotations
 
 import dataclasses
@@ -45,13 +58,14 @@ import re
 from collections import Counter
 from typing import Any, Callable, Iterable
 
+from swm2.experience import decision as _decision
 from swm2.experience.extract import key_parts, service_of
 from swm2.experience.serving import is_experience
 from swm2.knowledge.hygiene import identifier_tokens
 from swm2.knowledge.retrieval import tokenize
 from swm2.knowledge.schema import approx_tokens, norm_path, scope_relation, situation_match
 
-from .overlay import OverlayEntry, TaskState, violated
+from .overlay import MIN_PROMOTION_EPISODES, OverlayEntry, TaskState, violated
 from .sources import SourceHint
 
 TRUE, FALSE, UNKNOWN = "TRUE", "FALSE", "UNKNOWN"
@@ -123,6 +137,8 @@ def evaluate(pred: Pred, state: TaskState, imminent: Iterable[str] = ()) -> tupl
         return (TRUE, []) if (not last.ok and re.search(str(a), last.error, re.I)) else (FALSE, [])
     if n == "outcome":
         return _outcome(str(a), [str(v).lower() for v in (pred.arg2 or [])], state), []
+    if n == "decision":
+        return _decision.evaluate(pred.arg2 or {}, getattr(state, "obs", None))[0], []
     if n == "tool_available":
         if not state.tools:
             return UNKNOWN, []
@@ -192,17 +208,32 @@ class Candidate:
     relevance_hint: float | None = None
     meta: dict[str, Any] = dataclasses.field(default_factory=dict)
 
+    guard: Callable[["Candidate", str, int], str] | None = None  # leak guard (``swm2.control.leakguard``)
+
     def text(self, max_tokens: int) -> str:
-        return scrub(self.render(max(8, int(max_tokens)))) if self.source not in ("raw",) else \
-            self.render(max(8, int(max_tokens)))
+        """The compiled item. With a ``guard`` (stored items): the rendering is scanned against the item's source
+        episodes; it comes back unchanged, re-rendered from the item's generalized fields, or "" -- then ``never``
+        is set and the item is not shown."""
+        mt = max(8, int(max_tokens))
+        if self.source in ("raw",):
+            return self.render(mt)
+        t = scrub(self.render(mt))
+        return self.guard(self, t, mt) if self.guard is not None else t
 
     def record(self) -> dict[str, Any]:
         """The common record (without the rendered text)."""
-        return {"id": self.id, "kind": self.kind, "source": self.source, "scope": self.scope, "status": self.status,
-                "support": self.support, "against": self.against, "confidence": round(self.confidence, 4),
-                "services": list(self.services), "ops": list(self.ops)[:12],
-                "applies": [p.label() + ("!" if p.gate else "") for p in self.applies],
-                "claim": list(self.claim) if self.claim else None}
+        out = {"id": self.id, "kind": self.kind, "source": self.source, "scope": self.scope, "status": self.status,
+               "support": self.support, "against": self.against, "confidence": round(self.confidence, 4),
+               "services": list(self.services), "ops": list(self.ops)[:12],
+               "applies": [p.label() + ("!" if p.gate else "") for p in self.applies],
+               "claim": list(self.claim) if self.claim else None}
+        if self.meta.get("source_episodes") is not None:  # train / test hygiene: where the item came from
+            eps = list(self.meta["source_episodes"])
+            out["source_episodes"] = eps[:12]
+            out["same_task_source"] = list(self.meta.get("same_task_source") or [])[:12]
+        if self.meta.get("leak"):
+            out["leak"] = self.meta["leak"]
+        return out
 
 
 def scrub(text: str) -> str:
@@ -278,7 +309,11 @@ def plan_step(s: dict[str, Any], slots: dict[str, Any], *, values: bool, sources
 
 def compile_plan(p: dict[str, Any], max_tokens: int, *, detail: str = "slots",
                  annotate: Callable[[str], str] | None = None) -> str:
-    """Numbered plan of a positive experience. ``detail='abstract'``: operations and argument names only."""
+    """Numbered plan of a positive experience. ``detail='abstract'``: operations and argument names only. A
+    conditioned experience is headed by its condition (the caller shows it only once the condition holds)."""
+    when = ""
+    if _decision.state_of(p) == "conditioned" and p.get("applies_when"):
+        when = f"When {_decision.cond_text(p['applies_when'])} (it holds here): "
     pat = p.get("pattern") or []
     slots = p.get("slots") or {}
     n = int(p.get("support") or 1)
@@ -289,7 +324,7 @@ def compile_plan(p: dict[str, Any], max_tokens: int, *, detail: str = "slots",
         tiers = tiers[2:]
     text = ""
     for t in tiers:
-        head = f"Plan (worked in {n} full-score run{'s' if n != 1 else ''}"
+        head = when + f"Plan (worked in {n} full-score run{'s' if n != 1 else ''}"
         head += "; <x> = fill in, <x←stepK.field> = take it from step K's result):" if t["sources"] else \
             ("; <x> = fill in):" if t["values"] else "):")
         seen: set[str] = set()
@@ -302,6 +337,30 @@ def compile_plan(p: dict[str, Any], max_tokens: int, *, detail: str = "slots",
         more = len(pat) - t["steps"] + int(p.get("pattern_truncated") or 0)
         if more > 0:
             lines.append(f"(+{more} more steps)")
+        text = "\n".join(lines)
+        if approx_tokens(text) <= max_tokens:
+            return text
+    return cut(text, max_tokens)
+
+
+def compile_check(members: list[dict[str, Any]], max_tokens: int, *, detail: str = "slots") -> str:
+    """The "check first" form of a decision item (one experience, or the experiences of one decision group): the
+    lookups, the alternatives with their conditions and outcome counts, and the call mechanics. Never a plan."""
+    head = f"Check first ({_decision.CHECK_LINE}); look up: {_decision.lookups_text(members[0], show_key)}."
+    body = ["- " + ln for ln in _decision.branch_lines(members, show_key)]
+    body.append("- " + _decision.otherwise_text(members, show_key))
+    text = ""
+    for values in ([True, False] if detail != "abstract" else [False]) + [None]:
+        lines = [head] + body
+        if values is not None:
+            mech = []
+            for p in members:
+                seen: set[str] = set()
+                mech += [plan_step(s, p.get("slots") or {}, values=values, sources=False, seen=seen)
+                         for s in p.get("pattern") or [] if s.get("role") == "write"]
+            mech = list(dict.fromkeys(mech))[:6]
+            if mech:
+                lines.append("Call mechanics (how the calls are made, not which one to make): " + "; ".join(mech))
         text = "\n".join(lines)
         if approx_tokens(text) <= max_tokens:
             return text
@@ -435,7 +494,50 @@ def _stable(*parts: Any) -> str:
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:10]
 
 
-def experience_candidates(entry: Any, cfg: Any, annotate: Callable[[str], str] | None = None) -> list[Candidate]:
+def _search_text(p: dict[str, Any]) -> str:
+    enr = p.get("enrichment") or {}
+    keys = [s["key"] for s in p.get("pattern") or []]
+    return " ".join([str(p.get("goal") or ""), str(enr.get("goal") or ""), " ".join(p.get("services") or []) * 2,
+                     " ".join(p.get("entities") or []) * 2, " ".join(k.replace("{id}", " ") for k in keys)]
+                    + [c.get("claim", "") for c in enr.get("applies_when", [])])
+
+
+def _payload_episodes(ps: Iterable[dict[str, Any]]) -> list[str]:
+    """Episode ids of the sources (origin, support, contrast) of experience payloads."""
+    return list(dict.fromkeys(str(s.get("episode")) for p in ps for s in p.get("sources") or [] if s.get("episode")))
+
+
+def check_candidate(cid: str, members: list[tuple[Any, dict[str, Any]]], cfg: Any) -> Candidate:
+    """The "check first" item of one decision-aware experience or of a decision group (``members``: (entry,
+    payload), best supported first)."""
+    ps = [p for _, p in members]
+    services = tuple(dict.fromkeys(s for p in ps for s in p.get("services") or []))
+    reads = [r["key"] for r in (ps[0].get("decision") or {}).get("reads") or []]
+    support = sum(int(p.get("support") or 1) for p in ps)
+    against = sum(1 for p in ps for r in p.get("decision_evidence") or []
+                  if r.get("label") == "contrast_same_write")
+    status = "confirmed" if any(e.status == "confirmed" for e, _ in members) else "hypothesis"
+    return Candidate(
+        id=cid, kind=K_PROCEDURE, source="experience", scope=norm_path(ps[0].get("scope") or ""),
+        render=lambda mt, ps=ps: compile_check(ps, mt, detail=cfg.plan_detail),
+        search_text=" ".join(_search_text(p) for p in ps),
+        applies=[Pred("service_available", s) for s in services] + [Pred("no_write_yet")],
+        status=status, support=support, against=against, confidence=laplace(support, against),
+        services=services, ops=tuple(reads) + tuple(k for p in ps for k in (p.get("decision") or {}).get("writes") or []),
+        expect={"type": "check", "keys": reads,
+                "branches": [{"id": e.id, "keys": [s["key"] for s in p.get("pattern") or []
+                                                   if s.get("role") == "write"]} for e, p in members]},
+        meta={"payload": ps[0], "payloads": ps, "members": [e.id for e, _ in members], "decision_item": True,
+              "source_episodes": _payload_episodes(ps),
+              **({"utility_id": members[0][0].id} if len(members) == 1 else {})})
+
+
+def experience_candidates(entry: Any, cfg: Any, annotate: Callable[[str], str] | None = None,
+                          grouped: bool = False) -> list[Candidate]:
+    """Candidates of one experience entry. A positive experience gives a plan (id = the entry's) unless its decision
+    state forbids one (``decision_ambiguous`` / ``conditional_unknown``); a ``conditioned`` plan is gated by
+    ``decision``. Unless ``grouped`` (the caller builds one item for the whole decision group) a conditioned,
+    ambiguous or conditional-unknown experience also gives its "check first" item ``<id>#check``."""
     p = entry.payload
     scope = norm_path(p.get("scope") or "")
     services = tuple(p.get("services") or ())
@@ -443,21 +545,25 @@ def experience_candidates(entry: Any, cfg: Any, annotate: Callable[[str], str] |
     srcs = p.get("sources") or []
     out: list[Candidate] = []
     enr = p.get("enrichment") or {}
-    if p.get("polarity") == "positive" and p.get("pattern"):
+    state = _decision.state_of(p) if p.get("polarity") == "positive" else "n/a"
+    if p.get("polarity") == "positive" and p.get("pattern") and state in ("conditioned",) + _decision.CHECK_FIRST \
+            and not grouped:
+        out.append(check_candidate(f"{entry.id}#check", [(entry, p)], cfg))
+    if p.get("polarity") == "positive" and p.get("pattern") and _decision.plan_allowed(p):
         keys = tuple(s["key"] for s in p["pattern"])
         writes = tuple(s["key"] for s in p["pattern"] if s.get("role") == "write") or keys
         against = sum(1 for s in srcs if s.get("role") == "contrast" and float(s.get("score") or 0.0) < 1.0)
-        text = " ".join([str(p.get("goal") or ""), str(enr.get("goal") or ""), " ".join(services) * 2,
-                         " ".join(p.get("entities") or []) * 2,
-                         " ".join(k.replace("{id}", " ") for k in keys)]
-                        + [c.get("claim", "") for c in enr.get("applies_when", [])])
+        text = _search_text(p)
+        gate = [Pred("decision", entry.id, True, p)] if state == "conditioned" else []
         out.append(Candidate(
             id=entry.id, kind=K_PROCEDURE, source="experience", scope=scope,
             render=lambda mt, p=p: compile_plan(p, mt, detail=cfg.plan_detail, annotate=annotate),
-            search_text=text, applies=[Pred("service_available", s) for s in services] + [Pred("open", writes)],
+            search_text=text,
+            applies=[Pred("service_available", s) for s in services] + [Pred("open", writes)] + gate,
             status=entry.status, support=support, against=against, confidence=laplace(support, against),
             services=services, ops=keys, expect={"type": "plan", "keys": list(keys)},
-            meta={"payload": p, "signature": str(p.get("signature", ""))[:16]}))
+            meta={"payload": p, "signature": str(p.get("signature", ""))[:16],
+                  "source_episodes": _payload_episodes([p])}))
     for n, pf in enumerate(p.get("pitfalls") or []):
         fix = pf.get("fix")
         if not fix:
@@ -476,21 +582,28 @@ def experience_candidates(entry: Any, cfg: Any, annotate: Callable[[str], str] |
             claim=(f"pitfall|{key}|{cls}", _stable(fix.get("kind"), fix.get("key"), fix.get("added"),
                                                    fix.get("removed"), fix.get("changed"))),
             expect={"type": "fix", "failed_key": key, "key": str(fix.get("key") or key),
-                    "added": [_arg_name(x) for x in fix.get("added") or []]}))
+                    "added": [_arg_name(x) for x in fix.get("added") or []]},
+            meta={"source_episodes": _payload_episodes([p]), "pitfall": pf}))
     return out
 
 
-def add_source_instructions(cands: Iterable[Candidate], instruction_of: dict[str, str], limit: int = 3) -> int:
+def add_source_instructions(cands: Iterable[Candidate], instruction_of: dict[str, str], limit: int = 3,
+                            skip: Iterable[str] = ()) -> int:
     """Task similarity for experiences. An experience's stored goal is structural (it holds no task wording), so
     the instructions of the full-score episodes it came from -- read from the raw episode records -- join its
-    SEARCH text. They are used for matching only: never rendered, never logged. -> number of candidates enriched."""
+    SEARCH text. They are used for matching only: never rendered, never logged. ``skip``: episodes whose
+    instruction is never used -- the running episode and every episode of the SAME TASK REF as the running task
+    (a re-run of a source task must not find its experience through its own earlier wording).
+    -> number of candidates enriched."""
+    skip = set(skip)
+    instruction_of = {k: v for k, v in instruction_of.items() if k not in skip}
     n = 0
     for c in cands:
         p = c.meta.get("payload")
         if not isinstance(p, dict) or c.kind != K_PROCEDURE:
             continue
         texts = []
-        for s in p.get("sources") or []:
+        for s in [x for q in (c.meta.get("payloads") or [p]) for x in q.get("sources") or []]:
             if s.get("role") in (None, "origin", "support") and float(s.get("score") or 0.0) >= 1.0:
                 t = instruction_of.get(str(s.get("episode")))
                 if t:
@@ -503,7 +616,20 @@ def add_source_instructions(cands: Iterable[Candidate], instruction_of: dict[str
     return n
 
 
-def entry_candidate(e: Any, known_services: set[str]) -> Candidate:
+def overlay_fact_reason(e: Any, episodes: list[str]) -> str:
+    """Why a fact promoted from a task-local overlay (``Controller.promote``) may not be served yet / at all:
+    it needs observations in >= ``MIN_PROMOTION_EPISODES`` distinct episodes (one episode says what ONE workspace
+    does), and a fact that another episode contradicted is workspace state, which is never served as general."""
+    ctl = (e.meta or {}).get("control") or {}
+    if not isinstance(ctl, dict) or ctl.get("origin") != "overlay":
+        return ""
+    if e.evidence_against or ctl.get("workspace_state"):
+        return "workspace_state"
+    return "" if len(episodes) >= MIN_PROMOTION_EPISODES else f"needs_{MIN_PROMOTION_EPISODES}_episodes"
+
+
+def entry_candidate(e: Any, known_services: set[str], episode_of: Callable[[str], str] | None = None,
+                    known_episodes: Any = None) -> Candidate:
     ctl = (e.meta or {}).get("control") or {}
     text = f"{e.brief} {e.scope.when} {' '.join(e.tags)}"
     toks = set(tokenize(f"{e.brief} {e.body[:600]}")) | {t.lower() for t in re.findall(r"[A-Za-z]+", e.brief)}
@@ -511,8 +637,16 @@ def entry_candidate(e: Any, known_services: set[str]) -> Candidate:
     ops = tuple(ctl.get("ops") or dict.fromkeys(_KEY_IN_TEXT.findall(f"{e.brief} {e.body[:600]}")))
     applies = [Pred("service_available", s) for s in services]
     for a in ctl.get("applies") or []:
-        applies.append(Pred(str(a.get("pred")), a.get("arg"), bool(a.get("gate", True)), a.get("arg2")))
+        arg2 = a.get("arg2")
+        if arg2 is None and ctl.get("origin") == "overlay" and ctl.get("overlay_kind") == "requires_field" \
+                and a.get("pred") == "failing":
+            arg2 = (ctl.get("expect") or {}).get("field")  # only when the error names THAT field
+        applies.append(Pred(str(a.get("pred")), a.get("arg"), bool(a.get("gate", True)), arg2))
     applies += conditional_preds(e)
+    ev_ids = list(e.derived_from or []) + list(e.evidence_for or [])
+    eps = list(dict.fromkeys(episode_of(x) for x in ev_ids)) if episode_of is not None else []
+    if known_episodes is not None:
+        eps = [x for x in eps if x in known_episodes]
     kind = ENTRY_KIND.get(e.kind, "fact")
     has_src = 1 if e.derived_from else 0
     conf = float(e.confidence) if e.confidence is not None else laplace(e.n_for + has_src, e.n_against)
@@ -526,7 +660,8 @@ def entry_candidate(e: Any, known_services: set[str]) -> Candidate:
                      applies=applies, status=e.status, support=e.n_for + has_src, against=e.n_against,
                      confidence=conf, services=services, ops=ops,
                      claim=(str(claim[0]), str(claim[1])) if claim else None,
-                     expect=dict(ctl.get("expect") or {}))
+                     expect=dict(ctl.get("expect") or {}),
+                     never=overlay_fact_reason(e, eps), meta={"source_episodes": eps})
 
 
 def never_reason(e: Any, now_t: int | None, quarantined: set[str]) -> str:
@@ -565,6 +700,30 @@ def repo_candidates(view: Any, scope: str, *, context: dict[str, Any] | None, no
     inside: list[Candidate] = []
     outside: list[Candidate] = []
     skipped: Counter[str] = Counter()
+    episode_of, known_eps = None, None
+    try:  # evidence id -> episode (the repository's own mapping), for source episodes and the promotion rule
+        from swm2.knowledge.hygiene import EpisodeIndex  # noqa: PLC0415
+        _ix = EpisodeIndex(view)
+        episode_of, known_eps = _ix.episode_of, set(_ix.by_key)
+    except Exception:  # noqa: BLE001 -- no index: items carry no source episodes
+        pass
+    # decision groups: the servable in-scope experiences that looked at the same things before different writes
+    groups: dict[str, list[Any]] = {}
+    for e in sorted(entries, key=lambda x: x.id):
+        if not is_experience(e) or e.payload.get("polarity") != "positive" or not e.payload.get("pattern"):
+            continue
+        g = str((e.payload.get("decision") or {}).get("group") or "")
+        own = norm_path(e.payload.get("scope") or "")
+        from swm2.knowledge.schema import Scope as _Scope  # noqa: PLC0415
+        rel = scope_relation(_Scope(paths=[own]) if own else _Scope(), q) if q else "any"
+        if g and rel not in (None, "excluded") and _decision.state_of(e.payload) in ("conditioned",) + \
+                _decision.CHECK_FIRST and not never_reason(e, now_t, quarantined):
+            groups.setdefault(g, []).append(e)
+    groups = {g: sorted(es, key=lambda e: (-int(e.payload.get("support") or 1), e.id))
+              for g, es in groups.items() if len(es) >= 2}
+    grouped = {e.id for es in groups.values() for e in es}
+    for g, es in sorted(groups.items()):
+        inside.append(check_candidate(f"dg:{g}", [(e, e.payload) for e in es], cfg))
     for e in sorted(entries, key=lambda x: x.id):
         xp = is_experience(e)
         if e.kind == "example" and not xp:
@@ -581,14 +740,15 @@ def repo_candidates(view: Any, scope: str, *, context: dict[str, Any] | None, no
             skipped["out_of_scope" if rel in (None, "excluded") else "situation"] += 1
             continue
         why = never_reason(e, now_t, quarantined)
-        cands = experience_candidates(e, cfg, annotate) if xp else [entry_candidate(e, known)]
+        cands = experience_candidates(e, cfg, annotate, grouped=e.id in grouped) if xp else \
+            [entry_candidate(e, known, episode_of, known_eps)]
         if xp:
             for c in cands:
                 c.applies = c.applies + conditional_preds(e)
         if xp and not cands:
             skipped["experience_without_plan_or_fix"] += 1
         for c in cands:
-            c.never = why or ("quarantined" if c.id in quarantined else "")
+            c.never = why or ("quarantined" if c.id in quarantined else "") or c.never
             c.conflicts = tuple(sorted(conflicts.get(e.id, ())))
             if in_scope:
                 inside.append(c)
@@ -753,8 +913,8 @@ class LexIndex:
         return out
 
 
-__all__ = ["Candidate", "FALSE", "LexIndex", "add_source_instructions", "conditional_preds", "Pred", "STATUS_PRIOR", "TRUE", "UNKNOWN", "clean", "compile_fact",
+__all__ = ["Candidate", "FALSE", "check_candidate", "compile_check", "LexIndex", "add_source_instructions", "conditional_preds", "Pred", "STATUS_PRIOR", "TRUE", "UNKNOWN", "clean", "compile_fact",
            "compile_op", "compile_pitfall", "compile_plan", "compile_route", "compile_rule", "compile_trajectory",
            "cut", "entry_candidate", "evaluate", "experience_candidates", "hint_candidate", "laplace",
-           "never_reason", "overlay_candidates", "overlay_text", "repo_candidates", "scrub", "show_key",
+           "never_reason", "overlay_candidates", "overlay_fact_reason", "overlay_text", "repo_candidates", "scrub", "show_key",
            "skill_candidates", "smap_candidates", "trajectory_candidates"]

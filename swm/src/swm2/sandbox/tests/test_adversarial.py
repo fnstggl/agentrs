@@ -424,7 +424,7 @@ def test_memory_blowup_cgroup_and_rlimit():
     except MemoryError:
         print("RESULT=" + json.dumps("MemoryError after %d MiB" % (128 * len(chunks))))
     '''
-    rc, data, _, err = sbx(code, limits=Limits(wall_s=20, mem_mb=None, as_mb=300))
+    rc, data, _, err = sbx(code, limits=Limits(wall_s=20, mem_mb=None, as_mb=300, unlimited=True))
     assert rc == 0 and data.startswith("MemoryError"), (rc, data, err)
     rc, data, _, err = sbx(code, limits=Limits(wall_s=20, mem_mb=256, as_mb=None))
     assert data != "ALLOCATED_2G"

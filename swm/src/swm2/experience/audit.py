@@ -8,7 +8,8 @@ of ``ckpt/state.json``. (Parked records of killed tasks are not episodes; they a
 episode is the raw record's, else the trace's, else the episode entry's.
 
 Violations (``problem``):
-* queue and records -- ``raw_unreadable`` (a file under raw/ is not a record); ``raw_differs_from_trace``;
+* queue and records -- ``raw_unreadable`` (a file under raw/ is not a record); ``raw_differs_from_trace`` (score,
+  number of transitions, instruction, or a trace marked ``learn: false`` whose record is not);
   ``job_missing`` / ``job_not_done`` (a full-score or unknown-score episode without a well-formed ``done`` extract
   job: failed, pending, malformed or absent); ``outcome_score_stale``.
 * accounting -- every full-score episode is accounted for in exactly one way: **own** (origin of exactly one
@@ -18,7 +19,7 @@ Violations (``problem``):
 * skips, recomputed from the raw record -- ``skip_reason_invalid``: ``frozen`` only for a ``learn=False`` record,
   ``no_successful_actions`` only when no transition succeeded, ``failed_no_errors`` only for a lower score without
   an errored transition, ``failed_errors_without_fix_or_terminal_action`` only for a lower score with one;
-  ``frozen_episode_stored``.
+  ``frozen_episode_stored`` (an experience lists an episode whose record or trace is marked ``learn: false``).
 * polarity -- ``failed_episode_stored_as_positive``, ``full_score_episode_stored_as_negative``,
   ``source_score_mismatch``, ``contrast_not_full_score``, ``contrast_without_error`` (a contrast episode whose
   trace has no failed call of the pitfall's operation followed by the fix), ``duplicate_signature`` (two served
@@ -27,10 +28,27 @@ Violations (``problem``):
   ``evidence_unresolved`` / ``evidence_count_mismatch`` / ``evidence_key_mismatch`` /
   ``evidence_outcome_mismatch`` / ``evidence_out_of_order``: the origin's cited transitions must be the pattern's
   steps, in order, with matching action keys (``{id}`` = one route segment) and outcomes (ok for a positive
-  pattern and ``works``, failed for ``fails``); ``payload_not_reproducible``: extraction of the origin record does
-  not yield the stored pattern / slots / goal / consulted sources.
+  pattern and ``works``, failed for ``fails``).
+* reproduction (every experience that is not retired, whatever version its payload claims) -- the raw records are
+  extracted again by this version, with the structural constants that re-extraction of the records itself attests
+  (no outcome file is read for it), and EVERYTHING that can be served is compared:
+  ``extraction_version_not_current`` (a payload of another extraction version: nothing re-extracted it; only a
+  tombstone may keep an old version); ``payload_not_reproducible`` (``fields``: any field of the payload that
+  differs from the re-extracted candidate, a field the extractor does not produce, pitfalls that are not the
+  origin's plus those of the supporting episodes); ``support_not_reproducible`` (``support`` is not the number of
+  source episodes, or a supporting episode's own extraction does not yield this signature);
+  ``brief_not_reproducible`` / ``body_not_reproducible`` (not ``brief_of`` / ``body_of`` of the payload);
+  ``decision_not_reproducible`` (version-3 decision fields: the cases are re-extracted from the raw records,
+  grouped as the pipeline's decision pass does (``decision.groups_of``), induced and applied again; the stored
+  fields must equal the result, or its values-free check-first form when the hygiene gate refuses the values);
+  ``enrichment_unverified`` (an enrichment without a done enrich job of a source episode for this experience, of
+  another enrichment version, or one that ``enrich.validate`` does not accept against that episode's record).
+* held negatives -- ``held_unmatched`` (a file under held/ that no outcome of its episode lists, or whose episode
+  has no raw record), ``held_not_reproducible`` (the candidate is not what extraction of the record yields),
+  ``held_leak`` (a leak finding or an identifier in the candidate).
 * leaks -- ``leak``: a finding of the independent re-scan (``leaks.scan``) of goal, brief, body, rendering and
-  payload against the source records; ``identifier_in_served_text``.
+  payload against the source records, with the evidence for structural constants recomputed from the raw records
+  by ``leaks.Evidence`` (not the extractor's attestation logic); ``identifier_in_served_text``.
 
 Also reported (not violations by themselves): malformed job files still in the queue, quarantined files, held
 negatives, jobs by state, tombstones, extraction versions.
@@ -39,6 +57,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -46,11 +65,20 @@ from typing import Any
 from swm2.knowledge import Repository
 from swm2.knowledge.hygiene import identifier_tokens, policy_of
 
+from . import decision as _decision
+from . import enrich as _enrich
 from . import leaks
 from .extract import (SKIP_FAILED_NO_CAUSE, SKIP_FAILED_NO_ERRORS, SKIP_FROZEN, SKIP_NO_ACTIONS, VERSION, Attest,
                       extract, key_matches, slots_in)
-from .serving import SERVED_STATUSES, all_experiences, render
+from .serving import SERVED_STATUSES, all_experiences, body_of, brief_of, render
 from .store import RAW_FORMAT, ExperienceFiles, read_json, record_id_of, safe_name
+
+# fields of a positive payload that the decision pass sets (compared separately, ``decision_not_reproducible``)
+DECISION_FIELDS = ("decision", "decision_state", "applies_when", "not_when", "decision_ambiguous",
+                   "conditional_unknown", "alternatives", "decision_evidence")
+# fields that are not a function of the origin record alone
+_MERGED = ("sources", "support", "pitfalls", "contrast", "enrichment") + DECISION_FIELDS
+_SLOT_NUM = re.compile(r"<([a-z]+)_\d+>")
 
 
 def _score(x: Any) -> float | None:
@@ -131,6 +159,169 @@ def _shows_error(raw: dict[str, Any], pf: dict[str, Any]) -> bool:
     return False
 
 
+def _anon(x: Any) -> Any:
+    if isinstance(x, dict):
+        return {_anon(k): _anon(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_anon(v) for v in x]
+    return _SLOT_NUM.sub(r"<\1>", x) if isinstance(x, str) else x
+
+
+class _Reextraction:
+    """Extraction of the store's raw records, done again here: first without any cross-episode evidence (what each
+    record attests by itself), then with the evidence all of them attest together."""
+
+    def __init__(self, raws: dict[str, dict[str, Any]], extracted: set[str], full: float) -> None:
+        self.raws, self.full = raws, full
+        self.attest = Attest()
+        for ev, raw in raws.items():
+            if ev in extracted:  # the records the pipeline has extracted so far are the ones it can rely on
+                self.attest.add(str(raw.get("ref") or ev), extract(raw, full_score=full)["attest"])
+        self._res: dict[str, dict[str, Any]] = {}
+
+    def of(self, ev: str) -> dict[str, Any]:
+        if ev not in self._res:
+            self._res[ev] = extract(self.raws[ev], full_score=self.full, attest=self.attest)
+        return self._res[ev]
+
+    def candidate(self, ev: str, signature: Any) -> dict[str, Any] | None:
+        if ev not in self.raws:
+            return None
+        return next((c for c in self.of(ev)["experiences"] if c.get("signature") == signature), None)
+
+    def groups(self, extracted: set[str]) -> dict[str, dict[str, Any]]:
+        cases = []
+        for ev in sorted(extracted & set(self.raws)):
+            raw = self.raws[ev]
+            c = _decision.case_row(self.of(ev).get("decision"), ev, raw.get("ref"), raw.get("t"),
+                                   (raw.get("feedback") or {}).get("id"))
+            if c is not None:
+                cases.append(c)
+        return _decision.groups_of(cases)
+
+
+def _check_reproduction(e: Any, rx: _Reextraction, groups: dict[str, dict[str, Any]],
+                        jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Everything served of one experience against what the raw records yield now (module docstring)."""
+    p = e.payload
+    out: list[dict[str, Any]] = []
+    if p.get("extraction_version") != VERSION:
+        out.append({"problem": "extraction_version_not_current", "experience": e.id,
+                    "version": str(p.get("extraction_version"))})
+    srcs = [s for s in p.get("sources") or [] if s.get("role") != "contrast"]
+    origin = next((s for s in srcs if s.get("role", "origin") == "origin"), None)
+    c = rx.candidate(origin.get("episode"), p.get("signature")) if origin is not None else None
+    if c is None:
+        if origin is not None and origin.get("episode") in rx.raws:
+            out.append({"problem": "payload_not_reproducible", "experience": e.id, "fields": ["signature"]})
+        return out
+    diff = sorted(k for k in set(c) | set(p) if k not in _MERGED and c.get(k) != p.get(k))
+    # ---- sources and support
+    episodes = [s.get("episode") for s in p.get("sources") or []]
+    if p.get("support") != len(set(episodes)) or len(episodes) != len(set(episodes)):
+        out.append({"problem": "support_not_reproducible", "experience": e.id, "support": p.get("support"),
+                    "sources": len(set(episodes))})
+    want_src = {k: v for k, v in c["sources"][0].items()}
+    if {k: origin.get(k) for k in want_src} != want_src:
+        diff.append("sources")
+    pitfalls = list(c.get("pitfalls") or [])
+    for s in srcs:
+        if s is origin:
+            continue
+        sc = rx.candidate(s.get("episode"), p.get("signature"))
+        if sc is None:
+            if s.get("episode") in rx.raws:
+                out.append({"problem": "support_not_reproducible", "experience": e.id, "episode": s.get("episode")})
+            continue
+        if p.get("polarity") == "positive":
+            have = {pf.get("signature") for pf in pitfalls}  # as the pipeline adds them: at most 8, in source order
+            pitfalls += [_anon(pf) for pf in sc.get("pitfalls") or []
+                         if pf.get("signature") not in have][:max(0, 8 - len(pitfalls))]
+    if (p.get("pitfalls") or []) != pitfalls:
+        diff.append("pitfalls")
+    if diff:
+        out.append({"problem": "payload_not_reproducible", "experience": e.id, "fields": sorted(set(diff))})
+    # ---- decision fields (version 3): what the decision pass gives a SERVED positive experience
+    if p.get("polarity") == "positive" and e.status in SERVED_STATUSES:
+        fresh = c.get("decision") or {}
+        base = {**p, "decision": fresh}
+        want = _decision.apply(base, groups.get(str(p.get("signature"))))
+        # the form the pipeline stores when the hygiene gate refuses the induced values: check-first, no values
+        bare = _decision.apply({**base, "decision": {**fresh, "reads": [{**r, "observed": {}}
+                                                                        for r in fresh.get("reads") or []]}}, None)
+        bare.update(decision_state="ambiguous", decision_ambiguous=True, conditional_unknown=False)
+        bad = [k for k in DECISION_FIELDS if p.get(k) != want.get(k)]
+        if bad and any(p.get(k) != bare.get(k) for k in DECISION_FIELDS):
+            out.append({"problem": "decision_not_reproducible", "experience": e.id, "fields": bad})
+    elif p.get("polarity") != "positive" and any(k in p for k in DECISION_FIELDS):
+        out.append({"problem": "decision_not_reproducible", "experience": e.id,
+                    "fields": [k for k in DECISION_FIELDS if k in p]})
+    # ---- brief and body are functions of the payload
+    if e.brief != brief_of(p):
+        out.append({"problem": "brief_not_reproducible", "experience": e.id})
+    # the slot table is rendered in dictionary order: extraction order when the entry was written, key order once
+    # the repository has been reloaded -- the body may be either rendering of the same payload
+    as_written = {**p, "slots": {n: (p.get("slots") or {})[n] for n in c.get("slots") or {} if n in (p.get("slots") or {})}}
+    if e.body not in (body_of(p), body_of(as_written)):
+        out.append({"problem": "body_not_reproducible", "experience": e.id})
+    # ---- enrichment: a done enrich job of a source episode, and a claim set the validator accepts again
+    if "enrichment" in p:
+        enr = p.get("enrichment")
+        why = ""
+        src_ev = enr.get("source") if isinstance(enr, dict) else None
+        if not isinstance(enr, dict) or not src_ev:
+            why = "no_source_episode"
+        elif src_ev not in episodes or src_ev not in rx.raws:
+            why = "source_is_not_a_source_episode"
+        elif str(enr.get("version")) != _enrich.ENRICH_VERSION:
+            why = "enrichment_version"
+        elif not any(j.get("kind") == "enrich" and j.get("episode_id") == src_ev and j.get("state") == "done"
+                     and (j.get("result") or {}).get("outcome") == "enriched"
+                     and (j.get("result") or {}).get("experience_id") == e.id for j in jobs):
+            why = "no_done_enrich_job"
+        else:
+            claims = {k: v for k, v in enr.items() if k not in ("source", "version")}
+            try:
+                ok = _enrich.validate(claims, rx.raws[src_ev], {k: v for k, v in p.items() if k != "enrichment"})
+                why = "" if ok == claims else "not_what_validation_accepts"
+            except _enrich.EnrichmentRejected as ex:
+                why = f"rejected: {ex.kind}"
+        if why:
+            out.append({"problem": "enrichment_unverified", "experience": e.id, "why": why})
+    return out
+
+
+def _check_held(files: ExperienceFiles, rx: _Reextraction, evidence: Any) -> list[dict[str, Any]]:
+    """Held negative candidates: each one is listed by its episode's outcome, is what extraction of the record
+    yields, and holds no identifier of its episode."""
+    out: list[dict[str, Any]] = []
+    for path, h in files.held():
+        name = f"held/{path.name}"
+        ev, xid, cand = h.get("episode_id"), h.get("experience_id"), h.get("candidate")
+        raw = rx.raws.get(ev) if isinstance(ev, str) else None
+        oc = files.outcome(ev) if isinstance(ev, str) else None
+        if raw is None or not isinstance(cand, dict) or not any(
+                r.get("experience_id") == xid and r.get("outcome") == "held" for r in (oc or {}).get("results", [])):
+            out.append({"problem": "held_unmatched", "file": name})
+        elif rx.candidate(ev, cand.get("signature")) != cand:
+            out.append({"problem": "held_not_reproducible", "file": name})
+        if not isinstance(cand, dict):
+            continue
+        try:
+            brief, body, text = brief_of(cand), body_of(cand), render(cand, 100000)
+        except Exception:  # noqa: BLE001 -- a malformed candidate cannot be rendered: scan its strings as they are
+            brief, body, text = "", "", json.dumps(cand, default=str, ensure_ascii=False)
+        found = leaks.scan(cand, brief, body, [raw] if raw is not None else [], evidence, text)
+        strings = " ".join(str(x) for _, x in leaks._strings(leaks.reusable_part(cand)))  # noqa: SLF001
+        if leaks._MAIL.search(strings) and not any(f["class"] == "email" for f in found):  # noqa: SLF001
+            found.append({"class": "email", "where": "candidate"})
+        for f in found:
+            out.append({"problem": "held_leak", "file": name, **f})
+        if identifier_tokens(" ".join([brief, str(cand.get("goal") or "")])):
+            out.append({"problem": "held_leak", "file": name, "class": "identifier", "where": "goal"})
+    return out
+
+
 def audit(system_root: str | Path, repo: Any = None) -> dict[str, Any]:
     root = Path(system_root)
     files = ExperienceFiles(root)
@@ -183,7 +374,8 @@ def audit(system_root: str | Path, repo: Any = None) -> dict[str, Any]:
         tr, raw = d["trace"], d["raw"]
         if tr is not None and raw is not None and (
                 sc.get("raw") != sc.get("trace") or len(raw["transitions"]) != len(tr.get("transitions") or [])
-                or str(raw.get("instruction") or "")[:3000] != str(tr.get("instruction") or "")[:3000]):
+                or str(raw.get("instruction") or "")[:3000] != str(tr.get("instruction") or "")[:3000]
+                or (tr.get("learn") is False and raw.get("learn") is not False)):  # the frozen marker was dropped
             violations.append({"problem": "raw_differs_from_trace", "episode": ev})
     # ------------------------------------------------------------ experiences
     exps = all_experiences(repo, statuses=None)
@@ -191,13 +383,10 @@ def audit(system_root: str | Path, repo: Any = None) -> dict[str, Any]:
     own: dict[str, list[str]] = {}
     support: dict[str, list[str]] = {}
     listed: dict[str, list[str]] = {}
-    attest = Attest()
-    for ev, raw in raws.items():
-        attest.add(str(raw.get("ref") or ev), leaks.world_items(leaks.World(raw)))
-    stored_attest = Attest()
-    for oc in files.outcomes():
-        if oc.get("episode_id"):
-            stored_attest.add(str(oc.get("ref") or oc["episode_id"]), oc.get("attest"))
+    evidence = leaks.Evidence(raws.values())  # this module's own reading of the raw records
+    extracted = {str(oc["episode_id"]) for oc in files.outcomes() if oc.get("episode_id")}
+    rx = _Reextraction(raws, extracted, full)
+    groups = rx.groups(extracted)
     served_sigs: dict[str, list[str]] = {}
     for e in exps:
         p = e.payload
@@ -221,7 +410,7 @@ def audit(system_root: str | Path, repo: Any = None) -> dict[str, Any]:
                     violations.append({"problem": "contrast_without_error", "experience": e.id, "episode": ev})
                 continue
             listed.setdefault(ev, []).append(e.id)
-            if (raws.get(ev) or {}).get("learn") is False:
+            if (raws.get(ev) or {}).get("learn") is False or ((episodes[ev].get("trace") or {}).get("learn") is False):
                 violations.append({"problem": "frozen_episode_stored", "experience": e.id, "episode": ev})
             if pos:
                 if not is_full:
@@ -246,19 +435,15 @@ def audit(system_root: str | Path, repo: Any = None) -> dict[str, Any]:
                       key=lambda s: s.get("role") != "origin")
         src_raws = [raws[s["episode"]] for s in srcs if s.get("episode") in raws]
         text = render(p, 100000)
-        for f in leaks.scan(p, e.brief, e.body, src_raws, attest, text):
+        have = {r["episode_id"] for r in src_raws}
+        ev_raws = [raws[x["episode"]] for x in p.get("decision_evidence") or []
+                   if x.get("episode") in raws and x["episode"] not in have]
+        for f in leaks.scan(p, e.brief, e.body, src_raws, evidence, text, evidence_raws=ev_raws):
             violations.append({"problem": "leak", "experience": e.id, **f})
         if identifier_tokens(e.brief) or identifier_tokens(str(p.get("goal") or "")):
             violations.append({"problem": "identifier_in_served_text", "experience": e.id})
-        # ---- the stored reusable part is what extraction of the origin record yields
-        origin = next((s for s in srcs if s.get("role", "origin") == "origin"), None)
-        if origin is not None and origin.get("episode") in raws and p.get("extraction_version") == VERSION:
-            cands = extract(raws[origin["episode"]], full_score=full, attest=stored_attest)["experiences"]
-            c = next((c for c in cands if c.get("signature") == p.get("signature")), None)
-            diff = ["signature"] if c is None else [k for k in ("pattern", "slots", "goal", "consulted", "services",
-                                                                 "entities", "polarity") if c.get(k) != p.get(k)]
-            if diff:
-                violations.append({"problem": "payload_not_reproducible", "experience": e.id, "fields": diff})
+        violations += _check_reproduction(e, rx, groups, jobs)
+    violations += _check_held(files, rx, evidence)
     for sig, ids in served_sigs.items():
         if len(ids) > 1:
             violations.append({"problem": "duplicate_signature", "experiences": sorted(ids)})

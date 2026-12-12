@@ -22,6 +22,12 @@ def dump(smap: SMap, app: str | None = None, limit: int = 40, values: bool = Fal
     L.append("detail: " + ", ".join(f"{k}={c[k]}" for k in ("operations_observed", "operations_documented_only",
                                                             "operations_with_params", "entity_fields", "failure_modes",
                                                             "fixes", "side_effects", "split_transitions", "changes")))
+    kinds: dict[str, int] = {}
+    for ch in m["changes"]:
+        kinds[ch["kind"]] = kinds.get(ch["kind"], 0) + 1
+    L.append(f"builder: {m.d.get('builder', 1)}  provisional operations: {c['operations_provisional']}  "
+             f"re-keyed: {len(m.d.get('rekeyed', []))}  change events: "
+             + (", ".join(f"{k}={n}" for k, n in sorted(kinds.items())) or "none"))
     for a in sorted(m["apps"]):
         if app and a != app:
             continue

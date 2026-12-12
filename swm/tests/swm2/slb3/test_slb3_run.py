@@ -193,7 +193,9 @@ def test_experiences_are_extracted_with_slots_not_instance_values(slb_run, capsy
         assert not _INSTANCE_ID.search(body), body                                    # no instance value anywhere
         assert not _INSTANCE_ID.search(brief)
     rows = _jsonl(slb_run["base"] / "out" / "serving_R2_r1.jsonl")
-    assert any(r["xp"] == "failed_no_errors" for r in rows)       # a wrong decision without an error: nothing extracted
+    # a wrong decision without an error: since extraction version 3 a labelled contrast record of the decision
+    # group of the write it took (before: skipped as ``failed_no_errors``, nothing learned)
+    assert any("negative:contrast" in str(r["xp"]) for r in rows)
     assert any(str(r["xp"]).startswith("positive:") for r in rows)
     assert any(str(r["xp"]).startswith("negative:") for r in rows)
     with capsys.disabled():

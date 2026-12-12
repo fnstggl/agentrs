@@ -3,7 +3,8 @@
     1 generation     tf-idf relevance of every pool candidate to the query (the task instruction; the recall tool's
                      query) and structural match on services named in the instruction or seen so far
     2 filters        kind enabled, never-shown status (retired / contradicted / expired / superseded / quarantined),
-                     already shown or withdrawn in this task, confidence >= min_confidence
+                     already shown or withdrawn in this task, in conflict with (or a repetition of) something
+                     ALREADY SHOWN in this task at an earlier decision point, confidence >= min_confidence
     3 applicability  every predicate against the observable state: any FALSE rejects; a gating predicate that is
                      UNKNOWN rejects (UNKNOWN is not TRUE); soft UNKNOWNs become risk
     4 score          interpretable sum (``score``); relevance < min_relevance or score < min_score rejects
@@ -25,6 +26,7 @@ from .config import ControlConfig
 from .overlay import TaskState
 
 
+CALL_GATES = ("failing", "violated", "last_error")  # gates about the call just made: their item is relevant NOW
 RENDER_TOP = 24  # candidates rendered (and so eligible) per decision, best first by the token-free score
 
 
@@ -106,10 +108,11 @@ def score(s: Scored, cfg: ControlConfig, utility: Any, tokens: int) -> float:
     flagged = False
     prior = float(cfg.utility_prior.get(c.kind, 0.5))
     if cfg.use_utility and utility is not None:
-        util, basis = utility.utility(c.id, prior=prior, strength=cfg.utility_strength, z=cfg.utility_z,
+        uid = str(c.meta.get("utility_id") or c.id)   # a single experience's "check first" item shares its record
+        util, basis = utility.utility(uid, prior=prior, strength=cfg.utility_strength, z=cfg.utility_z,
                                       causal=cfg.use_causal_estimates)
-        st = utility.stats(c.id)
-        flagged = utility.flagged(c.id)
+        st = utility.stats(uid)
+        flagged = utility.flagged(uid)
         s.utility_stats = {**st.summary(prior, cfg.utility_strength), "basis": basis, "quarantine_review": flagged}
     else:
         util = prior
@@ -142,13 +145,21 @@ def decide(cands: list[Candidate], lex: LexIndex | None, state: TaskState, cfg: 
            utility: Any = None, query: str = "", index: int = 0, trigger: str = "task_start", turn: int = -1,
            exclude: dict[str, str] | None = None, budget_tokens: int | None = None, imminent: Iterable[str] = (),
            known_services: Iterable[str] = (), extra: list[Candidate] | None = None,
-           gate_free: bool = False, eligible: Any = None) -> Decision:
+           gate_free: bool = False, eligible: Any = None,
+           shown: Iterable[Candidate] = ()) -> Decision:
     """``exclude``: id -> reason for items not eligible now (already shown, withdrawn). ``extra``: candidates outside
     the lexical index (overlay facts, predictions); they need a fired trigger or a relevance hint.
-    ``gate_free``: the recall tool -- the executor asked, so gating predicates that are UNKNOWN do not hide an item
-    (FALSE still does). ``eligible(scored) -> bool``: a later decision point admits only items whose situation
-    changed (reason ``no_state_change`` otherwise)."""
+    ``gate_free``: gating predicates that are UNKNOWN do not hide an item (FALSE still does) -- NOT used by the
+    controller: the recall tool goes through the same gates as every other decision point (UNKNOWN never unlocks
+    an item). ``eligible(scored) -> bool``: a later decision point admits only items whose situation changed
+    (reason ``no_state_change`` otherwise). ``shown``: every candidate presented earlier in this task -- an item
+    with the claim key of one of them (``conflict_with_shown`` / ``redundant_with_shown``) or with an open
+    contradiction record against one of them is rejected, so the two sides of a conflict are never both shown,
+    also not at different decision points."""
     exclude = exclude or {}
+    shown = list(shown)
+    shown_claims = {c.claim[0]: c for c in reversed(shown) if c.claim}
+    shown_ids = {c.id: c for c in shown}
     budget = cfg.budget_tokens if budget_tokens is None else max(0, min(cfg.budget_tokens, budget_tokens))
     kinds = set(cfg.active_kinds())
     q = query or state.instruction
@@ -168,11 +179,22 @@ def decide(cands: list[Candidate], lex: LexIndex | None, state: TaskState, cfg: 
         if c.id in exclude:
             s.reason, s.stage = exclude[c.id], "filter"
             continue
+        prior = shown_claims.get(c.claim[0]) if c.claim else None
+        if prior is not None:
+            same = prior.claim[1] == c.claim[1]
+            s.reason, s.stage = f"{'redundant' if same else 'conflict'}_with_shown:{prior.id}", "filter"
+            continue
+        against = next((o for o in c.conflicts if o in shown_ids), None) or \
+            next((o.id for o in shown if c.id in o.conflicts), None)
+        if against is not None:
+            s.reason, s.stage = f"conflict_with_shown:{against}", "filter"
+            continue
         if c.confidence < cfg.min_confidence:
             s.reason, s.stage = "low_confidence", "filter"
             continue
         # ---- applicability
         verdict = ""
+        call_gate = False
         for p in c.applies:
             res, because = evaluate(p, state, imminent)
             s.applicability.append({"pred": p.label(), "result": res, "gate": p.gate})
@@ -184,6 +206,7 @@ def decide(cands: list[Candidate], lex: LexIndex | None, state: TaskState, cfg: 
                 verdict = f"applicability_unknown:{p.label()}"
             elif res == TRUE and p.gate:
                 s.triggered = True
+                call_gate = call_gate or p.name in CALL_GATES
         if verdict:
             s.reason, s.stage = verdict, "applicability"
             continue
@@ -193,11 +216,18 @@ def decide(cands: list[Candidate], lex: LexIndex | None, state: TaskState, cfg: 
         # ---- relevance
         s.lexical = c.relevance_hint if c.relevance_hint is not None else lexs.get(c.id, 0.0)
         s.structural = (len(set(c.services) & named) / len(set(c.services))) if c.services else 0.0
-        s.relevance = 1.0 if s.triggered else min(1.0, 0.75 * s.lexical + 0.25 * s.structural)
-        if s.lexical <= 0.0 and not s.triggered:
+        # a satisfied gate is NECESSARY, not sufficient: only a pitfall and a task-local overlay fact (both are about
+        # the call just made) are relevant because their trigger fired -- as is any item gated on the call just made (``CALL_GATES``: a
+        # promoted "this operation needs field F" fact); knowledge behind a generic gate still needs lexical
+        # relevance to the task (``gate_is_relevance=True`` restores the old behaviour)
+        trig = s.triggered and (cfg.gate_is_relevance or call_gate or c.kind in ("pitfall", "prediction")
+                                or c.source == "overlay")
+        s.relevance = 1.0 if trig else min(1.0, 0.75 * s.lexical + 0.25 * s.structural)
+        if s.lexical <= 0.0 and not trig:
             s.reason, s.stage = "irrelevant", "generation"
             continue
-        if s.relevance < cfg.min_relevance:
+        # the service-match term alone never carries an item over the floor: the lexical part must clear it too
+        if s.relevance < cfg.min_relevance or (not trig and s.lexical < cfg.min_relevance):
             s.reason, s.stage = "below_relevance_floor", "generation"
             continue
         live.append(s)
@@ -214,6 +244,9 @@ def decide(cands: list[Candidate], lex: LexIndex | None, state: TaskState, cfg: 
     live = live[:RENDER_TOP]
     for s in live:
         s.text = s.cand.text(cfg.item_max_tokens)
+        if not s.text:  # the leak guard refused the rendering (``Candidate.text``)
+            s.reason, s.stage = f"status:{s.cand.never or 'not_renderable'}", "filter"
+            continue
         s.tokens = approx_tokens(s.text)
         s.score = score(s, cfg, utility, s.tokens)
         if s.score < cfg.min_score:
@@ -262,7 +295,7 @@ def decide(cands: list[Candidate], lex: LexIndex | None, state: TaskState, cfg: 
             if left >= 40:
                 s.text = s.cand.text(left)
                 s.tokens = approx_tokens(s.text)
-            if s.tokens > left:
+            if s.tokens > left or not s.text:
                 s.reason = "over_budget"
                 continue
         s.reason, s.position = "selected", len(selected)

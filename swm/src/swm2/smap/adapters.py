@@ -25,7 +25,7 @@ from typing import Any
 from swm2.map.l0 import is_error, mask_error
 
 from .model import Event, flat, is_id_key
-from .routes import is_method_segment, learn_doc, resolve, scope_of
+from .routes import is_method_segment, learn_doc, operation_key, resolve, scope_of
 
 READ_METHODS = ("get", "head", "options")
 _READ_TOOL = re.compile(r"^(get|list|find|search|read|show|view|look|open)(_|$)")
@@ -136,7 +136,7 @@ def _error_shaped(j: Any) -> bool:
 def api_event(action: str, args: dict[str, Any], ok: bool, obs: str, routing: dict[str, Any] | None = None,
               known: Any = None, learn: bool = False) -> Event:
     method = str(args.get("method") or "GET").strip().lower() or "get"
-    rs = resolve(str(args.get("url", "")), routing, known, learn)
+    op, rs = operation_key(action, args, routing, known, learn=learn, full=True)  # THE operation id (one function)
     route, ids, app = rs.route, rs.ids, rs.service
     params: dict[str, Any] = {f"path.p{i}": v for i, v in enumerate(ids)}
     for part, name in (("params", "query"), ("body", "body")):
@@ -149,7 +149,7 @@ def api_event(action: str, args: dict[str, Any], ok: bool, obs: str, routing: di
     bad = is_error(bool(ok), str(obs)) or _error_shaped(j)
     url = str(args.get("url", "")).split("?", 1)[0]
     scheme = url.split("://", 1)[0] + "://" if "://" in url else ""
-    ev = Event(app=app, op=f"{method}_{route}", kind=method, src=route, ok=not bad, params=params,
+    ev = Event(app=app, op=op, kind=method, src=route, ok=not bad, params=params, prov=list(rs.prov), open=rs.open,
                read=method in READ_METHODS, path_entities=path_entities(route), label=f"{method.upper()} {route}",
                call={"tool": action, "method": method.upper(), "url": f"{scheme}{rs.host}/" + "/".join(rs.tsegs)},
                raw=(action, dict(args), ok, obs), scope=scope_of(route))
@@ -160,6 +160,12 @@ def api_event(action: str, args: dict[str, Any], ok: bool, obs: str, routing: di
     ev.dst = route
     segs = route.split("/")
     names = [s for s in segs[1:] if not s.startswith("{id}")]
+    if len(names) > 1 and names[-1] in rs.prov and not segs[-1].startswith("{id}"):
+        # an unevidenced child of a collection: when the answer's record carries that very value, the segment
+        # names the RECORD (an id not yet known as one), and the record is one of the collection's
+        r0 = unwrap(j, names[-2])[0][:1]
+        if r0 and any(not isinstance(v, (dict, list, bool)) and str(v) == names[-1] for v in flat(r0[0]).values()):
+            names.pop()
     recs, path, key = unwrap(j, names[-1] if names else "")
     ent = f"{app}:{names[-1]}" if names else f"{app}:root"
     if names and is_method_segment(names[-1]) and key:

@@ -145,7 +145,12 @@ def test_persist_restart_recognise_and_plan_new_goal_on_unseen_ids(tmp_path):
     # the goal was never executed end to end: no past episode ran list projects -> list tasks -> close
     route = q.how_to_reach(GOAL)
     chain = [s["op"] for s in route["steps"]]
-    assert route["status"] == "known" and chain == ["get_trackr/v1/projects", LIST_TASKS, CLOSE]
+    # (audit round 2: every step was EXECUTED, but close was never observed with an id supplied by "list tasks", so
+    # the composition is offered as "unverified" with that binding marked -- "known" is kept for witnessed flows)
+    assert chain == ["get_trackr/v1/projects", LIST_TASKS, CLOSE] and all(s["verified"] for s in route["steps"])
+    assert route["status"] == "unverified" and route["steps"][-1]["unwitnessed"] == ["path.p0"]
+    assert route["steps"][1]["needs_from"] == {"have:trackr:projects.id": "get_trackr/v1/projects"}   # witnessed
+    assert q.how_to_reach(LIST_TASKS)["status"] == "known"
     for ep, steps in api_training(0):
         ops = [AutoAdapter().parse(*s).op for s in steps]
         assert not all(c in ops for c in chain)
@@ -223,10 +228,11 @@ def test_changed_environment_contradiction_history_and_rerouting(tmp_path):
     # schema change: a field every earlier response carried disappears
     m2, s = SMap(), None
     L = Learner(m2)
-    for i in range(4):
+    for i in range(8):  # (audit round 2: in >= 5 responses, then missing from 3 consecutive ones in >= 2 episodes)
         ev = AutoAdapter().parse("api_fetch", {"method": "GET", "url": "https://api.trackr.test/v1/users/usr_1"}, True,
-                                 json.dumps({"id": "usr_1", "name": "A", **({"role": "x"} if i < 3 else {})}))
-        s = replay(m2, "e", [], session=s) if s is None else s
+                                 json.dumps({"id": "usr_1", "name": "A", **({"role": "x"} if i < 5 else {})}))
+        s = replay(m2, "e", [], session=s) if (s is None or i == 6) else s
+        s.episode = "e" if i < 6 else "e2"
         L.observe(ev, f"e:{i}", s)
     assert [c["missing"] for c in m2["changes"] if c["kind"] == "schema_changed"] == [["role"]]
     assert m2["entities"]["trackr:users"]["fields"]["role"]["against"] == 1
@@ -234,10 +240,16 @@ def test_changed_environment_contradiction_history_and_rerouting(tmp_path):
 
 # ------------------------------------------------------------------------------------------------ checker / CLIs
 def test_checker_rejects_empty_predictor_only_and_incomplete_maps(tmp_path):
-    good = tmp_path / "good"
-    SMapStore(good).save(api_map())
+    bare = tmp_path / "bare"                                     # saved without recorded steps: nothing to re-derive
+    SMapStore(bare).save(api_map())
+    un = cli("swm2.smap.check", str(bare))
+    assert un.returncode == 3 and json.loads(un.stdout)["ok"] is True and json.loads(un.stdout)["verified"] is False
+    assert "content UNVERIFIED" in json.loads(un.stdout)["content"]
+    good = tmp_path / "good"                                     # merged episode by episode: the store keeps a journal
+    for ep, steps in api_training(0):
+        SMapStore(good).merge_episode(ep, steps)
     ok = cli("swm2.smap.check", str(good))
-    assert ok.returncode == 0 and json.loads(ok.stdout)["ok"] is True
+    assert ok.returncode == 0 and json.loads(ok.stdout)["ok"] is True and json.loads(ok.stdout)["verified"] is True
     assert all(json.loads(ok.stdout)["queries"].values()) and len(json.loads(ok.stdout)["queries"]) == 6
     empty = tmp_path / "empty"
     SMapStore(empty).save(SMap())

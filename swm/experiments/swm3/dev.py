@@ -119,13 +119,8 @@ def fake_llms(learning: bool) -> dict[str, Any]:
 
 
 def bind_skills(swm: Any, dev: Any, run_id: str, fake: bool, llm: Any = None) -> None:
-    if not hasattr(swm.skills, "bind"):
-        return
-    writer = llm
-    if fake:
-        from swm2.skills.fakes import TemplateSkillWriter
-        writer = TemplateSkillWriter()
-    swm.skills.bind(swm, llm=writer, dev=dev, run_id=run_id, smap=getattr(swm, "smap", None))
+    from swm2.skills.component import bind_system  # adapter, synthesis model, map, automatic acquisition per config
+    bind_system(swm, dev, run_id=run_id, fake=fake, llm=llm)
 
 
 def logger(path: Path) -> Any:
@@ -269,6 +264,7 @@ def run_one(item: dict[str, Any], arm: dict[str, Any], a: argparse.Namespace, ll
                errors=sum(1 for t in trs if not t.get("ok")), tool_calls=len(tr.get("tool_calls", []) or []),
                skill_calls=sum(1 for c in (tr.get("tool_calls") or []) if str(c.get("name", "")).startswith("skill__")),
                recall_calls=sum(1 for c in (tr.get("tool_calls") or []) if c.get("name") == "recall"),
+               **__import__("swm2.skills.metrics", fromlist=["flat"]).flat(rec.get("skills") or tr.get("skills")),
                ctl_decisions=len(ctl), ctl_items=len(shown),
                ctl_kinds=sorted({str(it.get("kind")) for it in shown}),
                ctl_followed=follow["followed"], ctl_ignored=follow["ignored"],

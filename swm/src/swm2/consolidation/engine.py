@@ -1,10 +1,24 @@
 """The consolidation run: one pass over a working copy of the repository state, every replacement behind the
 regression gate, the result staged as one transaction by ``api.consolidate``.
 
-Order of a run (``Engine.run``):
+One ``Engine`` is ONE PASS. ``api.consolidate`` repeats the pass on its own result until a pass changes nothing and
+commits that fixed point, so a second run on unchanged evidence does nothing (S4).
+
+Rules introduced by audit round 2 (each stated where it is implemented):
+  * merge agreement (S1)            ``Engine.merge_agreement``: same claim, scope, polarity, numbers; never wording alone;
+  * fail-closed gate (S1)           ``Engine.gate``: no probe and no structural proof -> the change is not made;
+                                    quarantine is gated too (``Engine.protected``);
+  * support (S2), learn flag (S6)   ``Engine.account``: an episode supports an entry only if its claim HOLDS there;
+                                    only learning episodes promote;
+  * text vs claim (S3)              ``model.text_check`` / ``textclaim``: ``verified`` / ``unverified-text`` /
+                                    ``text_claim_mismatch``;
+  * hysteresis, rarity, pin (S4/S5) ``Engine._should_quarantine`` / ``_may_restore`` / ``_pin_holds``;
+  * opposite wordings (S7)          ``Engine._opposition_pairs`` / ``_flag_opposition``.
+
+Order of a pass (``Engine.run``):
   1. evidence handed in by the caller (world-model refutations) is added as contradicting evidence;
-  2. duplicates -> one representation (lexical signature groups and equal explicit claims; vetoed when the cited
-     behaviour differs);
+  2. duplicates -> one representation (candidates: lexical signature groups, equal explicit claims, equal
+     normalised wording; merged only under ``merge_agreement``);
   3. structured experiences: equal signatures merged, parents proposed for shared sub-patterns (children kept);
   4. every claim is evaluated against E and each conflict decided (``model.diagnose``): versioned, narrowed with an
      exception, conditioned, confidence only, refuted;
@@ -23,18 +37,22 @@ import re
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from swm2.knowledge.consolidate import find_near_duplicates, find_value_conflicts
-from swm2.knowledge.hygiene import EpisodeIndex, claim_signature, identifier_tokens, jaccard, policy_of, promotion_check
+from swm2.knowledge.hygiene import (EpisodeIndex, claim_signature, claim_text, identifier_tokens, jaccard, policy_of,
+                                    promotion_check)
 from swm2.knowledge.schema import (BRIEF_MAX_CHARS, ID_MAX_CHARS, KIND_PREFIX, DriftEvent, Entry, Scope,
                                    common_ancestor, is_within, slugify, union)
 from swm2.knowledge.view import KnowledgeView
 
+from . import textclaim
 from .evidence import FAMILY_PREFIX, EvidenceStore, key_matches
-from .model import (ABS_PAYLOAD, CLAIM_KINDS, LEVELS, Claim, ClaimEval, ConsolidationConfig, Decision, claims_of,
-                    confidence, demote, diagnose, evaluate, find_change_point, find_condition, in_window, is_abstraction, is_experience,
-                    layer_of, log_op, own_feature, promote, quarantine, restore, scopes_overlap, sw, sw_peek)
+from .model import (ABS_PAYLOAD, CLAIM_KINDS, LEVELS, MISMATCH, STRUCTURAL, UNVERIFIED, VERIFIED, Claim, ClaimEval,
+                    ConsolidationConfig, Decision, claims_of, confidence, demote, diagnose, evaluate, find_change_point,
+                    find_condition, in_window, is_abstraction, is_experience, layer_of, log_op, own_feature, pin_of,
+                    promote, quarantine, restore, scopes_overlap, sw, sw_peek, text_check)
 from .retention import Probe, build_probes, check
 
 Proposer = Callable[[dict[str, Any]], Mapping[str, Any] | None]
+WEAK_OPPOSITION = "opposite statements (wording): one negates what the other states"
 DIAG_KINDS = ("fact", "rule", "mechanism", "procedure", "example")
 
 
@@ -82,9 +100,11 @@ def _is_subseq(small: Sequence[str], big: Sequence[str]) -> bool:
 
 class Engine:
     def __init__(self, view: KnowledgeView, E: EvidenceStore, cfg: ConsolidationConfig, *, t: int | None, run: str,
-                 proposer: Proposer | None = None, extra_against: Mapping[str, Sequence[str]] | None = None):
+                 proposer: Proposer | None = None, extra_against: Mapping[str, Sequence[str]] | None = None,
+                 probes: tuple[list[Probe], dict[str, Any]] | None = None, hold: Iterable[str] = ()):
         self.base, self.E, self.cfg, self.t, self.run_id = view, E, cfg, t, run
         self.proposer = proposer
+        self.hold = set(hold)  # entries no operation of this pass may take out of serving (retention retry)
         self.extra_against = dict(extra_against or {})
         self.W: dict[str, Entry] = {e.id: e for e in view.entries()}
         self.policy = policy_of(view)
@@ -98,8 +118,15 @@ class Engine:
         self.briefings: dict[str, str] = {}
         self._view: KnowledgeView | None = None
         self._claims: dict[str, list[Claim]] = {}
+        self._tc: dict[str, dict[str, Any]] = {}
+        self._text: dict[str, Any] = {}
+        self._acct: dict[str, tuple[Entry, dict[str, Any]]] = {}
+        self.unprobed_merges: list[dict[str, Any]] = []
         self._min_eps = max(cfg.promote_min_episodes, self.policy.min_support_episodes)
-        self.probes, self.probe_stats = build_probes(E, view, cfg, self.claims, self.policy.full_score)
+        # the probes of a run are built once, on the state before the run (later passes of the run reuse them)
+        self.probes, self.probe_stats = probes if probes is not None else \
+            build_probes(E, view, cfg, self.claims, self.policy.full_score)
+        self._probed = {p.need for p in self.probes}
 
     # ------------------------------------------------------------------------------------------ state
     def view(self) -> KnowledgeView:
@@ -107,11 +134,35 @@ class Engine:
             self._view = KnowledgeView(self.W, self.base.briefings(), self.base.config)
         return self._view
 
-    def claims(self, e: Entry) -> list[Claim]:
+    def raw_claims(self, e: Entry) -> list[Claim]:
+        """Explicit claims, else the claims read off the cited evidence -- before the text check."""
         got = self._claims.get(e.id)
         if got is None:
             got = claims_of(e, self.E)
             self._claims[e.id] = got
+        return got
+
+    def tcheck(self, e: Entry) -> dict[str, Any]:
+        """``model.text_check`` of the entry (status ``verified`` / ``unverified-text`` / ``text_claim_mismatch`` /
+        ``structural`` and the claims that may stand for it)."""
+        got = self._tc.get(e.id)
+        if got is None:
+            raw = self.raw_claims(e)
+            if self.cfg.off("text_check"):
+                got = {"status": VERIFIED if raw else UNVERIFIED, "by_claim": {}, "usable": list(raw)}
+            else:
+                got = text_check(e, raw)
+            self._tc[e.id] = got
+        return got
+
+    def claims(self, e: Entry) -> list[Claim]:
+        """The machine-checkable claims that may stand for the entry: none when its text contradicts them."""
+        return self.tcheck(e)["usable"]
+
+    def text(self, e: Entry) -> str:
+        got = self._text.get(e.id)
+        if got is None:
+            got = self._text[e.id] = claim_text(e)
         return got
 
     def apply(self, changes: Mapping[str, Entry]) -> None:
@@ -120,6 +171,9 @@ class Engine:
                 self.created.add(i)
             self.W[i] = e
             self._claims.pop(i, None)
+            self._tc.pop(i, None)
+            self._text.pop(i, None)
+            self._acct.pop(i, None)
         self._view = None
 
     def live(self, kinds: Sequence[str] = DIAG_KINDS) -> list[Entry]:
@@ -160,24 +214,14 @@ class Engine:
 
     def ep_t(self, ep: str) -> int | None:
         r = self.E.episode(ep)
-        if r is not None:
-            return r.t
-        info = self.index.by_key.get(ep)
-        if info is not None:
-            m = (self.base.peek(info.entry_id).meta or {}) if self.base.peek(info.entry_id) else {}
-            if isinstance(m.get("t"), int):
-                return m["t"]
-            return self.base.peek(info.entry_id).first_seen_t if self.base.peek(info.entry_id) else None
-        return None
+        return r.t if r is not None else None
 
     def cited(self, ids: Iterable[str]) -> tuple[list[str], list[str]]:
-        """(distinct real episodes, evidence ids that resolve to no logged episode)."""
+        """(distinct episodes of E, evidence ids E cannot load). Only the evidence layer resolves an id: an
+        ``episode`` ENTRY of the repository is a note about an episode, not its record, and counts as nothing."""
         eps, bad = [], []
         for x in ids:
             ep = self.E.episode_of(x)
-            if ep is None:
-                k = self.index.episode_of(x)
-                ep = k if k in self.index.by_key else None
             if ep is None:
                 bad.append(x)
             elif ep not in eps:
@@ -188,18 +232,45 @@ class Engine:
         return [ev.obs[e] for e in eps if e in ev.obs][: self.cfg.max_evidence_ids]
 
     # ------------------------------------------------------------------------------------------ regression gate
-    def gate(self, changes: Mapping[str, Entry], members: Iterable[str]) -> list[dict[str, Any]]:
-        """Probes that the candidate ``changes`` would lose (empty: the replacement may be activated)."""
+    def gate(self, changes: Mapping[str, Entry], members: Iterable[str], proof: str = "") -> list[dict[str, Any]]:
+        """Why the candidate ``changes`` may not take ``members`` out of serving (empty: they may).
+
+        * A member that retention probes cover: the probes it would lose (as before).
+        * A member NO probe covers: the gate cannot verify anything, so it fails closed -- the change is refused
+          unless the caller hands in a structural ``proof`` that nothing is lost (a merge: identical claim and
+          scope; a supersession: the member's claim is entailed by the validated parent; a withdrawal: the
+          evidence decision that contradicts the member). Unprobed changes that pass on a proof are recorded
+          (``unprobed_merges``) and reported."""
         if self.cfg.off("retention_gate"):
             return []
         mem = set(members)
+        held = sorted(mem & self.hold)
+        if held:
+            return [{"need": m, "cause": "held", "episode": None, "scope": None, "stands_for": [],
+                     "reason": "held in place: an earlier attempt of this run lost a retention probe through it"}
+                    for m in held]
         cur = self.view()
         affected = [p for p in self.probes if p.need in mem or cur.resolve(p.need) in mem]
+        covered = {p.need for p in affected} | {cur.resolve(p.need) for p in affected}
+        uncovered = sorted(mem - covered)
+        if uncovered and not proof and not self.cfg.off("fail_closed_gate"):
+            return [{"need": m, "cause": "unverified", "episode": None, "scope": None, "stands_for": [],
+                     "reason": "no retention probe covers it and no structural equivalence proof"} for m in uncovered]
+        if uncovered and not proof.startswith("withdrawn"):
+            self.unprobed_merges.append({"members": uncovered, "proof": proof or "gate disabled"})
         if not affected:
             return []
         before = {(x["episode"], x["need"]) for x in check(cur, affected, self.cfg)["lost"]}
         trial = KnowledgeView({**self.W, **changes}, self.base.briefings(), self.base.config)
-        return [x for x in check(trial, affected, self.cfg)["lost"] if (x["episode"], x["need"]) not in before]
+        res = check(trial, affected, self.cfg)
+        return [x for x in res["lost"] + res["quarantined"] if (x["episode"], x["need"]) not in before]
+
+    def protected(self, e: Entry, e_out: Entry) -> list[dict[str, Any]]:
+        """Probes that taking ``e`` out of serving (``e_out``: the entry as quarantined) would lose -- probes that
+        need ``e`` itself, or an entry ``e`` now stands for (a merged duplicate, a superseded member)."""
+        if self.cfg.off("quarantine_gate") and e.id not in self.hold:
+            return []
+        return self.gate({e.id: e_out}, [e.id], proof="withdrawn on contradicting evidence")
 
     # ------------------------------------------------------------------------------------------ 1. handed-in evidence
     def step_extra_against(self) -> None:
@@ -215,6 +286,49 @@ class Engine:
                 self.op("contradicting_evidence", id=i, evidence=list(ev), reason="world-model hypothesis refuted")
 
     # ------------------------------------------------------------------------------------------ 2. duplicates
+    def merge_agreement(self, a: Entry, b: Entry) -> tuple[str, str]:
+        """May ``b`` be merged into ``a``? ``("", proof)`` when both state the SAME CLAIM, else ``(reason, detail)``.
+
+        Merging needs agreement of the claims, not similar wording. ALL of:
+          1. neither text contradicts its own evidence (``text_claim_mismatch`` entries are never merged);
+          2. equal scope: paths, excludes, ``where`` and ``where_not``;
+          3. no polarity difference between the wordings (``textclaim.polarity_differs``: negated predicates,
+             stated outcome polarity) and the same numbers and status codes;
+          4. when both have machine-checkable claims: the same set of (action key, outcome, alternatives);
+          5. and either both claim sets are explicit (the writers stated one claim: wording is free), or the
+             wordings are identical after normalisation (``textclaim.text_ratio`` >= ``cfg.text_identity`` = 1.0:
+             case, punctuation, articles / fillers and inflection aside, the same words in the same order).
+        So an entry without a machine-checkable claim merges only with an identically worded one in the same
+        scope, and evidence is unioned only between entries whose claims are the same claim."""
+        if self.cfg.off("merge_agreement"):
+            why = self.behaviour_differs(a, b)
+            return ("behaviour_differs", why) if why else ("", "merge agreement disabled")
+        ta, tb = self.tcheck(a), self.tcheck(b)
+        if MISMATCH in (ta["status"], tb["status"]):
+            return "text_claim_mismatch", "the text of one entry contradicts its own cited evidence"
+        if _scope_key(a) != _scope_key(b):
+            return "scope_differs", f"{a.scope.label()} vs {b.scope.label()}"
+        xa, xb = self.text(a), self.text(b)
+        why = textclaim.polarity_differs(xa, xb)
+        if why:
+            return "polarity_differs", why
+        if textclaim.values_differ(xa, xb):
+            return "values_differ", "the wordings name different numbers or status codes"
+        ca, cb = self.claims(a), self.claims(b)
+        if ca and cb:
+            why = self.behaviour_differs(a, b)
+            if why:
+                return "behaviour_differs", why
+            if {(c.key, c.outcome, c.alts) for c in ca} != {(c.key, c.outcome, c.alts) for c in cb}:
+                if not self.cfg.off("behaviour_veto"):
+                    return "behaviour_differs", "the claims are not the same set of (action, outcome)"
+            elif all(c.explicit for c in ca) and all(c.explicit for c in cb):
+                return "", "identical explicit claim and scope"
+        ratio = textclaim.text_ratio(xa, xb)
+        if ratio < self.cfg.text_identity:
+            return "text_differs", f"normalised wording ratio {ratio} < {self.cfg.text_identity}"
+        return "", "identical normalised wording, claim and scope"
+
     def behaviour_differs(self, a: Entry, b: Entry) -> str:
         """Why two similar-looking entries are not the same knowledge ('' when nothing says so): their claims give
         one action different outcomes, or both have claims and share no action (nor action family) at all."""
@@ -278,6 +392,12 @@ class Engine:
             if len(ex) == 1 and not is_abstraction(e):
                 by_claim.setdefault((ex[0].key, ex[0].outcome, ex[0].alts, _scope_key(e)), []).append(e.id)
         groups += [(ids, "same explicit claim and scope") for _, ids in sorted(by_claim.items()) if len(ids) > 1]
+        by_norm: dict[tuple, list[str]] = {}  # the same sentence (normalised) in the same scope, whatever the finder saw
+        for e in self.live(("fact", "rule", "mechanism")):
+            if not is_abstraction(e) and e.payload is None:
+                by_norm.setdefault((textclaim.read(self.text(e)).norm, _scope_key(e)), []).append(e.id)
+        groups += [(ids, "same wording (normalised)") for _, ids in sorted(by_norm.items(), key=lambda kv: kv[1])
+                   if len(ids) > 1 and not any(set(ids) <= set(g) for g, _ in groups)]
         rank = {"confirmed": 0, "hypothesis": 1, "contradicted": 2}
         for ids, why in groups:
             live = [self.W[i] for i in ids if self.W[i].status != "retired" and not is_experience(self.W[i])]
@@ -288,11 +408,13 @@ class Engine:
             keep = live[0].copy()
             changes: dict[str, Entry] = {}
             merged, vetoed = [], []
+            proofs = []
             for o in live[1:]:
-                why_not = self.behaviour_differs(keep, o)
-                if why_not:
-                    vetoed.append({"id": o.id, "why": why_not})
+                reason, detail = self.merge_agreement(live[0], o)
+                if reason:
+                    vetoed.append({"id": o.id, "reason": reason, "why": detail})
                     continue
+                proofs.append(detail)
                 if o.valid_to_t is not None and keep.valid_from_t is not None and o.valid_to_t <= keep.valid_from_t:
                     continue
                 o2 = o.copy()
@@ -301,17 +423,19 @@ class Engine:
                 changes[o2.id] = o2
                 merged.append(o2.id)
             if vetoed:
-                self.op("merge_vetoed", keep=keep.id, vetoed=vetoed, reason="behaviour_differs")
+                self.op("merge_vetoed", keep=keep.id, vetoed=vetoed, reason=vetoed[0]["reason"])
             if not merged:
                 continue
             sw(keep)["built_from"] = union(sw(keep).get("built_from") or [], merged)
             changes[keep.id] = keep
-            lost = self.gate(changes, merged)
+            proof = "; ".join(sorted(set(proofs)))
+            lost = self.gate(changes, merged, proof="" if self.cfg.off("merge_agreement") else proof)
             if lost:
-                self.op("merge_blocked", keep=keep.id, ids=merged, reason="retention_regression", lost=lost[:5])
+                self.op("merge_blocked", keep=keep.id, ids=merged, lost=lost[:5],
+                        reason="unverified_no_probe" if lost[0].get("cause") == "unverified" else "retention_regression")
                 continue
             self.apply(changes)
-            self.op("deduplicate", keep=keep.id, ids=merged, reason=why)
+            self.op("deduplicate", keep=keep.id, ids=merged, reason=why, proof=proof)
 
     # ------------------------------------------------------------------------------------------ 3. experiences
     @staticmethod
@@ -346,7 +470,7 @@ class Engine:
             keep.payload["support"] = len({s.get("episode") for s in keep.payload.get("sources") or []})
             sw(keep)["built_from"] = union(sw(keep).get("built_from") or [], sorted(changes))
             changes[keep.id] = keep
-            if self.gate(changes, [i for i in changes if i != keep.id]):
+            if self.gate(changes, [i for i in changes if i != keep.id], proof="identical pattern signature"):
                 self.op("merge_blocked", keep=keep.id, ids=sorted(changes), reason="retention_regression")
                 continue
             self.apply(changes)
@@ -482,6 +606,8 @@ class Engine:
         row = {"claim": claim.as_dict(), **d.as_dict()}
         row.pop("evidence", None)
         row["evidence"] = d.evidence[:6]
+        if any({k: v for k, v in x.items() if k != "run"} == row for x in m.get("decisions") or []):
+            return  # already recorded, on the same evidence: a later run does not rewrite it (idempotency)
         old = [x for x in (m.get("decisions") or []) if {k: v for k, v in x.items() if k not in ("run", "evidence")}
                != {k: v for k, v in row.items() if k != "evidence"}]
         m["decisions"] = (old + [{**row, "run": self.run_id}])[-8:]
@@ -615,7 +741,7 @@ class Engine:
         self._record_decision(old, claim, d)
         log_op(old, self.run_id, "close_version", "environment_changed", t=t_star, into=new.id)
         changes = {old.id: old, new.id: new}
-        lost = self.gate(changes, [old.id])
+        lost = self.gate(changes, [old.id], proof="closed by a change point in E: " + d.reason[:120])
         if lost:
             self.op("version_blocked", id=e.id, reason="retention_regression", lost=lost[:5])
             return
@@ -790,8 +916,87 @@ class Engine:
 
     # ------------------------------------------------------------------------------------------ 5. pairs
     def _support_ts(self, e: Entry) -> list[int]:
-        eps, _ = self.cited(e.evidence_for)
+        """Ticks of the episodes that VERIFIABLY support the entry (its claim holds there and it cites them)."""
+        a = self.account(e)
+        eps = [x for x in a["support"] if x in a["cited"]] if a["verification"] in (VERIFIED, STRUCTURAL) else []
         return sorted(t for t in (self.ep_t(x) for x in eps) if t is not None)
+
+    def text_opposed(self, a: Entry, b: Entry) -> bool:
+        if self.cfg.off("text_opposition"):
+            return False
+        return textclaim.opposed(self.text(a), self.text(b), self.cfg.opposition_overlap)
+
+    def _opposition_pairs(self, have: set[tuple[str, str]]) -> list[tuple[str, str, str]]:
+        """Pairs of live facts / rules / mechanisms whose WORDINGS state the opposite of each other ("always read
+        X" / "never read X", "returns Y" / "does not return Y") in overlapping scopes. They go through the same
+        conflict machinery as claim conflicts (S7). Only pairs in which at least one entry has NO machine-checkable
+        claim are compared by wording: where both have claims, the evidence decides (and two entries conditioned
+        on opposite outcomes of one action are the two modes of that action, not a contradiction)."""
+        if self.cfg.off("text_opposition"):
+            return []
+        rows = []
+        for e in self.live(("fact", "rule", "mechanism")):
+            if is_abstraction(e) or is_experience(e) or e.payload_type == ABS_PAYLOAD:
+                continue
+            tc = textclaim.read(self.text(e))
+            rows.append((e, tc, bool(tc.negated), tc.polarity, bool(self.claims(e))))
+        out = []
+        for n, (a, ta, na, pa, ca) in enumerate(rows):
+            for b, tb, nb, pb, cb in rows[n + 1:]:
+                if ca and cb:
+                    continue  # both have machine-checkable claims: the claim machinery compares them, not the wording
+                if not (na or nb or (pa and pb and not (pa & pb))):
+                    continue
+                if (a.id, b.id) in have or (b.id, a.id) in have:
+                    continue
+                if self.text_opposed(a, b) and scopes_overlap(a, b):
+                    sa = claim_signature(a)[0] - {"@not"}
+                    sb = claim_signature(b)[0] - {"@not"}
+                    strong = jaccard(sa, sb) >= self.cfg.dedup_threshold
+                    out.append((a.id, b.id, ("opposite statements (same wording, one negated)" if strong else
+                                             WEAK_OPPOSITION)))
+        return out
+
+    def _flag_opposition(self, weak: list[tuple[str, str, str]]) -> None:
+        """Wordings that oppose each other without being the same sentence negated (a heuristic reading): nothing
+        is withdrawn on it, but neither entry stays ACTIVE -- a confirmed one goes back to H -- both are marked
+        ``unresolved`` (blocks promotion) and a re-test target is issued. Marks whose opposition is gone are lifted."""
+        now: dict[str, list[str]] = {}
+        for a, b, _ in weak:
+            if self.W[a].status != "retired" and self.W[b].status != "retired":
+                now.setdefault(a, []).append(b)
+                now.setdefault(b, []).append(a)
+        for e in self.live(("fact", "rule", "mechanism")):
+            mark = sw_peek(e).get("unresolved") or {}
+            if mark.get("type") == "wording_opposition" and e.id not in now:
+                e2 = e.copy()
+                sw(e2).pop("unresolved")
+                self.apply({e2.id: e2})
+                self.op("unflag_contradiction", id=e.id, reason="the opposing entry is no longer served")
+        flagged = []
+        for i, others in sorted(now.items()):
+            e = self.W[i]
+            mark = {"type": "wording_opposition", "with": sorted(others)}
+            if sw_peek(e).get("unresolved") == mark and e.status != "confirmed":
+                continue
+            if sw_peek(e).get("unresolved") and (sw_peek(e)["unresolved"].get("type") != "wording_opposition"):
+                continue  # a claim conflict is already recorded on it
+            e2 = e.copy()
+            sw(e2)["unresolved"] = mark
+            if e2.status == "confirmed":
+                demote(e2, self.run_id, "wording_opposition: opposed by " + ", ".join(sorted(others)[:3]))
+                self.touched[i] = "demoted"
+            self.apply({i: e2})
+            flagged.append(i)
+        for a, b, why in weak:
+            if a in now and b in now.get(a, []):
+                self.contradictions.append({"entries": [a, b], "decision": "wording_opposition", "resolution": "flagged",
+                                            "reason": why})
+                self.targets.append({"type": "retest", "priority": 0.75, "entries": [a, b], "key": "",
+                                     "condition": f"scope {self.W[a].scope.label()}",
+                                     "ask": f"decide which holds: [{a}] {self.W[a].brief[:80]} or [{b}] {self.W[b].brief[:80]}"})
+        if flagged:
+            self.op("flag_contradiction", ids=flagged, reason=WEAK_OPPOSITION)
 
     def _quick_conf(self, e: Entry) -> float:
         return self.account(e)["confidence"]
@@ -816,6 +1021,9 @@ class Engine:
         for a, b, sim in find_value_conflicts(self.view(), threshold=self.cfg.dedup_threshold, method="signature"):
             if not self.claims(self.W[a]) and not self.claims(self.W[b]):
                 pairs.append((a, b, f"same wording, different values (similarity {sim:.2f})"))
+        opp = self._opposition_pairs({(a, b) for a, b, _ in pairs})
+        pairs += [x for x in opp if x[2] != WEAK_OPPOSITION]
+        self._flag_opposition([x for x in opp if x[2] == WEAK_OPPOSITION])
         seen = set()
         for a, b, why in pairs:
             ea, eb = self.W[a], self.W[b]
@@ -825,9 +1033,9 @@ class Engine:
             ta, tb = self._support_ts(ea), self._support_ts(eb)
             old = new = None
             if ta and tb and not self.cfg.off("drift"):
-                if min(tb) > max(ta) and len(set(self.cited(eb.evidence_for)[0])) >= self.cfg.drift_min_run:
+                if min(tb) > max(ta) and len(tb) >= self.cfg.drift_min_run:
                     old, new = ea, eb
-                elif min(ta) > max(tb) and len(set(self.cited(ea.evidence_for)[0])) >= self.cfg.drift_min_run:
+                elif min(ta) > max(tb) and len(ta) >= self.cfg.drift_min_run:
                     old, new = eb, ea
             if old is not None:
                 t_star = min(self._support_ts(new))
@@ -843,7 +1051,7 @@ class Engine:
                 n2.drift = list(n2.drift) + [DriftEvent(t=t_star, before=o2.id, after=n2.id, note="environment_changed")]
                 sw(n2)["built_from"] = union(sw(n2).get("built_from") or [], [o2.id])
                 changes = {o2.id: o2, n2.id: n2}
-                if not self.gate(changes, [o2.id]):
+                if not self.gate(changes, [o2.id], proof="all verified support of the newer entry is later"):
                     self.apply(changes)
                     self.touched[o2.id] = "environment_changed"
                     self.contradictions.append({"entries": [a, b], "decision": "environment_changed",
@@ -856,18 +1064,33 @@ class Engine:
             ca, cb = self._quick_conf(ea), self._quick_conf(eb)
             losers = [eb] if ca - cb >= self.cfg.conflict_margin else [ea] if cb - ca >= self.cfg.conflict_margin else [ea, eb]
             changes = {}
+            kept_back = []  # losers that stay served: pinned by hand, or needed by a retention probe
             for x in losers:
                 x2 = x.copy()
                 other = b if x.id == a else a
                 quarantine(x2, self.run_id, "unresolved_contradiction" if len(losers) == 2 else "contradicted_by_stronger",
                            self.t, conflict_with=[other], detail=why)
+                held = "pinned" if (pin_of(x) and not self.cfg.off("pin")) else \
+                    "retention" if self.protected(x, x2) else ""
+                if held:
+                    kept_back.append({"id": x.id, "why": held})
+                    if not (sw_peek(x).get("unresolved") or {}).get("with") == [other]:
+                        x3 = x.copy()
+                        sw(x3)["unresolved"] = {"type": "contradiction", "with": [other], "detail": why, "kept": held}
+                        changes[x3.id] = x3
+                    continue
                 changes[x2.id] = x2
                 self.touched[x.id] = "quarantined"
             self.apply(changes)
+            gone = [x.id for x in losers if x.id not in {k["id"] for k in kept_back}]
             self.contradictions.append({"entries": [a, b], "decision": "unresolved" if len(losers) == 2 else "weaker_side",
-                                        "resolution": "quarantined", "quarantined": [x.id for x in losers],
-                                        "confidence": {a: ca, b: cb}, "reason": why})
-            self.op("quarantine", ids=[x.id for x in losers], reason="contradiction: " + why)
+                                        "resolution": "quarantined" if gone else "unresolved", "quarantined": gone,
+                                        "kept_back": kept_back, "confidence": {a: ca, b: cb}, "reason": why})
+            if gone:
+                self.op("quarantine", ids=gone, reason="contradiction: " + why)
+            if kept_back:
+                self.op("quarantine_blocked", ids=[k["id"] for k in kept_back], why=sorted({k["why"] for k in kept_back}),
+                        reason="contradiction: " + why)
             self.targets.append({"type": "retest", "priority": 0.9, "entries": [a, b], "key": why.split(":")[0],
                                  "condition": f"scope {ea.scope.label()}",
                                  "ask": f"re-test under scope {ea.scope.label()} which holds: [{a}] {ea.brief[:80]} "
@@ -1026,7 +1249,7 @@ class Engine:
                 self._retire_into(e2, gid, "generalized")
                 trial[e2.id] = e2
                 superseded.append(e2.id)
-            lost = self.gate(trial, superseded)
+            lost = self.gate(trial, superseded, proof="claim entailed by the validated generalization " + gid)
             if lost:
                 verdict, why = "held", "retention_regression"
                 m["abstraction"]["validation"].update(passed=False, reason=why)
@@ -1056,54 +1279,156 @@ class Engine:
                                         f"{parent_scope} (expected {out}) to validate the generalization ({why})"})
 
     # ------------------------------------------------------------------------------------------ 7. accounting
+    def _pattern_eval(self, e: Entry) -> tuple[list[str], list[str]]:
+        """A pattern abstraction (``ABS_PAYLOAD``): episodes in which its steps occur in order and succeed / occur
+        in order but not all successfully."""
+        seq = tuple(p["key"] for p in self._pattern(e))
+        hold, violate = [], []
+        for ep in self.E.episodes() if seq else []:
+            if not self.E.applies(e.scope, ep, None, ignore=e.scope.where):
+                continue
+            if _is_subseq(seq, ep.keys_in_order(True)):
+                hold.append(ep.id)
+            elif _is_subseq(seq, ep.keys_in_order(False)):
+                violate.append(ep.id)
+        return hold, violate
+
     def account(self, e: Entry) -> dict[str, Any]:
-        """Evidence accounting of one entry over *distinct episodes*. Support: the episodes of its cited
-        ``evidence_for`` that resolve to a logged episode, plus -- for explicit claims only -- the episodes of E in
-        which the claim holds. Contradiction: the episodes of its cited ``evidence_against`` that still fall inside
-        its scope and validity window, plus the episodes of E in which any of its claims is violated."""
+        """Evidence accounting of one entry over *distinct episodes of E*.
+
+        Support (S2): the episodes in which a claim of the entry HOLDS (the action occurred inside the entry's
+        scope, conditions and validity window and showed the claimed outcome). Citing an episode is not support:
+        a cited id that E cannot load, or whose episode does not bear on the claim, counts as zero.
+          * ``verified`` entry: every such episode of E (explicit and text-agreeing derived claims alike);
+          * ``unverified-text`` entry with a derived claim the text says nothing about: only the CITED episodes in
+            which that claim holds, confidence discounted (``unverified_discount``);
+          * entry without any claim: its resolvable cited episodes, discounted -- a serving weight, never support
+            for promotion;
+          * ``text_claim_mismatch``: nothing.
+        Promotion support: the subset that may promote -- LEARNING episodes only (S6: a frozen probe episode may
+        contradict, never promote), and for a derived claim only the episodes the entry itself cites.
+        Contradiction: the episodes of its cited ``evidence_against`` that fall inside its scope and validity
+        window (ids E cannot load are counted separately and only block promotion), plus the episodes of E in which
+        a claim is violated where it was TESTED (an explicit claim: any; a derived one: at least two). A claim
+        marked "holds in some episodes only" is not contradicted by its other mode: for an entry conditioned on
+        the action's own outcome (a latent mode) the episodes of the other mode are counted as ``mode_off`` and
+        the confidence is the smoothed share of episodes in which the mode occurred."""
+        cached = self._acct.get(e.id)
+        if cached is not None and cached[0] is e:
+            return cached[1]
+        E, cfg = self.E, self.cfg
+        tc = self.tcheck(e)
+        status = tc["status"]
+        claims = tc["usable"]
         s_cited, s_bad = self.cited(e.evidence_for)
-        c_cited, explained = [], []
+        c_cited, explained, a_bad = [], [], []
         for x in e.evidence_against:
-            ep = self.E.episode_of(x)
-            r = self.E.episode(ep) if ep else None
-            o = self.E.observation(x)
-            if r is not None and (not self.E.applies(e.scope, r, o) or not in_window(e, r.t)):
+            ep = E.episode_of(x)
+            r = E.episode(ep) if ep else None
+            if r is None:
+                a_bad.append(x)
+                continue
+            o = E.observation(x)
+            if not E.applies(e.scope, r, o) or not in_window(e, r.t):
                 explained.append(x)
                 continue
             if o is not None and any(self.is_conditional(e, c) and key_matches(c.key, o.key) and not c.allows(o.outcome)
-                                     for c in self.claims(e)):
+                                     for c in claims):
                 explained.append(x)  # the other outcome of a claim marked "holds in some episodes only"
                 continue
-            k = ep or (self.index.episode_of(x) if self.index.episode_of(x) in self.index.by_key else x)
-            if k not in c_cited:
-                c_cited.append(k)
-        s_obs, c_obs, evals = [], [], []
-        for c in self.claims(e):
+            if ep not in c_cited:
+                c_cited.append(ep)
+        s_obs, c_obs, mode_off, pool, evals = [], [], [], [], []
+        latent = False
+        legacy = cfg.off("verified_support")
+        if e.payload_type == ABS_PAYLOAD:
+            hold, _bad = self._pattern_eval(e)
+            s_obs += hold
+            pool += hold
+        for c in claims:
             own = own_feature(c)
-            if self.is_conditional(e, c) and own in e.scope.where:
-                # conditioned on the action's own outcome: inside that condition the claim is true by construction,
-                # so what is counted is how often the condition is met -- the episodes in which the claimed outcome
-                # occurred against those in which it did not. The confidence of such an entry is the (smoothed)
-                # share of episodes in which it applies; a rare mode falls below the quarantine threshold.
-                ev = evaluate(self.E, c, e.scope, entry=e, ignore_where=[own])
+            cond = self.is_conditional(e, c)
+            promotes = status == STRUCTURAL or tc["by_claim"].get(f"{c.key}={c.outcome}") in ("agree", "stated")
+            if cond and own in e.scope.where:
+                latent = True
+                ev = evaluate(E, c, e.scope, entry=e, ignore_where=[own])
                 evals.append(ev)
                 s_obs += [x for x in ev.hold if x not in s_obs]
-                c_obs += [x for x in ev.violate if x not in c_obs]
+                mode_off += [x for x in ev.violate if x not in mode_off]
                 continue
-            ev = evaluate(self.E, c, e.scope, entry=e)
+            ev = evaluate(E, c, e.scope, entry=e)
             evals.append(ev)
-            if c.explicit:
+            if c.explicit or not legacy:
                 s_obs += [x for x in ev.hold if x not in s_obs]
-            if self.is_conditional(e, c):
+            if promotes:
+                pool += [x for x in ev.hold if (c.explicit or x in s_cited) and x not in pool]
+            if cond:
                 continue  # marked "holds in some episodes only": its violations are what the mark says
             if c.explicit or len(ev.violate) >= 2:  # a derived claim needs two violated episodes to count
                 c_obs += [x for x in ev.violate if x not in c_obs]
-        support = list(dict.fromkeys(s_cited + s_obs))
+        # an episode in which one claim of the entry holds and another is violated does not support the entry
+        s_obs = [x for x in s_obs if x not in c_obs]
+        pool = [x for x in pool if x not in c_obs]
+        if legacy:  # (mutation switch) citation count as support, as before audit round 2
+            support = list(dict.fromkeys(s_cited + s_obs))
+            pool = list(support)
+        elif status == MISMATCH:
+            support, pool = [], []
+        elif status == UNVERIFIED:
+            support = [x for x in s_obs if x in s_cited] if claims else list(s_cited)
+            pool = []
+        else:
+            support = list(dict.fromkeys(s_obs))
         contra = list(dict.fromkeys(c_cited + c_obs))
-        return {"support": support, "contra": contra, "n_support": len(support), "n_contra": len(contra),
-                "cited_support": len(s_cited), "observed_support": len(s_obs), "observed_contra": len(c_obs),
-                "unresolved_evidence": len(s_bad), "explained_against": explained, "evals": evals,
-                "confidence": confidence(len(support), len(contra), self.cfg)}
+        against = list(dict.fromkeys(contra + [x for x in mode_off if x not in contra]))
+        promo = [x for x in pool if cfg.off("learn_flag") or E.may_promote(x)]
+        if status in (UNVERIFIED, MISMATCH) and not legacy:
+            conf = round((len(support) + 1.0) / (len(support) + len(against) + 2.0) * cfg.unverified_discount, 4)
+        else:
+            conf = confidence(len(support), len(against), cfg)
+        out = {"support": support, "contra": against, "hard_contra": contra, "n_support": len(support),
+               "n_contra": len(against), "n_hard": len(contra), "mode_off": len(mode_off), "latent": latent,
+               "cited": s_cited, "cited_support": len(s_cited), "observed_support": len(s_obs),
+               "observed_contra": len(c_obs), "unresolved_evidence": len(s_bad), "unresolved_against": len(a_bad),
+               "explained_against": explained, "evals": evals, "confidence": conf, "verification": status,
+               "text_check": tc, "promotion_support": promo,
+               "frozen_support": [x for x in pool if x not in promo],
+               "promotion_confidence": confidence(len(promo), len(against), cfg)}
+        self._acct[e.id] = (e, out)
+        return out
+
+    def _pin_holds(self, e: Entry, a: Mapping[str, Any]) -> bool:
+        """Is the entry pinned by a manual restore, with no contradicting evidence newer than the pin?"""
+        pin = pin_of(e)
+        if pin is None or self.cfg.off("pin"):
+            return False
+        known = set(pin.get("known_contradiction") or [])
+        return not [x for x in a["hard_contra"] if x not in known] and a["n_hard"] <= int(pin.get("contradicting_episodes", 0))
+
+    def _should_quarantine(self, a: Mapping[str, Any]) -> str:
+        """The quarantine rule ('' or the reason). ONE statistic, the entry's confidence (latent modes: also the
+        number of episodes the mode was seen in); the restore rule below uses the same statistic with a higher
+        threshold, so the two can never both apply (hysteresis: an entry between the thresholds stays where it is).
+
+          * latent mode (conditioned on the action's own outcome):  share < quarantine_confidence AND seen in
+            fewer than ``rare_min_support`` distinct episodes  -> ``rare_mode``. A mode that has recurred in
+            ``rare_min_support`` episodes is real however rare it is: it stays served, provisional, with its count.
+          * anything else: confidence < quarantine_confidence AND at least one contradicting episode
+            -> ``low_confidence``. An entry never contradicted where it was tested is never quarantined, however
+            few episodes tested it."""
+        cfg = self.cfg
+        if a["latent"]:
+            rare = a["n_support"] < cfg.rare_min_support or cfg.off("rare_recurrence")
+            return "rare_mode" if a["confidence"] < cfg.quarantine_confidence and rare and a["n_contra"] >= 1 else ""
+        return "low_confidence" if a["confidence"] < cfg.quarantine_confidence and a["n_contra"] >= 1 else ""
+
+    def _may_restore(self, a: Mapping[str, Any]) -> bool:
+        """The restore rule: evidence only, the same statistic as ``_should_quarantine``, threshold
+        ``quarantine_confidence + restore_margin`` (or, for a latent mode, ``rare_min_support`` episodes)."""
+        cfg = self.cfg
+        if a["confidence"] >= cfg.quarantine_confidence + cfg.restore_margin:
+            return True
+        return bool(a["latent"]) and a["n_support"] >= cfg.rare_min_support and not cfg.off("rare_recurrence")
 
     def step_account(self) -> None:
         cfg = self.cfg
@@ -1112,7 +1437,6 @@ class Engine:
             if e.kind not in CLAIM_KINDS or (e.status == "retired" and layer_of(e) != "Q"):
                 continue
             a = self.account(e)
-            stats[i] = a
             e2 = e.copy()
             if a["explained_against"]:
                 e2.evidence_against = [x for x in e2.evidence_against if x not in a["explained_against"]]
@@ -1121,10 +1445,12 @@ class Engine:
                 for ev in a["evals"]:  # explicit claims: the observations that support them become citable evidence
                     if ev.claim.explicit and e2.status != "retired":
                         have = {self.E.episode_of(x) for x in e2.evidence_for}
-                        add = [ev.obs[x] for x in ev.hold if x not in have][: max(0, cfg.max_evidence_ids - len(have))]
+                        # (only learning episodes: a frozen probe run never becomes promotion evidence)
+                        hold = [x for x in ev.hold if cfg.off("learn_flag") or self.E.may_promote(x)]
+                        add = [ev.obs[x] for x in hold if x not in have][: max(0, cfg.max_evidence_ids - len(have))]
                         if add:
                             e2.evidence_for = union(e2.evidence_for, add)
-                            ts = [self.E.episode(x).t for x in ev.hold]
+                            ts = [self.E.episode(x).t for x in hold]
                             e2.last_confirmed_t = max(ts + ([e2.last_confirmed_t] if e2.last_confirmed_t is not None else []))
                             if e2.first_seen_t is not None and e2.last_confirmed_t < e2.first_seen_t:
                                 e2.first_seen_t = e2.last_confirmed_t
@@ -1133,10 +1459,23 @@ class Engine:
             m["stats"] = {"support_episodes": a["n_support"], "contradicting_episodes": a["n_contra"],
                           "cited_support": a["cited_support"], "observed_support": a["observed_support"],
                           "observed_contradiction": a["observed_contra"], "unresolved_evidence": a["unresolved_evidence"],
+                          "unresolved_against": a["unresolved_against"],
+                          "promotion_support": len(a["promotion_support"]), "frozen_support": len(a["frozen_support"]),
                           "support": a["support"][:12], "contradiction": a["contra"][:12],
-                          "claims": [{**c.as_dict(), "explicit": c.explicit} for c in self.claims(e)][:8]}
+                          "hard_contradicting_episodes": a["n_hard"], "hard_contradiction": a["hard_contra"][:40],
+                          "claims": [{**c.as_dict(), "explicit": c.explicit} for c in self.raw_claims(e)][:8]}
+            if a["latent"]:
+                m["stats"]["mode_off_episodes"] = a["mode_off"]
+            if not is_experience(e):
+                m["verification"] = a["verification"]
+                if a["verification"] == MISMATCH:
+                    m["text_check"] = {"by_claim": a["text_check"]["by_claim"], "text": textclaim.read(self.text(e)).as_dict()}
+                else:
+                    m.pop("text_check", None)
             m["layer"] = layer_of(e2)
             self.apply({i: e2})
+            stats[i] = self.account(e2) if e2.evidence_for != e.evidence_for or e2.evidence_against != e.evidence_against else a
+            self._acct[i] = (e2, stats[i])
         for i, a in sorted(stats.items()):
             e = self.W[i].copy()
             before = (e.status, layer_of(e))
@@ -1151,44 +1490,68 @@ class Engine:
                 partners = [self.W[p] for p in q.get("conflict_with") or [] if p in self.W]
                 clear = all(p.superseded_by or conf - (stats.get(p.id, {}).get("confidence", p.confidence or 0.0))
                             >= cfg.conflict_margin for p in partners)
-                rivals = [o for o in self.live() if o.id != i and scopes_overlap(e, o) and any(
+                rivals = [o for o in self.live() if o.id != i and scopes_overlap(e, o) and (any(
                     x.key == y.key and not (x.allows(y.outcome) or y.allows(x.outcome)) and self.same_subject(e, o, x, y)
                     and not self.is_conditional(e, x) and not self.is_conditional(o, y)
-                    for x in self.claims(e) for y in self.claims(o))]
-                verdicts = []
-                for ev in a["evals"]:  # would its claims still be refuted today?
-                    if ev.violate and not self.is_conditional(e, ev.claim):
-                        d = diagnose(self.E, ev.claim, e.scope, ev, cfg)
-                        soft = d.kind == "refuted" and not ev.claim.explicit and len(ev.hold) > (1 - cfg.purity) * ev.n
-                        verdicts.append("episode_specific" if soft else d.kind)
-                recurs = bool(verdicts) and all(k not in ("refuted", "single_conflict") for k in verdicts) \
-                    and q.get("reason") == "low_confidence" and not [x for x in e.evidence_against
-                                                                     if self.E.observation(x) is None]
-                if (conf >= cfg.quarantine_confidence + cfg.restore_margin or recurs) and clear and not rivals:
+                    for x in self.claims(e) for y in self.claims(o)) or (
+                        o.kind in ("fact", "rule", "mechanism") and e.kind in ("fact", "rule", "mechanism")
+                        and not is_abstraction(o) and not (self.claims(e) and self.claims(o))
+                        and self.text_opposed(e, o)))]
+                if self._may_restore(a) and clear and not rivals:
                     restore(e, self.run_id, f"evidence_recovered: confidence {conf} from {n_s} supporting / {n_c} "
-                                            "contradicting episodes" + ("; its claim now recurs across episodes"
-                                                                        if recurs else ""))
+                                            "contradicting episodes")
                     sw(e).pop("unresolved", None)
                     self.apply({i: e})
                     self.op("restore", id=i, confidence=conf, reason="evidence_recovered")
                 continue
-            if conf < cfg.quarantine_confidence and n_c >= 1 and not cfg.off("quarantine"):
-                rare = bool(sw_peek(e).get("conditional")) and any(c["feature"] in e.scope.where
-                                                                  for c in sw_peek(e)["conditional"])
-                quarantine(e, self.run_id, "rare_mode" if rare else "low_confidence", self.t, confidence=conf,
-                           support=n_s, contradiction=n_c)
+            if pin_of(e) and not cfg.off("pin") and not self._pin_holds(e, a):
+                old_pin = sw(e).pop("pin")
+                log_op(e, self.run_id, "release_pin", "new contradicting evidence since the manual restore")
                 self.apply({i: e})
+                self.op("release_pin", id=i, pin=old_pin, reason="new contradicting evidence since the manual restore")
+                e = self.W[i].copy()
+            why_q = "" if cfg.off("quarantine") else self._should_quarantine(a)
+            if why_q and self._pin_holds(e, a):
+                why_q = ""  # restored by hand and nothing new contradicts it: consolidation leaves it served
+            if why_q:
+                e_q = e.copy()
+                quarantine(e_q, self.run_id, why_q, self.t, confidence=conf, support=n_s, contradiction=n_c)
+                lost = self.protected(e, e_q)
+                if lost:
+                    # needed by a past successful episode: it stays served, marked contested, with a re-test target
+                    if e.status in ("hypothesis", "confirmed"):
+                        demote(e, self.run_id, f"{why_q}: kept out of quarantine by the retention gate", status="contradicted")
+                        self.apply({i: e})
+                        self.touched[i] = "demoted"
+                    self.op("quarantine_blocked", ids=[i], confidence=conf, why=["retention"], lost=lost[:3],
+                            reason=f"{why_q}: {n_s} supporting vs {n_c} contradicting episodes")
+                    continue
+                self.apply({i: e_q})
                 self.touched[i] = "quarantined"
                 self.op("quarantine", ids=[i], confidence=conf,
-                        reason=(f"rare_mode: its outcome occurred in {n_s} episodes and not in {n_c}" if rare else
-                                f"low_confidence: {n_s} supporting vs {n_c} contradicting episodes"))
+                        reason=(f"rare_mode: its outcome occurred in {n_s} episodes and not in {n_c}" if why_q == "rare_mode"
+                                else f"low_confidence: {n_s} supporting vs {n_c} contradicting episodes"))
                 continue
+            if a["verification"] == MISMATCH and len(self.targets) < 400:
+                rc = self.raw_claims(e)
+                self.targets.append({"type": "correct_text", "priority": 0.85, "entries": [i],
+                                     "key": rc[0].key if rc else "", "condition": f"scope {e.scope.label()}",
+                                     "ask": (f"correct [{i}]: its text states another outcome than its own cited "
+                                             f"evidence shows ({', '.join(f'{c.key} -> {c.outcome}' for c in rc[:3])})")})
             if e.status == "confirmed":
-                if conf < cfg.demote_confidence:
-                    demote(e, self.run_id, f"low_confidence: {conf} ({n_s} supporting / {n_c} contradicting episodes)")
+                why_d = ""
+                if a["verification"] == MISMATCH:
+                    why_d = "text_claim_mismatch"
+                elif a["unresolved_evidence"] and a["cited_support"] < self._min_eps and not cfg.off("verified_support"):
+                    why_d = "unresolvable_evidence"
+                elif conf < cfg.demote_confidence and (n_c >= 1 or cfg.off("verified_support")):
+                    why_d = "low_confidence"
+                if why_d:
+                    demote(e, self.run_id, f"{why_d}: confidence {conf} ({n_s} supporting / {n_c} contradicting episodes; "
+                                           f"{a['unresolved_evidence']} cited evidence ids not loadable)")
                     self.apply({i: e})
                     self.touched[i] = "demoted"
-                    self.op("demote", id=i, confidence=conf, reason="low_confidence", support=n_s, contradiction=n_c)
+                    self.op("demote", id=i, confidence=conf, reason=why_d, support=n_s, contradiction=n_c)
                 continue
             if e.status == "contradicted" and n_c == 0:
                 demote(e, self.run_id, "contradiction_explained: no contradicting episode inside its scope and window")
@@ -1199,10 +1562,11 @@ class Engine:
                 continue
             why_not = self.promotion_blockers(e, a)
             if not why_not:
-                promote(e, self.run_id, f"{n_s} distinct supporting episodes, none contradicting, confidence {conf}")
+                n_p = len(a["promotion_support"])
+                promote(e, self.run_id, f"{n_p} distinct supporting learning episodes, none contradicting, confidence {conf}")
                 self.apply({i: e})
-                self.op("promote", id=i, confidence=conf, support=n_s,
-                        reason="support_from_distinct_episodes_and_no_contradiction")
+                self.op("promote", id=i, confidence=conf, support=n_p,
+                        reason="claim_holds_in_distinct_learning_episodes_and_no_contradiction")
             elif n_s >= 1 and before[0] == "hypothesis" and len(self.targets) < 400:
                 self.targets.append({"type": "confirm", "priority": round(0.2 + 0.1 * min(3, n_s), 3), "entries": [i],
                                      "key": (self.claims(e)[0].key if self.claims(e) else ""),
@@ -1215,21 +1579,35 @@ class Engine:
                 a["promoted"] = e.status == "confirmed"
 
     def promotion_blockers(self, e: Entry, a: Mapping[str, Any]) -> list[str]:
+        """Why a hypothesis may not become active knowledge (empty: it may). Promotion is established by the
+        evidence layer: the entry's claim must hold in ``promote_min_episodes`` distinct LEARNING episodes."""
         if self.cfg.off("promotion_guard"):
             return []
         out = []
-        if a["n_support"] < self._min_eps:
-            out.append(f"support from {a['n_support']} distinct episode(s), needs {self._min_eps}")
+        n_p = len(a["promotion_support"])
+        if not self.cfg.off("verified_support"):
+            if a["verification"] == MISMATCH:
+                out.append("text_claim_mismatch: the text states another outcome than its cited evidence shows")
+            elif a["verification"] == UNVERIFIED:
+                out.append("unverified-text: " + str(a["text_check"].get("why")) + " -- consolidation cannot promote it")
+            if a["unresolved_evidence"]:
+                out.append(f"{a['unresolved_evidence']} cited evidence id(s) cannot be loaded from the evidence layer")
+            if a["unresolved_against"]:
+                out.append(f"{a['unresolved_against']} cited contradicting evidence id(s) cannot be loaded")
+        if n_p < self._min_eps:
+            frozen = len(a["frozen_support"])
+            out.append(f"its claim holds in {n_p} distinct learning episode(s), needs {self._min_eps}"
+                       + (f" ({frozen} frozen probe episode(s) do not count)" if frozen else ""))
         if a["n_contra"] > 0:
             out.append(f"{a['n_contra']} contradicting episode(s)")
-        if a["confidence"] < self.cfg.promote_confidence:
-            out.append(f"confidence {a['confidence']} < {self.cfg.promote_confidence}")
+        if a["promotion_confidence"] < self.cfg.promote_confidence:
+            out.append(f"confidence {a['promotion_confidence']} < {self.cfg.promote_confidence}")
         ab = sw_peek(e).get("abstraction") or {}
         if ab.get("type") in ("generalization", "procedure_parent") and not (ab.get("validation") or {}).get("passed"):
             out.append("abstraction not validated on held-out episodes: " + str((ab.get("validation") or {}).get("reason")))
         if sw_peek(e).get("unresolved"):
             out.append("unresolved conflict")
-        if sw_peek(e).get("conditional"):
+        if sw_peek(e).get("conditional") and not self.cfg.off("conditional_guard"):
             out.append("holds in some episodes only and the condition is not observable: stays provisional")
         if not out:
             out += promotion_check(self.view(), e, self.policy, self.index)

@@ -1,5 +1,7 @@
 """Persistent store of the structural map: ``<dir>/map.json`` (atomic replace), ``<dir>/changes.jsonl`` (every
-contradiction / schema-change event, append-only), ``<dir>/versions.jsonl`` (one line per save).
+contradiction / schema-change event, append-only), ``<dir>/versions.jsonl`` (one line per save),
+``<dir>/journal/<episode>.json`` (the raw steps of every merged episode, in the format of a system's
+``episodes/*.json``: what ``swm2.smap.check`` re-derives the map from when no independent episodes directory exists).
 
 ``replay`` folds an episode's raw steps into a map through an adapter; it is the single code path used online (the
 task-local overlay), at task end (merge into the persistent map) and offline (``swm2.smap.build``). A map remembers
@@ -10,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import urllib.parse
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -25,13 +28,24 @@ Step = tuple[str, dict, bool, str]
 
 
 def replay(smap: SMap, episode: str, steps: Iterable[Step], adapter: Any = None, *, start: int = 0,
-           session: Session | None = None) -> Session:
+           session: Session | None = None, log: list[dict[str, Any]] | None = None) -> Session:
+    """``log``: receives one report per step ({ref, op, ok, tkey?, rekeyed?}; the builder's own operation id)."""
     adapter = adapter or AutoAdapter()
     learner = Learner(smap)
     s = session or Session(episode=episode)
     for i, (action, args, ok, obs) in enumerate(steps, start):
-        learner.observe(adapter.parse(action, args, ok, obs), f"{episode}:{i}", s)
+        rep = learner.observe(adapter.parse(action, args, ok, obs), f"{episode}:{i}", s)
+        if log is not None:
+            for old, new in (rep.get("rekeyed") or {}).items():
+                for x in log:
+                    if x.get("op") == old:
+                        x["op"] = new
+            log.append({"ref": f"{episode}:{i}", **rep, "step": (action, args, ok, obs)})
     return s
+
+
+def journal_name(episode: str) -> str:
+    return urllib.parse.quote(str(episode), safe="")[:180] + ".json"
 
 
 def _atomic(path: Path, text: str) -> None:
@@ -95,6 +109,10 @@ class SMapStore:
                 smap, n0 = cur, len(cur["changes"])
                 replay(smap, episode, steps, adapter)
             smap["episodes"].append(episode)
+            jd = self.dir / "journal"  # the recorded steps this map content is derived from
+            jd.mkdir(exist_ok=True)
+            _atomic(jd / journal_name(episode), json.dumps({"episode": episode, "transitions": [
+                {"action": a, "args": g, "ok": bool(o), "observation": str(b)} for a, g, o, b in steps]}))
             self.save(smap, note=f"merge {episode}", logged_changes=n0)
         return {"merged": True, "version": smap.d["version"], "steps": len(steps),
                 "changes": len(smap["changes"]) - n0}
@@ -112,4 +130,4 @@ def load_map(path: str | Path) -> SMap:
         raise ValueError(f"{p} is not a structural map: {e}") from e
 
 
-__all__ = ["SMapStore", "replay", "load_map"]
+__all__ = ["SMapStore", "replay", "load_map", "journal_name"]

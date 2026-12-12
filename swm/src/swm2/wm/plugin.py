@@ -173,7 +173,9 @@ class WMPlugin:
 
     def _note(self, rep: Any) -> str | None:
         evs = [e for e in rep.events if e.kind == "mispredicted" and e.score >= self.note_bits]
-        evs += [e for e in rep.events if e.kind == "novel" and e.target == "status" and str(e.observed).startswith("err")]
+        if self.note_bits <= NOVEL_ERROR_BITS:  # a first-seen error respects the threshold too (audit2 C1)
+            evs += [e for e in rep.events if e.kind == "novel" and e.target == "status"
+                    and str(e.observed).startswith("err")]
         if not evs:
             return None
         lines = []
@@ -187,6 +189,11 @@ class WMPlugin:
             if alts:
                 lines.append("candidate explanations: " + " | ".join(alts))
         return (" ".join(lines))[: self.max_note_chars]
+
+
+# A first-seen error has no predicted probability (its event score is 0): for the note threshold it counts as a
+# surprise of this many bits, so ``note_bits`` above it (presets: 1e9 = "say nothing") silences it as well.
+NOVEL_ERROR_BITS = 32.0
 
 
 def _task_time(task: Any) -> float | None:

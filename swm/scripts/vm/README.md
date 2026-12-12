@@ -165,8 +165,17 @@ What the VM boundary does **not** give (stated so that nobody assumes it):
   checkout read-only) would shrink this; it means editing the Colima profile and was deliberately not done here.
 * Network from the VM is open, and services listening on macOS `127.0.0.1` are reachable from the VM as
   `192.168.5.2` / `host.lima.internal` (verified). Again closed for skills, open for the agent process.
-* nsbox has no seccomp filter: the skill can make any system call its (zero) capabilities allow, so the VM kernel's
-  attack surface is not reduced. The VM is the backstop for that.
+* Skill sandboxes run under a seccomp filter (hand-assembled BPF in `nsbox.py`, profile `skill`, installed without
+  privileges right before exec; self-test properties `seccomp`, `keyring`, `socket-families`): sockets only of the
+  families unix / inet / inet6 / route-netlink (so no `AF_VSOCK`, which no network namespace confines, no
+  `AF_PACKET`), no kernel keyrings (they are not namespaced), no nested namespaces, no mount / ptrace / bpf /
+  perf / io_uring / module / kexec calls. It is a deny-list, not an allow-list: the rest of the system-call
+  surface of the VM kernel stays reachable, and the VM remains the backstop for kernel bugs. Sandboxes started
+  through the plain `runner.run()` API or the `bwrap` shim (hermit) do NOT get the filter (they nest sandboxes);
+  `SandboxSpec(seccomp="skill")` asks for it. On a machine that is neither aarch64 nor x86_64 a sandbox that
+  asks for the filter does not start.
+* What the agent keeps of a skill's output is bounded (64 KiB of stderr, refused requests as short stubs), and a
+  skill's reported result counts only if its sandbox then exits 0 inside its limits.
 * In unprivileged mode a skill runs with the VM user's uid (in its own user namespace). It can reach nothing that
   uid owns (no shared mount, pid, network or IPC namespace), but it is not a distinct uid; the engine's privileged
   mode (root in the VM; `test.sh --privileged`) gives each sandbox its own uid and idmapped mounts. Running the

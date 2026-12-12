@@ -18,6 +18,14 @@ Observable conditions (``features``) of an observation, the only things a rule m
   * ``outcome:<key>``      derived per episode: the outcome classes that action key showed in the episode (a probe);
   * anything the trace lists under ``features`` (episode level) or a step's ``features`` (step level).
 The episode id is never a condition (it has one episode per value and would "explain" anything).
+
+Learning vs frozen episodes. An episode run with ``learn=False`` (a frozen probe: the system was measured, not
+taught) is evidence of what the environment does, so it may CONTRADICT an entry, lower its confidence and put it in
+quarantine -- but it may never PROMOTE one (a probe run must not change what the system believes it has learned).
+``EpisodeRecord.learn`` carries the flag; ``EvidenceStore.may_promote(episode)`` is the one question the engine
+asks. The flag is read from the trace (``"learn"``), else from the experience pipeline's raw record of the episode
+(``<root>/experience/raw/*.json``, which marks ``learn: false``); a legacy trace with neither is ASSUMED to be a
+learning episode and counted in ``learn_summary()["assumed"]`` (reported by every run).
 """
 from __future__ import annotations
 
@@ -79,6 +87,8 @@ class EpisodeRecord:
     served: list[str] = dataclasses.field(default_factory=list)
     observations: list[Observation] = dataclasses.field(default_factory=list)
     features: dict[str, list[str]] = dataclasses.field(default_factory=dict)  # multi-valued, incl. derived ones
+    learn: bool = True  # False: a frozen / probe episode -- may contradict, never promote
+    learn_assumed: bool = False  # the source did not record the flag (legacy trace): learn=True is an assumption
 
     def keys_in_order(self, ok_only: bool = True) -> list[str]:
         return [o.key for o in self.observations if o.ok or not ok_only]
@@ -132,6 +142,7 @@ class EvidenceStore:
     @classmethod
     def from_records(cls, records: Sequence[Mapping[str, Any]], source: str = "records") -> "EvidenceStore":
         """Each record: {"id", "t", "scope", "score", "instruction", "served": [...], "features": {...},
+        "learn": bool (absent: assumed True and recorded as an assumption),
         "steps": [{"key", "outcome" | "ok", "args", "features", "id"?}]}."""
         eps = []
         for r in records:
@@ -151,22 +162,29 @@ class EvidenceStore:
             sc = r.get("score")
             eps.append(EpisodeRecord(id=eid, t=t, scope=scope, score=float(sc) if sc is not None else None,
                                      instruction=str(r.get("instruction") or ""), served=list(r.get("served") or []),
-                                     observations=obs, features=feats_e))
+                                     observations=obs, features=feats_e,
+                                     learn=r.get("learn") is not False, learn_assumed=r.get("learn") is None))
         return cls(eps, source=source)
 
     @classmethod
     def from_system(cls, root: str | Path) -> "EvidenceStore":
-        """Load ``<root>/episodes/*.json`` (the traces of ``SWMv2.run_task``; unreadable files are skipped)."""
+        """Load ``<root>/episodes/*.json`` (the traces of ``SWMv2.run_task``; unreadable files are skipped). The
+        learn flag of an episode whose trace does not record it is taken from ``<root>/experience/raw`` (read
+        only; not part of ``source_digest``)."""
         d = Path(root) / "episodes"
         recs: list[dict[str, Any]] = []
         h = hashlib.sha256()
+        flags = _raw_learn_flags(Path(root) / "experience" / "raw")
         for p in sorted(d.glob("*.json")) if d.is_dir() else []:
             raw = p.read_bytes()
             h.update(p.name.encode() + b"\0" + hashlib.sha256(raw).hexdigest().encode() + b"\n")
             try:
-                recs.append(record_from_trace(json.loads(raw)))
+                rec = record_from_trace(json.loads(raw))
             except (ValueError, KeyError, TypeError):
                 continue
+            if rec.get("learn") is None and rec["id"] in flags:
+                rec["learn"] = flags[rec["id"]]
+            recs.append(rec)
         st = cls.from_records(recs, source=str(d))
         st.source_digest = h.hexdigest()
         return st
@@ -177,6 +195,24 @@ class EvidenceStore:
 
     def episodes(self) -> list[EpisodeRecord]:
         return list(self._episodes.values())
+
+    # -- learning vs frozen episodes (see the module docstring) --
+    def may_promote(self, eid: str) -> bool:
+        """May this episode count as support when an entry is promoted? Only a loaded LEARNING episode may."""
+        r = self._episodes.get(eid)
+        return r is not None and r.learn
+
+    def may_contradict(self, eid: str) -> bool:
+        """May this episode count against an entry? Every loaded episode may, frozen ones included."""
+        return eid in self._episodes
+
+    def frozen_episodes(self) -> list[str]:
+        return [e.id for e in self._episodes.values() if not e.learn]
+
+    def learn_summary(self) -> dict[str, int]:
+        eps = list(self._episodes.values())
+        return {"learning": sum(1 for e in eps if e.learn), "frozen": sum(1 for e in eps if not e.learn),
+                "assumed": sum(1 for e in eps if e.learn_assumed)}
 
     def episode(self, eid: str) -> EpisodeRecord | None:
         return self._episodes.get(eid)
@@ -232,8 +268,23 @@ class EvidenceStore:
         return True
 
 
+def _raw_learn_flags(d: Path) -> dict[str, bool]:
+    """episode evidence id -> learn flag, from the experience pipeline's raw records (``learn: false`` marks a
+    frozen run; a record without the key is a learning run)."""
+    out: dict[str, bool] = {}
+    for p in sorted(d.glob("*.json")) if d.is_dir() else []:
+        try:
+            raw = json.loads(p.read_bytes())
+        except (ValueError, OSError):
+            continue
+        if isinstance(raw, dict) and raw.get("episode_id"):
+            out[str(raw["episode_id"])] = raw.get("learn") is not False
+    return out
+
+
 def record_from_trace(trace: Mapping[str, Any]) -> dict[str, Any]:
-    """One episode trace -> an ``EvidenceStore.from_records`` record."""
+    """One episode trace -> an ``EvidenceStore.from_records`` record (``learn``: None when the trace does not
+    record the flag)."""
     ev = str(trace.get("evidence_id") or trace.get("episode"))
     steps = []
     wm_steps = (trace.get("wm") or {}).get("steps") or []
@@ -259,6 +310,8 @@ def record_from_trace(trace: Mapping[str, Any]) -> dict[str, Any]:
         served += re.findall(r"^\[([A-Za-z0-9][A-Za-z0-9_.-]*)\]", str(pull.get("result") or ""), flags=re.M)
     fb = trace.get("feedback") or {}
     score = fb.get("score", fb.get("reward"))
+    learn = trace.get("learn")
     return {"id": ev, "t": int(trace.get("t") or 0), "scope": trace.get("scope") or "", "score": score,
+            "learn": bool(learn) if isinstance(learn, bool) else None,
             "instruction": trace.get("instruction") or "", "served": list(dict.fromkeys(served)),
             "features": trace.get("features") or {}, "steps": [s for s in steps if s["key"]]}
