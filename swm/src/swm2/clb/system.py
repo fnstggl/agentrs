@@ -641,7 +641,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             if pieces:
                 st.mark_changed(self._seen, f"verified piece(s) {pieces} now fail; {why}", everything=True)
                 self._events.append("change:piece_error")
-            elif ents and "recover" in self.arch and any(e in st.state.get("touched", {}) for e in ents):
+            elif ents and "recover" in self.arch and any(
+                    e in st.state.get("touched", {}) and re.search(r"(?<![A-Za-z0-9_])" + re.escape(e) + r"(?![A-Za-z0-9_])", obs[:600])
+                    for e in ents):   # the error names an ENTITY that earlier requests used (not a mistyped field)
                 # an entity that earlier requests used without trouble is no longer what the memory says: a change
                 st.mark_changed(self._seen, f"entity(ies) {ents} that earlier requests used now fail; {why}", everything=True)
                 self._events.append("change:reliable_entry_failed")

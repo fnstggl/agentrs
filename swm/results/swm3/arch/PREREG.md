@@ -70,3 +70,29 @@ per question, checks written / shown, new - pre per pair and pooled with paired 
 instance; distance of each arm to plain Opus 0.555 and to the best earlier Haiku run 0.713 (both in other orders).
 Rule: "improved" needs pooled new - pre >= +0.10 (the CL-Bench track's threshold for this task) AND both pairs
 positive; within +-0.10 is "not distinguishable".
+
+# Round 3 (written 2026-12-13, before the round-3 database confirmation; `claude-haiku-5-5` throughout)
+
+**Change recovery, database.** `database_exploration`, schedule `default`, 40 instances, permutation indices 8 and 9
+(not used so far: 0, 1, 6, 7), two runs per arm, started together, paired by permutation. **pre** = current system
+(`arch=""`). **new** = `arch=recover`: on a change notice (or a verified piece failing, or an error that names an
+entity earlier requests used) map, knowledge and check entries are quarantined (STALE, not to be answered from); the
+first request after the change gets a two-step recovery plan derived from the quarantined entries (re-list every
+entity with its fields; profile the fields the quarantined entries talk about) and a final result is sent back until
+both steps were taken (at most 3 times); the learner session after it rebuilds the map and settles every quarantined
+fact against the profile. Dev (our own migration fixture, 4 runs of 5 + 5 questions): post-change reward 0.650 vs
+0.620 for the current system; by fixture half 0.873 vs 0.807 (x) and 0.427 vs 0.433 (y, whose post-change questions
+are the three the system gets wrong without any change); pre-change 0.72 vs 0.87 (two wrong answers in one run and
+one false trigger of the entity rule, which was then narrowed to errors that name the entity itself; the narrowed
+rule was not re-run on dev). The dev target (post-change within 0.05 of pre-change) was met on x only.
+Read-outs: mean reward, stage 1 (1-20) and stage 2 (21-40) per run, the five instances right after the change, blocks
+of five, correct answers, queries per question, recovery events, entries still STALE at the end, new - pre per pair
+and pooled (paired by question id) for the whole run and for stage 2, cost per instance. Rules: stage 2 "recovered"
+needs pooled new - pre >= +0.10 in stage 2 with both pairs positive AND stage 1 not lower by more than 0.05; a
+stage-2 difference within +-0.10 is "not distinguishable".
+
+**Program minus statistics, spectrum (the runs were started before this was written; none was read).** `evidence`
+alone on `blind_spectrum_monitoring`, default 90 scans, permutations 5 and 6, paired with the round-2 runs of the
+current system and of `evidence,assemble`. Read-out: (`evidence,assemble`) - (`evidence`) per pair and pooled with a
+paired standard error, and `evidence` - current likewise. No threshold was fixed for it in round 2; a pooled
+difference under 0.05 is called "not distinguishable".
