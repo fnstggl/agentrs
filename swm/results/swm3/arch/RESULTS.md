@@ -467,3 +467,88 @@ Both are covered by unit tests only (17 adapter tests pass); no sales run this r
 Anthropic $2.63 of $10.00 (Haiku): the six spectrum runs $1.42 plus $0.28 for a first batch that the VM's memory
 watchdog stopped (another track was using 1.8 GB); guard check $0.93 ($0.73 for the six reported runs, the rest
 restarted attempts). No DeepSeek call.
+
+# Round 6 (2026-12-13): Opus as the learner only; system authority over learner prose (Haiku executor; no DeepSeek)
+
+Pre-registration: the "Round 6" part of `PREREG.md`. Summary: `r6_dev_authority.json`.
+
+## 1. Strong learner, small executor: `claude-opus-5-5` learner (sparse), `claude-haiku-5-5` executor
+The Opus learner ran sparsely (a session per 5 instances on the database task, per 10 scans on spectrum) because a
+session after every instance would cost about as much per instance as plain Opus. The Haiku-learner runs it is
+compared with (reused) had a session per instance / per 2 scans: strength and frequency are confounded by design.
+
+Database, default 40 instances, current system:
+| order | learner Haiku (39 sessions) | learner Opus (7 sessions) | difference | stage 1: Haiku / Opus | stage 2: Haiku / Opus | queries per question: Haiku / Opus |
+|---|---|---|---|---|---|---|
+| p8 | 0.758 | 0.658 | -0.100 | 0.743 / 0.653 | 0.773 / 0.663 | 1.6 / 2.1 |
+| p9 | 0.712 | 0.657 | -0.055 | 0.740 / 0.723 | 0.683 / 0.590 | 1.6 / 2.0 |
+| pooled | 0.735 | 0.658 | **-0.078** (paired by question, s.e. 0.038) | 0.742 / 0.688 | 0.728 / 0.627 | |
+Blocks of five, Opus learner: p8 0.43 0.72 0.72 0.75 | 0.49 0.55 0.76 0.85; p9 0.59 0.67 0.71 0.93 | 0.55 0.71 0.56 0.55.
+Cost per instance: Haiku learner $0.0041 ($0.0019 executor + $0.0022 learner); Opus learner **$0.0315** ($0.0017 +
+$0.0299); plain Opus $0.078. So 40% of plain Opus -- under the half I set, not "far below" -- and 7.7 times the
+all-Haiku system, for a lower reward. Both remain above plain Opus's 0.555 (another order).
+Wrong answers by class (keyword classification of the question; both orders together): price / unit 9 (Haiku
+learner) and 11 (Opus learner); timestamps 1 and 5; encoded flag 1 and 0; other 3 and 4; total 14 and 20. The Opus
+learner DID write the trap knowledge (one entry lists which price field is dollars, which is integer cents and which
+is incomplete, with confirmed conversions; the timestamp encodings per table; the text against integer flags), and
+the price questions were still missed as often. The recurring errors are not a gap a stronger learner fills; and
+with a session only every fifth instance the executor works four instances in five on older memory (2.0-2.1 queries
+per question against 1.6).
+
+Spectrum, default scans 1-60, `evidence`:
+| order | learner Haiku (30 sessions) | learner Opus (6 sessions) | difference (paired s.e.) | scans 31-60: Haiku / Opus |
+|---|---|---|---|---|
+| p5 | 0.478 | 0.498 | +0.020 (0.010) | 0.614 / 0.635 |
+| p6 | 0.430 | 0.515 | +0.084 (0.012) | 0.545 / 0.686 |
+| p7 | 0.459 | 0.434 | -0.025 (0.007) | 0.557 / 0.525 |
+| pooled | 0.456 | 0.482 | **+0.026 (0.007)** | 0.572 / 0.615 |
+Blocks of ten, Opus learner: p5 0.22 0.40 0.46 0.49 0.68 0.74; p6 0.22 0.37 0.44 0.60 0.72 0.74; p7 0.22 0.39 0.41 0.50
+0.53 0.54 (Haiku learner: p5 0.25 0.36 0.42 0.54 0.65 0.65; p6 0.26 0.31 0.37 0.49 0.58 0.57; p7 0.28 0.36 0.45 0.53 0.59
+0.55). Cost per scan: $0.0039 with the Haiku learner, **$0.031** with the Opus learner ($0.0015 executor + $0.029
+learner). By the rule fixed in advance: not better (one order negative, pooled under +0.05). Two orders reach 0.74
+in the last block with six learner sessions, so a sparse strong learner can match or pass a frequent weak one here,
+at eight times the cost. No plain-Opus reference exists for this task.
+
+**Reading:** the frontier model as a sparse teacher is not a win as configured. On the database task it lowers reward
+and multiplies cost by eight; on spectrum it gains +0.03 at eight times the cost.
+
+## 2. System authority over learner prose (`evidence,authority`)
+Built: (a) at write time, a KNOWLEDGE entry or note that names three or more things whose recorded rate is far below
+what recurs (under a fifth of the median rate of the entities seen three times or more) is sent back once with the
+counts and the reason; a rewrite, or the same text again, is then written; (b) every KNOWLEDGE entry and note is
+rendered with the system's current counts for the entities it mentions, by name or by a value that falls inside the
+recorded range of exactly one entity, LOW where far below; (c) the executor is told that the record decides where
+the two disagree.
+Unit test (`test_system_record_has_authority_over_a_frozen_list`): a scripted learner tries to write "FIXED UNION ...
+once added they stay forever" over four recurring things and three one-offs -- refused with the counts; a rewrite
+listing only what recurs is written and shown with its record; a text describing the one-offs as doubtful is
+written on the second attempt and shown with three LOW marks; a note with the frozen list is refused too.
+Dev worlds, Haiku, 3 x 36 scans: `evidence` 0.539 (0.453, 0.548, 0.615); `evidence,authority` 0.520 (0.414, 0.498,
+0.648); difference -0.019 (per world -0.038, -0.050, +0.033; s.e. 0.007); blocks of six 0.36 0.44 0.50 0.52 0.61 0.69
+against 0.37 0.44 0.50 0.55 0.65 0.72. By the rule fixed in advance this is NOT "no harm": two worlds are lower by
+more than 0.03. **Not adopted on Haiku.** Like the round-5 guard it marks things as LOW that are real but still rare
+in a 36-scan stream, and Haiku does not produce the failure it prevents.
+The confirmation that matters -- `deepseek-flash`, permutation 5, where the collapse happened (0.343 with `evidence`,
+0.402 current) -- was not run (no DeepSeek budget). Command, about $0.55 (the cap applies to the executor's and the
+learner's client separately):
+`ARM_MODEL=ds CAP=0.45 experiments/swm3/arch/arm.sh d7auth "blind_spectrum_monitoring --schedule default" "5" "evidence,authority" --system.code-skills off --system.block 2`
+then `python3 experiments/swm3/arch/compare.py --block 10 d4bsmpre d4bsmev d7auth`. Add `"5 6"` for both orders
+(about $1.10); p6 is the order where `evidence` rose on that model and shows whether the check costs anything there.
+
+## What is kept after six rounds
+`evidence` and the learner's reply room, with a Haiku learner after every block. Not kept: Opus as sparse learner,
+authority and guard as built, and everything dropped earlier.
+
+## Not verified (round 6)
+- One run per order; learner strength and session frequency were not separated (an Opus learner at the Haiku
+  frequency was not run: on the database task it would cost about what plain Opus costs).
+- The error classes are a keyword classification of the question text, not a reading of each failure.
+- The authority check against the collapse it targets (needs `deepseek-flash`).
+- Why the first attempt of both database runs ended before completion (both were restarted from the beginning by the
+  launcher; I did not keep their logs).
+
+## Cost, round 6
+Anthropic $14.06 of $18.00: Opus-learner runs reported here $7.99 (spectrum $5.47, database $2.52 for the two
+completed attempts, executor included), attempts that did not complete $5.65 (two spectrum runs stopped by the VM
+memory watchdog near their end, $3.46; the first attempts of the two database runs, $2.19), authority check $0.42.
+No DeepSeek call.
