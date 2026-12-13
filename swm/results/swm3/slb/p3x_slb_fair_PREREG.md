@@ -186,3 +186,33 @@ The measured runs execute the snapshot's `run.py` with the snapshot's `src` firs
 the snapshot's `experiments/swm3/fair/analyze.py` (checked on the smoke rows before the freeze: it reproduces the
 smoke summary's R2BS - R1B score difference 17.07 [7.32, 29.27]). If the analysis script turns out to have a defect,
 the fix is made in the working tree, described under deviations, and the frozen script's output is kept.
+
+## Deviations (appended after the freeze; the text above is unchanged, sha256 af40e909022bc548 at launch)
+
+### D1 - scope cut to ONE stream per arm (2026-12-13T02:55:29Z, during s1's learning phase: R1B and R2B streams finished, R1BS and R2BS in window 3; no test row existed)
+
+Instruction relayed by the coordinating agent as coming from the user: finish stream s1 (all four arms: learning,
+tests, analysis) and stop; stream s2 is NOT started. Reason given: faster, less redundant tests. No result of this
+task had been looked at when the cut was made (s1 had no test row; of the serving logs only the first rows and the last
+line of each stream had been read, to confirm start and progress). Consequences:
+- one fresh learning stream per arm; there is NO between-stream spread and no single-stream contrasts to compare;
+- the paired bootstrap intervals over tasks remain the only uncertainty statement, and they do not contain learner
+  / stream variance: every contrast is one draw of each arm's learning stream (audit-3 F2 showed that a single
+  stream's rulebook can differ by luck); the rule "sign differs among single-stream contrasts -> not established"
+  cannot be applied, so no contrast can be called established across streams;
+- the s2 cap rule (`caps.py`) is unused; expected spend about 1.9 USD of the 4.00 cap.
+Everything else (arms, metrics, questions, hypotheses, re-run rule, frozen code) is unchanged.
+
+### D2 - observations recorded after the run (2026-12-13, no re-run, nothing patched)
+
+- Runner behaviour on resume (not anticipated in the text above): when a stream is resumed after an executor API
+  error, `run.py learn` passes the already-finished windows again and calls `flush_block()` there, so the pending
+  partial block is given to the learner out of schedule. R2B (2 executor errors, window 3, positions 40 and 65):
+  extra sessions over 3 and over 1 episodes, 30 sessions instead of 28; in addition its block 24 (window 3) ended
+  with a model error after the in-system retry (`IncompleteRead`) and wrote nothing. R1BS (1 executor error, window
+  3, position 77): one extra session over 4 episodes, 29 sessions. The snapshots of windows 0-2 were not affected
+  (digests unchanged in the logs); the window-3 snapshots of R2B and R1BS come from streams whose last window had
+  irregular blocks. R1B and R2BS had no resume. Reported as a property of this measurement.
+- The task-bootstrap of the frozen `analyze.py` took several minutes; its output is
+  `p3x_slb_fair_report.txt` / `.json`, unchanged. `caps.py` and the s2 branch of `all.sh` were never executed.
+- `run.py archive` wrote 592 MB of final-snapshot archives to `p3x_slb_fair_s1/systems/` (untracked).

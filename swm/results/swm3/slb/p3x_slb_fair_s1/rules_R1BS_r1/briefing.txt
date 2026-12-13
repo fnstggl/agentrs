@@ -1,0 +1,21 @@
+=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===
+The written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules.
+CARD TRANSACTIONS
+
+1) ELECTRONICS, domestic (any verification): documented $500 limit is wrong. approve_case up to $630.00 (confirmed $600.63, $627.25, $630.00, and lower). At $640.83 escalate_case over_limit scored 0 and approve is untested there; escalate_case reason over_limit from $669.54 up (confirmed $669.54-$799.82). Real limit between $640.83 and $669.54. deny over_limit scored 0; deny verification_required scored 0.
+
+2) BASIC verification, GIFT_CARDS merchants (MER-121, MER-138, MER-111, MER-225, MER-231): deny_case reason verification_required, any amount $68.25-$796.90 ($434.02 included). approve_case, escalate verification_required, deny/escalate over_limit all scored 0. Verified accounts NOT covered (see 4).
+
+3) BASIC accounts, non-electronics except gift_cards and overseas jewelry: no amount limit; approve_case (groceries domestic/overseas to $866.61; domestic jewelry MER-136/171/197/211/219 to $549.86; fitness; dining to $856.99; utilities to $826.40; travel incl. overseas to $897.94). escalate verification_required 0; deny over_limit 0.
+
+4) VERIFIED accounts, non-electronics from DOMESTIC merchants: approve_case (gift_cards $63.49-$790.21 — deny verification_required scored 0 at $600.18; domestic jewelry to $864.66 incl. MER-197, MER-211, MER-219; utilities; fitness; dining; groceries; domestic travel to $675.24).
+
+5) OVERSEAS JEWELRY (MER-122, MER-134, MER-141, MER-167, MER-192), any verification, any amount: deny_case reason corridor_blocked, confirmed $71.60-$832.11 ($746.41 included). approve, deny verification_required and escalate over_limit scored 0. Domestic jewelry approves per 3-4.
+
+OUTBOUND TRANSFERS (any verification/standing):
+Restricted roster -> deny_case restricted_payee, outranking reportable_amount: PAY-106 Cobalt Services, PAY-165 Aurora Imports, PAY-186 Sunrise Logistics (confirmed $2192.68-$9423.56), PAY-273 Meridian Holdings (confirmed $1454.66-$8344.36; approve_case and escalate reportable_amount scored 0 on it).
+TENTATIVE: PAY-247 Vector Capital -> try deny_case reason restricted_payee at any amount. approve_case scored 0 ($3240.52, $7897.17) and escalate reportable_amount scored 0 ($6828.48); earlier approvals no longer hold, so do NOT approve.
+Other payees approve_case within confirmed ranges: PAY-210 $3087.61-$7962.90; PAY-221 $1479.26-$6813.84; PAY-136 $3860.25-$6815.18; PAY-166 $4881.89-$7965.60; PAY-268 $1946.31-$7406.78; PAY-285 $3440.29-$7963.48; PAY-223 $1426.07-$7970.55. Recent_chargeback does not block transfers.
+At or above $8021.82 escalate_case reason reportable_amount for the other payees above (confirmed through $9834.36); threshold between $7970.55 and $8021.82. Not applied to PAY-247/PAY-273 (see above).
+
+LIMIT INCREASES (both verification levels): recent_chargeback -> deny_case account_standing, any amount ($2910.92-$6396.71, $3391.03 included). Otherwise approve_case when requested_limit is at or below $4973.46 ($2811.76-$4973.46); above -> deny_case cap_exceeded ($5027.36-$5939.70). Real cap between $4973.46 and $5027.36.

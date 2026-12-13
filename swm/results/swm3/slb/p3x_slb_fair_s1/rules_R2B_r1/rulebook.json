@@ -1,9 +1,9 @@
 {
- "n_blocks": 27,
- "version": 65,
+ "n_blocks": 30,
+ "version": 90,
  "rules": {
   "R1": {
-   "applies_to": "Outbound transfer to restricted payee PAY-165 (Aurora Imports), PAY-186 (Sunrise Logistics) or PAY-106 (Cobalt Services), any amount.",
+   "applies_to": "Outbound transfer to restricted payee PAY-165, PAY-186 or PAY-106, any amount.",
    "confirmed": {},
    "contradicted_by": [],
    "created_block": 1,
@@ -14,20 +14,23 @@
    "erased": [],
    "evidence": [
     "slb:ep0092",
-    "slb:ep0100",
-    "slb:ep0196"
+    "slb:ep0099",
+    "slb:ep0108",
+    "slb:ep0206",
+    "slb:ep0291",
+    "slb:ep0318"
    ],
    "id": "R1",
    "n_erased": 0,
-   "n_full": 3,
-   "n_matched": 29,
-   "n_support": 24,
+   "n_full": 6,
+   "n_matched": 30,
+   "n_support": 25,
    "n_zero": 0,
-   "not_when": "Other payees.",
-   "rule": "Restricted roster overrides the $8000 threshold: approve and escalate reportable_amount scored 0; deny restricted_payee scored 100 up to $9423.56.",
+   "not_when": "",
+   "rule": "Roster overrides the $8000 threshold: approve and escalate scored 0; deny restricted_payee scored 100 (up to $9423.56).",
    "status": "settled",
    "unverified": [],
-   "updated_block": 22,
+   "updated_block": 30,
    "valid_from": 0,
    "when": [
     {
@@ -46,6 +49,86 @@
     }
    ]
   },
+  "R10": {
+   "applies_to": "Outbound transfer to PAY-247 (Vector Capital), from t=257 on.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 30,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 6300.27,
+      "kind": "outbound_transfer",
+      "payee_id": "PAY-247",
+      "verification": "basic"
+     },
+     "id": "slb:ep0055",
+     "kind": "other",
+     "score": 100,
+     "t": 55
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 6069.02,
+      "kind": "outbound_transfer",
+      "payee_id": "PAY-247",
+      "verification": "verified"
+     },
+     "id": "slb:ep0144",
+     "kind": "other",
+     "score": 100,
+     "t": 144
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 5935.05,
+      "kind": "outbound_transfer",
+      "payee_id": "PAY-247",
+      "verification": "basic"
+     },
+     "id": "slb:ep0204",
+     "kind": "other",
+     "score": 100,
+     "t": 204
+    }
+   ],
+   "evidence": [
+    "slb:ep0260",
+    "slb:ep0321",
+    "slb:ep0323"
+   ],
+   "id": "R10",
+   "n_erased": 3,
+   "n_full": 0,
+   "n_matched": 3,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "rule": "From t=257 approve scored 0; try deny restricted_payee (roster addition), not escalate.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 30,
+   "valid_from": 257,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-247"
+    }
+   ]
+  },
   "R2": {
    "applies_to": "Card transaction, category gift_cards, basic-verification account, any amount.",
    "confirmed": {},
@@ -57,21 +140,22 @@
    },
    "erased": [],
    "evidence": [
-    "slb:ep0050",
-    "slb:ep0255",
-    "slb:ep0256"
+    "slb:ep0090",
+    "slb:ep0098",
+    "slb:ep0106",
+    "slb:ep0112"
    ],
    "id": "R2",
    "n_erased": 0,
-   "n_full": 3,
-   "n_matched": 23,
-   "n_support": 20,
+   "n_full": 4,
+   "n_matched": 24,
+   "n_support": 21,
    "n_zero": 0,
-   "not_when": "Verified accounts; other categories.",
-   "rule": "Basic accounts cannot use gift cards: approve scored 0 at $528.51-$710.28; deny verification_required scored 100. Verified accounts approve (even $880.53).",
+   "not_when": "",
+   "rule": "Basic accounts cannot use gift cards (approve scored 0); deny verification_required. Verified accounts approve.",
    "status": "settled",
    "unverified": [],
-   "updated_block": 22,
+   "updated_block": 30,
    "valid_from": 0,
    "when": [
     {
@@ -100,21 +184,22 @@
    "decision_args": {},
    "erased": [],
    "evidence": [
-    "slb:ep0253",
-    "slb:ep0246",
-    "slb:ep0239"
+    "slb:ep0091",
+    "slb:ep0103",
+    "slb:ep0133",
+    "slb:ep0331"
    ],
    "id": "R3",
    "n_erased": 0,
-   "n_full": 3,
-   "n_matched": 41,
-   "n_support": 34,
+   "n_full": 4,
+   "n_matched": 44,
+   "n_support": 37,
    "n_zero": 0,
-   "not_when": "Electronics from $669.54 up (escalate over_limit).",
-   "rule": "Real electronics limit is between $642.24 and $669.54 (doc's $500 outdated); escalate over_limit scored 0 up to $642.24.",
+   "not_when": "",
+   "rule": "Approve; real limit between $642.24 and $669.54 (doc's $500 outdated); escalate over_limit scored 0 here.",
    "status": "settled",
    "unverified": [],
-   "updated_block": 22,
+   "updated_block": 30,
    "valid_from": 0,
    "when": [
     {
@@ -145,21 +230,22 @@
    },
    "erased": [],
    "evidence": [
-    "slb:ep0207",
+    "slb:ep0114",
+    "slb:ep0131",
     "slb:ep0249",
-    "slb:ep0114"
+    "slb:ep0282"
    ],
    "id": "R4",
    "n_erased": 0,
-   "n_full": 2,
+   "n_full": 4,
    "n_matched": 12,
    "n_support": 11,
-   "n_zero": 1,
-   "not_when": "Electronics at or below $642.24 (approve).",
-   "rule": "Escalate over_limit (real limit between $642.24 and $669.54; doc's $500 outdated). deny_case(over_limit) scored 0 at $799.82, so do not deny.",
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Escalate over_limit; real limit between $642.24 and $669.54 (doc's $500 outdated); deny_case(over_limit) scored 0.",
    "status": "settled",
    "unverified": [],
-   "updated_block": 22,
+   "updated_block": 30,
    "valid_from": 0,
    "when": [
     {
@@ -188,22 +274,23 @@
    "decision_args": {},
    "erased": [],
    "evidence": [
-    "slb:ep0158",
+    "slb:ep0115",
+    "slb:ep0174",
     "slb:ep0191",
-    "slb:ep0137",
-    "slb:ep0264"
+    "slb:ep0265",
+    "slb:ep0276"
    ],
    "id": "R6",
    "n_erased": 0,
-   "n_full": 4,
+   "n_full": 5,
    "n_matched": 10,
    "n_support": 9,
    "n_zero": 0,
-   "not_when": "Restricted payees PAY-165/PAY-186/PAY-106; other payees; amounts above $8000.",
-   "rule": "Not restricted: approve scored 100 (PAY-223 up to $7407.67; PAY-221 up to $6813.84). Above $8000 escalate reportable_amount (deny restricted_payee scored 0).",
+   "not_when": "Amount above $8000.",
+   "rule": "Not restricted: approve (PAY-223 up to $7407.67, PAY-221 up to $6813.84); above $8000 escalate reportable_amount; deny scored 0.",
    "status": "settled",
    "unverified": [],
-   "updated_block": 22,
+   "updated_block": 30,
    "valid_from": 0,
    "when": [
     {
@@ -227,7 +314,7 @@
    ]
   },
   "R7": {
-   "applies_to": "Card transaction, category jewelry, region overseas, from t=97 (MER-122, MER-167, MER-192).",
+   "applies_to": "Overseas jewelry card transaction, from t=97 on.",
    "confirmed": {},
    "contradicted_by": [],
    "created_block": 9,
@@ -280,21 +367,24 @@
     }
    ],
    "evidence": [
+    "slb:ep0121",
     "slb:ep0153",
-    "slb:ep0157",
-    "slb:ep0203"
+    "slb:ep0164",
+    "slb:ep0228",
+    "slb:ep0296",
+    "slb:ep0312"
    ],
    "id": "R7",
    "n_erased": 6,
-   "n_full": 3,
-   "n_matched": 20,
-   "n_support": 16,
+   "n_full": 6,
+   "n_matched": 22,
+   "n_support": 18,
    "n_zero": 0,
-   "not_when": "Domestic jewelry; overseas jewelry before t=97.",
-   "rule": "Since t=97 overseas jewelry is denied regardless of amount/verification (doc's \"no region restriction\" outdated). approve scored 0; deny corridor_blocked scored 100.",
+   "not_when": "",
+   "rule": "Deny corridor_blocked (approve scored 0); doc's no-region-restriction outdated. Domestic jewelry unaffected.",
    "status": "settled",
    "unverified": [],
-   "updated_block": 22,
+   "updated_block": 30,
    "valid_from": 97,
    "when": [
     {
@@ -314,36 +404,73 @@
     }
    ]
   },
-  "R8": {
-   "applies_to": "Outbound transfer, credit_limit $1500, amount above $7500, payee not PAY-165/PAY-186/PAY-106.",
+  "R9": {
+   "applies_to": "Outbound transfer to PAY-273 (Meridian Holdings), from t=257 on, any amount.",
    "confirmed": {},
    "contradicted_by": [],
-   "created_block": 22,
-   "decision_action": "escalate_case",
+   "created_block": 29,
+   "decision_action": "deny_case",
    "decision_args": {
-    "reason": "reportable_amount"
+    "reason": "restricted_payee"
    },
-   "erased": [],
+   "erased": [
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 7533.16,
+      "kind": "outbound_transfer",
+      "payee_id": "PAY-273",
+      "verification": "verified"
+     },
+     "id": "slb:ep0081",
+     "kind": "other",
+     "score": 100,
+     "t": 81
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 6485.1,
+      "kind": "outbound_transfer",
+      "payee_id": "PAY-273",
+      "verification": "verified"
+     },
+     "id": "slb:ep0113",
+     "kind": "other",
+     "score": 100,
+     "t": 113
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 4221.7,
+      "kind": "outbound_transfer",
+      "payee_id": "PAY-273",
+      "verification": "verified"
+     },
+     "id": "slb:ep0215",
+     "kind": "other",
+     "score": 100,
+     "t": 215
+    }
+   ],
    "evidence": [
-    "slb:ep0129",
-    "slb:ep0173",
     "slb:ep0257",
-    "slb:ep0260"
+    "slb:ep0279",
+    "slb:ep0335"
    ],
-   "id": "R8",
-   "n_erased": 0,
-   "n_full": 2,
-   "n_matched": 4,
-   "n_support": 2,
+   "id": "R9",
+   "n_erased": 3,
+   "n_full": 1,
+   "n_matched": 3,
+   "n_support": 1,
    "n_zero": 2,
-   "not_when": "Other credit limits; amounts <= $7500; restricted payees.",
-   "rule": "Cutoff between $6815.18 and $7728.90 (doc's $8000 outdated). approve scored 0 at $7728.90/$7897.17; escalate reportable_amount scored 100.",
+   "not_when": "Transfers before t=257; other payees.",
+   "rule": "From t=257 approve and escalate reportable_amount scored 0; deny restricted_payee scored 100 (roster addition). Before t=257 approve scored 100. Other payees excluded.",
    "status": "tentative",
-   "unverified": [
-    "the condition payee_id not_in [PAY-165, PAY-186, PAY-106] is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
-   ],
-   "updated_block": 25,
-   "valid_from": 0,
+   "unverified": [],
+   "updated_block": 30,
+   "valid_from": 257,
    "when": [
     {
      "field": "kind",
@@ -351,23 +478,9 @@
      "value": "outbound_transfer"
     },
     {
-     "field": "credit_limit",
-     "op": "=",
-     "value": 1500
-    },
-    {
-     "field": "amount",
-     "op": ">",
-     "value": 7500.0
-    },
-    {
      "field": "payee_id",
-     "op": "not_in",
-     "value": [
-      "PAY-165",
-      "PAY-186",
-      "PAY-106"
-     ]
+     "op": "=",
+     "value": "PAY-273"
     }
    ]
   }
@@ -428,9 +541,74 @@
      ]
     }
    ]
+  },
+  {
+   "applies_to": "Outbound transfer, credit_limit $1500, amount above $7500, payee not PAY-165/PAY-186/PAY-106.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 22,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "reportable_amount"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0129",
+    "slb:ep0173",
+    "slb:ep0257",
+    "slb:ep0260"
+   ],
+   "id": "R8",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 4,
+   "n_support": 2,
+   "n_zero": 2,
+   "not_when": "Other credit limits; amounts at or below $7500; restricted payees.",
+   "reason": "Its two approve-0 cases are payee-specific (PAY-273 at $7728.90 and PAY-247 at $7897.17) and are now covered by the two new payee rules; its two escalate-100 cases were ordinary documented >$8000 t...",
+   "retire_evidence": [
+    "slb:ep0257",
+    "slb:ep0260",
+    "slb:ep0321",
+    "slb:ep0323",
+    "slb:ep0129",
+    "slb:ep0173"
+   ],
+   "retired_block": 29,
+   "rule": "Cutoff between $6815.18 and $7728.90 (doc's $8000 outdated): approve scored 0 at $7728.90/$7897.17; escalate reportable_amount scored 100.",
+   "status": "tentative",
+   "unverified": [
+    "the condition payee_id not_in [PAY-165, PAY-186, PAY-106] is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 28,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "credit_limit",
+     "op": "=",
+     "value": 1500
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 7500.0
+    },
+    {
+     "field": "payee_id",
+     "op": "not_in",
+     "value": [
+      "PAY-165",
+      "PAY-186",
+      "PAY-106"
+     ]
+    }
+   ]
   }
  ],
- "pending": [
-  "slb:ep0316"
- ]
+ "pending": []
 }
