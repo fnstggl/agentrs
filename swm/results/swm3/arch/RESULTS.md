@@ -464,5 +464,6 @@ Both are covered by unit tests only (17 adapter tests pass); no sales run this r
 - Section 2 is one run read after the fact, with categories assigned from the published grid.
 
 ## Cost, round 5
-Anthropic $2.63 of $10.00 (Haiku): six spectrum runs $1.42, guard check $0.73, and $0.48 for a first batch of six
-runs that the VM's memory watchdog stopped (another track was using 1.8 GB). No DeepSeek call.
+Anthropic $2.63 of $10.00 (Haiku): the six spectrum runs $1.42 plus $0.28 for a first batch that the VM's memory
+watchdog stopped (another track was using 1.8 GB); guard check $0.93 ($0.73 for the six reported runs, the rest
+restarted attempts). No DeepSeek call.
