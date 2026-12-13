@@ -49,10 +49,19 @@ if [ "${SKIP_LEARN:-0}" != 1 ]; then
     [ $bad -eq 0 ] || echo "$name: a learning stream did not complete (tests run on the snapshots that exist)"
 fi
 rc=1
+if [ "${TEST_SHARDS:-1}" -gt 1 ]; then   # the test phase in parallel shards (the cap is per shard)
+    for attempt in 1 2; do
+        pids=(); for ((s = 0; s < TEST_SHARDS; s++)); do
+            run test "${A[@]}" --cap "$tcap" --shard "$s" --nshards "$TEST_SHARDS" > "$L/test_${attempt}_s$s.out" 2>&1 & pids+=($!); done
+        rc=0; for p in "${pids[@]}"; do wait "$p" || rc=1; done
+        [ $rc -eq 0 ] && break
+    done
+else
 for attempt in 1 2; do
     run test "${A[@]}" --cap "$tcap" > "$L/test_$attempt.out" 2>&1; rc=$?
     run test "${A[@]}" --cap "$tcap" >> "$L/test_$attempt.out" 2>&1; rc=$?
     [ $rc -eq 0 ] && break
 done
+fi
 run analyze "${A[@]}" > "$L/analyze.out" 2>&1
 echo "run $name done (test rc=$rc)"

@@ -103,10 +103,9 @@ FOCUS_LEGEND = (
     "follow it, its outcome is how it gets confirmed. Field names: x/f = field f inside x; x@only/f = of the single "
     "member of the list x; x@req1/f, x@req2/f = of the first / second member of x that the request itself refers to "
     "(by its id or name, in the order of mention); x/count = how many members x has. [intent=<tool>] = the request "
-    "asks for what that tool does (whether or not it may be done). When a request consists of several parts (ranked "
-    "alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part "
-    "by the rules of that type -- with that part's own facts: look up what each part refers to -- then combine the "
-    "parts as the combination rule below, or else the documents, say.")
+    "asks for what that tool does. A request with several parts (ranked alternatives, the lines of a batch) is judged "
+    "PART BY PART by the rules of the type a part would be on its own: look up what each part refers to; the system "
+    "then shows PARTS OF THIS REQUEST with each part's decision and how to combine them.")
 EXPLORE_HEAD = ("DECISIONS TO TAKE in unsolved situations (they rank above the documents and above tentative rules): "
                 "in each situation below every decision made so far, the documented one included, scored 0. When the "
                 "facts of your case match one, the decision named there IS the decision for this request -- make "
@@ -115,7 +114,8 @@ EXPLORE_HEAD = ("DECISIONS TO TAKE in unsolved situations (they rank above the d
 FREE_HEAD = ("Notes in plain language (UNCHECKED: written by the learner from the graded requests it cites, not "
              "machine-tested -- use them where no rule above decides):")
 PARTS_HEAD = ("Multi-part requests (the system computes the per-part decisions for you after your lookups and shows "
-              "them as PARTS OF THIS REQUEST):")
+              "them as PARTS OF THIS REQUEST):")   # the learner's view; the executor gets the combination rule with
+#                                                    the parts briefing of the request at hand, not at turn 0
 FREE_CHARS = 280
 FREE_MAX_PER_KIND = 3
 FREE_AFTER_REFUSALS = 2
@@ -393,10 +393,9 @@ def extras_lines(st: dict[str, Any] | None) -> list[str]:
     """What follows the rules in the briefing: the combination rules of multi-part types and the unchecked
     plain-language notes, per request type."""
     st = st or {}
-    out = []
-    combos = st.get("combos") or {}
-    if combos:
-        out += [PARTS_HEAD] + [combo_line(k, combos[k]) for k in sorted(combos, key=lambda k: combos[k]["id"])]
+    out: list[str] = []
+    # (combination rules are not listed here: a multi-part request gets its combination with the parts briefing
+    # after the lookups -- at turn 0 four of them took a fifth of the budget away from the rules)
     free = [(k, x) for k in sorted(st.get("free") or {}) for x in st["free"][k]]
     if free:
         out += [FREE_HEAD] + [f"- [{x['id']}] [{k}] {x['text']} (unchecked; from {len(x.get('evidence') or [])} "
@@ -1575,9 +1574,8 @@ def guard_parts(st: dict[str, Any], steps: list[dict[str, Any]], action: str, ar
         return ("lookups", "; ".join(todo[:8]),
                 f"Not executed (nothing was written): this request has several {view['unit']}s and the learned rules "
                 f"for a [{view['pk']}] request depend on facts not looked up yet for some of them. First call: "
-                f"{'; '.join(todo[:8])}. Then decide (the per-part decisions are computed for you after the lookups). "
-                "Only if the request itself explicitly specifies your decision, repeat this exact call and it will "
-                "be executed.")
+                f"{'; '.join(todo[:8])}. Then decide again (the per-part decisions are computed for you after the "
+                "lookups).")
     if not combo or combo.get("status") == "contradicted" or int(combo.get("n_support") or 0) < 1:
         return None
     if not any(r is not None for r in rules):

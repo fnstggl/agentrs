@@ -136,3 +136,20 @@ on the same test tasks is a development number, not a test result: it is run as 
 frozen banking_l2 snapshots (`p3x_slb_fix5_banking_l2_w0b2`: same learned state, same test tasks, only the
 serving-side code differs) and reported next to set b, never instead of it. Retail has no multi-part requests and
 is not re-run. Cap 0.80 USD.
+
+Fourth addendum, written 2026-12-13 about 20:40 UTC. Known at this point: set a complete (banking_l2 Hidden 22.9 /
+71.4 / 22.9; retail_l1 20.0 / 20.0 / 40.0), retail set b complete (20.0 / 100.0 / 100.0), banking set b stream 1
+only (94.3), and the first 132 rows of the test-only re-run b2. Reading the LEARNER logs of both banking sets (no
+test material): the commonest refusal of a learner write is no longer the check but the 1,400-token budget -- 164
+refused calls in set a and 223 in set b ("the rulebook would take N tokens"), concentrated in the streams that
+served worst. The briefing's fixed part had grown: the focus legend (401 tokens after my additions) and the four
+combination rules listed at turn 0 (263 tokens) left about 740 tokens for rules. Change (snapshot
+`p3x_slb_fix5f_code`): combination rules are no longer listed at turn 0 (a multi-part request gets its
+combination with the parts briefing after the lookups), the legend's multi-part sentence is shortened (379
+tokens), and the lookup hold no longer offers "repeat this exact call" (in b2 the executor repeated the call in 26
+of 29 holds instead of making the lookups). The arm's budget (1,400) is unchanged. A last set of three fresh
+streams per scenario ("set c": `p3x_slb_fix5_banking_l2_w0c`, `p3x_slb_fix5_retail_l1_w0c`) is run on it, tests
+in three shards. No further code change and no further set after it. All sets are reported; with nine streams per
+scenario on three neighbouring snapshots, set c is the one on the final code and the continuation rule (mean
+Hidden >= 90 on both) is read on set c; the per-set differences are inside the stream-to-stream range and are not
+called effects.

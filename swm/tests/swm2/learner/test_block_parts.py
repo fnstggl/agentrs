@@ -108,8 +108,9 @@ def test_combination_rule_is_checked_on_recorded_multi_part_cases_and_drives_bri
     assert not bad.ok and "contradicted by graded multi-part requests" in bad.observation
     good = book.combine_set(None, cand)
     assert good.ok and st["combos"][kind]["status"] == "settled" and st["combos"][kind]["n_support"] == 3
-    text = B.render(st["rules"], 2000, st)
-    assert "judge each leg as a [kind=transfer] request" in text and "execute_leg(leg=<the FIRST leg" in text
+    # the combination is not spent on the turn-0 briefing: it comes with the parts briefing of a request
+    assert "execute_leg(leg=<the FIRST leg" not in B.render(st["rules"], 2000, st)
+    assert "execute_leg(leg=<the FIRST leg" in B.combo_line(kind, st["combos"][kind])
     # briefing of a new multi-part request: part -> rule -> decision -> combination -> the decision
     new = _legs(30, [("PAY-3", 900.0), ("PAY-3", 800.0), ("PAY-2", 700.0)], ("execute_leg", {"leg": 1}), 0.0)
     reads = [s for s in new["steps"] if s["read"]]
