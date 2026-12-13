@@ -109,6 +109,15 @@ ARCH_RULES = {
   it, correct the action before giving a final result.
 """,
 }
+ARCH_RULES["present"] = """- When the request comes with an EVIDENCE TABLE, decide from it: for each thing, how often it was seen out of the
+  requests in which it could have appeared, how recently, and its typical values. The table leaves nothing out and
+  makes no decision; what belongs in the result is your judgement of those rates, weighing both kinds of error the
+  request cares about. Use the table's typical values, not single readings.
+"""
+ARCH_RULES["guard"] = """- The EVIDENCE counts are kept by the system from the record; KNOWLEDGE entries are written prose. Where the two
+  disagree about whether a thing is persistent -- a KNOWLEDGE entry lists it or says to keep it, and its EVIDENCE
+  says it is far below what recurs here -- the counts decide.
+"""
 ARCH_RULES["recover"] = """- After an observed change, entries marked STALE are QUARANTINED: they describe the environment as it was and
   are kept only to tell you what has to be looked at again. Never give a final result that rests on a STALE entry
   -- not on its names, not on its units, formats or encodings, not on its counts. If the request needs something a
@@ -385,6 +394,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
         # ------------------------------------------------------------------ act
         def respond(self, query: Any) -> Any:
             shape, fields = reply_shape(query.response_schema, gaps="trigger" in self.arch)
+            self._last_fields = fields
             prompt = query.prompt or "(no content)"
             if self._iid is None or query.instance_id != self._iid:
                 self._clear_instance()
@@ -403,15 +413,29 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 self._start = {k: json.loads(json.dumps(self.stores.state[k])) for k in KINDS}
                 self._start_counts = self.stores.counts()
                 self._code = cs.InstanceCode(self.stores.state.get("code", {}))
+                table = None
+                if "present" in self.arch and not self._skip and not self.stores.state.get("shell"):
+                    from . import assembler as asm
+                    table, why_no = asm.present(self.stores, prompt, self._seen)
+                    if table is None and (self.stores.state.get("presenter") or {}).get("code"):
+                        self._events.append("presenter:failed")
+                    elif table is not None:
+                        self._events.append("presenter:shown")
+                self.stores.table_shown = table is not None
                 memory = self.stores.render()
+                self.stores.table_shown = False
                 self.stores.code_on = self.code_on
                 system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
-                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "checks", "recover")
+                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "present", "guard", "checks", "recover")
                                                           if k in self.arch)) + ("\n\n" + memory if memory else "") + (
                     "\n\n" + INSPECT_FIRST if self._must_inspect else "")
                 self.stores.reply_schema = (query.response_schema, fields)
                 first = prompt
-                if "assemble" in self.arch and not self._skip:
+                if table is not None:
+                    first += ("\n\nEVIDENCE TABLE (computed for this request by your presenter skill from everything "
+                              "recorded so far; the system checked its counts and typical values against the record. "
+                              "It lists everything and decides nothing):\n" + table)
+                if "assemble" in self.arch and not self._skip and not self.stores.state.get("shell"):
                     from . import assembler as asm
                     out, why_not = asm.assemble(self.stores, prompt, self._seen, query.response_schema, fields)
                     if out is not None:
@@ -690,7 +714,13 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         from . import assembler as asm
                         ver, self._asm_running = self._asm_running, None
                         out = asm.parse_output(content)
-                        if out is None:
+                        bad = asm.fits_final(self.stores, out) if out is not None else ""
+                        if bad:
+                            asm.withdraw(self.stores, bad)
+                            out = None
+                            self._events.append("assembler:failed")
+                            content += "\n\n" + ASM_FAILED.format(v=ver)
+                        elif out is None:
                             asm.withdraw(self.stores, "its run failed: " + " ".join(content.split())[-200:])
                             self._events.append("assembler:failed")
                             content += "\n\n" + ASM_FAILED.format(v=ver)
@@ -743,6 +773,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 return
             t = len(st["episodes"]) + len(st["pending"]) + 1
             v = verdict(content)
+            if getattr(self, "_last_fields", None) and not skipped:
+                st["final_fields"] = list(self._last_fields)      # the form of the reply that completes a request
             for k, f in self._used().items():           # these fields have now been used (and seen) by a request
                 st.setdefault("touched", {})[k] = sorted(set(st["touched"].get(k, [])) | f)
             st["recent"] = (st.get("recent", []) + [{"t": t, "request": self._request}])[-4:]

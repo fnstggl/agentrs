@@ -217,6 +217,17 @@ def container_command(stores: Any, request: str, t_now: int) -> tuple[str, int] 
     return cmd, cur["v"]
 
 
+def fits_final(stores: Any, out: dict[str, Any]) -> str:
+    """"" when the program's printed object carries the fields of the FINAL reply as far as the stream has shown
+    them; otherwise what is wrong (round 4: programs printed a reply for an intermediate step and could never be
+    accepted)."""
+    ff = stores.state.get("final_fields") or []
+    if ff and not all(f in out for f in ff):
+        return (f"it printed an object with the fields {sorted(out)[:6]}, but the final result of a request has the "
+                f"fields {ff}: print exactly that object (the complete final result), nothing for intermediate steps")
+    return ""
+
+
 def parse_output(obs: str) -> Any:
     """The JSON object the program printed, from the environment's rendering of a command result (None: none)."""
     text = str(obs)
@@ -291,6 +302,108 @@ def record_outcome(stores: Any, accepted: bool, score: float | None, margin: flo
     return ""
 
 
+# ---------------------------------------------------------------- presenter: compute and present, never decide
+def check_table(out: Any, ev: dict[str, Any], t_now: int) -> list[str]:
+    """Mechanical check of a presenter's output against the raw evidence -> problems ([] = it tells the truth).
+    Every entity with recorded occurrences must have a row; a row's count must be the recorded count, its
+    opportunities between the count and the requests since first seen, its last sighting the recorded one, and every
+    typical value inside the middle half of the recorded values of that property."""
+    rows = out.get("rows") if isinstance(out, dict) else None
+    if not isinstance(rows, list):
+        return ['the output must be {"rows": [...], "current": "..."}']
+    seen, bad = set(), []
+    for r in rows:
+        name = r.get("entity") if isinstance(r, dict) else None
+        e = ev.get(name)
+        if e is None:
+            bad.append(f"row for {name!r}: no such entity with recorded occurrences")
+            continue
+        seen.add(name)
+        opp = t_now - e["first"] + 1
+        if r.get("n") != e["n"]:
+            bad.append(f"{name}: n is {r.get('n')}, recorded {e['n']}")
+        if not isinstance(r.get("of"), (int, float)) or not (e["n"] <= r["of"] <= max(opp, e["n"])):
+            bad.append(f"{name}: 'of' is {r.get('of')}, must lie between n={e['n']} and the {opp} requests since first seen")
+        if r.get("last") != e["last"]:
+            bad.append(f"{name}: last is {r.get('last')}, recorded {e['last']}")
+        for p, v in (r.get("values") or {}).items():
+            vals = sorted(e["props"].get(p, []))
+            if not vals or not isinstance(v, (int, float)):
+                bad.append(f"{name}: value for unknown property {p!r}")
+                continue
+            lo, hi = vals[int(0.25 * (len(vals) - 1))], vals[-(int(0.25 * (len(vals) - 1)) + 1)]
+            if not (lo - 1e-6 <= v <= hi + 1e-6):
+                bad.append(f"{name}.{p}: {v} is outside the middle half of the recorded values ({lo}..{hi})")
+    missing = [k for k in ev if k not in seen]
+    if missing:
+        bad.append(f"no row for {missing[:6]}: every entity with recorded occurrences gets a row -- the table never "
+                   "leaves anything out, the agent decides")
+    return bad[:6]
+
+
+def table_text(out: dict[str, Any]) -> str:
+    f = lambda x: f"{x:.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else str(x)  # noqa: E731
+    lines = []
+    for r in out["rows"]:
+        vals = "; ".join(f"{p} {f(v)}" for p, v in (r.get("values") or {}).items())
+        note = " ".join(str(r.get("note") or "").split())[:90]
+        lines.append(f"- {r['entity']}: seen {r['n']} of {f(r['of'])} (last t={r['last']}); {vals}" + (f" | {note}" if note else ""))
+    cur = " ".join(str(out.get("current") or "").split())[:700]
+    return "\n".join(lines) + (f"\nTHIS REQUEST: {cur}" if cur else "")
+
+
+def present(stores: Any, request: str, t_now: int) -> tuple[str | None, str]:
+    """The active presenter's table for this request, checked against the evidence -> (text | None, why not)."""
+    pr = stores.state.get("presenter") or {}
+    if not pr.get("code"):
+        return None, "no presenter"
+    ev = evidence_view(stores, t_now)
+    out, err = run_code(pr["code"], {"t_now": t_now, "request": request, "entities": ev})
+    bad = [err] if out is None else check_table(out, ev, t_now)
+    if bad:
+        pr["failures"] = pr.get("failures", 0) + 1
+        pr["last_error"] = "; ".join(bad)[:400]
+        return None, pr["last_error"]
+    pr["shown"] = pr.get("shown", 0) + 1
+    return table_text(out), ""
+
+
+def propose_presenter(stores: Any, code: str, note: str, t: int) -> tuple[bool, str]:
+    st = stores.state
+    code = str(code or "")
+    if not code.strip() or len(code) > CODE_CHARS:
+        return False, f"the program must be non-empty and at most {CODE_CHARS} characters"
+    recent = st.get("recent", [])[-2:]
+    if not recent:
+        return False, "no request has been served yet in this run: nothing to check against"
+    ev = evidence_view(stores, t)
+    out = None
+    for r in recent:
+        out, err = run_code(code, {"t_now": t, "request": r["request"], "entities": ev})
+        bad = [err] if out is None else check_table(out, ev, t)
+        if bad:
+            st.setdefault("presenter", {}).update(rejected=st.get("presenter", {}).get("rejected", 0) + 1,
+                                                  last_rejection="; ".join(bad)[:400])
+            return False, "NOT installed -- the table does not agree with the recorded evidence: " + "; ".join(bad)
+    old = st.get("presenter") or {}
+    st["presenter"] = {"code": code, "note": str(note)[:200], "t": t, "v": old.get("v", 0) + 1, "shown": 0, "failures": 0,
+                       "rejected": old.get("rejected", 0)}
+    return True, (f"presenter version {st['presenter']['v']} installed; its table for the newest request:\n"
+                  + table_text(out)[:1800])
+
+
+def presenter_status(stores: Any) -> str:
+    pr = stores.state.get("presenter") or {}
+    if not pr.get("code"):
+        n = len(evidence_view(stores, 0))
+        return ("PRESENTER: none installed." + (f" Last rejection: {pr['last_rejection']}" if pr.get("last_rejection") else "")
+                + (f" {n} MAP entities carry recorded evidence: install a presenter (presenter_set) now." if n >= 3 else ""))
+    return (f"PRESENTER: version {pr['v']} since t={pr['t']}, shown to the agent {pr.get('shown', 0)} times"
+            + (f"; its check against the evidence failed {pr['failures']} times (last: {pr.get('last_error', '')}) -- then "
+               "the agent got the raw statistics instead: repair it" if pr.get("failures") else "")
+            + f"\nIts program:\n{pr['code']}")
+
+
 def _newest_part(recent: list[dict[str, Any]]) -> str:
     if len(recent) < 2:
         return recent[-1]["request"]
@@ -303,6 +416,8 @@ def status_text(stores: Any) -> str:
     asm = stores.state.get("assembler") or {}
     cur = next((v for v in asm.get("versions", []) if v["v"] == asm.get("active")), None)
     hist = "".join(f"\nASSEMBLER history: {m}" for m in asm.get("log", [])[-3:])
+    if stores.state.get("shell") and stores.state.get("final_fields"):
+        hist += f"\nThe FINAL reply of a request in this stream has the fields {stores.state['final_fields']}."
     if stores.state.get("shell"):
         hist += ("\n(This environment runs the agent's commands: the system runs the assembler as the first action "
                  "of each request, in the agent's working directory. The program may read the files there; it must "
@@ -332,5 +447,5 @@ def status_text(stores: Any) -> str:
             + hist + f"\nIts program:\n{cur['code']}")
 
 
-__all__ = ["assemble", "container_command", "evidence_view", "parse_output", "propose", "record_outcome", "run_code",
+__all__ = ["check_table", "fits_final", "present", "presenter_status", "propose_presenter", "table_text", "assemble", "container_command", "evidence_view", "parse_output", "propose", "record_outcome", "run_code",
            "status_text", "withdraw"]

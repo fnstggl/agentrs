@@ -170,7 +170,7 @@ class Stores:
                 "code": {}, "files": {}, "outcomes": [],
                 "episodes": [], "pending": [], "verified": [], "change": None, "changes": [], "retired_skills": [],
                 "n_pieces": 0, "verdicts": 0, "sched": {"interval": 1}, "effort": [], "touched": {}, "recent": [], "shell": False,
-                "assembler": {"versions": [], "active": None}}
+                "assembler": {"versions": [], "active": None}, "presenter": {}, "final_fields": []}
 
     # ------------------------------------------------------------------ persistence
     def save(self) -> None:
@@ -232,6 +232,8 @@ class Stores:
         ob = e.get("obs") if kind == "map" else None
         if not ob or not ob.get("n"):
             return ""
+        if getattr(self, "table_shown", False) and t_now is None:   # the presenter's table carries it for this request
+            return " || (evidence: see the EVIDENCE TABLE)"
         t_now = max(int(t_now or 0), len(self.state["episodes"]) + len(self.state["pending"]), ob["ts"][-1])
         f = lambda x: f"{x:.2f}".rstrip("0").rstrip(".")  # noqa: E731
         parts = [f"seen in {ob['n']} of the {t_now - ob['first'] + 1} requests t={ob['first']}..{t_now} (last t={ob['ts'][-1]})"]
@@ -239,7 +241,28 @@ class Stores:
             w = sorted(v)
             med = w[len(w) // 2] if len(w) % 2 else (w[len(w) // 2 - 1] + w[len(w) // 2]) / 2
             parts.append(f"{name}: median {f(med)}, mean {f(sum(w) / len(w))}, range {f(w[0])}..{f(w[-1])} (n={len(w)})")
-        return " || EVIDENCE (kept by the system): " + "; ".join(parts)
+        return " || EVIDENCE (kept by the system): " + "; ".join(parts) + self.support_label(ob, t_now)
+
+    def support_label(self, ob: dict[str, Any], t_now: int) -> str:
+        """Guard switch: how this thing's rate of occurrence compares with the things that recur here. Computed
+        from the data alone (the median rate of the entities seen three times or more); information, not a decision."""
+        if "guard" not in self.arch:
+            return ""
+        rates = []
+        for e in self.state["map"].values():
+            o = e.get("obs")
+            if o and o.get("n", 0) >= 3:
+                rates.append(o["n"] / max(1, t_now - o["first"] + 1))
+        opp = t_now - ob["first"] + 1
+        if len(rates) < 3 or opp < 5:
+            return ""
+        rates.sort()
+        typical = rates[len(rates) // 2]
+        if ob["n"] / opp < typical / 5:
+            return (f" -- SUPPORT: far below what recurs here (the things seen repeatedly appear about once in "
+                    f"{max(1, round(1 / typical))} requests; this one {ob['n']} time(s) in {opp}): by the record more "
+                    "likely a one-off than a persistent thing, whatever a KNOWLEDGE entry says")
+        return ""
 
     def support(self, kind: str, e: dict[str, Any]) -> str:
         """How well a KNOWLEDGE entry is supported by graded results that relied on it ("" when the switch is off,

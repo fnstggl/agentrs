@@ -172,6 +172,32 @@ The ASSEMBLER (assembler_set):
   from it and why. Improve it when the evidence or those deviations show a systematic error; otherwise leave it.
 - The program only sees what you recorded with observe: keep recording EVERY occurrence, and keep the entities
   clean (one entity per underlying thing; merge duplicates), because the result is computed from them.""",
+    "present": """
+The PRESENTER (presenter_set):
+- The agent decides what goes into a result; your program prepares what it decides from. presenter_set(code, note)
+  takes a small deterministic Python 3 program (standard library only) that reads ONE JSON object from stdin
+    {{"t_now": <stream position>, "request": "<full text of the current request>",
+     "entities": {{"<MAP entity>": {{"text": "...", "n": <occurrences>, "first": t, "last": t, "ts": [t, ...],
+                                 "props": {{"<property>": [<value>, ...]}}}}, ...}}}}
+  and prints ONE JSON object
+    {{"rows": [{{"entity": "<name>", "n": <occurrences>, "of": <requests in which it could have appeared>,
+               "last": <t of the last occurrence>, "values": {{"<property>": <typical value>}}, "note": "<short>"}}, ...],
+     "current": "<what the current request shows, matched to the rows: which rows it confirms, what matches none>"}}
+- One row for EVERY entity with recorded occurrences, in a useful order (for example by where they lie). "of" is
+  your best count of the opportunities the thing had (at most the requests since it was first seen; fewer if the
+  material shows it could not have appeared in some). Typical values are robust ones (a median). Put in "note" what
+  helps a decision without making it: the class the thing falls in, a regularity it fits or breaks, how its values
+  scatter. NO thresholds, no "include"/"exclude", nothing dropped: the program computes and presents.
+- The system checks every table against the record (counts, last occurrence, typical values inside the middle of
+  the recorded values, no entity missing) before it is shown; a table that fails is not shown and you are told.
+- Keep recording every occurrence with observe and keep the entities clean: the table is computed from them. Do
+  not write lists of what the agent should report into KNOWLEDGE; that judgement is made from the table.""",
+    "guard": """
+Counts outrank prose: the system shows with each MAP entity how often it was seen, and marks things whose rate is
+far below what recurs here. Do not write KNOWLEDGE that tells the agent to keep, freeze or always report things
+regardless of those counts ("once added they stay", fixed lists of everything ever seen): a single occurrence in many
+requests is more likely a one-off than a persistent thing, and a list frozen early carries every early mistake
+forward. KNOWLEDGE may say how to weigh the counts; it may not replace them.""",
     "checks": """
 CHECKS (check_set, check_del): a property of specific entities that any action using them must respect, usually
 found the hard way: a unit or scale ("stored in cents"), a format or encoding that differs from a look-alike entity,
@@ -300,6 +326,9 @@ def build_material(stores: Stores, block: list[dict[str, Any]]) -> str:
     if "assemble" in arch:
         from .assembler import status_text
         lines += [status_text(stores), ""]
+    if "present" in arch:
+        from .assembler import presenter_status
+        lines += [presenter_status(stores), ""]
     lines += [f"CURRENT MEMORY (exactly what the agent is shown; tokens used / budget: {_sizes(stores)}):",
               stores.render() or "(empty)", "",
               "EARLIER REQUESTS, oldest first (stream position | actions | feedback | request):"]
@@ -382,6 +411,13 @@ class MemoryTools:
             self.history.append({"t": self.t, "op": "assembler_set", "key": "assembler", "entry": None})
         return ToolResult(ok, msg)
 
+    def presenter_set(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        from .assembler import propose_presenter
+        ok, msg = propose_presenter(self.stores, a.get("code") or "", a.get("note") or "", self.t)
+        if ok:
+            self.history.append({"t": self.t, "op": "presenter_set", "key": "presenter", "entry": None})
+        return ToolResult(ok, msg)
+
     def check_set(self, s: Any, a: dict[str, Any]) -> ToolResult:
         ents = [x.strip() for x in str(a.get("entities") or "").split(",") if x.strip()]
         known = [x for x in ents if x in self.stores.state["map"]]
@@ -438,6 +474,11 @@ class MemoryTools:
             spec("assembler_set", "Install a new version of the ASSEMBLER program (validated in a sandbox first).",
                  {"code": "the complete Python 3 program (stdin JSON -> stdout JSON reply)",
                   "note": "one line: what changed and why"}, self.assembler_set)]) + (
+            [] if "present" not in getattr(self.stores, "arch", set()) else [
+            spec("presenter_set", "Install a new version of the PRESENTER program (its table is checked against the "
+                                  "recorded evidence first).",
+                 {"code": "the complete Python 3 program (stdin JSON -> stdout JSON table)",
+                  "note": "one line: what changed and why"}, self.presenter_set)]) + (
             [] if "checks" not in getattr(self.stores, "arch", set()) else [
             spec("check_set", "Add or replace a CHECK keyed to MAP entities.",
                  {"key": "short name", "entities": "exact MAP names, comma separated",
@@ -507,7 +548,7 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
                                 code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
     arch = getattr(stores, "arch", set())
-    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "standing", "checks", "recover", "open", "support")
+    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "present", "guard", "standing", "checks", "recover", "open", "support")
                      if k in arch)
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(

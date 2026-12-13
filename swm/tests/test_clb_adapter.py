@@ -502,3 +502,37 @@ def test_system_runs_the_assembler_in_the_command_field(tmp_path: Any, monkeypat
     r = sysm.respond(Q("year 2", "b", Cmd))
     assert r.metadata.get("assembler") and ".swm_assembler/assembler.py" in r.action.command and "SWM_ASM_EOF" not in r.action.thought
     assert len(fake.calls) == 4                                   # no model call for the system's action
+
+
+def test_presenter_is_checked_against_the_record_and_guard_labels(tmp_path: Any) -> None:
+    """Round 5: a presenter program computes the evidence table and decides nothing; the system refuses a table that
+    drops an entity or misstates the record; the guard marks a thing whose rate is far below what recurs."""
+    from swm2.clb import assembler as A
+    st = Stores(tmp_path, {"map": 2000, "knowledge": 500, "skills": 500})
+    st.arch = {"evidence", "present", "guard"}
+    for k in ("a", "b", "c", "x"):
+        st.state["map"][k] = {"text": k, "t": 1}
+    for k in ("a", "b", "c"):
+        st.observe(k, "; ".join(f"t={t}: size={10 + t % 3}" for t in range(1, 21, 2)), 20)
+    st.observe("x", "t=2: size=99", 20)
+    st.state["episodes"] = ["e"] * 20
+    assert "far below what recurs here" in st.line("map", "x", st.state["map"]["x"])
+    assert "far below" not in st.line("map", "a", st.state["map"]["a"])
+    st.state["recent"] = [{"t": 20, "request": "now: size=11"}]
+    good = ("import json,sys,statistics\nd=json.load(sys.stdin)\nrows=[{'entity':k,'n':e['n'],'of':d['t_now']-e['first']+1,"
+            "'last':e['last'],'values':{p:statistics.median(v) for p,v in e['props'].items()}} for k,e in sorted(d['entities'].items())]\n"
+            "print(json.dumps({'rows':rows,'current':'one reading of 11'}))\n")
+    ok, msg = A.propose_presenter(st, good, "all rows", 20)
+    if not ok and "sandbox unavailable" in msg:
+        pytest.skip("no sandbox here")
+    assert ok and "seen 1 of 19" in msg                                       # x is listed, with its rate
+    table, _ = A.present(st, "now: size=12", 20)
+    assert "- x: seen 1 of 19" in table and "THIS REQUEST" in table
+    drops = good.replace("for k,e in sorted(d['entities'].items())]", "for k,e in sorted(d['entities'].items()) if e['n']>1]")
+    ok, msg = A.propose_presenter(st, drops, "thresholds", 20)
+    assert not ok and "no row for ['x']" in msg and st.state["presenter"]["v"] == 1   # a table may not leave things out
+    lies = good.replace("'n':e['n']", "'n':e['n']+3")
+    ok, msg = A.propose_presenter(st, lies, "inflated", 20)
+    assert not ok and "recorded" in msg
+    st.state["final_fields"] = ["predictions"]
+    assert "final result" in A.fits_final(st, {"thought": "t", "command": "c"}) and A.fits_final(st, {"predictions": []}) == ""

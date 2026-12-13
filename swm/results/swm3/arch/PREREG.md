@@ -112,3 +112,21 @@ instances, share of instances with a program available / its output accepted unc
 withdrawn and rolled back, executor steps and input tokens per instance, cost. Rule: a mean difference under 0.05 or
 within two standard errors is "not distinguishable". Per-run caps: spectrum $0.45 (current) / $0.58 (`evidence`),
 sales $0.17; a run that reaches its cap is reported as the prefix it completed.
+
+# Round 5 (written 2026-12-13, before any round-5 call; `claude-haiku-5-5`, `block=2`)
+
+**Compute-and-present.** `blind_spectrum_monitoring`, default schedule, scans 1-60 only (`only=1-60`; the remaining
+scans are closed without a model call and not counted), permutations 5, 6 and 7 (7 is new), one run per arm per
+order: `evidence` and `evidence,present` (the learner's presenter program computes the evidence table for the
+request -- a row per entity with occurrences, opportunities, last sighting, typical values; no thresholds, nothing
+dropped; the system checks every table against the record and shows the raw statistics when a table fails).
+Read-outs per order: mean reward over scans 1-60 and over 31-60, present - evidence with a paired s.e., executor
+input tokens per scan, how often a table was shown / failed its check / was rejected at install. Rule: "better" needs
+all three orders positive and a pooled difference >= +0.05; "cheaper at equal reward" needs |pooled difference| <
+0.05 and executor input tokens lower by 10% or more; otherwise "no advantage".
+**Guard.** `evidence,guard` against `evidence` on the three generated dev worlds (36 scans each), one run per arm per
+world: the system marks entities whose rate of occurrence is far below the median rate of the entities seen three
+times or more, tells the executor that the counts outrank prose, and tells the learner not to write keep-forever
+lists. Read-outs: mean reward, last third, entries reported per scan in the last third. It is a check that the guard
+does not cost reward where no collapse occurs; the collapse it is meant for was seen on `deepseek-flash`, which this
+round cannot run. Rule: "no harm" if the pooled difference is above -0.03.
