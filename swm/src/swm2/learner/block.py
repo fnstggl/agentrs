@@ -107,10 +107,11 @@ FOCUS_LEGEND = (
     "alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part "
     "by the rules of that type -- with that part's own facts: look up what each part refers to -- then combine the "
     "parts as the combination rule below, or else the documents, say.")
-EXPLORE_HEAD = ("SUGGESTIONS for unsolved situations (not binding; rules and what the request specifies rank above "
-                "them): in each situation below every decision made so far scored 0, so repeating one of them is "
-                "known to be wrong. One decision not yet tried there is named -- consider it when the facts of your "
-                "case match.")
+EXPLORE_HEAD = ("DECISIONS TO TAKE in unsolved situations (they rank above the documents and above tentative rules): "
+                "in each situation below every decision made so far, the documented one included, scored 0. When the "
+                "facts of your case match one, the decision named there IS the decision for this request -- make "
+                "exactly that call, do not repeat a decision listed as failed.")   # text only: the guard does not
+#                                                                                   enforce it (``bind_explore``)
 FREE_HEAD = ("Notes in plain language (UNCHECKED: written by the learner from the graded requests it cites, not "
              "machine-tested -- use them where no rule above decides):")
 PARTS_HEAD = ("Multi-part requests (the system computes the per-part decisions for you after your lookups and shows "
@@ -404,8 +405,11 @@ def extras_lines(st: dict[str, Any] | None) -> list[str]:
 
 
 def rulebook_tokens(rules: dict[str, dict[str, Any]], st: dict[str, Any] | None = None) -> int:
-    extra = extras_lines(st)
-    return approx_tokens(render(rules)) + (approx_tokens("\n".join(extra)) if extra else 0)
+    """The size the budget is checked against: in focus mode the briefing exactly as the executor gets it at test
+    (focus legend, rules, combination rules, notes), so that a write is refused before a line could be cut."""
+    if st and st.get("focus"):
+        return approx_tokens(render(rules, None, st))
+    return approx_tokens(render(rules))
 
 
 class RulebookPlugin(BasePlugin):
@@ -1101,12 +1105,21 @@ def _outs(rules: list[dict[str, Any] | None]) -> list[tuple[str, dict[str, Any]]
 
 def combo_rows(st: dict[str, Any], kind: str, cases: list[dict[str, Any]], view: dict[str, Any]
                ) -> list[dict[str, Any]]:
+    """Per multi-part case of a type: its parts, the live rule that decides each (``rules``, what the learner and
+    the executor are shown) and the per-part decisions the CHECK of a combination counts (``outs``): only those of
+    binding rules -- settled, or with a full score of their own. A guess that has never scored says nothing
+    about whether the combination is right (in the first counted streams such guesses got correct combinations
+    refused)."""
     rows = []
     for c in cases:
         if c["facts"].get(rc.KIND_FIELD) != kind or not (c.get("parts") or {}).get(view["member"]):
             continue
         parts, rules = parts_of_case(st, c, view)
-        rows.append({"case": c, "parts": parts, "rules": rules, "outs": _outs(rules)})
+        bound = [r if r is not None and (r["status"] == "settled" or int(r.get("n_support") or 0) >= 1) else None
+                 for r in rules]
+        bound = [b if b is not None else part_rule(st, view["pk"], p["facts"], binding=True)
+                 for b, p in zip(bound, parts)]
+        rows.append({"case": c, "parts": parts, "rules": rules, "outs": _outs(bound)})
     return rows
 
 
@@ -1801,9 +1814,16 @@ def run_focus(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
         for kname in (st.get("part_kinds") or {}, ):
             for k in [k for k in kname if k not in kinds_now]:
                 kname.pop(k, None)
-        for holder in ("free", "combos"):
-            for k in [k for k in (st.get(holder) or {}) if k not in kinds_now]:
-                st[holder].pop(k, None)
+        for k in [k for k in (st.get("combos") or {}) if k not in kinds_now]:
+            st["combos"].pop(k, None)
+        kind_of_id = {c["id"]: str(c["facts"].get(rc.KIND_FIELD)) for c in cases}
+        for k in [k for k in (st.get("free") or {}) if k not in kinds_now]:
+            for x in st["free"].pop(k):   # a note follows the requests it cites into their type of the new definition
+                to = [kind_of_id[e] for e in x.get("evidence") or [] if e in kind_of_id]
+                if to:
+                    best = max(sorted(set(to)), key=to.count)
+                    if len(st["free"].setdefault(best, [])) < FREE_MAX_PER_KIND:
+                        st["free"][best].append(x)
         for k in kinds_now:
             parts_setup(st, k, cases)
         for rid in sorted(st["rules"]):   # a rule of a request type that a redefinition removed matches nothing

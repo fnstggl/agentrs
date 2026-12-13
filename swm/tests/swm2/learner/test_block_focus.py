@@ -199,7 +199,7 @@ def test_exploration_lines_only_in_learning_briefings(tmp_path: Path):
     first = st["explore"][0]["try"]
     assert first in ("escalate(reason=daily_cap)", "approve()") and first not in st["explore"][0]["tried"]
     learning = B.render(st["rules"], 900, st, explore=True)
-    assert "Not yet tried there" in learning and first in learning   # a suggestion, not binding
+    assert "TAKE" in learning and first in learning   # text only: the guard does not enforce it by default
     assert B.render(st["rules"], 900, st, explore=False) == ""          # never at test
     # once tried there (and failed), the line names the next untried decision or disappears
     B.add_episode(tmp_path, state, _rec(15, "card", 120.0, 0.0, ("escalate", {"reason": "daily_cap"}), 0.0, zone="b"),

@@ -103,3 +103,22 @@ tentative for that reason (the class computation is unchanged); (3) no multi-par
 in a block), so no combination rule was written: a multi-part type without a valid combination is now due for a
 session (at most 5 sub-sessions per block instead of 4). Also the learner is told that `a+b` / `a-b` are
 expressible. Nothing else changes in the plan above.
+
+Second addendum, written 2026-12-13 about 19:40 UTC while the first counted set (`p3x_slb_fix5_banking_l2_w0`,
+`p3x_slb_fix5_retail_l1_w0`; "set a") was still running; only retail stream 3 of it had been scored (test Hidden
+40.0, FS 87.5). Set a deviates from the task in one point that is mine: besides switching the binding of
+exploration suggestions off I had also reworded them from "TAKE: <decision>" to "Not yet tried there: <decision>
+... consider it" -- in retail stream 3 none of 15 suggestions was taken and the unsolved situation (item swap on a
+split-payment pending order, all 12 Hidden test misses) was never explored. The instruction was "binding OFF, keep
+suggestions as text", so the wording of rounds 2-3 is restored (text only, the guard does not enforce it). Set a
+also showed: (i) session crash when a rule of a redefined request type is moved (retail streams 1-2 stopped at task
+24 and were resumed on snapshot `p3x_slb_fix5c_code`, which fixes only that); (ii) a combination rule was refused
+because a per-part GUESS without any full score contradicted recorded multi-part 100s -- the combination check now
+counts only per-part decisions of binding rules (settled or with a full score of their own); (iii) the budget
+check used the short legend, so briefings were cut by up to 3 lines at the end -- it now measures the briefing as
+shown; (iv) plain-language notes were dropped when the types were redefined -- they now follow the requests they
+cite. Snapshot `p3x_slb_fix5d_code`. Set a is reported in full as it is (it is not discarded); a second set of
+three fresh streams per scenario ("set b": `p3x_slb_fix5_banking_l2_w0b`, `p3x_slb_fix5_retail_l1_w0b`, same arms,
+caps and test tasks) is run on `p3x_slb_fix5d_code` and is the set that matches the task as stated. The decision
+to run set b was taken from the serving-time exploration log and one stream's test score, not from test task
+contents. The continuation rule (window 1 only if mean Hidden >= 90 on both scenarios) is applied to set b.

@@ -1,0 +1,8 @@
+{
+  "id": "dev_holdout",
+  "display_name": "Development hold-out (10)",
+  "description": "SWM development fixture: ten questions outside the default schedule, original database.",
+  "tags": ["dev"],
+  "run_defaults": {"runs": 1, "max_workers": 1, "mode": "permute"},
+  "stages": [{"variant": "dev_holdout", "label": "dev", "notify_change": false, "schedule": {"num_questions": 10, "seed": 42}}]
+}
