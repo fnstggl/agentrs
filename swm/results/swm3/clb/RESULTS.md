@@ -298,3 +298,191 @@ Only a 6-scan smoke test on seed-driven scans preceded the measured runs; nothin
 ## Cost, round 4
 Anthropic $0.59 of the $4.00 round cap: A-noskill attempts $0.34, spectrum task $0.25 (smoke $0.02, A $0.20,
 P $0.04); the refused A3 requests were not billed. Whole task $5.49. No DeepSeek.
+
+# Round 5 (2026-12-13): the skills experiment on `deepseek-flash` (`sales_prediction`)
+
+Pre-registration: the "Round 5" paragraph of `PREREG.md`. Executor and learner `deepseek-flash` through our
+`LLMClient` (executor thinking off, learner thinking on), round-4 code and prompts, schedule `default`, 12
+instances. All five runs completed at the first attempt; the model drives the task (floor check passed: plain
+elapsed-year scores 0.79 and 0.92 in the first two instances). **P** = plain, workspace wiped; **S** = stores only;
+**K** = stores + callable code skill; S and K were each run twice.
+
+| | mean reward | 1-4 | 5-8 | 9-12 | steps | executor input tokens | new code lines (files + inline) | cost / instance (executor + learner) |
+|---|---|---|---|---|---|---|---|---|
+| P | 0.713 | 0.68 | 0.66 | 0.79 | 15.8 | 188k | 69 + 91 | $0.0090 |
+| S, run 1 | 0.835 | 0.77 | 0.85 | 0.88 | 8.5 | 92k | 34 + 56 | $0.0064 + $0.0067 |
+| S, run 2 | 0.826 | 0.69 | 0.87 | 0.92 | 7.7 | 78k | 33 + 32 | $0.0054 + $0.0066 |
+| K, run 1 | 0.711 | 0.69 | 0.80 | 0.64 | 11.0 | 151k | 45 + 37 | $0.0071 + $0.0070 |
+| K, run 2 | 0.863 | 0.75 | 0.90 | 0.95 | 6.8 | 83k | 34 + 12 | $0.0055 + $0.0070 |
+
+| instance | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| P | 0.54 | 0.83 | 0.80 | 0.56 | 0.83 | 0.73 | 0.55 | 0.55 | 0.90 | 0.53 | 0.88 | 0.87 |
+| S run 1 | 0.57 | 0.83 | 0.84 | 0.85 | 0.81 | 0.85 | 0.87 | 0.88 | 0.85 | 0.89 | 0.89 | 0.90 |
+| S run 2 | 0.58 | 0.56 | 0.80 | 0.81 | 0.77 | 0.86 | 0.91 | 0.95 | 0.87 | 0.93 | 0.94 | 0.95 |
+| K run 1 | 0.57 | 0.59 | 0.81 | 0.76 | 0.79 | 0.79 | 0.78 | 0.86 | 0.00 | 0.85 | 0.86 | 0.87 |
+| K run 2 | 0.57 | 0.65 | 0.86 | 0.90 | 0.84 | 0.92 | 0.93 | 0.90 | 0.90 | 0.95 | 0.96 | 0.97 |
+| K run 1: unedited skill calls | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 1 | 1 | 0 |
+| K run 1: edit-then-run | 0 | 0 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| K run 1: new code lines in files | 53 | 179 | 146 | 52 | 30 | 0 | 63 | 0 | 0 | 0 | 0 | 14 |
+| K run 2: unedited skill calls | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 |
+| K run 2: edit-then-run | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
+| K run 2: new code lines in files | 26 | 42 | 27 | 27 | 32 | 46 | 16 | 35 | 24 | 0 | 0 | 134 |
+
+Paired differences over the 12 instances (mean, s.e.):
+- **S - P (what the stores add): +0.122 (0.045)** with S run 1, +0.113 (0.059) with S run 2.
+- **K - S (what the skill adds): -0.124 (0.068)** in the first pair, **+0.037 (0.012)** in the second; averaging the
+  two runs per instance, -0.043 (0.034). Not distinguishable from zero, and the sign differs between the pairs.
+
+## Reading
+- The stores help the small model about as much as they helped Haiku (+0.12 here, +0.17 there), and they halve
+  its steps and executor tokens. Plain `deepseek-flash` (0.713) is level with plain Haiku (0.683) on this task.
+- The callable skill exists on this model: in K run 1 one script was registered in instance 1, generalised by
+  edits in instances 3-5 and 7, and then called WITHOUT a code edit in instances 6, 8, 10 and 11 -- with a data
+  file and three arguments (anchor year, growth parameters) on the command line -- and those instances wrote 0
+  new lines of code in files. K run 2 reached the same state later (unedited calls in instances 10-12).
+- It does not buy reward. K run 2 is the best run of the round (0.863, +0.04 on its paired S), K run 1 the worst
+  of the memory runs because of one instance: in instance 9 the skill ran and wrote all 75 forecasts to a file,
+  and the model then submitted an empty list (reward 0). A result that lives in a file and not in the
+  conversation can be lost at the final structured answer; nothing in the adapter checks for that. Without that
+  instance K run 1 averages 0.78 against S's 0.83 on the same eleven.
+- Steps and tokens: K is not cheaper than S (run 1: 11.0 steps against 8.5; run 2: 6.8 against 7.7); instances
+  with an unedited call took 6-12 steps in run 1 and 5-8 in run 2, the same range as S.
+- Mechanics seen for the first time in a measured run: the near-copy guard fired once (K run 1, instance 4). Not
+  seen: flag / repair / retire, and the values-only edit guard. The signature reader missed the command-line
+  arguments of the skill that was called with them (it recognises `argparse` names and `sys.argv[i]`; this
+  script took them another way), so the registry showed its data files but not its arguments.
+- Registry growth differed a lot between the two K runs (7 skills, one of them called, in run 1; 15 skills, two
+  of them ever called, in run 2): most registered files are one-off analysis scripts that happened to run in a
+  good instance, which is what the registration rule admits.
+
+## Not verified (round 5)
+- Two runs of S and K, one of P; the two K - S pairs disagree in sign, so the skill's effect on reward is
+  unresolved at this size (it is somewhere between clearly negative because of one lost answer and slightly
+  positive).
+- No run with the skill but without the stores.
+- Thinking settings were fixed (executor off, learner on); no other setting was tried.
+
+## Cost, round 5
+DeepSeek $0.73 of the $2.00 round cap (P $0.11, S $0.16 + $0.14, K $0.17 + $0.15). No Anthropic call.
+
+# Rounds 5-6 additions (2026-12-13): three tasks on `deepseek-flash`, repetitions, frontier references
+
+Pre-registration: "Round 6", "Rounds 5-6, additions" and the amendment in `PREREG.md`. `deepseek-flash` executor
+(thinking off) and learner (thinking on), the same code and prompts throughout; "stores" = `swm_cl_nb` with code
+skills off. Haiku and Opus figures are the earlier runs unless marked new. No server-side model fallback was
+requested in any new run. All `deepseek-flash` runs completed at the first attempt.
+
+## `sales_prediction` (12 instances): third stores run
+
+| | mean reward | 1-4 | 5-8 | 9-12 | steps | cost / instance |
+|---|---|---|---|---|---|---|
+| plain `deepseek-flash` (1 run) | 0.713 | 0.68 | 0.66 | 0.79 | 15.8 | $0.0090 |
+| `deepseek-flash` + stores (3 runs) | **0.819** (0.835, 0.826, 0.795) | 0.73 | 0.87 | 0.86 | 7.9 | $0.012 (executor $0.0057 + learner $0.0064) |
+| `deepseek-flash` + stores + code skill (2 runs) | 0.787 (0.711, 0.863) | 0.72 | 0.85 | 0.80 | 8.9 | $0.013 |
+| plain Haiku 5.5 | 0.683 | 0.60 | 0.74 | 0.71 | 7.8 | $0.0087 |
+| Haiku 5.5 + stores + code skill | 0.850 | 0.71 | 0.92 | 0.92 | 3.8 | $0.010 |
+| plain Opus 5.5 | not obtained | | | | | |
+
+`deepseek-flash` + stores, reward by instance over the 3 runs:
+
+| instance | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| mean | 0.58 | 0.66 | 0.84 | 0.83 | 0.82 | 0.85 | 0.89 | 0.92 | 0.84 | 0.90 | 0.85 | 0.84 |
+| min | 0.57 | 0.56 | 0.80 | 0.81 | 0.77 | 0.85 | 0.87 | 0.88 | 0.79 | 0.87 | 0.73 | 0.68 |
+| max | 0.58 | 0.83 | 0.87 | 0.85 | 0.89 | 0.86 | 0.91 | 0.95 | 0.87 | 0.93 | 0.94 | 0.95 |
+| plain `deepseek-flash` | 0.54 | 0.83 | 0.80 | 0.56 | 0.83 | 0.73 | 0.55 | 0.55 | 0.90 | 0.53 | 0.88 | 0.87 |
+
+Stores minus plain, per-instance mean of the 3 runs: +0.106 (paired s.e. 0.054). The third run fell off at the end
+(0.73, 0.68 in instances 11-12). **Plain Opus could not be run on this task:** with no fallback, its first request
+was declined as `reasoning_extraction` in all seven attempts (28 of 28 tries, nothing billed). The round-1 Opus run
+on the database task had used the client's default, which lets the server answer a declined request with another
+model; that is the only way this reference could be produced, and it is a decision for the user.
+
+## `database_exploration` (40 instances, permutation 1, migration after 20)
+
+| | mean reward | 1-20 | 21-40 | correct | queries | cost / instance |
+|---|---|---|---|---|---|---|
+| plain `deepseek-flash` (new, 1 run) | 0.160 | 0.17 | 0.15 | 12/40 | 8.0 | $0.0012 |
+| `deepseek-flash` + stores (new, 3 runs) | **0.629** (0.680, 0.665, 0.542) | 0.73 | 0.52 | 32, 31, 25 | 2.4 | $0.0046 (executor $0.0012 + learner $0.0034) |
+| plain Haiku 5.5 (canonical order) | 0.320 | 0.45 | 0.19 | 18/40 | 5.1 | $0.0031 |
+| Haiku 5.5 + stores (permutation 1) | 0.713 | 0.71 | 0.72 | 32/40 | 1.7 | $0.0046 |
+| plain Opus 5.5 (canonical order, round 1) | 0.555 | 0.66 | 0.45 | 31/40 | 4.7 | $0.078 |
+
+Reward in blocks of five instances:
+
+| instances | 1-5 | 6-10 | 11-15 | 16-20 | 21-25 | 26-30 | 31-35 | 36-40 |
+|---|---|---|---|---|---|---|---|---|
+| `deepseek-flash` + stores, mean of 3 | 0.66 | 0.61 | 0.73 | 0.93 | 0.20 | 0.52 | 0.54 | 0.84 |
+| min - max | 0.61-0.71 | 0.55-0.64 | 0.69-0.81 | 0.93-0.93 | 0.00-0.41 | 0.37-0.65 | 0.37-0.69 | 0.71-0.93 |
+| plain `deepseek-flash` | 0.21 | 0.12 | 0.12 | 0.24 | 0.00 | 0.09 | 0.15 | 0.35 |
+| Haiku + stores | 0.67 | 0.71 | 0.53 | 0.93 | 0.31 | 0.92 | 0.73 | 0.91 |
+
+Stores minus plain: +0.469 (paired s.e. 0.057). The floor check passed on its letter (the first 3 plain instances
+were right, with 9-10 queries each); over the whole stream plain `deepseek-flash` is close to the floor, right in
+12 of 40. With stores the same model is right in 25-32 of 40 with 2.4 queries. Against plain Opus: +0.07 on the
+mean of three runs (two of the three runs above it, one at the same level) -- inside the 0.10 margin fixed in
+advance, so "at the level of plain Opus", not "beats", and Opus ran the other question order. The migration costs
+this model more than it cost Haiku: runs 1 and 3 got the first 4 and 6 instances after it wrong (run 2: two of
+the first four), and run 3 got 11 of its first 13 wrong (stage 2: 0.62, 0.59, 0.36). The change notice was detected in all three runs; the
+stores ended at map 13 entries, knowledge 11-18, 8-13 mined pieces (2-9 applications). Cost: about 1/17 of Opus
+per instance.
+
+## `blind_spectrum_monitoring` (stages of 30 scans; prefix = scans 1-45, fixed in advance)
+
+| | scans | mean reward 1-45 | 1-30 | 31-45 | full 90 | cost / scan |
+|---|---|---|---|---|---|---|
+| plain `deepseek-flash` (new) | 90 | 0.218 | 0.219 | 0.215 | 0.220 | $0.0002 |
+| `deepseek-flash` + stores, run 1 (new) | 90 | 0.372 | 0.372 | 0.374 | 0.369 | $0.0049 (executor $0.0013 + learner $0.0035) |
+| `deepseek-flash` + stores, runs 2 and 3 (new) | 45 | 0.408, 0.395 | 0.397, 0.367 | 0.431, 0.450 | | $0.0027, $0.0031 |
+| `deepseek-flash` + stores, mean of 3 | | **0.392** | 0.379 | 0.418 | | |
+| plain Haiku 5.5 | 90 | 0.218 | 0.219 | 0.215 | 0.220 | $0.0004 |
+| Haiku 5.5 + stores | 90 | 0.378 | 0.363 | 0.407 | 0.398 | $0.0022 |
+| plain Opus 5.5 (new) | 45 | 0.218 | 0.219 | 0.215 | | $0.0123 |
+
+Reward in blocks of five scans, 1-45:
+
+| scans | 1-5 | 6-10 | 11-15 | 16-20 | 21-25 | 26-30 | 31-35 | 36-40 | 41-45 |
+|---|---|---|---|---|---|---|---|---|---|
+| `deepseek-flash` + stores, mean of 3 | 0.28 | 0.33 | 0.37 | 0.42 | 0.44 | 0.43 | 0.39 | 0.42 | 0.45 |
+| min - max | 0.27-0.30 | 0.32-0.34 | 0.33-0.39 | 0.40-0.45 | 0.41-0.47 | 0.40-0.47 | 0.36-0.43 | 0.37-0.48 | 0.40-0.52 |
+| plain `deepseek-flash` | 0.23 | 0.21 | 0.23 | 0.22 | 0.21 | 0.22 | 0.21 | 0.22 | 0.22 |
+| plain Opus | 0.23 | 0.21 | 0.23 | 0.22 | 0.21 | 0.22 | 0.21 | 0.22 | 0.22 |
+| Haiku + stores | 0.26 | 0.31 | 0.37 | 0.42 | 0.42 | 0.41 | 0.38 | 0.42 | 0.43 |
+
+- A plain model scores 0.22 here whichever model it is (the three plain curves agree to two decimals): without
+  memory a report can only cover what one scan shows. So on this task the small model with stores is far above the
+  plain frontier model: +0.17 on scans 1-45 (0.392 against 0.218; paired s.e. of run 1 against Opus 0.009), at a
+  quarter to 40% of Opus's cost per scan.
+- The open question, does it keep learning when later stages add structure: **no.** The full run stayed flat
+  (stage means 0.372, 0.370, 0.364; blocks of ten 0.31 0.40 0.41 0.36 0.41 0.33 0.31 0.40 0.38), where Haiku with
+  stores crept from 0.36 to 0.43. The learning is the first 15-20 scans. (Runs 2 and 3 were higher in scans 31-45
+  than run 1; they stop at 45, so nothing is known about them beyond that.)
+- That run cost $0.437 against a $0.40 cap: the cap is checked before a call, not during a learner session.
+
+## The picture across the three tasks (score first)
+
+| task | plain `deepseek-flash` | `deepseek-flash` + stores | plain Haiku | Haiku + stores | plain Opus |
+|---|---|---|---|---|---|
+| `sales_prediction` (12) | 0.713 | 0.819 (3 runs) | 0.683 | 0.850 (with code skill) | not obtained |
+| `database_exploration` (40) | 0.160 | 0.629 (3 runs) | 0.320 | 0.713 | 0.555 |
+| `blind_spectrum_monitoring` (1-45) | 0.218 | 0.392 (3 runs) | 0.218 | 0.378 | 0.218 |
+
+The small model with stores is above the plain frontier model on the spectrum task by a wide margin, at its
+level on the database task (ahead by less than the margin, and in a different question order), and has no
+frontier number to be compared with on the sales task.
+
+## Not verified
+- Plain Opus on `sales_prediction`: no number. Plain Opus on the database task: the round-1 run, canonical order,
+  with server-side fallback allowed; on the spectrum task: scans 1-45 only.
+- One run of each plain arm. The Haiku + stores figures are single runs (two on the sales task if the aborted ones
+  are not counted), so "small model vs Haiku with stores" is 3 runs against 1.
+- Why `deepseek-flash` recovers from the migration more slowly than Haiku, and why the spectrum memory stops
+  improving after stage 1, were not investigated.
+- The first-three-instances floor check passed on the database task although plain `deepseek-flash` ends near
+  the floor there; the rule was applied as written.
+
+## Cost
+DeepSeek, rounds 5-6: $2.18 of $9.00 (sales $0.87, database $0.60, spectrum $0.72). Anthropic, references: $0.55
+(Opus on spectrum scans 1-45; the declined Opus requests on the sales task were not billed). Whole task so far:
+Anthropic $6.04, DeepSeek $2.21.
