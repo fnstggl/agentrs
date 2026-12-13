@@ -93,3 +93,93 @@ was run on the default database schedule. Spectrum: no Opus reference; the curre
 ## Cost
 DeepSeek $6.95 of the $8.00 allowed (run ids `arch_*`): spectrum dev $3.63, database dev $1.27, migration dev
 $0.85, offline replay $0.22, confirmation $0.98 (stopped and superseded runs included in their task). No Anthropic call.
+
+# Round 2 (2026-12-13): answer-assembly skill and entity-keyed checks, on `claude-haiku-5-5`
+
+Executor and learner `claude-haiku-5-5`. Pre-registration: the "Round 2" part of `PREREG.md`. Summaries:
+`r2_dev_*.json`, `r2_confirm_*.json`. The learner's reply room (round 1's `budget`) is on for every arm.
+
+## What was built
+- **Assembler skill** (`arch=evidence,assemble`; `src/swm2/clb/assembler.py`). The system keeps the evidence (occurrences
+  and values per MAP entity, recorded by the learner with `observe`). The learner installs a small Python program
+  (`assembler_set`) that maps `{evidence, current request}` to the reply. It runs only in the sandbox
+  (`swm2.sandbox`: own namespaces, no network, limits); if the sandbox is not available nothing runs. A version is
+  activated only if, on the current evidence and each of the last four requests, it runs, is deterministic and its
+  output validates against the reply schema; the learner is shown how stable the output is between recent requests
+  and how much of the newest request it reflects (diagnostics, not gates). Versions are kept with their use
+  (accepted / deviated, the executor's stated reasons, graded outcomes where feedback exists, run failures). Before
+  every request the active version's output is shown to the executor, which submits it with `"assembled": "accept"`
+  (the system fills in the fields, nothing is copied by the model) or replies itself with a reason.
+- **Checks** (`arch=checks`): the learner writes properties keyed to MAP entities (`check_set`); a check is appended to
+  the result of the first action of a request that names one of its entities. No extra model call, no forced action.
+- **Profile gate** (`arch=profile`): a final result resting on an entity no request has used before is sent back once
+  for a value profile. Tried in two forms, dropped (below).
+- Informed by having read the spectrum README: keeping per-thing running statistics and promoting what recurs (the
+  README sketches such a learner). Prompts and code name no spectrum concept, grid, width or threshold; every
+  threshold is chosen by the learner inside its program (the programs I read used "at least 2 occurrences, or
+  matched by the current request" and medians).
+
+## Dev (same fixtures as round 1; 3 repetitions, 4 on the migration fixture)
+| arm | task | reward | vs current (Haiku) | note |
+|---|---|---|---|---|
+| current | spectrum 3 x 36 | 0.486 ± 0.112 | | blocks of 6: 0.36 0.45 0.47 0.51 0.53 0.59 |
+| `evidence,assemble`, first run | spectrum | 0.543 | +0.057 (3/3, s.e. 0.008) | an assembler was installed in only 1 of 3 worlds: mostly the effect of `evidence` |
+| `evidence,assemble` with the install nudge | spectrum | 0.510 ± 0.096 | +0.024 (3/3, s.e. 0.010) | installed in 3/3 by scan 4-8, accepted in 15-22 of 36 scans; blocks: 0.37 0.44 0.47 0.55 0.61 0.62 |
+| current | database 3 x 10 / migration 4 x 10 | 0.642 / 0.743 | | |
+| `checks` + field-level profile gate | database / migration | 0.682 / 0.635 | +0.040 / -0.108 | the gate fired in nearly every request |
+| `checks` + entity-level profile gate | database / migration | 0.647 / 0.662 | +0.004 / -0.082 | still fired in about half of the requests |
+| `checks` alone | database / migration | 0.709 / 0.675 | +0.067 (2/3) / -0.068 (1/4) | within noise, opposite signs |
+Wall-clock per check on Haiku: spectrum 7-10 min, database 3.5-5.5 min, migration 4.5-8 min. The shared VM held only
+3-4 of my runs at a time (other tracks used 1.6 GB); one batch of nine concurrent runs was stopped by the memory
+watchdog and repeated.
+
+## Confirmation 1: `blind_spectrum_monitoring`, default 90 scans, permutations 5 and 6, two runs per arm
+| | mean | run p5 | run p6 | scans 1-30 | 31-60 | 61-90 | cost / scan |
+|---|---|---|---|---|---|---|---|
+| current system | 0.320 | 0.336 | 0.305 | 0.275 | 0.320 | 0.366 | $0.0024 |
+| `evidence,assemble` | **0.485** | 0.516 | 0.454 | 0.347 | 0.542 | 0.567 | $0.0039 |
+Blocks of ten (mean of the two runs ± spread): current 0.24±0.02 0.28±0.02 0.31±0.03 0.31±0.01 0.31±0.00 0.34±0.04
+0.34±0.09 0.36±0.08 0.39±0.07; new 0.28±0.01 0.35±0.07 0.40±0.01 0.52±0.06 0.55±0.03 0.56±0.05 0.52±0.08 0.58±0.13
+0.60±0.13. new - current: +0.181 and +0.149, pooled **+0.165** (paired s.e. 0.008). By the rule fixed in advance:
+**improved** (>= +0.05, both pairs positive). The assembler was installed by scan 5 and 7, 2 and 3 versions, accepted
+unchanged in 51 and 56 of 90 scans; the learner recorded about 250 occurrences per run; no session wrote nothing, no
+refusal. The new arm reported 14-17 transmitters per scan in the last stage (the corpus has 13), the current system
+7-9. Still short of what the evidence could give (round 1's calculation: 0.79): the executor deviated in about 40% of
+the scans, and run p6 fell back in the last stage (0.55 -> 0.49). No plain-Opus number exists for this task in the
+CL-Bench track's RESULTS.
+
+## Confirmation 2: `database_exploration`, default 40 instances, permutations 6 and 7, two runs per arm
+| | mean | run p6 | run p7 | stage 1 | stage 2 | correct | queries / question | cost / instance | vs plain Opus 0.555 | vs best Haiku run 0.713 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| current system | 0.677 | 0.703 | 0.650 | 0.777 | 0.577 | 60/80 | 1.6 | $0.0040 | +0.122 | -0.036 |
+| `checks` | 0.663 | 0.635 | 0.692 | 0.643 | 0.683 | 59/80 | 1.7 | $0.0046 | +0.108 | -0.050 |
+Blocks of five: current 0.77 0.61 0.81 0.92 | 0.36 0.75 0.56 0.64; new 0.45 0.42 0.88 0.83 | 0.43 0.83 0.65 0.83.
+new - current: -0.068 and +0.042, pooled -0.013 (paired by question, s.e. 0.043): **not distinguishable**, as
+expected from dev. 3 checks were written per run and shown in 30 and 16 of 40 requests. The pattern inside the runs
+(new lower in the first ten instances, higher after the migration: stage 2 0.68 vs 0.58) is two runs per arm and
+was not predicted. Both arms are above plain Opus's 0.555 (other order, one run) and below the best earlier Haiku
+run.
+
+## Reading
+- The assembler is the first skill in this track that carries score: the same model with the same evidence
+  mechanism scored 0.405 in round 1 when the learner wrote the answer as prose, and here the program-built reply
+  lifts the current system by 0.165 on two unseen orders. (Round 1 was `deepseek-flash`, so that comparison is across
+  models; the within-round comparison is the confirmation above.)
+- Entity-keyed checks as built do not move the database score, and anything that forces an action (review, profile
+  gate) costs more than it recovers. The three recurring error classes are not fixed.
+
+## Not verified (round 2)
+- The spectrum arm bundles `evidence` and the assembler; on dev the run WITHOUT an installed assembler scored higher
+  (0.543 vs 0.510), so how much of the +0.165 is the program rather than the statistics is not separated on the
+  90-scan schedule. An `evidence`-only arm on the default schedule would settle it.
+- The validation gates never had to reject a harmful-but-valid program; rejections seen were crashes. Self-consistency
+  is shown to the learner, not enforced. The per-version outcome record was exercised only by the unit test (the
+  spectrum task gives no feedback).
+- Two runs per arm; the database result cannot tell -0.07 from +0.04.
+- The assembler was not tried on the database or sales tasks (their answers are not a function of accumulated
+  evidence in the form the system keeps).
+- No Opus reference for the spectrum task; all database references are in other orders.
+
+## Cost, round 2
+Anthropic $4.54 of $12.00 (run ids `arch_*`, Haiku only): dev about $2.6 including the batch the memory watchdog
+stopped, spectrum confirmation $1.14, database confirmation $0.68. No DeepSeek call.
