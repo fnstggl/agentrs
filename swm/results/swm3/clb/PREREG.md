@@ -146,3 +146,36 @@ code was changed after it. Read-outs: mean reward per arm and per stage (1-30, 3
 of ten, store sizes, cost. Rule: a difference in mean reward below 0.05 is "not distinguishable" (90 instances of
 a smooth score). Refusals as before: in-run retries, whole-run restart (at most 3 attempts per arm), no rewording,
 no fallback; if no attempt completes, the longest prefix is reported as such. Caps $0.60 per attempt.
+
+## Round 5: the skills experiment on a very small model (appended 2026-12-13, before the first measured call)
+`sales_prediction`, schedule `default`, 12 instances, one run per arm, executor AND learner `deepseek-flash`
+(`ds-flash` through our `LLMClient`, api.deepseek.com); executor with thinking off, learner with thinking on (as on
+ServeLearnBench); `max_tokens` 8000. The adapter is the round-4 code; the only additions are provider plumbing (a
+separate learner client for the thinking setting, the DeepSeek key in the launcher). No prompt differs from round 4.
+**P** = `plain_cl`, sequential, workspace wiped before every instance. **S** = `swm_cl_nb`, `code_skills=off`
+(stores only). **K** = `swm_cl_nb` with code skills as built in round 4 (callable skill: signature in the registry,
+values-only rewrites sent back once, unedited calls counted apart from edit-then-run). Order: P first; after its
+first 3 instances, if the model is at the floor (rewards about 0 or below) or cannot produce the task's actions,
+everything stops and that is the report. Read-outs: reward per instance for P, S, K; S - P (what the stores add)
+and K - S (what the skill adds) with paired standard errors over the 12 instances; steps, executor input tokens,
+new code lines, unedited and edited skill calls per instance; cost per instance, executor and learner apart. A
+mean difference within two paired standard errors is "not distinguishable". If all three complete with budget
+left, S and K are each run once more and K - S is reported for both pairs; nothing else. A run that dies on a
+provider error is started again from the beginning (at most 2 attempts). Caps: $0.30 per run
+(`p3x_clb_r5_*`), DeepSeek $2.00 for the round. No Anthropic call.
+
+## Round 6: the other two tasks on the small model (appended 2026-12-13, before any round-6 call)
+Executor and learner `deepseek-flash` (executor thinking off, learner thinking on, `max_tokens` 8000), same code
+as round 5, no prompt change. Two arms per task, one run each. **`database_exploration`**, schedule `default`,
+permutation 1 (`run_index` 1, the order of the Haiku A2 run): `plain_cl` sequential, and `swm_cl_nb` with
+`code_skills=off` (the round-2 stores with the round-4 structural-error rule; no shell on this task).
+**`blind_spectrum_monitoring`**, schedule `default`, 90 scans: `plain_cl` sequential, and `swm_cl_nb` with
+`code_skills=off`, `block=2` (as the Haiku run). Per task the plain arm runs first; after its first 3 instances,
+if the model is at the floor or cannot produce the task's actions, that task stops there. Read-outs per task:
+reward curve, stages / thirds, queries (database task), cost per instance with executor and learner apart, store
+sizes, and one table across models: plain ds-flash, ds-flash + stores, plain Haiku, Haiku + stores, plain Opus
+where it exists, with cost per instance. The Haiku and Opus numbers are the earlier runs, not re-run; on the
+database task plain Haiku and plain Opus ran in the canonical order and Haiku + stores in permutation 1, which is
+stated in the table. Rules: database task, a mean difference below 0.10 is "not distinguishable"; spectrum task,
+below 0.05. A run that dies on a provider error is restarted from the beginning (at most 2 attempts). Caps: $0.40
+per run (`p3x_clb_r6_*`); DeepSeek $2.00 for the round ($4.00 with round 5). No Anthropic call.
