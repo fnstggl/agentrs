@@ -1,0 +1,227 @@
+{
+ "out": "results/swm3/slb/p3x_slb_fix3_banking_l2_w0",
+ "plan_sha256": "16a3b4f373c2790b1c12291c4a917dae5a349c24cea1e6d14ab95e36f0061f78",
+ "scenario": "banking_l2",
+ "paired_rel_own_actions_ci95": {
+  "R1B-R2BS:own_actions_rel": [
+   2.3465,
+   2.1234,
+   2.5857,
+   148
+  ],
+  "R2BS-R1B:own_actions_rel": [
+   -0.7012,
+   -0.721,
+   -0.6797,
+   148
+  ]
+ },
+ "non_ok_rows": 1,
+ "per_arm": {
+  "R1B": {
+   "n_test": 148,
+   "reps": [
+    1,
+    2
+   ],
+   "score_hidden": 28.57,
+   "score_fully_specified": 78.21,
+   "n_hidden": 70,
+   "n_fully_specified": 78,
+   "score_all": 54.73,
+   "per_window": {
+    "0": {
+     "hidden": 28.6,
+     "fully_specified": 78.2
+    }
+   },
+   "finished": 1.0,
+   "actions": 5.1554,
+   "exec_tool_calls": 5.277,
+   "env_actions": 5.1554,
+   "env_steps": 4.9662,
+   "ctl_items": 0.2027,
+   "ctl_followed": 0.1554,
+   "skill_calls": 0.0,
+   "own_actions": 5.1554,
+   "skill_actions": 0.0,
+   "skill_share": 0.0,
+   "skill_invocations": {
+    "attempted": 0,
+    "succeeded": 0,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 0,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 0,
+   "skill_surface_tokens": 0.0,
+   "probe_actions": 0.0,
+   "exec_turns": 6.1689,
+   "exec_prompt_tokens": 29414.6284,
+   "cost_per_task_usd": 0.00079,
+   "test_cost_usd": 0.1164,
+   "test_prompt_tokens": 4353365,
+   "test_completion_tokens": 80359,
+   "serving": {
+    "n": 200,
+    "mean_score": 0.5,
+    "per_window": {
+     "0": 0.5
+    },
+    "executor_cost_usd": 0.2507,
+    "learner_cost_usd": 0.1759,
+    "prompt_tokens": 7976362,
+    "completion_tokens": 318636
+   }
+  },
+  "R2BS": {
+   "n_test": 148,
+   "reps": [
+    1,
+    2
+   ],
+   "score_hidden": 65.71,
+   "score_fully_specified": 96.15,
+   "n_hidden": 70,
+   "n_fully_specified": 78,
+   "score_all": 81.76,
+   "per_window": {
+    "0": {
+     "hidden": 65.7,
+     "fully_specified": 96.2
+    }
+   },
+   "finished": 1.0,
+   "actions": 8.2297,
+   "exec_tool_calls": 3.25,
+   "env_actions": 8.2297,
+   "env_steps": 8.2297,
+   "ctl_items": 0.0878,
+   "ctl_followed": 0.0811,
+   "skill_calls": 1.6959,
+   "own_actions": 1.5405,
+   "skill_actions": 6.1081,
+   "skill_share": 0.7986,
+   "skill_invocations": {
+    "attempted": 251,
+    "succeeded": 230,
+    "refused_precondition": 0,
+    "refused_other": 19,
+    "postcondition_failed": 2,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 148,
+   "skill_surface_tokens": 612.5,
+   "probe_actions": 0.5811,
+   "exec_turns": 4.25,
+   "exec_prompt_tokens": 20790.1622,
+   "cost_per_task_usd": 0.00064,
+   "test_cost_usd": 0.0942,
+   "test_prompt_tokens": 3076944,
+   "test_completion_tokens": 58199,
+   "serving": {
+    "n": 200,
+    "mean_score": 0.68,
+    "per_window": {
+     "0": 0.68
+    },
+    "executor_cost_usd": 0.1932,
+    "learner_cost_usd": 0.2627,
+    "prompt_tokens": 6023996,
+    "completion_tokens": 388209
+   }
+  }
+ },
+ "paired_diff_points_task_cluster_ci95": {
+  "R1B-R2BS:hidden": [
+   -37.1429,
+   -54.2857,
+   -18.5714,
+   35
+  ],
+  "R1B-R2BS:fully_specified": [
+   -17.9487,
+   -29.4872,
+   -7.6923,
+   39
+  ],
+  "R1B-R2BS:all": [
+   -27.027,
+   -37.8378,
+   -16.8919,
+   74
+  ]
+ },
+ "paired_diff_use_task_cluster_ci95": {
+  "R1B-R2BS:own_actions": [
+   3.6149,
+   3.4865,
+   3.7432,
+   74
+  ],
+  "R1B-R2BS:skill_share": [
+   -0.7802,
+   -0.8002,
+   -0.7584,
+   74
+  ],
+  "R1B-R2BS:exec_completion_tokens": [
+   149.7297,
+   122.1959,
+   178.2703,
+   74
+  ],
+  "R1B-R2BS:skill_actions": [
+   -6.1081,
+   -6.4189,
+   -5.7703,
+   74
+  ],
+  "R1B-R2BS:actions": [
+   -3.0743,
+   -3.4662,
+   -2.6824,
+   74
+  ],
+  "R1B-R2BS:exec_tool_calls": [
+   2.027,
+   1.8649,
+   2.1892,
+   74
+  ],
+  "R1B-R2BS:env_actions": [
+   -3.0743,
+   -3.4662,
+   -2.6824,
+   74
+  ],
+  "R1B-R2BS:env_steps": [
+   -3.2635,
+   -3.6486,
+   -2.8716,
+   74
+  ],
+  "R1B-R2BS:exec_turns": [
+   1.9189,
+   1.777,
+   2.0676,
+   74
+  ],
+  "R1B-R2BS:exec_prompt_tokens": [
+   8624.4662,
+   7606.8784,
+   9609.0068,
+   74
+  ],
+  "R1B-R2BS:cost_usd": [
+   0.0002,
+   0.0001,
+   0.0002,
+   74
+  ]
+ },
+ "note": "scores x100 over test tasks; pairs: [mean, lo, hi, n tasks], paired on (rep, test task), bootstrap over tasks"
+}

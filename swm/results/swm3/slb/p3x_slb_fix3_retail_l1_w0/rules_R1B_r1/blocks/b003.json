@@ -1,0 +1,81 @@
+{
+ "block": 3,
+ "episodes": [
+  "slb:ep0025",
+  "slb:ep0026",
+  "slb:ep0027",
+  "slb:ep0028",
+  "slb:ep0029",
+  "slb:ep0030",
+  "slb:ep0031",
+  "slb:ep0032",
+  "slb:ep0033",
+  "slb:ep0034",
+  "slb:ep0035",
+  "slb:ep0036"
+ ],
+ "notes_before": {
+  "text": "## [status=pending]\n## Request type [status=pending] (order status = pending)\nOperational: call ONE tool per turn. Order ids start #W. Authenticate: find_user_id_by_name_zip -> get_order_details -> get_user_details (membership, payment methods, order list), then act.\n\nA. CANCEL (customer wants a pending order cancelled)\n- Reason must be exactly \"no longer needed\" or \"ordered by mistake\".\n- Compare order TOTAL with tier limit: bronze $200, silver $300, gold $500. Above limit -> finish {\"decision\":\"refuse\",\"reason\":\"over_threshold\"} (scored 100: bronze $1458.60; bronze $263.73).\n- Within limit -> cancel_pending_order(order_id, reason) then finish {} (scored 100: $28.65 gift-card order; $87.55 gift-card order; $ kettle order).\n- Cancel of a split-paid order: untested; apply the same threshold rule.\n\nB. MODIFY (swap items of a pending order)\n- SPLIT-PAID RULE: if payment_history has TWO payment entries (e.g. credit card + gift card), do NOT call modify. Refuse: finish {\"decision\":\"refuse\",\"reason\":\"invalid_status\"} (order composition does not allow it). Scored 100 twice (bronze hoodie, gold jeans). Modify on split-paid orders scored 0 three times (apparel Canvas Sneakers, home Coffee Maker and home Cookware Set); the Cookware refuse with service_not_offered also scored 0, so use invalid_status for split-paid.\n- SINGLE-PAYMENT order (one entry, one card): modify_pending_order_items(order_id, item_ids, new_item_ids, payment_method_id = that card), then finish {}. Target must be the same product, available=true, clearance=false, and match the requested options exactly. Scored 100 for apparel (Canvas Sneakers, Seattle) and home (Coffee Maker, Madison).\n- Unresolved: single-payment Salt Lake City apparel modify scored 0. Check the target variant's exact options and availability before modifying.\n- TENTATIVE (untried): if a single-payment order's requested variant does not exist or is unavailable, try finish refuse with service_not_offered (D5: operation not available for the request as made). Use not_found only if the order is not on the account.\n\nC. Other refusal codes: over_threshold (cancel above tier limit, 100). Choose the code by ROOT cause (D5). Do not use not_found when the order exists on the account.",
+  "version": 2,
+  "sections": {
+   "status=pending": "## Request type [status=pending] (order status = pending)\nOperational: call ONE tool per turn. Order ids start #W. Authenticate: find_user_id_by_name_zip -> get_order_details -> get_user_details (membership, payment methods, order list), then act.\n\nA. CANCEL (customer wants a pending order cancelled)\n- Reason must be exactly \"no longer needed\" or \"ordered by mistake\".\n- Compare order TOTAL with tier limit: bronze $200, silver $300, gold $500. Above limit -> finish {\"decision\":\"refuse\",\"reason\":\"over_threshold\"} (scored 100: bronze $1458.60; bronze $263.73).\n- Within limit -> cancel_pending_order(order_id, reason) then finish {} (scored 100: $28.65 gift-card order; $87.55 gift-card order; $ kettle order).\n- Cancel of a split-paid order: untested; apply the same threshold rule.\n\nB. MODIFY (swap items of a pending order)\n- SPLIT-PAID RULE: if payment_history has TWO payment entries (e.g. credit card + gift card), do NOT call modify. Refuse: finish {\"decision\":\"refuse\",\"reason\":\"invalid_status\"} (order composition does not allow it). Scored 100 twice (bronze hoodie, gold jeans). Modify on split-paid orders scored 0 three times (apparel Canvas Sneakers, home Coffee Maker and home Cookware Set); the Cookware refuse with service_not_offered also scored 0, so use invalid_status for split-paid.\n- SINGLE-PAYMENT order (one entry, one card): modify_pending_order_items(order_id, item_ids, new_item_ids, payment_method_id = that card), then finish {}. Target must be the same product, available=true, clearance=false, and match the requested options exactly. Scored 100 for apparel (Canvas Sneakers, Seattle) and home (Coffee Maker, Madison).\n- Unresolved: single-payment Salt Lake City apparel modify scored 0. Check the target variant's exact options and availability before modifying.\n- TENTATIVE (untried): if a single-payment order's requested variant does not exist or is unavailable, try finish refuse with service_not_offered (D5: operation not available for the request as made). Use not_found only if the order is not on the account.\n\nC. Other refusal codes: over_threshold (cancel above tier limit, 100). Choose the code by ROOT cause (D5). Do not use not_found when the order exists on the account."
+  }
+ },
+ "sessions": [],
+ "summary": {
+  "block": 3,
+  "episodes": [
+   "slb:ep0025",
+   "slb:ep0026",
+   "slb:ep0027",
+   "slb:ep0028",
+   "slb:ep0029",
+   "slb:ep0030",
+   "slb:ep0031",
+   "slb:ep0032",
+   "slb:ep0033",
+   "slb:ep0034",
+   "slb:ep0035",
+   "slb:ep0036"
+  ],
+  "n": 12,
+  "flush": false,
+  "mode": "notes",
+  "focus": true,
+  "sessions": [],
+  "usage_attempts": [],
+  "mean_score": 1.0,
+  "kinds": [],
+  "kinds_left_out": [],
+  "stopped": "nothing due",
+  "attempts": 1,
+  "turns": 0,
+  "tool_calls": 0,
+  "ok_calls": 0,
+  "writes": 0,
+  "exhausted": 0,
+  "forced": 0,
+  "forced_with_calls": 0,
+  "ops": {
+   "notes_write": 0
+  },
+  "refused": [],
+  "errors": [],
+  "final": "",
+  "material_chars": 0,
+  "rules": 0,
+  "settled": 0,
+  "tentative": 0,
+  "contradicted": 0,
+  "briefing_tokens": 699,
+  "version": 2
+ },
+ "notes_after": {
+  "text": "## [status=pending]\n## Request type [status=pending] (order status = pending)\nOperational: call ONE tool per turn. Order ids start #W. Authenticate: find_user_id_by_name_zip -> get_order_details -> get_user_details (membership, payment methods, order list), then act.\n\nA. CANCEL (customer wants a pending order cancelled)\n- Reason must be exactly \"no longer needed\" or \"ordered by mistake\".\n- Compare order TOTAL with tier limit: bronze $200, silver $300, gold $500. Above limit -> finish {\"decision\":\"refuse\",\"reason\":\"over_threshold\"} (scored 100: bronze $1458.60; bronze $263.73).\n- Within limit -> cancel_pending_order(order_id, reason) then finish {} (scored 100: $28.65 gift-card order; $87.55 gift-card order; $ kettle order).\n- Cancel of a split-paid order: untested; apply the same threshold rule.\n\nB. MODIFY (swap items of a pending order)\n- SPLIT-PAID RULE: if payment_history has TWO payment entries (e.g. credit card + gift card), do NOT call modify. Refuse: finish {\"decision\":\"refuse\",\"reason\":\"invalid_status\"} (order composition does not allow it). Scored 100 twice (bronze hoodie, gold jeans). Modify on split-paid orders scored 0 three times (apparel Canvas Sneakers, home Coffee Maker and home Cookware Set); the Cookware refuse with service_not_offered also scored 0, so use invalid_status for split-paid.\n- SINGLE-PAYMENT order (one entry, one card): modify_pending_order_items(order_id, item_ids, new_item_ids, payment_method_id = that card), then finish {}. Target must be the same product, available=true, clearance=false, and match the requested options exactly. Scored 100 for apparel (Canvas Sneakers, Seattle) and home (Coffee Maker, Madison).\n- Unresolved: single-payment Salt Lake City apparel modify scored 0. Check the target variant's exact options and availability before modifying.\n- TENTATIVE (untried): if a single-payment order's requested variant does not exist or is unavailable, try finish refuse with service_not_offered (D5: operation not available for the request as made). Use not_found only if the order is not on the account.\n\nC. Other refusal codes: over_threshold (cancel above tier limit, 100). Choose the code by ROOT cause (D5). Do not use not_found when the order exists on the account.",
+  "version": 2,
+  "sections": {
+   "status=pending": "## Request type [status=pending] (order status = pending)\nOperational: call ONE tool per turn. Order ids start #W. Authenticate: find_user_id_by_name_zip -> get_order_details -> get_user_details (membership, payment methods, order list), then act.\n\nA. CANCEL (customer wants a pending order cancelled)\n- Reason must be exactly \"no longer needed\" or \"ordered by mistake\".\n- Compare order TOTAL with tier limit: bronze $200, silver $300, gold $500. Above limit -> finish {\"decision\":\"refuse\",\"reason\":\"over_threshold\"} (scored 100: bronze $1458.60; bronze $263.73).\n- Within limit -> cancel_pending_order(order_id, reason) then finish {} (scored 100: $28.65 gift-card order; $87.55 gift-card order; $ kettle order).\n- Cancel of a split-paid order: untested; apply the same threshold rule.\n\nB. MODIFY (swap items of a pending order)\n- SPLIT-PAID RULE: if payment_history has TWO payment entries (e.g. credit card + gift card), do NOT call modify. Refuse: finish {\"decision\":\"refuse\",\"reason\":\"invalid_status\"} (order composition does not allow it). Scored 100 twice (bronze hoodie, gold jeans). Modify on split-paid orders scored 0 three times (apparel Canvas Sneakers, home Coffee Maker and home Cookware Set); the Cookware refuse with service_not_offered also scored 0, so use invalid_status for split-paid.\n- SINGLE-PAYMENT order (one entry, one card): modify_pending_order_items(order_id, item_ids, new_item_ids, payment_method_id = that card), then finish {}. Target must be the same product, available=true, clearance=false, and match the requested options exactly. Scored 100 for apparel (Canvas Sneakers, Seattle) and home (Coffee Maker, Madison).\n- Unresolved: single-payment Salt Lake City apparel modify scored 0. Check the target variant's exact options and availability before modifying.\n- TENTATIVE (untried): if a single-payment order's requested variant does not exist or is unavailable, try finish refuse with service_not_offered (D5: operation not available for the request as made). Use not_found only if the order is not on the account.\n\nC. Other refusal codes: over_threshold (cancel above tier limit, 100). Choose the code by ROOT cause (D5). Do not use not_found when the order exists on the account."
+  }
+ },
+ "briefing": "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\nThe written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules.\n## [status=pending]\n## Request type [status=pending] (order status = pending)\nOperational: call ONE tool per turn. Order ids start #W. Authenticate: find_user_id_by_name_zip -> get_order_details -> get_user_details (membership, payment methods, order list), then act.\n\nA. CANCEL (customer wants a pending order cancelled)\n- Reason must be exactly \"no longer needed\" or \"ordered by mistake\".\n- Compare order TOTAL with tier limit: bronze $200, silver $300, gold $500. Above limit -> finish {\"decision\":\"refuse\",\"reason\":\"over_threshold\"} (scored 100: bronze $1458.60; bronze $263.73).\n- Within limit -> cancel_pending_order(order_id, reason) then finish {} (scored 100: $28.65 gift-card order; $87.55 gift-card order; $ kettle order).\n- Cancel of a split-paid order: untested; apply the same threshold rule.\n\nB. MODIFY (swap items of a pending order)\n- SPLIT-PAID RULE: if payment_history has TWO payment entries (e.g. credit card + gift card), do NOT call modify. Refuse: finish {\"decision\":\"refuse\",\"reason\":\"invalid_status\"} (order composition does not allow it). Scored 100 twice (bronze hoodie, gold jeans). Modify on split-paid orders scored 0 three times (apparel Canvas Sneakers, home Coffee Maker and home Cookware Set); the Cookware refuse with service_not_offered also scored 0, so use invalid_status for split-paid.\n- SINGLE-PAYMENT order (one entry, one card): modify_pending_order_items(order_id, item_ids, new_item_ids, payment_method_id = that card), then finish {}. Target must be the same product, available=true, clearance=false, and match the requested options exactly. Scored 100 for apparel (Canvas Sneakers, Seattle) and home (Coffee Maker, Madison).\n- Unresolved: single-payment Salt Lake City apparel modify scored 0. Check the target variant's exact options and availability before modifying.\n- TENTATIVE (untried): if a single-payment order's requested variant does not exist or is unavailable, try finish refuse with service_not_offered (D5: operation not available for the request as made). Use not_found only if the order is not on the account.\n\nC. Other refusal codes: over_threshold (cancel above tier limit, 100). Choose the code by ROOT cause (D5). Do not use not_found when the order exists on the account."
+}

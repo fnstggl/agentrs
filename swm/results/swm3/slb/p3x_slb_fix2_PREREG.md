@@ -41,3 +41,19 @@ lines; (d) the briefing explains the nested field names. Rerun: retail_l1 window
 name `p3x_slb_fix2_retail_l1_w0b`, snapshot `p3x_slb_fix2b_code`. The same test tasks are used again, so the
 rerun's test score is a development number (the change was made knowing which situation failed, not from test
 task contents beyond the request type). banking_l2 is not rerun.
+
+## Round 2 (`p3x_slb_fix3_*`), written 2026-12-13 before the first measured Haiku call (after a 26-task smoke run)
+
+Model change: executor and learner are `claude-haiku-5-5` through `swm2.llm_anthropic` (`run.py --provider
+anthropic`; executor thinking disabled, block learner adaptive thinking at effort high, 16,000 tokens per call);
+no DeepSeek call. These are Haiku numbers and are not compared with the DeepSeek numbers above. Code changes in
+this round (snapshot `p3x_slb_fix3_code`): exploration lines are stated as the decision to take, the suggestion /
+taken / score of every served request in an unsolved situation is exported (`rules_explore`), the notes arm gets
+the same exploration lines, a tentative rule is stated as to be applied. NOT in this snapshot: per-part application
+of single-request rules to composite requests, and request typing by intent. Runs: window 0 of banking_l2 and
+retail_l1 with TWO fresh streams per arm (R2BS, R1B), banking_l1 with one (regression check of focus mode); frozen
+window-0 tests per stream. Reported per stream: test Hidden / FS, serving Hidden by 12, exploration suggested /
+taken / scored 100, refused writes, residual misses by cause, refusal count (stop_reason refusal = an executor
+error row; retried by the runner, no rewording, no fallback model). Window 1 only if both streams of R2BS reach
+>= 90 Hidden on both harder scenarios. Caps: 1.00 USD per learning stream, 0.60 per test phase; Anthropic total for
+this round 12.00 USD.

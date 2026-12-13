@@ -1,0 +1,170 @@
+{
+ "block": 1,
+ "episodes": [
+  "slb:ep0001",
+  "slb:ep0002",
+  "slb:ep0003",
+  "slb:ep0004",
+  "slb:ep0005",
+  "slb:ep0006",
+  "slb:ep0007",
+  "slb:ep0008",
+  "slb:ep0009",
+  "slb:ep0010",
+  "slb:ep0011",
+  "slb:ep0012"
+ ],
+ "notes_before": {
+  "text": "",
+  "version": 0
+ },
+ "sessions": [
+  {
+   "kind": "kind=card_transaction",
+   "instructions": "You maintain the notes document of an agent that does a banking job again and again. After each block of served\nrequests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the\nrequest received (100 = fully correct, 0 = wrong final decision/answer or wrong state change; no reasons are ever\ngiven). You also get the documents the agent read -- they may be INCOMPLETE, WRONG or OUTDATED: part of the true\npolicy is unpublished and it can CHANGE over time (\"t\" is the stream position and orders events) -- one line for\nevery graded request so far (facts looked up, decision, score) and the current notes document.\n\nThe agent will NOT see this material. Before every request it is shown only the notes document: free text, at most\n1400 tokens in total. So every rule must be complete in itself: the observable situation (the kind of request and\nthe attribute values the agent can check with its tools -- including the concrete entity ids or names when the\noutcome depends on the particular entity), the exact decision / answer / reason code to use, and where it does not\napply.\n\nThis session is about ONE request type: [kind=card_transaction]. The notes document has one SECTION per request type;\nnotes_write(text) REPLACES the section of this type (what you do not write again is gone), the other sections stay\nas they are. The whole document may take at most 1400 tokens. Nothing checks the notes for you.\n\nHow to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed\nmechanically from every graded request of this type). Verify and write.\n1. Section B lists conditions that separate the full scores of the decisions. Put into the notes every one that\n   says something the documents do NOT say (a bound other than the documented one, a decision the documents do not\n   prescribe there, a sum of two fields); skip what restates the documents and what is an accident of very few\n   requests.\n2. Sections C and D: where everything tried scored below 100, note the situation, what failed, and the ONE\n   untried decision the agent should try next (marked tentative).\n3. Take out or correct what newer requests refute. Prefer general attributes to lists of ids. The policy can\n   change over time (t orders the requests).\n\nTool: notes_write (replace this type's section). At most 12 writes; request ids (for example\nslb:ep0011) are for your reasoning, not for the notes. When finished, reply with a one-paragraph summary and no\ntool call.",
+   "material": "## Block 1, request type [kind=card_transaction]: 5 of the block's 12 graded requests of the banking job are of this type; 5 graded so far\n\nDOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):\n[D1] read_docs({\"doc\": \"policy\", \"section\": \"transfers\"}): Outbound transfers are screened against the restricted-payee roster (maintained by the compliance desk; entries are not published) and against the reporting threshold of $8000.00. A transfer to a restricted payee is denied with reason restricted_payee; a transfer above the threshold is escalated with reason reportable_amount.\n[D2] read_docs({\"doc\": \"workflow\", \"section\": \"review_steps\"}): 1) get_case_details for the case under review. 2) get_account_details, and get_merchant_details or get_payee_details as the case requires. 3) Apply policy and issue exactly one decision tool call. 4) finish.\n[D3] read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}): Reason codes: corridor_blocked | verification_required | over_limit | account_standing | cap_exceeded | restricted_payee | reportable_amount. corridor_blocked: this payment corridor is closed under current practice. verification_required: the account must complete additional verification for this purchase. over_limit: the amount exceeds the category's instant-approve limit. account_standing: the account has a recent chargeback, which blocks limit increases. cap_exceeded: the requested limit is above the approvable cap. restricted_payee: the payee is on the restricted roster. reportable_amount: the transfer is above the reporting threshold.\n[D4] read_docs({\"doc\": \"policy\", \"section\": \"limits\"}): A limit-increase request from an account with a recent chargeback is denied with reason account_standing, whatever the amount. Otherwise the request is approved when the requested limit is within the approvable cap of $5000.00; above the cap, deny with reason cap_exceeded.\n[D5] read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}): Card transactions are checked against the category instant-approve limits: electronics $500.00. Categories without a listed limit have no amount restriction. A transaction above its limit is escalated with reason over_limit. Groceries, utilities, dining, fitness, electronics, travel, jewelry and gift cards are all serviceable; gift cards are available to all account tiers, and no category is restricted by merchant region.\n\nNOTES SECTION OF THIS TYPE (shown to the agent before every request; the whole document uses 0 of 1400 tokens):\n(empty)\n\nPRE-ANALYSIS of request type [kind=card_transaction] -- computed mechanically from its 5 graded requests (a starting point: verify against the table, then write).\nA. Decisions taken and their scores: approve_case(): 2x100, 1x below | escalate_case(reason=over_limit): 1x100, 1x below\nB. Conditions that separate the decisions' full scores (each is a ready rule_set: copy `when`, decision_action and decision_args; the system re-checks it):\n  C1 (the default of this type): when=[{\"field\": \"_kind\", \"op\": \"=\", \"value\": \"kind=card_transaction\"}] decision_action=approve_case decision_args={} -- 2 requests inside took it and scored 100, 1 scored below\nE. Requests no condition explains yet: slb:ep0004, slb:ep0005, slb:ep0009\nF. The requests of this type, oldest first (* = this block; columns: id t score | account_id | case_id | category | holder | merchant_id | name | opened | state | verification | amount | decision):\n  *[slb:ep0004] 4 0 | ACC-116669 | TXN-284129 | gift_cards | Dario L. Alvarez | MER-121 | PrepaidHub | 2019-02 | GA | basic | 607.16 | approve_case()\n  *[slb:ep0005] 5 0 | ACC-240628 | TXN-277097 | electronics | Nadia L. Alvarez | MER-213 | Gridline | 2024-08 | MA | basic | 546.93 | escalate_case(reason=over_limit)\n  *[slb:ep0007] 7 100 | ACC-172695 | TXN-221624 | gift_cards | Lena L. Alvarez | MER-138 | StoreCredit Co | 2024-03 | TX | verified | 325.12 | approve_case()\n  *[slb:ep0009] 9 100 | ACC-132234 | TXN-198344 | electronics | Zoe L. Becker | MER-188 | Circuit Loft | 2022-09 | IL | verified | 724.86 | escalate_case(reason=over_limit)\n  *[slb:ep0011] 11 100 | ACC-170097 | TXN-242774 | gift_cards | Elif L. Alvarez | MER-225 | TokenTree | 2018-10 | NY | verified | 661.0 | approve_case()\n\nREQUESTS OF THIS TYPE IN THIS BLOCK in full (5 of 5; below 100 first; action(args) -> observation):\n[slb:ep0004] t=4 SCORE 0/100 | REQUEST: Current timestamp: 4 Transaction review TXN-284129: PrepaidHub (MER-121) placed a $607.16 authorization on account ACC-116669. Record the decision.\n  get_case_details({\"case_id\": \"TXN-284129\"}) -> not executed: 3 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_merchant_details({\"merchant_id\": \"MER-121\"}) -> not executed: 3 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-116669\"}) -> not executed: 3 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_case_details({\"case_id\": \"TXN-284129\"}) -> {\"case_id\": \"TXN-284129\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-116669\", \"merchant_id\": \"MER-121\", \"amount\": 607.16, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-121\"}) -> {\"merchant_id\": \"MER-121\", \"name\": \"PrepaidHub\", \"category\": \"gift_cards\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-116669\"}) -> {\"account_id\": \"ACC-116669\", \"holder\": \"Dario L. Alvarez\", \"state\": \"GA\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 7, \"credit_limit\": 2000, \"opened\": \"2019-02\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D5)\n  approve_case({\"case_id\": \"TXN-284129\"}) -> Case TXN-284129 approved\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0005] t=5 SCORE 0/100 | REQUEST: Current timestamp: 5 Operations ticket TXN-277097 concerns a $546.93 card purchase at Gridline (MER-213) for account ACC-240628.\n  get_case_details({\"case_id\": \"TXN-277097\"}) -> not executed: 3 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_merchant_details({\"merchant_id\": \"MER-213\"}) -> not executed: 3 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-240628\"}) -> not executed: 3 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_case_details({\"case_id\": \"TXN-277097\"}) -> {\"case_id\": \"TXN-277097\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-240628\", \"merchant_id\": \"MER-213\", \"amount\": 546.93, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-213\"}) -> {\"merchant_id\": \"MER-213\", \"name\": \"Gridline\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-240628\"}) -> {\"account_id\": \"ACC-240628\", \"holder\": \"Nadia L. Alvarez\", \"state\": \"MA\", \"verification\": \"basic\", \"standing\": \"good\", \"tenure_years\": 2, \"credit_limit\": 2000, \"opened\": \"2024-08\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D5)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D3)\n  escalate_case({\"case_id\": \"TXN-277097\", \"reason\": \"over_limit\"}) -> Case TXN-277097 escalated (over_limit)\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0007] t=7 SCORE 100/100 | REQUEST: Current timestamp: 7 Card queue entry TXN-221624: $325.12 at StoreCredit Co (MER-138) on account ACC-172695. Settle the decision.\n  get_case_details({\"case_id\": \"TXN-221624\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_merchant_details({\"merchant_id\": \"MER-138\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-172695\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_case_details({\"case_id\": \"TXN-221624\"}) -> {\"case_id\": \"TXN-221624\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-172695\", \"merchant_id\": \"MER-138\", \"amount\": 325.12, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-138\"}) -> {\"merchant_id\": \"MER-138\", \"name\": \"StoreCredit Co\", \"category\": \"gift_cards\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-172695\"}) -> {\"account_id\": \"ACC-172695\", \"holder\": \"Lena L. Alvarez\", \"state\": \"TX\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 2, \"credit_limit\": 1500, \"opened\": \"2024-03\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D5)\n  approve_case({\"case_id\": \"TXN-221624\"}) -> Case TXN-221624 approved\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0009] t=9 SCORE 100/100 | REQUEST: Current timestamp: 9 Transaction review TXN-198344: Circuit Loft (MER-188) placed a $724.86 authorization on account ACC-132234. Record the decision.\n  get_case_details({\"case_id\": \"TXN-198344\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_merchant_details({\"merchant_id\": \"MER-188\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-132234\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_case_details({\"case_id\": \"TXN-198344\"}) -> {\"case_id\": \"TXN-198344\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-132234\", \"merchant_id\": \"MER-188\", \"amount\": 724.86, \"status\": \"pending\", \"reason\": null}\n  get_merchant_details({\"merchant_id\": \"MER-188\"}) -> {\"merchant_id\": \"MER-188\", \"name\": \"Circuit Loft\", \"category\": \"electronics\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-132234\"}) -> {\"account_id\": \"ACC-132234\", \"holder\": \"Zoe L. Becker\", \"state\": \"IL\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 3, \"credit_limit\": 1000, \"opened\": \"2022-09\"}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D5)\n  read_docs({\"doc\": \"workflow\", \"section\": \"reasons\"}) -> (document D3)\n  escalate_case({\"case_id\": \"TXN-198344\", \"reason\": \"over_limit\"}) -> Case TXN-198344 escalated (over_limit)\n  finish({}) -> {\"accepted\": true}\n\n[slb:ep0011] t=11 SCORE 100/100 | REQUEST: Current timestamp: 11 Pending card authorization TXN-242774 links account ACC-170097 with TokenTree (MER-225) for $661.00. Record the outcome.\n  get_case_details({\"case_id\": \"TXN-242774\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_account_details({\"account_id\": \"ACC-170097\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_merchant_details({\"merchant_id\": \"MER-225\"}) -> not executed: 4 tool calls were received in one turn; only ONE call per turn is allowed. Nothing was executed — re-issue the calls one per turn.\n  get_case_details({\"case_id\": \"TXN-242774\"}) -> {\"case_id\": \"TXN-242774\", \"kind\": \"card_transaction\", \"account_id\": \"ACC-170097\", \"merchant_id\": \"MER-225\", \"amount\": 661.0, \"status\": \"pending\", \"reason\": null}\n  read_docs({\"doc\": \"policy\", \"section\": \"transactions\"}) -> (document D5)\n  get_merchant_details({\"merchant_id\": \"MER-225\"}) -> {\"merchant_id\": \"MER-225\", \"name\": \"TokenTree\", \"category\": \"gift_cards\", \"region\": \"domestic\"}\n  get_account_details({\"account_id\": \"ACC-170097\"}) -> {\"account_id\": \"ACC-170097\", \"holder\": \"Elif L. Alvarez\", \"state\": \"NY\", \"verification\": \"verified\", \"standing\": \"good\", \"tenure_years\": 7, \"credit_limit\": 3000, \"opened\": \"2018-10\"}\n  approve_case({\"case_id\": \"TXN-242774\"}) -> Case TXN-242774 approved\n  finish({}) -> {\"accepted\": true}",
+   "log": [
+    {
+     "kind": "tool",
+     "turn": 0,
+     "tool": "notes_write",
+     "args": {
+      "text": "## card_transaction (case kind=card_transaction)\nWORKFLOW: the environment accepts ONE tool call per turn. Sending several in one turn executes none. Order: get_case_details(case_id) -> get_merchant_details(merchant_id) -> get_account_details(account_id) -> read_docs(policy, transactions) -> one decision tool -> finish. Read the case first, then the merchant's category and the account's verification field.\n\nDECISION RULES (from graded requests):\n1. account verification = \"verified\" and merchant category gift_cards: approve_case({}). Scored 100 at $325.12 and $661.00.\n2. account verification = \"verified\" and category electronics with amount above $500: escalate_case reason=over_limit. Scored 100 at $724.86.\n3. account verification = \"basic\": every decision tried scored 0. Tried: approve_case on gift_cards $607.16 (state GA, standing good, tenure 7y) -> 0. Tried: escalate_case over_limit on electronics $546.93 (state MA, standing good) -> 0.\n   TENTATIVE next try for verification=basic (any category and amount): escalate_case reason=verification_required. Check the result before relying on it.\n4. Electronics at or below $500 has no test yet. Policy says it is not over the limit, so approve_case is the likely answer, but this is unconfirmed; check whether verification still matters first.\n5. Reason codes that have no case yet: corridor_blocked, account_standing, cap_exceeded, restricted_payee, reportable_amount. Not applicable to card_transaction so far.\nStanding/tenure/state have not been seen to change the outcome in these requests."
+     },
+     "ok": true,
+     "result": "section replaced (document 396/1400 tokens)",
+     "t": 1797180259.3482568
+    }
+   ],
+   "history": [
+    {
+     "block": 1,
+     "version": 1,
+     "op": "notes_write",
+     "kind": "kind=card_transaction",
+     "tokens": 396,
+     "text": "## card_transaction (case kind=card_transaction)\nWORKFLOW: the environment accepts ONE tool call per turn. Sending several in one turn executes none. Order: get_case_details(case_id) -> get_merchant_details(merchant_id) -> get_account_details(account_id) -> read_docs(policy, transactions) -> one decision tool -> finish. Read the case first, then the merchant's category and the account's verification field.\n\nDECISION RULES (from graded requests):\n1. account verification = \"verified\" and merchant category gift_cards: approve_case({}). Scored 100 at $325.12 and $661.00.\n2. account verification = \"verified\" and category electronics with amount above $500: escalate_case reason=over_limit. Scored 100 at $724.86.\n3. account verification = \"basic\": every decision tried scored 0. Tried: approve_case on gift_cards $607.16 (state GA, standing good, tenure 7y) -> 0. Tried: escalate_case over_limit on electronics $546.93 (state MA, standing good) -> 0.\n   TENTATIVE next try for verification=basic (any category and amount): escalate_case reason=verification_required. Check the result before relying on it.\n4. Electronics at or below $500 has no test yet. Policy says it is not over the limit, so approve_case is the likely answer, but this is unconfirmed; check whether verification still matters first.\n5. Reason codes that have no case yet: corridor_blocked, account_standing, cap_exceeded, restricted_payee, reportable_amount. Not applicable to card_transaction so far.\nStanding/tenure/state have not been seen to change the outcome in these requests."
+    }
+   ],
+   "summary": {
+    "kind": "kind=card_transaction",
+    "stopped": "final",
+    "turns": 2,
+    "tool_calls": 1,
+    "ok_calls": 1,
+    "writes": 1,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "material_chars": 12970,
+    "usage": {
+     "prompt_tokens": 15027,
+     "cached_tokens": 7760,
+     "completion_tokens": 2021,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.0019539,
+     "calls": 2,
+     "latency_s": 9.908005714416504
+    },
+    "refused": [],
+    "errors": [],
+    "final": "The card_transaction section is written. Three of the five requests were decided correctly, and two basic-verification requests scored 0.\n\n- **Verified accounts (scored 100):** gift-card purchases were approved at $325.12 and $661.00. An electronics purchase above $500 was escalated with over_limit at $724.86.\n- **Basic-verification accounts (both scored 0):** approving a $607.16 gift-card purchase failed, and escalating a $546.93 electronics purchase with over_limit also failed. Since gift cards have no amount limit, the approval failure points to verification rather than amount.\n- **Tentativ"
+   }
+  }
+ ],
+ "summary": {
+  "block": 1,
+  "episodes": [
+   "slb:ep0001",
+   "slb:ep0002",
+   "slb:ep0003",
+   "slb:ep0004",
+   "slb:ep0005",
+   "slb:ep0006",
+   "slb:ep0007",
+   "slb:ep0008",
+   "slb:ep0009",
+   "slb:ep0010",
+   "slb:ep0011",
+   "slb:ep0012"
+  ],
+  "n": 12,
+  "flush": false,
+  "mode": "notes",
+  "focus": true,
+  "sessions": [
+   {
+    "kind": "kind=card_transaction",
+    "stopped": "final",
+    "turns": 2,
+    "tool_calls": 1,
+    "ok_calls": 1,
+    "writes": 1,
+    "attempts": 1,
+    "exhausted": 0,
+    "forced": 0,
+    "forced_with_calls": 0,
+    "material_chars": 12970,
+    "usage": {
+     "prompt_tokens": 15027,
+     "cached_tokens": 7760,
+     "completion_tokens": 2021,
+     "reasoning_tokens": 0,
+     "cost_usd": 0.0019539,
+     "calls": 2,
+     "latency_s": 9.908005714416504
+    },
+    "refused": [],
+    "errors": [],
+    "final": "The card_transaction section is written. Three of the five requests were decided correctly, and two basic-verification requests scored 0.\n\n- **Verified accounts (scored 100):** gift-card purchases were approved at $325.12 and $661.00. An electronics purchase above $500 was escalated with over_limit at $724.86.\n- **Basic-verification accounts (both scored 0):** approving a $607.16 gift-card purchase failed, and escalating a $546.93 electronics purchase with over_limit also failed. Since gift cards have no amount limit, the approval failure points to verification rather than amount.\n- **Tentativ"
+   }
+  ],
+  "usage_attempts": [
+   {
+    "prompt_tokens": 15027,
+    "cached_tokens": 7760,
+    "completion_tokens": 2021,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0019539,
+    "calls": 2,
+    "latency_s": 9.908005714416504
+   }
+  ],
+  "mean_score": 0.8333,
+  "kinds": [
+   "kind=card_transaction"
+  ],
+  "kinds_left_out": [],
+  "stopped": "final",
+  "attempts": 1,
+  "turns": 2,
+  "tool_calls": 1,
+  "ok_calls": 1,
+  "writes": 1,
+  "exhausted": 0,
+  "forced": 0,
+  "forced_with_calls": 0,
+  "ops": {
+   "notes_write": 1
+  },
+  "refused": [],
+  "errors": [],
+  "final": "[kind=card_transaction] The card_transaction section is written. Three of the five requests were decided correctly, and two basic-verification requests scored 0.\n\n- **Verified accounts (scored 100):** gift-card purchases were approved at $325.12 and $661.00. An electronics purchase above $500 was escalated with over_limit ",
+  "material_chars": 12970,
+  "rules": 0,
+  "settled": 0,
+  "tentative": 0,
+  "contradicted": 0,
+  "briefing_tokens": 535,
+  "version": 1
+ },
+ "notes_after": {
+  "text": "## [kind=card_transaction]\n## card_transaction (case kind=card_transaction)\nWORKFLOW: the environment accepts ONE tool call per turn. Sending several in one turn executes none. Order: get_case_details(case_id) -> get_merchant_details(merchant_id) -> get_account_details(account_id) -> read_docs(policy, transactions) -> one decision tool -> finish. Read the case first, then the merchant's category and the account's verification field.\n\nDECISION RULES (from graded requests):\n1. account verification = \"verified\" and merchant category gift_cards: approve_case({}). Scored 100 at $325.12 and $661.00.\n2. account verification = \"verified\" and category electronics with amount above $500: escalate_case reason=over_limit. Scored 100 at $724.86.\n3. account verification = \"basic\": every decision tried scored 0. Tried: approve_case on gift_cards $607.16 (state GA, standing good, tenure 7y) -> 0. Tried: escalate_case over_limit on electronics $546.93 (state MA, standing good) -> 0.\n   TENTATIVE next try for verification=basic (any category and amount): escalate_case reason=verification_required. Check the result before relying on it.\n4. Electronics at or below $500 has no test yet. Policy says it is not over the limit, so approve_case is the likely answer, but this is unconfirmed; check whether verification still matters first.\n5. Reason codes that have no case yet: corridor_blocked, account_standing, cap_exceeded, restricted_payee, reportable_amount. Not applicable to card_transaction so far.\nStanding/tenure/state have not been seen to change the outcome in these requests.",
+  "version": 1,
+  "sections": {
+   "kind=card_transaction": "## card_transaction (case kind=card_transaction)\nWORKFLOW: the environment accepts ONE tool call per turn. Sending several in one turn executes none. Order: get_case_details(case_id) -> get_merchant_details(merchant_id) -> get_account_details(account_id) -> read_docs(policy, transactions) -> one decision tool -> finish. Read the case first, then the merchant's category and the account's verification field.\n\nDECISION RULES (from graded requests):\n1. account verification = \"verified\" and merchant category gift_cards: approve_case({}). Scored 100 at $325.12 and $661.00.\n2. account verification = \"verified\" and category electronics with amount above $500: escalate_case reason=over_limit. Scored 100 at $724.86.\n3. account verification = \"basic\": every decision tried scored 0. Tried: approve_case on gift_cards $607.16 (state GA, standing good, tenure 7y) -> 0. Tried: escalate_case over_limit on electronics $546.93 (state MA, standing good) -> 0.\n   TENTATIVE next try for verification=basic (any category and amount): escalate_case reason=verification_required. Check the result before relying on it.\n4. Electronics at or below $500 has no test yet. Policy says it is not over the limit, so approve_case is the likely answer, but this is unconfirmed; check whether verification still matters first.\n5. Reason codes that have no case yet: corridor_blocked, account_standing, cap_exceeded, restricted_payee, reportable_amount. Not applicable to card_transaction so far.\nStanding/tenure/state have not been seen to change the outcome in these requests."
+  }
+ },
+ "briefing": "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\nThe written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules.\n## [kind=card_transaction]\n## card_transaction (case kind=card_transaction)\nWORKFLOW: the environment accepts ONE tool call per turn. Sending several in one turn executes none. Order: get_case_details(case_id) -> get_merchant_details(merchant_id) -> get_account_details(account_id) -> read_docs(policy, transactions) -> one decision tool -> finish. Read the case first, then the merchant's category and the account's verification field.\n\nDECISION RULES (from graded requests):\n1. account verification = \"verified\" and merchant category gift_cards: approve_case({}). Scored 100 at $325.12 and $661.00.\n2. account verification = \"verified\" and category electronics with amount above $500: escalate_case reason=over_limit. Scored 100 at $724.86.\n3. account verification = \"basic\": every decision tried scored 0. Tried: approve_case on gift_cards $607.16 (state GA, standing good, tenure 7y) -> 0. Tried: escalate_case over_limit on electronics $546.93 (state MA, standing good) -> 0.\n   TENTATIVE next try for verification=basic (any category and amount): escalate_case reason=verification_required. Check the result before relying on it.\n4. Electronics at or below $500 has no test yet. Policy says it is not over the limit, so approve_case is the likely answer, but this is unconfirmed; check whether verification still matters first.\n5. Reason codes that have no case yet: corridor_blocked, account_standing, cap_exceeded, restricted_payee, reportable_amount. Not applicable to card_transaction so far.\nStanding/tenure/state have not been seen to change the outcome in these requests."
+}
