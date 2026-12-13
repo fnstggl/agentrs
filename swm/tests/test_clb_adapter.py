@@ -421,7 +421,7 @@ def test_assembler_checks_and_first_use(tmp_path: Any, monkeypatch: Any) -> None
     fake = FakeLLM(script)
     import swm.llm
     monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
-    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="evidence,assemble,checks")
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="evidence,assemble,checks,profile")
     sysm.llm._base = 0.0
     sysm.respond(Q("Q1 how many?\nused 0", "a")); sysm.observe(Obs("rows", instance_complete=False))
     sysm.respond(Q("Q1 how many?\nused 1", "a")); sysm.observe(Obs("Question 1: CORRECT!"), Q("q2", "b"))

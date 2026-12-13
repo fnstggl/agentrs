@@ -180,7 +180,9 @@ a definition that feedback has settled. check_set(key, entities, text): "entitie
 to, comma separated; "text" = the property with the observed values that show it, and what an action has to do about
 it. The agent is shown the checks of the entities an action of its touches, together with that action's result, so
 a check must be short, specific and true. When the first profile of an entity shows nothing special, say so in its
-MAP entry (value range, format) instead. Remove or correct a check that an observation contradicts.""",
+MAP entry (value range, format) instead. Remove or correct a check that an observation contradicts.
+When a block shows a profile of an entity's fields (ranges, formats, counts), copy what it shows into that entity's
+MAP entry field by field: the agent profiles an entity only once, so what is not written down then is lost.""",
     "open": """
 OPEN QUESTIONS (open_add, open_del): when the material leaves something about the environment unsettled that a later
 request may depend on (an untested alternative, a look-alike not yet compared, a thing predicted but not seen, a

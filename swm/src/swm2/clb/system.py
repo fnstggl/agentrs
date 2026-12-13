@@ -112,10 +112,11 @@ ARCH_RULES = {
 FIRST_USE = ("Before this final result goes out: this request used {what}, which no earlier request has used{since}. "
              "MEMORY holds no profile of their values, so nothing says in which unit, scale, format or encoding they "
              "are stored, or whether they contain duplicates, missing or corrupt values -- and look-alike entities "
-             "often differ in exactly that. If the result depends on any of it, take ONE action that profiles these "
-             "fields (smallest, largest and typical values, the distinct formats, distinct against total counts; "
-             "look-alikes side by side in the same action) and then give the final result. If the results already "
-             "shown in this request settle it, send the same final result again.")
+             "often differ in exactly that. If the result depends on any of it, take ONE action that profiles the "
+             "value fields of these entities -- all of them, not only the ones this request needs, so that no later "
+             "request has to do it again -- (smallest, largest and typical values, the distinct formats, distinct "
+             "against total counts; look-alikes side by side in the same action) and then give the final result. If "
+             "the results already shown in this request settle it, send the same final result again.")
 GAPS_FIELD = ('"gaps" lists, in a few words each, what THIS request has shown so far (in the request or in the results '
               'of your actions) that MEMORY does not contain or gets wrong and that LATER requests would need, or '
               'that settles an open question ([] when MEMORY already covered it; values that matter only for this '
@@ -274,7 +275,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             # architecture switches (comma separated; "" = the round-6 system): trigger (learn on surprise + sparse
             # periodic pass), dedup (repeated request wording shown once to the learner), support (graded-use
             # counts on knowledge entries + when-to-verify rule), open (open questions), evidence (accumulating
-            # evidence per recurring thing, hypotheses and predictions), standing (the learner keeps the complete
+            # evidence per recurring thing, hypotheses and predictions), assemble (the learner's sandboxed program
+            # computes the default reply from the evidence), checks (learner-written properties keyed to entities,
+            # shown with the result of an action that touches them), profile (a final result that rests on an
+            # entity no request has used before is sent back once for a value profile), standing (the learner keeps the complete
             # current result for a recurring kind of request; the executor starts from it), review (a second look,
             # with reasoning, at a proposed final result)
             self.arch = {x.strip() for x in str(arch or "").replace("+", ",").split(",") if x.strip()} if self.learn_on else set()
@@ -439,7 +443,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         obj = {**obj, **self._assembled}
                         self._events.append("assembler:accept")
                     action = query.response_schema.model_validate({f: obj[f] for f in fields if f in obj})
-                    if "checks" in self.arch and not self._gated and self._steps and len(self._steps) <= 3 \
+                    if "profile" in self.arch and not self._gated and self._steps and len(self._steps) <= 3 \
                             and self._is_final(action.model_dump()):
                         new = self._first_use()
                         if new:
@@ -539,9 +543,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             return out
 
         def _first_use(self) -> dict[str, set[str]]:
+            # entity level: an entity counts as profiled once a request has used it (a field-level rule fired in
+            # nearly every request on the dev questions and cost a query each time: round 2, first attempt)
             touched = self.stores.state.setdefault("touched", {})
-            new = {k: f - set(touched.get(k, [])) for k, f in self._used().items()}
-            return {k: f for k, f in new.items() if f}
+            return {k: f for k, f in self._used().items() if k not in touched}
 
         def _is_final(self, a: dict[str, Any]) -> bool:
             """Does this action look like those that completed earlier instances? (a field whose value was the same

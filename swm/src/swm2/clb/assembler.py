@@ -177,7 +177,12 @@ def status_text(stores: Any) -> str:
     cur = next((v for v in asm.get("versions", []) if v["v"] == asm.get("active")), None)
     if cur is None:
         rej = [v for v in asm.get("versions", []) if v["status"] == "rejected"][-1:]
-        return "ASSEMBLER: none active." + (f" Last rejected attempt: {rej[0]['problems']}" if rej else "")
+        n = len(evidence_view(stores, 0))
+        return ("ASSEMBLER: none active." + (f" Last rejected attempt: {rej[0]['problems']}" if rej else "") + (
+            f" {n} MAP entities carry recorded evidence and the agent is still assembling its replies by reading the "
+            "memory. If the requests of this stream ask for the same kind of result each time, installing an "
+            "assembler (assembler_set) is the most valuable write of this session: do it now, then refine it in "
+            "later sessions." if n >= 3 else ""))
     oc = cur.get("outcomes", [])
     return (f"ASSEMBLER: version {cur['v']} active since t={cur['t']}; the agent submitted its output unchanged "
             f"{cur.get('accepted', 0)} times and deviated {cur.get('adjusted', 0)} times"
