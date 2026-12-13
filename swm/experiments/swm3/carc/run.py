@@ -1,0 +1,273 @@
+"""SWM3 on Continual-ARC (github.com/unifyai/continual-arc @ 1abf1eb, arXiv 2611.14505): shake-down driver.
+
+    stream  --name N --arm ours|reset --config arc2-smoke --seed 0 --rounds R --cap USD [--fake] [--resume]
+            ours:  the stateful learner (skills + knowledge stores) over the first R rounds of the stream.
+            reset: the SAME learner on the benchmark's own reference schedule (``Schedule.reset_each()``: the learner
+                   is wiped before every instance; ``continual-arc schedule make --reset-each``).
+    test    --name N --from STREAM --test held-out|seen --arm ours|reset --cap USD [--limit K] [--fake]
+            ours:  one round, every instance from the stream's final state, frozen (nothing learnt on one instance
+                   reaches another; nothing is written). reset: width 1, the learner wiped before each instance.
+            A seen test after a CUT stream serves only the tasks the cut stream met (the rest were never seen).
+    report  --names N1 N2 ...     count-only table of the summaries.
+
+Runs ONLY inside the Colima VM (experiments/swm3/carc/vm.sh). The benchmark's run directory (records with real task
+ids, the schedule, the learner's state, our trace) stays on the VM's own disk under $CARC_WORK/<name>/; what is written
+to the repository (results/swm3/carc/<name>/summary.json) holds counts and per-position costs only: tasks appear as
+ordinals in order of first appearance, never by id, and no grid or program text is written there.
+
+Seeds 1-2 and the task blocks of users 1-3 of ``arc2`` are sealed: this driver refuses any seed but 0 and any
+configuration but the smoke ones unless --unsealed is passed (it is not, in the shake-down).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+import threading
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve()
+TRACK = HERE.parents[3]
+sys.path.insert(0, str(TRACK / "src"))
+RESULTS = TRACK / "results" / "swm3" / "carc"
+RUN_PREFIX = "p3x_carc_"
+
+
+# ------------------------------------------------------------------------------------------------ memory watchdog
+def _meminfo() -> dict[str, int]:
+    out = {}
+    for line in open("/proc/meminfo"):
+        k, v = line.split(":", 1)
+        out[k] = int(v.split()[0]) // 1024
+    return out
+
+
+def _rss_mb() -> int:
+    for line in open("/proc/self/status"):
+        if line.startswith("VmRSS:"):
+            return int(line.split()[1]) // 1024
+    return 0
+
+
+def wait_for_memory(min_mb: int = 120, patience_s: int = 900) -> None:
+    """The VM is shared (4 GB, other live jobs): do not start work while it is nearly out of memory."""
+    t0 = time.time()
+    while _meminfo().get("MemAvailable", 10 ** 6) < min_mb and time.time() - t0 < patience_s:
+        time.sleep(10)
+
+
+def watchdog(limit_mb: int = 500) -> None:
+    def loop() -> None:
+        while True:
+            if _rss_mb() > limit_mb:
+                sys.stderr.write(f"carc watchdog: own RSS above {limit_mb} MB; stopping (the run is resumable)\n")
+                os._exit(75)
+            time.sleep(5)
+    threading.Thread(target=loop, daemon=True).start()
+
+
+# ------------------------------------------------------------------------------------------------ schedules
+def sealed_check(a: argparse.Namespace) -> None:
+    if a.unsealed:
+        return
+    if a.seed != 0:
+        sys.exit("sealed: only seed 0 is open (seeds 1 and 2 are kept for the final test)")
+    if not a.config.endswith("-smoke"):
+        sys.exit("sealed: only the smoke configurations are open in the shake-down")
+
+
+def stream_schedule(config: str, seed: int, rounds: int, reset: bool):
+    from continual_arc.configs import build_schedule
+    s = build_schedule(config, seed, epilogue=False)
+    if rounds and rounds < len(s.slots):
+        s = s.first_rounds(rounds)
+    return s.reset_each() if reset else s
+
+
+def test_schedule_for(config: str, seed: int, test: str, tasks_met: set[str] | None, limit: int, width1: bool):
+    from continual_arc.configs import test_schedule
+    from continual_arc.schedule import Schedule, Slot
+    s = test_schedule(config, seed, test)
+    slots = [x for x in s.slots if tasks_met is None or test != "seen" or x.task_id in tasks_met]
+    if limit:
+        slots = slots[:limit]
+    slots = [Slot(x.task_id, x.instance_seed, x.phase, reset_before=width1, user=0 if width1 else i)
+             for i, x in enumerate(slots)]
+    meta = {**s.meta, "width": 1 if width1 else len(slots), "shakedown_subset": len(slots) != len(s.slots)}
+    return Schedule(name=s.name + ("-w1" if width1 else ""), seed=s.seed, slots=slots,
+                    sources={t: src for t, src in s.sources.items() if any(x.task_id == t for x in slots)},
+                    meta=meta, users=1 if width1 else len(slots))
+
+
+# ------------------------------------------------------------------------------------------------ run + summary
+def make_learner(a: argparse.Namespace, *, arm: str, state: dict | None, frozen: bool, trace: Path):
+    from swm2.carc.learner import FakeLLM, SWMCarcLearner
+    fh = trace.open("a")
+
+    def log(ev: dict) -> None:
+        fh.write(json.dumps(ev) + "\n")
+        fh.flush()
+
+    kw = dict(run_id=RUN_PREFIX + a.name, cap_usd=a.cap, plan=a.plan, max_tokens=a.max_tokens,
+              think_max_tokens=a.think_max_tokens, first_demos=a.first_demos, max_buy=a.max_buy, frozen=frozen,
+              state=state,
+              learn_knowledge=(arm == "ours" and not frozen and not a.no_knowledge), log=log)
+    return SWMCarcLearner(FakeLLM() if a.fake else None, model=a.model, **kw)
+
+
+def summarize(name: str, work: Path, extra: dict) -> dict:
+    """Counts only. Tasks are ordinals in order of first appearance in THIS run."""
+    recs = [json.loads(x) for x in (work / "records.jsonl").read_text().splitlines() if x.strip()]
+    cfg = json.loads((work / "config.json").read_text())
+    max_cost = cfg["attempt_cap"] + cfg["demo_cost"] * cfg["demo_cap"]
+    order: dict[str, int] = {}
+    rows = []
+    for r in recs:
+        res = r.get("resources") or {}
+        rows.append({"step": r["step"], "task": order.setdefault(r["task_id"], len(order)),
+                     "exposure": r["exposure_index"], "gap": r["gap"], "phase": r["phase"], "cost": r["cost"],
+                     "solved": bool(r["solved"]), "demos": r["demo_requests"], "wrong": r["wrong_attempts"],
+                     "gave_up": bool(r["gave_up"]), "llm_calls": int(res.get("llm_calls", 0)),
+                     "usd": round(float(res.get("cost_usd", 0.0)), 5), "reuse_hit": int(res.get("reuse_hits", 0)),
+                     "reuse_miss": int(res.get("reuse_misses", 0))})
+    n = len(rows)
+
+    def agg(sel: list[dict]) -> dict:
+        if not sel:
+            return {"n": 0}
+        return {"n": len(sel), "budget_used_pct": round(100 * sum(x["cost"] for x in sel) / (max_cost * len(sel)), 2),
+                "mean_cost": round(sum(x["cost"] for x in sel) / len(sel), 3),
+                "solve_rate": round(sum(x["solved"] for x in sel) / len(sel), 3),
+                "mean_demos": round(sum(x["demos"] for x in sel) / len(sel), 2),
+                "mean_wrong": round(sum(x["wrong"] for x in sel) / len(sel), 2),
+                "llm_calls": sum(x["llm_calls"] for x in sel), "usd": round(sum(x["usd"] for x in sel), 4)}
+
+    by_exposure = {}
+    for lo, hi, label in ((0, 0, "first"), (1, 2, "2nd-3rd"), (3, 5, "4th-6th"), (6, 10 ** 6, "7th+")):
+        by_exposure[label] = agg([x for x in rows if lo <= x["exposure"] <= hi])
+    thirds = {f"third_{k + 1}": agg(rows[k * n // 3:(k + 1) * n // 3]) for k in range(3)} if n >= 6 else {}
+    out = {"name": name, "benchmark": "unifyai/continual-arc@1abf1eb", "max_cost": max_cost, "all": agg(rows),
+           "by_exposure": by_exposure, "by_stream_third": thirds, "n_tasks": len(order), "rows": rows, **extra}
+    d = RESULTS / name
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "summary.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+def run_one(a: argparse.Namespace, schedule, *, arm: str, state: dict | None, frozen: bool, salt_from: Path | None,
+            extra: dict) -> dict:
+    from continual_arc.runner import run
+    work = Path(os.environ.get("CARC_WORK", Path.home() / "swm" / "runs" / "carc")) / a.name
+    if work.exists() and not a.resume:
+        if (work / "records.jsonl").exists() and not a.force:
+            sys.exit(f"{work} holds a run; pass --resume or --force")
+        shutil.rmtree(work)
+    work.mkdir(parents=True, exist_ok=True)
+    if salt_from is not None and not (work / "alias-salt").exists():
+        shutil.copy(salt_from / "alias-salt", work / "alias-salt")     # the names the stream gave its tasks
+    learner = make_learner(a, arm=arm, state=state, frozen=frozen, trace=work / "trace.jsonl")
+    t0 = time.time()
+
+    def progress(rec, _n) -> None:
+        wait_for_memory()
+        c = learner.c
+        print(f"[{a.name}] step {rec.step:3d} cost {rec.cost:4.1f} solved {int(rec.solved)} demos {rec.demo_requests} "
+              f"wrong {rec.wrong_attempts} | calls {int(c['llm_calls'])}(T{int(c['think_calls'])})+{int(c['learner_calls'])} "
+              f"${c['cost_usd']:.4f} skills {len(learner.stores.state['skills'])} "
+              f"reuse {int(c['reuse_hits'])}/{int(c['reuse_tries'])} {time.time() - t0:.0f}s", flush=True)
+
+    stopped = None
+    try:
+        run(learner, schedule, out_dir=work, progress=progress, learner_name=f"swm-carc-{arm}", resume=a.resume)
+    except Exception as e:  # noqa: BLE001 -- a spend cap or provider failure: keep what whole rounds were played
+        stopped = f"{type(e).__name__}: {str(e)[:200]}"
+        print(f"[{a.name}] STOPPED: {stopped}", flush=True)
+    final = learner.state()
+    if not frozen and arm == "ours":
+        (work / "final-state.json").write_text(json.dumps(final))
+    counters = {k: (round(v, 5) if isinstance(v, float) else v) for k, v in learner.c.items()}
+    return summarize(a.name, work, {**extra, "arm": arm, "frozen": frozen, "stopped": stopped, "counters": counters,
+                                    "stores": learner.stores.counts(), "model": "fake" if a.fake else a.model,
+                                    "settings": {
+                                        "plan": a.plan, "first_demos": a.first_demos, "max_buy": a.max_buy,
+                                        "max_tokens": a.max_tokens, "think_max_tokens": a.think_max_tokens,
+                                        "cap_usd": a.cap},
+                                    "wall_s": round(time.time() - t0)})
+
+
+def cmd_stream(a: argparse.Namespace) -> None:
+    sealed_check(a)
+    s = stream_schedule(a.config, a.seed, a.rounds, reset=(a.arm == "reset"))
+    out = run_one(a, s, arm=a.arm, state=None, frozen=False, salt_from=None,
+                  extra={"kind": "stream", "config": a.config, "seed": a.seed, "rounds": len(s.slots)})
+    print(json.dumps({k: out[k] for k in ("all", "by_exposure", "by_stream_third", "counters", "stores", "stopped")},
+                     indent=1))
+
+
+def cmd_test(a: argparse.Namespace) -> None:
+    sealed_check(a)
+    base = Path(os.environ.get("CARC_WORK", Path.home() / "swm" / "runs" / "carc"))
+    src = base / a.from_
+    sched = json.loads((src / "schedule.json").read_text())
+    met = {x["task_id"] for x in sched["slots"]}
+    reset = a.arm == "reset"
+    s = test_schedule_for(a.config, a.seed, a.test, met, a.limit, width1=reset)
+    state = None if reset else json.loads((src / "final-state.json").read_text())["stores"]
+    out = run_one(a, s, arm=a.arm, state=state, frozen=not reset, salt_from=src,
+                  extra={"kind": f"test:{a.test}", "config": a.config, "seed": a.seed, "from": a.from_,
+                         "instances": len(s.slots)})
+    print(json.dumps({k: out[k] for k in ("all", "counters", "stores", "stopped")}, indent=1))
+
+
+def cmd_report(a: argparse.Namespace) -> None:
+    print(f"{'run':28s} {'n':>3s} {'budget%':>8s} {'solve':>6s} {'demos':>6s} {'wrong':>6s} {'calls':>6s} {'usd':>7s}")
+    for name in a.names:
+        s = json.loads((RESULTS / name / "summary.json").read_text())
+        x = s["all"]
+        print(f"{name:28s} {x['n']:3d} {x['budget_used_pct']:8.2f} {x['solve_rate']:6.3f} {x['mean_demos']:6.2f} "
+              f"{x['mean_wrong']:6.2f} {x['llm_calls']:6d} {x['usd']:7.4f}")
+        for label, e in s.get("by_exposure", {}).items():
+            if e.get("n"):
+                print(f"    exposure {label:8s} n={e['n']:3d} budget {e['budget_used_pct']:6.2f}% solve {e['solve_rate']:.3f}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def common(q: argparse.ArgumentParser) -> None:
+        q.add_argument("--name", required=True)
+        q.add_argument("--arm", choices=("ours", "reset"), required=True)
+        q.add_argument("--config", default="arc2-smoke")
+        q.add_argument("--seed", type=int, default=0)
+        q.add_argument("--cap", type=float, required=True, help="USD cap of this run id in the cost ledger")
+        q.add_argument("--model", default="ds-flash")
+        q.add_argument("--plan", default="fffTff", help="model calls per instance: f = no reasoning, T = reasoning")
+        q.add_argument("--think-max-tokens", type=int, default=28000)
+        q.add_argument("--no-knowledge", action="store_true")
+        q.add_argument("--max-tokens", type=int, default=6000)
+        q.add_argument("--first-demos", type=int, default=2)
+        q.add_argument("--max-buy", type=int, default=4)
+        q.add_argument("--fake", action="store_true")
+        q.add_argument("--resume", action="store_true")
+        q.add_argument("--force", action="store_true")
+        q.add_argument("--unsealed", action="store_true")
+
+    q = sub.add_parser("stream"); common(q); q.add_argument("--rounds", type=int, default=0); q.set_defaults(f=cmd_stream)
+    q = sub.add_parser("test"); common(q); q.add_argument("--from", dest="from_", required=True)
+    q.add_argument("--test", choices=("held-out", "seen"), required=True); q.add_argument("--limit", type=int, default=0)
+    q.set_defaults(f=cmd_test)
+    q = sub.add_parser("report"); q.add_argument("--names", nargs="+", required=True); q.set_defaults(f=cmd_report)
+    a = p.parse_args()
+    if a.cmd != "report":
+        if sys.platform != "linux":
+            sys.exit("run.py: runs only inside the Colima VM (experiments/swm3/carc/vm.sh)")
+        watchdog()
+    a.f(a)
+
+
+if __name__ == "__main__":
+    main()
