@@ -91,5 +91,5 @@ was run on the default database schedule. Spectrum: no Opus reference; the curre
 - Sales prediction was not touched. Unit tests cover the switches with a scripted model only.
 
 ## Cost
-DeepSeek $6.95 of the $8.00 allowed (run ids `arch_*`): spectrum dev $3.05, database and migration dev $1.83,
-offline replay $0.22, confirmation $0.98, stopped or superseded runs the remainder. No Anthropic call.
+DeepSeek $6.95 of the $8.00 allowed (run ids `arch_*`): spectrum dev $3.63, database dev $1.27, migration dev
+$0.85, offline replay $0.22, confirmation $0.98 (stopped and superseded runs included in their task). No Anthropic call.
