@@ -202,3 +202,30 @@ def test_request_types_by_intent_only_where_the_requests_name_the_tools():
     st_cases = [rc.case_of(_single(i, "PAY-1", 10.0 * i, (("approve_case", "escalate_case", "deny_case")[i % 3], {}), 1.0))
                 for i in range(1, 25)]
     assert rc.intent_model(st_cases) is None
+
+
+def test_a_rule_of_a_redefined_type_moves_to_the_type_that_holds_its_supports(tmp_path: Path):
+    """Types switch from the first lookup's fields to intents while rules exist: the next session moves the rule
+    (regression: the move used the block number's variable and the session crashed)."""
+    from swm2.core.fakes import ScriptedBlockLearner
+    asks = [("please cancel my", "cancel_order"), ("i want to return the item from", "return_items"),
+            ("swap the item on", "exchange_items"), ("call off and cancel", "cancel_order"),
+            ("start a return for", "return_items"), ("exchange the shoes in", "exchange_items")]
+    recs = [_retail(i, *asks[i % 6]) for i in range(1, 25)]
+    state: dict[str, Any] = {}
+    for r in recs[:8]:
+        B.add_episode(tmp_path, state, r, focus=True)
+    st = state[B.STATE_KEY]
+    assert not st["kind_spec"].get("intent")
+    cases = B.cases_of(tmp_path, st)
+    kind = cases[0]["facts"][rc.KIND_FIELD]
+    book = _book(st, {r["id"]: r for r in recs}, cases, kind)
+    assert book.rule_set(None, {"applies_to": "x", "rule": "y", "when": [{"field": "order_id", "op": "=", "value": "#W0001"}],
+                                "decision_action": cases[0]["decisions"][0][0]}).ok
+    for r in recs[8:]:
+        B.add_episode(tmp_path, state, r, focus=True)
+    assert st["kind_spec"].get("intent")
+    s = B.run_block(tmp_path, state, ScriptedBlockLearner(), domain="retail", budget_tokens=900, max_turns=3,
+                    max_tool_calls=6, max_tokens=500, max_writes=4, focus=True)
+    assert s["block"] == 1 and (s["moved_stale"] or s["retired_stale"])
+    assert all(B.rule_kind(r).startswith("intent=") for r in st["rules"].values() if B.rule_kind(r))

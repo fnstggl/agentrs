@@ -1812,17 +1812,17 @@ def run_focus(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
                 # moved to the type of the new definition that holds most of the requests it decided rightly
                 r0 = st["rules"][rid]
                 rest = [c for c in r0["when"] if c["field"] != rc.KIND_FIELD]
-                n: dict[str, int] = {}
+                cnt: dict[str, int] = {}
                 for c in cases:
                     if (not rest or rc.matches(rest, c["facts"])) and c["score"] >= 1.0 and rc.agrees(
                             c, r0["decision_action"], r0.get("decision_args") or {}):
                         kk = str(c["facts"].get(rc.KIND_FIELD))
-                        n[kk] = n.get(kk, 0) + 1
-                if n and rest:
-                    best = max(sorted(n), key=lambda x: n[x])
+                        cnt[kk] = cnt.get(kk, 0) + 1
+                if cnt and rest:
+                    best = max(sorted(cnt), key=lambda x: cnt[x])
                     r0["when"] = [{"field": rc.KIND_FIELD, "op": "=", "value": best}] + rest
                     st["version"] = int(st.get("version", 0)) + 1
-                    stale.append({"block": None, "version": st["version"], "op": "auto_move",
+                    stale.append({"block": n, "version": st["version"], "op": "auto_move",
                                   "rule": copy.deepcopy(r0), "previous": {"kind": k}})
                     continue
                 gone = {**st["rules"].pop(rid), "retired_block": n,
