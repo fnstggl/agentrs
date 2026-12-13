@@ -12,8 +12,8 @@ for s in $steps; do
         ours)     $R stream --name s30_ours --arm ours --rounds 30 --cap 0.40 --resume ;;
         seen)     $R test --name s30_seen_ours --from s30_ours --test seen --arm ours --cap 0.10 --resume ;;
         reset)    $R stream --name s30_reset --arm reset --rounds 30 --cap 0.55 --resume ;;
-        ho_ours)  $R test --name s30_ho_ours --from s30_ours --test held-out --arm ours --cap 0.15 --resume ;;
-        ho_reset) $R test --name s30_ho_reset --from s30_ours --test held-out --arm reset --cap 0.15 --resume ;;
+        ho_ours)  $R test --name s30_ho_ours --from s30_ours --test held-out --arm ours --cap 0.24 --resume ;;
+        ho_reset) $R test --name s30_ho_reset --from s30_ours --test held-out --arm reset --cap 0.24 --resume ;;
     esac
     echo "== step $s exit $?"
 done

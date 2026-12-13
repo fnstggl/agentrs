@@ -121,6 +121,14 @@ def make_learner(a: argparse.Namespace, *, arm: str, state: dict | None, frozen:
 def summarize(name: str, work: Path, extra: dict) -> dict:
     """Counts only. Tasks are ordinals in order of first appearance in THIS run."""
     recs = [json.loads(x) for x in (work / "records.jsonl").read_text().splitlines() if x.strip()]
+    open_round = 0
+    if not recs and (work / "round.jsonl").exists():
+        # a frozen test that was cut: only the instances that had ENDED are known (the cheap ones end first, so
+        # this is not a sample of the test); the count is carried in the summary as ``ended_of_cut_round``
+        recs = sorted((json.loads(x) for x in (work / "round.jsonl").read_text().splitlines() if x.strip()),
+                      key=lambda r: r["step"])
+        open_round = len(recs)
+    extra = {**extra, "ended_of_cut_round": open_round}
     cfg = json.loads((work / "config.json").read_text())
     max_cost = cfg["attempt_cap"] + cfg["demo_cost"] * cfg["demo_cap"]
     order: dict[str, int] = {}
@@ -234,6 +242,27 @@ def cmd_report(a: argparse.Namespace) -> None:
                 print(f"    exposure {label:8s} n={e['n']:3d} budget {e['budget_used_pct']:6.2f}% solve {e['solve_rate']:.3f}")
 
 
+def cmd_curve(a: argparse.Namespace) -> None:
+    """Two runs of the same instances side by side (position, task ordinal, exposure, charge of each)."""
+    A, B = (json.loads((RESULTS / n / "summary.json").read_text()) for n in a.names[:2])
+    rb = {r["step"]: r for r in B["rows"]}
+    print(f"step task exp | {a.names[0]:>12s} | {a.names[1]:>12s}")
+    for r in A["rows"]:
+        o = rb.get(r["step"])
+        print(f"{r['step']:4d} {r['task']:4d} {r['exposure']:3d} | {r['cost']:5.1f} {'ok ' if r['solved'] else 'FAIL'} "
+              f"{'reuse' if r['reuse_hit'] else '     '} | " + (f"{o['cost']:5.1f} {'ok ' if o['solved'] else 'FAIL'}" if o else "   -"))
+    both = [r["step"] for r in A["rows"] if r["step"] in rb]
+    for label, lo, hi in (("first", 0, 0), ("2nd-3rd", 1, 2), ("4th-6th", 3, 5), ("7th+", 6, 10 ** 6), ("all", 0, 10 ** 6)):
+        sel = [r for r in A["rows"] if r["step"] in rb and lo <= r["exposure"] <= hi]
+        if sel:
+            m = A["max_cost"] * len(sel)
+            print(f"exposure {label:8s} n={len(sel):3d}  {a.names[0]} budget {100 * sum(r['cost'] for r in sel) / m:5.1f}% "
+                  f"solve {sum(r['solved'] for r in sel) / len(sel):.2f} | {a.names[1]} budget "
+                  f"{100 * sum(rb[r['step']]['cost'] for r in sel) / m:5.1f}% "
+                  f"solve {sum(rb[r['step']]['solved'] for r in sel) / len(sel):.2f}")
+    print(f"paired on {len(both)} instances")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -261,8 +290,9 @@ def main() -> None:
     q.add_argument("--test", choices=("held-out", "seen"), required=True); q.add_argument("--limit", type=int, default=0)
     q.set_defaults(f=cmd_test)
     q = sub.add_parser("report"); q.add_argument("--names", nargs="+", required=True); q.set_defaults(f=cmd_report)
+    q = sub.add_parser("curve"); q.add_argument("--names", nargs=2, required=True); q.set_defaults(f=cmd_curve)
     a = p.parse_args()
-    if a.cmd != "report":
+    if a.cmd not in ("report", "curve"):
         if sys.platform != "linux":
             sys.exit("run.py: runs only inside the Colima VM (experiments/swm3/carc/vm.sh)")
         watchdog()
