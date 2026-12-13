@@ -96,3 +96,19 @@ alone on `blind_spectrum_monitoring`, default 90 scans, permutations 5 and 6, pa
 current system and of `evidence,assemble`. Read-out: (`evidence,assemble`) - (`evidence`) per pair and pooled with a
 paired standard error, and `evidence` - current likewise. No threshold was fixed for it in round 2; a pooled
 difference under 0.05 is called "not distinguishable".
+
+# Round 4 (written 2026-12-13, before any round-4 call; `deepseek-flash`, executor thinking off, learner thinking on)
+
+**Transfer, spectrum.** `blind_spectrum_monitoring`, default 90 scans, permutations 5 and 6, `block=2`, one run per arm
+per permutation: current system (`arch=""`) and `evidence`. Read-outs as in round 3 (mean, stages, blocks of ten,
+`evidence` - current per pair and pooled with a paired s.e., cost per scan), next to the Haiku runs of the same
+permutations. Rule: the gain "transfers" if the pooled difference is >= +0.05 and both pairs are positive.
+**Assembler with graded feedback, sales.** `sales_prediction`, schedule `default`, 12 instances, `code_skills=off`:
+stores only (`arch=""`, the round-5 "S" configuration, here with the learner's reply room) and `arch=assemble`
+(container-mode program: run by the system as the first action, probation, per-version outcome records, rollback).
+Three runs per arm if the $3.00 budget allows after the spectrum runs, otherwise as many pairs as fit (stated).
+Read-outs: reward per instance and thirds, assemble - S on the per-instance means with a standard error over the 12
+instances, share of instances with a program available / its output accepted unchanged, versions installed,
+withdrawn and rolled back, executor steps and input tokens per instance, cost. Rule: a mean difference under 0.05 or
+within two standard errors is "not distinguishable". Per-run caps: spectrum $0.45 (current) / $0.58 (`evidence`),
+sales $0.17; a run that reaches its cap is reported as the prefix it completed.

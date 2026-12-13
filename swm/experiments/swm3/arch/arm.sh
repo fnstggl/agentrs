@@ -5,8 +5,13 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; SWM="$(cd "$HERE/../../.." && pwd)"
 pre="$1"; task="$2"; idxs="$3"; arch="$4"; shift 4
-export ARCH_PROVIDER=anthropic
-C="--system swm_cl_nb --system.model claude-haiku-5-5 --system.max-tokens 4096 --system.cap-usd ${CAP:-0.90} --system.arch=$arch"
+if [ "${ARM_MODEL:-haiku}" = "ds" ]; then   # round 4: deepseek-flash, executor thinking off, learner thinking on
+  export ARCH_PROVIDER=deepseek
+  C="--system swm_cl_nb --system.model ds-flash --system.thinking off --system.learner-thinking on --system.max-tokens 8000 --system.cap-usd ${CAP:-0.50} --system.arch=$arch"
+else
+  export ARCH_PROVIDER=anthropic
+  C="--system swm_cl_nb --system.model claude-haiku-5-5 --system.max-tokens 4096 --system.cap-usd ${CAP:-0.90} --system.arch=$arch"
+fi
 for idx in $idxs; do
   n="${pre}_p${idx}"; mkdir -p "$SWM/results/swm3/arch/$n"
   ( [ "${USE_RUN_INDEX:-1}" = 1 ] && export ARCH_RUN_INDEX="$idx"
