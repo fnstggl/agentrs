@@ -24,9 +24,10 @@ from typing import Any
 
 from swm2.knowledge.schema import approx_tokens
 
-KINDS = ("map", "knowledge", "open", "notes", "skills", "code")
+KINDS = ("map", "knowledge", "checks", "open", "notes", "skills", "code")
 HEAD = {"map": "MAP -- structure of the environment (one entry per entity)",
         "knowledge": "KNOWLEDGE -- durable facts: conventions, formats, pitfalls",
+        "checks": "CHECKS -- properties of specific entities that every action using them must respect",
         "open": "OPEN QUESTIONS -- not known yet about this environment (settle one when a request touches it and "
                 "one cheap action would do it)",
         "notes": "RECENT NOTES -- about single earlier requests (newest last; not established facts)",
@@ -158,17 +159,18 @@ class Stores:
     def __init__(self, root: Path, budgets: dict[str, int]) -> None:
         self.root = Path(root)
         self.arch: set[str] = set()     # architecture switches (swm2.clb.system: ``arch``); empty = the round-6 system
-        self.budgets = {"notes": NOTES_MAX * (NOTE_CHARS // 4 + 12), "code": 1500, "open": OPEN_MAX * (OPEN_CHARS // 4 + 12),
+        self.budgets = {"notes": NOTES_MAX * (NOTE_CHARS // 4 + 12), "code": 1500, "checks": 900, "open": OPEN_MAX * (OPEN_CHARS // 4 + 12),
                         **{k: int(v) for k, v in budgets.items()}}
         self.state: dict[str, Any] = self._empty()
         self.root.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def _empty() -> dict[str, Any]:
-        return {"format": "swm3.clb/3", "t": 0, "n_blocks": 0, "map": {}, "knowledge": {}, "open": {}, "notes": {}, "skills": {},
+        return {"format": "swm3.clb/3", "t": 0, "n_blocks": 0, "map": {}, "knowledge": {}, "checks": {}, "open": {}, "notes": {}, "skills": {},
                 "code": {}, "files": {}, "outcomes": [],
                 "episodes": [], "pending": [], "verified": [], "change": None, "changes": [], "retired_skills": [],
-                "n_pieces": 0, "verdicts": 0, "sched": {"interval": 1}, "effort": []}
+                "n_pieces": 0, "verdicts": 0, "sched": {"interval": 1}, "effort": [], "touched": {}, "recent": [],
+                "assembler": {"versions": [], "active": None}}
 
     # ------------------------------------------------------------------ persistence
     def save(self) -> None:
@@ -191,6 +193,8 @@ class Stores:
             return code_line(key, e)
         if kind == "notes":
             return f"- [t={e['t']}] {e['text']}"
+        if kind == "checks":
+            return f"- {key} [t={e['t']}] (applies to: {', '.join(e.get('entities', []))}): {e['text']}"
         return f"- {key} [t={e['t']}{self.support(kind, e)}]{stale}: {e['text']}{self.evidence(kind, e)}"
 
     # ------------------------------------------------------------------ accumulated observations of a MAP entity
@@ -344,6 +348,8 @@ class Stores:
         for k, e in st["skills"].items():
             if everything or k in (skills or []):
                 e["stale"] = True
+        if everything:
+            st["touched"] = {}                        # every entity is unprofiled again
         if everything and "support" in self.arch:     # facts learned before the change are no longer confirmed
             for e in st["knowledge"].values():
                 e.update(ok=0, bad=0, last="changed")

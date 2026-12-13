@@ -147,6 +147,40 @@ The standing result:
   (members of a class sharing one size, even spacing), use the value the regularity gives.
 - Never tell the agent to prefer the current reading over the standing result, except for the parts that by their
   nature describe the current request.""",
+    "assemble": """
+The ASSEMBLER (assembler_set):
+- When the requests keep asking for the same kind of result and that result is a function of what has accumulated
+  (the EVIDENCE the system keeps for the MAP entities), do not leave the assembling to the agent's reading of the
+  memory: write it down as a program. assembler_set(code, note) takes a small deterministic Python 3 program
+  (standard library only). It reads ONE JSON object from stdin:
+    {{"t_now": <stream position>, "request": "<full text of the current request>",
+     "entities": {{"<MAP entity>": {{"text": "...", "n": <occurrences recorded>, "first": t, "last": t, "ts": [t, ...],
+                                 "props": {{"<property>": [<value>, ...]}}}}, ...}}}}
+  (only entities with recorded occurrences are passed) and prints ONE JSON object with the fields of the reply, in
+  exactly the form the request asks for. The system runs it in a sandbox before every request and shows the agent
+  its output; the agent submits it unchanged unless the current request gives a concrete reason to deviate.
+- What belongs in the program: for each measured property a robust typical value over all occurrences (a median),
+  not the newest reading; which entities to include; whatever part of the reply describes the current request
+  (parse it from "request"); the formatting. Take every threshold from the data inside the program -- e.g. from
+  how the occurrence counts are distributed (things that recur against one-offs), or relative to the number of
+  requests since an entity was first seen -- never a constant that merely fits today's evidence. Weigh both kinds
+  of error the request cares about: listing what is not there and leaving out what is.
+- The system activates a version only if it runs, is deterministic and its output fits the reply schema on the
+  recent requests, and tells you how stable its output is from request to request and how much of the newest
+  request it reflects. An unstable output on stable evidence, or one that ignores things the evidence shows
+  repeatedly, is a defect: fix the program. The material shows the active program, how often the agent deviated
+  from it and why. Improve it when the evidence or those deviations show a systematic error; otherwise leave it.
+- The program only sees what you recorded with observe: keep recording EVERY occurrence, and keep the entities
+  clean (one entity per underlying thing; merge duplicates), because the result is computed from them.""",
+    "checks": """
+CHECKS (check_set, check_del): a property of specific entities that any action using them must respect, usually
+found the hard way: a unit or scale ("stored in cents"), a format or encoding that differs from a look-alike entity,
+duplicates, missing or corrupt values that have to be handled, a field that looks right but is stale or half-filled,
+a definition that feedback has settled. check_set(key, entities, text): "entities" = the exact MAP names it applies
+to, comma separated; "text" = the property with the observed values that show it, and what an action has to do about
+it. The agent is shown the checks of the entities an action of its touches, together with that action's result, so
+a check must be short, specific and true. When the first profile of an entity shows nothing special, say so in its
+MAP entry (value range, format) instead. Remove or correct a check that an observation contradicts.""",
     "open": """
 OPEN QUESTIONS (open_add, open_del): when the material leaves something about the environment unsettled that a later
 request may depend on (an untested alternative, a look-alike not yet compared, a thing predicted but not seen, a
@@ -248,6 +282,9 @@ def build_material(stores: Stores, block: list[dict[str, Any]]) -> str:
     if "trigger" in arch:
         why = [f"t={r['t']}: {', '.join(r['surprise'])}" for r in block if r.get("surprise")]
         lines += ["WHY THIS SESSION: " + ("; ".join(why) if why else "periodic pass (nothing unexpected was noted)"), ""]
+    if "assemble" in arch:
+        from .assembler import status_text
+        lines += [status_text(stores), ""]
     lines += [f"CURRENT MEMORY (exactly what the agent is shown; tokens used / budget: {_sizes(stores)}):",
               stores.render() or "(empty)", "",
               "EARLIER REQUESTS, oldest first (stream position | actions | feedback | request):"]
@@ -323,6 +360,27 @@ class MemoryTools:
             self.history.append({"t": self.t, "op": "observe", "key": str(a.get("entity")), "entry": None})
         return ToolResult(ok, msg)
 
+    def assembler_set(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        from .assembler import propose
+        ok, msg = propose(self.stores, a.get("code") or "", a.get("note") or "", self.t)
+        if ok:
+            self.history.append({"t": self.t, "op": "assembler_set", "key": "assembler", "entry": None})
+        return ToolResult(ok, msg)
+
+    def check_set(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        ents = [x.strip() for x in str(a.get("entities") or "").split(",") if x.strip()]
+        known = [x for x in ents if x in self.stores.state["map"]]
+        text = _one_line(a.get("text") or "")[:400]
+        if not known or not text:
+            return ToolResult(False, f"entities must be exact MAP names (have: {sorted(self.stores.state['map'])[:40]}) "
+                                     "and text is required")
+        entry = {"text": text, "t": self.t, "entities": known}
+        ok, msg = self.stores.put("checks", a.get("key"), entry)
+        return self._done("check_set", str(a.get("key")), ok, msg, entry)
+
+    def check_del(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        return self._del("checks", "check_del", a.get("key"))
+
     def open_add(self, s: Any, a: dict[str, Any]) -> ToolResult:
         msg = self.stores.add_open(a.get("key"), a.get("text") or "", self.t)
         return self._done("open_add", str(a.get("key")), True, msg) if msg else ToolResult(False, "key and text are required")
@@ -361,7 +419,16 @@ class MemoryTools:
                  {"key": "short topic name", "text": "the question and the one cheap check that would settle it"},
                  self.open_add),
             spec("open_del", "Remove an OPEN QUESTION (settled or no longer relevant).", {"key": "topic name"},
-                 self.open_del)]) + ([] if "evidence" not in getattr(self.stores, "arch", set()) else [
+                 self.open_del)]) + ([] if "assemble" not in getattr(self.stores, "arch", set()) else [
+            spec("assembler_set", "Install a new version of the ASSEMBLER program (validated in a sandbox first).",
+                 {"code": "the complete Python 3 program (stdin JSON -> stdout JSON reply)",
+                  "note": "one line: what changed and why"}, self.assembler_set)]) + (
+            [] if "checks" not in getattr(self.stores, "arch", set()) else [
+            spec("check_set", "Add or replace a CHECK keyed to MAP entities.",
+                 {"key": "short name", "entities": "exact MAP names, comma separated",
+                  "text": "the property (with observed values) and what an action must do about it"}, self.check_set),
+            spec("check_del", "Remove a CHECK.", {"key": "name"}, self.check_del)]) + (
+            [] if "evidence" not in getattr(self.stores, "arch", set()) else [
             spec("observe", "Record occurrences of one MAP entity seen in this block; the system keeps counts and "
                             "statistics. Does not count as a write.",
                  {"entity": "exact name of an existing MAP entry",
@@ -375,7 +442,7 @@ def _session(stores: Stores, llm: Any, instr: str, material: str, t: int, *, max
     st = stores.state
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = None, [], 0, []
-    roomy = "budget" in getattr(stores, "arch", set())
+    roomy = True             # (was the "budget" switch; a bug fix, on for every system since round 2)
     if roomy:                # a reasoning learner needs room: its reasoning counts against the reply's token limit
         max_tokens = max(max_tokens, LEARNER_TOKENS)
     for attempt in (1, 2):   # a session that ends with a model error is retried once from the memory as it was
@@ -425,7 +492,7 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
                                 code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
     arch = getattr(stores, "arch", set())
-    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "standing", "open", "support")
+    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "standing", "checks", "open", "support")
                      if k in arch)
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(

@@ -394,3 +394,47 @@ def test_arch_switches(tmp_path: Any, monkeypatch: Any) -> None:
     assert "same wording as the request before" in blk and "WHY THIS SESSION" in blk
     st.mark_changed(4, "notice", everything=True)
     assert "FROM BEFORE THE CHANGE" in st.render()
+
+
+def test_assembler_checks_and_first_use(tmp_path: Any, monkeypatch: Any) -> None:
+    """Round 2 of swm3/arch: the learner's assembler program (sandbox only) gives the default reply; a first use of
+    unprofiled fields is sent back once; a check keyed to an entity is shown with the result of an action on it."""
+    from swm2.clb import assembler as A
+    code = ("import json,sys\nd=json.load(sys.stdin)\n"
+            "n=sum(e['n'] for e in d['entities'].values())\nprint(json.dumps({'action':'ANSWER','content':str(n)}))\n")
+    probe, err = A.run_code(code, {"entities": {"t": {"n": 2}}})
+    if probe is None and "sandbox unavailable" in err:
+        pytest.skip("no sandbox here: " + err)
+    assert probe == {"action": "ANSWER", "content": "2"}
+    cls = S.make_system_class(Base, Resp, Ev)
+    act = lambda plan, kind, content, **kw: json.dumps({"plan": plan, "uses": [], "action": kind, "content": content, **kw})  # noqa: E731
+    script = [
+        act("look", "QUERY", "SELECT price FROM t"), act("done", "ANSWER", "7"),
+        [("map_set", {"entity": "t", "text": "table t(price, qty)"}), ("observe", {"entity": "t", "sightings": "t=1: price=5"}),
+         ("check_set", {"key": "cents", "entities": "t", "text": "t.price is in cents"}),
+         ("assembler_set", {"code": "print(1/0)", "note": "broken"}), ("assembler_set", {"code": code, "note": "count"})], "saved",
+        act("ok", "ANSWER", "ignored", assembled="accept"),                       # instance 2: the assembled result
+        "nothing",
+        act("q", "QUERY", "SELECT qty FROM t"), act("fast", "ANSWER", "9"),       # instance 3: first use of t.qty -> sent back
+        act("same", "ANSWER", "9"),
+    ]
+    fake = FakeLLM(script)
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="evidence,assemble,checks")
+    sysm.llm._base = 0.0
+    sysm.respond(Q("Q1 how many?\nused 0", "a")); sysm.observe(Obs("rows", instance_complete=False))
+    sysm.respond(Q("Q1 how many?\nused 1", "a")); sysm.observe(Obs("Question 1: CORRECT!"), Q("q2", "b"))
+    st = sysm.stores.state
+    assert st["assembler"]["active"] == 2 and st["assembler"]["versions"][0]["status"] == "rejected"
+    assert "cents" in st["checks"] and st["touched"] == {}                       # t was not in the map during request 1
+    r = sysm.respond(Q("Q2 how many?\nused 0", "b"))
+    assert r.action.content == "1" and "ASSEMBLED RESULT" in fake.calls[-1][1][1]["content"]
+    sysm.observe(Obs("Question 2: CORRECT!"), Q("q3", "c"))
+    assert st["assembler"]["versions"][-1]["accepted"] == 1 and st["assembler"]["versions"][-1]["outcomes"] == [1.0]
+    sysm.respond(Q("Q3 how much?\nused 0", "c")); sysm.observe(Obs("rows", instance_complete=False))
+    assert "CHECKS for the entities" in sysm._pending_obs and "cents" in sysm._pending_obs
+    assert sysm.respond(Q("Q3 how much?\nused 1", "c")).action.content == "9"
+    assert any(e.startswith("first_use:t") for e in sysm._events)
+    sysm.observe(Obs("Question 3: CORRECT!"), None)
+    assert "qty" in st["touched"]["t"]

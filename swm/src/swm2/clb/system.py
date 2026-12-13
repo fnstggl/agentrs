@@ -98,7 +98,24 @@ ARCH_RULES = {
   replace its values by the current request's single readings. For what the current request shows beyond
   it, follow what the standing result says about such occurrences (when it says nothing: include them).
 """,
+    "assemble": """- When the request comes with an ASSEMBLED RESULT, that is the result your assembler skill computed from all the
+  evidence accumulated so far and from this request. It is your default reply: answer {"plan": "<short>",
+  "assembled": "accept"} and it is submitted exactly as shown. Deviate (give the complete reply yourself, with the
+  reason in "plan") only when THIS request shows something concrete that the assembled result gets wrong; a single
+  new reading is not such a reason.
+""",
+    "checks": """- CHECKS (in MEMORY, and repeated with the result of an action that touches their entities) are properties every
+  action on those entities must respect. When a check applies to an action you took and the action did not respect
+  it, correct the action before giving a final result.
+""",
 }
+FIRST_USE = ("Before this final result goes out: this request used {what}, which no earlier request has used{since}. "
+             "MEMORY holds no profile of their values, so nothing says in which unit, scale, format or encoding they "
+             "are stored, or whether they contain duplicates, missing or corrupt values -- and look-alike entities "
+             "often differ in exactly that. If the result depends on any of it, take ONE action that profiles these "
+             "fields (smallest, largest and typical values, the distinct formats, distinct against total counts; "
+             "look-alikes side by side in the same action) and then give the final result. If the results already "
+             "shown in this request settle it, send the same final result again.")
 GAPS_FIELD = ('"gaps" lists, in a few words each, what THIS request has shown so far (in the request or in the results '
               'of your actions) that MEMORY does not contain or gets wrong and that LATER requests would need, or '
               'that settles an open question ([] when MEMORY already covered it; values that matter only for this '
@@ -318,6 +335,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._code: Any = None
             self._gaps: list[str] = []
             self._reviews = 0
+            self._assembled: Any = None
+            self._gated = False
+            self._checks_shown: set[str] = set()
             self._inst_usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
 
         def reset(self) -> None:
@@ -361,10 +381,22 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 memory = self.stores.render()
                 self.stores.code_on = self.code_on
                 system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
-                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing")
+                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "checks")
                                                           if k in self.arch)) + ("\n\n" + memory if memory else "") + (
                     "\n\n" + INSPECT_FIRST if self._must_inspect else "")
-                self._messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+                self.stores.reply_schema = (query.response_schema, fields)
+                first = prompt
+                if "assemble" in self.arch and not self._skip:
+                    from . import assembler as asm
+                    out, why_not = asm.assemble(self.stores, prompt, self._seen, query.response_schema, fields)
+                    if out is not None:
+                        self._assembled = out
+                        first = (prompt + "\n\nASSEMBLED RESULT (computed by your assembler skill, version "
+                                 f"{self.stores.state['assembler']['active']}, from the accumulated evidence and this "
+                                 "request):\n" + json.dumps(out, ensure_ascii=False))
+                    elif self.stores.state.get("assembler", {}).get("active"):
+                        self._events.append("assembler:failed")
+                self._messages = [{"role": "system", "content": system}, {"role": "user", "content": first}]
                 self._memory_tokens = len(memory) // 4
                 self._shape = shape
             else:
@@ -403,7 +435,21 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     obj = extract_json(res.text)
                     if not isinstance(obj, dict):
                         raise ValueError("not a JSON object")
+                    if self._assembled is not None and str(obj.get("assembled", "")).lower() == "accept":
+                        obj = {**obj, **self._assembled}
+                        self._events.append("assembler:accept")
                     action = query.response_schema.model_validate({f: obj[f] for f in fields if f in obj})
+                    if "checks" in self.arch and not self._gated and self._steps and len(self._steps) <= 3 \
+                            and self._is_final(action.model_dump()):
+                        new = self._first_use()
+                        if new:
+                            self._gated = True
+                            self._events.append("first_use:" + ",".join(sorted(new)))
+                            ch = self.stores.state.get("changes")
+                            why, action = FIRST_USE.format(
+                                what="; ".join(f"{e} ({', '.join(sorted(f)[:8])})" for e, f in sorted(new.items())),
+                                since=" since the environment changed" if ch else ""), None
+                            continue
                     if self._must_inspect and not self._steps and self._is_final(action.model_dump()) \
                             and "inspect_forced" not in self._events:
                         self._events.append("inspect_forced")   # a final result before any look at the changed world
@@ -477,6 +523,26 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                                                      "memory_tokens": self._memory_tokens,
                                                      "stores_t": self.stores.state["t"]})
 
+        def _used(self) -> dict[str, set[str]]:
+            """MAP entities named in this request's error-free actions -> the identifiers of those actions that the
+            entity's entry mentions (its fields, as far as the map knows them)."""
+            out: dict[str, set[str]] = {}
+            for s in self._steps:
+                if s.get("skipped") or looks_like_error(s.get("obs", "")):
+                    continue
+                text = " ".join(str(v) for v in s["action"].values())
+                ids = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", text))
+                for k, e in self.stores.state["map"].items():
+                    if re.search(r"(?<![A-Za-z0-9_])" + re.escape(k) + r"(?![A-Za-z0-9_])", text):
+                        etext = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", e.get("text", "")))
+                        out.setdefault(k, set()).update((ids & etext) - {k})
+            return out
+
+        def _first_use(self) -> dict[str, set[str]]:
+            touched = self.stores.state.setdefault("touched", {})
+            new = {k: f - set(touched.get(k, [])) for k, f in self._used().items()}
+            return {k: f for k, f in new.items() if f}
+
         def _is_final(self, a: dict[str, Any]) -> bool:
             """Does this action look like those that completed earlier instances? (a field whose value was the same
             in every completing action and never occurred in another one)"""
@@ -520,6 +586,17 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                                           not looks_like_error(content), self.stores.state.get("files", {}))
                     if self.learn_on and not self._skip:
                         self._evidence(self._steps[-1], content)
+                    if "checks" in self.arch and not self._skip and self.stores.state.get("checks"):
+                        text = " ".join(str(v) for v in self._steps[-1]["action"].values())
+                        hit = [f"- {k} (applies to: {', '.join(c['entities'])}): {c['text']}"
+                               for k, c in self.stores.state["checks"].items() if k not in self._checks_shown
+                               and any(re.search(r"(?<![A-Za-z0-9_])" + re.escape(x) + r"(?![A-Za-z0-9_])", text)
+                                       for x in c.get("entities", []))]
+                        if hit:
+                            self._checks_shown |= {h.split(" (applies to")[0][2:] for h in hit}
+                            content += ("\n\nCHECKS for the entities this action used (if the action did not respect "
+                                        "one, correct it before the final result):\n" + "\n".join(hit))
+                            self._events.append(f"checks_shown:{len(hit)}")
                     ch = self.stores.state.get("change")
                     if ch and not ch["inspected"] and not looks_like_error(content):
                         ch["inspected"] = True
@@ -563,6 +640,19 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 return
             t = len(st["episodes"]) + len(st["pending"]) + 1
             v = verdict(content)
+            for k, f in self._used().items():           # these fields have now been used (and seen) by a request
+                st.setdefault("touched", {})[k] = sorted(set(st["touched"].get(k, [])) | f)
+            st["recent"] = (st.get("recent", []) + [{"t": t, "request": self._request}])[-4:]
+            asm_state = st.get("assembler") or {}
+            cur = next((x for x in asm_state.get("versions", []) if x["v"] == asm_state.get("active")), None)
+            if cur is not None and self._assembled is not None:
+                took = "assembler:accept" in self._events
+                cur["accepted" if took else "adjusted"] = cur.get("accepted" if took else "adjusted", 0) + 1
+                if not took and self._steps:
+                    cur["reasons"] = (cur.get("reasons", []) + [self._steps[-1].get("plan", "")[:160]])[-5:]
+                sc = cs.outcome_of(content, v)
+                if took and sc is not None:
+                    cur.setdefault("outcomes", []).append(sc)
             if v is True:    # skills: pieces shared by the actions of several confirmed requests
                 row["pieces_admitted"] = self.stores.add_verified(t, self._steps)
             rec = {"t": t, "request": self._request, "steps": self._steps, "feedback": content}

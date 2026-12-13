@@ -6,7 +6,11 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; SWM="$(cd "$HERE/../../.." && pwd)"
 arm="$1"; task="$2"; arch="$3"; shift 3
-C="--system.code-skills off --system.model ds-flash --system.thinking off --system.learner-thinking on --system.max-tokens 8000 --system.cap-usd ${CAP:-0.25}"
+if [ "${ARCH_PROVIDER:-deepseek}" = "anthropic" ]; then   # round 2: executor and learner claude-haiku-5-5
+  C="--system.code-skills off --system.model claude-haiku-5-5 --system.max-tokens 4096 --system.cap-usd ${CAP:-0.40}"
+else
+  C="--system.code-skills off --system.model ds-flash --system.thinking off --system.learner-thinking on --system.max-tokens 8000 --system.cap-usd ${CAP:-0.25}"
+fi
 if [ "$arch" = "plain" ]; then S="--system plain_cl"; else S="--system swm_cl_nb --system.arch=$arch"; fi
 case "$task" in
   bsm) T=blind_spectrum_monitoring; F="arch_dev_a arch_dev_b arch_dev_c" ;;
