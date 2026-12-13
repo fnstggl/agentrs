@@ -5,6 +5,11 @@ engines build (system / user / assistant-with-tool_calls / tool) and returns a `
 has the ``choices[0].message`` shape they read back. Every call is booked to the track's cost ledger (provider
 "anthropic") and refused once the run id reaches its cap.
 
+Model notes (claude-haiku-5-5; per the Anthropic model documentation, checked 2026-12-12): adaptive thinking is on
+by default when no ``thinking`` parameter is sent (none is sent here), ``output_config.effort`` is supported and
+defaults to medium (sent only when ``effort`` is given), manual budgets / sampling parameters / prefill are rejected
+(none is sent), and refusals have no server-side fallback (the fallback beta is not requested for it).
+
 Model notes (claude-opus-5-5): thinking is always on (no ``thinking`` parameter is sent; adaptive), effort defaults
 to medium, forced tool choice is not available (``auto`` only), and thinking blocks must be passed back unchanged:
 the original content blocks of every assistant turn are kept in ``self._turns`` and replayed verbatim, keyed by the
@@ -24,8 +29,23 @@ import anthropic
 
 from swm.llm import DEFAULT_LEDGER, BudgetExceeded, ChatResult, Usage
 
-# USD per million tokens (list price): input, cache read, cache write (5-minute), output
-PRICES = {"claude-opus-5-5": (4.00, 0.20, 5.00, 20.00)}
+# USD per million tokens (list price): input, cache read, cache write (5-minute), output.
+# Checked 2026-12-12 against https://platform.claude.com/docs/en/about-claude/pricing ("Model pricing" table):
+#   Claude Opus 5.5:  $4 input, $5 5m cache write, $0.20 cache hit, $20 output;
+#   Claude Haiku 5.5: $0.10 / $0.125 / $0.01 / $0.50 for prompts up to 100,000 tokens and
+#                     $0.50 / $0.625 / $0.05 / $2.50 for prompts over 100,000 tokens ("Long context pricing": a
+#                     request's prompt length counts ALL its input tokens, cache reads and writes included, and each
+#                     request is priced on its own).
+PRICES = {"claude-opus-5-5": (4.00, 0.20, 5.00, 20.00),
+          "claude-haiku-5-5": (0.10, 0.01, 0.125, 0.50)}
+LONG_PROMPT = {"claude-haiku-5-5": (100_000, (0.50, 0.05, 0.625, 2.50))}   # (threshold tokens, prices above it)
+NO_SERVER_FALLBACK = {"claude-haiku-5-5"}   # refusals on Haiku 5.5 have no server-side fallback: never send the beta
+
+
+def prices_for(model: str, prompt_tokens: int) -> tuple[float, float, float, float]:
+    """The price row of one request (Haiku 5.5 has a second row for prompts over 100,000 tokens)."""
+    limit, high = LONG_PROMPT.get(model, (None, None))
+    return high if limit is not None and prompt_tokens > limit else PRICES[model]
 _lock = threading.Lock()
 
 
@@ -34,15 +54,17 @@ class AnthropicChat:
 
     def __init__(self, model: str = "claude-opus-5-5", *, run_id: str, run_cap_usd: float,
                  ledger: Path = DEFAULT_LEDGER, effort: str | None = None, max_retries: int = 4,
-                 timeout_s: float = 600.0) -> None:
+                 timeout_s: float = 600.0, cache_last: bool = False) -> None:
         if model not in PRICES:
             raise ValueError(f"no price registered for {model!r}")
         self.model, self.alias, self.run_id, self.cap, self.ledger = model, model, run_id, float(run_cap_usd), Path(ledger)
         self.effort = effort
+        self.cache_last = cache_last  # also mark the newest message: a growing conversation is then read from cache
         self.client = anthropic.Anthropic(max_retries=max_retries, timeout=timeout_s)  # credentials from the environment
         self.total = Usage()
         self._turns: dict[str, list[dict[str, Any]]] = {}  # first tool-call id of a turn -> its original blocks
-        self._fallbacks = True  # dropped for the rest of the run if the API rejects the parameter
+        # dropped for the rest of the run if the API rejects the parameter; never sent to models without it
+        self._fallbacks = model not in NO_SERVER_FALLBACK
 
     # ------------------------------------------------------------------ budget
     def spend(self) -> float:
@@ -94,6 +116,8 @@ class AnthropicChat:
         flush()
         if out and out[0]["role"] == "user":  # the material is the large stable prefix: cache it
             out[0]["content"][-1]["cache_control"] = {"type": "ephemeral"}
+        if self.cache_last and len(out) > 1 and out[-1]["role"] == "user":
+            out[-1]["content"][-1]["cache_control"] = {"type": "ephemeral"}
         return system, out
 
     @staticmethod
@@ -138,7 +162,7 @@ class AnthropicChat:
         read = int(getattr(u, "cache_read_input_tokens", 0) or 0)
         write = int(getattr(u, "cache_creation_input_tokens", 0) or 0)
         out_tok = int(getattr(u, "output_tokens", 0) or 0)
-        p_in, p_read, p_write, p_out = PRICES[self.model]
+        p_in, p_read, p_write, p_out = prices_for(self.model, fresh + read + write)
         cost = (fresh * p_in + read * p_read + write * p_write + out_tok * p_out) / 1e6
         usage = Usage(fresh + read + write, read, out_tok, 0, cost, 1, latency)
         raw = {"choices": [{"message": {"role": "assistant", "content": text, "tool_calls": tool_calls},
