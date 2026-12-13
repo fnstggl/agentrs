@@ -144,8 +144,8 @@ Blocks of ten (mean of the two runs ± spread): current 0.24±0.02 0.28±0.02 0.
 **improved** (>= +0.05, both pairs positive). The assembler was installed by scan 5 and 7, 2 and 3 versions, accepted
 unchanged in 51 and 56 of 90 scans; the learner recorded about 250 occurrences per run; no session wrote nothing, no
 refusal. The new arm reported 14-17 transmitters per scan in the last stage (the corpus has 13), the current system
-7-9. Still short of what the evidence could give (round 1's calculation: 0.79): the executor deviated in about 40% of
-the scans, and run p6 fell back in the last stage (0.55 -> 0.49). No plain-Opus number exists for this task in the
+7-9. Still short of what the evidence could give (round 1's calculation: 0.79): the assembled reply was not the
+one submitted in about 40% of the scans (the first scans before a program existed included), and run p6 fell back in the last stage (0.55 -> 0.49). No plain-Opus number exists for this task in the
 CL-Bench track's RESULTS.
 
 ## Confirmation 2: `database_exploration`, default 40 instances, permutations 6 and 7, two runs per arm
@@ -181,5 +181,5 @@ run.
 - No Opus reference for the spectrum task; all database references are in other orders.
 
 ## Cost, round 2
-Anthropic $4.54 of $12.00 (run ids `arch_*`, Haiku only): dev about $2.6 including the batch the memory watchdog
+Anthropic $4.54 of $12.00 (run ids `arch_*`, Haiku only): dev about $2.7 including the batch the memory watchdog
 stopped, spectrum confirmation $1.14, database confirmation $0.68. No DeepSeek call.
