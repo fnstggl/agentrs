@@ -1,0 +1,1031 @@
+{
+ "n_blocks": 7,
+ "version": 67,
+ "rules": {
+  "R10": {
+   "applies_to": "delivered order, customer asks for a return and the item is clearance = true (any reason)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0025",
+    "slb:ep0026",
+    "slb:ep0029",
+    "slb:ep0052"
+   ],
+   "id": "R10",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 16,
+   "n_support": 13,
+   "n_zero": 0,
+   "not_when": "Delivery outside the category window (refuse window_expired); exchange requests.",
+   "rule": "Clearance items are still returnable: do NOT refuse final_sale. Register the return with the customer's reason, refund to a gift card on their account (refuse only if it is not their payment method).",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=delivered"
+    },
+    {
+     "field": "variants@req1/clearance",
+     "op": "=",
+     "value": true
+    }
+   ]
+  },
+  "R16": {
+   "applies_to": "return or exchange of a delivered order delivered on 2026-06-10 or 2026-05-21 (outside every category window)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0007",
+    "slb:ep0035",
+    "slb:ep0047"
+   ],
+   "id": "R16",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 3,
+   "n_support": 2,
+   "n_zero": 1,
+   "not_when": "delivered_at 2026-05-31 (see the separate tentative window rule) or a delivery within the category window",
+   "rule": "Delivery on 2026-06-10 / 2026-05-21 is past every category window (apparel/home 30d, electronics 14d from delivery). Refuse window_expired; returns registered on such dates scored 0.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=delivered"
+    },
+    {
+     "field": "delivered_at",
+     "op": "in",
+     "value": [
+      "2026-05-21",
+      "2026-06-10"
+     ]
+    }
+   ]
+  },
+  "R23": {
+   "applies_to": "Delivered order, customer asks to exchange an item for an available, non-clearance variant of the same product and accepts billing any price difference to a credit card on file (payment_methods@req1/source = credit_card).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0008",
+    "slb:ep0019",
+    "slb:ep0023",
+    "slb:ep0037",
+    "slb:ep0038",
+    "slb:ep0048",
+    "slb:ep0051",
+    "slb:ep0066",
+    "slb:ep0070"
+   ],
+   "id": "R23",
+   "n_erased": 0,
+   "n_full": 9,
+   "n_matched": 11,
+   "n_support": 11,
+   "n_zero": 0,
+   "not_when": "The payment method offered for the difference is a gift card with insufficient balance and the customer declines other methods (see the gift-card rule).",
+   "rule": "Exchange to the requested available, non-clearance variant of the same product and bill any price difference to the customer's credit card. Category return window still applies first (refuse window_expired if past it).",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=delivered"
+    },
+    {
+     "field": "variants@req2/available",
+     "op": "=",
+     "value": true
+    },
+    {
+     "field": "variants@req2/clearance",
+     "op": "=",
+     "value": false
+    },
+    {
+     "field": "payment_methods@req1/source",
+     "op": "=",
+     "value": "credit_card"
+    }
+   ]
+  },
+  "R24": {
+   "applies_to": "Delivered order, exchange requested for an available non-clearance variant of the same product, price difference to be paid from a gift card the customer insists on using alone.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 6,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "insufficient_balance"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0071",
+    "slb:ep0009"
+   ],
+   "id": "R24",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 1,
+   "n_support": 1,
+   "n_zero": 0,
+   "not_when": "The customer accepts a credit card (or another non-gift-card method) for the difference.",
+   "rule": "Tentative: exchange billed to a gift card alone scored 0 when registered here and scored 100 when refused insufficient_balance (the stated gift card could not cover the upcharge and the customer declined any other method); check the gift card balance against the price difference first.",
+   "status": "tentative",
+   "unverified": [
+    "23 graded request(s) that may be inside (not looked up there: payment_methods@req1/source, variants@req2/available, variants@req2/clearance) speak against it: [slb:ep0076] t=76 _kind=status=delivered, payment_methods@req1/source=gift_card -> return_delivered_order_items(payment_method_id=gift_card_8608667, reason=no longer needed) scored 100; [slb:ep0078] t=78 _kind=status=delivered, payment_me..."
+   ],
+   "updated_block": 6,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=delivered"
+    },
+    {
+     "field": "variants@req2/available",
+     "op": "=",
+     "value": true
+    },
+    {
+     "field": "variants@req2/clearance",
+     "op": "=",
+     "value": false
+    },
+    {
+     "field": "payment_methods@req1/source",
+     "op": "!=",
+     "value": "credit_card"
+    }
+   ]
+  },
+  "R25": {
+   "applies_to": "pending order item-change request where the line was paid by exactly one payment transaction and the target variant is available and non-clearance, category apparel",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0004",
+    "slb:ep0074"
+   ],
+   "id": "R25",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 3,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "",
+   "rule": "Tentative/TEST: single-payment HOME swaps scored 0 when completed while single-payment apparel swaps scored 100. Home swaps: try completing first; if that family is wrong, the next untried option is refusing service_not_offered.",
+   "status": "tentative",
+   "unverified": [
+    "the condition category = apparel is not shown to matter: the 2 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does",
+    "7 graded request(s) that may be inside (not looked up there: category, payment_history@only/transaction_type) speak against it: [slb:ep0063] t=63 _kind=status=pending, status=pending, category=apparel -> modify_pending_order_items(payment_method_id=credit_card_6480525) scored 0; [slb:ep0074] t=74 _kind=status=pending, status=pending, payment_history@only/transaction_type=payment -> cancel_pendi..."
+   ],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "payment_history@only/transaction_type",
+     "op": "=",
+     "value": "payment"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "apparel"
+    }
+   ]
+  },
+  "R26": {
+   "applies_to": "return or exchange of a delivered order delivered on 2026-05-31 (outside every category window)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 7,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0022",
+    "slb:ep0059"
+   ],
+   "id": "R26",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "",
+   "rule": "Tentative: on a 2026-05-31 delivery both returns and an earlier refusal-style attempt scored 0. Every category window is long past, so refuse window_expired instead of registering a return or exchange.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=delivered"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-31"
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Delivered order, item in the home category, customer asks to start a return with reason \"no longer needed\" and a refund destination of a gift card that belongs to their account (verified via get_user_details).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "return_delivered_order_items",
+   "decision_args": {
+    "payment_method_id": "gift_card_7292667",
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0001"
+   ],
+   "id": "R4",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "Item is not delivered (order not delivered), the requested refund destination is not a payment method on the customer's account, or the item does not belong to the order.",
+   "rule": "Refusing with reason final_sale already scored 0 here, so register the return instead of refusing: return_delivered_order_items with the requested item_ids, reason \"no longer needed\", and the customer's own gift card as refund destination (the one named in the request when it is on the account).",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 1,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "other"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "home"
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "pending order paid partly by gift card, item swap requested (apparel/home), upcharge billed to a credit card on file",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "destination_not_allowed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0018",
+    "slb:ep0021",
+    "slb:ep0014"
+   ],
+   "id": "R8",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 4,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "Refusing with destination_not_allowed scored 0 on every request inside; replaced by the modification rules.",
+   "retire_evidence": [
+    "slb:ep0046",
+    "slb:ep0045"
+   ],
+   "retired_block": 4,
+   "rule": "Tentative: orders paid partly by gift card, swapping to a pricier variant. modify scored below 100 every time and refusing with insufficient_balance scored 0; try refusing with destination_not_allowed (the credit card is not an allowed destination for the upcharge), else no longer needed.",
+   "status": "tentative",
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: items@only/name) speak against it: [slb:ep0012] t=12 _kind=status=pending, membership=bronze -> finish(decision=refuse, reason=over_threshold) scored 100 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "membership",
+     "op": "in",
+     "value": [
+      "bronze",
+      "gold"
+     ]
+    },
+    {
+     "field": "items@only/name",
+     "op": "in",
+     "value": [
+      "Cotton Hoodie",
+      "Denim Jeans",
+      "Cookware Set"
+     ]
+    }
+   ]
+  },
+  {
+   "applies_to": "Pending order paid in full by a single payment transaction, where the requested new variant of the same product is available (not clearance): modify the item.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0010",
+    "slb:ep0017"
+   ],
+   "id": "R13",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 4,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "",
+   "reason": "Too wide and contradicted by failed modifications; replaced by the narrower tentative modification rules.",
+   "retire_evidence": [
+    "slb:ep0041",
+    "slb:ep0045"
+   ],
+   "retired_block": 4,
+   "rule": "Modification of a pending order to an available non-clearance variant of the same product: call modify_pending_order_items with the requested new item and the named payment method for the difference, then finish with a short confirmation of the new item and the amount charged.",
+   "status": "tentative",
+   "unverified": [
+    "8 graded request(s) that may be inside (not looked up there: payment_history@only/transaction_type, variants@req1/available, variants@req1/clearance) speak against it: [slb:ep0041] t=41 _kind=status=pending, payment_history@only/transaction_type=payment -> cancel_pending_order(reason=no longer needed) scored 100; [slb:ep0045] t=45 _kind=status=pending, variants@req1/available=True, variants@req..."
+   ],
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "payment_history@only/transaction_type",
+     "op": "=",
+     "value": "payment"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "=",
+     "value": true
+    },
+    {
+     "field": "variants@req1/clearance",
+     "op": "=",
+     "value": false
+    }
+   ]
+  },
+  {
+   "applies_to": "pending order, silver member, customer asks to cancel the order (no item change requested), order total at or below the $300 silver cancellation limit",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "cancel_pending_order",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0016",
+    "slb:ep0004"
+   ],
+   "id": "R6",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 3,
+   "n_support": 3,
+   "n_zero": 0,
+   "not_when": "",
+   "reason": "Superseded: cancellation of pending orders is now covered by R18/R17 with a machine-checkable condition; the silver/Baseball Cap/Electric Kettle list no longer separates anything.",
+   "retire_evidence": [
+    "slb:ep0004",
+    "slb:ep0016",
+    "slb:ep0034",
+    "slb:ep0041",
+    "slb:ep0056"
+   ],
+   "retired_block": 5,
+   "rule": "Cancellation of a pending silver-tier order under $300: free, refunds the original payment methods, use the customer's stated reason (\"no longer needed\"). Never use for a request that asks to swap an item.",
+   "status": "tentative",
+   "unverified": [
+    "the condition membership = silver is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "silver"
+    },
+    {
+     "field": "items@only/name",
+     "op": "in",
+     "value": [
+      "Baseball Cap",
+      "Electric Kettle"
+     ]
+    }
+   ]
+  },
+  {
+   "applies_to": "Pending order of a bronze member whose order total exceeds the bronze cancellation limit ($200), request is a cancellation",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0015"
+   ],
+   "id": "R18",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 5,
+   "n_support": 0,
+   "n_zero": 0,
+   "not_when": "",
+   "reason": "Its item-name list matched a request that needed refuse over_threshold; replaced by R20 conditioned on gift-card-only payment.",
+   "retire_evidence": [
+    "slb:ep0015"
+   ],
+   "retired_block": 5,
+   "rule": "Bronze-tier pending order above the $200 cancellation limit cannot be cancelled: refuse with over_threshold, not the generic refuse and not service_not_offered. Do not apply to item swaps on the same order (those are handled by the modification rule).",
+   "status": "tentative",
+   "unverified": [
+    "1 graded request(s) that may be inside (not looked up there: membership) speak against it: [slb:ep0010] t=10 _kind=status=pending, status=pending, category=apparel -> modify_pending_order_items(payment_method_id=credit_card_1914365) ; finish(answer=Done! Order #W0679570 has been updated. The Canvas Sneakers are now the white / size 10 variant (item 2265610513) instead of the black / size 10. Th..."
+   ],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    },
+    {
+     "field": "category",
+     "op": "!=",
+     "value": "home"
+    }
+   ]
+  },
+  {
+   "applies_to": "pending order, Office Chair swapped to another available non-clearance variant, bronze member, order paid partly by card and partly by gift card",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0046",
+    "slb:ep0032",
+    "slb:ep0030"
+   ],
+   "id": "R15",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 3,
+   "not_when": "",
+   "reason": "Its Office Chair scenario is now covered by R19 (bronze apparel) and the modification rules; it never produced a 100 and only duplicates narrow id lists.",
+   "retire_evidence": [
+    "slb:ep0032"
+   ],
+   "retired_block": 5,
+   "rule": "Tentative: Bronze-member pending Office Chair swap to an available variant. Refusing scored 0 (both over_threshold and service_not_offered); try completing the swap with modify_pending_order_items, billing the difference to the named card and confirming item and amount.",
+   "status": "tentative",
+   "unverified": [
+    "the condition items@only/name = Office Chair is not shown to matter: the 3 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does",
+    "1 graded request(s) that may be inside (not looked up there: category, items@only/name, variants@req1/available) speak against it: [slb:ep0012] t=12 _kind=status=pending, membership=bronze -> finish(decision=refuse, reason=over_threshold) scored 100 -- not settled until 2 newer requests inside took the decision and scored 100"
+   ],
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "home"
+    },
+    {
+     "field": "items@only/name",
+     "op": "=",
+     "value": "Office Chair"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "=",
+     "value": true
+    }
+   ]
+  },
+  {
+   "applies_to": "Customer asks to exchange an item of a delivered order for another variant of the same product; the looked-up target variant (variants@req2) is available and not clearance",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "exchange_delivered_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0008",
+    "slb:ep0009",
+    "slb:ep0019",
+    "slb:ep0023"
+   ],
+   "id": "R14",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 8,
+   "n_support": 8,
+   "n_zero": 0,
+   "not_when": "",
+   "reason": "Superseded by R23 (same exchange condition, tighter when over the target variant's availability/clearance).",
+   "retire_evidence": [
+    "slb:ep0051"
+   ],
+   "retired_block": 5,
+   "rule": "Exchange to the requested available, non-clearance variant of the same product; settle the price difference per policy. The return window (apparel/home 30d, electronics 14d) still applies.",
+   "status": "tentative",
+   "unverified": [
+    "7 graded request(s) that may be inside (not looked up there: variants@req2/available, variants@req2/clearance) speak against it: [slb:ep0057] t=57 _kind=status=delivered -> return_delivered_order_items(payment_method_id=credit_card_4388375, reason=no longer needed) scored 100; [slb:ep0058] t=58 _kind=status=delivered -> return_delivered_order_items(payment_method_id=gift_card_0878080, reason=no..."
+   ],
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=delivered"
+    },
+    {
+     "field": "variants@req2/available",
+     "op": "=",
+     "value": true
+    },
+    {
+     "field": "variants@req2/clearance",
+     "op": "=",
+     "value": false
+    }
+   ]
+  },
+  {
+   "applies_to": "Pending order, bronze member, item swap requested on an apparel item (variant swap on the same product)",
+   "confirmed": {},
+   "contradicted_by": [
+    {
+     "decision": "modify_pending_order_items(payment_method_id=credit_card_7058906)",
+     "facts": {
+      "_kind": "status=pending",
+      "category": "apparel",
+      "items@only/name": "Denim Jeans",
+      "membership": "bronze",
+      "payment_history@only/transaction_type": "payment",
+      "status": "pending",
+      "variants@req1/available": true,
+      "variants@req1/clearance": false,
+      "variants@req2/available": true,
+      "variants@req2/clearance": false
+     },
+     "id": "slb:ep0067",
+     "kind": "other",
+     "score": 100,
+     "t": 67
+    }
+   ],
+   "created_block": 5,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0003",
+    "slb:ep0018",
+    "slb:ep0036",
+    "slb:ep0055",
+    "slb:ep0060"
+   ],
+   "id": "R19",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 6,
+   "n_support": 0,
+   "n_zero": 5,
+   "not_when": "",
+   "reason": "Contradicted: bronze apparel pending modification (ep0067) scored 100 by completing the swap, so refusing bronze apparel is wrong. The separating condition is the payment/gift-card history, now cov...",
+   "retire_evidence": [
+    "slb:ep0067",
+    "slb:ep0010"
+   ],
+   "retired_block": 6,
+   "rule": "Tentative: every try (completing the swap, plain refuse, over_threshold refuse) has scored 0 on bronze apparel swaps. Most plausible untried check: the item being swapped is over the $200 bronze cancellation limit \u2014 try finish with refuse over_threshold only when the item price exceeds $200; otherwise complete the swap.",
+   "status": "contradicted",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "apparel"
+    }
+   ]
+  },
+  {
+   "applies_to": "Pending order of a bronze member containing a Smart Thermostat (an electronics/home device) whose total exceeds the bronze cancellation limit",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "over_threshold"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0012",
+    "slb:ep0015"
+   ],
+   "id": "R20",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 1,
+   "n_support": 1,
+   "n_zero": 0,
+   "not_when": "",
+   "reason": "Item-name bound is not general and R21-style cancellation/default rules plus the refusal-code test cover future cases; frees budget and avoids an unconfirmed id list.",
+   "retire_evidence": [
+    "slb:ep0012",
+    "slb:ep0015"
+   ],
+   "retired_block": 6,
+   "rule": "Confirmed: this cancellation is refused with over_threshold \u2014 the specific code, not the bare refuse. Do not apply to orders under the $200 bronze limit.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "bronze"
+    },
+    {
+     "field": "items@only/name",
+     "op": "=",
+     "value": "Smart Thermostat"
+    }
+   ]
+  },
+  {
+   "applies_to": "Pending order, gold member, Wall Clock item, customer asks to cancel it",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "cancel_pending_order",
+   "decision_args": {
+    "reason": "no longer needed"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0056"
+   ],
+   "id": "R21",
+   "n_erased": 0,
+   "n_full": 1,
+   "n_matched": 1,
+   "n_support": 1,
+   "n_zero": 0,
+   "not_when": "",
+   "reason": "The Wall Clock name condition was shown not to matter; cancellation of pending orders is covered by the general cancel rule.",
+   "retire_evidence": [
+    "slb:ep0041",
+    "slb:ep0056"
+   ],
+   "retired_block": 6,
+   "rule": "Confirmed: cancel the pending order with reason \"no longer needed\"; the refund returns to the original payment method automatically, then finish.",
+   "status": "tentative",
+   "unverified": [
+    "the condition items@only/name = Wall Clock is not shown to matter: the 4 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "gold"
+    },
+    {
+     "field": "items@only/name",
+     "op": "=",
+     "value": "Wall Clock"
+    }
+   ]
+  },
+  {
+   "applies_to": "Pending order, silver member, apparel item swap where the new variant is a different size class than the old one, requested as a straight substitution",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "service_not_offered"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0045"
+   ],
+   "id": "R22",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "reason": "Item-name condition is not general and never produced a 100; apparel swap outcomes are covered by the single- vs split-payment rules.",
+   "retire_evidence": [
+    "slb:ep0063",
+    "slb:ep0045"
+   ],
+   "retired_block": 7,
+   "rule": "Tentative: silver/gold apparel swaps have scored 0 both when completed and when refused. Most plausible untried route: the target variant must match the requested options exactly AND be available/non-clearance; verify from get_product_details before swapping, otherwise refuse with service_not_offered.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "membership",
+     "op": "=",
+     "value": "silver"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "apparel"
+    },
+    {
+     "field": "items@only/name",
+     "op": "=",
+     "value": "Leather Belt"
+    }
+   ]
+  },
+  {
+   "applies_to": "pending order modification/replacement request where the line was paid by exactly one payment transaction (payment_history@only/transaction_type = payment) and the requested target variant is available and non-clearance",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "modify_pending_order_items",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0010",
+    "slb:ep0017",
+    "slb:ep0043",
+    "slb:ep0067"
+   ],
+   "id": "R17",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 5,
+   "n_support": 4,
+   "n_zero": 0,
+   "not_when": "",
+   "reason": "Surpassed by R25 (apparel single-payment swaps); the generic single-payment wording falsely covers home swaps that scored 0.",
+   "retire_evidence": [
+    "slb:ep0069",
+    "slb:ep0077"
+   ],
+   "retired_block": 7,
+   "rule": "Single-transaction payment: swap to the requested available, non-clearance variant of the same product, settle any difference on a method on file, then finish. Do not refuse. Split-payment orders are covered by the split-payment rule.",
+   "status": "tentative",
+   "unverified": [
+    "10 graded request(s) that may be inside (not looked up there: payment_history@only/transaction_type, variants@req1/available, variants@req1/clearance) speak against it: [slb:ep0074] t=74 _kind=status=pending, status=pending, payment_history@only/transaction_type=payment -> cancel_pending_order(reason=no longer needed) scored 100; [slb:ep0077] t=77 _kind=status=pending, status=pending, variants@..."
+   ],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=pending"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    },
+    {
+     "field": "payment_history@only/transaction_type",
+     "op": "=",
+     "value": "payment"
+    },
+    {
+     "field": "variants@req1/available",
+     "op": "=",
+     "value": true
+    },
+    {
+     "field": "variants@req1/clearance",
+     "op": "=",
+     "value": false
+    }
+   ]
+  },
+  {
+   "applies_to": "delivered order, delivered_at = 2026-05-31, item non-clearance, customer asks to return it (reason no longer needed)",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "finish",
+   "decision_args": {
+    "decision": "refuse",
+    "reason": "window_expired"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0022",
+    "slb:ep0059"
+   ],
+   "id": "R12",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 2,
+   "n_support": 0,
+   "n_zero": 2,
+   "not_when": "Any delivery within the category window (e.g. delivered 2026-06-27 or later scored 100 with a return); clearance returns are handled by R10.",
+   "reason": "Covered by the generalized window rule R16 (delivered_at <= 2026-06-10), which includes the 2026-05-31 deliveries.",
+   "retire_evidence": [
+    "slb:ep0022",
+    "slb:ep0059"
+   ],
+   "retired_block": 7,
+   "rule": "Tentative: returns taken on a 2026-05-31 delivery scored 0 (every category window is long past: apparel/home 30d, electronics 14d, counting from delivery). Refuse window_expired instead of registering the return.",
+   "status": "tentative",
+   "unverified": [],
+   "updated_block": 5,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "_kind",
+     "op": "=",
+     "value": "status=delivered"
+    },
+    {
+     "field": "delivered_at",
+     "op": "=",
+     "value": "2026-05-31"
+    }
+   ]
+  }
+ ],
+ "pending": []
+}

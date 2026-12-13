@@ -186,6 +186,17 @@ class LLMClient:
         self.total = Usage()
         self._spent_run = ledger_spend(run_id=run_id, ledger=self.ledger) if run_cap_usd else 0.0
 
+    def no_thinking_extra(self) -> dict[str, Any]:
+        """Body fields that switch reasoning off for ONE call (``chat(extra=...)``); {} where there is none.
+        DeepSeek (api-docs.deepseek.com/guides/thinking_mode, read 2026-12-13): ``thinking.type`` enabled |
+        disabled, ``reasoning_effort`` low | high | max, no reasoning-token budget parameter; ``max_tokens``
+        counts reasoning and reply together (maximum 384K)."""
+        if self.provider == "deepseek":
+            return {"thinking": {"type": "disabled"}}
+        if self.provider == "openrouter":
+            return {"reasoning": {"enabled": False}}
+        return {}
+
     # ------------------------------------------------------------------ budget
     def _check_budget(self) -> None:
         cap = PROVIDER_CAPS.get(self.provider)
@@ -229,6 +240,8 @@ class LLMClient:
             body["usage"] = {"include": True}
         if extra:
             body.update(extra)
+            if (body.get("thinking") or {}).get("type") == "disabled":
+                body.pop("reasoning_effort", None)  # a per-call "no thinking" override carries no effort
 
         cache_path = None
         if self.cache_dir:

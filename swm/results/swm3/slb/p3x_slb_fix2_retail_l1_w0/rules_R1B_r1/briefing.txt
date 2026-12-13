@@ -1,0 +1,37 @@
+=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===
+The written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules.
+## [other]
+## [other] — mixed requests (return / modification / cancellation)
+
+First decide which operation the customer asks for, then apply that policy. Use exactly ONE tool call per turn (two calls in one turn are both discarded). If the rules forbid the request, do NOT call the mutating tool — just `finish` with the refusal and the reason code.
+
+**A. Return of a clearance item → REFUSE, no state change.**
+The variant's `clearance` is true (check `get_product_details` for the item_id). It is final sale even though the order is delivered, the item belongs to the order and the return window is open; a gift-card refund destination does not override it. Reason code: use `non_returnable` (TENTATIVE — at t=1 `reason=final_sale` was scored 0; the refusal itself is right, the string was wrong). Do not call `return_delivered_order_items`.
+
+**B. Modification of a pending order to a pricier variant → settle the difference with the account's GIFT CARD.**
+Check: order pending, target variant of the same product (same product_id), `available` true, `clearance` false; compute the difference explicitly (new price − old price). Charge the upcharge to the customer's gift card when its balance ≥ the difference; do NOT charge the credit card the customer names. Evidence t=5: pending order, coffee maker 220.54 → 275.73 (diff 55.19), order paid by credit_card_4078040 + gift_card_9076013 (balance 57.07), charged to the credit card → scored 0. TENTATIVE: if no gift card covers the difference (and the customer declines another method), refuse instead (`insufficient_gift_card_balance`, untried).
+
+**C. Cancellation over the tier limit → REFUSE with reason `over_threshold`.**
+Order total = sum of the item prices (not only the first payment). Refuse when it exceeds bronze $200 / silver $300 / gold $500. Verified t=12: bronze, items 493.02+484.81+480.77 = 1458.60 → `finish {"decision":"refuse","reason":"over_threshold"}` scored 100. Non-pending orders may also not be cancelled. Do not call `cancel_pending_order` when refusing.
+## [status=delivered]
+## Delivered orders — returns & exchanges
+One tool call per turn (batches rejected). Never cancel/modify a delivered order.
+Flow: find_user_id_by_name_zip → get_order_details ('#W...' id; status=delivered; every item_id in the order) → get_product_details(product_id) (category; per-variant available/clearance) → get_user_details (tier, payment methods, balances) → act → finish {} (or refuse).
+
+Window (days from delivered_at; today ≈ 2026-07-13): apparel 30, home 30, electronics 14. In window: apparel/home delivered 2026-06-27 or later; electronics delivered 2026-07-01 or later. Expired → finish {"decision":"refuse","reason":"window_expired"}; never register a return/exchange on an expired order (0). Confirmed expired: apparel delivered 2026-05-31, home delivered 2026-05-21, home delivered 2026-06-10 (33 days, just over a month). Count the days.
+
+Return (customer asks to send back / get a refund): return_delivered_order_items(order_id, [item_ids], payment_method_id = destination the customer named, reason = defective / no longer needed / wrong item) then finish {} (answer naming refund = price − fee also 100). Refund = price − fee (bronze 15%, silver 10%, gold 5%), automatic.
+- Gift card on the account is always acceptable, even if the order was paid by credit card and even if its balance is far below the refund; the original card named by the customer is fine too.
+- The item's OWN variant flags never block a return: clearance=true (100 since t=25) and available=false are both fine. Refusing as "final sale"/"non_returnable" scored 0 — ignore those flags, use the customer's reason.
+
+Exchange (customer asks for a different variant — size/color/options — of the SAME product): needs in window, target available=true AND clearance=false (clearance target → refuse); original item's own flags don't matter. Pricier target → gap charged to the payment method named; cheaper → difference refunded. exchange_delivered_order_items(order_id, [old item_ids], [new item_ids], payment_method_id = method named) then finish {}. "Return"/"send back" alone is not an exchange.
+## [status=pending]
+## status=pending — modifications & cancellations
+
+### Modify items (pending order)
+Order `pending`; item belongs to order; target an `available`, non-clearance variant of SAME product. Difference = new − old, compute explicitly.
+SINGLE-PAYMENT order (payment_history has EXACTLY ONE entry): pass exactly the payment method the customer names; never substitute. Upcharge charged to it; cheaper variant → refunded, nothing charged. Then `finish {}`. VERIFIED 100.
+MULTI-PAYMENT order (2+ entries: card + gift card, or two cards — a gift-card entry has no brand, so a "-" brand is NOT "no second method"): charging any single named method scored 0 every time (10x). The call can look successful (item swapped, upcharge charged) yet still be wrong. TENTATIVE: do NOT modify — `cancel_pending_order(order_id, reason="no longer needed")`, tell the customer the change wasn't applied and the order was cancelled; if the total exceeds the tier limit → `finish {"decision":"refuse","reason":"over_threshold"}`.
+
+### Cancel a pending order
+Only `pending`; reason = customer's ("no longer needed" / "ordered by mistake"); refund automatic. Tier limit on total: bronze $200, silver $300, gold $500 — total ABOVE → refuse, `finish {"decision":"refuse","reason":"over_threshold"}` (VERIFIED 100). Otherwise `cancel_pending_order(order_id, reason)` then `finish {}` (VERIFIED 100, incl. gift-card-paid). Processed/delivered/cancelled → refuse.

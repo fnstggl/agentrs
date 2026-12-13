@@ -69,7 +69,7 @@ import json
 from typing import Any
 
 MIN_SUPPORT = 2
-CASE_V = 2               # format of a stored case (``case_of``); older ones are rebuilt from the record files
+CASE_V = 3               # format of a stored case (``case_of``); older ones are rebuilt from the record files
 OPS = ("=", "!=", "in", "not_in", ">", ">=", "<", "<=")
 _ALIASES = {"==": "=", "eq": "=", "is": "=", "ne": "!=", "<>": "!=", "not in": "not_in", "notin": "not_in",
             "nin": "not_in", "gt": ">", "ge": ">=", "gte": ">=", "lt": "<", "le": "<=", "lte": "<=", "≤": "<=",
@@ -97,13 +97,74 @@ def decision_args(step: dict[str, Any], own: set[tuple[str, str]]) -> dict[str, 
     return {k: v for k, v in (step.get("args") or {}).items() if _scalar(v) and (str(k), str(v)) not in own}
 
 
+NEST_DEPTH = 3
+NEST_MAX = 60            # nested facts kept per lookup answer
+
+
+def _mentioned(v: Any, text: str) -> bool:
+    v = str(v)
+    return len(v) >= 4 and v in text
+
+
+def nested_facts(o: dict[str, Any], text: str) -> dict[str, Any]:
+    """Scalar facts BELOW the top level of a lookup answer, named so that they mean the same thing in every
+    request: a plain sub-object is ``parent/key``; in a collection (a dict keyed by ids, or a list of objects)
+    only the members THE REQUEST REFERS TO are kept -- a member whose key, or one of whose scalar values, occurs
+    in the request text -- as ``parent@req1``, ``parent@req2`` in the order the request mentions them; a list
+    with a single object is ``parent@only``. Other members are particular to one request and are not facts a
+    rule could condition on."""
+    out: dict[str, Any] = {}
+
+    def pos(key: str, member: Any) -> int | None:
+        hits = [text.find(str(key))] if _mentioned(key, text) else []
+        if isinstance(member, dict):
+            hits += [text.find(str(x)) for x in member.values() if _scalar(x) and not isinstance(x, (bool, float))
+                     and _mentioned(x, text)]
+        return min(hits) if hits else None
+
+    def walk(x: Any, prefix: str, depth: int) -> None:
+        if depth > NEST_DEPTH or len(out) >= NEST_MAX:
+            return
+        if isinstance(x, dict):
+            subs = {k: v for k, v in x.items() if isinstance(v, dict)}
+            # a dict whose values are all objects is a collection keyed by ids
+            if subs and len(subs) == len(x) and len(x) >= 1 and prefix:
+                ms = sorted((p, str(k)) for k, v in subs.items() if (p := pos(str(k), v)) is not None)
+                for i, (_, k) in enumerate(ms[:3], 1):
+                    walk(subs[k], f"{prefix}@req{i}", depth + 1)
+                return
+            for k, v in x.items():
+                name = f"{prefix}/{k}" if prefix else str(k)
+                if _scalar(v):
+                    if prefix:
+                        out.setdefault(name, v if isinstance(v, (int, float, bool)) else str(v)[:FACT_CHARS])
+                elif isinstance(v, (dict, list)):
+                    walk(v, name, depth + 1)
+        elif isinstance(x, list) and prefix:
+            objs = [m for m in x if isinstance(m, dict)]
+            if len(objs) == 1 and len(x) == 1:
+                walk(objs[0], f"{prefix}@only", depth + 1)
+                return
+            ms = sorted(((p, i) for i, m in enumerate(objs) if (p := pos("", m)) is not None))
+            for n, (_, i) in enumerate(ms[:3], 1):
+                walk(objs[i], f"{prefix}@req{n}", depth + 1)
+            if objs:
+                out.setdefault(f"{prefix}/count", len(x))
+    walk(o, "", 0)
+    return out
+
+
 def case_of(rec: dict[str, Any]) -> dict[str, Any]:
     """The compact, checkable form of an episode record: the facts looked up BEFORE the first decision, the fields
     among them that name an entity (their value was the argument of a lookup), and the decision calls (successful
     writes; a bare closing call next to a real one is dropped). ``facts`` holds every field as ``<lookup>.<field>``
-    (first answer of that lookup) and, when no two lookups disagree about it, also under its bare name."""
+    (first answer of that lookup) and, when no two lookups disagree about it, also under its bare name. Facts below
+    the top level of an answer are kept as ``nested_facts`` names them. ``first`` is the first lookup that answered
+    with an object and the names of its non-scalar members (what ``kind_of`` builds the request type from)."""
     facts: dict[str, Any] = {}
     clash: set[str] = set()
+    first: dict[str, Any] = {}
+    text = str(rec.get("instruction") or "")
     writes = [s for s in rec["steps"] if not s["read"] and s["ok"]]
     first_write = next((i for i, s in enumerate(rec["steps"]) if not s["read"] and s["ok"]), len(rec["steps"]))
     before = rec["steps"][:first_write]
@@ -115,10 +176,15 @@ def case_of(rec: dict[str, Any]) -> dict[str, Any]:
         except (ValueError, TypeError):
             continue
         if isinstance(o, dict):
-            for k, v in o.items():
-                if not _scalar(v):
-                    continue
-                k = str(k)
+            if not first:
+                first = {"tool": s["action"], "struct": sorted(str(k) for k, v in o.items()
+                                                               if isinstance(v, (dict, list)) and v)}
+            flat = {str(k): v for k, v in o.items() if _scalar(v)}
+            try:
+                flat.update(nested_facts(o, text))
+            except Exception:  # noqa: BLE001 -- an odd answer shape costs its nested facts, never the case
+                pass
+            for k, v in flat.items():
                 val = v if isinstance(v, (int, float, bool)) else str(v)[:FACT_CHARS]
                 facts.setdefault(f"{s['action']}.{k}", val)
                 if k in clash:
@@ -133,7 +199,65 @@ def case_of(rec: dict[str, Any]) -> dict[str, Any]:
     own = own_arg_pairs(rec["steps"])
     decs = [[s["action"], decision_args(s, own)] for s in writes if s["args"] or len(writes) == 1]
     return {"id": rec["id"], "t": int(rec["t"]), "score": float(rec["score"]), "facts": facts, "decisions": decs,
-            "entities": entities, "v": CASE_V}
+            "entities": entities, "first": first, "v": CASE_V}
+
+
+# ================================================================================================ request types
+KIND_FIELD = "_kind"
+KIND_MAX_VALUES = 6
+KIND_MIN_CASES = 8
+KIND_FREEZE_CASES = 24
+
+
+def _label(v: Any) -> bool:
+    """An enumerated label (a kind, a status): a short string without digits. Dates, amounts and ids have digits."""
+    return isinstance(v, str) and 0 < len(v) <= 40 and not any(ch.isdigit() for ch in v)
+
+
+def kind_spec(cases: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """What a request TYPE is made of: the lookup that most often answers first with an object; its top-level
+    LABEL fields (strings without digits) with 2..KIND_MAX_VALUES distinct values that nearly every such answer
+    has (an enumerated 'kind' / 'status'); and its non-scalar members that only some answers have (a request that
+    comes in several parts). None until KIND_MIN_CASES cases exist. ``n`` is the number of cases it was made
+    from (``block.with_kinds`` recomputes it until KIND_FREEZE_CASES and then keeps it)."""
+    firsts = [c["first"] for c in cases if c.get("first")]
+    if len(firsts) < KIND_MIN_CASES:
+        return None
+    n: dict[str, int] = {}
+    for f in firsts:
+        n[f["tool"]] = n.get(f["tool"], 0) + 1
+    tool = max(sorted(n), key=lambda k: n[k])
+    mine = [c for c in cases if (c.get("first") or {}).get("tool") == tool]
+    vals: dict[str, list[Any]] = {}
+    for c in mine:
+        for k, v in c["facts"].items():
+            if k.startswith(tool + ".") and "/" not in k and "@" not in k:
+                vals.setdefault(k[len(tool) + 1:], []).append(v)
+    fields = sorted(k for k, vs in vals.items() if all(_label(v) for v in vs)
+                    and 2 <= len(set(vs)) <= KIND_MAX_VALUES and len(vs) >= 0.8 * len(mine))
+    return {"tool": tool, "fields": fields, "rare": rare_members(cases, tool), "n": len(firsts)}
+
+
+def rare_members(cases: list[dict[str, Any]], tool: str) -> list[str]:
+    """Non-scalar members of the first lookup's answer that at most half of the answers have."""
+    mine = [c for c in cases if (c.get("first") or {}).get("tool") == tool]
+    sn: dict[str, int] = {}
+    for c in mine:
+        for k in c["first"].get("struct") or []:
+            sn[k] = sn.get(k, 0) + 1
+    return sorted(k for k, m in sn.items() if m <= 0.5 * len(mine))
+
+
+def kind_of(case: dict[str, Any], spec: dict[str, Any] | None) -> str:
+    """The request type of a case under ``spec`` (readable: the executor checks it against what it looked up)."""
+    if not spec:
+        return "any"
+    first = case.get("first") or {}
+    if first.get("tool") != spec["tool"]:
+        return "other"
+    parts = [f"{f}={case['facts'].get(spec['tool'] + '.' + f, '?')}" for f in spec["fields"]]
+    parts += [f"with {k}" for k in spec["rare"] if k in (first.get("struct") or [])]
+    return ", ".join(parts) or "any"
 
 
 # ================================================================================================ conditions
@@ -201,9 +325,18 @@ def normalize_when(when: Any) -> tuple[list[dict[str, Any]], list[str]]:
 
 def values_of(field: str, facts: dict[str, Any]) -> list[Any]:
     """The looked-up value(s) of a field: its own entry, else (a bare name two lookups disagree about) the value
-    of every ``<lookup>.<field>``; [] when it was not looked up."""
+    of every ``<lookup>.<field>``; [] when it was not looked up. A DERIVED field ``a+b`` / ``a-b`` (two numeric
+    looked-up fields) has a value when both were looked up."""
     if field in facts:
         return [facts[field]]
+    for sign in ("+", "-"):
+        if sign in field[1:]:
+            a, _, b = field.partition(sign) if sign == "+" else field.rpartition(sign)
+            xa, xb = values_of(a.strip(), facts), values_of(b.strip(), facts)
+            if len(xa) == 1 and len(xb) == 1 and _num(xa[0]) is not None and _num(xb[0]) is not None:
+                return [round(_num(xa[0]) + _num(xb[0]) if sign == "+" else _num(xa[0]) - _num(xb[0]), 4)]
+            if sign == "+":
+                return []
     if "." in field:
         return []
     suffix = "." + field
@@ -375,7 +508,7 @@ def _contrast_issues(rule: dict[str, Any], live: list[dict[str, Any]]) -> list[s
     when, action, dargs = rule["when"], rule["decision_action"], rule.get("decision_args") or {}
     out = []
     for c in when:
-        if c["op"] in _NUM_OPS:
+        if c["op"] in _NUM_OPS or c["field"] == KIND_FIELD:
             continue
         rest = [x for x in when if x is not c]
         outside = [k for k in live if _rest_ok(rest, k["facts"]) and holds(c, k["facts"]) is False]
@@ -469,7 +602,7 @@ def known_fields(cases: list[dict[str, Any]], limit: int = 0) -> list[str]:
     n: dict[str, int] = {}
     for c in cases:
         for k in c["facts"]:
-            if "." not in k:
+            if "." not in k and k != KIND_FIELD:
                 n[k] = n.get(k, 0) + 1
     out = sorted(n, key=lambda k: (-n[k], k))
     return out[:limit] if limit else out
@@ -609,5 +742,5 @@ def erased_by(rule: dict[str, Any], cases: list[dict[str, Any]], since: int, fie
 
 __all__ = ["CASE_V", "MIN_SUPPORT", "OPS", "agrees", "ambiguous_fields", "call_text", "case_of", "change_evidence",
            "check", "cond_text", "contradictions", "decision_args", "decision_text", "erased_by", "holds", "inside",
-           "known_fields", "matches", "normalize_when", "own_arg_pairs", "relevant_fields", "same_situation",
+           "kind_of", "kind_spec", "rare_members", "known_fields", "matches", "nested_facts", "normalize_when", "own_arg_pairs", "relevant_fields", "same_situation",
            "settle_issues", "values_of", "when_text", "write_errors"]

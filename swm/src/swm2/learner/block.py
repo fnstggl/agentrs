@@ -64,8 +64,9 @@ from typing import Any, Callable
 from swm2.knowledge.schema import approx_tokens
 from swm2.runtime.loop import BasePlugin, ToolResult, ToolSpec
 
+from . import analysis as an_
 from . import rulecheck as rc
-from .engine import AgentEngine, LearnBudget, LearnSession
+from .engine import AgentEngine, LearnBudget, LearnSession, exhaustion
 
 FORMAT = "swm3.l2block/2"
 STATE_KEY = "l2_block"
@@ -95,6 +96,48 @@ RULE_LEGEND = (
     "failures, not yet confirmed by enough full scores. (CONTRADICTED ...) = it failed on the newer cases listed: "
     "do not apply it to cases like those (where a listed case scored 100, its decision is right for cases like it).")
 HEADER = HEAD_COMMON + RULE_LEGEND
+FOCUS_LEGEND = (
+    " Each rule: [request type] WHEN <conditions on looked-up fields, all must hold; a+b / a-b is the sum / "
+    "difference of two looked-up fields> DO <decision call> -- checked against the graded requests; the note after "
+    "it is unchecked wording. (tentative) = a best guess after failures, not yet confirmed by enough full scores: "
+    "follow it, its outcome is how it gets confirmed. Field names: x/f = field f inside x; x@only/f = of the single "
+    "member of the list x; x@req1/f, x@req2/f = of the first / second member of x that the request itself refers to "
+    "(by its id or name, in the order of mention); x/count = how many members x has. When a request consists of several parts (ranked "
+    "alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part "
+    "by the rules of that type, then combine the parts as the documents say.")
+EXPLORE_HEAD = ("Open experiments (this run only): in the situations below every decision made so far scored 0 and "
+                "no rule is known. When your case is in one, make the decision named there.")
+FOCUS_OBS_CHARS = 1100
+FOCUS_EPISODES = 6
+MAX_FOCUS_SESSIONS = 4
+
+FOCUS_REASONING = """
+This session is about ONE request type: [{kind}]. Every rule you write here is limited to that type automatically
+(leave the type out of `when`).
+
+How to work -- keep your reasoning SHORT: the comparisons are already made in the PRE-ANALYSIS (computed
+mechanically from every graded request of this type). Do not redo them request by request; verify and write.
+1. REPAIR FIRST. A rule marked CONTRADICTED failed on the requests listed with it. Replace it (rule_set with its
+   rule_id: a narrower `when`, or another decision; since_t only for a real policy change) or retire it
+   (rule_retire). A rule that is still contradicted when you finish is retired automatically.
+2. Section B lists conditions that separate the full scores of the decisions, as ready rule_set arguments. Write
+   every candidate that says something the documents do NOT say (a bound other than the documented one, a decision
+   the documents do not prescribe there, a sum of two fields the documents do not mention): copy when /
+   decision_action / decision_args, set a bound to a sensible value inside its bracket. Skip a candidate that only
+   restates the documents, and one that is an accident of very few requests (a condition on an identifier or an
+   unrelated field that merely happens to separate two requests).
+3. Sections C and D: where everything tried scored below 100, write ONE tentative rule per situation -- the
+   narrowest `when` covering the failing requests and, as its decision, the most plausible decision NOT yet tried
+   there (also consider reason codes and tools of the documents that no request has used yet). The agent's next
+   attempt is the test. A 0 says the decision was wrong there, not what is right: never prescribe a decision that
+   already scored below 100 inside the rule's `when`.
+4. Prefer general attributes (categories, number bands, sums) to lists of particular ids; name ids only when the
+   same attribute values score differently for different entities.
+5. The policy can change over time (t orders the requests): when a rule held and the same situation now fails,
+   replace it (since_t = the first t of the new behaviour).
+6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no
+   evidence ids.
+"""
 
 INTRO = """You maintain the {what} of an agent that does a {domain} job again and again. After each block of served
 requests you get the block as the agent saw it: each request, the agent's actions and observations, and the score the
@@ -228,7 +271,7 @@ def rule_line(r: dict[str, Any]) -> str:
     call -- exactly what was checked -- and the learner's wording follows as a note; a rule from before the check
     existed keeps its prose form."""
     if r.get("when") and r.get("decision_action"):
-        line = (f"- [{r['id']}] WHEN {rc.when_text(r['when'])} DO "
+        line = (f"- [{r['id']}] {shown_when(r['when'])} DO "
                 f"{rc.call_text(r['decision_action'], r.get('decision_args'))}")
         if r.get("valid_from"):
             line += f" (since t={r['valid_from']}"
@@ -253,6 +296,18 @@ def rule_line(r: dict[str, Any]) -> str:
     return line
 
 
+def shown_when(when: list[dict[str, Any]]) -> str:
+    """Conditions as the executor reads them: the request type (``rulecheck.KIND_FIELD``) in brackets first."""
+    kind = [c for c in when if c["field"] == rc.KIND_FIELD]
+    rest = [c for c in when if c["field"] != rc.KIND_FIELD]
+    head = f"[{kind[0]['value']}] " if kind else ""
+    return head + (f"WHEN {rc.when_text(rest)}" if rest else "ALWAYS, unless a more specific rule matches,")
+
+
+def rule_kind(r: dict[str, Any]) -> str | None:
+    return next((str(c["value"]) for c in r.get("when") or [] if c["field"] == rc.KIND_FIELD), None)
+
+
 def contra_text(r: dict[str, Any]) -> str:
     """The contradicting cases of a rule as the executor sees them (facts over the fields rules condition on)."""
     return ("(CONTRADICTED by newer graded requests: "
@@ -268,13 +323,26 @@ def ordered(rules: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(rules.values(), key=lambda r: (_RANK.get(str(r.get("status")), 1), int(r["id"][1:])))
 
 
-def render(rules: dict[str, dict[str, Any]], budget_tokens: int | None = None) -> str:
+def render(rules: dict[str, dict[str, Any]], budget_tokens: int | None = None, st: dict[str, Any] | None = None,
+           explore: bool = False) -> str:
     """The executor's briefing: ``""`` for an empty rulebook; never longer than ``budget_tokens`` (whole lines are
-    dropped from the end and counted in a last line -- writes are refused before that can happen)."""
+    dropped from the end and counted in a last line -- writes are refused before that can happen). In focus mode
+    (``st["focus"]``) a CONTRADICTED rule is withheld -- the executor is never asked to weigh a rule the evidence
+    refutes; it is the learner's repair item -- and, with ``explore`` (learning runs only), the open experiments of
+    ``analysis.agenda`` follow the rules."""
+    focus = bool((st or {}).get("focus"))
     rs = ordered(rules)
-    if not rs:
+    held = [r for r in rs if r.get("status") == "contradicted"] if focus else []
+    rs = [r for r in rs if r not in held]
+    ex = an_.agenda_lines((st or {}).get("explore") or []) if focus and explore else []
+    if not rs and not ex:
         return ""
-    lines = [HEADER] + [rule_line(r) for r in rs]
+    lines = [HEAD_COMMON + FOCUS_LEGEND if focus else HEADER] + [rule_line(r) for r in rs]
+    if ex:
+        lines += [EXPLORE_HEAD] + ex
+    if held:
+        lines.append(f"({len(held)} rule(s) that newer requests contradict are withheld until repaired: for their "
+                     "situations follow the documents)")
     text = "\n".join(lines)
     if budget_tokens is None or approx_tokens(text) <= budget_tokens:
         return text
@@ -294,13 +362,16 @@ class RulebookPlugin(BasePlugin):
 
     name = "rules"
 
-    def __init__(self, st: dict[str, Any], budget_tokens: int, trace: dict[str, Any] | None = None) -> None:
+    def __init__(self, st: dict[str, Any], budget_tokens: int, trace: dict[str, Any] | None = None,
+                 explore: bool = False) -> None:
         self.st, self.budget, self.trace = st, int(budget_tokens), trace if trace is not None else {}
+        self.explore = bool(explore)
 
     def brief(self, task: Any) -> str:
         rules = self.st.get("rules") or {}
-        text = render(rules, self.budget)
+        text = render(rules, self.budget, self.st, self.explore)
         self.trace.update(tokens=approx_tokens(text) if text else 0, budget=self.budget, rules=len(rules),
+                          explore=len(self.st.get("explore") or []) if self.explore and self.st.get("focus") else 0,
                           settled=sum(1 for r in rules.values() if r.get("status") == "settled"),
                           contradicted=sum(1 for r in rules.values() if r.get("status") == "contradicted"),
                           version=int(self.st.get("version", 0)),
@@ -504,7 +575,8 @@ class Rulebook:
 
     def __init__(self, st: dict[str, Any], records: dict[str, dict[str, Any]], *, budget_tokens: int,
                  max_writes: int, block: int, history: list[dict[str, Any]],
-                 cases: list[dict[str, Any]] | None = None) -> None:
+                 cases: list[dict[str, Any]] | None = None, kind: str | None = None) -> None:
+        self.kind = kind  # focus mode: the request type this session is about (every write is limited to it)
         self.st, self.records, self.budget = st, records, int(budget_tokens)
         self.max_writes, self.block, self.history = int(max_writes), int(block), history
         self.cases = cases if cases is not None else sorted((rc.case_of(r) for r in records.values()),
@@ -535,7 +607,20 @@ class Rulebook:
         if bad:
             return ToolResult(False, f"unknown evidence ids {bad[:5]} -- cite only request ids that appear in the "
                                      "material")
-        when, errs = rc.normalize_when(a.get("when"))
+        raw_when = a.get("when")
+        if self.kind is not None:
+            if rid and rule_kind(rules[rid]) not in (None, self.kind):
+                return ToolResult(False, f"[{rid}] belongs to another request type ({rule_kind(rules[rid])}); this "
+                                         f"session is about [{self.kind}] -- omit rule_id to add a rule")
+            if isinstance(raw_when, str):
+                try:
+                    raw_when = json.loads(raw_when)
+                except ValueError:
+                    pass
+            raw_when = [c for c in (raw_when if isinstance(raw_when, list) else [raw_when] if raw_when else [])
+                        if not (isinstance(c, dict) and str(c.get("field", "")).strip() == rc.KIND_FIELD)]
+            raw_when = [{"field": rc.KIND_FIELD, "op": "=", "value": self.kind}] + raw_when
+        when, errs = rc.normalize_when(raw_when)
         if errs:
             return ToolResult(False, "not written: " + "; ".join(errs[:3]))
         action = str(a.get("decision_action", "") or "").strip()
@@ -621,6 +706,8 @@ class Rulebook:
         rules = self.st["rules"]
         if rid not in rules:
             return ToolResult(False, f"no active rule {rid!r}; active: {sorted(rules)}")
+        if self.kind is not None and rule_kind(rules[rid]) not in (None, self.kind):
+            return ToolResult(False, f"[{rid}] belongs to another request type; not retired")
         ev = _str_list(a.get("evidence"))
         bad = [e for e in ev if e not in self.records]
         if bad:
@@ -683,7 +770,38 @@ def cases_of(root: Path, st: dict[str, Any]) -> list[dict[str, Any]]:
             r = load_record(root, i)
             if r is not None:
                 cs[i] = rc.case_of(r)
-    return sorted((cs[i] for i in st.get("episodes") or [] if i in cs), key=lambda c: c["t"])
+    return with_kinds(st, sorted((cs[i] for i in st.get("episodes") or [] if i in cs), key=lambda c: c["t"]))
+
+
+def with_kinds(st: dict[str, Any], cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Focus mode: every case carries its request type as the fact ``rulecheck.KIND_FIELD``. What a type is made
+    of (``rulecheck.kind_spec``) is recomputed while few cases exist and kept from ``KIND_FREEZE_CASES`` on; a
+    member that marks a multi-part request is added whenever it first shows up. A rule bound to a type that no
+    longer exists after a redefinition is retired by the next block session (``run_focus``)."""
+    if not st.get("focus"):
+        return cases
+    spec = st.get("kind_spec")
+    if len(cases) >= rc.KIND_MIN_CASES and (spec is None or (spec.get("n", 0) < rc.KIND_FREEZE_CASES
+                                                             and len(cases) > spec.get("n", 0))):
+        new = rc.kind_spec(cases)
+        if new is not None:
+            if spec is not None:
+                new["rare"] = sorted(set(new["rare"]) | set(spec.get("rare") or []))
+            spec = st["kind_spec"] = new
+    elif spec is not None and len(cases) > 1:
+        more = sorted(set(spec.get("rare") or []) | set(rc.rare_members(cases, spec["tool"])))
+        if more != spec.get("rare"):
+            spec["rare"] = more
+    for c in cases:
+        c["facts"][rc.KIND_FIELD] = rc.kind_of(c, spec)
+    return cases
+
+
+def by_kind(cases: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    out: dict[str, list[dict[str, Any]]] = {}
+    for c in cases:
+        out.setdefault(str(c["facts"].get(rc.KIND_FIELD, "any")), []).append(c)
+    return out
 
 
 def recheck(st: dict[str, Any], cases: list[dict[str, Any]], *, block: int | None = None) -> list[dict[str, Any]]:
@@ -740,6 +858,7 @@ def guard_decision(st: dict[str, Any], steps: list[dict[str, Any]], action: str,
     case = rc.case_of({"id": "now", "t": 0, "score": 0.0, "instruction": instruction,
                        "steps": [x for x in steps if x["read"]]
                        + [{"action": action, "args": dict(args or {}), "ok": True, "obs": "", "read": False}]})
+    with_kinds(st, [case]) if st.get("kind_spec") else None
     live = [r for r in (st.get("rules") or {}).values()
             if r.get("when") and r.get("status") in ("settled", "tentative") and rc.matches(r["when"], case["facts"])]
     settled = [r for r in live if r["status"] == "settled"]
@@ -778,8 +897,8 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
         asked.add(key)
         want = rc.call_text(r["decision_action"], r.get("decision_args"))
         trace.setdefault("fired", []).append({"rule": r["id"], "call": key, "want": want})
-        return (f"Not executed (nothing was written): the settled learned rule [{r['id']}] covers this case -- WHEN "
-                f"{rc.when_text(r['when'])} (note: {r['rule']}) -- and prescribes {want}; this call makes a "
+        return (f"Not executed (nothing was written): the settled learned rule [{r['id']}] covers this case -- "
+                f"{shown_when(r['when'])} (note: {r['rule']}) -- and prescribes {want}; this call makes a "
                 "different decision. "
                 "Make the prescribed decision instead. Only if the request itself explicitly specifies this decision, "
                 "repeat this exact call and it will be executed.")
@@ -788,11 +907,17 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
 
 # ================================================================================================ the session
 def run_block(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budget_tokens: int, max_turns: int,
-              max_tool_calls: int, max_tokens: int, max_writes: int, flush: bool = False) -> dict[str, Any]:
+              max_tool_calls: int, max_tokens: int, max_writes: int, flush: bool = False,
+              focus: bool = False) -> dict[str, Any]:
     """One learner session over the pending episodes (exactly those), then the block is closed. With no model the
     block is closed without a session (the episodes stay in the table of later blocks). A session that ends with a
-    model error is retried once from the rulebook as it was; whatever happens is recorded in the summary."""
+    model error is retried once from the rulebook as it was; whatever happens is recorded in the summary.
+    ``focus``: one bounded sub-session per request type instead (``run_focus``)."""
     st = state_of(state, create=True)
+    if focus:
+        st["focus"] = True
+        return run_focus(root, state, llm, domain=domain, budget_tokens=budget_tokens, max_turns=max_turns,
+                         max_tool_calls=max_tool_calls, max_tokens=max_tokens, max_writes=max_writes, flush=flush)
     ids = list(st["pending"])
     if not ids:
         return {"block": None, "stopped": "empty", "episodes": []}
@@ -834,7 +959,7 @@ def run_block(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
                        ops=dict(sorted(ops.items())), writes=book.writes, attempts=attempt,
                        refused=[_cut(str(e.get("result")), 160) for e in tools if not e.get("ok")][:6],
                        errors=[_cut(str(e.get("error")), 200) for e in rep.log if e.get("kind") == "error"][:3],
-                       final=rep.final[:1500], material_chars=len(material),
+                       final=rep.final[:1500], material_chars=len(material), **exhaustion(rep.log),
                        material_sha=hashlib.sha256(material.encode()).hexdigest()[:16])
         detail.update(instructions=instr, material=material, log=rep.log, history=history)
         _log_history(root, history)
@@ -853,9 +978,239 @@ def run_block(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
     return summary
 
 
-def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any]) -> int:
+# ================================================================================================ focus mode
+def update_agenda(st: dict[str, Any], cases: list[dict[str, Any]], only: str | None = None) -> None:
+    """The serving-time exploration list (``analysis.agenda``) over every request type. (``only`` is accepted for
+    callers that know which type changed; what scored elsewhere changes with every episode, so all are redone.)"""
+    kinds = by_kind(cases)
+    try:
+        st["explore"] = an_.agenda(cases, st.get("rules") or {}, kinds, list((st.get("doc_codes") or {}).values()),
+                                   st.get("explore_ignored") or {})
+    except Exception:  # noqa: BLE001 -- the agenda is advice; an analysis error must not stop serving
+        st["explore"] = []
+    st.pop("explore_by_kind", None)
+
+
+def _rule_text(r: dict[str, Any]) -> str:
+    """One rule as the learner reads it in a focus session (its check, and for a contradicted one the evidence)."""
+    chk = (f"when {rc.when_text([c for c in r['when'] if c['field'] != rc.KIND_FIELD]) or '(the whole type)'}"
+           + (f" (requests from t={r['valid_from']} on)" if r.get("valid_from") else "")
+           + f" => {rc.call_text(r.get('decision_action') or '', r.get('decision_args'))}; "
+           f"{r.get('n_matched', 0)} graded requests inside, {r.get('n_support', 0)} took the decision and scored 100")
+    if r.get("status") == "contradicted":
+        chk += "; CONTRADICTED by " + "; ".join(
+            f"[{x['id']}] t={x['t']} {', '.join(f'{k}={v}' for k, v in x['facts'].items() if k != rc.KIND_FIELD)} -> "
+            f"{x['decision']} scored {x['score']}" for x in r.get("contradicted_by") or [])
+    elif r.get("status") != "settled" and r.get("unverified"):
+        chk += "; not settled because: " + " | ".join(_cut(str(x), 260) for x in r["unverified"][:2])
+    return (f"[{r['id']}] {str(r['status']).upper() if r.get('status') == 'contradicted' else r['status']} ({chk})"
+            + (f" | note: {r['rule']}" if r.get("rule") else ""))
+
+
+def focus_kinds(st: dict[str, Any], cases: list[dict[str, Any]], block_ids: set[str], *, rules_mode: bool = True
+                ) -> tuple[list[str], list[str]]:
+    """The request types that get a sub-session for this block, most urgent first, and those left out. A type
+    is due when one of its rules is contradicted (repair), when a request of it in this block scored below 100,
+    or when it has a tentative rule and the block brought requests of it. At most ``MAX_FOCUS_SESSIONS``."""
+    kinds = by_kind(cases)
+    rules = (st.get("rules") or {}) if rules_mode else {}
+    due = []
+    for k, cs in kinds.items():
+        mine = [c for c in cs if c["id"] in block_ids]
+        zeros = sum(1 for c in mine if c["score"] < 1.0)
+        contra = sum(1 for r in rules.values() if r.get("status") == "contradicted" and rule_kind(r) in (None, k))
+        tent = sum(1 for r in rules.values() if r.get("status") == "tentative" and rule_kind(r) == k)
+        if contra or zeros or (tent and mine):
+            due.append((-contra, -zeros, -len(mine), k))
+    due.sort()
+    return [k for *_, k in due[:MAX_FOCUS_SESSIONS]], [k for *_, k in due[MAX_FOCUS_SESSIONS:]]
+
+
+def build_focus_material(kind: str, block: list[dict[str, Any]], recs: dict[str, dict[str, Any]],
+                         cases: list[dict[str, Any]], st: dict[str, Any], *, domain: str, budget_tokens: int,
+                         n: int, current: list[str] | None = None) -> tuple[str, dict[str, Any]]:
+    """The material of one focus sub-session: the documents, the rules of this request type (``current`` replaces
+    that section for the notes baseline), the mechanical pre-analysis of the type and the block's requests of the
+    type in full (those below 100 first, at most ``FOCUS_EPISODES``)."""
+    kc = by_kind(cases).get(kind, [])
+    ids = {c["id"] for c in kc}
+    mine = [r for r in block if r["id"] in ids]
+    docs = collect_docs(list(recs.values()))
+    doc_ids = {k: f"D{i}" for i, k in enumerate(docs, 1)}
+    lines = [f"## Block {n}, request type [{kind}]: {len(mine)} of the block's {len(block)} graded requests of the "
+             f"{domain or 'operations'} job are of this type; {len(kc)} graded so far", "",
+             "DOCUMENTS the agent read (agent-visible; possibly incomplete, wrong or outdated):"]
+    used = 0
+    for k, text in docs.items():
+        body = _cut(_one_line(text), DOC_CHARS)
+        if used + len(body) > DOCS_TOTAL_CHARS:
+            lines.append(f"[{doc_ids[k]}] {k}: (omitted: material cap)")
+            continue
+        used += len(body)
+        lines.append(f"[{doc_ids[k]}] {k}: {body}")
+    rules = st.get("rules") or {}
+    if current is not None:
+        lines += [""] + list(current)
+    else:
+        own = [r for r in ordered(rules) if rule_kind(r) in (None, kind)]
+        lines += ["", f"RULES OF THIS TYPE (the whole rulebook uses {rulebook_tokens(rules)} of {budget_tokens} "
+                      f"tokens; {len(rules) - len(own)} rule(s) of other types not shown):"]
+        lines += [_rule_text(r) for r in own] or ["(none)"]
+        bad = [r["id"] for r in own if r.get("status") == "contradicted"]
+        if bad:
+            lines.append(f"REPAIR: {', '.join(bad)} -- replace or retire each; the contradicting requests are listed "
+                         "with the rule and appear in table F.")
+        gone = [x for x in (st.get("retired") or []) if rule_kind(x) in (None, kind)][-4:]
+        if gone:
+            lines += ["RETIRED EARLIER (do not re-add unchanged):"] + [
+                f"  [{x['id']}] when {rc.when_text([c for c in x.get('when') or [] if c['field'] != rc.KIND_FIELD])} => "
+                f"{rc.call_text(x.get('decision_action') or '', x.get('decision_args'))} -- {x.get('reason', '')}"
+                for x in gone]
+    analysis = an_.analyse(kc, kind, an_.generic_args(cases))
+    lines += ["", an_.text(analysis, block_ids={r["id"] for r in mine})]
+    show = sorted(mine, key=lambda r: (r["score"] >= 1.0, -r["t"]))[:FOCUS_EPISODES]
+    if show:
+        lines += ["", f"REQUESTS OF THIS TYPE IN THIS BLOCK in full ({len(show)} of {len(mine)}; below 100 first; "
+                      "action(args) -> observation):"]
+        global OBS_CHARS
+        keep, OBS_CHARS = OBS_CHARS, FOCUS_OBS_CHARS
+        try:
+            lines.append("\n\n".join(episode_text(r, doc_ids) for r in sorted(show, key=lambda r: r["t"])))
+        finally:
+            OBS_CHARS = keep
+    text = "\n".join(lines)
+    return text, {"ep_example": (mine or block)[-1]["id"], "chars": len(text), "docs": len(docs),
+                  "candidates": len(analysis["candidates"]), "dead": len(analysis["dead"])}
+
+
+def run_focus(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budget_tokens: int, max_turns: int,
+              max_tool_calls: int, max_tokens: int, max_writes: int, flush: bool = False) -> dict[str, Any]:
+    """The block session in focus mode: one bounded sub-session per request type that is due (``focus_kinds``),
+    each with only that type's rules, pre-analysis and requests. After a type's sub-session a rule of it that was
+    contradicted before and still is, is retired by the system (``op: auto_retire``): a contradiction is repaired
+    or the rule goes, in the session that follows it."""
+    st = state_of(state, create=True)
+    ids = list(st["pending"])
+    if not ids:
+        return {"block": None, "stopped": "empty", "episodes": []}
+    recs = {i: r for i in st["episodes"] if (r := load_record(root, i)) is not None}
+    cases = cases_of(root, st)
+    block = [recs[i] for i in ids if i in recs]
+    n = int(st["n_blocks"]) + 1
+    summary: dict[str, Any] = {"block": n, "episodes": ids, "n": len(block), "flush": bool(flush), "focus": True,
+                               "mean_score": round(sum(r["score"] for r in block) / max(1, len(block)), 4),
+                               "sessions": [], "usage_attempts": []}
+    detail: dict[str, Any] = {"block": n, "episodes": ids, "rulebook_before": copy.deepcopy(st["rules"]),
+                              "sessions": []}
+    tot = {"turns": 0, "tool_calls": 0, "ok_calls": 0, "writes": 0, "exhausted": 0, "forced": 0,
+           "forced_with_calls": 0, "auto_retired": 0}
+    stops: list[str] = []
+    if llm is None or not block or st.get("kind_spec") is None:
+        summary.update(stopped="no learner" if llm is None else "no records" if not block else "no request types yet")
+    else:
+        stale = []
+        for rid in sorted(st["rules"]):   # a rule of a request type that a redefinition removed matches nothing
+            k = rule_kind(st["rules"][rid])
+            if k is not None and k not in by_kind(cases):
+                gone = {**st["rules"].pop(rid), "retired_block": n,
+                        "reason": "retired by the system: its request type was redefined"}
+                st["retired"] = (st.get("retired") or [])[-11:] + [gone]
+                st["version"] = int(st.get("version", 0)) + 1
+                stale.append({"block": n, "version": st["version"], "op": "auto_retire", "rule": gone,
+                              "previous": gone})
+        _log_history(root, stale)
+        due, left = focus_kinds(st, cases, set(ids))
+        summary.update(kinds=due, kinds_left_out=left, retired_stale=[x["rule"]["id"] for x in stale])
+        for kind in due:
+            material, ex = build_focus_material(kind, block, recs, cases, st, domain=domain,
+                                                budget_tokens=budget_tokens, n=n)
+            instr = ((INTRO.replace("{what}", "decision rulebook").replace("{shape}", "one line per rule")
+                      + FOCUS_REASONING + RULE_TOOLS)
+                     .format(domain=domain or "operations", budget=budget_tokens, max_writes=max_writes, kind=kind,
+                             ep_example=ex["ep_example"], min_support=rc.MIN_SUPPORT,
+                             fields=", ".join(rc.known_fields(by_kind(cases).get(kind, []), 20)) or "(none yet)"))
+            before = copy.deepcopy({k: st[k] for k in ("rules", "retired", "seq", "version")})
+            was_bad = {r["id"] for r in st["rules"].values()
+                       if r.get("status") == "contradicted" and rule_kind(r) in (None, kind)}
+            rep, book, history, attempt = None, None, [], 0
+            for attempt in (1, 2):
+                st.update(copy.deepcopy(before))
+                history = []
+                book = Rulebook(st, recs, budget_tokens=budget_tokens, max_writes=max_writes, block=n,
+                                history=history, cases=cases, kind=kind)
+                session = LearnSession("L2B", material, book.tools(),
+                                       LearnBudget(max_turns=max_turns, max_tool_calls=max_tool_calls,
+                                                   max_tokens=max_tokens),
+                                       meta={"block": n, "attempt": attempt, "kind": kind})
+                rep = AgentEngine(llm).learn(session, instr)
+                summary["usage_attempts"].append(rep.usage.as_dict())
+                if rep.stopped != "error":
+                    break
+            _log_history(root, history)
+            auto = []
+            if rep.stopped != "error":   # repaired or retired: a rule contradicted before the session and still
+                recheck(st, cases, block=n)
+                for rid in sorted(was_bad):
+                    r = st["rules"].get(rid)
+                    if r is not None and r.get("status") == "contradicted":
+                        gone = {**st["rules"].pop(rid), "retired_block": n,
+                                "reason": "retired by the system: contradicted and not repaired in the session "
+                                          "that followed"}
+                        st["retired"] = (st.get("retired") or [])[-11:] + [gone]
+                        st["version"] = int(st.get("version", 0)) + 1
+                        auto.append({"block": n, "version": st["version"], "op": "auto_retire", "rule": gone,
+                                     "previous": gone})
+                _log_history(root, auto)
+            tools = [e for e in rep.log if e.get("kind") == "tool"]
+            ex_n = exhaustion(rep.log)
+            one = {"kind": kind, "stopped": rep.stopped, "turns": rep.turns, "tool_calls": rep.tool_calls,
+                   "ok_calls": rep.ok_calls, "writes": book.writes, "attempts": attempt, **ex_n,
+                   "auto_retired": [a["rule"]["id"] for a in auto], "material_chars": len(material),
+                   "candidates": ex["candidates"], "dead": ex["dead"], "usage": rep.usage.as_dict(),
+                   "refused": [_cut(str(e.get("result")), 200) for e in tools if not e.get("ok")][:6],
+                   "errors": [_cut(str(e.get("error")), 200) for e in rep.log if e.get("kind") == "error"][:3],
+                   "final": rep.final[:600]}
+            summary["sessions"].append(one)
+            detail["sessions"].append({"kind": kind, "instructions": instr, "material": material, "log": rep.log,
+                                       "history": history + auto, "summary": one})
+            stops.append(rep.stopped)
+            for k in ("turns", "tool_calls", "ok_calls", "writes", "exhausted", "forced", "forced_with_calls"):
+                tot[k] += int(one[k])
+            tot["auto_retired"] += len(auto)
+        summary.update(stopped=("error" if "error" in stops else "exhausted" if "exhausted" in stops
+                                else "final" if stops else "nothing due"), attempts=1, **tot,
+                       refused=[x for o in summary["sessions"] for x in o["refused"]][:6],
+                       errors=[x for o in summary["sessions"] for x in o["errors"]][:3],
+                       ops={}, final=" | ".join(f"[{o['kind']}] {o['final'][:300]}" for o in summary["sessions"])[:1500],
+                       material_chars=sum(o["material_chars"] for o in summary["sessions"]))
+    st["pending"] = []
+    st["n_blocks"] = n
+    rules = st["rules"]
+    _log_history(root, recheck(st, cases, block=n))
+    if st.get("kind_spec"):
+        update_agenda(st, cases)
+    summary.update(rules=len(rules), settled=sum(1 for r in rules.values() if r["status"] == "settled"),
+                   tentative=sum(1 for r in rules.values() if r["status"] == "tentative"),
+                   contradicted=sum(1 for r in rules.values() if r["status"] == "contradicted"),
+                   explore=len(st.get("explore") or []),
+                   briefing_tokens=approx_tokens(render(rules, None, st)), version=int(st["version"]))
+    detail.update(summary=summary, rulebook_after=copy.deepcopy(rules), briefing=render(rules, budget_tokens, st, True),
+                  explore=copy.deepcopy(st.get("explore") or []))
+    d = Path(root) / "rules" / "blocks"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"b{n:03d}.json").write_text(json.dumps(detail, ensure_ascii=False, default=str, indent=1))
+    return summary
+
+
+def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus: bool = False) -> int:
     """Record a graded learning episode and queue it for the next block. -> number of pending episodes."""
     st = state_of(state, create=True)
+    if focus:
+        st["focus"] = True
+        for x in rec["steps"]:   # code-like tokens (snake_case) of the documents read, per document, reading order
+            if _is_doc(x):
+                st.setdefault("doc_codes", {})[_doc_key(x)] = list(dict.fromkeys(
+                    re.findall(r"(?<![A-Za-z0-9_])[a-z]+(?:_[a-z]+)+(?![A-Za-z0-9_(])", x["obs"])))
     save_record(root, rec)
     for key in ("episodes", "pending"):
         if rec["id"] not in st[key]:
@@ -863,9 +1218,18 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any]) -> int:
     st.setdefault("cases", {})[rec["id"]] = rc.case_of(rec)
     # the machine check again, with this episode in the table: a rule it contradicts is demoted NOW (the next
     # request already sees it marked), one it supports may become settled
-    changes = recheck(st, cases_of(root, st), block=int(st["n_blocks"]) + 1)
+    cases = cases_of(root, st)
+    changes = recheck(st, cases, block=int(st["n_blocks"]) + 1)
     for c in changes:
         c["episode"] = rec["id"]
+    if st.get("focus") and st.get("kind_spec"):
+        new = st["cases"][rec["id"]]
+        took = an_.decision_key(new, an_.generic_args(cases))
+        for x in st.get("explore") or []:   # shown for this situation and not taken
+            if x.get("key") and rc.matches(x["when"], new["facts"]) and took != x["try"]:
+                ig = st.setdefault("explore_ignored", {})
+                ig[x["key"]] = int(ig.get(x["key"], 0)) + 1
+        update_agenda(st, cases, only=str(new["facts"].get(rc.KIND_FIELD)))
     _log_history(root, changes)
     st["last_recheck"] = [{k: c[k] for k in ("id", "from", "to")} for c in changes]
     return len(st["pending"])
@@ -873,4 +1237,4 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any]) -> int:
 
 __all__ = ["FORMAT", "HEADER", "HEAD_COMMON", "INSTRUCTIONS", "INTRO", "REASONING", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
            "build_material", "cases_of", "episode_record", "guard_decision", "make_guard", "episode_text", "load_record", "new_state", "recheck",
-           "render", "rule_line", "rulebook_tokens", "run_block", "state_of", "table_line"]
+           "render", "rule_line", "rulebook_tokens", "run_block", "run_focus", "build_focus_material", "focus_kinds", "by_kind", "with_kinds", "update_agenda", "shown_when", "rule_kind", "state_of", "table_line"]

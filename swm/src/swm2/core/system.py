@@ -223,6 +223,11 @@ class SWMConfig:
     # document of at most l2_block_tokens tokens, shown at turn 0 under the same header; no machine conditions, no
     # computed status, no recheck, no guard (rules_guard has nothing to act on).
     l2_block_mode: str = "rules"
+    # l2_block_focus: the block session is split into one bounded sub-session per request type that is due, each
+    # with the mechanical pre-analysis of that type (swm2.learner.analysis); in rules mode also: a contradicted
+    # rule is repaired or retired in the session that follows it and is withheld from the executor meanwhile, and
+    # in LEARNING runs the briefing names one untried decision for situations in which everything scored 0.
+    l2_block_focus: bool = False
     # <<< SWM3 block-level reasoning learner <<<
 
     def protocol(self, dev: Any = None) -> dict[str, Any]:
@@ -538,9 +543,12 @@ class SWMv2:
         cfg = self.config
         out: list[Any] = []
         # >>> SWM3 block learner: the rulebook, first in the briefing (turn 0), whenever one exists >>>
-        if cfg.rules_briefing and (self.state.get("l2_block") or {}).get("rules"):
+        lb = self.state.get("l2_block") or {}
+        exploring = bool(cfg.l2_block_focus and trace.get("learn") and lb.get("explore") and "notes" not in lb)
+        if cfg.rules_briefing and (lb.get("rules") or exploring):
             from swm2.learner.block import RulebookPlugin  # noqa: PLC0415
-            out.append(RulebookPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {})))
+            out.append(RulebookPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {}),
+                                      explore=exploring))
         elif cfg.rules_briefing and ((self.state.get("l2_block") or {}).get("notes") or {}).get("text"):
             from swm2.learner.notes_block import NotesDocPlugin  # noqa: PLC0415  (fair notes baseline R1B)
             out.append(NotesDocPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {})))
@@ -847,7 +855,8 @@ class SWMv2:
             n_pending = l2b.add_episode(self.root, self.state, l2b.episode_record(
                 evidence_id=ep_ev, t=t, instruction=task.instruction,
                 transitions=[x.as_dict() for x in ep.transitions], score=fb.score,
-                is_read=lambda name, a: bool(self.wm.is_read(dev.action_key(name, a)[0]))))
+                is_read=lambda name, a: bool(self.wm.is_read(dev.action_key(name, a)[0]))),
+                focus=cfg.l2_block_focus)
             self.state["l2_block"]["domain"] = str(task.domain or dev.name)
             rec["l2_block"] = trace["l2_block"] = (self._run_block(self.state["l2_block"]["domain"])
                                                    if n_pending >= cfg.l2_block else
@@ -992,7 +1001,8 @@ class SWMv2:
             raise ValueError(f"l2_block_mode must be 'rules' or 'notes', not {cfg.l2_block_mode!r}")
         out = l2b.run_block(self.root, self.state, self.block_llm, domain=domain, budget_tokens=cfg.l2_block_tokens,
                             max_turns=cfg.l2_block_max_turns, max_tool_calls=cfg.l2_block_max_tool_calls,
-                            max_tokens=cfg.l2_max_tokens, max_writes=cfg.l2_block_max_writes, flush=flush)
+                            max_tokens=cfg.l2_max_tokens, max_writes=cfg.l2_block_max_writes, flush=flush,
+                            focus=cfg.l2_block_focus)
         self._journal("L2B", block=out.get("block"), stopped=out.get("stopped"), episodes=out.get("episodes"),
                       ops=out.get("ops"), rules=out.get("rules"), settled=out.get("settled"), flush=flush,
                       briefing_tokens=out.get("briefing_tokens"))

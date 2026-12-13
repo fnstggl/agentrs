@@ -1,0 +1,1317 @@
+{
+ "mode": "rules",
+ "focus": true,
+ "n": 100,
+ "blocks": [
+  {
+   "block": 1,
+   "n": 12,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.5,
+   "sessions": [
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 2,
+     "tool_calls": 1,
+     "ok_calls": 1,
+     "writes": 1,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 13736,
+     "candidates": 0,
+     "dead": 1,
+     "usage": {
+      "prompt_tokens": 28655,
+      "cached_tokens": 28288,
+      "completion_tokens": 15773,
+      "reasoning_tokens": 15275,
+      "cost_usd": 0.009603714000000001,
+      "calls": 2,
+      "latency_s": 73.51818561553955
+     },
+     "refused": [],
+     "errors": [],
+     "final": "Summary: All five card-transaction requests scored 0 \u2014 two where `approve_case` was taken (travel and jewelry, both within/without documented limits) and three where `escalate_case(over_limit)` was taken (electronics over the documented $500 limit). Since no decision of this type has a full score and there is no separating condition, I treated the whole set as one situation and wrote a single tentative rule (R1): for pending card transactions in electronics, travel or jewelry (the failing requests), escalate with the unused card-relevant reason `daily_cap`, since the documented category limits"
+    },
+    {
+     "kind": "kind=card_transaction, with legs",
+     "stopped": "final",
+     "turns": 2,
+     "tool_calls": 1,
+     "ok_calls": 1,
+     "writes": 1,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 6663,
+     "candidates": 0,
+     "dead": 1,
+     "usage": {
+      "prompt_tokens": 13757,
+      "cached_tokens": 12672,
+      "completion_tokens": 5456,
+      "reasoning_tokens": 4911,
+      "cost_usd": 0.003474366,
+      "calls": 2,
+      "latency_s": 27.319676637649536
+     },
+     "refused": [],
+     "errors": [],
+     "final": "The single graded card_transaction (legs) request, slb:ep0005, gained 0 points: the agent carried out alternative 2 ($706.77 travel charge, same-day total already $250.00, basic tier, good standing) and was wrong, while no decision of this type has ever scored 100 \u2014 so nothing separates a correct choice mechanically and the documents ($1200 travel limit) cannot explain why leg 2 failed. The amount ladder (820.29 / 706.77 / 609.34) places the real boundary between legs 2 and 3, so I added one tentative rule (no prior rule existed to repair or retire): for a travel case with three ranked legs, c"
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 28655,
+     "cached_tokens": 28288,
+     "completion_tokens": 15773,
+     "reasoning_tokens": 15275,
+     "cost_usd": 0.009603714000000001,
+     "calls": 2,
+     "latency_s": 73.51818561553955
+    },
+    {
+     "prompt_tokens": 13757,
+     "cached_tokens": 12672,
+     "completion_tokens": 5456,
+     "reasoning_tokens": 4911,
+     "cost_usd": 0.003474366,
+     "calls": 2,
+     "latency_s": 27.319676637649536
+    }
+   ],
+   "kinds": [
+    "kind=card_transaction",
+    "kind=card_transaction, with legs"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 4,
+   "tool_calls": 2,
+   "ok_calls": 2,
+   "writes": 2,
+   "exhausted": 0,
+   "forced": 0,
+   "forced_with_calls": 0,
+   "auto_retired": 0,
+   "refused": [],
+   "errors": [],
+   "ops": {},
+   "material_chars": 20399,
+   "rules": 2,
+   "settled": 0,
+   "tentative": 2,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 481,
+   "version": 2
+  },
+  {
+   "block": 2,
+   "n": 12,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.4167,
+   "sessions": [
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 2,
+     "tool_calls": 4,
+     "ok_calls": 4,
+     "writes": 4,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 15542,
+     "candidates": 1,
+     "dead": 2,
+     "usage": {
+      "prompt_tokens": 25459,
+      "cached_tokens": 16000,
+      "completion_tokens": 16921,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.01161945,
+      "calls": 3,
+      "latency_s": 81.50187659263611
+     },
+     "refused": [],
+     "errors": [],
+     "final": "I retired R1 (escalate/daily_cap was refuted by the domestic jewelry approval) and replaced the book with a simple, evidence-backed partition of card transactions: (R3) domestic charges of $800 or less are approved \u2014 settled by the gift-card and jewelry approvals and consistent with electronics charges in the 590\u2013700 range that all failed only when escalated; (R4, tentative) domestic charges above $800 are escalated with over_limit, since approval failed on both such requests (travel 902.29 and 1190.12); and (R5, tentative) any overseas-merchant charge is escalated with over_limit, since appro"
+    },
+    {
+     "kind": "kind=outbound_transfer",
+     "stopped": "final",
+     "turns": 3,
+     "tool_calls": 3,
+     "ok_calls": 2,
+     "writes": 2,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 12038,
+     "candidates": 1,
+     "dead": 1,
+     "usage": {
+      "prompt_tokens": 30341,
+      "cached_tokens": 23040,
+      "completion_tokens": 16925,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.01131927,
+      "calls": 4,
+      "latency_s": 79.23710083961487
+     },
+     "refused": [
+      "not written: the bound added_days_ago < 30 is not shown by the graded requests: no graded request with the other conditions has added_days_ago >= 30 -- remove this condition (the rule then covers e..."
+     ],
+     "errors": [],
+     "final": "Wrote two rules for outbound transfers: R7 (settled) \u2014 verified accounts escalate to manual review with `new_payee_review` (2/2 scored 100, including the transfer also above the $8000 reporting threshold, so new_payee_review takes precedence); the 30-day payee bound was dropped because no graded request contrasts it. R6 (tentative) \u2014 basic-verification accounts, where every `escalate_case(new_payee_review)` attempt scored 0, now prescribe `deny_case(reason=account_standing)` as the untried decision; the next graded basic-verification transfer will test it."
+    },
+    {
+     "kind": "kind=outbound_transfer, with legs",
+     "stopped": "final",
+     "turns": 4,
+     "tool_calls": 3,
+     "ok_calls": 2,
+     "writes": 2,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 7966,
+     "candidates": 0,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 64700,
+      "cached_tokens": 62720,
+      "completion_tokens": 16548,
+      "reasoning_tokens": 15377,
+      "cost_usd": 0.01041396,
+      "calls": 4,
+      "latency_s": 79.5403242111206
+     },
+     "refused": [
+      "not written: the bound legs@req1/amount <= 8000 is not shown by the graded requests: no graded request with the other conditions has legs@req1/amount > 8000 -- remove this condition (the rule then ..."
+     ],
+     "errors": [],
+     "final": "I wrote one rule for this request type. The only failing case (slb:ep0022, t=22) had leg 1 to an established payee (641 days) for $6400.24 \u2014 under the $8000 reporting threshold \u2014 so per the ranked-alternatives rule the first automatically approvable leg is leg 1, yet the agent skipped it to leg 3 and scored 0; leg 2 is blocked on both transfer checks (12-day payee \u2192 new_payee_review, $9007.20 \u2192 reportable_amount), so the untried, most plausible decision is `execute_leg(leg=1)`. Rule R8 therefore states: when leg 1's payee was added at least 30 days ago (the amount bound had to be dropped becau"
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 25459,
+     "cached_tokens": 16000,
+     "completion_tokens": 16921,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.01161945,
+     "calls": 3,
+     "latency_s": 81.50187659263611
+    },
+    {
+     "prompt_tokens": 30341,
+     "cached_tokens": 23040,
+     "completion_tokens": 16925,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.01131927,
+     "calls": 4,
+     "latency_s": 79.23710083961487
+    },
+    {
+     "prompt_tokens": 64700,
+     "cached_tokens": 62720,
+     "completion_tokens": 16548,
+     "reasoning_tokens": 15377,
+     "cost_usd": 0.01041396,
+     "calls": 4,
+     "latency_s": 79.5403242111206
+    }
+   ],
+   "kinds": [
+    "kind=card_transaction",
+    "kind=outbound_transfer",
+    "kind=outbound_transfer, with legs"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 9,
+   "tool_calls": 10,
+   "ok_calls": 8,
+   "writes": 8,
+   "exhausted": 2,
+   "forced": 2,
+   "forced_with_calls": 2,
+   "auto_retired": 0,
+   "refused": [
+    "not written: the bound added_days_ago < 30 is not shown by the graded requests: no graded request with the other conditions has added_days_ago >= 30 -- remove this condition (the rule then covers e...",
+    "not written: the bound legs@req1/amount <= 8000 is not shown by the graded requests: no graded request with the other conditions has legs@req1/amount > 8000 -- remove this condition (the rule then ..."
+   ],
+   "errors": [],
+   "ops": {},
+   "material_chars": 35546,
+   "rules": 7,
+   "settled": 2,
+   "tentative": 5,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 855,
+   "version": 11
+  },
+  {
+   "block": 3,
+   "n": 12,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.5833,
+   "sessions": [
+    {
+     "kind": "kind=outbound_transfer",
+     "stopped": "final",
+     "turns": 4,
+     "tool_calls": 6,
+     "ok_calls": 4,
+     "writes": 4,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 12616,
+     "candidates": 2,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 42304,
+      "cached_tokens": 34048,
+      "completion_tokens": 17688,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.011953344,
+      "calls": 5,
+      "latency_s": 81.99408388137817
+     },
+     "refused": [
+      "not written: the bound added_days_ago >= 11 is not shown by the graded requests: no graded request with the other conditions has added_days_ago < 11 -- remove this condition (the rule then covers e...",
+      "not written: the bound added_days_ago > 10 is not shown by the graded requests: no graded request with the other conditions has added_days_ago <= 10 -- remove this condition (the rule then covers e..."
+     ],
+     "errors": [],
+     "final": "Repairs are in: I retired R6 (basic verification does not by itself deny \u2014 the t=27 transfer to an old payee was approved), narrowed R7 to verified accounts with payees added within ~10 days (that is the only verified/escalation pattern still scoring 100), and added R9 for basic-verification accounts (approve_case, since escalation with new_payee_review scored 0 on all of them) and a tentative R10 with since_t=25 for verified accounts from t=25 on, where escalation recently scored 0 twice and the plausible untried decision is approve_case (transfers are below the $8000 reporting threshold, no "
+    },
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 3,
+     "tool_calls": 6,
+     "ok_calls": 4,
+     "writes": 4,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 18036,
+     "candidates": 1,
+     "dead": 2,
+     "usage": {
+      "prompt_tokens": 40660,
+      "cached_tokens": 28800,
+      "completion_tokens": 17890,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.012599399999999998,
+      "calls": 4,
+      "latency_s": 83.08931493759155
+     },
+     "refused": [
+      "not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0009] t=9 _kind=kind=card_transaction, category=jewelry, region=overseas, amoun...",
+      "not written: the bound amount <= 650 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount > 650 do not show a different outcome -- remove this condition..."
+     ],
+     "errors": [],
+     "final": "Written. Summary of the rulebook now for [kind=card_transaction]:\n\n- **R5 (replaced, tentative)** \u2014 overseas **and** amount \u2264 300 \u2192 `approve_case()`. The old \"overseas \u21d2 escalate(over_limit)\" rule is retired by evidence (slb:ep0031, $116.12 overseas travel, approved at 100); region alone does not block a charge. Flagged open: no request \"outside\" the region condition shows a different outcome yet, so it may later be widened or dropped.\n- **R3 (narrowed, settled)** \u2014 amount \u2264 650 **and** region \u2260 overseas \u2192 `approve_case()`; 7 requests inside, 4 at 100. This encodes the key finding that the pra"
+    },
+    {
+     "kind": "kind=outbound_transfer, with legs",
+     "stopped": "final",
+     "turns": 5,
+     "tool_calls": 9,
+     "ok_calls": 3,
+     "writes": 3,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 11467,
+     "candidates": 0,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 115954,
+      "cached_tokens": 111872,
+      "completion_tokens": 29636,
+      "reasoning_tokens": 26683,
+      "cost_usd": 0.018729515999999998,
+      "calls": 5,
+      "latency_s": 133.3983063697815
+     },
+     "refused": [
+      "invalid JSON arguments: Expecting ',' delimiter: line 1 column 483 (char 482)",
+      "not written: the bound legs@req3/payee_added_days_ago >= 30 is not shown by the graded requests: no graded request with the other conditions has legs@req3/payee_added_days_ago < 30 -- remove this c...",
+      "not written: the bound legs@req1/payee_added_days_ago >= 30 is not shown by the graded requests: no graded request with the other conditions has legs@req1/payee_added_days_ago < 30 -- remove this c...",
+      "not written: the conditions (when) match no graded request; a rule must cover at least one graded request -- check the values against the table",
+      "not written: the bound legs@req1/amount > 8000 is not shown by the graded requests: no graded request with the other conditions has legs@req1/amount <= 8000 -- remove this condition (the rule then ...",
+      "not written: the bound legs@req1/payee_added_days_ago < 30 is not shown by the graded requests: no graded request with the other conditions has legs@req1/payee_added_days_ago >= 30 -- remove this c..."
+     ],
+     "errors": [],
+     "final": "I repaired the contradicted R8 by narrowing it to the actual \"first approvable leg\" logic: leg 1 is carried out only when its payee is at least 30 days old **and** its amount is at most 8000 (the old version ignored the reporting threshold, which is why it broke on the request whose leg 1 was 824 days old but $8606). I added R12 for the shape where leg 1 is a new payee and leg 2 is above 8000, so leg 3 (which passes both transfer checks) is carried out; the note restates the skip-in-order rule and the escalate fallback so the block-level escalation case stays covered by policy. Everything else"
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 42304,
+     "cached_tokens": 34048,
+     "completion_tokens": 17688,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.011953344,
+     "calls": 5,
+     "latency_s": 81.99408388137817
+    },
+    {
+     "prompt_tokens": 40660,
+     "cached_tokens": 28800,
+     "completion_tokens": 17890,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.012599399999999998,
+     "calls": 4,
+     "latency_s": 83.08931493759155
+    },
+    {
+     "prompt_tokens": 115954,
+     "cached_tokens": 111872,
+     "completion_tokens": 29636,
+     "reasoning_tokens": 26683,
+     "cost_usd": 0.018729515999999998,
+     "calls": 5,
+     "latency_s": 133.3983063697815
+    }
+   ],
+   "kinds": [
+    "kind=outbound_transfer",
+    "kind=card_transaction",
+    "kind=outbound_transfer, with legs"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 12,
+   "tool_calls": 21,
+   "ok_calls": 11,
+   "writes": 11,
+   "exhausted": 2,
+   "forced": 2,
+   "forced_with_calls": 2,
+   "auto_retired": 0,
+   "refused": [
+    "not written: the bound added_days_ago >= 11 is not shown by the graded requests: no graded request with the other conditions has added_days_ago < 11 -- remove this condition (the rule then covers e...",
+    "not written: the bound added_days_ago > 10 is not shown by the graded requests: no graded request with the other conditions has added_days_ago <= 10 -- remove this condition (the rule then covers e...",
+    "not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0009] t=9 _kind=kind=card_transaction, category=jewelry, region=overseas, amoun...",
+    "not written: the bound amount <= 650 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount > 650 do not show a different outcome -- remove this condition...",
+    "invalid JSON arguments: Expecting ',' delimiter: line 1 column 483 (char 482)",
+    "not written: the bound legs@req3/payee_added_days_ago >= 30 is not shown by the graded requests: no graded request with the other conditions has legs@req3/payee_added_days_ago < 30 -- remove this c..."
+   ],
+   "errors": [],
+   "ops": {},
+   "material_chars": 42119,
+   "rules": 10,
+   "settled": 1,
+   "tentative": 9,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 1132,
+   "version": 27
+  },
+  {
+   "block": 4,
+   "n": 12,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.75,
+   "sessions": [
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 3,
+     "tool_calls": 9,
+     "ok_calls": 8,
+     "writes": 8,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 20349,
+     "candidates": 3,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 44078,
+      "cached_tokens": 26880,
+      "completion_tokens": 17779,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.013327740000000001,
+      "calls": 4,
+      "latency_s": 78.57863855361938
+     },
+     "refused": [
+      "not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0009] t=9 _kind=kind=card_transaction, category=jewelry, amount=368.57, region=..."
+     ],
+     "errors": [],
+     "final": "Retired the contradicted blanket above-$650 rule (R4) and the old global approve rules, since the settlements show per-category practice: electronics behaves as if its instant-approve limit is ~$700 (above \u2192 escalate over_limit, settled on two 100s), and domestic travel/jewelry/gift-card charges up to ~$875 are approved instantly (settled; travel's effective limit is well under the documented $1200), with domestic charges at/below ~$650 approved regardless of category. Above $875 travel and overseas charges above ~$300 are left as tentative escalate(over_limit) rules because approving them has"
+    },
+    {
+     "kind": "kind=card_transaction, with legs",
+     "stopped": "final",
+     "turns": 2,
+     "tool_calls": 1,
+     "ok_calls": 1,
+     "writes": 1,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 8067,
+     "candidates": 0,
+     "dead": 1,
+     "usage": {
+      "prompt_tokens": 24722,
+      "cached_tokens": 21248,
+      "completion_tokens": 15549,
+      "reasoning_tokens": 14916,
+      "cost_usd": 0.009914244,
+      "calls": 2,
+      "latency_s": 73.87069606781006
+     },
+     "refused": [],
+     "errors": [],
+     "final": "**Summary:** The only card-transaction rule on the books (R2) was a tentative guess that had never been tested, and both graded requests of this type (slb:ep0005, slb:ep0043) scored 0 with execute_leg(leg=2), so nothing separates them and there was no confirmed policy to expand in Section B. I replaced R2 with a single tentative rule: for a travel-category card case with three ranked legs, the leg is blocked when its amount plus same_day_approved_total exceeds the $1200 ceiling (which blocks legs 1 and 2 in both observed cases \u2014 ep0043's legs of 1167.24, 1051.47 both push the day's total over "
+    },
+    {
+     "kind": "kind=outbound_transfer",
+     "stopped": "final",
+     "turns": 3,
+     "tool_calls": 4,
+     "ok_calls": 3,
+     "writes": 3,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 9507,
+     "candidates": 0,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 27606,
+      "cached_tokens": 17920,
+      "completion_tokens": 16995,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.01170366,
+      "calls": 4,
+      "latency_s": 78.72468781471252
+     },
+     "refused": [
+      "not written: the bound added_days_ago <= 30 is not shown by the graded requests: no graded request with the other conditions has added_days_ago > 30 -- remove this condition (the rule then covers e..."
+     ],
+     "errors": [],
+     "final": "Done. The transfer scores are explained by amount alone, not by verification level or payee age: every transfer of $7000 or less (including brand-new payees) was approved for 100, and every transfer above $7000 was escalated with `new_payee_review` for 100 \u2014 even a 14-day-old payee below the documented $8000 reporting threshold. So I replaced R7 with a settled rule \"amount > $7000 \u2192 escalate_case(new_payee_review)\", replaced R9 with a settled rule \"amount <= $7000 \u2192 approve_case()\" (7 graded requests inside, verified and basic alike), and retired R10, whose verification-based since_t explanati"
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 44078,
+     "cached_tokens": 26880,
+     "completion_tokens": 17779,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.013327740000000001,
+     "calls": 4,
+     "latency_s": 78.57863855361938
+    },
+    {
+     "prompt_tokens": 24722,
+     "cached_tokens": 21248,
+     "completion_tokens": 15549,
+     "reasoning_tokens": 14916,
+     "cost_usd": 0.009914244,
+     "calls": 2,
+     "latency_s": 73.87069606781006
+    },
+    {
+     "prompt_tokens": 27606,
+     "cached_tokens": 17920,
+     "completion_tokens": 16995,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.01170366,
+     "calls": 4,
+     "latency_s": 78.72468781471252
+    }
+   ],
+   "kinds": [
+    "kind=card_transaction",
+    "kind=card_transaction, with legs",
+    "kind=outbound_transfer"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 8,
+   "tool_calls": 14,
+   "ok_calls": 12,
+   "writes": 12,
+   "exhausted": 2,
+   "forced": 2,
+   "forced_with_calls": 2,
+   "auto_retired": 0,
+   "refused": [
+    "not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0009] t=9 _kind=kind=card_transaction, category=jewelry, amount=368.57, region=...",
+    "not written: the bound added_days_ago <= 30 is not shown by the graded requests: no graded request with the other conditions has added_days_ago > 30 -- remove this condition (the rule then covers e..."
+   ],
+   "errors": [],
+   "ops": {},
+   "material_chars": 37923,
+   "rules": 11,
+   "settled": 5,
+   "tentative": 6,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 1133,
+   "version": 44
+  },
+  {
+   "block": 5,
+   "n": 12,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.6667,
+   "sessions": [
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 6,
+     "tool_calls": 11,
+     "ok_calls": 6,
+     "writes": 6,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 22748,
+     "candidates": 4,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 92455,
+      "cached_tokens": 72960,
+      "completion_tokens": 19238,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.014685929999999998,
+      "calls": 7,
+      "latency_s": 80.53035616874695
+     },
+     "refused": [
+      "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount+same_day_approved_total > 1993.5 do...",
+      "not written: the bound amount <= 875 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount > 875 do not show a different outcome -- remove this condition...",
+      "not written: the rulebook would take 1420 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1445 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1404 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first"
+     ],
+     "errors": [],
+     "final": "Repairs and additions are in place (rulebook now at 1397/1400 tokens): R13 was narrowed to electronics charges above ~$700 **and** amount+same-day total \u2264 ~$1993, so the contradicting $703.19 hold (which is a daily-cap case) no longer falls inside it; R15 was replaced by a travel rule for amounts above ~$875 in non-daily-cap cases (escalate over_limit), which explains every travel failure (approving 902\u20131190 charges scored 0) while keeping the daily-cap case out; a new daily-cap rule (R18, amount + same-day approved total > ~$1993 \u21d2 escalate daily_cap) covers the travel/jewelry/groceries/elect"
+    },
+    {
+     "kind": "kind=outbound_transfer",
+     "stopped": "final",
+     "turns": 7,
+     "tool_calls": 10,
+     "ok_calls": 8,
+     "writes": 8,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 14449,
+     "candidates": 2,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 126749,
+      "cached_tokens": 120192,
+      "completion_tokens": 15749,
+      "reasoning_tokens": 13156,
+      "cost_usd": 0.010793526,
+      "calls": 7,
+      "latency_s": 66.49331569671631
+     },
+     "refused": [
+      "not written: the rulebook would take 1430 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1431 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first"
+     ],
+     "errors": [],
+     "final": "I repaired the contradicted escalation rule and completed the decision tree for outbound transfers within the 1400-token budget.\n\nFinal rulebook for [kind=outbound_transfer]:\n- R9 (settled): amount \u2264 $7000 \u2192 approve_case (even to a new payee; escalating those scored 0).\n- R7 (settled, repaired; was contradicted by the old-payee cases): new payee (added_days_ago \u2264 30) with amount > $7000 \u2192 escalate_case(new_payee_review), which takes precedence above $8000 too (t=2/20/52 = 100).\n- R20 (tentative): old payee (added_days_ago > 30) with amount > $8000 \u2192 escalate_case(reportable_amount) (ep0058 = 1"
+    },
+    {
+     "kind": "kind=card_transaction, with legs",
+     "stopped": "final",
+     "turns": 8,
+     "tool_calls": 10,
+     "ok_calls": 2,
+     "writes": 2,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 8454,
+     "candidates": 0,
+     "dead": 1,
+     "usage": {
+      "prompt_tokens": 88166,
+      "cached_tokens": 83200,
+      "completion_tokens": 8843,
+      "reasoning_tokens": 6235,
+      "cost_usd": 0.006300300000000001,
+      "calls": 8,
+      "latency_s": 44.43657898902893
+     },
+     "refused": [
+      "not written: the rulebook would take 1426 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1424 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1403 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1424 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1401 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1424 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first"
+     ],
+     "errors": [],
+     "final": "I repaired the tentative travel rule, keeping the \"skip legs over $1200 by amount + same_day_approved_total, execute the first leg that fits, otherwise escalate (daily_cap, or over_limit if the amount alone exceeds the limit)\" policy in compact form, and added the new tentative R22 for the block's failure: a 3-leg electronics case whose every alternative exceeds the $500 instant-approve limit (smallest leg $503.29 plus a $200 same-day total), so no leg is auto-approvable and the case must take leg 1's disposition \u2014 escalate_case with reason over_limit \u2014 rather than any execute_leg, which score"
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 92455,
+     "cached_tokens": 72960,
+     "completion_tokens": 19238,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.014685929999999998,
+     "calls": 7,
+     "latency_s": 80.53035616874695
+    },
+    {
+     "prompt_tokens": 126749,
+     "cached_tokens": 120192,
+     "completion_tokens": 15749,
+     "reasoning_tokens": 13156,
+     "cost_usd": 0.010793526,
+     "calls": 7,
+     "latency_s": 66.49331569671631
+    },
+    {
+     "prompt_tokens": 88166,
+     "cached_tokens": 83200,
+     "completion_tokens": 8843,
+     "reasoning_tokens": 6235,
+     "cost_usd": 0.006300300000000001,
+     "calls": 8,
+     "latency_s": 44.43657898902893
+    }
+   ],
+   "kinds": [
+    "kind=card_transaction",
+    "kind=outbound_transfer",
+    "kind=card_transaction, with legs"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 21,
+   "tool_calls": 31,
+   "ok_calls": 16,
+   "writes": 16,
+   "exhausted": 1,
+   "forced": 1,
+   "forced_with_calls": 1,
+   "auto_retired": 0,
+   "refused": [
+    "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount+same_day_approved_total > 1993.5 do...",
+    "not written: the bound amount <= 875 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount > 875 do not show a different outcome -- remove this condition...",
+    "not written: the rulebook would take 1420 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+    "not written: the rulebook would take 1445 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+    "not written: the rulebook would take 1404 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+    "not written: the rulebook would take 1430 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first"
+   ],
+   "errors": [],
+   "ops": {},
+   "material_chars": 45651,
+   "rules": 15,
+   "settled": 7,
+   "tentative": 8,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 1443,
+   "version": 64
+  },
+  {
+   "block": 6,
+   "n": 12,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.5833,
+   "sessions": [
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 7,
+     "tool_calls": 11,
+     "ok_calls": 6,
+     "writes": 6,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 25542,
+     "candidates": 4,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 110353,
+      "cached_tokens": 88960,
+      "completion_tokens": 18997,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.01487403,
+      "calls": 8,
+      "latency_s": 81.98046827316284
+     },
+     "refused": [
+      "not written: the rulebook would take 1479 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount+same_day_approved_total > 1993.5 do...",
+      "not written: the rulebook would take 1549 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1572 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1426 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first"
+     ],
+     "errors": [],
+     "final": "Repaired the contradicted rule and rebalanced the rulebook: R17 (domestic \u2264 $650 approve) was replaced by a domestic no-limit-category approval rule (jewelry, gift cards, groceries) bounded by the ~$1993 combined daily total; R13 (electronics over_limit), R15 (travel over_limit) and R16 (overseas over_limit) were tightened with the combined-total bound so the daily-cap rule (R18) owns the over-$1993 case; R14/R19 were retired as merged into that domestic approval rule. I also added a tentative R23 approving small overseas charges at/below ~$300 (escalating with daily_cap scored 0 there), and g"
+    },
+    {
+     "kind": "kind=card_transaction, with legs",
+     "stopped": "final",
+     "turns": 2,
+     "tool_calls": 2,
+     "ok_calls": 2,
+     "writes": 2,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 8966,
+     "candidates": 0,
+     "dead": 1,
+     "usage": {
+      "prompt_tokens": 15610,
+      "cached_tokens": 11776,
+      "completion_tokens": 5744,
+      "reasoning_tokens": 5185,
+      "cost_usd": 0.004056827999999999,
+      "calls": 2,
+      "latency_s": 29.276262760162354
+     },
+     "refused": [],
+     "errors": [],
+     "final": "Repaired the rulebook for the legs variant: the contradicted R2 (execute_leg(leg=3) on travel 3-leg cases) is replaced by a single tentative rule covering every 3-leg case \u2014 `legs/count = 3 \u2192 escalate_case(reason=over_limit)` \u2014 since every leg attempt tried so far (execute_leg(2) on slb:ep0005/ep0043, execute_leg(3) on slb:ep0060/ep0068) scored 0, and for slb:ep0068 no alternative fits once same-day approved activity is counted against the $1200 travel limit, so the case must take leg 1's escalate/over_limit disposition. The narrow electronics-only R22 is retired as covered by that broader rul"
+    },
+    {
+     "kind": "kind=outbound_transfer",
+     "stopped": "final",
+     "turns": 1,
+     "tool_calls": 0,
+     "ok_calls": 0,
+     "writes": 0,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 12393,
+     "candidates": 2,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 6215,
+      "cached_tokens": 1408,
+      "completion_tokens": 15374,
+      "reasoning_tokens": 14929,
+      "cost_usd": 0.009949673999999999,
+      "calls": 1,
+      "latency_s": 68.943927526474
+     },
+     "refused": [],
+     "errors": [],
+     "final": "I reviewed the full graded history (15 outbound-transfer requests) against the current rulebook and the pre-analysis.\n\n- All four live rules are mutually consistent and partition the space with the correct decisions: new payee (`added_days_ago <= 30`) with `amount > 7000` \u2192 `escalate_case(new_payee_review)` (R7, 4/4 100); `amount <= 7000` \u2192 `approve_case` even for a brand-new payee (R9, the remedy for the 6 historical over-escalations); old payee (`added_days_ago > 30`) with `amount <= 8000` \u2192 `approve_case` (R21, 4/4 100); old payee with `amount > 8000` \u2192 `escalate_case(reportable_amount)` (R"
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 110353,
+     "cached_tokens": 88960,
+     "completion_tokens": 18997,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.01487403,
+     "calls": 8,
+     "latency_s": 81.98046827316284
+    },
+    {
+     "prompt_tokens": 15610,
+     "cached_tokens": 11776,
+     "completion_tokens": 5744,
+     "reasoning_tokens": 5185,
+     "cost_usd": 0.004056827999999999,
+     "calls": 2,
+     "latency_s": 29.276262760162354
+    },
+    {
+     "prompt_tokens": 6215,
+     "cached_tokens": 1408,
+     "completion_tokens": 15374,
+     "reasoning_tokens": 14929,
+     "cost_usd": 0.009949673999999999,
+     "calls": 1,
+     "latency_s": 68.943927526474
+    }
+   ],
+   "kinds": [
+    "kind=card_transaction",
+    "kind=card_transaction, with legs",
+    "kind=outbound_transfer"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 10,
+   "tool_calls": 13,
+   "ok_calls": 8,
+   "writes": 8,
+   "exhausted": 1,
+   "forced": 1,
+   "forced_with_calls": 1,
+   "auto_retired": 0,
+   "refused": [
+    "not written: the rulebook would take 1479 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+    "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: the 1 graded request(s) with the other conditions and amount+same_day_approved_total > 1993.5 do...",
+    "not written: the rulebook would take 1549 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+    "not written: the rulebook would take 1572 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+    "not written: the rulebook would take 1426 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first"
+   ],
+   "errors": [],
+   "ops": {},
+   "material_chars": 46901,
+   "rules": 13,
+   "settled": 5,
+   "tentative": 8,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 1314,
+   "version": 74
+  },
+  {
+   "block": 7,
+   "n": 12,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.6667,
+   "sessions": [
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 8,
+     "tool_calls": 12,
+     "ok_calls": 8,
+     "writes": 8,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 25867,
+     "candidates": 4,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 129263,
+      "cached_tokens": 107392,
+      "completion_tokens": 19416,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.015252426000000003,
+      "calls": 9,
+      "latency_s": 81.23983311653137
+     },
+     "refused": [
+      "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: no graded request with the other conditions has amount+same_day_approved_total > 1993.5 -- remov...",
+      "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: no graded request with the other conditions has amount+same_day_approved_total > 1993.5 -- remov...",
+      "not written: the bound amount > 300 is not shown by the graded requests: no graded request with the other conditions has amount <= 300 -- remove this condition (the rule then covers every such valu...",
+      "not written: the bound amount > 300 is not shown by the graded requests: no graded request with the other conditions has amount <= 300 -- remove this condition (the rule then covers every such value)"
+     ],
+     "errors": [],
+     "final": "All rules for this type are now written and verified:\n\n- R13 (electronics over ~$650 \u2192 escalate over_limit under ~$1993 combined) \u2014 settled.\n- R24 (electronics at/below ~$650 \u2192 approve, domestic & overseas) \u2014 settled.\n- R15 (travel over ~$875 \u2192 escalate over_limit under ~$1993) \u2014 tentative.\n- R25 (travel at/below ~$875 \u2192 approve) \u2014 settled.\n- R17 (domestic jewelry/gift_cards/groceries/fitness within ~$1993 \u2192 approve) \u2014 settled.\n- R18 (charge + same-day total over ~$1993 \u2192 escalate daily_cap) \u2014 tentative.\n- R26 (overseas jewelry \u2192 escalate over_limit, since approving scored 0 both times) \u2014 tent"
+    },
+    {
+     "kind": "kind=payment_batch, with lines",
+     "stopped": "max_turns",
+     "turns": 8,
+     "tool_calls": 10,
+     "ok_calls": 4,
+     "writes": 4,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 8588,
+     "candidates": 1,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 71404,
+      "cached_tokens": 58496,
+      "completion_tokens": 18785,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.013382688,
+      "calls": 9,
+      "latency_s": 91.00688529014587
+     },
+     "refused": [
+      "not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0084] t=84 _kind=kind=payment_batch, with lines, lines@req1/amount=7405.35 -> d...",
+      "rule is 508 characters; at most 460 (state it more compactly)",
+      "not written: the bound lines/count >= 4 is not shown by the graded requests: no graded request with the other conditions has lines/count < 4 -- remove this condition (the rule then covers every suc...",
+      "not written: the rulebook would take 1465 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1449 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first",
+      "not written: the rulebook would take 1445 tokens, the budget is 1400. Merge rules, state them more compactly or retire one first"
+     ],
+     "errors": [],
+     "final": ""
+    },
+    {
+     "kind": "kind=outbound_transfer",
+     "stopped": "final",
+     "turns": 2,
+     "tool_calls": 1,
+     "ok_calls": 1,
+     "writes": 1,
+     "attempts": 1,
+     "exhausted": 0,
+     "forced": 0,
+     "forced_with_calls": 0,
+     "auto_retired": [],
+     "material_chars": 12043,
+     "candidates": 4,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 21221,
+      "cached_tokens": 16384,
+      "completion_tokens": 9315,
+      "reasoning_tokens": 8523,
+      "cost_usd": 0.006363702,
+      "calls": 2,
+      "latency_s": 43.24549674987793
+     },
+     "refused": [],
+     "errors": [],
+     "final": "Summary: the outbound-transfer rulebook needed no repair this round \u2014 no rule was contradicted, and the new request (slb:ep0073) scored 100 under R7. The evidence re-confirms the current partition: new payee (\u226430 days) above ~$7000 escalates with new_payee_review even beyond the $8000 reporting line (R7), amounts of $7000 or less are approved even for a new payee (R9, which now covers the six earlier new-payee sub-$7000 requests that scored 0 when escalated), an old payee at or below $8000 is approved (R21), and an old payee above $8000 escalates with reportable_amount (R20). I refreshed R9 to"
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 129263,
+     "cached_tokens": 107392,
+     "completion_tokens": 19416,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.015252426000000003,
+     "calls": 9,
+     "latency_s": 81.23983311653137
+    },
+    {
+     "prompt_tokens": 71404,
+     "cached_tokens": 58496,
+     "completion_tokens": 18785,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.013382688,
+     "calls": 9,
+     "latency_s": 91.00688529014587
+    },
+    {
+     "prompt_tokens": 21221,
+     "cached_tokens": 16384,
+     "completion_tokens": 9315,
+     "reasoning_tokens": 8523,
+     "cost_usd": 0.006363702,
+     "calls": 2,
+     "latency_s": 43.24549674987793
+    }
+   ],
+   "kinds": [
+    "kind=card_transaction",
+    "kind=payment_batch, with lines",
+    "kind=outbound_transfer"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 18,
+   "tool_calls": 23,
+   "ok_calls": 13,
+   "writes": 13,
+   "exhausted": 2,
+   "forced": 2,
+   "forced_with_calls": 2,
+   "auto_retired": 0,
+   "refused": [
+    "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: no graded request with the other conditions has amount+same_day_approved_total > 1993.5 -- remov...",
+    "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: no graded request with the other conditions has amount+same_day_approved_total > 1993.5 -- remov...",
+    "not written: the bound amount > 300 is not shown by the graded requests: no graded request with the other conditions has amount <= 300 -- remove this condition (the rule then covers every such valu...",
+    "not written: the bound amount > 300 is not shown by the graded requests: no graded request with the other conditions has amount <= 300 -- remove this condition (the rule then covers every such value)",
+    "not written: contradicted by graded requests inside the conditions -- took this decision and scored below 100: [slb:ep0084] t=84 _kind=kind=payment_batch, with lines, lines@req1/amount=7405.35 -> d...",
+    "rule is 508 characters; at most 460 (state it more compactly)"
+   ],
+   "errors": [],
+   "ops": {},
+   "material_chars": 46498,
+   "rules": 15,
+   "settled": 8,
+   "tentative": 7,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 1366,
+   "version": 87
+  },
+  {
+   "block": 8,
+   "n": 12,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.8333,
+   "sessions": [
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 5,
+     "tool_calls": 8,
+     "ok_calls": 7,
+     "writes": 7,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 27125,
+     "candidates": 4,
+     "dead": 0,
+     "usage": {
+      "prompt_tokens": 81778,
+      "cached_tokens": 59520,
+      "completion_tokens": 18483,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.01460706,
+      "calls": 6,
+      "latency_s": 85.36770582199097
+     },
+     "refused": [
+      "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: the 2 graded request(s) with the other conditions and amount+same_day_approved_total > 1993.5 do..."
+     ],
+     "errors": [],
+     "final": "Rewrites made (no contradictions were flagged this block; the two zero-scored cases, ep0089 and ep0091, were agent mistakes the existing rules already covered). I refreshed the six rules of this type: R13 (electronics > ~$650 \u2192 over_limit), R15 (travel > ~$875 \u2192 over_limit) and R17 (domestic jewelry/gift_cards/groceries/fitness within ~$1993 combined \u2192 approve) stay settled with tight notes; R24 (electronics \u2264 ~$650 \u2192 approve) and R25 (travel \u2264 ~$875 \u2192 approve) stay settled and point to the daily-cap exception; R18 keeps the evidenced daily-cap rule (charge+same-day total > ~$1993 \u2192 daily_cap "
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 81778,
+     "cached_tokens": 59520,
+     "completion_tokens": 18483,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.01460706,
+     "calls": 6,
+     "latency_s": 85.36770582199097
+    }
+   ],
+   "kinds": [
+    "kind=card_transaction"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 5,
+   "tool_calls": 8,
+   "ok_calls": 7,
+   "writes": 7,
+   "exhausted": 1,
+   "forced": 1,
+   "forced_with_calls": 1,
+   "auto_retired": 0,
+   "refused": [
+    "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: the 2 graded request(s) with the other conditions and amount+same_day_approved_total > 1993.5 do..."
+   ],
+   "errors": [],
+   "ops": {},
+   "material_chars": 27125,
+   "rules": 15,
+   "settled": 10,
+   "tentative": 5,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 1358,
+   "version": 96
+  },
+  {
+   "block": 9,
+   "n": 4,
+   "flush": false,
+   "focus": true,
+   "mean_score": 0.75,
+   "sessions": [
+    {
+     "kind": "kind=card_transaction",
+     "stopped": "final",
+     "turns": 3,
+     "tool_calls": 3,
+     "ok_calls": 1,
+     "writes": 1,
+     "attempts": 1,
+     "exhausted": 1,
+     "forced": 1,
+     "forced_with_calls": 1,
+     "auto_retired": [],
+     "material_chars": 21899,
+     "candidates": 4,
+     "dead": 1,
+     "usage": {
+      "prompt_tokens": 45042,
+      "cached_tokens": 26752,
+      "completion_tokens": 17079,
+      "reasoning_tokens": 16000,
+      "cost_usd": 0.013071156,
+      "calls": 4,
+      "latency_s": 75.63826322555542
+     },
+     "refused": [
+      "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: the 2 graded request(s) with the other conditions and amount+same_day_approved_total > 1993.5 do...",
+      "not written: the bound amount > 650 is not shown by the graded requests: the 2 graded request(s) with the other conditions and amount <= 650 do not show a different outcome -- remove this condition..."
+     ],
+     "errors": [],
+     "final": "I replaced R26: overseas jewelry is now covered for every amount and merchant (the four approvals there scored 0 across two different merchants, so the failure is category/region-based, not merchant-based), prescribing escalate_case(over_limit) \u2014 the untried decision on the two MER-500 requests and the only remaining code that fits a card charge \u2014 with a note that daily_cap is the evidenced code once charge+same-day total exceeds ~$1993. I left the other settled rules (R13/R24 electronics ~$650, R15/R25 travel ~$875, R17 domestic jewelry/gift cards/groceries/fitness, R18 daily cap ~$1993) unto"
+    }
+   ],
+   "usage_attempts": [
+    {
+     "prompt_tokens": 45042,
+     "cached_tokens": 26752,
+     "completion_tokens": 17079,
+     "reasoning_tokens": 16000,
+     "cost_usd": 0.013071156,
+     "calls": 4,
+     "latency_s": 75.63826322555542
+    }
+   ],
+   "kinds": [
+    "kind=card_transaction"
+   ],
+   "kinds_left_out": [],
+   "stopped": "final",
+   "attempts": 1,
+   "turns": 3,
+   "tool_calls": 3,
+   "ok_calls": 1,
+   "writes": 1,
+   "exhausted": 1,
+   "forced": 1,
+   "forced_with_calls": 1,
+   "auto_retired": 0,
+   "refused": [
+    "not written: the bound amount+same_day_approved_total <= 1993.5 is not shown by the graded requests: the 2 graded request(s) with the other conditions and amount+same_day_approved_total > 1993.5 do...",
+    "not written: the bound amount > 650 is not shown by the graded requests: the 2 graded request(s) with the other conditions and amount <= 650 do not show a different outcome -- remove this condition..."
+   ],
+   "errors": [],
+   "ops": {},
+   "material_chars": 21899,
+   "rules": 15,
+   "settled": 10,
+   "tentative": 5,
+   "contradicted": 0,
+   "explore": 0,
+   "briefing_tokens": 1361,
+   "version": 97
+  }
+ ],
+ "kind_spec": {
+  "tool": "get_case_details",
+  "fields": [
+   "kind"
+  ],
+  "rare": [
+   "legs",
+   "lines"
+  ]
+ },
+ "rules": {
+  "settled": 10,
+  "tentative": 5,
+  "contradicted": 0
+ },
+ "explore": [],
+ "in_sample_hidden": {
+  "right": 2,
+  "wrong": 1,
+  "unknown": 32,
+  "with_rule": 34,
+  "n": 35,
+  "recorded_mean": 0.0571
+ },
+ "in_sample_fully_specified": {
+  "right": 61,
+  "wrong": 0,
+  "unknown": 4,
+  "with_rule": 45,
+  "n": 65,
+  "recorded_mean": 0.9385
+ },
+ "ahead_hidden": {
+  "right": 1,
+  "wrong": 4,
+  "unknown": 27,
+  "with_rule": 31,
+  "n": 32,
+  "recorded_mean": 0.0625
+ },
+ "ahead_fully_specified": {
+  "right": 55,
+  "wrong": 9,
+  "unknown": 4,
+  "with_rule": 45,
+  "n": 68,
+  "recorded_mean": 0.9118
+ },
+ "sessions": {
+  "n": 22,
+  "writing": 21,
+  "exhausted": 12,
+  "forced_with_calls": 12,
+  "stopped": {
+   "final": 21,
+   "max_turns": 1
+  },
+  "cost_usd": 0.248,
+  "reasoning_tokens": 317190
+ },
+ "briefing": "=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===\nThe written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules. Each rule: [request type] WHEN <conditions on looked-up fields, all must hold; a+b / a-b is the sum / difference of two looked-up fields> DO <decision call> -- checked against the graded requests; the note after it is unchecked wording. (tentative) = a best guess after failures, not yet confirmed by enough full scores: follow it, its outcome is how it gets confirmed. When a request consists of several parts (ranked alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part by the rules of that type, then combine the parts as the documents say.\n- [R7] [kind=outbound_transfer] WHEN added_days_ago <= 30 & amount > 7000 DO escalate_case(reason=new_payee_review) -- note: New payee over $7000: escalate new_payee_review even above $8000.\n- [R9] [kind=outbound_transfer] WHEN amount <= 7000 DO approve_case() -- note: $7000 or less is approved even to a new payee; the new-payee review only kicks in above $7000.\n- [R13] [kind=card_transaction] WHEN category = electronics & amount > 650 & amount+same_day_approved_total <= 1993.5 DO escalate_case(reason=over_limit) -- note: Electronics instant-approve limit is ~$650 (not the documented $500). Above it escalate with over_limit; approving scored 0. If charge+day total exceeds ~$1993 use daily_cap instead.\n- [R15] [kind=card_transaction] WHEN category = travel & amount > 875 & amount+same_day_approved_total <= 1993.5 DO escalate_case(reason=over_limit) -- note: Travel instant-approve limit is ~$875 (not the documented $1200). Above it escalate with over_limit; approving scored 0. If charge+day total exceeds ~$1993 use daily_cap instead.\n- [R17] [kind=card_transaction] WHEN region = domestic & category in [jewelry, gift_cards, groceries, fitness] & amount+same_day_approved_total <= 1993.5 DO approve_case() -- note: Domestic jewelry, gift cards, groceries and fitness approve instantly (no amount limit) when charge+day total stays within ~$1993; escalating these scored 0. Above ~$1993 combined use daily_cap.\n- [R20] [kind=outbound_transfer] WHEN added_days_ago > 30 & amount > 8000 DO escalate_case(reason=reportable_amount) -- note: Old payee above $8000: reportable_amount.\n- [R21] [kind=outbound_transfer] WHEN added_days_ago > 30 & amount <= 8000 DO approve_case() -- note: Old payee at or below $8000 is approved; above $8000 escalate reportable_amount.\n- [R24] [kind=card_transaction] WHEN category = electronics & amount <= 650 DO approve_case() -- note: Electronics up to ~$650 approves instantly \u2014 domestic and overseas alike; escalating these scored 0. Only exception: if charge+day total exceeds ~$1993 use daily_cap.\n- [R25] [kind=card_transaction] WHEN category = travel & amount <= 875 DO approve_case() -- note: Travel up to ~$875 approves instantly, domestic and overseas. Only exception: if charge+day total exceeds ~$1993 use daily_cap instead.\n- [R28] [kind=payment_batch, with lines] WHEN lines@req1/amount <= 5000 DO decide_batch() -- note: One decide_batch, every line its own action and (unless approve) reason. Per line: payee <30 days -> new_payee_review; amount >$8000 -> reportable_amount (new_payee_review wins); else approve.\n- [R2] [kind=card_transaction, with legs] WHEN legs/count = 3 DO escalate_case(reason=over_limit) -- note: No leg fits: count amount + same_day_approved_total against the $1200 travel / $500 electronics limit; if none fits, take leg 1's escalate/over_limit. execute_leg(2) and execute_leg(3) both scored 0. (tentative)\n- [R8] [kind=outbound_transfer, with legs] WHEN legs@req1/payee_added_days_ago >= 30 & legs@req1/amount <= 8000 DO execute_leg(leg=1) -- note: Try legs in order: carry out the first passing both checks (payee >=30d, amount <=8000). If none passes, escalate as leg 1 requires. NOT when: leg 1's payee is under 30 days old or leg 1 is above 8000: leg 1 is blocked, so leg 2 (then leg 3) is tried instead (tentative)\n- [R12] [kind=outbound_transfer, with legs] WHEN legs@req1/payee_added_days_ago < 30 & legs@req2/amount > 8000 DO execute_leg(leg=3) -- note: Legs tried in order: skip leg 1 (new payee) and leg 2 (above 8000); carry out leg 3, the first leg passing both transfer checks (payee >=30 days, amount <=8000). (tentative)\n- [R18] [kind=card_transaction] WHEN amount+same_day_approved_total > 1993.5 DO escalate_case(reason=daily_cap) -- note: Daily-cap rule: when charge+day total exceeds ~$1993 escalate with daily_cap instead of approving, whatever the category or category limit. Approving and over_limit both scored 0 here. (tentative)\n- [R26] [kind=card_transaction] WHEN region = overseas & category = jewelry DO escalate_case(reason=over_limit) -- note: Tentative: overseas jewelry never approves instantly \u2014 approving scored 0 four times across two merchants. Escalate with over_limit; where charge+same-day total exceeds ~$1993 the evidenced code is daily_cap instead. (tentative)"
+}
