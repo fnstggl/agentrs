@@ -1,271 +1,925 @@
 {
- "commit": "8da0ac5266f0cb22ce2441790e884622319a6f9e",
+ "commit": "6618b1a29a7137ff653eff82ef3f2507b2a26036",
  "src_dirty": false,
- "ts": "2026-12-12T00:08:49Z",
+ "ts": "2026-12-13T03:06:59Z",
  "requirements": [
   {
    "id": "EX-1",
    "area": "examples",
    "title": "Every eligible successful episode yields an example record or an explicit dedup association",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py",
+     "exit": 0,
+     "seconds": 21.1,
+     "output_sha256": "7aa2a084d8b1d6784e7f5f0dbc9d89af5d257d86203b175b52777f01bce926ca",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 30 passed, 1 warning in 20.74s | tests/swm2/experience/test_experience_pipeline.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 20.74s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py",
+     "exit": 0,
+     "seconds": 20.9,
+     "output_sha256": "1f3f4ea8638428b19e1cad5abbedb9aad0dde91529725e8f83e23abdeac3ddd0",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 12 passed, 1 warning in 18.12s | tests/swm2/experience/test_experience_system.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n12 passed, 1 warning in 18.12s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py",
+     "exit": 77,
+     "seconds": 173.2,
+     "output_sha256": "72398b8158572943b88849778ddb7b69573620040292d81b6174e53a5fc8829b",
+     "tail": "BLOCKED: 9 test(s) of this target were skipped on this host (partial run: 85 passed) | pytest exit 0 | tests/swm2/audit: 64 passed, 4 skipped, 1 warning in 149.51s (0:02:29) || tests/swm2/audit2: 21 passed, 5 skipped, 1 warning in 22.50s | tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py\n3/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n64 passed, 4 skipped, 1 warning in 149.51s (0:02:29)\n\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 5 skipped, 1 warning in 22.50s\n\n\n"
+    },
+    {
+     "dim": "empirical",
+     "cmd": "python3 acceptance/checkers/res.py xp_live",
+     "exit": 78,
+     "seconds": 0.1,
+     "output_sha256": "255343e1a22a1357abb5df645ac883a2cb452bb7fe1972f2375be30a6a4debf0",
+     "tail": "[xp_live] EX-1: in the live banking_l1 streams every full-score serving episode has an experience record created or\n    an explicit association with a retained one.\nok   p3x_slb_full_m1 R2B: 318 full-score serving episodes, 0 with no record and no queued job, 14 logged as 'pending'\nok   p3x_slb_full_m1 R2BS: 321 full-score serving episodes, 0 with no record and no queued job, 0 logged as 'pending'\nok   p3x_slb_full_m2 R2B: 317 full-score serving episodes, 0 with no record and no queued job, 18 logged as 'pending'\nok   p3x_slb_full_m2 R2BS: 316 full-score serving episodes, 0 with no record and no queued job, 0 logged as 'pending'\nPENDING: 32 full-score episodes (R2B streams) were logged while their extraction job was still queued; no committed artifact (a pipeline audit of those system roots) shows the jobs completed. Run the experience audit on the archived systems to settle this.\n"
+    }
+   ]
   },
   {
    "id": "EX-2",
    "area": "examples",
    "title": "Acquisition is programmatic: survives L2 turn exhaustion, malformed LLM output, no LLM at all",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "FAIL",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "f100dd08f0a22bc0271973f35e41ccd59b8ddcab2bb1cb31535507916e1fdb60",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 30 passed, 1 warning in 20.74s | tests/swm2/experience/test_experience_pipeline.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 20.74s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "251cedb94ba4fafa3476f53e3cb2290a80a70c349fc6f4ac1d3bf81ecaa12a5a",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 12 passed, 1 warning in 18.12s | tests/swm2/experience/test_experience_system.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n12 passed, 1 warning in 18.12s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_hardening.py",
+     "exit": 1,
+     "seconds": 50.8,
+     "output_sha256": "4cd3b85cff2830ad00ec33e5ebb49262fe3eeb67606d64a8789125fb9c127416",
+     "tail": "FAIL | pytest exit 1 | tests/swm2/experience: 1 failed, 56 passed, 1 warning in 50.10s | tests/swm2/experience/test_experience_hardening.py\ne-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/swm2/experience/test_experience_hardening.py::test_step_with_learn_false_stores_no_experience\n1 failed, 56 passed, 1 warning in 50.10s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "68a420ce77a87850942eb28ab7ac79b27889030726f2c1979b9c514cbf833aa0",
+     "tail": "BLOCKED: 9 test(s) of this target were skipped on this host (partial run: 85 passed) | pytest exit 0 | tests/swm2/audit: 64 passed, 4 skipped, 1 warning in 149.51s (0:02:29) || tests/swm2/audit2: 21 passed, 5 skipped, 1 warning in 22.50s | tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py\n3/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n64 passed, 4 skipped, 1 warning in 149.51s (0:02:29)\n\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 5 skipped, 1 warning in 22.50s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "EX-3",
    "area": "examples",
    "title": "Durable idempotent job queue: process death / duplicate events lose and duplicate nothing",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "FAIL",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "f100dd08f0a22bc0271973f35e41ccd59b8ddcab2bb1cb31535507916e1fdb60",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 30 passed, 1 warning in 20.74s | tests/swm2/experience/test_experience_pipeline.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 20.74s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "251cedb94ba4fafa3476f53e3cb2290a80a70c349fc6f4ac1d3bf81ecaa12a5a",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 12 passed, 1 warning in 18.12s | tests/swm2/experience/test_experience_system.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n12 passed, 1 warning in 18.12s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_hardening.py tests/swm2/experience/test_experience_audit2.py",
+     "exit": 1,
+     "seconds": 77.1,
+     "output_sha256": "7f17adcede7940abb839968cb262f734bbfe679468c1eef6655bef055d44be30",
+     "tail": "FAIL | pytest exit 1 | tests/swm2/experience: 1 failed, 76 passed, 1 warning in 74.80s (0:01:14) | tests/swm2/experience/test_experience_hardening.py tests/swm2/experience/test_experience_audit2.py\n/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/swm2/experience/test_experience_hardening.py::test_step_with_learn_false_stores_no_experience\n1 failed, 76 passed, 1 warning in 74.80s (0:01:14)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "68a420ce77a87850942eb28ab7ac79b27889030726f2c1979b9c514cbf833aa0",
+     "tail": "BLOCKED: 9 test(s) of this target were skipped on this host (partial run: 85 passed) | pytest exit 0 | tests/swm2/audit: 64 passed, 4 skipped, 1 warning in 149.51s (0:02:29) || tests/swm2/audit2: 21 passed, 5 skipped, 1 warning in 22.50s | tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py\n3/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n64 passed, 4 skipped, 1 warning in 149.51s (0:02:29)\n\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 5 skipped, 1 warning in 22.50s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "EX-4",
    "area": "examples",
    "title": "Examples are grounded: every claim resolves to source transitions; unsupported claims rejected",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "f100dd08f0a22bc0271973f35e41ccd59b8ddcab2bb1cb31535507916e1fdb60",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 30 passed, 1 warning in 20.74s | tests/swm2/experience/test_experience_pipeline.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 20.74s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "251cedb94ba4fafa3476f53e3cb2290a80a70c349fc6f4ac1d3bf81ecaa12a5a",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 12 passed, 1 warning in 18.12s | tests/swm2/experience/test_experience_system.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n12 passed, 1 warning in 18.12s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_audit2.py",
+     "exit": 0,
+     "seconds": 17.4,
+     "output_sha256": "c9476e452da7f4d458905b45f98d2c2d0c8037fd95d61f78e71769647afb729c",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 20 passed, 1 warning in 16.78s | tests/swm2/experience/test_experience_audit2.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n20 passed, 1 warning in 16.78s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "68a420ce77a87850942eb28ab7ac79b27889030726f2c1979b9c514cbf833aa0",
+     "tail": "BLOCKED: 9 test(s) of this target were skipped on this host (partial run: 85 passed) | pytest exit 0 | tests/swm2/audit: 64 passed, 4 skipped, 1 warning in 149.51s (0:02:29) || tests/swm2/audit2: 21 passed, 5 skipped, 1 warning in 22.50s | tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py\n3/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n64 passed, 4 skipped, 1 warning in 149.51s (0:02:29)\n\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 5 skipped, 1 warning in 22.50s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "EX-5",
    "area": "examples",
    "title": "Reusable experience is parameterized (no task-specific identifiers in the pattern)",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "f100dd08f0a22bc0271973f35e41ccd59b8ddcab2bb1cb31535507916e1fdb60",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 30 passed, 1 warning in 20.74s | tests/swm2/experience/test_experience_pipeline.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 20.74s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "251cedb94ba4fafa3476f53e3cb2290a80a70c349fc6f4ac1d3bf81ecaa12a5a",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 12 passed, 1 warning in 18.12s | tests/swm2/experience/test_experience_system.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n12 passed, 1 warning in 18.12s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_decision.py",
+     "exit": 0,
+     "seconds": 23.9,
+     "output_sha256": "94e1f8af9164e84804ae1f7e1651533938789f809e1f61ae12ff9254fcd6b06f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 21 passed, 1 warning in 22.58s | tests/swm2/experience/test_experience_decision.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 1 warning in 22.58s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py",
+     "exit": 77,
+     "seconds": 0.2,
+     "output_sha256": "68a420ce77a87850942eb28ab7ac79b27889030726f2c1979b9c514cbf833aa0",
+     "tail": "BLOCKED: 9 test(s) of this target were skipped on this host (partial run: 85 passed) | pytest exit 0 | tests/swm2/audit: 64 passed, 4 skipped, 1 warning in 149.51s (0:02:29) || tests/swm2/audit2: 21 passed, 5 skipped, 1 warning in 22.50s | tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py\n3/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n64 passed, 4 skipped, 1 warning in 149.51s (0:02:29)\n\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 5 skipped, 1 warning in 22.50s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "EX-6",
    "area": "examples",
    "title": "Failed episodes with causal information yield labelled negative examples",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_decision.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "5ca643e29d4ffa06083ca968c722d064911b240a6ffa4d77423fdb0374bf4fec",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 21 passed, 1 warning in 22.58s | tests/swm2/experience/test_experience_decision.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 1 warning in 22.58s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "251cedb94ba4fafa3476f53e3cb2290a80a70c349fc6f4ac1d3bf81ecaa12a5a",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 12 passed, 1 warning in 18.12s | tests/swm2/experience/test_experience_system.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n12 passed, 1 warning in 18.12s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/res.py xp_neg_live",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "03e6d8a8e50bb958812be7d9083ea9194b49f59d57c1aeccf791ee9643411c7b",
+     "tail": "[xp_neg_live] EX-6: failed live episodes produced labelled negative records.\nok   33 failed live serving episodes carry a negative experience label\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "68a420ce77a87850942eb28ab7ac79b27889030726f2c1979b9c514cbf833aa0",
+     "tail": "BLOCKED: 9 test(s) of this target were skipped on this host (partial run: 85 passed) | pytest exit 0 | tests/swm2/audit: 64 passed, 4 skipped, 1 warning in 149.51s (0:02:29) || tests/swm2/audit2: 21 passed, 5 skipped, 1 warning in 22.50s | tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py\n3/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n64 passed, 4 skipped, 1 warning in 149.51s (0:02:29)\n\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n21 passed, 5 skipped, 1 warning in 22.50s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "EX-7",
    "area": "examples",
    "title": "Historical missed examples backfilled from real trajectories",
    "status": {
-    "implemented": "UNVERIFIED",
+    "implemented": "PASS",
     "integrated": "N/A",
-    "functional": "UNVERIFIED",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "f100dd08f0a22bc0271973f35e41ccd59b8ddcab2bb1cb31535507916e1fdb60",
+     "tail": "PASS | pytest exit 0 | tests/swm2/experience: 30 passed, 1 warning in 20.74s | tests/swm2/experience/test_experience_pipeline.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 20.74s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py backfill",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "450e8696c1b9c64410c11b309d35e1a0aeff537ccee99c37e5e68a26c1277be5",
+     "tail": "[backfill] EX-7: historical episodes of two real stores re-extracted; every full-score episode accounted for.\nok   audit_system.json: audit ok, no violations\nok   audit_system.json: accounted {'association': 0, 'own': 11, 'skip': 0} == full-score episodes 11\nok   audit_system.json: jobs {'extract:done': 40}\nok   audit_system_R1.json: audit ok, no violations\nok   audit_system_R1.json: accounted {'association': 0, 'own': 15, 'skip': 0} == full-score episodes 15\nok   audit_system_R1.json: jobs {'extract:done': 52}\n"
+    }
+   ]
   },
   {
    "id": "EX-8",
    "area": "examples",
    "title": "Lifecycle on real tasks: experience -> example -> retrieval -> use on a different task -> verified outcome",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "BLOCKED",
     "functional": "UNVERIFIED",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_selection.py tests/swm2/control/test_control_decision.py",
+     "exit": 0,
+     "seconds": 108.8,
+     "output_sha256": "e1c5406c6c505b5714667f659d5b3e6cfe42e0ab3958dfee933a248d21085367",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 60 passed, 1 warning in 105.63s (0:01:45) | tests/swm2/control/test_control_selection.py tests/swm2/control/test_control_decision.py\n........................             [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n60 passed, 1 warning in 105.63s (0:01:45)\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py --vm tests/swm2/slb3",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "bc0f5c13079c66fe83daaa56930331677104208ac696e41da90e69aa4a2497fb",
+     "tail": "BLOCKED (registered, not run): needs the Linux VM (scripts/vm/run.sh); set SWM_ACCEPT_VM=1 to run. targets: tests/swm2/slb3\n"
+    }
+   ]
   },
   {
    "id": "SK-1",
    "area": "skills",
    "title": "Restricted capability-based skill backend executes on macOS and Linux without host exec of generated code",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_semantics.py tests/swm2/skills/test_swm3_interp_backends.py",
+     "exit": 0,
+     "seconds": 12.3,
+     "output_sha256": "ede1df04f2659022056b9d699851aa417480b7eee0123dc632d51c08ccd17cd9",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 38 passed, 1 warning in 11.03s | tests/swm2/skills/test_swm3_interp_semantics.py tests/swm2/skills/test_swm3_interp_backends.py\n.............                                   [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n38 passed, 1 warning in 11.03s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_e2e.py tests/swm2/skills/test_swm3_mining.py",
+     "exit": 0,
+     "seconds": 12.5,
+     "output_sha256": "36b9cc08d4e15b5978db671988684bc6c922fbca8d1165f421f6f460c270d08e",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 6 passed, 1 warning in 11.55s | tests/swm2/skills/test_swm3_interp_e2e.py tests/swm2/skills/test_swm3_mining.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n6 passed, 1 warning in 11.55s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_adversarial.py tests/swm2/skills/test_swm3_interp_repairs.py tests/swm2/skills/test_swm3_interp_repairs2.py",
+     "exit": 0,
+     "seconds": 138.3,
+     "output_sha256": "3d43856dee1e20003881ad18eca9ab698cd2df0bd32b79616266d09bc50b94f3",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 1039 passed, 1 warning in 133.71s (0:02:13) | tests/swm2/skills/test_swm3_interp_adversarial.py tests/swm2/skills/test_swm3_interp_repairs.py tests/swm2/skills/test_swm3_interp_repairs2.py\n                                   [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1039 passed, 1 warning in 133.71s (0:02:13)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_interp.py tests/swm2/audit2/test_audit2_interp.py tests/swm2/audit2/test_audit2_interp_pass.py",
+     "exit": 0,
+     "seconds": 109.5,
+     "output_sha256": "8366230b3e410042a839808b5b934990b694027c06767cf9d1b45d62df9b09f7",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit: 400 passed, 1 warning in 30.64s || tests/swm2/audit2: 205 passed, 1 warning in 77.25s (0:01:17) | tests/swm2/audit/test_audit_interp.py tests/swm2/audit2/test_audit2_interp.py tests/swm2/audit2/test_audit2_interp_pass.py\nh/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n400 passed, 1 warning in 30.64s\n\n.........................            [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n205 passed, 1 warning in 77.25s (0:01:17)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --vm tests/swm2/skills/test_swm3_interp_e2e.py tests/swm2/skills/test_swm3_interp_adversarial.py",
+     "exit": 77,
+     "seconds": 0.2,
+     "output_sha256": "9abb05eb07323cd70f95007a5b1e8bd3d1f26bcb56bdc824a790a165b1bf37f3",
+     "tail": "BLOCKED (registered, not run): needs the Linux VM (scripts/vm/run.sh); set SWM_ACCEPT_VM=1 to run. targets: tests/swm2/skills/test_swm3_interp_e2e.py tests/swm2/skills/test_swm3_interp_adversarial.py\n"
+    }
+   ]
   },
   {
    "id": "SK-2",
    "area": "skills",
    "title": "Isolated general-Python backend: Linux sandbox verified; macOS isolated or reported BLOCKED (fail closed)",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_backends.py",
+     "exit": 0,
+     "seconds": 10.8,
+     "output_sha256": "0c0bd0bd078e3c79470e27ab634735caed2159ec902a29a5375e4878e3bf6857",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 15 passed, 1 warning in 9.82s | tests/swm2/skills/test_swm3_interp_backends.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n15 passed, 1 warning in 9.82s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/res.py skills_nsbox_live",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "fbe6e1635cdbb9f39ecd3ea25fda4e66409bd9af2c9d50d0e7810d4e9bfd56d9",
+     "tail": "[skills_nsbox_live] SK-2 (integrated): the live runs executed generated Python only inside the Linux namespace sandbox.\nok   p3x_slb_full_m1: 228 MAC-signed validation runs, backends ['nsbox']\nok   p3x_slb_full_m2: 200 MAC-signed validation runs, backends ['nsbox']\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --vm tests/swm2/audit2/test_audit2_sandbox.py tests/swm2/audit2/test_audit2_sandbox_pass.py tests/swm2/skills/test_swm3_nsbox_vm.py tests/swm2/skills/test_swm3_nsbox_e2e.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "accdf6f2d9d3db5a4950f48dc8f02eeacd964192f6fc764cc8e847ff0b7cdc89",
+     "tail": "BLOCKED (registered, not run): needs the Linux VM (scripts/vm/run.sh); set SWM_ACCEPT_VM=1 to run. targets: tests/swm2/audit2/test_audit2_sandbox.py tests/swm2/audit2/test_audit2_sandbox_pass.py tests/swm2/skills/test_swm3_nsbox_vm.py tests/swm2/skills/test_swm3_nsbox_e2e.py\n"
+    }
+   ]
   },
   {
    "id": "SK-3",
    "area": "skills",
    "title": "Explicit lifecycle states with machine-readable transition reasons and evidence",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_lifecycle.py",
+     "exit": 0,
+     "seconds": 33.0,
+     "output_sha256": "6735857dfc15c0c2349b6a6305b7f53733055c7f5f9068752df84d89ee1f455e",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 12 passed, 1 warning in 32.23s | tests/swm2/skills/test_swm3_contracts_lifecycle.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n12 passed, 1 warning in 32.23s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_auto.py",
+     "exit": 0,
+     "seconds": 296.5,
+     "output_sha256": "0b7e5cb5f1840360e1d1ff357e5a6da5bcf4998df373f85b4f393dc8ee95aec4",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 34 passed, 1 warning in 295.03s (0:04:55) | tests/swm2/skills/test_swm3_auto.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n34 passed, 1 warning in 295.03s (0:04:55)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_repairs.py",
+     "exit": 0,
+     "seconds": 50.7,
+     "output_sha256": "31f7c75546fef2b81a0a2af2bf00d8fcbdbedb71e7aa79d1b7af65ac2e1de756",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 42 passed, 1 warning in 49.93s | tests/swm2/skills/test_swm3_contracts_repairs.py\n.................                               [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n42 passed, 1 warning in 49.93s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py",
+     "exit": 0,
+     "seconds": 29.3,
+     "output_sha256": "e2ba269b957ad2fcf3b5057d4f3ddc6cd3c814b8dde00fc68faad0921b5c2225",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 33 passed, 1 warning in 27.74s | tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py\n........                                        [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n33 passed, 1 warning in 27.74s\n\n\n"
+    }
+   ]
   },
   {
    "id": "SK-4",
    "area": "skills",
    "title": "Admission pipeline; synthetic practice alone never authorizes admission",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm2_skills_units.py",
+     "exit": 0,
+     "seconds": 4.5,
+     "output_sha256": "dac8fc9cba709f637027daad9f75b05945842a61e7d1d4315497fe7f3f68984b",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 11 passed, 1 warning in 2.06s | tests/swm2/skills/test_swm2_skills_units.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n11 passed, 1 warning in 2.06s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/skills/test_swm2_skills_component.py",
+     "exit": 0,
+     "seconds": 95.6,
+     "output_sha256": "01cd56c9a0820660f8bcc5cb720be275308de230a9f4300d3c5846e57d3b06e5",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 5 passed, 1 warning in 93.05s (0:01:33) | tests/swm2/skills/test_swm2_skills_component.py\n                                       [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 93.05s (0:01:33)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/skills/test_swm2_skills_review_regressions.py tests/swm2/skills/test_swm2_skills_review2_regressions.py tests/swm2/skills/test_swm2_skills_review2_provenance.py tests/swm2/skills/test_swm2_skills_review3_regressions.py tests/swm2/skills/test_swm2_skills_review3_units.py tests/swm2/skills/test_swm2_skills_review4_contract.py",
+     "exit": 0,
+     "seconds": 204.0,
+     "output_sha256": "f12e1222b3caeecf8ad45fce90033a61fd61f363f75fd56e6c189672b31d47bf",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 82 passed, 1 warning in 201.34s (0:03:21) | tests/swm2/skills/test_swm2_skills_review_regressions.py tests/swm2/skills/test_swm2_skills_review2_regressions.py tests/swm2/skills/test_swm2_skills_review2_provenance.py tests/swm2/skills/test_swm2_skills_review3_regressions.py tests/swm2/skills/test_swm2_skills_review3_units.py tests/swm2/skills/test_swm2_skills_review4_contract.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n82 passed, 1 warning in 201.34s (0:03:21)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "07c9d6ad8121d6ce3039c4826e2bfc92efc34d2983b5dbfb975dd779ef44593c",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 33 passed, 1 warning in 27.74s | tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py\n........                                        [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n33 passed, 1 warning in 27.74s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "SK-5",
    "area": "skills",
    "title": "Automatic skill discovery by sequence mining over successful trajectories",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_mining.py",
+     "exit": 0,
+     "seconds": 3.2,
+     "output_sha256": "4dc9d1fae4ebec24e0f057ae6a52dfd22c03303f8802eb7dfd50f31587e1ab59",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 4 passed, 1 warning in 2.17s | tests/swm2/skills/test_swm3_mining.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4 passed, 1 warning in 2.17s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_auto.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "64d82197b8e68a8b6837ccebae236b9499488035b1969b381a41031ee82c5cca",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 34 passed, 1 warning in 295.03s (0:04:55) | tests/swm2/skills/test_swm3_auto.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n34 passed, 1 warning in 295.03s (0:04:55)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_mining.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "a491b336b9f56c4c2232de599a94f0ae536fc40c07d1be1c569e2e30aa4672d8",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 4 passed, 1 warning in 2.17s | tests/swm2/skills/test_swm3_mining.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n4 passed, 1 warning in 2.17s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "07c9d6ad8121d6ce3039c4826e2bfc92efc34d2983b5dbfb975dd779ef44593c",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 33 passed, 1 warning in 27.74s | tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py\n........                                        [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n33 passed, 1 warning in 27.74s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "SK-6",
    "area": "skills",
    "title": "Real-benchmark lifecycle: discovered -> synthesized -> validated -> admitted -> retrieved -> executed on unseen task -> verified; survives restart",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
-    "empirical": "UNVERIFIED"
+    "implemented": "PASS",
+    "integrated": "BLOCKED",
+    "functional": "PASS",
+    "empirical": "PASS"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_auto.py tests/swm2/skills/test_swm3_thick.py",
+     "exit": 0,
+     "seconds": 858.1,
+     "output_sha256": "3c899eb0522316e1dd108a671a51fe1d44c5d4081d1bce4d1bbdd7f7e97e1dea",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 59 passed, 1 warning in 857.07s (0:14:17) | tests/swm2/skills/test_swm3_auto.py tests/swm2/skills/test_swm3_thick.py\n.......................              [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n59 passed, 1 warning in 857.07s (0:14:17)\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py --vm tests/swm2/slb3/test_slb3_skills_auto.py tests/swm2/slb3/test_slb3_skills_thick.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "078e8b3eb6e9f21f90f90869cd527da424a6e373b91d0c0d985557d324579bbc",
+     "tail": "BLOCKED (registered, not run): needs the Linux VM (scripts/vm/run.sh); set SWM_ACCEPT_VM=1 to run. targets: tests/swm2/slb3/test_slb3_skills_auto.py tests/swm2/slb3/test_slb3_skills_thick.py\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py accept_skills_live",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "2dfe366c22b24ed18124db2c717ff2739fe50039afcbe1821e231729b4c68f68",
+     "tail": "[accept_skills_live] SK-6 (functional): experiments/swm3/accept_skills.py verdict recorded on a live system root.\nok   verdict PASS exit 0\nok   backend nsbox, live origin\nok   skills meeting all five criteria: ['s-approve-case-by-id-v1', 's-approve-flagged-case-v1', 's-escalate-transfer-case-v1']\n"
+    },
+    {
+     "dim": "empirical",
+     "cmd": "python3 acceptance/checkers/res.py skills_live",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "850365f756796059f6d11f789e315b887665be73fc2b45dfe85fc72e8a2242cf",
+     "tail": "[skills_live] SK-6: live banking_l1: skills admitted automatically during serving (no manual status edit: the admission\n    event is written by the auto job after the L2 rung), then executed with a verified outcome on frozen test\n    tasks by a separate process that loaded the window snapshot (restart).\nok   p3x_slb_full_m1: 10 automatic admissions, each admitted_L2 on >= 2 instances\nok   p3x_slb_full_m1: 228 validation runs, all on nsbox\nok   p3x_slb_full_m1: 178 test rows ok\nok   p3x_slb_full_m1: skill succeeded in 178/178 test tasks\nok   p3x_slb_full_m1: verifier score on tasks that used a skill 1.000\nok   p3x_slb_full_m1: no skill use left unverified\nok   p3x_slb_full_m2: 8 automatic admissions, each admitted_L2 on >= 2 instances\nok   p3x_slb_full_m2: 200 validation runs, all on nsbox\nok   p3x_slb_full_m2: 178 test rows ok\nok   p3x_slb_full_m2: skill succeeded in 178/178 test tasks\nok   p3x_slb_full_m2: verifier score on tasks that used a skill 1.000\nok   p3x_slb_full_m2: no skill use left unverified\nlimits: banking_l1 only (development scenario); test tasks are unseen by the learning stream but the scenario's test sets were seen by predecessors of this code\n"
+    }
+   ]
   },
   {
    "id": "SK-7",
    "area": "skills",
    "title": "Adversarial: file/network/unregistered-op/resource/malformed-arg/false-success all fail closed",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "BLOCKED",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_adversarial.py",
+     "exit": 0,
+     "seconds": 28.7,
+     "output_sha256": "f1b7deb8b05e76b4a50dd5bf491c02752c2db0000fd10620e3bbd5645789de33",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 260 passed, 1 warning in 27.73s | tests/swm2/skills/test_swm3_interp_adversarial.py\n..................                             [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n260 passed, 1 warning in 27.73s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py --vm tests/swm2/skills/test_swm2_skills_sandbox.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "eaa5aa14ade6b1aae5941d026cf19bee5dbda4c3a3d802b65bb8e37b898cac1a",
+     "tail": "BLOCKED (registered, not run): needs the Linux VM (scripts/vm/run.sh); set SWM_ACCEPT_VM=1 to run. targets: tests/swm2/skills/test_swm2_skills_sandbox.py\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_interp.py tests/swm2/audit2/test_audit2_interp.py tests/swm2/audit2/test_audit2_interp_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "e5e6c578de6a7db3aacb2f9f3db8e502d6620991eb4f1701e1c049dc59b40675",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit: 400 passed, 1 warning in 30.64s || tests/swm2/audit2: 205 passed, 1 warning in 77.25s (0:01:17) | tests/swm2/audit/test_audit_interp.py tests/swm2/audit2/test_audit2_interp.py tests/swm2/audit2/test_audit2_interp_pass.py\nh/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n400 passed, 1 warning in 30.64s\n\n.........................            [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n205 passed, 1 warning in 77.25s (0:01:17)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --vm tests/swm2/audit2/test_audit2_sandbox.py tests/swm2/audit2/test_audit2_sandbox_pass.py tests/swm2/skills/test_swm3_nsbox_vm.py tests/swm2/skills/test_swm3_nsbox_e2e.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "accdf6f2d9d3db5a4950f48dc8f02eeacd964192f6fc764cc8e847ff0b7cdc89",
+     "tail": "BLOCKED (registered, not run): needs the Linux VM (scripts/vm/run.sh); set SWM_ACCEPT_VM=1 to run. targets: tests/swm2/audit2/test_audit2_sandbox.py tests/swm2/audit2/test_audit2_sandbox_pass.py tests/swm2/skills/test_swm3_nsbox_vm.py tests/swm2/skills/test_swm3_nsbox_e2e.py\n"
+    }
+   ]
   },
   {
    "id": "SK-8",
    "area": "skills",
    "title": "No acceptance config excludes the skill kind (kinds_blocked removed)",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
     "functional": "N/A",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/res.py sk8",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "6eb225765592bb21a29ebf9755d70e535736a9526e2734203c276fc642d8cc08",
+     "tail": "[sk8] SK-8: no SWM3 code or acceptance configuration excludes the skill kind.\nok   files under experiments/swm3 and src/swm2 that use kinds_blocked: []\nok   accept_skills.py present\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_accept.py tests/swm2/skills/test_swm3_contracts_repairs_accept.py",
+     "exit": 0,
+     "seconds": 22.6,
+     "output_sha256": "ae27b2c20a35e330ee5751bc1419fb450b17a459169ab57ac2e31f5622c70bfa",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 13 passed, 1 warning in 22.00s | tests/swm2/skills/test_swm3_contracts_accept.py tests/swm2/skills/test_swm3_contracts_repairs_accept.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n13 passed, 1 warning in 22.00s\n\n\n"
+    }
+   ]
   },
   {
    "id": "CT-1",
    "area": "contracts",
    "title": "Predicate language over observable state with TRUE/FALSE/UNKNOWN; UNKNOWN never treated as TRUE",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts.py",
+     "exit": 0,
+     "seconds": 20.4,
+     "output_sha256": "973d12582cf0c84efd291a2e081dfbaf67fb03504164b105df5301b014d1601a",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 22 passed, 1 warning in 16.79s | tests/swm2/skills/test_swm3_contracts.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n22 passed, 1 warning in 16.79s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_thick.py",
+     "exit": 0,
+     "seconds": 528.6,
+     "output_sha256": "d13522bac9c7967a600da220a1e1323dcaf1851c917578b4625e6fce79254fcf",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 25 passed, 1 warning in 527.67s (0:08:47) | tests/swm2/skills/test_swm3_thick.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n25 passed, 1 warning in 527.67s (0:08:47)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_repairs.py",
+     "exit": 0,
+     "seconds": 0.4,
+     "output_sha256": "68a30fa8037f4f0eb70b824622e53bb75ae18788aab31e8c8e6d714fd7ebdc23",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 42 passed, 1 warning in 49.93s | tests/swm2/skills/test_swm3_contracts_repairs.py\n.................                               [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n42 passed, 1 warning in 49.93s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py",
+     "exit": 0,
+     "seconds": 0.4,
+     "output_sha256": "07c9d6ad8121d6ce3039c4826e2bfc92efc34d2983b5dbfb975dd779ef44593c",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 33 passed, 1 warning in 27.74s | tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py\n........                                        [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n33 passed, 1 warning in 27.74s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "CT-2",
    "area": "contracts",
    "title": "Executor checks preconditions before and postconditions after execution against observations",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts.py",
+     "exit": 0,
+     "seconds": 0.3,
+     "output_sha256": "054d968aac2388e79a4c0fb75aadd52078ba1b3392efefd94d4fbb8b5fff573d",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 22 passed, 1 warning in 16.79s | tests/swm2/skills/test_swm3_contracts.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n22 passed, 1 warning in 16.79s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/res.py contracts_live",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "360d8d0015823b4568ef6ead18d9653f44c8cf3f227bd3d5f687aed4ce3209ba",
+     "tail": "[contracts_live] CT-2 (integrated): in live test episodes every skill invocation is accounted for by a checked outcome\n    class, and none is reported as a success without a verified postcondition.\nok   p3x_slb_full_m1: attempted 358 == {'skill_succeeded': 356, 'skill_refused_precondition': 0, 'skill_refused_other': 2, 'skill_postcondition_failed': 0, 'skill_failed_other': 0, 'skill_unverified': 0}\nok   p3x_slb_full_m1: unverified successes 0\nok   p3x_slb_full_m2: attempted 357 == {'skill_succeeded': 356, 'skill_refused_precondition': 0, 'skill_refused_other': 1, 'skill_postcondition_failed': 0, 'skill_failed_other': 0, 'skill_unverified': 0}\nok   p3x_slb_full_m2: unverified successes 0\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_repairs.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "68a30fa8037f4f0eb70b824622e53bb75ae18788aab31e8c8e6d714fd7ebdc23",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 42 passed, 1 warning in 49.93s | tests/swm2/skills/test_swm3_contracts_repairs.py\n.................                               [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n42 passed, 1 warning in 49.93s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "07c9d6ad8121d6ce3039c4826e2bfc92efc34d2983b5dbfb975dd779ef44593c",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 33 passed, 1 warning in 27.74s | tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py\n........                                        [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n33 passed, 1 warning in 27.74s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "CT-3",
    "area": "contracts",
    "title": "Recovery on pre/postcondition failure; no blind retry of non-idempotent operations",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "054d968aac2388e79a4c0fb75aadd52078ba1b3392efefd94d4fbb8b5fff573d",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 22 passed, 1 warning in 16.79s | tests/swm2/skills/test_swm3_contracts.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n22 passed, 1 warning in 16.79s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_thick.py",
+     "exit": 0,
+     "seconds": 0.4,
+     "output_sha256": "7d1e3e6b142e6692ae50618bad25af7ba5526ce08c427cb88e346e664aeceba5",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 25 passed, 1 warning in 527.67s (0:08:47) | tests/swm2/skills/test_swm3_thick.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n25 passed, 1 warning in 527.67s (0:08:47)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_repairs.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "68a30fa8037f4f0eb70b824622e53bb75ae18788aab31e8c8e6d714fd7ebdc23",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 42 passed, 1 warning in 49.93s | tests/swm2/skills/test_swm3_contracts_repairs.py\n.................                               [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n42 passed, 1 warning in 49.93s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "07c9d6ad8121d6ce3039c4826e2bfc92efc34d2983b5dbfb975dd779ef44593c",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 33 passed, 1 warning in 27.74s | tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py\n........                                        [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n33 passed, 1 warning in 27.74s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "CT-4",
    "area": "contracts",
    "title": "Planner composes skills via post->pre chaining; demonstrated on a held-out task",
    "status": {
-    "implemented": "UNVERIFIED",
+    "implemented": "PASS",
     "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "functional": "PASS",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_planner.py",
+     "exit": 0,
+     "seconds": 24.0,
+     "output_sha256": "c54e08013aff393f15f92c78bda2446e5f2fd8218f60bed4eb44406a79a5973c",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 7 passed, 1 warning in 20.06s | tests/swm2/skills/test_swm3_planner.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n7 passed, 1 warning in 20.06s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_planner.py",
+     "exit": 0,
+     "seconds": 0.3,
+     "output_sha256": "5c035f95de15a82d9d73f5bc9cefc1d13557eb8ceb8f455e7cfe440c5da30211",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 7 passed, 1 warning in 20.06s | tests/swm2/skills/test_swm3_planner.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n7 passed, 1 warning in 20.06s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "NT-1",
    "area": "transfer",
    "title": "Diagnostic factorial P0-P11 implemented and run on paired tasks",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_presets.py",
+     "exit": 0,
+     "seconds": 60.5,
+     "output_sha256": "cba054d8b975a15f5b92258c6445e5b70423fe4e3393f925c2ef447cfaa0659a",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 30 passed, 1 warning in 55.64s | tests/swm2/control/test_control_presets.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 55.64s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/res.py d2_table",
+     "exit": 0,
+     "seconds": 0.3,
+     "output_sha256": "c68e2b596cfd052cf5eb01a0d9763f3976d5fb395b9dab6899e294d09024b795",
+     "tail": "[d2_table] NT-1: the diagnostic arms were run on paired tasks (AutomationBench, 35 tasks x 2 repetitions).\narms: {'fresh2': (70, 0.7861), 'fresh20': (70, 0.57), 'fresh50': (70, 0.7042), 'notes': (70, 0.8255), 'plain': (70, 0.7325), 'plain20': (70, 0.5842), 'r1_20': (70, 0.7213), 'r1_50': (70, 0.7045), 'r1_p50': (70, 0.7876), 'r1ctl': (70, 0.823), 'r2': (70, 0.7343), 'r2opus': (70, 0.7486), 'r5_20': (70, 0.6496)}\nnote: the directive's P0-P11 list is covered only in part (no length-matched irrelevant-context arm, no skills-only arm in this table)\nok   13 arms with n >= 35\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py d2_table",
+     "exit": 0,
+     "seconds": 0.3,
+     "output_sha256": "c68e2b596cfd052cf5eb01a0d9763f3976d5fb395b9dab6899e294d09024b795",
+     "tail": "[d2_table] NT-1: the diagnostic arms were run on paired tasks (AutomationBench, 35 tasks x 2 repetitions).\narms: {'fresh2': (70, 0.7861), 'fresh20': (70, 0.57), 'fresh50': (70, 0.7042), 'notes': (70, 0.8255), 'plain': (70, 0.7325), 'plain20': (70, 0.5842), 'r1_20': (70, 0.7213), 'r1_50': (70, 0.7045), 'r1_p50': (70, 0.7876), 'r1ctl': (70, 0.823), 'r2': (70, 0.7343), 'r2opus': (70, 0.7486), 'r5_20': (70, 0.6496)}\nnote: the directive's P0-P11 list is covered only in part (no length-matched irrelevant-context arm, no skills-only arm in this table)\nok   13 arms with n >= 35\n"
+    }
+   ]
   },
   {
    "id": "NT-2",
    "area": "transfer",
    "title": "Per-item utilization instrumentation (retrieved/presented/cited/executed, tokens, position, outcome)",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/runtime/test_utilization.py tests/swm2/control/test_control_selection.py",
+     "exit": 0,
+     "seconds": 138.1,
+     "output_sha256": "446ae28e90c69d90942c0262a2eff69ccf73983397ab92a126e4266060932371",
+     "tail": "PASS | pytest exit 0 | tests/swm2/runtime: 38 passed, 1 warning in 0.14s || tests/swm2/control: 44 passed, 1 warning in 129.36s (0:02:09) | tests/swm2/runtime/test_utilization.py tests/swm2/control/test_control_selection.py\nnch/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n38 passed, 1 warning in 0.14s\n\n........                             [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n44 passed, 1 warning in 129.36s (0:02:09)\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 127.1,
+     "output_sha256": "0a160aee128d86d989e360c99efdf9ad0489f9f017805e41177e5bb0cd9110c9",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_audit2.py",
+     "exit": 0,
+     "seconds": 141.2,
+     "output_sha256": "6923406d684be31b1307b4357c3290cd97a766d19949af2a937bdf8c9b84fdfd",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 31 passed, 1 warning in 138.69s (0:02:18) | tests/swm2/control/test_control_audit2.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n31 passed, 1 warning in 138.69s (0:02:18)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py",
+     "exit": 0,
+     "seconds": 82.3,
+     "output_sha256": "3fffde14d3ab48195b93adfb1be5c6ab9bbed769f5adb508d42c503acc5f7dca",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 28 passed, 1 warning in 80.04s (0:01:20) | tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 80.04s (0:01:20)\n\n\n"
+    }
+   ]
   },
   {
    "id": "NT-3",
@@ -274,22 +928,72 @@
    "status": {
     "implemented": "N/A",
     "integrated": "N/A",
-    "functional": "UNVERIFIED",
+    "functional": "PASS",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py nt3",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "7f0c37c7c6c954f0fde9b6d450f3db6d1c0a3671dd47a3a21b28142b189a4122",
+     "tail": "[nt3] NT-3: the diagnosis tables exist and are non-empty.\nok   q2_13_task_causes.csv: 14 lines\nok   q3_category_counts.csv: 21 lines\nok   per_task_scores.csv: 36 lines\nok   injection_per_episode.csv: 211 lines\n"
+    }
+   ]
   },
   {
    "id": "NT-4",
    "area": "transfer",
    "title": "Utilization controller on the live path: applicability, zero-selection, budget, fallback, downweighting",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_selection.py",
+     "exit": 0,
+     "seconds": 96.7,
+     "output_sha256": "6d98286be6bd107e4c2b30fc79068fb5834f07a7a1d48e57d53d43dfd88b68ce",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 44 passed, 1 warning in 94.65s (0:01:34) | tests/swm2/control/test_control_selection.py\n.........                             [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n44 passed, 1 warning in 94.65s (0:01:34)\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/res.py ctl_live",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "3b03bd14f5a6ab8833532cf6600632a12ae12a53fd8946b551f6496bcbf6e19f",
+     "tail": "[ctl_live] NT-4 (integrated): the utilization controller ran on the live path (decisions logged per episode).\nok   p3x_slb_full_m1: controller decisions logged in 336/336 serving episodes\nok   p3x_slb_full_m1: 299 episodes where the controller selected nothing (zero-selection is normal)\nok   p3x_slb_full_m2: controller decisions logged in 336/336 serving episodes\nok   p3x_slb_full_m2: 298 episodes where the controller selected nothing (zero-selection is normal)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_audit2.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "6f04318202195045c809400473672e1ec3dff131aab07b81ef236bf808ace43e",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 31 passed, 1 warning in 138.69s (0:02:18) | tests/swm2/control/test_control_audit2.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n31 passed, 1 warning in 138.69s (0:02:18)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "6c40811574963347b194322125f6c66a2825096205909b283fb1e058b0269b2f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 28 passed, 1 warning in 80.04s (0:01:20) | tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 80.04s (0:01:20)\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "NT-5",
@@ -299,9 +1003,26 @@
     "implemented": "N/A",
     "integrated": "N/A",
     "functional": "N/A",
-    "empirical": "UNVERIFIED"
+    "empirical": "FAIL"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "empirical",
+     "cmd": "python3 acceptance/checkers/res.py nt5_ab_d2",
+     "exit": 1,
+     "seconds": 0.1,
+     "output_sha256": "c49b9e24a393e7faed504aa838f435689c2c10baec18ed99373145b61564921a",
+     "tail": "[nt5_ab_d2] NT-5: the only measurement of a learned store against a FRESH SWM (AutomationBench D2, 35 tasks x 2).\nnote: this is the three-component store of 2026-12-12 (D2), not the current R2BS configuration; R2BS has not been measured against a fresh-SWM arm on any benchmark\nFAIL learned - fresh = -0.0518 [-0.1319, +0.0164] (n=35 tasks); needs lower bound > 0\n"
+    },
+    {
+     "dim": "empirical",
+     "cmd": "python3 acceptance/checkers/res.py final_sealed",
+     "exit": 78,
+     "seconds": 0.1,
+     "output_sha256": "5b38aa33f84794f92ce56fce97262a2bfe92be402ab22cc76f226945f456bf87",
+     "tail": "[final_sealed] The pre-registered final run on the sealed scenarios.\nPENDING: results/swm3/slb/p3x_slb_final_report.json does not exist: the sealed scenarios ('banking_l3', 'retail_l2', 'retail_l3', 'pitch_l1', 'pitch_l2', 'pitch_l3') have not been run (configuration not frozen yet)\n"
+    }
+   ]
   },
   {
    "id": "NT-6",
@@ -313,7 +1034,24 @@
     "functional": "N/A",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "empirical",
+     "cmd": "python3 acceptance/checkers/res.py nt6_dev",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "fc7079998b1dcd9df4a6072ff9c8609703335e85caeda30f8d16b30a52ac6668",
+     "tail": "[nt6_dev] NT-6 development evidence: learned (R2BS) minus plain (R0), paired, lower CI bound > 5 points, on the\n    pooled test set and separately on windows 2 and 3 (not seen before the criteria were fixed).\nok   full: R2BS - R0 = +50.56 [+43.26, +57.87] (n=178); threshold lo > +5\nok   full_w2: R2BS - R0 = +52.38 [+38.09, +66.67] (n=42); threshold lo > +5\nok   full_w3: R2BS - R0 = +52.08 [+37.50, +66.67] (n=48); threshold lo > +5\nlimits: banking_l1 only; development scenario; the pre-registered criterion K4 named R1 (which scores like plain), R0 is the plain agent of the same run; one R0 pass\n"
+    },
+    {
+     "dim": "empirical",
+     "cmd": "python3 acceptance/checkers/res.py final_sealed",
+     "exit": 78,
+     "seconds": 0.1,
+     "output_sha256": "5b38aa33f84794f92ce56fce97262a2bfe92be402ab22cc76f226945f456bf87",
+     "tail": "[final_sealed] The pre-registered final run on the sealed scenarios.\nPENDING: results/swm3/slb/p3x_slb_final_report.json does not exist: the sealed scenarios ('banking_l3', 'retail_l2', 'retail_l3', 'pitch_l1', 'pitch_l2', 'pitch_l3') have not been run (configuration not frozen yet)\n"
+    }
+   ]
   },
   {
    "id": "NT-7",
@@ -332,60 +1070,225 @@
    "area": "map",
    "title": "Typed structural graph (views/resources, controls/operations, schemas, transitions) distinct from the predictor",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py",
+     "exit": 0,
+     "seconds": 6.1,
+     "output_sha256": "c87a4955076fba80347c400c438cb39dd19767b77ba3afb51fbf560c783f3cdc",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 8 passed, 1 warning in 4.32s | tests/swm2/smap/test_smap_map.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 4.32s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py",
+     "exit": 0,
+     "seconds": 5.6,
+     "output_sha256": "dd9b0dd7f9eac8b4cbb7f8ae45b8547541ffe744be211d1e1ce9312254cab2c8",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 5 passed, 1 warning in 4.01s | tests/swm2/smap/test_smap_runtime.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 4.01s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py smap_check",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "62e5b3ba11c16d7d12031d006c80e4cbe78a9e2a50d70e336ee25a234b2e51bc",
+     "tail": "[smap_check] MP-1/2/5: the checker's verdict on maps built from the recorded steps of two real AutomationBench stores.\nok   round2A_check.json: ok, verified\nok   round2A_check.json: queries {'describe': True, 'how_to_reach': True, 'replan': True, 'what_happens': True, 'where_am_i': True, 'which_operation': True}\nok   round2A_check.json: 2528 evidence references, 0 unresolved\nok   round2A_check.json: route audit 40/40 valid\nok   round2A_check.json: representation {'entity_schemas': 38, 'failure_modes': 35, 'operations_with_params': 70, 'preconditions': 55, 'relationships': 34, 'resources_visited': 60, 'transitions_with_evidence': 81}\nok   R1_check.json: ok, verified\nok   R1_check.json: queries {'describe': True, 'how_to_reach': True, 'replan': True, 'what_happens': True, 'where_am_i': True, 'which_operation': True}\nok   R1_check.json: 2554 evidence references, 0 unresolved\nok   R1_check.json: route audit 40/40 valid\nok   R1_check.json: representation {'entity_schemas': 43, 'failure_modes': 20, 'operations_with_params': 73, 'preconditions': 58, 'relationships': 44, 'resources_visited': 64, 'transitions_with_evidence': 86}\nlimits: offline build from recorded episodes (API environment); says nothing about benefit to an agent\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py",
+     "exit": 77,
+     "seconds": 9.1,
+     "output_sha256": "cfe91a4ee7746e10ca0f674ce4c3da9299ad4689fced5f82d61e2bebfdb923aa",
+     "tail": "BLOCKED: 4 test(s) of this target were skipped on this host (partial run: 41 passed) | pytest exit 0 | tests/swm2/audit: 22 passed, 1 skipped, 1 warning in 4.90s || tests/swm2/audit2: 19 passed, 3 skipped, 1 warning in 1.37s | tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py\nib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n22 passed, 1 skipped, 1 warning in 4.90s\n\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n19 passed, 3 skipped, 1 warning in 1.37s\n\n\n"
+    }
+   ]
   },
   {
    "id": "MP-2",
    "area": "map",
    "title": "Built online from the agent's own observations; provenance, confidence, evidence on every entry",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py",
+     "exit": 0,
+     "seconds": 0.3,
+     "output_sha256": "4a18ce7e271291f7f9ca25c1715882a2fca60caa5768922cc8891551ae15e8eb",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 8 passed, 1 warning in 4.32s | tests/swm2/smap/test_smap_map.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 4.32s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "58167eaa730ea4984194e0d7c6108ac568a576c7d3f6369701a38bdf64c173f1",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 5 passed, 1 warning in 4.01s | tests/swm2/smap/test_smap_runtime.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 4.01s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py smap_check",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "62e5b3ba11c16d7d12031d006c80e4cbe78a9e2a50d70e336ee25a234b2e51bc",
+     "tail": "[smap_check] MP-1/2/5: the checker's verdict on maps built from the recorded steps of two real AutomationBench stores.\nok   round2A_check.json: ok, verified\nok   round2A_check.json: queries {'describe': True, 'how_to_reach': True, 'replan': True, 'what_happens': True, 'where_am_i': True, 'which_operation': True}\nok   round2A_check.json: 2528 evidence references, 0 unresolved\nok   round2A_check.json: route audit 40/40 valid\nok   round2A_check.json: representation {'entity_schemas': 38, 'failure_modes': 35, 'operations_with_params': 70, 'preconditions': 55, 'relationships': 34, 'resources_visited': 60, 'transitions_with_evidence': 81}\nok   R1_check.json: ok, verified\nok   R1_check.json: queries {'describe': True, 'how_to_reach': True, 'replan': True, 'what_happens': True, 'where_am_i': True, 'which_operation': True}\nok   R1_check.json: 2554 evidence references, 0 unresolved\nok   R1_check.json: route audit 40/40 valid\nok   R1_check.json: representation {'entity_schemas': 43, 'failure_modes': 20, 'operations_with_params': 73, 'preconditions': 58, 'relationships': 44, 'resources_visited': 64, 'transitions_with_evidence': 86}\nlimits: offline build from recorded episodes (API environment); says nothing about benefit to an agent\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_audit_fixes.py tests/swm2/smap/test_smap_audit2_fixes.py",
+     "exit": 77,
+     "seconds": 17.6,
+     "output_sha256": "fff948ffd26dd15235a801b24d93df4691bffd9605ea771227c093acfe7b8206",
+     "tail": "BLOCKED: 2 test(s) of this target were skipped on this host (partial run: 64 passed) | pytest exit 0 | tests/swm2/smap: 64 passed, 2 skipped, 1 warning in 17.07s | tests/swm2/smap/test_smap_audit_fixes.py tests/swm2/smap/test_smap_audit2_fixes.py\n..............................       [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n64 passed, 2 skipped, 1 warning in 17.07s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py",
+     "exit": 77,
+     "seconds": 0.2,
+     "output_sha256": "39b2ea9ba7c95fc9825d2ba710d43517ac148dd1083716da52881d933d3e83e0",
+     "tail": "BLOCKED: 4 test(s) of this target were skipped on this host (partial run: 41 passed) | pytest exit 0 | tests/swm2/audit: 22 passed, 1 skipped, 1 warning in 4.90s || tests/swm2/audit2: 19 passed, 3 skipped, 1 warning in 1.37s | tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py\nib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n22 passed, 1 skipped, 1 warning in 4.90s\n\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n19 passed, 3 skipped, 1 warning in 1.37s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "MP-3",
    "area": "map",
    "title": "State abstraction: parameterizes record ids, splits behaviourally different states",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "4a18ce7e271291f7f9ca25c1715882a2fca60caa5768922cc8891551ae15e8eb",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 8 passed, 1 warning in 4.32s | tests/swm2/smap/test_smap_map.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 4.32s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "58167eaa730ea4984194e0d7c6108ac568a576c7d3f6369701a38bdf64c173f1",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 5 passed, 1 warning in 4.01s | tests/swm2/smap/test_smap_runtime.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 4.01s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_audit_fixes.py tests/swm2/smap/test_smap_audit2_fixes.py",
+     "exit": 77,
+     "seconds": 0.2,
+     "output_sha256": "92954d1d369aa1272514cb1ed9b5b548f8defda9029f1ea7208d974c44a65a38",
+     "tail": "BLOCKED: 2 test(s) of this target were skipped on this host (partial run: 64 passed) | pytest exit 0 | tests/swm2/smap: 64 passed, 2 skipped, 1 warning in 17.07s | tests/swm2/smap/test_smap_audit_fixes.py tests/swm2/smap/test_smap_audit2_fixes.py\n..............................       [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n64 passed, 2 skipped, 1 warning in 17.07s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py",
+     "exit": 77,
+     "seconds": 0.2,
+     "output_sha256": "39b2ea9ba7c95fc9825d2ba710d43517ac148dd1083716da52881d933d3e83e0",
+     "tail": "BLOCKED: 4 test(s) of this target were skipped on this host (partial run: 41 passed) | pytest exit 0 | tests/swm2/audit: 22 passed, 1 skipped, 1 warning in 4.90s || tests/swm2/audit2: 19 passed, 3 skipped, 1 warning in 1.37s | tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py\nib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n22 passed, 1 skipped, 1 warning in 4.90s\n\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n19 passed, 3 skipped, 1 warning in 1.37s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "MP-4",
    "area": "map",
    "title": "Route planning over observed transitions; replans on unexpected transition; detects changed transitions",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "BLOCKED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "4a18ce7e271291f7f9ca25c1715882a2fca60caa5768922cc8891551ae15e8eb",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 8 passed, 1 warning in 4.32s | tests/swm2/smap/test_smap_map.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 4.32s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "58167eaa730ea4984194e0d7c6108ac568a576c7d3f6369701a38bdf64c173f1",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 5 passed, 1 warning in 4.01s | tests/swm2/smap/test_smap_runtime.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 4.01s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_audit2_fixes.py",
+     "exit": 0,
+     "seconds": 11.0,
+     "output_sha256": "62fc4eada855d9003383554b7852bf5fb12b5edfec06c2d05fdd5acbdbb93671",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 42 passed, 1 warning in 10.46s | tests/swm2/smap/test_smap_audit2_fixes.py\n.................                               [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n42 passed, 1 warning in 10.46s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py",
+     "exit": 77,
+     "seconds": 0.2,
+     "output_sha256": "39b2ea9ba7c95fc9825d2ba710d43517ac148dd1083716da52881d933d3e83e0",
+     "tail": "BLOCKED: 4 test(s) of this target were skipped on this host (partial run: 41 passed) | pytest exit 0 | tests/swm2/audit: 22 passed, 1 skipped, 1 warning in 4.90s || tests/swm2/audit2: 19 passed, 3 skipped, 1 warning in 1.37s | tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py\nib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n22 passed, 1 skipped, 1 warning in 4.90s\n\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n19 passed, 3 skipped, 1 warning in 1.37s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "MP-5",
    "area": "map",
    "title": "Map answers where-am-I / how-to-reach / which-control / when-available / what-happens / exceptions",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "4a18ce7e271291f7f9ca25c1715882a2fca60caa5768922cc8891551ae15e8eb",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 8 passed, 1 warning in 4.32s | tests/swm2/smap/test_smap_map.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 4.32s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "58167eaa730ea4984194e0d7c6108ac568a576c7d3f6369701a38bdf64c173f1",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 5 passed, 1 warning in 4.01s | tests/swm2/smap/test_smap_runtime.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n5 passed, 1 warning in 4.01s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py smap_check",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "62e5b3ba11c16d7d12031d006c80e4cbe78a9e2a50d70e336ee25a234b2e51bc",
+     "tail": "[smap_check] MP-1/2/5: the checker's verdict on maps built from the recorded steps of two real AutomationBench stores.\nok   round2A_check.json: ok, verified\nok   round2A_check.json: queries {'describe': True, 'how_to_reach': True, 'replan': True, 'what_happens': True, 'where_am_i': True, 'which_operation': True}\nok   round2A_check.json: 2528 evidence references, 0 unresolved\nok   round2A_check.json: route audit 40/40 valid\nok   round2A_check.json: representation {'entity_schemas': 38, 'failure_modes': 35, 'operations_with_params': 70, 'preconditions': 55, 'relationships': 34, 'resources_visited': 60, 'transitions_with_evidence': 81}\nok   R1_check.json: ok, verified\nok   R1_check.json: queries {'describe': True, 'how_to_reach': True, 'replan': True, 'what_happens': True, 'where_am_i': True, 'which_operation': True}\nok   R1_check.json: 2554 evidence references, 0 unresolved\nok   R1_check.json: route audit 40/40 valid\nok   R1_check.json: representation {'entity_schemas': 43, 'failure_modes': 20, 'operations_with_params': 73, 'preconditions': 58, 'relationships': 44, 'resources_visited': 64, 'transitions_with_evidence': 86}\nlimits: offline build from recorded episodes (API environment); says nothing about benefit to an agent\n"
+    }
+   ]
   },
   {
    "id": "MP-6",
@@ -397,103 +1300,376 @@
     "functional": "N/A",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "empirical",
+     "cmd": "python3 acceptance/checkers/res.py nav_bench",
+     "exit": 78,
+     "seconds": 0.1,
+     "output_sha256": "ffc50fc74f767d0e494ab2635080a144f46e04f79ceb3f810a032a2d8d9a849a",
+     "tail": "[nav_bench] MP-6 mechanics: scripted navigation in TOY environments with and without the map. Not a live result.\nok   budget_6 api: map 10/10 in 3.0 steps vs no map 0/10 in 6.0\nok   budget_6 gui: map 10/10 in 4.5 steps vs no map 0/10 in 6.0\nok   budget_12 api: map 10/10 in 3.0 steps vs no map 10/10 in 11.0\nok   budget_12 gui: map 10/10 in 4.5 steps vs no map 0/10 in 12.0\nok   budget_30 api: map 10/10 in 3.0 steps vs no map 10/10 in 11.0\nok   budget_30 gui: map 10/10 in 4.5 steps vs no map 10/10 in 24.5\nok   budget_60 api: map 10/10 in 3.0 steps vs no map 10/10 in 11.0\nok   budget_60 gui: map 10/10 in 4.5 steps vs no map 10/10 in 24.5\nPENDING: toy benchmark above holds; the live map-on vs map-off comparison on AutomationBench has not produced a result file\n"
+    }
+   ]
   },
   {
    "id": "OL-1",
    "area": "online",
    "title": "Typed runtime events drive a fast (no-LLM) learner during the task",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "6c40811574963347b194322125f6c66a2825096205909b283fb1e058b0269b2f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 28 passed, 1 warning in 80.04s (0:01:20) | tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 80.04s (0:01:20)\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "OL-2",
    "area": "online",
    "title": "Task-local overlay with provisional vs validated distinction; promotion only after validation",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "6c40811574963347b194322125f6c66a2825096205909b283fb1e058b0269b2f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 28 passed, 1 warning in 80.04s (0:01:20) | tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 80.04s (0:01:20)\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "OL-3",
    "area": "online",
    "title": "Executor context is refreshed at decision boundaries from snapshot + overlay",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "6c40811574963347b194322125f6c66a2825096205909b283fb1e058b0269b2f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 28 passed, 1 warning in 80.04s (0:01:20) | tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 80.04s (0:01:20)\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "OL-4",
    "area": "online",
    "title": "Causal demo: knowledge created mid-task changes a later action in that task; disabling it changes outcome (map, knowledge, skill)",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "8020cfa91936ca7aab93afaf35632acbbab6cee566c791b2a6548b6abe3f474f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 28 passed, 1 warning in 123.53s (0:02:03) | tests/swm2/control/test_control_online.py\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n28 passed, 1 warning in 123.53s (0:02:03)\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "CN-1",
    "area": "consolidation",
    "title": "Layers E/H/A; evidence never overwritten; rollback supported",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_consolidation_v2.py",
+     "exit": 0,
+     "seconds": 36.4,
+     "output_sha256": "ebcc2faa0081211e283605939cf1691904c1e3e4f17c7593cd83875c3ff0cddd",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 27 passed, 1 warning in 35.21s | tests/swm2/consolidation/test_consolidation_v2.py\n..                                              [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n27 passed, 1 warning in 35.21s\n\n\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_system_flag.py",
+     "exit": 0,
+     "seconds": 38.4,
+     "output_sha256": "582bfd438f82154ed7b95139398d90a95d60d5d42e533e2567d3dc611e61bcfe",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 3 passed, 1 warning in 37.61s | tests/swm2/consolidation/test_system_flag.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n3 passed, 1 warning in 37.61s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_mutations.py",
+     "exit": 0,
+     "seconds": 10.8,
+     "output_sha256": "bcf248828bf6fe1f1ecc8a2915d9aafb35b7264c7965ebae6e580cdeb9c3142f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 1 passed, 1 warning in 10.23s | tests/swm2/consolidation/test_mutations.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 10.23s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_audit2_fixes.py",
+     "exit": 0,
+     "seconds": 67.0,
+     "output_sha256": "eea908a976755c1b690df0f76a1d7e70d970b4d9ddd7ee8e79979ca1fa6948cb",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 56 passed, 1 warning in 66.23s (0:01:06) | tests/swm2/consolidation/test_audit2_fixes.py\n.....................                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n56 passed, 1 warning in 66.23s (0:01:06)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py",
+     "exit": 0,
+     "seconds": 20.2,
+     "output_sha256": "4bfe4d051722d69bf0b1c01593307374c2ab403ecd342480430dbde46a83ecc2",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 14 passed, 1 warning in 19.30s | tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n14 passed, 1 warning in 19.30s\n\n\n"
+    }
+   ]
   },
   {
    "id": "CN-2",
    "area": "consolidation",
    "title": "Abstraction as hypothesis test: propose, search contradictions, validate, promote/revise/reject",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_consolidation_v2.py",
+     "exit": 0,
+     "seconds": 0.3,
+     "output_sha256": "409becccc707f9c17c48b19909e6b4ff31afbf0a318d56afe8e05aa6e3240ce6",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 27 passed, 1 warning in 35.21s | tests/swm2/consolidation/test_consolidation_v2.py\n..                                              [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n27 passed, 1 warning in 35.21s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_system_flag.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "608e81509702da8642ae8b27a3c2910dbae23364af0ffe2e1adc6307a8f36ea2",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 3 passed, 1 warning in 37.61s | tests/swm2/consolidation/test_system_flag.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n3 passed, 1 warning in 37.61s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_mutations.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "b35e3c8aa4782af5fb7bdf75e04ac68a0de3a22ecd4eff069ba86cebc475ae20",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 1 passed, 1 warning in 10.23s | tests/swm2/consolidation/test_mutations.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 10.23s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_audit2_fixes.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "366da43bc0e22dc293d2b8a109903bc11da26acd886310cc275b83965033dfac",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 56 passed, 1 warning in 66.23s (0:01:06) | tests/swm2/consolidation/test_audit2_fixes.py\n.....................                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n56 passed, 1 warning in 66.23s (0:01:06)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "b8f5f47d8f5ef697c75ba30aa80774630bf5641545a763f3037352c097813737",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 14 passed, 1 warning in 19.30s | tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n14 passed, 1 warning in 19.30s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "CN-3",
    "area": "consolidation",
    "title": "Contradiction and temporal versioning; exceptions represented",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_consolidation_v2.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "409becccc707f9c17c48b19909e6b4ff31afbf0a318d56afe8e05aa6e3240ce6",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 27 passed, 1 warning in 35.21s | tests/swm2/consolidation/test_consolidation_v2.py\n..                                              [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n27 passed, 1 warning in 35.21s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_system_flag.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "608e81509702da8642ae8b27a3c2910dbae23364af0ffe2e1adc6307a8f36ea2",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 3 passed, 1 warning in 37.61s | tests/swm2/consolidation/test_system_flag.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n3 passed, 1 warning in 37.61s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_mutations.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "b35e3c8aa4782af5fb7bdf75e04ac68a0de3a22ecd4eff069ba86cebc475ae20",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 1 passed, 1 warning in 10.23s | tests/swm2/consolidation/test_mutations.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 10.23s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_audit2_fixes.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "366da43bc0e22dc293d2b8a109903bc11da26acd886310cc275b83965033dfac",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 56 passed, 1 warning in 66.23s (0:01:06) | tests/swm2/consolidation/test_audit2_fixes.py\n.....................                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n56 passed, 1 warning in 66.23s (0:01:06)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "b8f5f47d8f5ef697c75ba30aa80774630bf5641545a763f3037352c097813737",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 14 passed, 1 warning in 19.30s | tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n14 passed, 1 warning in 19.30s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "CN-4",
    "area": "consolidation",
    "title": "Regression gate before activating a replacement; prior capabilities retained",
    "status": {
-    "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "implemented": "PASS",
+    "integrated": "PASS",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_consolidation_v2.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "409becccc707f9c17c48b19909e6b4ff31afbf0a318d56afe8e05aa6e3240ce6",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 27 passed, 1 warning in 35.21s | tests/swm2/consolidation/test_consolidation_v2.py\n..                                              [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n27 passed, 1 warning in 35.21s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_system_flag.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "608e81509702da8642ae8b27a3c2910dbae23364af0ffe2e1adc6307a8f36ea2",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 3 passed, 1 warning in 37.61s | tests/swm2/consolidation/test_system_flag.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n3 passed, 1 warning in 37.61s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_mutations.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "b35e3c8aa4782af5fb7bdf75e04ac68a0de3a22ecd4eff069ba86cebc475ae20",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 1 passed, 1 warning in 10.23s | tests/swm2/consolidation/test_mutations.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 10.23s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_audit2_fixes.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "366da43bc0e22dc293d2b8a109903bc11da26acd886310cc275b83965033dfac",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 56 passed, 1 warning in 66.23s (0:01:06) | tests/swm2/consolidation/test_audit2_fixes.py\n.....................                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n56 passed, 1 warning in 66.23s (0:01:06)\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "b8f5f47d8f5ef697c75ba30aa80774630bf5641545a763f3037352c097813737",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 14 passed, 1 warning in 19.30s | tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py\n                                                [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n14 passed, 1 warning in 19.30s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "CN-5",
@@ -512,36 +1688,79 @@
    "area": "wm",
    "title": "Predictor ladder W0-W5 evaluated with frequency baseline preserved",
    "status": {
-    "implemented": "UNVERIFIED",
+    "implemented": "PASS",
     "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "functional": "PASS",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/wmeval/test_predictors.py",
+     "exit": 0,
+     "seconds": 5.2,
+     "output_sha256": "9d136651432382225ba25572c63e6db0b4258d6777e394a41a6c38b2e88c5b92",
+     "tail": "PASS | pytest exit 0 | tests/swm2/wmeval: 15 passed, 1 warning in 4.49s | tests/swm2/wmeval/test_predictors.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n15 passed, 1 warning in 4.49s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py wmeval",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "0e1ce6c474cbee28d1e1bb3628b4ad22074875aadd441917f37c1ec2bae5723e",
+     "tail": "[wmeval] WM-1 / WM-2: the predictor ladder was evaluated with the frequency baselines kept, on the wider splits.\nok   splits present: ['b_unseen_action_arg', 'c_unseen_entity_ids', 'd_heldout_tasks', 'e_context_dependent', 'f_learning_curve', 'g_multistep', 'h_synthetic_connectivity_flip']\nok   models W0..W5 all reported\nok   reference W1\n"
+    }
+   ]
   },
   {
    "id": "WM-2",
    "area": "wm",
    "title": "Evaluations beyond in-distribution accuracy (unseen args, context, multi-step, shift, low-data, calibration)",
    "status": {
-    "implemented": "UNVERIFIED",
+    "implemented": "PASS",
     "integrated": "N/A",
-    "functional": "UNVERIFIED",
+    "functional": "PASS",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/wmeval/test_splits.py tests/swm2/wmeval/test_metrics.py",
+     "exit": 0,
+     "seconds": 1.0,
+     "output_sha256": "7044360070c8954e6200de48b2aed498da75f92f450926764dbddfdd3d7c3533",
+     "tail": "PASS | pytest exit 0 | tests/swm2/wmeval: 11 passed, 1 warning in 0.40s | tests/swm2/wmeval/test_splits.py tests/swm2/wmeval/test_metrics.py\n                                                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n11 passed, 1 warning in 0.40s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py wmeval",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "0e1ce6c474cbee28d1e1bb3628b4ad22074875aadd441917f37c1ec2bae5723e",
+     "tail": "[wmeval] WM-1 / WM-2: the predictor ladder was evaluated with the frequency baselines kept, on the wider splits.\nok   splits present: ['b_unseen_action_arg', 'c_unseen_entity_ids', 'd_heldout_tasks', 'e_context_dependent', 'f_learning_curve', 'g_multistep', 'h_synthetic_connectivity_flip']\nok   models W0..W5 all reported\nok   reference W1\n"
+    }
+   ]
   },
   {
    "id": "WM-3",
    "area": "wm",
    "title": "Prediction contributes to action selection, measured downstream",
    "status": {
-    "implemented": "UNVERIFIED",
+    "implemented": "PASS",
     "integrated": "UNVERIFIED",
     "functional": "UNVERIFIED",
     "empirical": "UNVERIFIED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/wmeval/test_context_advisor.py",
+     "exit": 0,
+     "seconds": 8.3,
+     "output_sha256": "b9382bbc7818979ea799f4ad44d7a90412866be9e5a2dd7e976d818280e8c8d2",
+     "tail": "PASS | pytest exit 0 | tests/swm2/wmeval: 8 passed, 1 warning in 7.80s | tests/swm2/wmeval/test_context_advisor.py\n                                                  [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n8 passed, 1 warning in 7.80s\n\n\n"
+    }
+   ]
   },
   {
    "id": "RF-1",
@@ -560,12 +1779,29 @@
    "area": "fidelity",
    "title": "Configs R0-R6 independently runnable",
    "status": {
-    "implemented": "UNVERIFIED",
+    "implemented": "PASS",
     "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_presets.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "918bcbbe18f3b5d4d690268e7a56c55cb9c3b7d16414884b6626f37bbb5dfea0",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 30 passed, 1 warning in 55.64s | tests/swm2/control/test_control_presets.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 55.64s\n\n\n(cached result of an identical tree and target)\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_presets.py",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "918bcbbe18f3b5d4d690268e7a56c55cb9c3b7d16414884b6626f37bbb5dfea0",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 30 passed, 1 warning in 55.64s | tests/swm2/control/test_control_presets.py\n.....                                           [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 1 warning in 55.64s\n\n\n(cached result of an identical tree and target)\n"
+    }
+   ]
   },
   {
    "id": "RF-3",
@@ -599,21 +1835,47 @@
     "implemented": "N/A",
     "integrated": "N/A",
     "functional": "N/A",
-    "empirical": "UNVERIFIED"
+    "empirical": "BLOCKED"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "empirical",
+     "cmd": "python3 acceptance/checkers/res.py rf5",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "e7bc71396c5db27e65aa5dd4cf8b0fe8a70863a731dc737b016b063f1fdfc057",
+     "tail": "[rf5] RF-5: ServeLearnBench evaluated; OSWorld and ApprenticeBench blocked.\nok   ServeLearnBench banking_l1 evaluated, n=178\nBLOCKED: ApprenticeBench is not released (no environment, tasks or grader are public: archaeology/A_neocognition.md 2.5); OSWorld has no adapter or VM image in this repository\n"
+    }
+   ]
   },
   {
    "id": "EV-1",
    "area": "eval",
    "title": "Frozen splits (learn / dev / final) with leakage guard; final untouched until Stage E",
    "status": {
-    "implemented": "UNVERIFIED",
+    "implemented": "BLOCKED",
     "integrated": "UNVERIFIED",
-    "functional": "UNVERIFIED",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "implemented",
+     "cmd": "python3 acceptance/checkers/pt.py --vm tests/swm2/slb3/test_slb3_env.py",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "899e40a79139072d7fdd21dba28a1885a55bb29c31ce008f5342c571866e5300",
+     "tail": "BLOCKED (registered, not run): needs the Linux VM (scripts/vm/run.sh); set SWM_ACCEPT_VM=1 to run. targets: tests/swm2/slb3/test_slb3_env.py\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py ev1",
+     "exit": 0,
+     "seconds": 0.2,
+     "output_sha256": "fbc8f9e6ebc33d47eb6d562022da046147e8db237712d537e37c1a07fc9b2774",
+     "tail": "[ev1] EV-1: no committed SWM3 result directory or plan names a held-out scenario.\nok   held-out scenario names in results/swm3: []\n"
+    }
+   ]
   },
   {
    "id": "EV-2",
@@ -622,10 +1884,19 @@
    "status": {
     "implemented": "N/A",
     "integrated": "N/A",
-    "functional": "UNVERIFIED",
+    "functional": "PASS",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/res.py prereg",
+     "exit": 0,
+     "seconds": 0.1,
+     "output_sha256": "2facc9a9444d41b1a0ec68c07825c3b274910abb2c8dbe5ad705bc7db554e1eb",
+     "tail": "[prereg] EV-2: each measured SWM3 run family has a pre-registration file, and the full report used a seeded\n    bootstrap.\nok   dev2/PREREG.md present\nok   slb/p3x_slb_block_PREREG.md present\nok   slb/p3x_slb_thick_PREREG.md present\nok   slb/p3x_slb_policy_PREREG.md present\nok   slb/p3x_slb_full_PREREG.md present\nok   slb/p3x_slb_fair_PREREG.md present\nok   slb/p3x_slb_gen_PREREG.md present\nok   paired CIs from 10000 seeded resamples\nlimit: this checks that the files exist, not that each was committed before its first paid call\n"
+    }
+   ]
   },
   {
    "id": "EV-3",
@@ -705,11 +1976,20 @@
    "title": "Four representations integrated through one loop with per-component contribution instrumentation",
    "status": {
     "implemented": "UNVERIFIED",
-    "integrated": "UNVERIFIED",
+    "integrated": "BLOCKED",
     "functional": "UNVERIFIED",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "integrated",
+     "cmd": "python3 acceptance/checkers/pt.py --vm tests/swm2/slb3",
+     "exit": 77,
+     "seconds": 0.1,
+     "output_sha256": "bc0f5c13079c66fe83daaa56930331677104208ac696e41da90e69aa4a2497fb",
+     "tail": "BLOCKED (registered, not run): needs the Linux VM (scripts/vm/run.sh); set SWM_ACCEPT_VM=1 to run. targets: tests/swm2/slb3\n"
+    }
+   ]
   },
   {
    "id": "IN-2",
@@ -718,10 +1998,115 @@
    "status": {
     "implemented": "N/A",
     "integrated": "N/A",
-    "functional": "UNVERIFIED",
+    "functional": "FAIL",
     "empirical": "N/A"
    },
-   "runs": []
+   "runs": [
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/audit",
+     "exit": 0,
+     "seconds": 276.2,
+     "output_sha256": "b4e1f20141de8d0e547e5055f3a06bc1c3615a0e7992734b302c16e5f4b40af2",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit: 486 passed, 5 skipped, 1 warning in 274.13s (0:04:34) | tests/swm2/audit\n...........              [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n486 passed, 5 skipped, 1 warning in 274.13s (0:04:34)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/audit2",
+     "exit": 0,
+     "seconds": 270.5,
+     "output_sha256": "d58512c1dfaeff1045328036db961bc73963524aa2ad2e69ace7d67481c75af5",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit2: 321 passed, 19 skipped, 1 warning in 269.13s (0:04:29) | tests/swm2/audit2\n.ss                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n321 passed, 19 skipped, 1 warning in 269.13s (0:04:29)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/audit3",
+     "exit": 0,
+     "seconds": 0.9,
+     "output_sha256": "1f562b672d78443db0ba9457b98bd7e15e723ff9fe9babbfd6d9174c64f97f46",
+     "tail": "PASS | pytest exit 0 | tests/swm2/audit3: 30 passed, 2 xfailed, 1 warning in 0.17s | tests/swm2/audit3\n                                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n30 passed, 2 xfailed, 1 warning in 0.17s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/consolidation",
+     "exit": 0,
+     "seconds": 192.7,
+     "output_sha256": "96b09a2911b47791fa2a77b727ec20b95cc8180040519dff044d3e4570ca178f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/consolidation: 91 passed, 1 warning in 192.14s (0:03:12) | tests/swm2/consolidation\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n91 passed, 1 warning in 192.14s (0:03:12)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/control",
+     "exit": 0,
+     "seconds": 449.3,
+     "output_sha256": "0af0ac227e206345f8cd7ecd1e0cfd4ce11190ae9b141502cb7333727b141191",
+     "tail": "PASS | pytest exit 0 | tests/swm2/control: 149 passed, 1 warning in 442.32s (0:07:22) | tests/swm2/control\n                                    [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n149 passed, 1 warning in 442.32s (0:07:22)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/core",
+     "exit": 0,
+     "seconds": 248.0,
+     "output_sha256": "4a5a0286568a21814ff35c8f8ca4a05827477f471a260350bcc7c7a87db05f8f",
+     "tail": "PASS | pytest exit 0 | tests/swm2/core: 62 passed, 1 skipped, 1 warning in 244.66s (0:04:04) | tests/swm2/core\n................          [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n62 passed, 1 skipped, 1 warning in 244.66s (0:04:04)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/experience",
+     "exit": 1,
+     "seconds": 231.4,
+     "output_sha256": "88e4b06eb06fe1add39f94e8f5734ab2d8ba79098915a4a3405beb1e50eae3ed",
+     "tail": "FAIL | pytest exit 1 | tests/swm2/experience: 1 failed, 139 passed, 1 warning in 230.53s (0:03:50) | tests/swm2/experience\npytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/swm2/experience/test_experience_hardening.py::test_step_with_learn_false_stores_no_experience\n1 failed, 139 passed, 1 warning in 230.53s (0:03:50)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/learner",
+     "exit": 0,
+     "seconds": 5.3,
+     "output_sha256": "1ebfd4debb0c8fc5721aa95ea4bb20adb8ca0d7cbefa8545360cb931341ed092",
+     "tail": "PASS | pytest exit 0 | tests/swm2/learner: 56 passed, 1 warning in 0.74s | tests/swm2/learner\n................................                 [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n56 passed, 1 warning in 0.74s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/policy",
+     "exit": 1,
+     "seconds": 198.5,
+     "output_sha256": "2d340037f2f5f3f95c7af2782eb66b474fd7450aaf47aa884f26b0cfe9ef331c",
+     "tail": "FAIL | pytest exit 1 | tests/swm2/policy: 1 failed, 12 passed, 1 skipped, 1 warning in 194.64s (0:03:14) | tests/swm2/policy\nzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED tests/swm2/policy/test_policy_learning.py::test_outcome_rule_no_longer_refuses_domain_nouns_but_still_refuses_unsupported_grading_claims\n1 failed, 12 passed, 1 skipped, 1 warning in 194.64s (0:03:14)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/runtime",
+     "exit": 0,
+     "seconds": 1.1,
+     "output_sha256": "ea453c75817499099c131ad768b3f3932f39e9984854a42968d8c50551515fbd",
+     "tail": "PASS | pytest exit 0 | tests/swm2/runtime: 38 passed, 1 warning in 0.18s | tests/swm2/runtime\n..............                                   [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n38 passed, 1 warning in 0.18s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/skills",
+     "exit": 0,
+     "seconds": 2033.9,
+     "output_sha256": "7d056e30e401fd2ce450a3069525652803225e68544702274f8b30e8db5f5b26",
+     "tail": "PASS | pytest exit 0 | tests/swm2/skills: 1390 passed, 19 skipped, 1 warning in 1599.36s (0:26:39) | tests/swm2/skills\n                      [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1390 passed, 19 skipped, 1 warning in 1599.36s (0:26:39)\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/smap",
+     "exit": 0,
+     "seconds": 17.5,
+     "output_sha256": "bf133bd124284025e38a8ad8e3a7fd8c17cda84c2c1fcdc84c2d1aeca0c0b9e1",
+     "tail": "PASS | pytest exit 0 | tests/swm2/smap: 77 passed, 2 skipped, 1 warning in 16.70s | tests/swm2/smap\n                                     [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n77 passed, 2 skipped, 1 warning in 16.70s\n\n\n"
+    },
+    {
+     "dim": "functional",
+     "cmd": "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/wmeval",
+     "exit": 0,
+     "seconds": 11.3,
+     "output_sha256": "a4ea23cefd02292266e536c8c82b0bf08035208841720154bf476dbbe572c372",
+     "tail": "PASS | pytest exit 0 | tests/swm2/wmeval: 34 passed, 1 warning in 9.72s | tests/swm2/wmeval\n..........                                       [100%]\n=============================== warnings summary ===============================\n../../agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428\n  /Users/beckettzahedi/Projects/agentrs/swm/ext/AutomationBench/.venv/lib/python3.13/site-packages/_pytest/config/__init__.py:1428: PytestConfigWarning: Unknown config option: timeout\n  \n    self._warn_or_fail_if_strict(f\"Unknown config option: {key}\\n\")\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n34 passed, 1 warning in 9.72s\n\n\n"
+    }
+   ]
   }
  ]
 }

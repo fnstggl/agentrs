@@ -1,6 +1,8 @@
 """Run every checker named in manifest.json and compute status from exit codes only.
 Status per (requirement, dimension): PASS (all checkers for that dim exit 0), FAIL (any non-zero),
-BLOCKED (exit 77, checker reports an infrastructure blocker), UNVERIFIED (no checker registered).
+BLOCKED (exit 77, checker reports an infrastructure blocker or was registered but not run here),
+UNVERIFIED (no checker registered, or exit 78: the evidence the checker needs has not been produced yet).
+Precedence within a dimension: FAIL > BLOCKED > UNVERIFIED > PASS.
 A requirement id present in manifest.lock but absent from manifest.json is a hard error: requirements
 cannot be dropped. Nothing here reads prose reports. Usage: python run_checkers.py [--only ID[,ID]]"""
 import hashlib, json, subprocess, sys, time
@@ -32,7 +34,8 @@ for r in man["requirements"]:
             tail = (p.stdout + p.stderr)[-1500:]
             row["runs"].append({"dim": dim, "cmd": c, "exit": p.returncode, "seconds": round(time.time() - t, 1),
                                 "output_sha256": hashlib.sha256((p.stdout + p.stderr).encode()).hexdigest(), "tail": tail})
-            if p.returncode == 77: st = "BLOCKED" if st == "PASS" else st
+            if p.returncode == 77: st = "BLOCKED" if st in ("PASS", "UNVERIFIED") else st
+            elif p.returncode == 78: st = "UNVERIFIED" if st == "PASS" else st  # evidence not produced yet
             elif p.returncode != 0: st = "FAIL"
         row["status"][dim] = st
     rows.append(row)
