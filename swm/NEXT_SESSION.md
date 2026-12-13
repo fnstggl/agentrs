@@ -3,6 +3,13 @@
 Written 2026-12-11 by the Phase III coordinator after recovering state.
 Successor to the 00:32 UTC 12-11 session that launched Phase III.
 
+> **Container status 2026-12-13 00:50 UTC (container coordinator session).** The container died ~00:40 UTC 12-11;
+> nothing ran there until 12-13 00:44. Now running in the container: NEO main test phase (launched 00:46:50, 12 shards,
+> caps $2.30 + $2.90 + $5.80, expected ≈ $6.7) and the practice build `swm_flash_1x_practice` (resumed at task 3,
+> cap $8, ~18 h). Merged DeepSeek ledger: **$70.39 of $87.35 (≈ $17 left)**, so these two runs use most of what
+> remains. Please do not start new DeepSeek runs from another machine without re-reconciling the ledger first
+> (each machine's `llm.py` cap only sees its own ledger copy). G-R2 and H2-measure wait for budget.
+
 ## 0. Orientation
 
 Branch: `claude/laughing-fermat-i2q85b`  
