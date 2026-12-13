@@ -11,8 +11,21 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py"
+    ],
+    "empirical": [
+     "python3 acceptance/checkers/res.py xp_live"
+    ]
+   },
+   "note": "Empirical: full-score serving episodes of the live banking_l1 streams. Live evidence is ServeLearnBench banking_l1 only (a development scenario whose test sets were seen by predecessors of the measured code; audit round 3)."
   },
   {
    "id": "EX-2",
@@ -24,8 +37,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_hardening.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py"
+    ]
+   },
+   "note": "Coarse mapping: whole test files, not single tests."
   },
   {
    "id": "EX-3",
@@ -37,8 +61,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_hardening.py tests/swm2/experience/test_experience_audit2.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py"
+    ]
+   },
+   "note": "The SIGKILL test is in test_experience_system.py (integrated)."
   },
   {
    "id": "EX-4",
@@ -50,7 +85,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_audit2.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -63,7 +109,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_decision.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -76,7 +133,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_decision.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_system.py",
+     "python3 acceptance/checkers/res.py xp_neg_live"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_experience.py tests/swm2/audit2/test_audit2_experience.py tests/swm2/audit2/test_audit2_experience_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -89,8 +157,15 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/experience/test_experience_pipeline.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py backfill"
+    ]
+   },
+   "note": "Backfill of two real AutomationBench stores (A-R5 system and the round-1 store), extraction version 3."
   },
   {
    "id": "EX-8",
@@ -102,8 +177,15 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_selection.py tests/swm2/control/test_control_decision.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py --vm tests/swm2/slb3"
+    ]
+   },
+   "note": "Functional and empirical UNVERIFIED: no run isolates an experience record that was retrieved in a DIFFERENT real task, used, and followed by a verified outcome. In the measured arm (R2BS) per-task procedures are off; what reaches the executor is the block learner's rulebook and skills."
   },
   {
    "id": "SK-1",
@@ -115,8 +197,20 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_semantics.py tests/swm2/skills/test_swm3_interp_backends.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_e2e.py tests/swm2/skills/test_swm3_mining.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_adversarial.py tests/swm2/skills/test_swm3_interp_repairs.py tests/swm2/skills/test_swm3_interp_repairs2.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_interp.py tests/swm2/audit2/test_audit2_interp.py tests/swm2/audit2/test_audit2_interp_pass.py",
+     "python3 acceptance/checkers/pt.py --vm tests/swm2/skills/test_swm3_interp_e2e.py tests/swm2/skills/test_swm3_interp_adversarial.py"
+    ]
+   },
+   "note": "Functional needs the same tests on Linux (VM checker registered, not run by default). No live run used the interpreter backend: every live skill ran on nsbox."
   },
   {
    "id": "SK-2",
@@ -128,8 +222,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_backends.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/res.py skills_nsbox_live"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py --vm tests/swm2/audit2/test_audit2_sandbox.py tests/swm2/audit2/test_audit2_sandbox_pass.py tests/swm2/skills/test_swm3_nsbox_vm.py tests/swm2/skills/test_swm3_nsbox_e2e.py"
+    ]
+   },
+   "note": "macOS path = the Colima Linux VM (scripts/vm). The sandbox tests run only inside the VM."
   },
   {
    "id": "SK-3",
@@ -141,8 +245,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_lifecycle.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_auto.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_repairs.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py"
+    ]
+   },
+   "note": "The lifecycle is derived from the record history; state names differ from the directive's list."
   },
   {
    "id": "SK-4",
@@ -154,7 +269,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm2_skills_units.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/skills/test_swm2_skills_component.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/skills/test_swm2_skills_review_regressions.py tests/swm2/skills/test_swm2_skills_review2_regressions.py tests/swm2/skills/test_swm2_skills_review2_provenance.py tests/swm2/skills/test_swm2_skills_review3_regressions.py tests/swm2/skills/test_swm2_skills_review3_units.py tests/swm2/skills/test_swm2_skills_review4_contract.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -167,8 +293,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_mining.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_auto.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_mining.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py"
+    ]
+   },
+   "note": "Mining is deterministic; the LLM-guided and hybrid alternatives of the directive were not compared."
   },
   {
    "id": "SK-6",
@@ -180,8 +317,21 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_auto.py tests/swm2/skills/test_swm3_thick.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py --vm tests/swm2/slb3/test_slb3_skills_auto.py tests/swm2/slb3/test_slb3_skills_thick.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py accept_skills_live"
+    ],
+    "empirical": [
+     "python3 acceptance/checkers/res.py skills_live"
+    ]
+   },
+   "note": "Empirical PASS means: learned automatically, admitted, loaded by a separate test process, executed on test tasks with a verified outcome. Live evidence is ServeLearnBench banking_l1 only (a development scenario whose test sets were seen by predecessors of the measured code; audit round 3). It is not a claim about efficiency."
   },
   {
    "id": "SK-7",
@@ -193,7 +343,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_interp_adversarial.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py --vm tests/swm2/skills/test_swm2_skills_sandbox.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_interp.py tests/swm2/audit2/test_audit2_interp.py tests/swm2/audit2/test_audit2_interp_pass.py",
+     "python3 acceptance/checkers/pt.py --vm tests/swm2/audit2/test_audit2_sandbox.py tests/swm2/audit2/test_audit2_sandbox_pass.py tests/swm2/skills/test_swm3_nsbox_vm.py tests/swm2/skills/test_swm3_nsbox_e2e.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -206,8 +367,15 @@
     "functional": false,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/res.py sk8"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_accept.py tests/swm2/skills/test_swm3_contracts_repairs_accept.py"
+    ]
+   },
+   "note": "experiments/p2 (frozen round-2 harness) still carries kinds_blocked; it is not used for SWM3 acceptance."
   },
   {
    "id": "CT-1",
@@ -219,7 +387,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_thick.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_repairs.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -232,7 +411,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/res.py contracts_live"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_repairs.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -245,8 +435,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_thick.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_contracts_repairs.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_skills.py tests/swm2/audit2/test_audit2_skills_pass.py"
+    ]
+   },
+   "note": "Recovery is shown on toys with scripted models; no live episode exercised a postcondition failure (0 in the measured test rows)."
   },
   {
    "id": "CT-4",
@@ -258,8 +459,15 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_planner.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/skills/test_swm3_planner.py"
+    ]
+   },
+   "note": "Integrated and empirical UNVERIFIED: the planner tool is behind a flag that is off in every live arm; no held-out task was solved by a composed plan."
   },
   {
    "id": "NT-1",
@@ -271,8 +479,18 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_presets.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/res.py d2_table"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py d2_table"
+    ]
+   },
+   "note": "Empirical UNVERIFIED: the P0-P11 factorial is covered in part only (see the checker output)."
   },
   {
    "id": "NT-2",
@@ -284,7 +502,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/runtime/test_utilization.py tests/swm2/control/test_control_selection.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_audit2.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -297,8 +526,12 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "functional": [
+     "python3 acceptance/checkers/res.py nt3"
+    ]
+   },
+   "note": "Empirical UNVERIFIED: the D2 diagnosis explains the AutomationBench store of that date; nothing machine-checkable ties it to the current configuration."
   },
   {
    "id": "NT-4",
@@ -310,8 +543,20 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_selection.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py",
+     "python3 acceptance/checkers/res.py ctl_live"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_audit2.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py"
+    ]
+   },
+   "note": "Empirical UNVERIFIED: no measured arm isolates the controller's contribution (D2: the new store through the controller did not beat fresh)."
   },
   {
    "id": "NT-5",
@@ -323,8 +568,13 @@
     "functional": false,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "empirical": [
+     "python3 acceptance/checkers/res.py nt5_ab_d2",
+     "python3 acceptance/checkers/res.py final_sealed"
+    ]
+   },
+   "note": "FAIL reflects the only learned-vs-fresh-SWM measurement that exists (AutomationBench D2). The current R2BS configuration has no fresh-SWM arm on any benchmark; add one or this stays FAIL."
   },
   {
    "id": "NT-6",
@@ -336,8 +586,13 @@
     "functional": false,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "empirical": [
+     "python3 acceptance/checkers/res.py nt6_dev",
+     "python3 acceptance/checkers/res.py final_sealed"
+    ]
+   },
+   "note": "Development evidence is positive (see nt6_dev output); the status stays UNVERIFIED until the pre-registered sealed-scenario run writes results/swm3/slb/p3x_slb_final_report.json. Live evidence is ServeLearnBench banking_l1 only (a development scenario whose test sets were seen by predecessors of the measured code; audit round 3)."
   },
   {
    "id": "NT-7",
@@ -350,7 +605,7 @@
     "empirical": true
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: no report totals learner + skill-job + executor cost per arm under a matched budget. Executor-side cost only is in full_report.json; environment actions went UP with skills (audit 3, F3)."
   },
   {
    "id": "MP-1",
@@ -362,7 +617,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py smap_check",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -375,7 +641,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py smap_check",
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_audit_fixes.py tests/swm2/smap/test_smap_audit2_fixes.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -388,7 +666,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_audit_fixes.py tests/swm2/smap/test_smap_audit2_fixes.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -401,7 +690,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_audit2_fixes.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit/test_audit_smap.py tests/swm2/audit2/test_audit2_smap.py tests/swm2/audit2/test_audit2_smap_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -414,8 +714,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_map.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/smap/test_smap_runtime.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py smap_check"
+    ]
+   },
+   "note": "'Where is the control located' has no answer in an API environment; no GUI environment was mapped live."
   },
   {
    "id": "MP-6",
@@ -427,8 +737,12 @@
     "functional": false,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "empirical": [
+     "python3 acceptance/checkers/res.py nav_bench"
+    ]
+   },
+   "note": "Only a scripted toy benchmark exists; the live AutomationBench map-on/off test is in progress on swm3/map."
   },
   {
    "id": "OL-1",
@@ -440,8 +754,18 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py"
+    ]
+   },
+   "note": "test_control_online.py covers both the component and the live SWMv2.step path."
   },
   {
    "id": "OL-2",
@@ -453,7 +777,17 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -466,7 +800,17 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_control.py tests/swm2/audit2/test_audit2_control_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -479,8 +823,18 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_online.py"
+    ]
+   },
+   "note": "Empirical UNVERIFIED: the three-arm comparison exists with scripted executors only; no real task shows knowledge created mid-task changing a later action, for map, knowledge or skills."
   },
   {
    "id": "CN-1",
@@ -492,8 +846,20 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_consolidation_v2.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_system_flag.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_mutations.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_audit2_fixes.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py"
+    ]
+   },
+   "note": "consolidation_v2 is off by default."
   },
   {
    "id": "CN-2",
@@ -505,7 +871,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_consolidation_v2.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_system_flag.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_mutations.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_audit2_fixes.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -518,7 +896,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_consolidation_v2.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_system_flag.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_mutations.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_audit2_fixes.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -531,7 +921,19 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_consolidation_v2.py"
+    ],
+    "integrated": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_system_flag.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_mutations.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/consolidation/test_audit2_fixes.py",
+     "python3 acceptance/checkers/pt.py tests/swm2/audit2/test_audit2_consolidation.py tests/swm2/audit2/test_audit2_consolidation_pass.py"
+    ]
+   },
    "note": ""
   },
   {
@@ -545,7 +947,7 @@
     "empirical": true
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: only a synthetic benchmark exists (tests/swm2/consolidation/test_benchmark.py, results/swm3/consolidation_v2); no live long-stream on/off comparison. Paused by the user's priority order."
   },
   {
    "id": "WM-1",
@@ -557,8 +959,15 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/wmeval/test_predictors.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py wmeval"
+    ]
+   },
+   "note": "Integrated and empirical UNVERIFIED: the ladder is an offline evaluation; the live system uses the existing predictor."
   },
   {
    "id": "WM-2",
@@ -570,8 +979,15 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/wmeval/test_splits.py tests/swm2/wmeval/test_metrics.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py wmeval"
+    ]
+   },
+   "note": "Empirical UNVERIFIED: no checker asserts a result of these evaluations (report: results/swm3/wmeval/report.md)."
   },
   {
    "id": "WM-3",
@@ -583,8 +999,12 @@
     "functional": true,
     "empirical": true
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/wmeval/test_context_advisor.py"
+    ]
+   },
+   "note": "Integrated, functional, empirical UNVERIFIED: decision utility is an OFFLINE counterfactual replay; prediction is not on the action-selection path of any measured arm."
   },
   {
    "id": "RF-1",
@@ -597,7 +1017,7 @@
     "empirical": false
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: no machine-readable reproduction matrix file exists."
   },
   {
    "id": "RF-2",
@@ -609,8 +1029,15 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_presets.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/pt.py tests/swm2/control/test_control_presets.py"
+    ]
+   },
+   "note": "Integrated UNVERIFIED on this host: R0/R1/R2 run end to end only in tests/swm2/slb3 (VM). R3-R6 have never been run live; R6 is a placeholder equal to R2."
   },
   {
    "id": "RF-3",
@@ -623,7 +1050,7 @@
     "empirical": true
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: D2 used 35 held-out tasks x 2 after 40 learning tasks, not the 100 / 100 protocol."
   },
   {
    "id": "RF-4",
@@ -636,7 +1063,7 @@
     "empirical": true
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: no world-understanding exam exists."
   },
   {
    "id": "RF-5",
@@ -648,7 +1075,11 @@
     "functional": false,
     "empirical": true
    },
-   "checkers": {},
+   "checkers": {
+    "empirical": [
+     "python3 acceptance/checkers/res.py rf5"
+    ]
+   },
    "note": ""
   },
   {
@@ -661,8 +1092,15 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "implemented": [
+     "python3 acceptance/checkers/pt.py --vm tests/swm2/slb3/test_slb3_env.py"
+    ],
+    "functional": [
+     "python3 acceptance/checkers/res.py ev1"
+    ]
+   },
+   "note": "Integrated UNVERIFIED on this host (the hold-out refusal test needs the ServeLearnBench venv in the VM)."
   },
   {
    "id": "EV-2",
@@ -674,7 +1112,11 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
+   "checkers": {
+    "functional": [
+     "python3 acceptance/checkers/res.py prereg"
+    ]
+   },
    "note": ""
   },
   {
@@ -688,7 +1130,7 @@
     "empirical": true
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: results are per ServeLearnBench window, not at the 0/1/2/5/10/20/50/100 checkpoints."
   },
   {
    "id": "EV-4",
@@ -701,7 +1143,7 @@
     "empirical": true
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: no retention tolerance is registered and no backward-transfer measurement exists."
   },
   {
    "id": "EV-5",
@@ -714,7 +1156,7 @@
     "empirical": true
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: partial ablations only (R2B = no skills, R2BSn = no guard); none for map, examples, online learning, consolidation, predictor."
   },
   {
    "id": "EV-6",
@@ -727,7 +1169,7 @@
     "empirical": true
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: one store was built by Opus and used by ds-flash in D2 (no gain); no transfer of the current configuration's store across models."
   },
   {
    "id": "VR-1",
@@ -740,7 +1182,7 @@
     "empirical": false
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: mutation testing exists for the consolidation tests (17/17 killed) and is described for other components, but the CHECKERS registered here have not been mutation-tested."
   },
   {
    "id": "VR-2",
@@ -753,7 +1195,7 @@
     "empirical": false
    },
    "checkers": {},
-   "note": ""
+   "note": "UNVERIFIED: three independent audit rounds exist (results/swm3/audit, audit2, audit3) but they cover components, not every requirement of this manifest."
   },
   {
    "id": "IN-1",
@@ -765,8 +1207,12 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "integrated": [
+     "python3 acceptance/checkers/pt.py --vm tests/swm2/slb3"
+    ]
+   },
+   "note": "Implemented and functional UNVERIFIED: no per-component contribution instrumentation across all four representations; the measured arm does not use the predictor, the planner or online learning."
   },
   {
    "id": "IN-2",
@@ -778,8 +1224,24 @@
     "functional": true,
     "empirical": false
    },
-   "checkers": {},
-   "note": ""
+   "checkers": {
+    "functional": [
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/audit",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/audit2",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/audit3",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/consolidation",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/control",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/core",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/experience",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/learner",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/policy",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/runtime",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/skills",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/smap",
+     "python3 acceptance/checkers/pt.py --allow-skips tests/swm2/wmeval"
+    ]
+   },
+   "note": "macOS host suite only (VM-only tests are skipped and allowed here). No comparison against the baseline tag is made by this checker."
   }
  ]
 }
