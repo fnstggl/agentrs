@@ -27,3 +27,17 @@ deliverable. One rerun of a scenario after a code change is allowed if the first
 implementation (stated with the result); nothing is tuned on test tasks. Caps: learning 0.55 USD per arm
 (banking_l2) / 0.45 (retail_l1), tests 0.15 / 0.12; total for this task 3.00 USD DeepSeek including the replay.
 Only banking_l1, banking_l2, retail_l1 are touched; `SLBDev` refuses the held-out scenarios.
+
+## Second iteration on retail_l1 (written 2026-12-13 after reading both window-0 results, before the rerun)
+
+Results of the first runs: banking_l2 R2BS Hidden 82.9 / FS 100 (R1B 54.3 / 92.3); retail_l1 R2BS Hidden 20.0 /
+FS 100 (R1B 20.0 / 87.5). On retail the 16 failing hidden test tasks are one situation (item swap on a pending
+order with a split payment): the executor repeated the documented decision 14 of 17 times in serving and the
+exploration list offered only a decision that had scored elsewhere and was not applicable (cancel), twice (a
+duplicate line). This is a DESIGN change, not a defect repair, and is reported as a second development iteration:
+(a) exploration candidates also come from the documents -- the unused codes of the list a decision argument's
+known values belong to; (b) a suggestion shown in its situation and not taken twice is skipped; (c) no duplicate
+lines; (d) the briefing explains the nested field names. Rerun: retail_l1 window 0 only, same arms, same caps,
+name `p3x_slb_fix2b_retail_l1_w0`, snapshot `p3x_slb_fix2b_code`. The same test tasks are used again, so the
+rerun's test score is a development number (the change was made knowing which situation failed, not from test
+task contents beyond the request type). banking_l2 is not rerun.

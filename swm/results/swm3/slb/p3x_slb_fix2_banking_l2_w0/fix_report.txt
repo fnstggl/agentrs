@@ -1,0 +1,14 @@
+== p3x_slb_fix2_banking_l2_w0
+-- R1B: test Hidden 54.3 (35)  FS 92.3 (39)  all 74.3  rows {'ok': 74, 'other': 0} | own actions 6.16 skill actions 0.0 turns 7.07 $exec/test 0.00046
+   serving (100): Hidden 45.7 FS 72.3
+   serving Hidden by 12: 0.0(5) 0.17(6) 0.4(5) 0.33(3) 0.6(5) 1.0(3) 1.0(4) 0.67(3) 0.0(1)
+   serving FS by 12    : 0.86(7) 0.83(6) 0.29(7) 0.44(9) 0.71(7) 0.78(9) 0.75(8) 1.0(9) 1.0(3)
+   learner: blocks 9 sessions {"n": 16, "writing": 16, "exhausted_replies": 7, "forced_with_calls": 7, "stopped": {"final": 16}, "tool_calls": 22, "refused_writes": 4, "auto_retired": 0, "by_kind": {"kind=card_transaction": 8, "kind=card_transaction, with legs": 3, "kind=outbound_transfer": 4, "kind=outbound_transfer, with legs": 1}, "learner_cost_usd": 0.1395}
+   rules at end: {"rules": 0, "settled": 0, "tentative": 0, "contradicted": 0, "explore": null, "briefing_tokens": 1532}
+-- R2BS: test Hidden 82.9 (35)  FS 100.0 (39)  all 91.9  rows {'ok': 74, 'other': 0} | own actions 2.38 skill actions 6.05 turns 5.07 $exec/test 0.00041
+   serving (100): Hidden 31.4 FS 84.6
+   serving Hidden by 12: 0.0(5) 0.0(6) 0.2(5) 0.67(3) 0.2(5) 0.67(3) 0.75(4) 0.67(3) 0.0(1)
+   serving FS by 12    : 0.86(7) 1.0(6) 0.43(7) 1.0(9) 0.86(7) 1.0(9) 0.62(8) 0.89(9) 1.0(3)
+   learner: blocks 9 sessions {"n": 22, "writing": 20, "exhausted_replies": 10, "forced_with_calls": 10, "stopped": {"final": 22}, "tool_calls": 149, "refused_writes": 74, "auto_retired": 0, "by_kind": {"kind=card_transaction": 9, "kind=card_transaction, with legs": 4, "kind=outbound_transfer": 5, "kind=outbound_transfer, with legs": 1, "kind=limit_increase": 1, "kind=limit_increase, with legs": 1, "kind=payment_batch, with lines": 1}, "learner_cost_usd": 0.2635}
+   rules at end: {"rules": 16, "settled": 9, "tentative": 7, "contradicted": 0, "explore": 0, "briefing_tokens": 1443}
+cost: {"p3x_slb_fix2_banking_l2_w0_R1B_r1_learn": 0.1931, "p3x_slb_fix2_banking_l2_w0_R2BS_r1_learn": 0.3246, "p3x_slb_fix2_banking_l2_w0_test_s0": 0.0648} total 0.5825

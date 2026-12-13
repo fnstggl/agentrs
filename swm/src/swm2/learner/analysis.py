@@ -30,6 +30,7 @@ MAX_NUM_FIELDS = 6
 MAX_DERIVED = 16
 MAX_CANDIDATES = 8
 MAX_EXPLORE = 4
+IGNORED_MAX = 2
 TABLE_ROWS = 90
 _OP = {"eq": "=", "gt": ">", "le": "<="}
 
@@ -250,8 +251,35 @@ def text(an: dict[str, Any], *, block_ids: set[str] | None = None) -> str:
     return "\n".join(L)
 
 
-def agenda(cases: list[dict[str, Any]], rules: dict[str, dict[str, Any]], kinds: dict[str, list[dict[str, Any]]]
-           ) -> list[dict[str, Any]]:
+def code_variants(cases: list[dict[str, Any]], generic: set[tuple[str, str, str]], codes: list[list[str]]
+                  ) -> list[str]:
+    """Decisions nobody has made yet, from the documents: when the recurring values of a decision argument (a
+    reason code) are listed in a document the agent read, the OTHER codes of that list are candidates -- the
+    same call with the code replaced. ``codes``: per document, its code-like tokens in reading order."""
+    out: list[str] = []
+    by_arg: dict[tuple[str, str], list[str]] = {}
+    for a, k, v in sorted(generic):
+        by_arg.setdefault((a, k), []).append(v)
+    names = {a for c in cases for a, _ in c["decisions"]} | {k.split(".")[0] for c in cases for k in c["facts"]}
+    fields = {k.rsplit(".", 1)[-1] for c in cases for k in c["facts"]}
+    for (a, k), known in by_arg.items():
+        doc = max(codes, key=lambda d: sum(1 for v in known if v in d), default=[])
+        if sum(1 for v in known if v in doc) < 2:
+            continue
+        tmpl = next((dict(x) for c in cases for aa, x in decision_parts(c, generic) if aa == a and k in x), None)
+        if tmpl is None:
+            continue
+        for v in doc:
+            if v in known or v in names or v in fields or v == k:
+                continue
+            text = rc.call_text(a, dict(sorted({**tmpl, k: v}.items())))
+            if text not in out:
+                out.append(text)
+    return out
+
+
+def agenda(cases: list[dict[str, Any]], rules: dict[str, dict[str, Any]], kinds: dict[str, list[dict[str, Any]]],
+           codes: list[list[str]] | None = None, ignored: dict[str, int] | None = None) -> list[dict[str, Any]]:
     """Exploration while serving: dead zones (``analyse``) that no live rule covers with a decision of its own,
     each with one untried decision. Newest evidence first; at most ``MAX_EXPLORE``."""
     out = []
@@ -263,6 +291,8 @@ def agenda(cases: list[dict[str, Any]], rules: dict[str, dict[str, Any]], kinds:
             k = decision_key(c, generic)
             full[k] = full.get(k, 0) + 1
     elsewhere = sorted(full, key=lambda k: (-full[k], k))
+    variants = code_variants(cases, generic, codes or [])
+    seen: set[str] = set()
     for kind, cs in kinds.items():
         if len(cs) < 2:
             continue
@@ -270,14 +300,27 @@ def agenda(cases: list[dict[str, Any]], rules: dict[str, dict[str, Any]], kinds:
         for d in an["dead"]:
             if not d["untried"]:
                 d["untried"] = [k for k in elsewhere if k not in d["tried"]]
-            if d["n"] < 2 or not d["untried"]:
+            # the documents' unused codes: first when a call of that tool was already tried here (the situation
+            # asks for that kind of answer), otherwise after what has scored elsewhere
+            tools = {t.split("(")[0] for t in d["tried"]}
+            mine = [v for v in variants if v not in d["tried"]]
+            near = [v for v in mine if v.split("(")[0] in tools]
+            rest_v = [v for v in mine if v not in near]
+            rest_e = [x for x in d["untried"] if x not in near]
+            mixed = [x for pair in itertools.zip_longest(rest_v, rest_e) for x in pair if x is not None]
+            key = json.dumps(d["when"], sort_keys=True, default=str)
+            # a suggestion the agent was shown in this situation and did not take twice is not possible there
+            d["untried"] = [x for x in near + mixed if (ignored or {}).get(key + "|" + x, 0) < IGNORED_MAX]
+            if d["n"] < 2 or not d["untried"] or key in seen:
                 continue
+            seen.add(key)
             ins = [an["by_id"][i] for i in d["ids"]]
             # a live rule that holds on these cases and prescribes something not yet tried there already explores
             if any(all(rc.matches(r["when"], c["facts"]) for c in ins)
                    and rc.call_text(r["decision_action"], r.get("decision_args")) not in d["tried"] for r in live):
                 continue
             out.append({"kind": kind, "when": d["when"], "n": d["n"], "tried": d["tried"], "try": d["untried"][0],
+                        "key": key + "|" + d["untried"][0],
                         "last_t": max(c["t"] for c in ins)})
     out.sort(key=lambda x: (-x["n"], -x["last_t"]))
     return out[:MAX_EXPLORE]
@@ -291,4 +334,4 @@ def agenda_lines(items: list[dict[str, Any]]) -> list[str]:
               f"one instead: {x['try']}" for x in items]
 
 
-__all__ = ["agenda", "agenda_lines", "analyse", "generic_args", "decision_key", "derived_fields", "rows_of", "text", "varying_fields"]
+__all__ = ["code_variants", "agenda", "agenda_lines", "analyse", "generic_args", "decision_key", "derived_fields", "rows_of", "text", "varying_fields"]

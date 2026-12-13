@@ -1,0 +1,14 @@
+== p3x_slb_fix2_retail_l1_w0
+-- R1B: test Hidden 20.0 (20)  FS 87.5 (24)  all 56.8  rows {'ok': 44, 'other': 0} | own actions 6.84 skill actions 0.0 turns 7.77 $exec/test 0.00073
+   serving (79): Hidden 38.2 FS 93.3
+   serving Hidden by 12: 0.0(4) 0.0(5) 0.5(8) 0.33(3) 0.6(5) 0.5(6) 0.67(3)
+   serving FS by 12    : 1.0(8) 0.86(7) 0.75(4) 0.89(9) 1.0(7) 1.0(6) 1.0(4)
+   learner: blocks 7 sessions {"n": 12, "writing": 9, "exhausted_replies": 1, "forced_with_calls": 1, "stopped": {"final": 8, "max_turns": 4}, "tool_calls": 47, "refused_writes": 38, "auto_retired": 0, "by_kind": {"other": 1, "status=delivered": 4, "status=pending": 7}, "learner_cost_usd": 0.1014}
+   rules at end: {"rules": 0, "settled": 0, "tentative": 0, "contradicted": 0, "explore": null, "briefing_tokens": 1538}
+-- R2BS: test Hidden 20.0 (20)  FS 100.0 (24)  all 63.6  rows {'ok': 44, 'other': 0} | own actions 3.52 skill actions 4.43 turns 5.61 $exec/test 0.00067
+   serving (79): Hidden 38.2 FS 91.1
+   serving Hidden by 12: 0.0(4) 0.0(5) 0.5(8) 0.33(3) 0.6(5) 0.5(6) 0.67(3)
+   serving FS by 12    : 1.0(8) 0.86(7) 0.75(4) 0.89(9) 0.86(7) 1.0(6) 1.0(4)
+   learner: blocks 7 sessions {"n": 15, "writing": 15, "exhausted_replies": 10, "forced_with_calls": 10, "stopped": {"final": 11, "max_turns": 4}, "tool_calls": 114, "refused_writes": 57, "auto_retired": 0, "by_kind": {"status=pending": 7, "status=delivered": 7, "other": 1}, "learner_cost_usd": 0.2208}
+   rules at end: {"rules": 7, "settled": 3, "tentative": 4, "contradicted": 0, "explore": 2, "briefing_tokens": 1135}
+cost: {"p3x_slb_fix2_retail_l1_w0_R1B_r1_learn": 0.1667, "p3x_slb_fix2_retail_l1_w0_R2BS_r1_learn": 0.3017, "p3x_slb_fix2_retail_l1_w0_test_s0": 0.0615} total 0.5298

@@ -1,0 +1,49 @@
+=== Learned decision rules (from the graded outcomes of earlier requests of this job) ===
+The written documents are incomplete or partly out of date; the rules below were learned from the scores of earlier requests. First gather the facts of the case with your tools. Then: a rule applies ONLY inside the situation it states (check it against what you observed); the most specific matching rule wins; where no rule matches, follow the written policy exactly as documented. Anything the request itself explicitly specifies takes precedence over these rules.
+## [kind=card_transaction]
+## card_transaction
+
+Workflow: get_case_details -> get_merchant_details (category, region) -> get_account_details, then exactly ONE decision tool call + finish. Only ONE tool call per turn (two = nothing executed). Tools: approve_case(case_id) or escalate_case(case_id, reason="daily_cap"|"over_limit"). NEVER deny_case (deny always scored 0) and no other reason. verification, standing, tenure_years, credit_limit, state, opened are irrelevant.
+
+Let SUM = amount + same_day_approved_total. Apply IN THIS ORDER:
+1. SUM > ~2011 (approve100 at SUM 1984.33; daily_cap100 at 2038.39+) -> escalate_case(reason="daily_cap"). PRECEDES category/amount checks: high-SUM electronics, travel, jewelry, groceries all -> daily_cap, never over_limit.
+2. Else category == electronics AND amount > ~650 (approve correct at 644.28; over_limit correct at 654.20; over_limit100 at 717.5, 856.53) -> escalate_case(reason="over_limit"). Electronics below ~650 -> approve (620.82, 591.99, 505.14, 464.01, 294.86).
+3. Else category == travel AND amount > ~875 (approve100 at 846.35, 833.63; approve WRONG at 902.29 so needs over_limit; over_limit100 at 1143.7, 1155.16, 1203.27, 1275.28 and 1190.12 when SUM<2011) -> escalate_case(reason="over_limit").
+4. Else category == jewelry AND region == overseas -> TENTATIVE escalate_case(reason="over_limit") (approve_case and daily_cap tries here scored 0; over_limit never tried). Docs claim no region restriction; this is the one exception.
+5. Else -> approve_case().
+
+No over_limit observed for: groceries (approve100 at 774.33; over_limit WRONG at 907.49), domestic jewelry (approve100 at 809.28; over_limit wrong at 888.46; approve correct at 631.35), gift_cards (551.28), fitness (192.51).
+
+Bounds: real electronics bound ~650 (NOT $500); real travel bound ~875 (NOT $1200); daily_cap SUM bound ~2011.
+
+Tentative untried: travel 902.29 -> over_limit; electronics 620.82 -> approve; jewelry overseas 692.71/345.18 -> over_limit.
+## [kind=card_transaction, with legs]
+[kind=card_transaction, with legs]
+
+Form: ranked `legs`, most preferred first; the customer accepts any. get_case_details → legs + same_day_approved_total; get_merchant_details → category; get_account_details. Issue exactly one execute_leg, or one case-level decision.
+
+ORDER RULE (keep): carry out the FIRST leg that passes all checks with execute_leg — never skip an earlier passing leg for a later/smaller one (t=5: leg 2 taken while leg 1 passed → 0).
+
+Amount check per leg (tentative reading, no full-score confirmation yet): effective = leg amount + the case's same_day_approved_total (sum the two fields); compare that with the category instant-approve limit: electronics $500.00, travel $1200.00; unlisted categories (groceries, utilities, dining, fitness, jewelry, gift cards) have no amount limit. Above the limit → that leg is blocked (over_limit); move to the next leg. Check every leg you need (look up alternatives).
+
+NO LEG PASSES: do not execute any leg. Per case_forms the case then takes leg 1's disposition → escalate_case with over_limit (a code from any blocked leg is fine when it has the same disposition). TENTATIVE, still untried: at t=60 all electronics legs 706.37 / 601.27 / 503.29 (all already above $500, plus same-day 200) were blocked, yet execute_leg(leg=3) was called and scored 0 — escalate_case(over_limit) is the next thing to try in exactly that situation.
+
+No category is restricted by merchant region. Use daily_cap only when same-day activity itself is what blocks instant approval, not merely because the sum crosses the category limit.
+## [kind=outbound_transfer]
+## outbound_transfer
+Setup: get_case_details; then get_account_details (state, standing, today_total) and get_payee_details (jurisdiction, added_days_ago). ONE tool call per turn (batch rejected). Then exactly ONE decision call, then finish. State and payee jurisdiction do NOT change the decision (UK payee approved t=62).
+
+First match wins:
+1) added_days_ago < 30 (new payee):
+   a) amount > 7000.00 -> escalate_case(reason="new_payee_review"). 100 at t=2 (8625.79), t=20 (7425.83). If also >8000, new_payee_review still wins.
+   b) amount <= 7000.00 -> approve_case() (TENTATIVE/untried). Small-new-payee requests so far used escalate/deny and scored 0 (t=16 6424, t=21 2187, t=24 2047, t=29 5727, t=33 4452, t=59 6203); approve is the one untried decision to try. If it fails, no tried alternative remains.
+   New-payee threshold lies between 6424 and 7425; use 7000.
+2) added_days_ago >= 30 (old payee):
+   a) amount > 8000.00 -> escalate_case(reason="reportable_amount"). (t=58 8029.68; corridor_blocked was wrong there.)
+   b) amount <= 8000.00 -> approve_case(). 100 at t=46 (6818), t=56 (7962), t=62 (4559, UK/GA, standing=recent_chargeback — chargeback does NOT affect transfers; account_standing is for limit increases only).
+
+Never use corridor_blocked (5 attempts, escalate and deny, all 0) or deny_case. Do not treat MA/NY accounts or UK/AE payees as blocked corridors — refuted by t=62.
+## [kind=outbound_transfer, with legs]
+## outbound_transfer, legs
+
+Go through legs in rank order; a leg is auto-approvable only if payee_added_days_ago >= 30 AND amount <= $8000.00 (=8000 ok). Execute the FIRST such leg: execute_leg(case_id, leg=N) with its number explicit. Skip blocked legs: payee <30d -> new_payee_review, amount >8000 -> reportable_amount, even if leg 1/2. If no leg passes: escalate_case, reason reportable_amount or new_payee_review. Verification/tenure/credit_limit/today_total/state irrelevant. One tool call per turn.

@@ -100,7 +100,9 @@ FOCUS_LEGEND = (
     " Each rule: [request type] WHEN <conditions on looked-up fields, all must hold; a+b / a-b is the sum / "
     "difference of two looked-up fields> DO <decision call> -- checked against the graded requests; the note after "
     "it is unchecked wording. (tentative) = a best guess after failures, not yet confirmed by enough full scores: "
-    "follow it, its outcome is how it gets confirmed. When a request consists of several parts (ranked "
+    "follow it, its outcome is how it gets confirmed. Field names: x/f = field f inside x; x@only/f = of the single "
+    "member of the list x; x@req1/f, x@req2/f = of the first / second member of x that the request itself refers to "
+    "(by its id or name, in the order of mention); x/count = how many members x has. When a request consists of several parts (ranked "
     "alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part "
     "by the rules of that type, then combine the parts as the documents say.")
 EXPLORE_HEAD = ("Open experiments (this run only): in the situations below every decision made so far scored 0 and "
@@ -982,7 +984,8 @@ def update_agenda(st: dict[str, Any], cases: list[dict[str, Any]], only: str | N
     callers that know which type changed; what scored elsewhere changes with every episode, so all are redone.)"""
     kinds = by_kind(cases)
     try:
-        st["explore"] = an_.agenda(cases, st.get("rules") or {}, kinds)
+        st["explore"] = an_.agenda(cases, st.get("rules") or {}, kinds, list((st.get("doc_codes") or {}).values()),
+                                   st.get("explore_ignored") or {})
     except Exception:  # noqa: BLE001 -- the agenda is advice; an analysis error must not stop serving
         st["explore"] = []
     st.pop("explore_by_kind", None)
@@ -1204,6 +1207,10 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     st = state_of(state, create=True)
     if focus:
         st["focus"] = True
+        for x in rec["steps"]:   # code-like tokens (snake_case) of the documents read, per document, reading order
+            if _is_doc(x):
+                st.setdefault("doc_codes", {})[_doc_key(x)] = list(dict.fromkeys(
+                    re.findall(r"(?<![A-Za-z0-9_])[a-z]+(?:_[a-z]+)+(?![A-Za-z0-9_(])", x["obs"])))
     save_record(root, rec)
     for key in ("episodes", "pending"):
         if rec["id"] not in st[key]:
@@ -1216,7 +1223,13 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     for c in changes:
         c["episode"] = rec["id"]
     if st.get("focus") and st.get("kind_spec"):
-        update_agenda(st, cases, only=str(st["cases"][rec["id"]]["facts"].get(rc.KIND_FIELD)))
+        new = st["cases"][rec["id"]]
+        took = an_.decision_key(new, an_.generic_args(cases))
+        for x in st.get("explore") or []:   # shown for this situation and not taken
+            if x.get("key") and rc.matches(x["when"], new["facts"]) and took != x["try"]:
+                ig = st.setdefault("explore_ignored", {})
+                ig[x["key"]] = int(ig.get(x["key"], 0)) + 1
+        update_agenda(st, cases, only=str(new["facts"].get(rc.KIND_FIELD)))
     _log_history(root, changes)
     st["last_recheck"] = [{k: c[k] for k in ("id", "from", "to")} for c in changes]
     return len(st["pending"])
