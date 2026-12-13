@@ -536,3 +536,42 @@ def test_presenter_is_checked_against_the_record_and_guard_labels(tmp_path: Any)
     assert not ok and "recorded" in msg
     st.state["final_fields"] = ["predictions"]
     assert "final result" in A.fits_final(st, {"thought": "t", "command": "c"}) and A.fits_final(st, {"predictions": []}) == ""
+
+
+def test_system_record_has_authority_over_a_frozen_list(tmp_path: Any, monkeypatch: Any) -> None:
+    """Round 6: the failure seen on deepseek-flash, scripted -- the learner tries to freeze a list that includes
+    one-off detections. The write is sent back once with the system's counts; whatever is then written is shown to
+    the executor with the record beside it, one-offs marked LOW; and a separate learner model can be configured."""
+    st = Stores(tmp_path, {"map": 4000, "knowledge": 1500, "skills": 500})
+    st.arch = {"evidence", "authority"}
+    real = {"tx-a": 10.0, "tx-b": 30.0, "tx-c": 50.0, "tx-d": 70.0}
+    junk = {"cand-1": 17.0, "cand-2": 41.5, "cand-3": 63.0}
+    for k in list(real) + list(junk):
+        st.state["map"][k] = {"text": k, "t": 1}
+    for k, c in real.items():
+        st.observe(k, "; ".join(f"t={t}: center={c + (t % 3) * 0.2}, width=12" for t in range(1, 40, 3)), 40)
+    for i, (k, c) in enumerate(junk.items()):
+        st.observe(k, f"t={5 + i}: center={c}, width=3", 40)
+    st.state["episodes"] = ["e"] * 40
+    assert st.mentions("the slot near 41.5 and tx-a") == ["tx-a", "cand-2"]      # by identifying value, and by name
+    assert st.mentions("widths of 12 are common") == []                          # a value shared by several is no name
+    m = MemoryTools(st, 40, max_writes=10, history=[])
+    frozen = ("FIXED UNION of 7 slots, once added they stay forever, reuse verbatim: 10.2, 30.2, 50.2, 70.2, "
+              "17.0, 41.5, 63.0")
+    r = m.know_set(None, {"key": "inventory", "text": frozen})
+    assert not r.ok and "NOT written yet" in r.observation and "cand-2 (seen 1 of" in r.observation
+    assert "inventory" not in st.state["knowledge"]
+    r = m.know_set(None, {"key": "inventory", "text": "Report what recurs: 10.2, 30.2, 50.2, 70.2."})   # rewritten: fine
+    assert r.ok and "LOW" not in st.render() and "[system record: tx-a seen 13 of 40" in st.render()
+    r = m.know_set(None, {"key": "doubtful", "text": "17.0, 41.5 and 63.0 were each seen once; probably one-offs."})
+    assert not r.ok
+    r = m.know_set(None, {"key": "doubtful", "text": "17.0, 41.5 and 63.0 were each seen once; probably one-offs."})
+    assert r.ok and st.render().count("LOW") == 3                               # resent unchanged: written, counts beside it
+    assert not m.note_add(None, {"text": frozen}).ok                            # notes are covered too
+    cls = S.make_system_class(Base, Resp, Ev)
+    import swm.llm
+    made = []
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda model, **k: made.append((model, k.get("run_id"))) or FakeLLM([]))
+    sysm = cls(model="ds-flash", root=str(tmp_path / "r"), run_id="t", learner_model="ds-pro", arch="evidence,authority")
+    assert ("ds-pro", "t_learner") in made and sysm.learner_llm is not None and "system record" in S.SYSTEM.format(
+        reply_shape="", code_rules="", arch_rules=S.ARCH_RULES["authority"])

@@ -198,6 +198,12 @@ far below what recurs here. Do not write KNOWLEDGE that tells the agent to keep,
 regardless of those counts ("once added they stay", fixed lists of everything ever seen): a single occurrence in many
 requests is more likely a one-off than a persistent thing, and a list frozen early carries every early mistake
 forward. KNOWLEDGE may say how to weigh the counts; it may not replace them.""",
+    "authority": """
+The system's record has authority over prose: for every MAP entity with recorded occurrences the system knows how
+often it was seen, and it shows those counts to the agent next to any KNOWLEDGE entry or note that mentions the
+entity (by name or by a value that identifies it). An entry that names several things the record does not back is
+sent back to you once. So do not write lists of things to keep or report "from now on" -- the counts move, a list
+does not; write how the counts should be weighed.""",
     "checks": """
 CHECKS (check_set, check_del): a property of specific entities that any action using them must respect, usually
 found the hard way: a unit or scale ("stored in cents"), a format or encoding that differs from a look-alike entity,
@@ -354,6 +360,28 @@ class MemoryTools:
 
     def __init__(self, stores: Stores, t: int, *, max_writes: int, history: list[dict[str, Any]]) -> None:
         self.stores, self.t, self.max_writes, self.history, self.writes = stores, t, max_writes, history, 0
+        self._sent_back: set[str] = set()
+
+    def _against_record(self, kind: str, key: str, text: str) -> str:
+        """Authority switch, at write time: a KNOWLEDGE entry or note that names three or more things whose recorded
+        rate is far below what recurs is sent back ONCE with the counts ("" = write it). A second identical attempt is
+        written: the entry may be describing them as doubtful, and the agent sees the counts beside it either way."""
+        st = self.stores
+        if "authority" not in getattr(st, "arch", set()):
+            return ""
+        rates, typical = st.rates(self.t)
+        low = [k for k in st.mentions(text) if k in rates and st.is_low(*rates[k], typical)]
+        tag = f"{kind}:{key}:{len(low)}"
+        if len(low) < 3 or tag in self._sent_back:
+            return ""
+        self._sent_back.add(tag)
+        return ("NOT written yet. This text names " + str(len(low)) + " things that the system's own record does not "
+                "back as persistent: " + ", ".join(f"{k} (seen {rates[k][0]} of {rates[k][1]} requests)" for k in low[:10])
+                + f"; the things that recur here are seen about once in {max(1, round(1 / typical))} requests. An entry "
+                "must not tell the agent to keep, freeze or always report things regardless of that record: a list "
+                "fixed now carries every one-off forward. Rewrite it so that it says how to weigh the counts, or "
+                "leave those things out of it. If the text only describes them as doubtful, send it again unchanged "
+                "-- the agent is shown the system's counts next to it in any case.")
 
     def _done(self, op: str, key: str, ok: bool, msg: str, entry: dict[str, Any] | None = None) -> ToolResult:
         if ok:
@@ -367,6 +395,10 @@ class MemoryTools:
         text = _one_line(a.get("text") or "")
         if not text:
             return ToolResult(False, "text is required")
+        if kind == "knowledge":
+            back = self._against_record(kind, str(a.get(key_arg)), text)
+            if back:
+                return ToolResult(False, back)
         entry = {"text": text, "t": self.t}     # a rewritten entry is current: no stale mark
         old = self.stores.state[kind].get(" ".join(str(a.get(key_arg) or "").split())[:80])
         if old and old.get("obs"):              # the accumulated observations belong to the entity, not to its text
@@ -396,6 +428,9 @@ class MemoryTools:
         text = _one_line(a.get("text") or "")
         if not text:
             return ToolResult(False, "text is required")
+        back = self._against_record("notes", "note", text)
+        if back:
+            return ToolResult(False, back)
         return self._done("note_add", text[:40], True, self.stores.add_note(text, self.t), {"text": text})
 
     def observe(self, s: Any, a: dict[str, Any]) -> ToolResult:
@@ -548,7 +583,7 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
                                 code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
     arch = getattr(stores, "arch", set())
-    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "present", "guard", "standing", "checks", "recover", "open", "support")
+    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "present", "guard", "authority", "standing", "checks", "recover", "open", "support")
                      if k in arch)
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(

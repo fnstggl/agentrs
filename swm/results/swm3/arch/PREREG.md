@@ -130,3 +130,26 @@ times or more, tells the executor that the counts outrank prose, and tells the l
 lists. Read-outs: mean reward, last third, entries reported per scan in the last third. It is a check that the guard
 does not cost reward where no collapse occurs; the collapse it is meant for was seen on `deepseek-flash`, which this
 round cannot run. Rule: "no harm" if the pooled difference is above -0.03.
+
+# Round 6 (written 2026-12-13, before any round-6 call)
+
+**Strong learner, small executor.** Executor `claude-haiku-5-5` (every per-instance call); learner `claude-opus-5-5`
+(the block sessions only; its own client and spend cap). At Opus prices a learner session after every instance would
+cost about as much per instance as plain Opus ($0.078 on the database task), so the Opus learner runs SPARSELY:
+`block=5` on the database task (a session after every 5 instances: 7 in a run), `block=10` on spectrum (5 sessions
+in 60 scans). The Haiku-learner runs they are compared with ran with `block=1` (database) and `block=2` (spectrum),
+so learner strength and session frequency are confounded by design; the question asked is the practical one --
+reward and total cost of this configuration against the existing ones. Database: `database_exploration`, default 40
+instances, permutations 8 and 9, current system (`arch=""`), one run each, against the round-3 Haiku-learner runs
+(0.758, 0.712). Spectrum: default scans 1-60 (`only=1-60`), permutations 5, 6, 7, `arch=evidence`, one run each,
+against the round-5 Haiku-learner `evidence` runs (0.478, 0.430, 0.459). Read-outs: reward, stages, paired difference
+per order, learner sessions, cost per instance split executor / learner, next to plain Opus; for the database the
+wrong answers by class (unit or scale trap, timestamp encoding or corruption, look-alike encoded differently, other),
+classified by me from the question and the feedback, in both arms. Rule: "better" needs every order positive and a
+pooled gain >= +0.05 (spectrum) / >= +0.10 (database); the cost condition is total cost per instance under half of
+plain Opus's $0.078 on the database task.
+**System authority over learner prose** (`evidence,authority`): a KNOWLEDGE entry or note that names three or more
+things whose recorded rate is far below what recurs is sent back once with the counts; every such entry is rendered
+with the system's counts for the entities it mentions (LOW where far below). Dev worlds, Haiku, 3 x 36 scans, against
+the round-5 `evidence` runs (0.539): "no harm" if the pooled difference is above -0.03 and at most one world is lower
+by more than 0.03.

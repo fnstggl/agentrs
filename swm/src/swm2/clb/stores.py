@@ -192,10 +192,10 @@ class Stores:
             from .codeskills import line as code_line
             return code_line(key, e)
         if kind == "notes":
-            return f"- [t={e['t']}] {e['text']}"
+            return f"- [t={e['t']}] {e['text']}{self.record_suffix(kind, e)}"
         if kind == "checks":
             return f"- {key} [t={e['t']}]{stale} (applies to: {', '.join(e.get('entities', []))}): {e['text']}"
-        return f"- {key} [t={e['t']}{self.support(kind, e)}]{stale}: {e['text']}{self.evidence(kind, e)}"
+        return f"- {key} [t={e['t']}{self.support(kind, e)}]{stale}: {e['text']}{self.evidence(kind, e)}{self.record_suffix(kind, e)}"
 
     # ------------------------------------------------------------------ accumulated observations of a MAP entity
     def observe(self, entity: str, sightings: str, t_now: int) -> tuple[bool, str]:
@@ -242,6 +242,53 @@ class Stores:
             med = w[len(w) // 2] if len(w) % 2 else (w[len(w) // 2 - 1] + w[len(w) // 2]) / 2
             parts.append(f"{name}: median {f(med)}, mean {f(sum(w) / len(w))}, range {f(w[0])}..{f(w[-1])} (n={len(w)})")
         return " || EVIDENCE (kept by the system): " + "; ".join(parts) + self.support_label(ob, t_now)
+
+    # ------------------------------------------------------------------ system record against learner prose
+    def rates(self, t_now: int | None = None) -> tuple[dict[str, tuple[int, int]], float | None]:
+        """entity -> (occurrences, requests since first seen), and the typical rate here: the median rate of the
+        entities seen three times or more (None while fewer than three such entities exist)."""
+        t_now = max(int(t_now or 0), len(self.state["episodes"]) + len(self.state["pending"]))
+        out, rec = {}, []
+        for k, e in self.state["map"].items():
+            o = e.get("obs")
+            if o and o.get("n"):
+                opp = max(1, max(t_now, o["ts"][-1]) - o["first"] + 1)
+                out[k] = (o["n"], opp)
+                if o["n"] >= 3:
+                    rec.append(o["n"] / opp)
+        rec.sort()
+        return out, (rec[len(rec) // 2] if len(rec) >= 3 else None)
+
+    def is_low(self, n: int, opp: int, typical: float | None) -> bool:
+        return typical is not None and opp >= 5 and n / opp < typical / 5
+
+    def mentions(self, text: str) -> list[str]:
+        """The MAP entities with recorded evidence that a text talks about: by name, or by a number that falls inside
+        the recorded range of a property of exactly ONE entity (a value that identifies it)."""
+        found = []
+        nums = [float(x) for x in re.findall(r"(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?", text)][:120]
+        ranges = {k: [(min(v), max(v)) for v in e["obs"]["props"].values() if v]
+                  for k, e in self.state["map"].items() if e.get("obs") and e["obs"].get("n")}
+        for k in ranges:
+            if re.search(r"(?<![A-Za-z0-9_])" + re.escape(k) + r"(?![A-Za-z0-9_])", text):
+                found.append(k)
+        for x in nums:
+            hit = [k for k, rs in ranges.items() if any(lo - 1e-9 <= x <= hi + 1e-9 for lo, hi in rs)]
+            if len(hit) == 1 and hit[0] not in found:
+                found.append(hit[0])
+        return found
+
+    def record_suffix(self, kind: str, e: dict[str, Any]) -> str:
+        """Authority switch: the system's counts for the things a KNOWLEDGE entry or note mentions, recomputed at
+        every rendering."""
+        if "authority" not in self.arch or kind not in ("knowledge", "notes"):
+            return ""
+        rates, typical = self.rates()
+        ks = [k for k in self.mentions(e.get("text", "")) if k in rates][:14]
+        if not ks:
+            return ""
+        return " [system record: " + ", ".join(
+            f"{k} seen {rates[k][0]} of {rates[k][1]}" + (" LOW" if self.is_low(*rates[k], typical) else "") for k in ks) + "]"
 
     def support_label(self, ob: dict[str, Any], t_now: int) -> str:
         """Guard switch: how this thing's rate of occurrence compares with the things that recur here. Computed

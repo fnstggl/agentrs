@@ -118,6 +118,11 @@ ARCH_RULES["guard"] = """- The EVIDENCE counts are kept by the system from the r
   disagree about whether a thing is persistent -- a KNOWLEDGE entry lists it or says to keep it, and its EVIDENCE
   says it is far below what recurs here -- the counts decide.
 """
+ARCH_RULES["authority"] = """- A KNOWLEDGE entry or note may end with a [system record: ...]: the counts the system itself keeps for the things
+  that entry mentions (seen k of n requests; LOW = far below what recurs here). The entry is written prose, the
+  record is counted. Where they disagree about whether a thing is persistent, the record decides: do not keep or
+  report a thing marked LOW because an entry lists it.
+"""
 ARCH_RULES["recover"] = """- After an observed change, entries marked STALE are QUARANTINED: they describe the environment as it was and
   are kept only to tell you what has to be looked at again. Never give a final result that rests on a STALE entry
   -- not on its names, not on its units, formats or encodings, not on its counts. If the request needs something a
@@ -289,7 +294,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
 
         def __init__(self, model: str = "claude-haiku-5-5", root: str = "", run_id: str = "p3x_clb_adhoc",
                      cap_usd: float = 0.5, block: int = 1, thinking: str = "default", effort: str = "",
-                     only: str = "", code_skills: str = "on", learner_thinking: str = "", arch: str = "",
+                     only: str = "", code_skills: str = "on", learner_thinking: str = "", learner_model: str = "",
+                     learner_cap_usd: float = 0.0, arch: str = "",
                      max_interval: int = 8, max_reviews: int = 1, map_budget: int = 3000, knowledge_budget: int = 1500,
                      skills_budget: int = 1500, max_tokens: int = 4096,
                      name: str = "plain_cl" if plain else "swm_cl") -> None:
@@ -333,6 +339,18 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 from swm.llm import LLMClient as _LC
                 self.learner_llm = Retrying(_LC(model, run_id=run_id, run_cap_usd=float(cap_usd),
                                                 thinking={"on": True, "off": False}[str(learner_thinking)]))
+            # a different (stronger) model for the learner's sessions only: its own client, its own cap
+            self.learner_model_id = ""
+            if learner_model and not plain:
+                if str(learner_model).startswith("claude-"):
+                    from swm2.llm_anthropic import AnthropicChat as _AC
+                    self.learner_llm = Retrying(_AC(learner_model, run_id=run_id + "_learner",
+                                                    run_cap_usd=float(learner_cap_usd or cap_usd), cache_last=True))
+                else:
+                    from swm.llm import LLMClient as _LC2
+                    self.learner_llm = Retrying(_LC2(learner_model, run_id=run_id + "_learner",
+                                                     run_cap_usd=float(learner_cap_usd or cap_usd), thinking=True))
+                self.learner_model_id = f"{self.learner_llm.provider}/{self.learner_llm.model}"
             self.llm = Retrying(self.llm)
             self.model_id = f"{self.llm.provider}/{self.llm.model}"
             self.base = Path(root or os.path.join(os.path.expanduser("~"), "swm", "runs", "clb", run_id))
@@ -426,7 +444,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 self.stores.table_shown = False
                 self.stores.code_on = self.code_on
                 system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
-                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "present", "guard", "checks", "recover")
+                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "present", "guard", "authority", "checks", "recover")
                                                           if k in self.arch)) + ("\n\n" + memory if memory else "") + (
                     "\n\n" + INSPECT_FIRST if self._must_inspect else "")
                 self.stores.reply_schema = (query.response_schema, fields)
