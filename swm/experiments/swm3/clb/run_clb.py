@@ -98,6 +98,10 @@ def main() -> None:
     if os.environ.get("ARCH_DRIFTED_DB"):   # development only (experiments/swm3/arch/setup_drift.sh): our own migrated copy
         import src.tasks.database_exploration.task as _dbt
         _dbt.DEFAULT_DRIFTED_DB_PATH = Path(os.environ["ARCH_DRIFTED_DB"])
+    if os.environ.get("ARCH_RUN_INDEX"):    # one run in permutation K of the schedule, for tasks whose CLI has no run-index
+        import src.runs.benchmark as _bm     # argument: the runner's own permute path, with K instead of the loop index
+        _k = int(os.environ["ARCH_RUN_INDEX"])
+        _bm.derive_run_task_params = lambda tp, mode, i: {**tp, "run_index": _k, "rollout_index": _k}
     from src.systems.icl.system import ICLSystem
     ICLSystem.parallel_safe = False
 

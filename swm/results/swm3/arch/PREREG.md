@@ -1,7 +1,9 @@
 # swm3/arch: pre-registration of the one confirmation (written 2026-12-13, before the confirmation runs)
 
 **Task and schedule.** `blind_spectrum_monitoring`, schedule `default` (the frozen 90-scan corpus, 3 stages), permutation
-`run_index` 3 (`--run-mode replicate --task.run-index 3`; scans shuffled within each stage). Nothing was tuned on this
+`run_index` 3 (scans shuffled within each stage; the task has no run-index argument, so the launcher sets the index
+on the runner's own permute path: `ARCH_RUN_INDEX=3`, `experiments/swm3/clb/run_clb.py`. A first launch with a
+`--task.run-index` argument was rejected by the CLI before any model call). Nothing was tuned on this
 corpus or this order: development used three generated worlds with their own channel grids and seeds
 (`experiments/swm3/arch/setup_dev.sh`; 36 scans each). What I had seen of the default corpus before writing this: the
 task README (which describes the benchmark's grid), the per-scan reward curves and final reports of the earlier Haiku

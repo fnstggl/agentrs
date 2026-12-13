@@ -14,5 +14,5 @@ vmhome="${SWM_VM_HOME:-/home/$(id -un).guest}"
 export SWM_VM_FORWARD=""; export SWM_VM_VENV="$vmhome/swm/clb/venv"
 ledger="${SWM_COST_LEDGER:-/Users/beckettzahedi/Projects/agentrs/swm/results/cost_ledger.jsonl}"
 exec "$SWM/scripts/vm/run.sh" -e SWM_VM_VENV -e DEEPSEEK_API_KEY -- env SWM_COST_LEDGER="$ledger" \
-    ARCH_DRIFTED_DB="${ARCH_DRIFTED_DB:-}" HF_HUB_OFFLINE=1 LITELLM_TELEMETRY=False DO_NOT_TRACK=1 CLB_MIN_AVAILABLE_MB="${CLB_MIN_AVAILABLE_MB:-200}" \
+    ARCH_DRIFTED_DB="${ARCH_DRIFTED_DB:-}" ARCH_RUN_INDEX="${ARCH_RUN_INDEX:-}" HF_HUB_OFFLINE=1 LITELLM_TELEMETRY=False DO_NOT_TRACK=1 CLB_MIN_AVAILABLE_MB="${CLB_MIN_AVAILABLE_MB:-200}" \
     python "$SWM/experiments/swm3/clb/run_clb.py" --name "$name" --out "$SWM/results/swm3/arch/$name" --cap 0 -- "$@"

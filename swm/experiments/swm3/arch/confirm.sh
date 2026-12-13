@@ -7,7 +7,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; SWM="$(cd "$HERE/../../.."
 task="$1"; idx="$2"; arch="$3"; shift 3
 C="--system swm_cl_nb --system.code-skills off --system.model ds-flash --system.learner-thinking on --system.max-tokens 8000 "
 case "$task" in
-  bsm) T="blind_spectrum_monitoring --schedule default --run-mode replicate --task.run-index $idx"; PRE="--system.block 2 --system.thinking off" ;;
+  bsm) T="blind_spectrum_monitoring --schedule default"; export ARCH_RUN_INDEX="$idx"; PRE="--system.block 2 --system.thinking off" ;;
   db)  T="database_exploration --schedule default --run-mode replicate --task.run-index $idx"; PRE="--system.thinking off" ;;
   *) echo "task: bsm | db" >&2; exit 2 ;;
 esac
