@@ -89,8 +89,14 @@ for f in sorted(glob.glob(str(d / "serving_*_r*.jsonl"))):
     ff = d / f"blocks_flush_{arm}_r{rep}.jsonl"
     blocks += [json.loads(x) for x in open(ff)] if ff.exists() else []
     ses = [o for b in blocks for o in (b.get("sessions") or [])]
-    fired_t = [r for r in ok if r.get("rules_guard_fired")]
-    fired_s = [r for r in serving if r.get("rules_guard_fired")]
+    # a guard firing = a decision held because a rule (or rules + combination) prescribes another one; a lookup
+    # hold (rule id "lookups", snapshot fix5e on) = a multi-part decision held until the parts' lookups are made
+    is_hold = lambda r: any(x.get("rule") == "lookups" for x in r.get("rules_guard_detail") or [])  # noqa: E731
+    is_rule = lambda r: bool(r.get("rules_guard_fired")) and (  # noqa: E731
+        any(x.get("rule") != "lookups" for x in r.get("rules_guard_detail") or []) or not r.get("rules_guard_detail"))
+    fired_t = [r for r in ok if is_rule(r)]
+    fired_s = [r for r in serving if is_rule(r)]
+    holds_t = [r for r in ok if is_hold(r)]
     gh = [float(r["score"]) for r in fired_t if r["category"] == "hidden"]
     a = {"test_hidden": m([float(r["score"]) for r in hid]), "n_hidden": len(hid),
          "test_fs": m([float(r["score"]) for r in fs]), "n_fs": len(fs), "test_not_ok": len(test) - len(ok),
@@ -115,7 +121,12 @@ for f in sorted(glob.glob(str(d / "serving_*_r*.jsonl"))):
                         "fired_fs": len(fired_t) - len(gh),
                         "fs_scored_100": sum(1 for r in fired_t if r["category"] != "hidden" and float(r["score"]) >= 1.0),
                         "parts_fired": sum(int(r.get("rules_guard_parts_fired") or 0) for r in ok),
-                        "overridden": sum(int(r.get("rules_guard_overridden") or 0) for r in ok)},
+                        "overridden": sum(int(r.get("rules_guard_overridden") or 0) for r in ok),
+                        "lookup_holds": len(holds_t),
+                        "lookup_holds_hidden_100": f"{sum(1 for r in holds_t if r['category'] == 'hidden' and float(r['score']) >= 1.0)}"
+                                                   f"/{sum(1 for r in holds_t if r['category'] == 'hidden')}",
+                        "lookup_holds_fs_100": f"{sum(1 for r in holds_t if r['category'] != 'hidden' and float(r['score']) >= 1.0)}"
+                                               f"/{sum(1 for r in holds_t if r['category'] != 'hidden')}"},
          "guard_serving": {"fired": len(fired_s), "scored_100": sum(1 for r in fired_s if float(r["score"]) >= 1.0)},
          "parts_notes_test": sum(1 for r in ok if r.get("rules_parts_notes")),
          "explore_serving": {"suggested": sum(1 for r in serving if r.get("rules_explore")),
@@ -142,6 +153,8 @@ stops: dict = collections.Counter()
 for line in open(ledger):
     if d.name in line:
         r = json.loads(line)
+        if not re.match(re.escape(d.name) + r"_(R\d|test|plan)", str(r.get("run_id"))):
+            continue   # another run whose name merely starts with this one's
         cost[str(r.get("run_id"))] += float(r.get("cost_usd") or 0)
         stops[str(r.get("stop_reason"))] += 1
 out["cost_usd"] = {k: round(v, 4) for k, v in sorted(cost.items())}
