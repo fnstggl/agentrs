@@ -493,14 +493,15 @@ def export_rules(root: Path, out: Path, tag: str) -> None:
     st = json.loads(ck.read_text())
     lb = st.get(l2b.STATE_KEY) or {}
     budget = int((st.get("config") or {}).get("l2_block_tokens", 900))
-    (dst / "rulebook.json").write_text(json.dumps({k: lb.get(k) for k in ("n_blocks", "version", "rules", "retired",
-                                                                          "pending")}, indent=1))
+    (dst / "rulebook.json").write_text(json.dumps({k: lb.get(k) for k in (
+        "n_blocks", "version", "rules", "retired", "pending", "focus", "kind_spec", "part_kinds", "combos", "free",
+        "explore")}, indent=1))
     if "notes" in lb or (st.get("config") or {}).get("l2_block_mode") == "notes":  # the fair notes baseline
         from swm2.learner import notes_block
         (dst / "notes.json").write_text(json.dumps(notes_block.notes_of(lb), indent=1))
         (dst / "briefing.txt").write_text(notes_block.render(lb))
         return
-    (dst / "briefing.txt").write_text(l2b.render(lb.get("rules") or {}, budget))
+    (dst / "briefing.txt").write_text(l2b.render(lb.get("rules") or {}, budget, lb))
 
 
 def export_skills(root: Path, out: Path, tag: str) -> None:

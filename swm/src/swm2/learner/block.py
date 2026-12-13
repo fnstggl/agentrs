@@ -120,7 +120,7 @@ FREE_MAX_PER_KIND = 3
 FREE_AFTER_REFUSALS = 2
 FOCUS_OBS_CHARS = 1100
 FOCUS_EPISODES = 6
-MAX_FOCUS_SESSIONS = 4
+MAX_FOCUS_SESSIONS = 5
 
 FOCUS_REASONING = """
 This session is about ONE request type: [{kind}]. Every rule you write here is limited to that type automatically
@@ -150,7 +150,9 @@ mechanically from every graded request of this type). Do not redo them request b
    evidence ids.
 7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as
    one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.
-8. What the check cannot express (a relation between two fields, a property of a list, wording of the request) or
+8. `when` CAN state a sum or difference of two looked-up numeric fields: use the field name "a+b" or "a-b" (for
+   example amount+same_day_approved_total) with a numeric op. What the check cannot express (a comparison of two
+   fields with each other, a property of a list, the wording of the request) or
    keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,
    evidence). The agent sees it marked as unchecked. At most {free_max} notes per request type, {free_chars}
    characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.
@@ -726,6 +728,10 @@ class Rulebook:
                                          "exclude them, or change the decision")
         probe["valid_from"] = since
         errs = rc.write_errors(probe, self.cases, fields=show)
+        if self.kind is not None:
+            # focus mode: a numeric bound without a graded contrast no longer refuses the write -- the rule is
+            # written and stays TENTATIVE for that reason (the same requirement as a settle requirement, S1)
+            errs = [e for e in errs if not e.startswith("the bound ")]
         if errs:
             return self._refuse("not written: " + " | ".join(errs[:3]))
         res = rc.check(probe, self.cases)
@@ -990,21 +996,33 @@ class Rulebook:
 
 # ================================================================================================ accidental conditions
 def prune_when(rule: dict[str, Any], cases: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
-    """Mechanical removal of what a rule's conditions say beyond the graded requests. A condition STAYS only when
-    dropping it lets in a graded request on which the rule would be wrong (its decision below 100 there, or
-    another decision at 100): a condition without such a request is an accident of the few requests seen (one
-    state, one tier) and fragments the rulebook. Likewise a listed value no graded request inside has, and one
-    without a 100 of its own next to values that have one, leave the list. Applied only to a rule that already has
-    a full score of its own inside its conditions (a guess without one keeps the narrow situation it was written
-    for) and never to the request type. -> (conditions, what was dropped)"""
+    """Mechanical removal of ACCIDENTAL conditions (one state, one tier that merely happened to occur; they
+    fragment the rulebook). A condition is dropped when the graded requests show that the rule holds without it:
+    dropping it lets in at least one graded request that took the rule's decision and scored 100, and none on
+    which the rule would be wrong (its decision below 100, or another decision at 100). A condition whose removal
+    would let in a request the rule gets wrong stays; so does one with nothing at all outside it (no evidence
+    either way -- first tried in the smoke run of round 4 as "drop unless a request speaks against it", which
+    removed documented conditions such as a payee-age bound while no request outside it had been graded yet).
+    A listed value without a 100 of its own next to values that have one leaves the list. Never applied to the
+    request type or to a rule that has no full score of its own. -> (conditions, what was dropped)"""
     when = [dict(c) for c in rule["when"]]
-    probe = {**rule, "when": when}
-    res = rc.check(probe, cases)
+    res = rc.check({**rule, "when": when}, cases)
     if res["status"] == "contradicted" or not res["support"]:
         return when, []
     dropped: list[str] = []
     by_id = {c["id"]: c for c in cases}
-    for c in when:   # list values first
+    for c in list(when):
+        if c["field"] == rc.KIND_FIELD or len(when) <= 1:
+            continue
+        trial = [x for x in when if x is not c]
+        now = rc.check({**rule, "when": when}, cases)
+        r2 = rc.check({**rule, "when": trial}, cases)
+        if r2["status"] == "contradicted" or not (set(r2["support"]) - set(now["support"])):
+            continue
+        when = trial
+        dropped.append(rc.cond_text(c))
+    res = rc.check({**rule, "when": when}, cases)
+    for c in when:   # then list values
         if c["op"] != "in" or c["field"] == rc.KIND_FIELD:
             continue
         sup = [by_id[i] for i in res["support"]]
@@ -1013,15 +1031,6 @@ def prune_when(rule: dict[str, Any], cases: list[dict[str, Any]]) -> tuple[list[
         if keep and len(keep) < len(c["value"]):
             dropped.append(f"{c['field']} value(s) {[v for v in c['value'] if v not in keep]} (no 100 of their own)")
             c["value"] = keep
-    for c in list(when):
-        if c["field"] == rc.KIND_FIELD or len(when) <= 1:
-            continue
-        trial = [x for x in when if x is not c]
-        r2 = rc.check({**rule, "when": trial}, cases)
-        if r2["status"] == "contradicted" or not r2["matched"]:
-            continue
-        when = trial
-        dropped.append(rc.cond_text(c))
     return when, dropped
 
 
@@ -1679,6 +1688,13 @@ def focus_kinds(st: dict[str, Any], cases: list[dict[str, Any]], block_ids: set[
         if contra or zeros or (tent and mine):
             due.append((-contra, -zeros, -len(mine), k))
     have = {k for *_, k in due}
+    if rules_mode:   # a multi-part type without a (valid) combination rule gets a session to write it
+        for k, cs in kinds.items():
+            combo = (st.get("combos") or {}).get(k)
+            if k not in have and k in (st.get("part_kinds") or {}) and len(cs) >= 2 \
+                    and (combo is None or combo.get("status") == "contradicted"):
+                due.append((0, -1, -len([c for c in cs if c["id"] in block_ids]), k))
+                have.add(k)
     for *_, k in list(due):   # a multi-part type failed in this block: the type its parts are judged as is due too
         pk = ((st.get("part_kinds") or {}).get(k) or {}).get("pk")
         if rules_mode and pk in kinds and pk not in have and any(
@@ -1929,10 +1945,10 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     # the machine check again, with this episode in the table: a rule it contradicts is demoted NOW (the next
     # request already sees it marked), one it supports may become settled
     cases = cases_of(root, st)
-    if st.get("focus") and st.get("kind_spec"):
-        k_new = str(st["cases"][rec["id"]]["facts"].get(rc.KIND_FIELD) or "")
-        if k_new not in (st.get("part_kinds") or {}):
-            parts_setup(st, k_new, cases)
+    if st.get("focus") and st.get("kind_spec"):   # types can still be redefined: every type that has parts, each time
+        for k in {str(c["facts"].get(rc.KIND_FIELD) or "") for c in cases if c.get("parts")}:
+            if k not in (st.get("part_kinds") or {}):
+                parts_setup(st, k, cases)
     changes = recheck(st, cases, block=int(st["n_blocks"]) + 1)
     for c in changes:
         c["episode"] = rec["id"]

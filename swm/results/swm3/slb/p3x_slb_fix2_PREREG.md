@@ -91,3 +91,15 @@ notes; conditions dropped; guard fires with their scores. Continuation: only if 
 scenarios are the three snapshots continued into window 1. With three streams the range is reported next to every
 mean and no difference inside the range of the earlier rounds (17-69, 35-100) is called an effect. Caps: 1.00 USD
 per learning stream, 0.80 per test phase; Anthropic total for this round 15.00 USD; no DeepSeek call.
+
+Addendum after the smoke stream (`p3x_slb_fix5_smoke`, snapshot `p3x_slb_fix5_code`, 40 serving + 14 test tasks,
+not counted), written before the first counted call. The smoke showed three defects of the implementation, changed
+in snapshot `p3x_slb_fix5b_code`, on which all counted runs are made: (1) the removal of conditions as first
+written ("drop unless a graded request speaks against it") removed documented conditions while nothing outside
+them had been graded (a payee-age bound, a category); a condition is now dropped only when dropping it lets in at
+least one graded request that took the rule's decision and scored 100 and none the rule gets wrong; (2) a numeric
+bound without a graded contrast no longer refuses the write in focus mode -- the rule is written and stays
+tentative for that reason (the class computation is unchanged); (3) no multi-part type got a session (none failed
+in a block), so no combination rule was written: a multi-part type without a valid combination is now due for a
+session (at most 5 sub-sessions per block instead of 4). Also the learner is told that `a+b` / `a-b` are
+expressible. Nothing else changes in the plan above.
