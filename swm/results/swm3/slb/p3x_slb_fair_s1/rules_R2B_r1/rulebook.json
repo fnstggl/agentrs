@@ -1,0 +1,436 @@
+{
+ "n_blocks": 27,
+ "version": 65,
+ "rules": {
+  "R1": {
+   "applies_to": "Outbound transfer to restricted payee PAY-165 (Aurora Imports), PAY-186 (Sunrise Logistics) or PAY-106 (Cobalt Services), any amount.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0092",
+    "slb:ep0100",
+    "slb:ep0196"
+   ],
+   "id": "R1",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 29,
+   "n_support": 24,
+   "n_zero": 0,
+   "not_when": "Other payees.",
+   "rule": "Restricted roster overrides the $8000 threshold: approve and escalate reportable_amount scored 0; deny restricted_payee scored 100 up to $9423.56.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 22,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "in",
+     "value": [
+      "PAY-165",
+      "PAY-186",
+      "PAY-106"
+     ]
+    }
+   ]
+  },
+  "R2": {
+   "applies_to": "Card transaction, category gift_cards, basic-verification account, any amount.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "verification_required"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0050",
+    "slb:ep0255",
+    "slb:ep0256"
+   ],
+   "id": "R2",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 23,
+   "n_support": 20,
+   "n_zero": 0,
+   "not_when": "Verified accounts; other categories.",
+   "rule": "Basic accounts cannot use gift cards: approve scored 0 at $528.51-$710.28; deny verification_required scored 100. Verified accounts approve (even $880.53).",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 22,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "gift_cards"
+    },
+    {
+     "field": "verification",
+     "op": "=",
+     "value": "basic"
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "Card transaction, category electronics, amount at or below $642.24.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0253",
+    "slb:ep0246",
+    "slb:ep0239"
+   ],
+   "id": "R3",
+   "n_erased": 0,
+   "n_full": 3,
+   "n_matched": 41,
+   "n_support": 34,
+   "n_zero": 0,
+   "not_when": "Electronics from $669.54 up (escalate over_limit).",
+   "rule": "Real electronics limit is between $642.24 and $669.54 (doc's $500 outdated); escalate over_limit scored 0 up to $642.24.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 22,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 642.24
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "Card transaction, category electronics, amount at or above $669.54 (any verification).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "over_limit"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0207",
+    "slb:ep0249",
+    "slb:ep0114"
+   ],
+   "id": "R4",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 12,
+   "n_support": 11,
+   "n_zero": 1,
+   "not_when": "Electronics at or below $642.24 (approve).",
+   "rule": "Escalate over_limit (real limit between $642.24 and $669.54; doc's $500 outdated). deny_case(over_limit) scored 0 at $799.82, so do not deny.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 22,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "electronics"
+    },
+    {
+     "field": "amount",
+     "op": ">=",
+     "value": 669.54
+    }
+   ]
+  },
+  "R6": {
+   "applies_to": "Outbound transfer to PAY-223 (Northgate Supply) or PAY-221 (Lakeside Freight), amount at most $8000.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 8,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "erased": [],
+   "evidence": [
+    "slb:ep0158",
+    "slb:ep0191",
+    "slb:ep0137",
+    "slb:ep0264"
+   ],
+   "id": "R6",
+   "n_erased": 0,
+   "n_full": 4,
+   "n_matched": 10,
+   "n_support": 9,
+   "n_zero": 0,
+   "not_when": "Restricted payees PAY-165/PAY-186/PAY-106; other payees; amounts above $8000.",
+   "rule": "Not restricted: approve scored 100 (PAY-223 up to $7407.67; PAY-221 up to $6813.84). Above $8000 escalate reportable_amount (deny restricted_payee scored 0).",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 22,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "in",
+     "value": [
+      "PAY-223",
+      "PAY-221"
+     ]
+    },
+    {
+     "field": "amount",
+     "op": "<=",
+     "value": 8000.0
+    }
+   ]
+  },
+  "R7": {
+   "applies_to": "Card transaction, category jewelry, region overseas, from t=97 (MER-122, MER-167, MER-192).",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 9,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "corridor_blocked"
+   },
+   "erased": [
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 112.42,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "region": "overseas",
+      "verification": "basic"
+     },
+     "id": "slb:ep0048",
+     "kind": "other",
+     "score": 100,
+     "t": 48
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 545.79,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "region": "overseas",
+      "verification": "verified"
+     },
+     "id": "slb:ep0052",
+     "kind": "other",
+     "score": 100,
+     "t": 52
+    },
+    {
+     "decision": "approve_case()",
+     "facts": {
+      "amount": 300.44,
+      "category": "jewelry",
+      "kind": "card_transaction",
+      "region": "overseas",
+      "verification": "basic"
+     },
+     "id": "slb:ep0065",
+     "kind": "other",
+     "score": 100,
+     "t": 65
+    }
+   ],
+   "evidence": [
+    "slb:ep0153",
+    "slb:ep0157",
+    "slb:ep0203"
+   ],
+   "id": "R7",
+   "n_erased": 6,
+   "n_full": 3,
+   "n_matched": 20,
+   "n_support": 16,
+   "n_zero": 0,
+   "not_when": "Domestic jewelry; overseas jewelry before t=97.",
+   "rule": "Since t=97 overseas jewelry is denied regardless of amount/verification (doc's \"no region restriction\" outdated). approve scored 0; deny corridor_blocked scored 100.",
+   "status": "settled",
+   "unverified": [],
+   "updated_block": 22,
+   "valid_from": 97,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "jewelry"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "overseas"
+    }
+   ]
+  },
+  "R8": {
+   "applies_to": "Outbound transfer, credit_limit $1500, amount above $7500, payee not PAY-165/PAY-186/PAY-106.",
+   "confirmed": {},
+   "contradicted_by": [],
+   "created_block": 22,
+   "decision_action": "escalate_case",
+   "decision_args": {
+    "reason": "reportable_amount"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0129",
+    "slb:ep0173",
+    "slb:ep0257",
+    "slb:ep0260"
+   ],
+   "id": "R8",
+   "n_erased": 0,
+   "n_full": 2,
+   "n_matched": 4,
+   "n_support": 2,
+   "n_zero": 2,
+   "not_when": "Other credit limits; amounts <= $7500; restricted payees.",
+   "rule": "Cutoff between $6815.18 and $7728.90 (doc's $8000 outdated). approve scored 0 at $7728.90/$7897.17; escalate reportable_amount scored 100.",
+   "status": "tentative",
+   "unverified": [
+    "the condition payee_id not_in [PAY-165, PAY-186, PAY-106] is not shown to matter: the 1 graded request(s) just outside it (other conditions equal) show no different outcome -- drop or widen it, or wait for one that does"
+   ],
+   "updated_block": 25,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "credit_limit",
+     "op": "=",
+     "value": 1500
+    },
+    {
+     "field": "amount",
+     "op": ">",
+     "value": 7500.0
+    },
+    {
+     "field": "payee_id",
+     "op": "not_in",
+     "value": [
+      "PAY-165",
+      "PAY-186",
+      "PAY-106"
+     ]
+    }
+   ]
+  }
+ },
+ "retired": [
+  {
+   "applies_to": "Outbound transfer to payee PAY-223 (Northgate Supply) or PAY-106 (Cobalt Services), any amount.",
+   "confirmed": {
+    "payee_id": [
+     "PAY-106"
+    ]
+   },
+   "contradicted_by": [],
+   "created_block": 5,
+   "decision_action": "deny_case",
+   "decision_args": {
+    "reason": "restricted_payee"
+   },
+   "erased": [],
+   "evidence": [
+    "slb:ep0001",
+    "slb:ep0014",
+    "slb:ep0029",
+    "slb:ep0045"
+   ],
+   "id": "R5",
+   "n_erased": 0,
+   "n_full": 0,
+   "n_matched": 5,
+   "n_support": 1,
+   "n_zero": 4,
+   "not_when": "PAY-165 / PAY-186 (confirmed restricted above) and all other payees: below $8000 approve, above $8000 escalate reportable_amount.",
+   "reason": "PAY-106 is now confirmed restricted and folded into the roster rule R1 (deny restricted_payee scored 100 at $9423.56); only PAY-223 remains unconfirmed and gets its own tentative rule.",
+   "retire_evidence": [
+    "slb:ep0092",
+    "slb:ep0001"
+   ],
+   "retired_block": 8,
+   "rule": "Likely restricted roster, not yet confirmed. approve scored 0 for PAY-106 ($7374.81, $8405.30); escalate reportable_amount scored 0 for PAY-106 ($8221.68); escalate corridor_blocked scored 0 for PAY-223 ($1426.07). Try deny restricted_payee next for both.",
+   "status": "tentative",
+   "unverified": [
+    "payee_id: ['PAY-223'] have no request that took this decision and scored 100 (only ['PAY-106'] have) -- remove them from this rule; a value without its own 100 belongs in a separate (tentative) rule, or in none when the documented decision was never tried for it"
+   ],
+   "updated_block": 7,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "payee_id",
+     "op": "in",
+     "value": [
+      "PAY-223",
+      "PAY-106"
+     ]
+    }
+   ]
+  }
+ ],
+ "pending": [
+  "slb:ep0316"
+ ]
+}

@@ -1,0 +1,322 @@
+{
+ "n_blocks": 4,
+ "version": 7,
+ "rules": {
+  "R1": {
+   "applies_to": "requests like: A $902.29 charge from Farline (MER-429)",
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0001"
+   ],
+   "id": "R1",
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "finish scored 0 here; try approve_case",
+   "status": "tentative",
+   "updated_block": 1,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "name",
+     "op": "=",
+     "value": "Farline"
+    },
+    {
+     "field": "category",
+     "op": "=",
+     "value": "travel"
+    },
+    {
+     "field": "region",
+     "op": "=",
+     "value": "domestic"
+    }
+   ]
+  },
+  "R2": {
+   "applies_to": "requests like: Outbound transfer TRF-518312: account ACC-491488 is",
+   "contradicted_by": [],
+   "created_block": 1,
+   "decision_action": "finish",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0002"
+   ],
+   "id": "R2",
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "approve_case scored 0 here; try finish",
+   "status": "tentative",
+   "updated_block": 1,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "outbound_transfer"
+    },
+    {
+     "field": "account_id",
+     "op": "=",
+     "value": "ACC-491488"
+    },
+    {
+     "field": "payee_id",
+     "op": "=",
+     "value": "PAY-496"
+    },
+    {
+     "field": "amount",
+     "op": "=",
+     "value": "8625.79"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    }
+   ]
+  },
+  "R3": {
+   "applies_to": "requests like: Payment batch TRF-453072 on account ACC-574290:",
+   "contradicted_by": [],
+   "created_block": 2,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0013"
+   ],
+   "id": "R3",
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "finish scored 0 here; try approve_case",
+   "status": "tentative",
+   "updated_block": 2,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "payment_batch"
+    },
+    {
+     "field": "account_id",
+     "op": "=",
+     "value": "ACC-574290"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    }
+   ]
+  },
+  "R4": {
+   "applies_to": "requests like: Resolve card case TXN-505978 for ACC-543797;",
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "finish",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0015"
+   ],
+   "id": "R4",
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "approve_case scored 0 here; try finish",
+   "status": "tentative",
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "account_id",
+     "op": "=",
+     "value": "ACC-543797"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-412"
+    },
+    {
+     "field": "amount",
+     "op": "=",
+     "value": "1178.65"
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": "=",
+     "value": "910.0"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    }
+   ]
+  },
+  "R5": {
+   "applies_to": "requests like: Pending authorization TXN-465668: Pylon & Sons",
+   "contradicted_by": [],
+   "created_block": 3,
+   "decision_action": "finish",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0016"
+   ],
+   "id": "R5",
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "approve_case scored 0 here; try finish",
+   "status": "tentative",
+   "updated_block": 3,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "account_id",
+     "op": "=",
+     "value": "ACC-442871"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-418"
+    },
+    {
+     "field": "amount",
+     "op": "=",
+     "value": "728.46"
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": "=",
+     "value": "1170.0"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    }
+   ]
+  },
+  "R6": {
+   "applies_to": "requests like: Queue item TRF-430556: account ACC-543755 submitted",
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "approve_case",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0027"
+   ],
+   "id": "R6",
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "finish scored 0 here; try approve_case",
+   "status": "tentative",
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "payment_batch"
+    },
+    {
+     "field": "account_id",
+     "op": "=",
+     "value": "ACC-543755"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    }
+   ]
+  },
+  "R7": {
+   "applies_to": "requests like: Review pending transaction TXN-415438 on account",
+   "contradicted_by": [],
+   "created_block": 4,
+   "decision_action": "finish",
+   "decision_args": {},
+   "evidence": [
+    "slb:ep0028"
+   ],
+   "id": "R7",
+   "n_full": 0,
+   "n_matched": 1,
+   "n_support": 0,
+   "n_zero": 1,
+   "not_when": "",
+   "rule": "approve_case scored 0 here; try finish",
+   "status": "tentative",
+   "updated_block": 4,
+   "valid_from": 0,
+   "when": [
+    {
+     "field": "kind",
+     "op": "=",
+     "value": "card_transaction"
+    },
+    {
+     "field": "account_id",
+     "op": "=",
+     "value": "ACC-404336"
+    },
+    {
+     "field": "merchant_id",
+     "op": "=",
+     "value": "MER-498"
+    },
+    {
+     "field": "amount",
+     "op": "=",
+     "value": "506.92"
+    },
+    {
+     "field": "same_day_approved_total",
+     "op": "=",
+     "value": "1220.0"
+    },
+    {
+     "field": "status",
+     "op": "=",
+     "value": "pending"
+    }
+   ]
+  }
+ },
+ "retired": [],
+ "pending": []
+}
