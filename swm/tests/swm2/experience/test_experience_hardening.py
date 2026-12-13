@@ -296,7 +296,25 @@ def test_step_with_learn_false_stores_no_experience(tmp_path):
     assert not swm.repo.view.ids(kinds=("example",)) and all(r["experience"]["skip_reason"] == "frozen" for r in recs)
     rep = audit(tmp_path / "s")
     assert rep["ok"] and rep["skips_by_reason"] == {"frozen": rep["full_score_episodes"]}
+    # audit-3 F7: the score of a frozen run is withheld from every record the system reads; only the trace keeps it
+    import json
+    from swm2.experience.store import ExperienceFiles
+    files = ExperienceFiles(tmp_path / "s")
+    raw_files = sorted((files.dir / "raw").glob("*.json"))
+    assert raw_files and all((json.loads(p.read_text()).get("feedback") or {}).get("score") is None for p in raw_files)
+    assert all(oc.get("score") is None for oc in files.outcomes())
     swm.close()
+    # the tolerance is exactly "frozen record, frozen trace, no score in the record": each departure is a violation
+    tr_file = sorted((tmp_path / "s" / "episodes").glob("*.json"))[0]
+    tr = json.loads(tr_file.read_text())
+    assert tr["learn"] is False and tr["feedback"]["score"] is not None
+    tr_file.write_text(json.dumps({**tr, "learn": True}))           # a learning run whose record lost its score
+    assert "raw_differs_from_trace" in problems(audit(tmp_path / "s"))
+    tr_file.write_text(json.dumps(tr))
+    assert audit(tmp_path / "s")["ok"]
+    raw = json.loads(raw_files[0].read_text())                       # a frozen record that DOES carry a wrong score
+    raw_files[0].write_text(json.dumps({**raw, "feedback": {**(raw.get("feedback") or {}), "score": 0.0}}))
+    assert "raw_differs_from_trace" in problems(audit(tmp_path / "s"))
 
 
 # ------------------------------------------------------------------------------------------------ audit (XP-A1..A4)

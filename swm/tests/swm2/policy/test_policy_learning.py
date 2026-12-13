@@ -246,14 +246,23 @@ def test_store_survives_restart_and_drops_rows_of_a_killed_task(tmp_path):
 REFUSED = Path(__file__).resolve().parents[3] / "results/swm3/dev2/diagnosis/q9_refused_outcome_writes_r2sys.json"
 
 
-def test_outcome_rule_no_longer_refuses_domain_nouns_but_still_refuses_unsupported_grading_claims():
+def test_recorded_refused_outcome_writes_are_now_accepted():
+    """Replays the 26 writes the old [outcome] rule refused in the D2 learning run. The recording is a result
+    artifact (results/swm3/dev*/ is git-ignored: learner text derived from AutomationBench development tasks), so
+    on a checkout without it this test is SKIPPED with that reason -- never silently passed."""
     from swm2.knowledge import Entry, Scope
-    from swm2.knowledge.hygiene import grading_claims, negative_outcome_claim, outcome_claim
+    from swm2.knowledge.hygiene import outcome_claim
+    if not REFUSED.exists():
+        pytest.skip(f"recorded refusals not present (git-ignored result artifact): {REFUSED.relative_to(REFUSED.parents[4])}")
     refused = json.loads(REFUSED.read_text())
     still = [x["brief"] for x in refused if outcome_claim(Entry(
         id="f-x", kind=x["kind"] or "fact", status="hypothesis", scope=Scope(paths=["a"]), brief=x["brief"]))]
     print(f"\nreplayed refused [outcome] writes: {len(refused)}; now accepted: {len(refused) - len(still)}")
     assert len(refused) == 26 and not still
+
+
+def test_outcome_rule_no_longer_refuses_domain_nouns_but_still_refuses_unsupported_grading_claims():
+    from swm2.knowledge.hygiene import grading_claims, negative_outcome_claim
     for claim in ("Escalating with over_limit earns full score above the limit", "deny scores 100 for roster payees",
                   "The grader checks only the final stage", "This is graded on the note text",
                   "Approving a gift-card purchase scored 0"):
