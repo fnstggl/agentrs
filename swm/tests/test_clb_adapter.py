@@ -366,7 +366,7 @@ def test_arch_switches(tmp_path: Any, monkeypatch: Any) -> None:
     fake = FakeLLM(script)
     import swm.llm
     monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
-    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="trigger,dedup,support,open,evidence,review")
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="trigger,dedup,support,open,evidence,review,standing,budget", max_reviews=2)
     sysm.llm._base = 0.0
     boiler = "You have a database.\nRules: be careful.\n"
     sysm.respond(Q(boiler + "Question 1\nhow many?\nused 0", "a"))
