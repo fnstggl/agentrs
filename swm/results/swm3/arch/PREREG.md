@@ -54,3 +54,19 @@ What in this arm was informed by having read the task README: the idea of keepin
 promoting what recurs (the README sketches such a learner), and my round-1 after-the-fact calculation used the
 README's channel grid. The prompts and the code name no spectrum concept, no grid, no width and no threshold; the
 recurrence threshold and every other constant are chosen by the learner inside its program from the evidence.
+
+**Database (appended before the database confirmation runs; the spectrum runs were in progress, none read).**
+`database_exploration`, schedule `default`, 40 instances, permutation indices 6 and 7 (not used so far by this track
+or, as far as its RESULTS show, by the CL-Bench track: 0 and 1). **new** = `arch=checks`: the learner writes CHECKS
+keyed to MAP entities (a property every action on them must respect); a check is shown to the executor together with
+the result of the first action of a request that touches its entities. No extra model call and no forced action.
+The first-use profile gate (`profile`) is NOT in the arm: with it the dev arms lost reward on the migration fixture
+(-0.108 field-level, -0.082 entity-level; it fired in about half of the requests). Dev for the arm as confirmed
+(Haiku): hold-out questions 0.709 vs 0.642 (+0.067, 2 of 3 repetitions higher, s.e. 0.066), migration fixture 0.675 vs
+0.743 (-0.068, 1 of 4 higher, s.e. 0.057): no distinguishable effect, opposite signs. It is confirmed anyway because
+the round's brief asks for one database confirmation of the entity-keyed check; I expect "not distinguishable".
+Read-outs: mean reward per arm and run, stage 1 (1-20) and stage 2 (21-40), blocks of five, correct answers, queries
+per question, checks written / shown, new - pre per pair and pooled with paired s.e. (by stream position), cost per
+instance; distance of each arm to plain Opus 0.555 and to the best earlier Haiku run 0.713 (both in other orders).
+Rule: "improved" needs pooled new - pre >= +0.10 (the CL-Bench track's threshold for this task) AND both pairs
+positive; within +-0.10 is "not distinguishable".
