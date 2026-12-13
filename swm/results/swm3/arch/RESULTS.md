@@ -183,3 +183,97 @@ run.
 ## Cost, round 2
 Anthropic $4.54 of $12.00 (run ids `arch_*`, Haiku only): dev about $2.7 including the batch the memory watchdog
 stopped, spectrum confirmation $1.14, database confirmation $0.68. No DeepSeek call.
+
+# Round 3 (2026-12-13): is it the program or the statistics; sales; change recovery (`claude-haiku-5-5`)
+
+Pre-registration: the "Round 3" part of `PREREG.md`. Summaries: `r3_*.json`.
+
+## 1. Program minus statistics (spectrum, default 90 scans, permutations 5 and 6)
+`evidence` alone (system-kept statistics per recurring thing, no assembler program), two runs, paired with the
+round-2 runs of the same permutations.
+
+| | mean | p5 | p6 | scans 1-30 | 31-60 | 61-90 | transmitters reported, last stage | cost / scan |
+|---|---|---|---|---|---|---|---|---|
+| current system | 0.320 | 0.336 | 0.305 | 0.275 | 0.320 | 0.366 | 7-9 | $0.0024 |
+| `evidence` | **0.522** | 0.513 | 0.530 | 0.322 | 0.539 | 0.705 | 12-14 | $0.0042 |
+| `evidence,assemble` | 0.485 | 0.516 | 0.454 | 0.347 | 0.542 | 0.567 | 14-17 | $0.0039 |
+Blocks of ten: `evidence` p5 0.22 0.31 0.38 0.42 0.52 0.60 0.66 0.72 0.79, p6 0.26 0.35 0.41 0.51 0.58 0.61 0.66 0.67
+0.72; `evidence,assemble` p5 0.29 0.41 0.41 0.47 0.53 0.59 0.58 0.67 0.70, p6 0.27 0.30 0.40 0.56 0.58 0.52 0.46 0.49
+0.51; current p5 0.22 0.27 0.29 0.31 0.31 0.36 0.41 0.42 0.44, p6 0.25 0.29 0.33 0.32 0.31 0.31 0.29 0.31 0.34.
+
+- **Program minus statistics: -0.037** (pairs +0.003 and -0.076; paired s.e. 0.010). In the last stage -0.138.
+  **The learned program adds no score over the statistics; it costs some.** By the wording fixed in advance (under
+  0.05) the whole-run difference is "not distinguishable"; the last-stage difference is not small.
+- **Statistics minus current system: +0.202** (pairs +0.178 and +0.225; s.e. 0.011); +0.339 in the last stage. The
+  round-2 gain was the system-kept evidence, not the skill.
+- With statistics alone the curve keeps rising through all three stages (0.72-0.79 in the last block, where the
+  current system is at 0.34-0.44): the plateau of the earlier rounds is gone on this task.
+- The `evidence` runs were made a few hours after the runs they are paired with, with the round-3 code; nothing on
+  the `evidence` path changed in between. Two runs per arm.
+
+## 2. Assembler on `sales_prediction`: built, not measurable on Haiku today
+Built: where the agent works by running commands, the active program is run by the system as the first action of a
+request in the task's own container (no model call; the program may read the workspace files), its printed JSON
+becomes the default final result (`"assembled": "accept"` at the final prompt). A new version is on probation: a
+failed first run withdraws it and brings back the earlier version with the best recorded outcomes. Every graded
+outcome is recorded per version; a version whose mean outcome falls more than 0.03 below an earlier version's (or,
+with no earlier version, below the agent's own recent results after two uses) is rolled back, and the learner is
+told. Unit-tested with the real sandbox (`test_assembler_flags_contradiction_and_rolls_back`).
+Measured: nothing. Haiku declined the FIRST request of every attempt (`reasoning_extraction`; the task's reply format
+asks for a "thought"): assembler arm 3 runs x 8 attempts on the default schedule and 3 attempts on a generated
+world, and one stores-only run x 3 attempts with the unchanged round-2 prompt -- every attempt, 4 requests each
+(the in-run retries), none billed. The stores-only prompt is the one that ran in the CL-Bench track's rounds 3-4, so
+this is the classifier today, not the assembler wording. No rewording, no fallback model; DeepSeek was not allowed
+this round. So: no reward curve, no acceptance count, no rollback observed on this task.
+
+## 3. Change recovery (`arch=recover`)
+Built: on a change notice (or a verified piece failing, or an error that names an entity earlier requests used) map,
+knowledge and check entries are quarantined; the first request after it carries a two-step plan derived from the
+quarantined entries (re-list all entities with their fields; profile the fields those entries talk about) and a
+final result is sent back until both steps were taken; the learner then rebuilds the map and settles each quarantined
+fact against the profile.
+
+Dev (our migration fixture, 4 runs of 5 + 5 questions): post-change 0.650 vs 0.620 for the current system, pre-change
+0.72 vs 0.87. By half: fixture x post-change 0.873 vs 0.807 (pre-change of the current system 0.86: within 0.05, the
+target); fixture y 0.427 vs 0.433 (its post-change questions are the three the system misses without any change).
+
+Confirmation, `database_exploration` default, permutations 8 and 9, two runs per arm:
+| | mean | p8 | p9 | stage 1 | stage 2 | stage 2 by run | instances 21-25 | correct (stage 2) | queries / question |
+|---|---|---|---|---|---|---|---|---|---|
+| current system | **0.735** | 0.758 | 0.712 | 0.742 | **0.728** | 0.773, 0.683 | 0.71, 0.72 | 66/80 (32/40) | 1.6 |
+| `recover` | 0.639 | 0.607 | 0.672 | 0.727 | 0.552 | 0.507, 0.597 | 0.37, 0.72 | 57/80 (24/40) | 1.7 |
+Blocks of five: current p8 0.68 0.72 0.68 0.89 | 0.71 0.71 0.93 0.75, p9 0.87 0.68 0.51 0.91 | 0.72 0.73 0.55 0.73;
+`recover` p8 0.68 0.53 0.88 0.73 | 0.37 0.37 0.73 0.55, p9 0.87 0.68 0.55 0.89 | 0.72 0.56 0.55 0.56.
+new - current: whole run -0.096 (s.e. 0.036); stage 1 -0.015; **stage 2 -0.177** (pairs -0.267 and -0.087; s.e.
+0.056). By the rule fixed in advance: **not recovered; the routine makes stage 2 worse in both pairs. Dropped.**
+What the runs show: the recovery request itself took 6 and 4 actions (current: 4 and 3); after it 7-10 entries were
+still quarantined at the start of the next requests (current system: 5-6 stale map entries) and wrong answers still
+came after 2-4 queries (9 and 7 wrong in stage 2, against 3 and 5). Why the rebuild left more unsettled was not
+investigated. In these two orders the current system does not lose anything at the migration on Haiku (stage 2 0.728
+vs stage 1 0.742); the stage-2 weakness was an order/run effect in round 2 (0.577) and a `deepseek-flash` effect.
+Against plain Opus (0.555, other order): current system +0.18 here; best Haiku run so far is now 0.758 (p8).
+
+## 4. Housekeeping
+`propose` now warns the learner when a program's output contains none of the numbers the newest request showed, and
+when its output moves by more than half between recent requests on the same evidence (shown at activation and kept
+in the learner's material; not a gate). Rollback on a worse graded outcome and withdrawal after a failed run are
+implemented and tested (15 adapter tests pass). Neither warning nor rollback occurred in a measured run.
+
+## What is kept
+- `evidence` (system-kept statistics per recurring thing): keep; +0.20 on the spectrum default schedule, two unseen
+  orders. This is the result of the three rounds.
+- The assembler: not kept as a default. On the one task where it could be measured it adds nothing over the
+  statistics. The container mode, records and rollback stay in the code behind `assemble`, unmeasured.
+- `recover`, `checks`, `profile`, `review`, `standing`: off. Learner reply room: on.
+
+## Not verified (round 3)
+- Why the program loses to the executor reading the same statistics (candidates: the executor deviated from or
+  preferred the program in the wrong scans; the programs' inclusion rule; run p6 only) -- not analysed.
+- Anything about the assembler with graded feedback (sales): not run.
+- `recover` after its entity trigger was narrowed was not re-run on dev; its failure in the confirmation was on
+  notice-triggered changes, which that edit does not touch.
+- Two runs per arm everywhere; database runs differ by 0.05-0.10 between orders.
+
+## Cost, round 3
+Anthropic $1.61 of $12.00 (Haiku; refused requests were not billed): `evidence` runs $0.75, recovery dev $0.18,
+recovery confirmation $0.68. Track total on Anthropic $6.15. No DeepSeek call.

@@ -17,7 +17,7 @@ for idx in $idxs; do
     *) echo "task: bsm | db" >&2; exit 2 ;;
   esac
   for arm in pre new; do
-    n="c2${task}${arm}_p${idx}"; mkdir -p "$SWM/results/swm3/arch/$n"
+    n="${PREFIX:-c2}${task}${arm}_p${idx}"; mkdir -p "$SWM/results/swm3/arch/$n"
     if [ "$arm" = pre ]; then A=""; else A="--system.arch=$arch"; fi
     ( for try in 1 2 3; do   # a run that dies (provider error, persistent refusal) is started again from the beginning
         "$HERE/run.sh" "$n" $T $C $A "$@" --system.run-id "arch_${n}_try$try" > "$SWM/results/swm3/arch/$n/run.log" 2>&1 && exit 0
