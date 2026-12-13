@@ -31,7 +31,8 @@ from .stores import KINDS, NOTES_MAX, Stores
 
 OBS_CHARS = 6000        # per observation in the block detail
 EPISODE_CHARS = 30000   # per request in the block detail
-REQUEST_CHARS = 2500
+REQUEST_CHARS = 14000   # head and tail are kept (a long request often ends with the feedback on the previous one)
+ACTION_CHARS = 6000
 LINE_CHARS = 260
 TABLE_MAX_LINES = 80
 
@@ -57,8 +58,12 @@ You write three stores:
   {notes_max} notes are kept, the oldest is dropped automatically, so a note costs nothing. When a later request
   settles what a note left open, write the settled fact to KNOWLEDGE. Never put the outcome of a single request
   into KNOWLEDGE.
-A fourth store, VERIFIED PIECES, is filled by the system itself from actions that worked in several requests; you
-cannot edit it and need not repeat its content.
+Two more stores are kept by the system itself; you cannot add to or delete from them and need not repeat them:
+VERIFIED PIECES (text shared by actions that worked in several requests) and CODE SKILLS (files the agent wrote in
+its persistent workspace that ran and preceded a good outcome, with their outcomes so far). For a CODE SKILL you
+can write the description the agent is shown -- skill_doc(path, text): what the file does, its inputs and outputs,
+how to call it, and its known limits, in one or two lines. Do this whenever a skill is new, changed, or FLAGGED
+(then say what in it probably caused the worse outcome and what to repair, as far as the material shows).
 
 How to work:
 - Go through the block action by action: what did the agent have to find out by exploring? Each such thing belongs
@@ -105,19 +110,27 @@ def _cut(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 20] + f" ...[+{len(s) - n + 20} chars]"
 
 
+def _cut_mid(s: str, n: int) -> str:
+    s = str(s)
+    if len(s) <= n:
+        return s
+    h = int(n * 0.55)
+    return s[:h] + f"\n ...[{len(s) - n} chars left out]...\n" + s[-(n - h):]
+
+
 def _one_line(s: str) -> str:
     return " ".join(str(s).split())
 
 
 def episode_text(rec: dict[str, Any]) -> str:
-    lines = [f"[request t={rec['t']}] REQUEST:\n{_cut(rec['request'], REQUEST_CHARS)}", "ACTIONS:"]
+    lines = [f"[request t={rec['t']}] REQUEST:\n{_cut_mid(rec['request'], REQUEST_CHARS)}", "ACTIONS:"]
     used = 0
     for i, s in enumerate(rec["steps"], 1):
         obs = _cut(s.get("obs", ""), OBS_CHARS)
         if used + len(obs) > EPISODE_CHARS:
             obs = _cut(obs, 300)
         used += len(obs)
-        lines.append(f"({i}) {json.dumps(s['action'], ensure_ascii=False)}\n -> {obs}")
+        lines.append(f"({i}) {_cut_mid(json.dumps(s['action'], ensure_ascii=False), ACTION_CHARS)}\n -> {obs}")
     if len(rec["steps"]) == 0:
         lines.append("(none)")
     lines.append(f"FINAL FEEDBACK: {_cut(rec.get('feedback', ''), 1200)}")
@@ -194,6 +207,17 @@ class MemoryTools:
             return ToolResult(False, "text is required")
         return self._done("note_add", text[:40], True, self.stores.add_note(text, self.t), {"text": text})
 
+    def skill_doc(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        from .codeskills import same_file
+        reg = self.stores.state.get("code", {})
+        key = next((k for k in reg if same_file(k, str(a.get("path") or ""))), None)
+        text = _one_line(a.get("text") or "")[:400]
+        if key is None or not text:
+            return ToolResult(False, f"no such code skill (registered: {sorted(reg)}) or empty text; skills are "
+                                     "registered by the system only")
+        reg[key].update(text=text, doc_by_learner=True)
+        return self._done("skill_doc", key, True, "description updated", {"text": text})
+
     def tools(self) -> list[ToolSpec]:
         def spec(name: str, desc: str, props: dict[str, str], handler: Any) -> ToolSpec:
             return ToolSpec(name, desc, {"type": "object", "properties": {
@@ -206,7 +230,10 @@ class MemoryTools:
                  {"key": "short topic name", "text": "the complete entry"}, self.know_set),
             spec("know_del", "Delete a KNOWLEDGE entry.", {"key": "topic name"}, self.know_del),
             spec("note_add", "Add a short note about a single request (the oldest notes are dropped automatically).",
-                 {"text": "the note, at most two sentences"}, self.note_add)]
+                 {"text": "the note, at most two sentences"}, self.note_add),
+            spec("skill_doc", "Set the description of a registered CODE SKILL.",
+                 {"path": "the skill's path as listed", "text": "what it does, inputs, outputs, how to call, limits"},
+                 self.skill_doc)]
 
 
 def _session(stores: Stores, llm: Any, instr: str, material: str, t: int, *, max_turns: int, max_tool_calls: int,

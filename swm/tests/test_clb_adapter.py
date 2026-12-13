@@ -188,3 +188,98 @@ def test_transient_errors_are_retried() -> None:
             raise ValueError("bad request")
     with pytest.raises(ValueError):
         S.Retrying(Bad(), base_s=0.0).chat([])
+
+
+class Cmd(pydantic.BaseModel):
+    thought: str = pydantic.Field(description="why")
+    command: str = pydantic.Field(description="one bash command")
+
+
+def test_code_skills_are_read_from_commands_and_settled() -> None:
+    from swm2.clb import codeskills as cs
+    from swm2.clb.stores import structural_error
+    write = "mkdir -p skills && cat <<'EOF' > skills/fit.py\n\"\"\"Fit growth. Inputs: csv path. Output: rates.json.\"\"\"\nimport json\nprint(1)\nEOF"
+    assert list(cs.files_written(write)) == ["skills/fit.py"] and cs.files_run(write) == []
+    assert cs.files_run("cd /w && python3 -u ./skills/fit.py data.csv; bash run.sh")[0] == ("skills/fit.py", "python3 -u ./skills/fit.py data.csv")
+    assert cs.inline_code_lines("python3 -c \"import x\nprint(2)\"") == 2
+    assert cs.imports("python3 -c 'from skills.fit import go'", ["skills/fit.py"]) == ["skills/fit.py"]
+    assert cs.same_file("/app/skills/fit.py", "skills/fit.py") and not cs.same_file("xfit.py", "fit.py")
+    assert cs.outcome_of("Recorded. Composite score: -0.31.", None) == -0.31 and cs.outcome_of("CORRECT", True) == 1.0
+    assert structural_error("<returncode>1</returncode>\nKeyError: 'store'") and not structural_error("ERROR: query exceeded 10s timeout")
+    assert not structural_error("ERROR: Only SELECT statements are allowed") and not structural_error("<returncode>0</returncode> not found")
+    st: dict[str, Any] = {}
+
+    def serve(t: int, cmds: list[tuple[str, bool]], score: float) -> tuple[Any, dict]:
+        ic = cs.InstanceCode(st.get("code", {}))
+        for c, ok in cmds:
+            ic.action(c, ok, st.get("files", {}))
+        return ic, cs.settle(st, ic, t, score)
+
+    ic, ev = serve(1, [(write, True), ("python3 skills/fit.py a.csv", True)], 0.40)
+    assert ev == {"registered": ["skills/fit.py"]} and ic.new_lines == 3 and ic.called == set()
+    e = st["code"]["skills/fit.py"]
+    assert e["text"].startswith("Fit growth") and e["usage"] == "python3 skills/fit.py a.csv" and e["lines"] == 3
+    ic, ev = serve(2, [("python3 /app/skills/fit.py b.csv", True)], 0.55)       # called, no new code, better
+    assert ic.called == {"skills/fit.py"} and ic.new_lines == 0 and ev == {"reverified": ["skills/fit.py"]} and e["calls"] == [2]
+    _, ev = serve(3, [("python3 skills/fit.py c.csv", True)], 0.10)              # its use preceded a worse outcome
+    assert ev == {"flagged": ["skills/fit.py"]} and e["status"] == "flagged" and "FLAGGED" in cs.line("skills/fit.py", e)
+    fix = write.replace("print(1)", "print(1)\nprint('fixed')")
+    ic, ev = serve(4, [(fix, True), ("python3 skills/fit.py d.csv", True)], 0.60)  # rewritten, good again
+    assert ev["repaired"] == ["skills/fit.py"] and e["status"] == "ok" and ic.new_lines == 1 and e["lines"] == 4
+    serve(5, [("python3 skills/fit.py", True)], 0.05)
+    _, ev = serve(6, [("python3 skills/fit.py", True)], -0.20)
+    assert ev == {"retired": ["skills/fit.py"]} and cs.InstanceCode(st["code"]).available == []
+    _, ev = serve(7, [("cat <<'EOF' > bad.py\nx\nEOF", True), ("python3 bad.py", False)], 0.9)
+    assert "bad.py" not in st["code"]                                             # it never ran without error
+
+
+def test_shell_instance_registers_and_calls_a_code_skill(tmp_path: Any, monkeypatch: Any) -> None:
+    cls = S.make_system_class(Base, Resp, Ev)
+    act = lambda c: json.dumps({"plan": "p", "uses": [], "thought": "t", "command": c})  # noqa: E731
+    write = "cat <<'EOF' > model.py\n# Forecast items. Inputs: year. Output: table on stdout.\nprint(42)\nEOF"
+    fake = FakeLLM([act(write), act("python3 model.py 2027"), act("echo DONE"),
+                    [("skill_doc", {"path": "model.py", "text": "forecast table for a year; run: python3 model.py <year>"})], "ok",
+                    act("python3 model.py 2028"), act("echo DONE")])
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t")
+    rc = "<returncode>0</returncode>\n<output>\n42\n</output>"
+    for _ in range(2):
+        sysm.respond(Q("year 1: forecast", "y1", Cmd))
+        sysm.observe(Obs(rc, instance_complete=False))
+    sysm.respond(Q("year 1: forecast", "y1", Cmd))
+    sysm.observe(Obs("Recorded. Composite score: 0.52.\n\nMoving on"), Q("year 2", "y2", Cmd))
+    row = sysm.instance_log[-1]
+    assert row["code_events"] == {"registered": ["model.py"]} and row["new_code_lines"] == 2 and row["outcome"] == 0.52
+    assert sysm.stores.state["code"]["model.py"]["text"].startswith("forecast table") and row["act_usage"]["calls"] == 3
+    sysm.respond(Q("year 2: forecast", "y2", Cmd))
+    assert "CODE SKILLS" in fake.calls[-1][1][0]["content"] and "python3 model.py 2027" in fake.calls[-1][1][0]["content"]
+    sysm.observe(Obs(rc, instance_complete=False))
+    sysm.respond(Q("year 2: forecast", "y2", Cmd))
+    sysm.observe(Obs("Recorded. Composite score: 0.61."), None)
+    row = sysm.instance_log[-1]
+    assert row["code_skills_available"] == 1 and row["code_skills_called"] == ["model.py"] and row["new_code_lines"] == 0
+    assert row["actions"] == 2 and row["code_events"] == {"reverified": ["model.py"]}
+
+
+def test_a_changed_reply_form_is_announced(tmp_path: Any, monkeypatch: Any) -> None:
+    class Row(pydantic.BaseModel):
+        name: str
+        items: float
+
+    class Table(pydantic.BaseModel):
+        rows: list[Row]
+    cls = S.make_system_class(Base, Resp, Ev, plain=True)
+    fake = FakeLLM([json.dumps({"plan": "p", "uses": [], "thought": "t", "command": "echo DONE"}),
+                    json.dumps({"plan": "p", "uses": [], "rows": [{"name": "a", "value": 1}]}),      # wrong key
+                    json.dumps({"plan": "p", "uses": [], "rows": [{"name": "a", "items": 1}]})])
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t")
+    sysm.respond(Q("do it", "i1", Cmd))
+    sysm.observe(Obs("give the table now", instance_complete=False))
+    out = sysm.respond(Q("Provide the table", "i1", Table))
+    assert out.action.rows[0].items == 1.0
+    asked = fake.calls[1][1][-1]["content"]
+    assert "different form" in asked and '"items"' in asked and "Provide the table" in asked    # the nested schema is shown
+    assert "items" in fake.calls[2][1][-1]["content"] and "Field required" in fake.calls[2][1][-1]["content"]

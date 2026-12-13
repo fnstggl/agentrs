@@ -89,3 +89,28 @@ stage-2 mean vs 0.410 and overall vs 0.597 (differences below 0.10 are "not dist
 piece applications per instance, and mean queries of instances that applied a piece vs those that had pieces and
 did not (descriptive: an application does not show that the piece caused anything). Cap $0.80
 (`p3x_clb_r2_a2`); round-2 Anthropic cap $3.00.
+
+## Round 3: `sales_prediction` with code skills (appended 2026-12-12, before the measured runs)
+Task `sales_prediction`, schedule `default` (12 yearly instances, shell commands in the task's own container, whose
+workspace persists), one run per arm, Haiku 5.5. **A** = `swm_cl_nb` (stores + code skills, stateful; the adapter
+at the commit containing this paragraph). **B'** = `plain_cl` (same executor, no stores) run sequentially with
+`clean_workspace_between_instances=true`: the workspace is wiped before every instance, but, like A, each prompt
+still carries the benchmark's feedback on the previous year. The runner's own baseline (not run) is a valid and
+stricter stateless control: a fresh container per instance and no previous-year feedback in the prompt. No Opus
+arm: at Opus prices the tokens of Haiku's first development instance come to about $0.35, about $4 for 12, above
+the $1.50 limit (a price conversion, not an Opus run). Code skills, generic and mechanical: a file the agent wrote
+(read from its here-documents) that ran without error in a request whose outcome was not below the median of the
+outcomes so far is registered with its header documentation, run command and outcome; the registry is shown at
+the start of every request; a skill whose use precedes an outcome more than 0.05 below its previous one is flagged
+(flagged twice: retired; good again: repaired); a new file that is a near copy of a skill is sent back once
+("edit in place"). The adapter runs nothing itself: generated code runs only in the task container, which is
+started with a memory ceiling (320 MB) because the VM is shared. Development: three 4-instance runs on worlds the
+task GENERATES from other seeds (777, 778, 779; schedule `dev_gen`), never the frozen default corpus: rewards rose
+within each (0.15->0.83, 0.53->0.90, 0.15->0.74); skills were registered in two and called in one instance.
+Counted per instance from the executed commands: skills available, skills called (a registered file run or
+imported), lines of new code (added lines of files written, plus inline code), steps, executor tokens. Read-outs:
+A's reward curve against B'; skills called per instance (> 0? rising?); steps, new code and tokens of instances
+that called a skill against those that did not. Rules: one run each, 12 instances, so a mean difference below
+0.10 is "not distinguishable"; "skills do work" needs skills called in at least half of the instances that had
+any AND fewer new lines or steps there than in A's first instances -- a call count alone is not proof of benefit,
+and no ablation without skills is run. Caps: A $1.00 (`p3x_clb_r3_a`), B' $0.60 (`p3x_clb_r3_b`); round 3 $4.00.

@@ -24,13 +24,21 @@ from typing import Any
 
 from swm2.knowledge.schema import approx_tokens
 
-KINDS = ("map", "knowledge", "notes", "skills")
+KINDS = ("map", "knowledge", "notes", "skills", "code")
 HEAD = {"map": "MAP -- structure of the environment (one entry per entity)",
         "knowledge": "KNOWLEDGE -- durable facts: conventions, formats, pitfalls",
         "notes": "RECENT NOTES -- about single earlier requests (newest last; not established facts)",
         "skills": "VERIFIED PIECES -- text that occurred in the actions of several earlier requests whose results "
-                  "were confirmed; reuse a piece as written where it fits"}
-_ERR = re.compile(r"\b(ERROR|Traceback|Exception)\b")
+                  "were confirmed; reuse a piece as written where it fits",
+        "code": "CODE SKILLS -- files you wrote in the persistent workspace that ran and preceded a good outcome "
+                "(they are still there): call or extend them instead of writing the same code again"}
+_ERR = re.compile(r"\b(ERROR|Traceback|Exception)\b|<returncode>\s*-?[1-9]|\bexit (?:code|status) [1-9]")
+# an error that says something about STRUCTURE: a named thing is not there / not known. A time-out, a refused
+# statement or a syntax error says nothing about whether the environment changed.
+_STRUCT = re.compile(r"no such|not found|unknown (?:column|table|field|key|name|attribute|option|command)|"
+                     r"does(?: not|n't) exist|undefined|unrecogni[sz]ed|has no (?:column|attribute|field|member|key)|"
+                     r"\b(?:KeyError|NameError|AttributeError|FileNotFoundError|ModuleNotFoundError|ImportError)\b|"
+                     r"invalid (?:column|identifier|field|key)|missing (?:column|field|key|file)|not in index", re.I)
 _NEG = re.compile(r"\b(incorrect|wrong|fail(ed|ure)?|timed out|time[- ]?out|exceeded|rejected|invalid|error)\b", re.I)
 _POS = re.compile(r"\b(correct|success(ful(ly)?)?|passed|accepted|right|well done)\b", re.I)
 _TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?|'[^']*'|\"[^\"]*\"|\S")
@@ -60,6 +68,10 @@ def norm_action(a: Any) -> str:
 
 def looks_like_error(obs: str) -> bool:
     return bool(_ERR.search(str(obs)[:400]))
+
+
+def structural_error(obs: str) -> bool:
+    return looks_like_error(obs) and bool(_STRUCT.search(str(obs)[:1500]))
 
 
 def verdict(feedback: str) -> bool | None:
@@ -140,13 +152,15 @@ def render_piece(run: list[str]) -> str:
 class Stores:
     def __init__(self, root: Path, budgets: dict[str, int]) -> None:
         self.root = Path(root)
-        self.budgets = {"notes": NOTES_MAX * (NOTE_CHARS // 4 + 12), **{k: int(v) for k, v in budgets.items()}}
+        self.budgets = {"notes": NOTES_MAX * (NOTE_CHARS // 4 + 12), "code": 1500,
+                        **{k: int(v) for k, v in budgets.items()}}
         self.state: dict[str, Any] = self._empty()
         self.root.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
     def _empty() -> dict[str, Any]:
-        return {"format": "swm3.clb/2", "t": 0, "n_blocks": 0, "map": {}, "knowledge": {}, "notes": {}, "skills": {},
+        return {"format": "swm3.clb/3", "t": 0, "n_blocks": 0, "map": {}, "knowledge": {}, "notes": {}, "skills": {},
+                "code": {}, "files": {}, "outcomes": [],
                 "episodes": [], "pending": [], "verified": [], "change": None, "changes": [], "retired_skills": [],
                 "n_pieces": 0}
 
@@ -166,6 +180,9 @@ class Stores:
         stale = " STALE (from before the environment changed; not re-observed: re-check before use)" if e.get("stale") else ""
         if kind == "skills":
             return f"- {key} [{e['uses']} requests]{stale}: {e['text']}"
+        if kind == "code":
+            from .codeskills import line as code_line
+            return code_line(key, e)
         if kind == "notes":
             return f"- [t={e['t']}] {e['text']}"
         return f"- {key} [t={e['t']}]{stale}: {e['text']}"
@@ -314,6 +331,11 @@ class Stores:
             if st[kind]:
                 out.append(f"## {HEAD[kind]}")
                 items = list(st[kind].items())
+                if kind == "code":
+                    items = [kv for kv in items if kv[1].get("status") != "retired"]
+                    if not items:
+                        out.pop()
+                        continue
                 if kind == "skills":
                     items.sort(key=lambda kv: (bool(kv[1].get("stale")), -kv[1]["uses"]))
                 out += [self.line(kind, k, e) for k, e in items]
@@ -331,4 +353,4 @@ class Stores:
 
 
 __all__ = ["KINDS", "MIN_USES", "NOTES_MAX", "Stores", "applies", "common_runs", "looks_like_error", "norm_action",
-           "render_piece", "tokens_of", "verdict"]
+           "render_piece", "structural_error", "tokens_of", "verdict"]

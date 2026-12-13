@@ -36,6 +36,32 @@ def main() -> None:
     os.environ.setdefault("TMPDIR", str(repo.parent / "tmp"))
     Path(os.environ["TMPDIR"]).mkdir(parents=True, exist_ok=True)
 
+    # The VM is shared with live runs and has no swap: if free memory runs low, THIS run stops (its containers are
+    # removed) instead of letting the kernel pick a victim. Task containers are capped by docker_capped.sh.
+    floor_mb = float(os.environ.get("CLB_MIN_AVAILABLE_MB", "0") or 0)
+    if floor_mb > 0:
+        import subprocess
+        import threading
+        import time
+
+        def watch() -> None:
+            low = 0
+            while True:
+                time.sleep(2)
+                try:
+                    avail = next(int(ln.split()[1]) for ln in open("/proc/meminfo") if ln.startswith("MemAvailable")) / 1024
+                except Exception:  # noqa: BLE001
+                    continue
+                low = low + 1 if avail < floor_mb else 0
+                if low >= 3:
+                    print(f"run_clb: MemAvailable {avail:.0f} MB < {floor_mb:.0f} MB: stopping this run", flush=True)
+                    ids = subprocess.run(["docker", "ps", "-q", "--filter", "name=minisweagent-"], capture_output=True,
+                                         text=True).stdout.split()
+                    if ids:
+                        subprocess.run(["docker", "rm", "-f", *ids], capture_output=True)
+                    os._exit(75)
+        threading.Thread(target=watch, daemon=True).start()
+
     import litellm
     from swm.llm import price_for
     litellm.telemetry = False

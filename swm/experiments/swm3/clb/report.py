@@ -91,9 +91,35 @@ def summarize(d: Path) -> dict:
         if runs:
             a, b = out["run"]["curve"], out["baseline"]["curve"]
             out["gain"] = mean(x - y for x, y in zip(a, b) if x is not None and y is not None)
+    if inst and runs and any("new_code_lines" in x for x in inst):
+        # shell-style tasks: what each instance did with code (counts only; available for plain systems too)
+        rew = {c["i"]: c for c in curve(tr, skip)}
+        out["code"] = [{"t": x["t"], "reward": rew.get(x["t"], {}).get("reward"), "outcome_seen": x.get("outcome"),
+                        "steps": x["actions"], "skills_available": x.get("code_skills_available", 0),
+                        "skills_called": len(x.get("code_skills_called", [])),
+                        "new_code_lines": x.get("new_code_lines", 0), "inline_code_lines": x.get("inline_code_lines", 0),
+                        "files_written": x.get("files_written", 0), "scripts_run": x.get("scripts_run", 0),
+                        "act_calls": x.get("act_usage", {}).get("calls"),
+                        "act_input_tokens": x.get("act_usage", {}).get("input_tokens"),
+                        "act_output_tokens": x.get("act_usage", {}).get("output_tokens"),
+                        "act_cost_usd": x.get("act_usage", {}).get("cost_usd"),
+                        "events": {k: len(v) for k, v in (x.get("code_events") or {}).items()}}
+                       for x in inst if not x.get("skipped")]
+        have = [r for r in out["code"] if r["skills_available"]]
+        wi, wo = [r for r in have if r["skills_called"]], [r for r in have if not r["skills_called"]]
+        ag = lambda rs: {"n": len(rs), **{k: mean(r[k] for r in rs if r[k] is not None) for k in  # noqa: E731
+                                           ("reward", "steps", "new_code_lines", "act_input_tokens", "act_output_tokens")}}
+        out["code_summary"] = {"instances_with_skills_available": len(have), "instances_calling_a_skill": len(wi),
+                               "calling": ag(wi), "not_calling": ag(wo), "first": ag(out["code"][:1]),
+                               "all": ag(out["code"])}
+        if art.get("stores", {}).get("code") is not None:
+            out["code_registry"] = [{"lines": e["lines"], "status": e["status"], "verified_t": e["t"],
+                                     "outcomes": [round(o[1], 3) for o in e["outcomes"]], "calls": e["calls"],
+                                     "documented": bool(e.get("text")), "doc_by_learner": bool(e.get("doc_by_learner"))}
+                                    for e in art["stores"]["code"].values()]
     if inst and art.get("stores", {}).get("episodes") is not None:
         stf = art["stores"]
-        kinds = [k for k in ("map", "knowledge", "notes", "skills") if k in stf]
+        kinds = [k for k in ("map", "knowledge", "notes", "skills", "code") if k in stf]
         out["stores_final"] = {"tokens": stf["tokens"], "budgets": stf["budgets"], "episodes": stf["episodes"],
                                "n_blocks": stf["n_blocks"], "entries": {k: len(stf[k]) for k in kinds},
                                "stale": stf.get("stale"), "changes": [{k: c[k] for k in ("t", "everything")} | {
@@ -152,6 +178,14 @@ def show(o: dict) -> None:
             print("   curve:", " ".join("--" if x is None else f"{x:.2f}" for x in s["curve"]))
     if "gain" in o:
         print(" gain (run - baseline):", o["gain"])
+    if "code" in o:
+        print(" code summary:", json.dumps(o["code_summary"]))
+        print(" registry:", json.dumps(o.get("code_registry")))
+        print(" t: reward (seen) | steps | skills available, called | new code lines (+inline), files, scripts | act tokens in/out | events")
+        for c in o["code"]:
+            print(f"   {c['t']:2d}: {c['reward']} ({c['outcome_seen']}) | {c['steps']} | {c['skills_available']}, {c['skills_called']} | "
+                  f"{c['new_code_lines']} (+{c['inline_code_lines']}), {c['files_written']}, {c['scripts_run']} | "
+                  f"{c['act_input_tokens']}/{c['act_output_tokens']} | {c['events']}")
     if "reuse" in o:
         print(" stores final:", {k: o["stores_final"][k] for k in ("tokens", "entries", "stale", "changes")})
         print(" reuse:", json.dumps(o["reuse"]))
@@ -162,7 +196,7 @@ def show(o: dict) -> None:
               sum(1 for x in ls if x.get("rebuilding")))
         print(" t: entries map/knowledge/notes/skills, tokens, stale | queries reward | pieces applied (applications), "
               "admitted, map named, cited | events")
-        for g in o["growth"]:
+        for g in ([] if "code" in o else o["growth"]):
             st = g.get("stale") or {}
             print(f"   {g['t']:2d}: {g['map']}/{g['knowledge']}/{g.get('notes', '-')}/{g['skills']} {g['tokens']} "
                   f"stale {st.get('map', 0)}+{st.get('skills', 0)} | {g['queries']} {g['reward']} | "

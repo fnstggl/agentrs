@@ -13,5 +13,6 @@ vmhome="${SWM_VM_HOME:-/home/$(id -un).guest}"
 export SWM_VM_FORWARD=""; export SWM_VM_VENV="$vmhome/swm/clb/venv"
 ledger="${SWM_COST_LEDGER:-/Users/beckettzahedi/Projects/agentrs/swm/results/cost_ledger.jsonl}"
 exec "$SWM/scripts/vm/run.sh" -e SWM_VM_VENV -e ANTHROPIC_API_KEY -- env SWM_COST_LEDGER="$ledger" \
-    HF_HUB_OFFLINE=1 LITELLM_TELEMETRY=False DO_NOT_TRACK=1 \
+    HF_HUB_OFFLINE=1 LITELLM_TELEMETRY=False DO_NOT_TRACK=1 MSWEA_SILENT_STARTUP=1 \
+    MSWEA_DOCKER_EXECUTABLE="$SWM/experiments/swm3/clb/docker_capped.sh" CLB_MIN_AVAILABLE_MB="${CLB_MIN_AVAILABLE_MB:-110}" \
     python "$SWM/experiments/swm3/clb/run_clb.py" --name "$name" --out "$SWM/results/swm3/clb/$name" --cap "$cap" -- "$@"

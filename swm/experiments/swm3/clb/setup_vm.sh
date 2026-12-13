@@ -38,6 +38,28 @@ q = json.load(open("data/database_exploration/questions.json"))
 assert len(q) == 30
 json.dump(q[20:30], open("data/database_exploration/questions_dev.json", "w"), indent=1)
 PY
+# sales_prediction: the task's small host-side dependencies (its Docker image is pulled separately: `docker pull`),
+# and a development schedule derived from the default one ON THE VM (2 stages x 2 instances, id "dev_gen": no frozen
+# corpus exists for that id, so the task GENERATES a world from --task.seed instead of loading the benchmark's).
+uv pip install --quiet --python "$VENV/bin/python" "mini-swe-agent==2.2.4" numpy pyyaml jinja2
+"$VENV/bin/python" -I - <<'PY'
+import json
+d = json.load(open("src/tasks/sales_prediction/schedules/default.json"))
+d.update(id="dev_gen", display_name="Development (generated world, 4 instances)", tags=["dev"])
+d["stages"] = d["stages"][:2]
+for s in d["stages"]:
+    s["schedule"]["num_instances"] = 2
+d["run_defaults"].update(runs=1, max_workers=1)
+try:   # the frozen default corpus was built with options the current generator no longer takes: keep the known ones
+    import dataclasses
+    from src.tasks.sales_prediction.dgp import HierarchicalPanelConfig as H
+    known = {f.name for f in dataclasses.fields(H)}
+    cfg = d["run_defaults"].get("hierarchical_panel_config") or {}
+    d["run_defaults"]["hierarchical_panel_config"] = {k: v for k, v in cfg.items() if k in known}
+except Exception as e:
+    print("dev_gen: generator options not filtered:", e)
+json.dump(d, open("src/tasks/sales_prediction/schedules/dev_gen.json", "w"), indent=1)
+PY
 if [ ! -f data/database_exploration/products.db ] || [ ! -f data/database_exploration/products_drifted.db ]; then
     "$VENV/bin/python" -m src.cli setup database_exploration
 fi

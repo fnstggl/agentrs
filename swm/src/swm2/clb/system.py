@@ -31,7 +31,8 @@ from pathlib import Path
 from typing import Any
 
 from .learner import run_block
-from .stores import KINDS, Stores, looks_like_error, verdict
+from . import codeskills as cs
+from .stores import KINDS, Stores, looks_like_error, structural_error, verdict
 
 SYSTEM = """You are an agent that serves a long stream of requests in ONE persistent environment: the same systems,
 data and conventions underlie every request. A request is handled as a sequence of structured actions; after each
@@ -40,7 +41,8 @@ action you are shown its result.
 Reply with ONE JSON object and nothing else:
 {reply_shape}
 "plan" comes first: one or two sentences on what you already know and what this action is for. "uses" lists the
-MEMORY entries this action relies on, as "map:<entry>", "knowledge:<entry>" or "piece:<name>" ([] when none).
+MEMORY entries this action relies on, as "map:<entry>", "knowledge:<entry>", "piece:<name>" or "code:<path>" ([]
+when none).
 
 Rules:
 - Every exploratory action has a cost, and a wrong final result costs the most. Take the fewest actions that still
@@ -50,6 +52,16 @@ Rules:
   of re-discovering: do not inspect again what it already describes, and write your action with the VERIFIED PIECES
   wherever one fits, exactly as written (they are known to work here; your own variant may not). RECENT NOTES are
   about single requests: hints on what went wrong before, not facts.
+- Where you can run code and a result consists of many values derived from data, compute it with code in a file
+  that prints the result in the form required, and copy the printed values; do not work many values out by hand.
+- CODE SKILLS (in MEMORY, when present) are files you wrote in the persistent workspace in earlier requests; they
+  ran and preceded a good outcome, and they are still there. Call them as they are, or edit them IN PLACE (same
+  path) -- never write a new versioned copy next to one: a later request should need less new code and fewer
+  actions than an earlier one. Repair a FLAGGED skill before relying on it. When you write code that later
+  requests will need again, put it in a file that is general: whatever changes from request to request (dates,
+  names, the newest data, parameters you re-estimate) comes in through arguments or a data file it reads, not
+  through values typed into the code; give it a header comment saying what it does, its inputs, its outputs and
+  how to call it; and run it from that file, so that it can become a skill.
 - An entry marked STALE describes the environment as it was before an observed change. Do not rely on it: one
   action that re-inspects the current structure comes first, then proceed from what that shows.
   If the request says the environment may have changed, or a result contradicts the memory, trust what you observe
@@ -58,16 +70,22 @@ Rules:
   less than a wrong final result.
 - Give a final result in exactly the form the request asks for (a bare value when a value is asked)."""
 
-RETRY = ("Your reply could not be used ({why}). Reply with ONE JSON object with the fields described in the "
+RETRY = ("Your reply was not carried out ({why}). Reply with ONE JSON object with the fields described in the "
          "system message and nothing else.")
 _counter = itertools.count()
 
 
 def reply_shape(schema: type) -> tuple[str, list[str]]:
-    props = schema.model_json_schema().get("properties", {})
+    js = schema.model_json_schema()
+    props = js.get("properties", {})
     fields = list(props)
     lines = ['{"plan": "<text>", "uses": [<entries>], ' + ", ".join(f'"{f}": <{props[f].get("type", "value")}>' for f in fields) + "}"]
-    lines += [f'  "{f}": {props[f].get("description", "")}' for f in fields]
+    for f in fields:
+        d = props[f].get("description", "")
+        if props[f].get("type") not in ("string", "integer", "number", "boolean"):   # a structured field: its schema
+            d += " JSON schema: " + json.dumps({**{k: v for k, v in props[f].items() if k != "description"},
+                                                "$defs": js.get("$defs", {})}, ensure_ascii=False)[:6000]
+        lines.append(f'  "{f}": {d}')
     return "\n".join(lines), fields
 
 
@@ -111,10 +129,10 @@ INSPECT_FIRST = ("The environment was observed to change (see MEMORY). Before a 
 
 def change_notice(request: str, earlier: list[str]) -> str:
     """A sentence of ``request`` announcing a change that no earlier request contained ("" when there is none)."""
-    old = "\n".join(earlier)
+    old = re.sub(r"\d+", "#", " ".join("\n".join(earlier).split()))   # the same sentence with another number is not new
     for m in CHANGE_RE.finditer(request):
         sent = " ".join(m.group(0).split())
-        if sent and "?" not in sent and sent not in " ".join(old.split()):   # a question is not a notice
+        if sent and "?" not in sent and re.sub(r"\d+", "#", sent) not in old:   # a question is not a notice
             return sent
     return ""
 
@@ -225,6 +243,8 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._start_counts: dict[str, Any] = {}
             self._events: list[str] = []
             self._must_inspect = False
+            self._code: Any = None
+            self._inst_usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
 
         def reset(self) -> None:
             self._new_stores()
@@ -263,11 +283,13 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 self._must_inspect = bool(ch and not ch["inspected"])
                 self._start = {k: json.loads(json.dumps(self.stores.state[k])) for k in KINDS}
                 self._start_counts = self.stores.counts()
+                self._code = cs.InstanceCode(self.stores.state.get("code", {}))
                 memory = self.stores.render()
                 system = SYSTEM.format(reply_shape=shape) + ("\n\n" + memory if memory else "") + (
                     "\n\n" + INSPECT_FIRST if self._must_inspect else "")
                 self._messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
                 self._memory_tokens = len(memory) // 4
+                self._shape = shape
             else:
                 parts = []
                 if self._pending_obs is not None:
@@ -275,6 +297,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 cont = continuation(self._last_prompt, prompt)
                 if cont:
                     parts.append(cont)
+                if shape != getattr(self, "_shape", shape):   # the task now asks for a reply of another form
+                    self._shape = shape
+                    parts.append("Your reply to THIS message has a different form. Reply with ONE JSON object and "
+                                 "nothing else:\n" + shape)
                 self._messages.append({"role": "user", "content": "\n\n".join(parts) or prompt})
             self._pending_obs, self._last_prompt = None, prompt
             if self._skip:   # an instance outside ``only``: closed with the previous final action, no model call
@@ -282,7 +308,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 return Response(action=self._last_final, metadata={"system_type": self._name, "skipped": True})
 
             action, why, obj = None, "", {}
-            for _ in range(3):
+            for _ in range(4):
                 msgs = self._messages + ([{"role": "user", "content": RETRY.format(why=why)}] if why else [])
                 try:
                     res = self.llm.chat(msgs, purpose="act", max_tokens=self.max_tokens, json_mode=True,
@@ -290,6 +316,11 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 except Exception as e:  # noqa: BLE001 -- the runner recognises this prefix as a system failure
                     raise RuntimeError(f"LLM call failed: {e}") from e
                 self._usage(res.usage, "completion")
+                iu = self._inst_usage
+                iu["calls"] += 1
+                iu["input_tokens"] += res.usage.prompt_tokens
+                iu["output_tokens"] += res.usage.completion_tokens
+                iu["cost_usd"] = round(iu["cost_usd"] + res.usage.cost_usd, 6)
                 try:
                     from swm.llm import extract_json
                     obj = extract_json(res.text)
@@ -301,11 +332,24 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         self._events.append("inspect_forced")   # a final result before any look at the changed world
                         why, action = "the environment changed: " + INSPECT_FIRST, None
                         continue
+                    if self.learn_on and "copy_guard" not in self._events:   # a new file that repeats a code skill
+                        reg, files = self.stores.state.get("code", {}), self.stores.state.get("files", {})
+                        cmd = max((str(v) for v in action.model_dump().values()), key=len, default="")
+                        dup = next(((p, d) for p, c in cs.files_written(cmd).items()
+                                    if (d := cs.near_copy(p, c, reg, files)) is not None), None)
+                        if dup is not None:
+                            self._events.append("copy_guard")
+                            why, action = (f"the new file {dup[0]} largely repeats your code skill {dup[1][0]} "
+                                           f"(similarity {dup[1][1]:.0%}). Do not make another copy: run {dup[1][0]} as it "
+                                           "is if it fits; otherwise edit that file in place so that what changes between "
+                                           "requests comes in through its arguments or a data file, and run it. Only if the "
+                                           "new file does something else, send it again unchanged"), None
+                            continue
                     break
                 except Exception as e:  # noqa: BLE001
-                    why = f"{type(e).__name__}: {str(e)[:200]}"
+                    why = f"{type(e).__name__}: {' '.join(str(e).split())[:700]}"
             if action is None:
-                raise RuntimeError(f"LLM call failed: no usable reply after 3 attempts ({why})")
+                raise RuntimeError(f"LLM call failed: no usable reply after 4 attempts ({why})")
             shown = {f: obj[f] for f in ["plan", *fields] if f in obj}
             self._messages.append({"role": "assistant", "content": json.dumps(shown, ensure_ascii=False)})
             self._steps.append({"action": action.model_dump(), "plan": str(obj.get("plan", ""))[:400], "obs": ""})
@@ -326,7 +370,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             """Evidence of change 2: an action built on the memory fails. A verified piece that now errors means the
             environment is no longer the one it was verified in; an error on an action naming mapped entities makes
             those entries suspect."""
-            if not looks_like_error(obs):
+            if not structural_error(obs):    # a time-out or a refused statement says nothing about structure
                 return
             st = self.stores
             pieces = [k for k in Stores.applied(step["action"], self._start["skills"])
@@ -354,6 +398,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     self._steps[-1]["obs"] = content
                     for f, v in self._steps[-1]["action"].items():
                         self._nonfin.setdefault(f, set()).add(str(v))
+                    if self._code is not None and not self._skip:   # code written / run by this action
+                        self._code.action(max((str(v) for v in self._steps[-1]["action"].values()), key=len, default=""),
+                                          not looks_like_error(content), self.stores.state.get("files", {}))
                     if self.learn_on and not self._skip:
                         self._evidence(self._steps[-1], content)
                     ch = self.stores.state.get("change")
@@ -370,7 +417,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                         if len(str(v)) <= 24:
                             self._fin.setdefault(f, set()).add(str(v))
             # what this instance started with and what it took from it (kept for the report; the learner never sees it)
-            kinds = {"map": "map", "knowledge": "knowledge", "skill": "skills", "piece": "skills"}
+            kinds = {"map": "map", "knowledge": "knowledge", "skill": "skills", "piece": "skills", "code": "code"}
             cited = sorted({c for c in self._cited if ":" in c and c.split(":", 1)[1].strip() in
                             self._start.get(kinds.get(c.split(":", 1)[0].strip(), ""), {})})
             row = {"t": self._seen, "instance_id": str(self._iid), "skipped": skipped, "actions": len(self._steps),
@@ -380,7 +427,15 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                    "store_tokens_at_start": (self._start_counts or {}).get("tokens", {}),
                    "stale_at_start": (self._start_counts or {}).get("stale", {}),
                    "memory_tokens_at_start": getattr(self, "_memory_tokens", 0), "cited": cited,
-                   **reuse_of(self._steps, self._start)}
+                   "act_usage": dict(self._inst_usage), **reuse_of(self._steps, self._start)}
+            ic = self._code
+            if ic is not None and not skipped:     # code: counted for every system; registered only with stores
+                score = cs.outcome_of(content, verdict(content))
+                row.update(outcome=score, code_skills_available=len(ic.available), code_skills_called=sorted(ic.called),
+                           new_code_lines=ic.new_lines, inline_code_lines=ic.inline_lines,
+                           files_written=len(ic.written), scripts_run=len(ic.ran))
+                if self.learn_on:
+                    row["code_events"] = cs.settle(st, ic, self._seen, score)
             with (self.stores.root / "instances.jsonl").open("a") as f:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
             self.instance_log.append(row)
