@@ -1,0 +1,461 @@
+{
+ "dir": "results/swm3/slb/p3x_slb_gen_retail_l1_m1",
+ "ledger": {
+  "p3x_slb_gen_retail_l1_m1_R1_r1_learn": {
+   "usd": 0.982,
+   "calls": 6202
+  },
+  "p3x_slb_gen_retail_l1_m1_R2BS_r1_learn": {
+   "usd": 0.8141,
+   "calls": 1495
+  },
+  "p3x_slb_gen_retail_l1_m1_test_s0": {
+   "usd": 0.035,
+   "calls": 315
+  },
+  "p3x_slb_gen_retail_l1_m1_test_s1": {
+   "usd": 0.0408,
+   "calls": 347
+  },
+  "p3x_slb_gen_retail_l1_m1_test_s2": {
+   "usd": 0.0366,
+   "calls": 314
+  },
+  "p3x_slb_gen_retail_l1_m1_test_s3": {
+   "usd": 0.0371,
+   "calls": 337
+  }
+ },
+ "ledger_total_usd": 1.9457,
+ "test_status_rows": {
+  "R1:ok": 108,
+  "R2BS:ok": 108
+ },
+ "test": {
+  "R1": {
+   "n": 108,
+   "unfinished": 0,
+   "stopped": {
+    "final": 108
+   },
+   "tasks_using_skills": 0,
+   "skill_invocations": {
+    "attempted": 0,
+    "succeeded": 0,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 0,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "guard_fired": 0,
+   "guard_overridden": 0,
+   "per_window": {
+    "w0": {
+     "n": 44,
+     "tasks_using_skills": 0,
+     "skill_actions": 0.0,
+     "rules_n": 0.0,
+     "rules_settled": 0.0,
+     "rules_contradicted": 0.0,
+     "rules_tokens": 0.0
+    },
+    "w1": {
+     "n": 64,
+     "tasks_using_skills": 0,
+     "skill_actions": 0.0,
+     "rules_n": 0.0,
+     "rules_settled": 0.0,
+     "rules_contradicted": 0.0,
+     "rules_tokens": 0.0
+    }
+   }
+  },
+  "R2BS": {
+   "n": 108,
+   "unfinished": 0,
+   "stopped": {
+    "final": 108
+   },
+   "tasks_using_skills": 108,
+   "skill_invocations": {
+    "attempted": 136,
+    "succeeded": 135,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 1,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "guard_fired": 0,
+   "guard_overridden": 0,
+   "per_window": {
+    "w0": {
+     "n": 44,
+     "tasks_using_skills": 44,
+     "skill_actions": 3.95,
+     "rules_n": 0.0,
+     "rules_settled": 0.0,
+     "rules_contradicted": 0.0,
+     "rules_tokens": 0.0
+    },
+    "w1": {
+     "n": 64,
+     "tasks_using_skills": 64,
+     "skill_actions": 4.77,
+     "rules_n": 0.0,
+     "rules_settled": 0.0,
+     "rules_contradicted": 0.0,
+     "rules_tokens": 0.0
+    }
+   }
+  }
+ },
+ "skills": {
+  "R2BS_r1": {
+   "candidates": [
+    {
+     "key": "act:tool:cancel_pending_order|order_id,reason",
+     "compiled": "act",
+     "route": "execute",
+     "stage": "admitted",
+     "status": "admitted_L2",
+     "n_instances": 4,
+     "record_id": "s-act-cancel-pending-order-v1",
+     "failed_rung": null,
+     "rungs": {
+      "L1": "pass",
+      "L2": "pass",
+      "contract": "pass",
+      "rules": "pass",
+      "static_gate": "pass",
+      "synthesis": "pass"
+     },
+     "l2_cases": {
+      "fail": 0,
+      "inconclusive": 0,
+      "pass": 2
+     }
+    },
+    {
+     "key": "gather:find_user_id_by_name_zip",
+     "compiled": "gather",
+     "route": "execute",
+     "stage": "admitted",
+     "status": "admitted_L2",
+     "n_instances": 8,
+     "record_id": "s-gather-user-id-by-name-zip-v2",
+     "failed_rung": null,
+     "rungs": {
+      "L1": "pass",
+      "L2": "pass",
+      "contract": "pass",
+      "rules": "pass",
+      "static_gate": "pass",
+      "synthesis": "pass"
+     },
+     "l2_cases": {
+      "fail": 0,
+      "inconclusive": 0,
+      "pass": 5
+     }
+    },
+    {
+     "key": "gather:get_order_details",
+     "compiled": "gather",
+     "route": "execute",
+     "stage": "admitted",
+     "status": "admitted_L2",
+     "n_instances": 278,
+     "record_id": "s-gather-order-v4",
+     "failed_rung": null,
+     "rungs": {
+      "L1": "pass",
+      "L2": "pass",
+      "contract": "pass",
+      "rules": "pass",
+      "static_gate": "pass",
+      "synthesis": "pass"
+     },
+     "l2_cases": {
+      "fail": 0,
+      "inconclusive": 0,
+      "pass": 8
+     }
+    },
+    {
+     "key": "tool:cancel_pending_order|order_id,reason",
+     "compiled": null,
+     "route": null,
+     "stage": "covered",
+     "status": null,
+     "n_instances": 4,
+     "record_id": null,
+     "failed_rung": null,
+     "rungs": {},
+     "l2_cases": null
+    },
+    {
+     "key": "tool:exchange_delivered_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+     "compiled": null,
+     "route": "advise",
+     "stage": "admitted",
+     "status": "admitted_L2",
+     "n_instances": 50,
+     "record_id": "s-exchange-delivered-order-variants-v1",
+     "failed_rung": null,
+     "rungs": {
+      "L1": "pass",
+      "L2": "pass",
+      "contract": "pass",
+      "rules": "pass",
+      "static_gate": "pass",
+      "synthesis": "pass"
+     },
+     "l2_cases": {
+      "fail": 0,
+      "inconclusive": 0,
+      "pass": 1
+     }
+    },
+    {
+     "key": "tool:modify_pending_order_items|item_ids,new_item_ids,order_id,payment_method_id",
+     "compiled": null,
+     "route": null,
+     "stage": "parked",
+     "status": "candidate",
+     "n_instances": 64,
+     "record_id": "s-modify-pending-order-item-v1",
+     "failed_rung": "L1",
+     "rungs": {
+      "L1": "fail",
+      "static_gate": "pass",
+      "synthesis": "pass"
+     },
+     "l2_cases": null,
+     "failure": {
+      "code": "L1_FAILED",
+      "message": "L1 L1:slb:ep0017#5: read-back failed: get_order_details shows #W4090183 no longer pending (get_order_details {'order_id': '#W4090183'}) | after one repair: L1 L1:slb:ep0017#5: run failed: PostconditionFailed order status remained pending after modification; check failed: order status remained pendin"
+     }
+    },
+    {
+     "key": "tool:return_delivered_order_items|item_ids,order_id,payment_method_id,reason",
+     "compiled": null,
+     "route": "advise",
+     "stage": "parked",
+     "status": "admitted_L1",
+     "n_instances": 47,
+     "record_id": "s-return-delivered-order-items-with-refund-v1",
+     "failed_rung": "L2",
+     "rungs": {
+      "L1": "pass",
+      "L2": "fail",
+      "contract": "pass",
+      "rules": "pass",
+      "static_gate": "pass",
+      "synthesis": "pass"
+     },
+     "l2_cases": {
+      "fail": 1,
+      "inconclusive": 0,
+      "pass": 0
+     },
+     "failure": {
+      "code": "L2_FAILED",
+      "message": "L2_FAILED: L2 blocked: failed on ['s0011']; passed on []: s0011 ['run failed: PreconditionFailed payment method gift_card_3189415 was not used on order #W6839342'] | repair not admitted: held at candidate: literals: literal(s) copied from source-instance observations ['delivered']: make them paramet"
+     }
+    }
+   ],
+   "by_stage_status": {
+    "admitted/admitted_L2": 4,
+    "covered/None": 1,
+    "parked/candidate": 1,
+    "parked/admitted_L1": 1
+   },
+   "admitted_by_kind": {
+    "act": 1,
+    "gather": 2,
+    "None": 1
+   },
+   "library_at_window_end": {
+    "w0": {
+     "candidate": 8,
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "trusted": 3,
+     "suspect": 1,
+     "retired": 3,
+     "executable": 3
+    },
+    "w1": {
+     "candidate": 8,
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "trusted": 3,
+     "suspect": 1,
+     "retired": 4,
+     "executable": 3
+    },
+    "w2": {
+     "candidate": 8,
+     "admitted_L1": 0,
+     "admitted_L2": 1,
+     "trusted": 3,
+     "suspect": 1,
+     "retired": 4,
+     "executable": 3
+    }
+   },
+   "admitted_in_stream": {
+    "w0": [
+     [
+      3,
+      {
+       "record_id": "s-gather-order-v1",
+       "status": "admitted_L2",
+       "route": "execute",
+       "via": "compile",
+       "kind": "gather"
+      }
+     ],
+     [
+      6,
+      {
+       "record_id": "s-gather-order-v2",
+       "status": "admitted_L2",
+       "route": "execute",
+       "via": "compile",
+       "kind": "gather"
+      }
+     ],
+     [
+      8,
+      {
+       "record_id": "s-exchange-delivered-order-variants-v1",
+       "status": "admitted_L1",
+       "route": "advise",
+       "via": "admit"
+      }
+     ],
+     [
+      10,
+      {
+       "record_id": "s-return-delivered-order-items-with-refund-v1",
+       "status": "admitted_L1",
+       "route": "advise",
+       "via": "repair"
+      }
+     ],
+     [
+      11,
+      {
+       "record_id": "s-gather-order-v3",
+       "status": "admitted_L2",
+       "route": "execute",
+       "via": "compile",
+       "kind": "gather"
+      }
+     ],
+     [
+      18,
+      {
+       "record_id": "s-exchange-delivered-order-variants-v1",
+       "status": "admitted_L2",
+       "via": "lift",
+       "route": "advise"
+      }
+     ],
+     [
+      18,
+      {
+       "record_id": "s-exchange-delivered-order-variants-v1",
+       "status": "admitted_L2",
+       "route": "advise",
+       "via": "repair"
+      }
+     ],
+     [
+      18,
+      {
+       "record_id": "s-gather-order-v4",
+       "status": "admitted_L2",
+       "route": "execute",
+       "via": "compile",
+       "kind": "gather"
+      }
+     ],
+     [
+      33,
+      {
+       "record_id": "s-act-cancel-pending-order-v1",
+       "status": "admitted_L2",
+       "route": "execute",
+       "via": "compile",
+       "kind": "act"
+      }
+     ],
+     [
+      49,
+      {
+       "record_id": "s-gather-user-id-by-name-zip-v1",
+       "status": "admitted_L2",
+       "route": "execute",
+       "via": "compile",
+       "kind": "gather"
+      }
+     ]
+    ],
+    "w1": [
+     [
+      41,
+      {
+       "record_id": "s-gather-user-id-by-name-zip-v2",
+       "status": "admitted_L2",
+       "route": "execute",
+       "via": "compile",
+       "kind": "gather"
+      }
+     ]
+    ]
+   },
+   "spent_usd": 0.006325,
+   "synth_calls": 5,
+   "repair_calls": 5,
+   "budget_exhausted": false
+  }
+ },
+ "rules": {
+  "R2BS_r1": {
+   "n_blocks": 25,
+   "final": {},
+   "final_rules": [],
+   "retired": 0,
+   "history_ops": {},
+   "at_last_serving_task_of_window": {
+    "w0": {
+     "rules": 0,
+     "settled": 0,
+     "contradicted": 0,
+     "tokens": 0
+    },
+    "w1": {
+     "rules": 0,
+     "settled": 0,
+     "contradicted": 0,
+     "tokens": 0
+    },
+    "w2": {
+     "rules": 0,
+     "settled": 0,
+     "contradicted": 0,
+     "tokens": 0
+    }
+   },
+   "block_sessions_stopped": {
+    "pending": 268,
+    "final": 23
+   },
+   "refused_writes": null
+  }
+ }
+}

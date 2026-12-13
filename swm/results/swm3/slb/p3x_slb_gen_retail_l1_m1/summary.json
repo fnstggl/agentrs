@@ -1,0 +1,216 @@
+{
+ "out": "results/swm3/slb/p3x_slb_gen_retail_l1_m1",
+ "plan_sha256": "9017a23a7563f97a6351374d5d4fb493a31fea084e293eb62ca04f93b8e56c5f",
+ "scenario": "retail_l1",
+ "paired_rel_own_actions_ci95": {
+  "R1-R2BS:own_actions_rel": [
+   0.9801,
+   0.8333,
+   1.1536,
+   108
+  ],
+  "R2BS-R1:own_actions_rel": [
+   -0.495,
+   -0.5357,
+   -0.4545,
+   108
+  ]
+ },
+ "non_ok_rows": 0,
+ "per_arm": {
+  "R1": {
+   "n_test": 108,
+   "reps": [
+    1
+   ],
+   "score_hidden": 0.0,
+   "score_fully_specified": 100.0,
+   "n_hidden": 60,
+   "n_fully_specified": 48,
+   "score_all": 44.44,
+   "per_window": {
+    "0": {
+     "hidden": 0.0,
+     "fully_specified": 100.0
+    },
+    "1": {
+     "hidden": 0.0,
+     "fully_specified": 100.0
+    }
+   },
+   "finished": 1.0,
+   "actions": 7.3889,
+   "ctl_items": 0.0,
+   "ctl_followed": 0.0,
+   "skill_calls": 0.0,
+   "own_actions": 7.3889,
+   "skill_actions": 0.0,
+   "skill_share": 0.0,
+   "skill_invocations": {
+    "attempted": 0,
+    "succeeded": 0,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 0,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 0,
+   "skill_surface_tokens": 0.0,
+   "probe_actions": 0.0,
+   "exec_turns": 8.1389,
+   "exec_prompt_tokens": 30214.8704,
+   "cost_per_task_usd": 0.00072,
+   "test_cost_usd": 0.0776,
+   "test_prompt_tokens": 3263206,
+   "test_completion_tokens": 58442,
+   "serving": {
+    "n": 720,
+    "mean_score": 0.4347,
+    "per_window": {
+     "0": 0.5063,
+     "1": 0.4643,
+     "2": 0.4286,
+     "3": 0.475,
+     "4": 0.4333,
+     "5": 0.3223
+    },
+    "executor_cost_usd": 0.8314,
+    "learner_cost_usd": 0.1506,
+    "prompt_tokens": 24377147,
+    "completion_tokens": 505339
+   }
+  },
+  "R2BS": {
+   "n_test": 108,
+   "reps": [
+    1
+   ],
+   "score_hidden": 0.0,
+   "score_fully_specified": 95.83,
+   "n_hidden": 60,
+   "n_fully_specified": 48,
+   "score_all": 42.59,
+   "per_window": {
+    "0": {
+     "hidden": 0.0,
+     "fully_specified": 91.7
+    },
+    "1": {
+     "hidden": 0.0,
+     "fully_specified": 100.0
+    }
+   },
+   "finished": 1.0,
+   "actions": 8.4352,
+   "ctl_items": 0.9167,
+   "ctl_followed": 0.2778,
+   "skill_calls": 1.2593,
+   "own_actions": 3.7315,
+   "skill_actions": 4.4352,
+   "skill_share": 0.5431,
+   "skill_invocations": {
+    "attempted": 136,
+    "succeeded": 135,
+    "refused_precondition": 0,
+    "refused_other": 0,
+    "postcondition_failed": 1,
+    "failed_other": 0,
+    "unverified": 0
+   },
+   "tasks_using_skills": 108,
+   "skill_surface_tokens": 372.7407,
+   "probe_actions": 0.2685,
+   "exec_turns": 5.8704,
+   "exec_prompt_tokens": 21844.2222,
+   "cost_per_task_usd": 0.00065,
+   "test_cost_usd": 0.0702,
+   "test_prompt_tokens": 2359176,
+   "test_completion_tokens": 42077,
+   "serving": {
+    "n": 291,
+    "mean_score": 0.488,
+    "per_window": {
+     "0": 0.557,
+     "1": 0.4786,
+     "2": 0.4306
+    },
+    "executor_cost_usd": 0.2016,
+    "learner_cost_usd": 0.5648,
+    "prompt_tokens": 7544448,
+    "completion_tokens": 862854
+   }
+  }
+ },
+ "paired_diff_points_task_cluster_ci95": {
+  "R1-R2BS:hidden": [
+   0.0,
+   0.0,
+   0.0,
+   60
+  ],
+  "R1-R2BS:fully_specified": [
+   4.1667,
+   0.0,
+   10.4167,
+   48
+  ],
+  "R1-R2BS:all": [
+   1.8519,
+   0.0,
+   4.6296,
+   108
+  ]
+ },
+ "paired_diff_use_task_cluster_ci95": {
+  "R1-R2BS:own_actions": [
+   3.6574,
+   3.3241,
+   3.9907,
+   108
+  ],
+  "R1-R2BS:skill_share": [
+   -0.5519,
+   -0.5824,
+   -0.5202,
+   108
+  ],
+  "R1-R2BS:exec_completion_tokens": [
+   151.5278,
+   128.8704,
+   174.3426,
+   108
+  ],
+  "R1-R2BS:skill_actions": [
+   -4.4352,
+   -4.6667,
+   -4.1944,
+   108
+  ],
+  "R1-R2BS:actions": [
+   -1.0463,
+   -1.3981,
+   -0.7037,
+   108
+  ],
+  "R1-R2BS:exec_turns": [
+   2.2685,
+   2.0,
+   2.5278,
+   108
+  ],
+  "R1-R2BS:exec_prompt_tokens": [
+   8370.6481,
+   7164.7963,
+   9520.6759,
+   108
+  ],
+  "R1-R2BS:cost_usd": [
+   0.0001,
+   0.0,
+   0.0001,
+   108
+  ]
+ },
+ "note": "scores x100 over test tasks; pairs: [mean, lo, hi, n tasks], paired on (rep, test task), bootstrap over tasks"
+}
