@@ -194,16 +194,17 @@ def test_exploration_lines_only_in_learning_briefings(tmp_path: Path):
              _rec(14, "card", 51.0, 0.0, ("escalate", {"reason": "daily_cap"}), 1.0, zone="c")]
     _feed(tmp_path, state, recs)
     st = state[B.STATE_KEY]
-    assert st["explore"] and st["explore"][0]["try"] == "escalate(reason=daily_cap)"
-    assert "zone = b" in rc.when_text(st["explore"][0]["when"])
+    # "zone" is a label field: three request types; in type zone=b everything scored 0 -> try what scored elsewhere
+    assert st["explore"] and st["explore"][0]["kind"] == "zone=b"
+    first = st["explore"][0]["try"]
+    assert first in ("escalate(reason=daily_cap)", "approve()") and first not in st["explore"][0]["tried"]
     learning = B.render(st["rules"], 900, st, explore=True)
-    assert "TRY" in learning and "escalate(reason=daily_cap)" in learning
+    assert "TRY" in learning and first in learning
     assert B.render(st["rules"], 900, st, explore=False) == ""          # never at test
     # once tried there (and failed), the line names the next untried decision or disappears
     B.add_episode(tmp_path, state, _rec(15, "card", 120.0, 0.0, ("escalate", {"reason": "daily_cap"}), 0.0, zone="b"),
                   focus=True)
-    assert not any(x["try"] == "escalate(reason=daily_cap)" and "zone = b" in rc.when_text(x["when"])
-                   for x in st["explore"])
+    assert not any(x["try"] == "escalate(reason=daily_cap)" and x["kind"] == "zone=b" for x in st["explore"])
 
 
 def test_notes_focus_writes_a_section_per_type(tmp_path: Path):

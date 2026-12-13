@@ -978,16 +978,14 @@ def run_block(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
 
 # ================================================================================================ focus mode
 def update_agenda(st: dict[str, Any], cases: list[dict[str, Any]], only: str | None = None) -> None:
-    """The serving-time exploration list (``analysis.agenda``), kept per request type; ``only`` recomputes one."""
+    """The serving-time exploration list (``analysis.agenda``) over every request type. (``only`` is accepted for
+    callers that know which type changed; what scored elsewhere changes with every episode, so all are redone.)"""
     kinds = by_kind(cases)
-    per = st.setdefault("explore_by_kind", {})
-    for k in ([only] if only in kinds else list(kinds)):
-        try:
-            per[k] = an_.agenda(cases, st.get("rules") or {}, {k: kinds[k]})
-        except Exception:  # noqa: BLE001 -- the agenda is advice; an analysis error must not stop serving
-            per[k] = []
-    items = sorted((x for v in per.values() for x in v), key=lambda x: (-x["n"], -x["last_t"]))
-    st["explore"] = items[:an_.MAX_EXPLORE]
+    try:
+        st["explore"] = an_.agenda(cases, st.get("rules") or {}, kinds)
+    except Exception:  # noqa: BLE001 -- the agenda is advice; an analysis error must not stop serving
+        st["explore"] = []
+    st.pop("explore_by_kind", None)
 
 
 def _rule_text(r: dict[str, Any]) -> str:
@@ -1065,7 +1063,7 @@ def build_focus_material(kind: str, block: list[dict[str, Any]], recs: dict[str,
                 f"  [{x['id']}] when {rc.when_text([c for c in x.get('when') or [] if c['field'] != rc.KIND_FIELD])} => "
                 f"{rc.call_text(x.get('decision_action') or '', x.get('decision_args'))} -- {x.get('reason', '')}"
                 for x in gone]
-    analysis = an_.analyse(kc, kind)
+    analysis = an_.analyse(kc, kind, an_.generic_args(cases))
     lines += ["", an_.text(analysis, block_ids={r["id"] for r in mine})]
     show = sorted(mine, key=lambda r: (r["score"] >= 1.0, -r["t"]))[:FOCUS_EPISODES]
     if show:

@@ -92,8 +92,9 @@ def decision_key(case: dict[str, Any], generic: set[tuple[str, str, str]] | None
     return " ; ".join(rc.call_text(a, x) for a, x in parts) if parts else "(no decision)"
 
 
-def rows_of(cases: list[dict[str, Any]], derived: list[str]) -> list[dict[str, Any]]:
-    generic = generic_args(cases)
+def rows_of(cases: list[dict[str, Any]], derived: list[str],
+            generic: set[tuple[str, str, str]] | None = None) -> list[dict[str, Any]]:
+    generic = generic if generic is not None else generic_args(cases)
     rows = []
     for c in cases:
         feats = dict(_bare(c["facts"]))
@@ -126,17 +127,18 @@ def _bracket(preds: list[dict[str, Any]]) -> str:
     return ("; " + "; ".join(bs)) if bs else ""
 
 
-def analyse(cases: list[dict[str, Any]], kind: str) -> dict[str, Any]:
-    """The mechanical analysis of one request type. -> {table (induce), candidates, dead, text}."""
+def analyse(cases: list[dict[str, Any]], kind: str, generic: set[tuple[str, str, str]] | None = None
+            ) -> dict[str, Any]:
+    """The mechanical analysis of one request type. -> {table (induce), candidates, dead, text}. ``generic``:
+    the recurring decision arguments over ALL graded cases (default: of these cases only)."""
     derived = derived_fields(cases)
-    rows = rows_of(cases, derived)
+    generic = generic if generic is not None else generic_args(cases)
+    rows = rows_of(cases, derived, generic)
     by_id = {c["id"]: c for c in cases}
     table = induce.induce_kind(rows, kind=kind) if rows else {"rules": [], "avoid": [], "decisions": {},
                                                               "default": None, "conflicts": []}
     kc = {"field": rc.KIND_FIELD, "op": "=", "value": kind}
     cands: list[dict[str, Any]] = []
-
-    generic = generic_args(cases)
 
     def call_of(dec: str) -> tuple[str, dict[str, Any]] | None:
         for x in cases:
@@ -254,11 +256,20 @@ def agenda(cases: list[dict[str, Any]], rules: dict[str, dict[str, Any]], kinds:
     each with one untried decision. Newest evidence first; at most ``MAX_EXPLORE``."""
     out = []
     live = [r for r in rules.values() if r.get("when") and r.get("status") in ("settled", "tentative")]
+    generic = generic_args(cases)
+    full: dict[str, int] = {}
+    for c in cases:   # what has scored 100 anywhere: the fallback when a whole type has no full score of its own
+        if c["score"] >= 1.0 and len(decision_parts(c, generic)) == 1:
+            k = decision_key(c, generic)
+            full[k] = full.get(k, 0) + 1
+    elsewhere = sorted(full, key=lambda k: (-full[k], k))
     for kind, cs in kinds.items():
         if len(cs) < 2:
             continue
-        an = analyse(cs, kind)
+        an = analyse(cs, kind, generic)
         for d in an["dead"]:
+            if not d["untried"]:
+                d["untried"] = [k for k in elsewhere if k not in d["tried"]]
             if d["n"] < 2 or not d["untried"]:
                 continue
             ins = [an["by_id"][i] for i in d["ids"]]
@@ -280,4 +291,4 @@ def agenda_lines(items: list[dict[str, Any]]) -> list[str]:
               f"one instead: {x['try']}" for x in items]
 
 
-__all__ = ["agenda", "agenda_lines", "analyse", "derived_fields", "rows_of", "text", "varying_fields"]
+__all__ = ["agenda", "agenda_lines", "analyse", "generic_args", "decision_key", "derived_fields", "rows_of", "text", "varying_fields"]
