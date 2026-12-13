@@ -169,7 +169,7 @@ class Stores:
         return {"format": "swm3.clb/3", "t": 0, "n_blocks": 0, "map": {}, "knowledge": {}, "checks": {}, "open": {}, "notes": {}, "skills": {},
                 "code": {}, "files": {}, "outcomes": [],
                 "episodes": [], "pending": [], "verified": [], "change": None, "changes": [], "retired_skills": [],
-                "n_pieces": 0, "verdicts": 0, "sched": {"interval": 1}, "effort": [], "touched": {}, "recent": [],
+                "n_pieces": 0, "verdicts": 0, "sched": {"interval": 1}, "effort": [], "touched": {}, "recent": [], "shell": False,
                 "assembler": {"versions": [], "active": None}}
 
     # ------------------------------------------------------------------ persistence
@@ -194,7 +194,7 @@ class Stores:
         if kind == "notes":
             return f"- [t={e['t']}] {e['text']}"
         if kind == "checks":
-            return f"- {key} [t={e['t']}] (applies to: {', '.join(e.get('entities', []))}): {e['text']}"
+            return f"- {key} [t={e['t']}]{stale} (applies to: {', '.join(e.get('entities', []))}): {e['text']}"
         return f"- {key} [t={e['t']}{self.support(kind, e)}]{stale}: {e['text']}{self.evidence(kind, e)}"
 
     # ------------------------------------------------------------------ accumulated observations of a MAP entity
@@ -350,6 +350,10 @@ class Stores:
                 e["stale"] = True
         if everything:
             st["touched"] = {}                        # every entity is unprofiled again
+        if everything and "recover" in self.arch:     # quarantine: facts and checks from before the change too
+            for kind in ("knowledge", "checks"):
+                for e in st[kind].values():
+                    e["stale"] = True
         if everything and "support" in self.arch:     # facts learned before the change are no longer confirmed
             for e in st["knowledge"].values():
                 e.update(ok=0, bad=0, last="changed")
@@ -359,7 +363,10 @@ class Stores:
             st["change"] = {"t": t, "evidence": evidence[:300], "inspected": False}
 
     def n_stale(self) -> dict[str, int]:
-        return {k: sum(1 for e in self.state[k].values() if e.get("stale")) for k in ("map", "skills")}
+        out = {k: sum(1 for e in self.state[k].values() if e.get("stale")) for k in ("map", "skills")}
+        if "recover" in self.arch:     # quarantined facts keep the rebuild going until they are re-derived or deleted
+            out["map"] += sum(1 for k in ("knowledge", "checks") for e in self.state[k].values() if e.get("stale"))
+        return out
 
     # ------------------------------------------------------------------ skills: mechanical mining
     def add_verified(self, t: int, steps: list[dict[str, Any]]) -> list[str]:

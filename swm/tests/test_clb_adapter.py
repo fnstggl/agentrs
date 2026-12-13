@@ -438,3 +438,43 @@ def test_assembler_checks_and_first_use(tmp_path: Any, monkeypatch: Any) -> None
     assert any(e.startswith("first_use:t") for e in sysm._events)
     sysm.observe(Obs("Question 3: CORRECT!"), None)
     assert "qty" in st["touched"]["t"]
+
+
+def test_assembler_flags_contradiction_and_rolls_back(tmp_path: Any) -> None:
+    """Round 3: a program whose output ignores what the newest request showed is flagged to the learner; with graded
+    feedback a version that does worse than its predecessor is rolled back; a failed run withdraws a version."""
+    from swm2.clb import assembler as A
+    st = Stores(tmp_path, {"map": 500, "knowledge": 500, "skills": 500})
+    st.arch = {"evidence", "assemble"}
+    st.reply_schema = (Act, ["action", "content"])
+    st.state["map"]["t"] = {"text": "thing", "t": 1}
+    st.observe("t", "t=1: size=10; t=2: size=12", 2)
+    st.state["recent"] = [{"t": 1, "request": "hdr\nseen 41.5 at 17.25 and 93.75"}, {"t": 2, "request": "hdr\nseen 42.5 at 18.25 and 94.75"}]
+    blind = "import json,sys\njson.load(sys.stdin)\nprint(json.dumps({'action':'ANSWER','content':'7'}))\n"
+    ok, msg = A.propose(st, blind, "ignores everything", 2)
+    if not ok and "sandbox unavailable" in msg:
+        pytest.skip("no sandbox here")
+    assert ok and "WARNING" in msg and "NONE of the" in msg and "WARNING" in A.status_text(st)   # flagged, not blocked
+    seeing = ("import json,sys,re\nd=json.load(sys.stdin)\nn=re.findall(r'\\d+\\.\\d+', d['request'].splitlines()[-1])\n"
+              "print(json.dumps({'action':'ANSWER','content':' '.join(n)}))\n")
+    ok, msg = A.propose(st, seeing, "reads the request", 2)
+    assert ok and "NONE of the" not in msg
+    asm = st.state["assembler"]
+    assert asm["active"] == 2 and A.record_outcome(st, True, 0.9) == "" and A.record_outcome(st, True, 0.8) == ""
+    ok, _ = A.propose(st, blind, "a worse idea", 3)
+    assert ok and asm["active"] == 3
+    msg = A.record_outcome(st, True, 0.2)                                  # worse than version 2's 0.85: rolled back
+    assert "rolled_back" in msg and asm["active"] == 2 and asm["versions"][-1]["status"] == "rolled_back"
+    assert "rolled_back" in A.status_text(st)                              # ... and the learner is told
+    assert A.record_outcome(st, False, 0.5) == "" and asm["own_outcomes"] == [0.5]
+    assert "active again" in A.withdraw(st, "crashed") or asm["active"] is None
+    cmd, ver = None, None
+    st.state["shell"] = True
+    ok, msg = A.propose(st, "def broken(:\n", "syntax", 4)
+    assert not ok and "not valid Python" in msg
+    ok, msg = A.propose(st, seeing, "container", 4)
+    assert ok and "probation" in msg
+    cmd, ver = A.container_command(st, "the request", 5)
+    assert "SWM_ASM_EOF" in cmd and ".swm_assembler/assembler.py" in cmd and ver == asm["active"]
+    assert A.parse_output("<returncode>0</returncode>\n<output>\nnoise\n{\"predictions\": [1]}\n</output>") == {"predictions": [1]}
+    assert A.parse_output("<returncode>1</returncode>\n<output>Traceback</output>") is None

@@ -109,6 +109,23 @@ ARCH_RULES = {
   it, correct the action before giving a final result.
 """,
 }
+ARCH_RULES["recover"] = """- After an observed change, entries marked STALE are QUARANTINED: they describe the environment as it was and
+  are kept only to tell you what has to be looked at again. Never give a final result that rests on a STALE entry
+  -- not on its names, not on its units, formats or encodings, not on its counts. If the request needs something a
+  STALE entry talks about, look at exactly that in the current environment first.
+"""
+ASM_RAN = ("The system ran your assembler skill (version {v}) as the first action of this request; its result is "
+           "above. Its output is your default final result: finish the request in the way this environment requires, "
+           "and when you are asked for the final result reply {{\"plan\": \"<short>\", \"assembled\": \"accept\"}} -- it "
+           "is then submitted exactly as printed. Take further actions or deviate (with the reason in \"plan\") only "
+           "if this request shows something concrete that the output gets wrong.")
+ASM_FAILED = ("The system ran your assembler skill (version {v}) as the first action of this request and it did not "
+              "produce a usable result (above); it has been withdrawn. Handle this request yourself.")
+RECOVER = ("RECOVERY -- the environment changed (see MEMORY). Before any final result, in this order: (1) ONE action "
+           "that lists every entity that exists now with all its fields; (2) ONE action that profiles the current "
+           "values of the fields the quarantined entries talk about{fields} -- smallest, largest and typical values, "
+           "formats and encodings, look-alikes side by side -- under whatever names those entities and fields have "
+           "now. Only then work on the request. Do not answer from a STALE entry.")
 FIRST_USE = ("Before this final result goes out: this request used {what}, which no earlier request has used{since}. "
              "MEMORY holds no profile of their values, so nothing says in which unit, scale, format or encoding they "
              "are stored, or whether they contain duplicates, missing or corrupt values -- and look-alike entities "
@@ -284,6 +301,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self.arch = {x.strip() for x in str(arch or "").replace("+", ",").split(",") if x.strip()} if self.learn_on else set()
             self.max_interval = max(1, int(max_interval))
             self.max_reviews = max(1, int(max_reviews))   # "review" switch: second looks at a proposed final result, per request
+            self._step_template: dict[str, Any] = {}
             self.only = parse_only(only)   # serve only these stream positions; the rest get the last final action
             self._seen = 0                 # again, without a model call (they are not part of any result)
             self._last_final: Any = None
@@ -340,6 +358,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._gaps: list[str] = []
             self._reviews = 0
             self._assembled: Any = None
+            self._asm_running: Any = None
+            self._sys_action: Any = None
+            self._recover_pushes = 0
             self._gated = False
             self._checks_shown: set[str] = set()
             self._inst_usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}
@@ -385,7 +406,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 memory = self.stores.render()
                 self.stores.code_on = self.code_on
                 system = SYSTEM.format(reply_shape=shape, code_rules=CODE_RULES if self.code_on else "",
-                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "checks")
+                                       arch_rules="".join(ARCH_RULES[k] for k in ("support", "open", "evidence", "standing", "assemble", "checks", "recover")
                                                           if k in self.arch)) + ("\n\n" + memory if memory else "") + (
                     "\n\n" + INSPECT_FIRST if self._must_inspect else "")
                 self.stores.reply_schema = (query.response_schema, fields)
@@ -400,7 +421,24 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                                  "request):\n" + json.dumps(out, ensure_ascii=False))
                     elif self.stores.state.get("assembler", {}).get("active"):
                         self._events.append("assembler:failed")
+                if "recover" in self.arch and ch and not (ch["inspected"] and ch.get("profiled")):
+                    first += "\n\n" + self._recovery_text()
                 self._messages = [{"role": "system", "content": system}, {"role": "user", "content": first}]
+                self._sys_action = None
+                if "assemble" in self.arch and not self._skip and self.stores.state.get("shell") \
+                        and self._step_template and not (ch and not ch["inspected"]):
+                    from . import assembler as asm
+                    cc = asm.container_command(self.stores, prompt, self._seen)
+                    if cc is not None:
+                        tpl = dict(self._step_template)
+                        key = max(tpl, key=lambda k: len(str(tpl[k])))
+                        for k in tpl:
+                            if isinstance(tpl[k], str):
+                                tpl[k] = cc[0] if k == key else "run the assembler skill"
+                        try:
+                            self._sys_action = (query.response_schema.model_validate(tpl), cc[1])
+                        except Exception:  # noqa: BLE001 -- this request's replies have another form: no system action
+                            self._sys_action = None
                 self._memory_tokens = len(memory) // 4
                 self._shape = shape
             else:
@@ -416,6 +454,17 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                                  "nothing else:\n" + shape)
                 self._messages.append({"role": "user", "content": "\n\n".join(parts) or prompt})
             self._pending_obs, self._last_prompt = None, prompt
+            if getattr(self, "_sys_action", None) is not None and not self._steps and not self._skip:
+                act, ver = self._sys_action   # the assembler, run in the environment's container: no model call
+                self._sys_action = None
+                self._asm_running = ver
+                self._events.append(f"assembler:run:v{ver}")
+                self._messages.append({"role": "assistant", "content": json.dumps(
+                    {"plan": "the system runs the assembler skill", **{k: (v if len(str(v)) < 200 else "<assembler program and request, run>")
+                                                                        for k, v in act.model_dump().items()}}, ensure_ascii=False)})
+                self._steps.append({"action": act.model_dump(), "plan": "system: assembler", "obs": "", "system": True})
+                self._last_action = act
+                return Response(action=act, metadata={"system_type": self._name, "assembler": ver})
             if self._skip:   # an instance outside ``only``: closed with the previous final action, no model call
                 self._steps.append({"action": self._last_final.model_dump(), "plan": "", "obs": "", "skipped": True})
                 return Response(action=self._last_final, metadata={"system_type": self._name, "skipped": True})
@@ -440,6 +489,9 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     if not isinstance(obj, dict):
                         raise ValueError("not a JSON object")
                     if self._assembled is not None and str(obj.get("assembled", "")).lower() == "accept":
+                        if not any(f in self._assembled for f in fields):   # not the reply this prompt asks for yet
+                            raise ValueError("\"assembled\": \"accept\" is for the prompt that asks for the final "
+                                             "result; this reply needs the fields " + ", ".join(fields))
                         obj = {**obj, **self._assembled}
                         self._events.append("assembler:accept")
                     action = query.response_schema.model_validate({f: obj[f] for f in fields if f in obj})
@@ -453,6 +505,13 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                             why, action = FIRST_USE.format(
                                 what="; ".join(f"{e} ({', '.join(sorted(f)[:8])})" for e, f in sorted(new.items())),
                                 since=" since the environment changed" if ch else ""), None
+                            continue
+                    if "recover" in self.arch and self._recover_pushes < 3 and self._is_final(action.model_dump()):
+                        chg = self.stores.state.get("change")
+                        if chg and not (chg["inspected"] and chg.get("profiled")):
+                            self._recover_pushes += 1
+                            self._events.append("recover:pushed")
+                            why, action = "the recovery is not finished: " + self._recovery_text(), None
                             continue
                     if self._must_inspect and not self._steps and self._is_final(action.model_dump()) \
                             and "inspect_forced" not in self._events:
@@ -527,6 +586,18 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                                                      "memory_tokens": self._memory_tokens,
                                                      "stores_t": self.stores.state["t"]})
 
+        def _recovery_text(self) -> str:
+            st = self.stores.state
+            ids: list[str] = []
+            for kind in ("knowledge", "checks", "map"):
+                for k, e in st[kind].items():
+                    if e.get("stale"):
+                        ids += [k] if kind == "map" else re.findall(r"[A-Za-z_][A-Za-z0-9_]*[_.][A-Za-z0-9_.]+", e.get("text", ""))
+            ids = list(dict.fromkeys(ids))[:40]
+            ch = st.get("change") or {}
+            done = (" Step (1) is done; step (2) is next." if ch.get("inspected") and not ch.get("profiled") else "")
+            return RECOVER.format(fields=(" (" + ", ".join(ids) + ")") if ids else "") + done
+
         def _used(self) -> dict[str, set[str]]:
             """MAP entities named in this request's error-free actions -> the identifiers of those actions that the
             entity's entry mentions (its fields, as far as the map knows them)."""
@@ -570,6 +641,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             if pieces:
                 st.mark_changed(self._seen, f"verified piece(s) {pieces} now fail; {why}", everything=True)
                 self._events.append("change:piece_error")
+            elif ents and "recover" in self.arch and any(e in st.state.get("touched", {}) for e in ents):
+                # an entity that earlier requests used without trouble is no longer what the memory says: a change
+                st.mark_changed(self._seen, f"entity(ies) {ents} that earlier requests used now fail; {why}", everything=True)
+                self._events.append("change:reliable_entry_failed")
             elif ents:
                 st.mark_changed(self._seen, why, everything=False, entities=ents)
                 self._events.append("suspect:" + ",".join(ents))
@@ -602,7 +677,25 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                             content += ("\n\nCHECKS for the entities this action used (if the action did not respect "
                                         "one, correct it before the final result):\n" + "\n".join(hit))
                             self._events.append(f"checks_shown:{len(hit)}")
+                    if "<returncode>" in content[:200]:
+                        self.stores.state["shell"] = True          # this environment executes the agent's commands
+                    if not self._steps[-1].get("system") and not looks_like_error(content):
+                        self._step_template = dict(self._steps[-1]["action"])
+                    if self._asm_running is not None:                # the result of the system-run assembler
+                        from . import assembler as asm
+                        ver, self._asm_running = self._asm_running, None
+                        out = asm.parse_output(content)
+                        if out is None:
+                            asm.withdraw(self.stores, "its run failed: " + " ".join(content.split())[-200:])
+                            self._events.append("assembler:failed")
+                            content += "\n\n" + ASM_FAILED.format(v=ver)
+                        else:
+                            self._assembled = out
+                            content += "\n\n" + ASM_RAN.format(v=ver)
                     ch = self.stores.state.get("change")
+                    if ch and ch["inspected"] and not ch.get("profiled") and not looks_like_error(content) \
+                            and "recover" in self.arch:
+                        ch["profiled"] = True
                     if ch and not ch["inspected"] and not looks_like_error(content):
                         ch["inspected"] = True
                 self._pending_obs = content
@@ -655,9 +748,11 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 cur["accepted" if took else "adjusted"] = cur.get("accepted" if took else "adjusted", 0) + 1
                 if not took and self._steps:
                     cur["reasons"] = (cur.get("reasons", []) + [self._steps[-1].get("plan", "")[:160]])[-5:]
-                sc = cs.outcome_of(content, v)
-                if took and sc is not None:
-                    cur.setdefault("outcomes", []).append(sc)
+            if "assemble" in self.arch:
+                from . import assembler as asm
+                msg = asm.record_outcome(self.stores, "assembler:accept" in self._events, cs.outcome_of(content, v))
+                if msg:
+                    row["assembler_rollback"] = msg
             if v is True:    # skills: pieces shared by the actions of several confirmed requests
                 row["pieces_admitted"] = self.stores.add_verified(t, self._steps)
             rec = {"t": t, "request": self._request, "steps": self._steps, "feedback": content}

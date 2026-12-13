@@ -183,6 +183,19 @@ a check must be short, specific and true. When the first profile of an entity sh
 MAP entry (value range, format) instead. Remove or correct a check that an observation contradicts.
 When a block shows a profile of an entity's fields (ranges, formats, counts), copy what it shows into that entity's
 MAP entry field by field: the agent profiles an entity only once, so what is not written down then is lost.""",
+    "recover": """
+After a change (entries marked STALE are quarantined: the agent may not answer from them):
+- The block that follows a change contains the agent's re-inspection: the entities that exist now with their
+  fields, and a profile of the values the quarantined entries talked about. Rebuild from it, completely, in this
+  session: rewrite (map_set) EVERY entity the re-inspection shows under its current name, with what is renamed, new
+  or gone and with the value ranges and formats the profile shows; delete (map_del) entries of entities that no
+  longer exist, saying in the entry of the successor where the old one went.
+- Then go through every STALE KNOWLEDGE entry and CHECK one by one and settle it against the profile: still true
+  under the current names -> write it again with the current names and the values that show it (rewriting clears
+  the mark); changed (another unit, scale, encoding, another field carries it now) -> write the new fact and say
+  what it replaced; not shown by this block -> leave it STALE (the agent will re-check it) and never rewrite it
+  from memory. A fact carried over unchecked after a change is the most expensive error you can make here.
+- Do not keep answers, row counts or example values from before the change anywhere.""",
     "open": """
 OPEN QUESTIONS (open_add, open_del): when the material leaves something about the environment unsettled that a later
 request may depend on (an untested alternative, a look-alike not yet compared, a thing predicted but not seen, a
@@ -494,7 +507,7 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
                                 code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
     arch = getattr(stores, "arch", set())
-    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "standing", "checks", "open", "support")
+    instr += "".join("\n" + ARCH_NOTES[k].format(open_max=OPEN_MAX) for k in ("trigger", "evidence", "assemble", "standing", "checks", "recover", "open", "support")
                      if k in arch)
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(

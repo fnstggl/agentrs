@@ -78,6 +78,8 @@ def _numbers(x: Any) -> list[float]:
         return [n for v in x.values() for n in _numbers(v)]
     if isinstance(x, list):
         return [n for v in x for n in _numbers(v)]
+    if isinstance(x, str):
+        return [round(float(n), 3) for n in _NUM.findall(x)][:200]
     return []
 
 
@@ -115,6 +117,8 @@ def propose(stores: Any, code: str, note: str, t: int) -> tuple[bool, str]:
     code = str(code or "")
     if not code.strip() or len(code) > CODE_CHARS:
         return False, f"the program must be non-empty and at most {CODE_CHARS} characters"
+    if st.get("shell"):
+        return _propose_container(stores, code, note, t)
     schema, fields = getattr(stores, "reply_schema", (None, []))
     recent = [r for r in st.get("recent", [])][-KEEP_REQUESTS:]
     if schema is None or not recent:
@@ -139,7 +143,7 @@ def propose(stores: Any, code: str, note: str, t: int) -> tuple[bool, str]:
         if again != outs[-1]:
             problems.append("not deterministic: two runs on the same input gave different outputs")
     asm = st.setdefault("assembler", {"versions": [], "active": None})
-    n = len(asm["versions"]) + 1
+    n = max([v["v"] for v in asm["versions"]], default=0) + 1
     if problems:
         asm["versions"].append({"v": n, "t": t, "status": "rejected", "code": code, "note": str(note)[:200],
                                 "problems": problems})
@@ -153,15 +157,138 @@ def propose(stores: Any, code: str, note: str, t: int) -> tuple[bool, str]:
     diag = {"validated_on_requests": [r["t"] for r in recent], "entities_with_evidence": len(ev),
             "output_numbers": len(outn), "stability_between_recent_requests": stab,
             "numbers_of_newest_request_found_in_output": f"{near} of {len(shown)}"}
+    warn = []
+    if len(shown) >= 3 and near == 0:
+        warn.append(f"WARNING: the output contains NONE of the {len(shown)} numbers the newest request showed -- a "
+                    "result that ignores the newest observations entirely is suspect; check what the program does "
+                    "with the current request and with recently recorded occurrences")
+    if stab and min(stab) < 0.5:
+        warn.append("WARNING: on the SAME evidence the output changed by more than half from one recent request to "
+                    f"the next (stability {stab}); only the parts that describe the current request should move")
+    diag["warnings"] = warn
+    _activate(asm, {"v": n, "t": t, "status": "active", "code": code, "note": str(note)[:200], "diag": diag,
+                    "accepted": 0, "adjusted": 0, "outcomes": [], "failures": 0})
+    return True, (f"version {n} is active. " + " ".join(warn) + f" Diagnostics (not gates): {json.dumps(diag)}. "
+                  f"Its output for the newest request: {json.dumps(outs[-1])[:1500]}")
+
+
+def _activate(asm: dict[str, Any], version: dict[str, Any]) -> None:
     for v in asm["versions"]:
         if v["status"] == "active":
             v["status"] = "replaced"
-    asm["versions"].append({"v": n, "t": t, "status": "active", "code": code, "note": str(note)[:200], "diag": diag,
-                            "accepted": 0, "adjusted": 0, "outcomes": [], "failures": 0})
-    asm["versions"] = asm["versions"][-8:]
-    asm["active"] = n
-    return True, (f"version {n} is active. Diagnostics (not gates): {json.dumps(diag)}. Its output for the newest "
-                  f"request: {json.dumps(outs[-1])[:1500]}")
+    asm["versions"].append(version)
+    keep = [v for v in asm["versions"] if v.get("outcomes")][-4:]       # versions with a record are not forgotten
+    asm["versions"] = [v for v in asm["versions"] if v in keep or v in asm["versions"][-6:]]
+    asm["active"] = version["v"]
+
+
+def _propose_container(stores: Any, code: str, note: str, t: int) -> tuple[bool, str]:
+    """Where the agent works by running commands, the program runs in the environment's own container as the first
+    action of a request (``container_command``); here it is only checked to be valid Python, in the sandbox. Its
+    first use is its probation: a failure there rejects it and brings the best earlier version back."""
+    asm = stores.state.setdefault("assembler", {"versions": [], "active": None})
+    n = max([v["v"] for v in asm["versions"]], default=0) + 1
+    obj, err = run_code("import json,sys\nsrc=json.load(sys.stdin)['code']\ncompile(src,'assembler.py','exec')\n"
+                        "print(json.dumps({'ok':True}))\n", {"code": code})
+    if obj is None:
+        asm["versions"].append({"v": n, "t": t, "status": "rejected", "code": code, "note": str(note)[:200],
+                                "problems": [err[:300]]})
+        return False, f"version {n} NOT activated: it is not valid Python ({err[:300]})"
+    _activate(asm, {"v": n, "t": t, "status": "active", "code": code, "note": str(note)[:200], "diag": {"probation": True},
+                    "accepted": 0, "adjusted": 0, "outcomes": [], "failures": 0, "runs": 0})
+    return True, (f"version {n} is active on probation: the system runs it as the first action of the next request, "
+                  "in the agent's working directory. If it fails there or its output does not fit the reply, it is "
+                  "withdrawn and the best earlier version returns.")
+
+
+def container_command(stores: Any, request: str, t_now: int) -> tuple[str, int] | None:
+    """The shell command that runs the active version in the agent's working directory (None: nothing active)."""
+    asm = stores.state.get("assembler") or {}
+    cur = next((v for v in asm.get("versions", []) if v["v"] == asm.get("active")), None)
+    if cur is None:
+        return None
+    payload = json.dumps({"t_now": t_now, "request": request, "entities": evidence_view(stores, t_now)})
+    if "SWM_ASM_EOF" in cur["code"] or "SWM_ASM_EOF" in payload:
+        return None
+    cmd = ("mkdir -p .swm_assembler && cat > .swm_assembler/assembler.py <<'SWM_ASM_EOF'\n" + cur["code"].rstrip("\n")
+           + "\nSWM_ASM_EOF\ncat > .swm_assembler/request.json <<'SWM_ASM_EOF'\n" + payload + "\nSWM_ASM_EOF\n"
+           "python3 .swm_assembler/assembler.py < .swm_assembler/request.json")
+    cur["runs"] = cur.get("runs", 0) + 1
+    return cmd, cur["v"]
+
+
+def parse_output(obs: str) -> Any:
+    """The JSON object the program printed, from the environment's rendering of a command result (None: none)."""
+    text = str(obs)
+    if re.search(r"<returncode>\s*-?[1-9]", text):
+        return None
+    m = re.search(r"<output>(.*?)</output>", text, re.S)
+    body = (m.group(1) if m else text).strip()
+    for cand in [body] + body.splitlines()[::-1]:
+        cand = cand.strip()
+        if cand.startswith("{"):
+            try:
+                obj = json.loads(cand)
+                if isinstance(obj, dict):
+                    return obj
+            except ValueError:
+                continue
+    return None
+
+
+def withdraw(stores: Any, why: str) -> str:
+    """The active version failed: mark it and bring back the earlier version with the best recorded outcomes."""
+    asm = stores.state.get("assembler") or {}
+    cur = next((v for v in asm.get("versions", []) if v["v"] == asm.get("active")), None)
+    if cur is None:
+        return ""
+    cur["failures"] = cur.get("failures", 0) + 1
+    cur["last_error"] = why[:300]
+    return _fall_back(asm, cur, "withdrawn", why)
+
+
+def _mean(xs: list[float]) -> float:
+    return sum(xs) / len(xs)
+
+
+def _fall_back(asm: dict[str, Any], cur: dict[str, Any], status: str, why: str) -> str:
+    cur["status"] = status
+    cur["why"] = why[:300]
+    prev = [v for v in asm["versions"] if v is not cur and v.get("outcomes") and v["status"] in ("replaced", "active")]
+    best = max(prev, key=lambda v: _mean(v["outcomes"]), default=None)
+    if best is not None:
+        best["status"] = "active"
+        asm["active"] = best["v"]
+        msg = f"version {cur['v']} {status} ({why[:120]}); version {best['v']} (mean outcome {_mean(best['outcomes']):.3f}) is active again"
+    else:
+        asm["active"] = None
+        msg = f"version {cur['v']} {status} ({why[:120]}); no earlier version with a record: none is active"
+    asm.setdefault("log", []).append(msg)
+    asm["log"] = asm["log"][-6:]
+    return msg
+
+
+def record_outcome(stores: Any, accepted: bool, score: float | None, margin: float = 0.03) -> str:
+    """Graded feedback for the request just served. Kept per version when its output was submitted; the agent's own
+    results are kept apart. A version whose recorded outcomes are worse than those of an earlier version (or, with no
+    earlier version, than the agent's own recent results) by more than ``margin`` is rolled back. -> what happened."""
+    asm = stores.state.get("assembler") or {}
+    if score is None:
+        return ""
+    if not accepted:
+        asm["own_outcomes"] = (asm.get("own_outcomes", []) + [score])[-8:]
+        return ""
+    cur = next((v for v in asm.get("versions", []) if v["v"] == asm.get("active")), None)
+    if cur is None:
+        return ""
+    cur.setdefault("outcomes", []).append(score)
+    prev = [v for v in asm["versions"] if v is not cur and v.get("outcomes") and v["status"] == "replaced"]
+    ref = max((_mean(v["outcomes"]) for v in prev), default=None)
+    if ref is None and len(asm.get("own_outcomes", [])) >= 2 and len(cur["outcomes"]) >= 2:
+        ref = _mean(asm["own_outcomes"][-4:])
+    if ref is not None and _mean(cur["outcomes"]) < ref - margin:
+        return _fall_back(asm, cur, "rolled_back", f"mean outcome {_mean(cur['outcomes']):.3f} against {ref:.3f} before")
+    return ""
 
 
 def _newest_part(recent: list[dict[str, Any]]) -> str:
@@ -175,21 +302,35 @@ def status_text(stores: Any) -> str:
     """For the learner's material: the active version, its use so far, its code."""
     asm = stores.state.get("assembler") or {}
     cur = next((v for v in asm.get("versions", []) if v["v"] == asm.get("active")), None)
+    hist = "".join(f"\nASSEMBLER history: {m}" for m in asm.get("log", [])[-3:])
+    if stores.state.get("shell"):
+        hist += ("\n(This environment runs the agent's commands: the system runs the assembler as the first action "
+                 "of each request, in the agent's working directory. The program may read the files there; it must "
+                 "find them and their columns at run time, because names can differ from request to request, and "
+                 "print the complete final result as ONE JSON object in the form the request finally asks for.)")
     if cur is None:
-        rej = [v for v in asm.get("versions", []) if v["status"] == "rejected"][-1:]
+        rej = [v for v in asm.get("versions", []) if v["status"] in ("rejected", "withdrawn", "rolled_back")][-1:]
+        if rej:
+            hist += (f"\nThe last version that was dropped ({rej[0]['status']}: "
+                     f"{rej[0].get('why') or rej[0].get('problems')}):\n{rej[0]['code']}")
         n = len(evidence_view(stores, 0))
-        return ("ASSEMBLER: none active." + (f" Last rejected attempt: {rej[0]['problems']}" if rej else "") + (
+        return ("ASSEMBLER: none active." + (f" Last dropped attempt: {rej[0].get('problems') or rej[0].get('why')}" if rej else "") + (
             f" {n} MAP entities carry recorded evidence and the agent is still assembling its replies by reading the "
             "memory. If the requests of this stream ask for the same kind of result each time, installing an "
             "assembler (assembler_set) is the most valuable write of this session: do it now, then refine it in "
-            "later sessions." if n >= 3 else ""))
+            "later sessions." if n >= 3 else "") + (
+            " The agent is recomputing the same kind of result with fresh commands in every request. If the requests "
+            "of this stream ask for the same kind of result each time, turn the procedure that worked into an "
+            "assembler program now (assembler_set), then refine it." if stores.state.get("shell") and len(stores.state.get("episodes", [])) >= 1 else "") + hist)
     oc = cur.get("outcomes", [])
     return (f"ASSEMBLER: version {cur['v']} active since t={cur['t']}; the agent submitted its output unchanged "
             f"{cur.get('accepted', 0)} times and deviated {cur.get('adjusted', 0)} times"
             + (f" (reasons given: {cur.get('reasons', [])[-3:]})" if cur.get("reasons") else "")
             + (f"; graded outcomes when used: {oc[-8:]}" if oc else "")
             + (f"; run failures: {cur['failures']} (last: {cur.get('last_error', '')})" if cur.get("failures") else "")
-            + f"\nIts program:\n{cur['code']}")
+            + (f"\nWARNINGS at activation: {cur['diag']['warnings']}" if cur.get("diag", {}).get("warnings") else "")
+            + hist + f"\nIts program:\n{cur['code']}")
 
 
-__all__ = ["assemble", "evidence_view", "propose", "run_code", "status_text"]
+__all__ = ["assemble", "container_command", "evidence_view", "parse_output", "propose", "record_outcome", "run_code",
+           "status_text", "withdraw"]
