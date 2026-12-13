@@ -38,6 +38,6 @@ duplicate line). This is a DESIGN change, not a defect repair, and is reported a
 (a) exploration candidates also come from the documents -- the unused codes of the list a decision argument's
 known values belong to; (b) a suggestion shown in its situation and not taken twice is skipped; (c) no duplicate
 lines; (d) the briefing explains the nested field names. Rerun: retail_l1 window 0 only, same arms, same caps,
-name `p3x_slb_fix2b_retail_l1_w0`, snapshot `p3x_slb_fix2b_code`. The same test tasks are used again, so the
+name `p3x_slb_fix2_retail_l1_w0b`, snapshot `p3x_slb_fix2b_code`. The same test tasks are used again, so the
 rerun's test score is a development number (the change was made knowing which situation failed, not from test
 task contents beyond the request type). banking_l2 is not rerun.
