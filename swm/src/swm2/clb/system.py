@@ -431,7 +431,10 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                     cc = asm.container_command(self.stores, prompt, self._seen)
                     if cc is not None:
                         tpl = dict(self._step_template)
-                        key = max(tpl, key=lambda k: len(str(tpl[k])))
+                        # the field the environment executes: by its usual names, else the longest string field
+                        # (round 4, first sales run: "longest" picked the reasoning field and the program never ran)
+                        key = next((k for k in ("command", "cmd", "code", "query", "input") if isinstance(tpl.get(k), str)),
+                                   max(tpl, key=lambda k: len(str(tpl[k]))))
                         for k in tpl:
                             if isinstance(tpl[k], str):
                                 tpl[k] = cc[0] if k == key else "run the assembler skill"

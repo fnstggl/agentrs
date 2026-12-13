@@ -17,6 +17,8 @@ for idx in $idxs; do
   ( [ "${USE_RUN_INDEX:-1}" = 1 ] && export ARCH_RUN_INDEX="$idx"
     for try in 1 2 3 ${TRIES:-}; do
       "$HERE/run.sh" "$n" $task $C "$@" --system.run-id "arch_${n}_try$try" > "$SWM/results/swm3/arch/$n/run.log" 2>&1 && exit 0
+      # a run that stopped at its spend cap is NOT started again (it would get a fresh cap): its prefix is kept
+      grep -q "BudgetExceeded\|reached its .*cap\|cap \$[0-9.]* reached" "$SWM/results/swm3/arch/$n/run.log" && exit 3
       rm -rf "$SWM/results/swm3/arch/$n/clbench"
     done; exit 1 ) &
   sleep 2

@@ -478,3 +478,27 @@ def test_assembler_flags_contradiction_and_rolls_back(tmp_path: Any) -> None:
     assert "SWM_ASM_EOF" in cmd and ".swm_assembler/assembler.py" in cmd and ver == asm["active"]
     assert A.parse_output("<returncode>0</returncode>\n<output>\nnoise\n{\"predictions\": [1]}\n</output>") == {"predictions": [1]}
     assert A.parse_output("<returncode>1</returncode>\n<output>Traceback</output>") is None
+
+
+def test_system_runs_the_assembler_in_the_command_field(tmp_path: Any, monkeypatch: Any) -> None:
+    """Round 4: in a command environment the system's own first action carries the program in the field the
+    environment executes, not in the (longer) reasoning field."""
+    class Cmd(pydantic.BaseModel):
+        thought: str
+        command: str
+    cls = S.make_system_class(Base, Resp, Ev)
+    rep = lambda thought, command: json.dumps({"plan": "p", "uses": [], "thought": thought, "command": command})  # noqa: E731
+    code = "import json,sys\njson.load(sys.stdin)\nprint(json.dumps({'thought':'t','command':'echo DONE'}))\n"
+    fake = FakeLLM([rep("a very long thought " * 20, "ls"), rep("finish", "echo DONE"),
+                    [("assembler_set", {"code": code, "note": "n"})], "saved", rep("ok", "echo DONE")])
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", arch="assemble", code_skills="off")
+    sysm.llm._base = 0.0
+    sysm.respond(Q("year 1", "a", Cmd)); sysm.observe(Obs("<returncode>0</returncode>\n<output>files</output>", instance_complete=False))
+    sysm.respond(Q("year 1", "a", Cmd)); sysm.observe(Obs("Recorded. Composite score: 0.5"), Q("year 2", "b", Cmd))
+    if not sysm.stores.state["assembler"]["active"]:
+        pytest.skip("no sandbox here")
+    r = sysm.respond(Q("year 2", "b", Cmd))
+    assert r.metadata.get("assembler") and ".swm_assembler/assembler.py" in r.action.command and "SWM_ASM_EOF" not in r.action.thought
+    assert len(fake.calls) == 4                                   # no model call for the system's action

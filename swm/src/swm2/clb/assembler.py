@@ -26,7 +26,7 @@ import tempfile
 from typing import Any
 
 KEEP_REQUESTS = 4
-CODE_CHARS = 6000
+CODE_CHARS = 10000
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 
 
