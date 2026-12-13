@@ -1,0 +1,91 @@
+# CL-Bench `database_exploration`: does Haiku + SWM stores learn as it goes? (pre-registration)
+
+Written 2026-12-12 before any call on the `default` schedule; replaces an earlier DeepSeek draft of the same day
+(design changed by the user: Anthropic models, "do we learn as we go" first). Benchmark:
+github.com/pgasawa/continual-learning-bench at commit `5f8c50e` (Apache-2.0, arXiv 2606.05661), unmodified, inside
+the Colima VM (`experiments/swm3/clb/setup_vm.sh`, `live.sh`, `run_clb.py`). Adapter: `src/swm2/clb`, frozen at the
+commit that contains this file.
+
+## Questions
+1. (primary) Does the reward of Haiku + SWM stores rise over the stream relative to the same Haiku system without
+   memory?
+2. Does cheap Haiku + SWM approach or beat expensive Opus without it, on reward and on cost per instance?
+
+## Design: one task, schedule `default` (20 questions, a schema migration, 20 questions), canonical order, one run
+| | system | model | pass |
+|---|---|---|---|
+| A | `swm_cl`: map + knowledge + verified actions, written by the block learner after every instance, placed in context at the start of each instance | `claude-haiku-5-5` (executor and learner) | the runner's stateful run |
+| B | the same `swm_cl` | `claude-haiku-5-5` | the runner's built-in baseline (fresh system per instance) |
+| C | `plain_cl`: the same executor prompt and loop, no stores, no learner | `claude-opus-5-5` | one sequential run (it has no state, so one pass is its stateless result) |
+| B' (control, not an arm) | `plain_cl` | `claude-haiku-5-5` | one sequential run |
+
+Why B': checked before the run without any model call, the runner's baseline worker serves instances 21-40 from the
+ORIGINAL database and without the migration notice, while they are graded against post-migration answers. B is the
+benchmark's official stateless number, but in stage 2 it is not "the same environment without memory". B' is that:
+no memory, the live (migrated) database. C runs the same way as B', so C is compared with A and B' only.
+All arms: adaptive thinking (no `thinking` parameter), effort left at the model default (medium for both models),
+`max_tokens` 8000, through `swm2.llm_anthropic` (official SDK), every call in the track ledger under provider
+`anthropic`. Prices: platform.claude.com/docs/en/about-claude/pricing, checked today (Haiku 5.5 $0.10 / $0.50 per
+MTok, cache write $0.125, cache read $0.01; Opus 5.5 $4 / $20, $5, $0.20).
+Opus instances: all 40. The 3-instance estimate on the development fixture cost $0.324 ($0.108 per instance,
+about $4.3 for 40), below the $7 limit; had it been above, stream positions 1-10 and 21-30 would have been run.
+
+## Measures
+Per arm: mean reward (r_max = 1, so this is the normalised reward), accuracy, queries per question, tokens, cost,
+cost per instance. For Q1: the per-instance reward curves of A, B, B'; gain A-B (official) and A-B'; mean reward
+of the first third (instances 1-13) vs the last third (28-40), and per stage (1-20, 21-40); store growth per
+instance (map / knowledge / verified-action entries and tokens at the start of each instance); and reuse per
+instance, counted from the actions themselves: saved action templates that apply to an executed action (every
+fixed part of the template occurs in it, in order, white space ignored: the same test a template must pass against
+an executed action to be saved), map entities named in an action; plus the entries the executor cites in its `uses`
+field (self-report, reported separately). Final store content.
+
+## Reading rules (fixed now)
+- One run of 40 instances; per-instance reward is near-bimodal (0 when wrong), so a mean has a standard error of
+  about 0.07. Differences below 0.10 are "not distinguishable"; no significance claims.
+- "Learns as it goes" is supported if A - B' >= 0.10 overall AND A's last-third mean exceeds its first-third mean by
+  more than B' changes between the same thirds. If A - B' < 0.10 the answer is "not shown".
+- Skills "doing work" = later instances execute actions that a saved template applies to; the count is reported
+  whatever it is (in development it was 0 of 9 with whole-action skills, before templates were limited to pieces).
+  A count alone does not show that reward came from the skill; that would need an ablation, which is not run.
+- Q2: A "approaches" C if A's mean reward is within 0.10 of C's on the instances C ran; "beats" if higher by >= 0.10.
+- Floor: if A, B' and C are all below 0.10, report that the task is out of reach and stop.
+
+## Development (what was looked at)
+`default` was not run. A `seed` override is ignored by the task's variants, so other seeds are not valid;
+development used a hold-out fixture: questions 21-30 of `questions.json`, which the default schedule does not use
+(it takes the first 20 and the 20 post-migration ones), on the original database, no migration. So the database of
+stage 1 was seen in development; the migration was not. The adapter's prompts name no table, column, format or
+answer of the benchmark (`SYSTEM` in `system.py`, `INSTRUCTIONS` in `learner.py`), and the adapter never reads
+`query.metadata` (it carries the path of the live database file). Development results on the 10 hold-out questions
+(Haiku; n = 10, noisy): stateless 0.61 / 0.62, stateful 0.71 / 0.53 in two runs, with reward 0.84 in the last third
+of both stateful runs; the stateful failures after the first request were look-alike-format errors made with one
+query, which led to one generic caution each in the executor prompt and the learner instructions. An aborted DeepSeek development run (92 calls,
+$0.02) preceded the design change; nothing of it is reported as a result.
+
+## Budget
+Anthropic hard cap $15.00 for the whole task, enforced per run id: development <= $1.50; A+B `p3x_clb_m1_swm`
+$1.50; B' `p3x_clb_m1_plain_haiku` $1.00; C `p3x_clb_m1_plain_opus` $7.00. DeepSeek: $0.02 spent, no more.
+The repo's `icl` reference is not run unless budget is left at the end.
+
+## Round 2 (appended 2026-12-12, before the A2 run)
+Changes, all generic (`src/swm2/clb`, commit containing this paragraph): (1) KNOWLEDGE holds durable facts only;
+notes about single requests go to a scratch list of 8 with eviction; a write that overflows a budget is kept and a
+compaction session follows (oldest entries are evicted, and logged, only if that fails). (2) Change handling from
+evidence: a new sentence in a request saying the environment changed, or a verified piece that now errors, marks
+every map entry and piece STALE, requires one structure re-inspection before a final result in that request, and
+the learner rebuilds; an error on an action naming mapped entities marks those entries stale. (3) Skills are no
+longer written by the learner: pieces (runs of at least 8 tokens) are mined mechanically from the error-free
+actions of at least 2 different requests with positive feedback; an application = a later action containing the
+piece (the admitting test). Change handling was exercised only by unit tests: development (questions 21-30, no
+migration; one run: stateful 0.61, last third 0.91, 2 trivial pieces mined, 0 applications) cannot trigger a
+notice. **Check: one arm, A2** = the fixed system, Haiku 5.5, stateful pass only (`swm_cl_nb`), schedule `default`
+with `run_index` 1: the benchmark's own permutation shuffles the questions within each stage; the migration stays
+after instance 20 (checked without a model call). The default order was run once in round 1 and its traces were
+read to diagnose round 1, so the questions are no longer unseen; the prompts still name nothing of the task.
+Compared with round-1 A (0.597; stage 2 0.410), B' (0.320) and C (0.555), none re-run -- they ran in the other
+order, so per-instance pairing is by question id, and order effects are confounded with the fixes. Read-outs:
+stage-2 mean vs 0.410 and overall vs 0.597 (differences below 0.10 are "not distinguishable", one run each);
+piece applications per instance, and mean queries of instances that applied a piece vs those that had pieces and
+did not (descriptive: an application does not show that the piece caused anything). Cap $0.80
+(`p3x_clb_r2_a2`); round-2 Anthropic cap $3.00.

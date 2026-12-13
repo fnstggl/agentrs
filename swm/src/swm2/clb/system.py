@@ -1,0 +1,420 @@
+"""SWM as a Continual Learning Bench system (github.com/pgasawa/continual-learning-bench, ``src/interface.py``).
+
+``make_system_class(Base, Response, UsageEvent)`` returns a ``ContinualLearningSystem`` subclass (the benchmark's
+classes are passed in, so this module imports nothing of the benchmark and can be tested without it).
+
+What persists across task instances is ONLY the stores (``swm2.clb.stores``: map, knowledge, verified actions):
+  * ``respond(query)``: the executor (our ``LLMClient``) sees a generic system prompt, the rendered stores, and the
+    conversation of the CURRENT instance only (request, its own actions, their results). Earlier instances are not in
+    the context. The reply is one JSON object validated against ``query.response_schema``.
+  * ``observe(observation, next_query)``: the result is appended to the instance's conversation; when the instance
+    is complete, the episode (request, actions with results, final feedback -- what the agent saw, nothing else)
+    is queued and, every ``block`` instances, the block reasoning learner (``swm2.clb.learner``) rewrites the stores.
+    No session runs after the last instance of a run (``next_query is None``): nothing would be served from it.
+  * ``reset()``: the stores are wiped (a new empty store directory; the old one stays on disk as a record).
+
+The benchmark's stateless baseline (a fresh system / a reset per instance) is therefore the same executor with an
+empty memory and no learner call.
+
+Generic by construction: the adapter knows the interface (prompt, response schema, observation text, instance
+boundaries). It never reads ``query.metadata`` (which for some tasks carries environment handles), and its prompts
+name no task, schema or answer.
+"""
+from __future__ import annotations
+
+import itertools
+import json
+import os
+import re
+import time
+from pathlib import Path
+from typing import Any
+
+from .learner import run_block
+from .stores import KINDS, Stores, looks_like_error, verdict
+
+SYSTEM = """You are an agent that serves a long stream of requests in ONE persistent environment: the same systems,
+data and conventions underlie every request. A request is handled as a sequence of structured actions; after each
+action you are shown its result.
+
+Reply with ONE JSON object and nothing else:
+{reply_shape}
+"plan" comes first: one or two sentences on what you already know and what this action is for. "uses" lists the
+MEMORY entries this action relies on, as "map:<entry>", "knowledge:<entry>" or "piece:<name>" ([] when none).
+
+Rules:
+- Every exploratory action has a cost, and a wrong final result costs the most. Take the fewest actions that still
+  make you sure of the final result. Prefer one action that reveals a lot (the whole structure at once, a compound
+  lookup) to several narrow ones, and when you have what you need, finish.
+- MEMORY (below, when there is one) is what was learned from earlier requests in this environment. Use it instead
+  of re-discovering: do not inspect again what it already describes, and write your action with the VERIFIED PIECES
+  wherever one fits, exactly as written (they are known to work here; your own variant may not). RECENT NOTES are
+  about single requests: hints on what went wrong before, not facts.
+- An entry marked STALE describes the environment as it was before an observed change. Do not rely on it: one
+  action that re-inspects the current structure comes first, then proceed from what that shows.
+  If the request says the environment may have changed, or a result contradicts the memory, trust what you observe
+  now and re-check only what your next action depends on. Where the memory is silent, or says "unverified" or
+  "check", about a format, unit or encoding that your result depends on, check it first: one more action costs far
+  less than a wrong final result.
+- Give a final result in exactly the form the request asks for (a bare value when a value is asked)."""
+
+RETRY = ("Your reply could not be used ({why}). Reply with ONE JSON object with the fields described in the "
+         "system message and nothing else.")
+_counter = itertools.count()
+
+
+def reply_shape(schema: type) -> tuple[str, list[str]]:
+    props = schema.model_json_schema().get("properties", {})
+    fields = list(props)
+    lines = ['{"plan": "<text>", "uses": [<entries>], ' + ", ".join(f'"{f}": <{props[f].get("type", "value")}>' for f in fields) + "}"]
+    lines += [f'  "{f}": {props[f].get("description", "")}' for f in fields]
+    return "\n".join(lines), fields
+
+
+def continuation(prev: str, new: str) -> str:
+    """The lines of ``new`` that differ from ``prev`` (tasks repeat the whole request at every step)."""
+    if not prev or new == prev:
+        return ""
+    old = set(prev.splitlines())
+    diff = [ln for ln in new.splitlines() if ln.strip() and ln not in old]
+    return "\n".join(diff) if len(diff) <= 12 else new
+
+
+def reuse_of(steps: list[dict[str, Any]], start: dict[str, Any]) -> dict[str, Any]:
+    """What an instance's actions took from the memory it STARTED with, counted from the actions themselves: the
+    verified pieces contained in an executed action (``Stores.applied``: the test that admitted the piece), per
+    action, and the map entities named."""
+    per_action, ents = [], set()
+    for s in steps:
+        if s.get("skipped"):
+            continue
+        per_action.append(Stores.applied(s["action"], start["skills"]))
+        text = " ".join(str(v) for v in s["action"].values())
+        ents |= {k for k in start["map"] if re.search(r"(?<![A-Za-z0-9_])" + re.escape(k) + r"(?![A-Za-z0-9_])", text)}
+    return {"skills_applied": sorted({k for a in per_action for k in a}),
+            "skill_applications": sum(len(a) for a in per_action),
+            "actions_with_a_piece": sum(1 for a in per_action if a), "map_entities_named": sorted(ents)}
+
+
+# a sentence of a request that says the environment is no longer what it was (generic wording, any domain)
+_THING = r"(schema|environment|database|system|structure|data|contents?|api|interface|configuration|layout)"
+_AUX = r"(?:has|have|had|was|were|is|are|been|may have|might have|could have)"
+_MOVED = r"(?:changed|migrated|updated|modified|altered|restructured|replaced)"
+CHANGE_RE = re.compile(
+    rf"[^.\n]*\b{_THING}\b[^.\n]{{0,80}}\b{_AUX}\s+(?:\w+\s+){{0,2}}{_MOVED}\b[^.\n]*"
+    rf"|[^.\n]*\b(?:change|changes|migration|update)\s+(?:to|in|of)\s+(?:the\s+|your\s+)?(?:\w+\s+){{0,2}}{_THING}\b[^.\n]*",
+    re.I)
+INSPECT_FIRST = ("The environment was observed to change (see MEMORY). Before a final result, your first action in "
+                 "this request must re-inspect the CURRENT structure of the whole environment in one action (every "
+                 "entity with its fields), so that the memory can be rebuilt from it.")
+
+
+def change_notice(request: str, earlier: list[str]) -> str:
+    """A sentence of ``request`` announcing a change that no earlier request contained ("" when there is none)."""
+    old = "\n".join(earlier)
+    for m in CHANGE_RE.finditer(request):
+        sent = " ".join(m.group(0).split())
+        if sent and "?" not in sent and sent not in " ".join(old.split()):   # a question is not a notice
+            return sent
+    return ""
+
+
+def parse_only(spec: str) -> set[int] | None:
+    """"1-10,21-30" -> the 1-based stream positions to serve (None = all)."""
+    if not str(spec or "").strip():
+        return None
+    out: set[int] = set()
+    for part in str(spec).split(","):
+        a, _, b = part.strip().partition("-")
+        out |= set(range(int(a), int(b or a) + 1))
+    return out
+
+
+_TRANSIENT = re.compile(r"Error code: (5\d\d|429|408)|overloaded|Internal server error|timed? ?out|Connection|"
+                        r"HTTP (5\d\d|429|408)", re.I)
+
+
+class Retrying:
+    """The model client with patience: a call that fails with a transient provider error (5xx, 429, overload,
+    timeout, connection) after the client's own retries is repeated up to ``tries`` more times, 10 s, 20 s, 40 s ...
+    apart. A safeguard refusal (a classifier declining the request; stochastic false positives occur, and
+    claude-haiku-5-5 has no server-side fallback) is repeated up to ``refusal_tries`` times without waiting.
+    Anything else (a spend cap, a bad request) is raised at once. One 500 must not end a 40-instance run."""
+
+    def __init__(self, llm: Any, tries: int = 5, base_s: float = 10.0) -> None:
+        self._llm, self._tries, self._base = llm, tries, base_s
+        self.retries = 0
+        self.refusals = 0
+        self.refusal_tries = 3
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._llm, name)
+
+    def chat(self, *a: Any, **kw: Any) -> Any:
+        refused = 0
+        for k in range(self._tries + self.refusal_tries + 1):
+            try:
+                return self._llm.chat(*a, **kw)
+            except Exception as e:  # noqa: BLE001
+                if "model refused the request" in str(e) and refused < self.refusal_tries:
+                    refused += 1
+                    self.refusals += 1
+                    continue
+                if k >= self._tries or not _TRANSIENT.search(str(e)) or type(e).__name__ == "BudgetExceeded":
+                    raise
+                self.retries += 1
+                time.sleep(self._base * 2 ** k)
+
+
+def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bool = False,
+                      baseline: bool = True) -> type:
+    class SWMCLSystem(Base):  # type: ignore[misc, valid-type]
+        parallel_safe = False   # one process: the stores of an instance are a directory, and the VM is small
+        # the plain system has no state: one pass is its stateless result; ``baseline=False`` registers the full
+        # system without the runner's baseline pass (for a run whose stateless numbers already exist)
+        supports_baseline = baseline and not plain
+
+        def __init__(self, model: str = "claude-haiku-5-5", root: str = "", run_id: str = "p3x_clb_adhoc",
+                     cap_usd: float = 0.5, block: int = 1, thinking: str = "default", effort: str = "",
+                     only: str = "", map_budget: int = 3000, knowledge_budget: int = 1500,
+                     skills_budget: int = 1500, max_tokens: int = 4096,
+                     name: str = "plain_cl" if plain else "swm_cl") -> None:
+            self._name = name
+            self.block, self.learn_on, self.max_tokens = int(block), not plain, int(max_tokens)
+            self.only = parse_only(only)   # serve only these stream positions; the rest get the last final action
+            self._seen = 0                 # again, without a model call (they are not part of any result)
+            self._last_final: Any = None
+            self._fin: dict[str, set[str]] = {}     # field -> values seen in the action that completed an instance
+            self._nonfin: dict[str, set[str]] = {}  # field -> values seen in actions that did not
+            self._requests: list[str] = []
+            if str(model).startswith("claude-"):
+                from swm2.llm_anthropic import AnthropicChat
+                self.llm: Any = AnthropicChat(model, run_id=run_id, run_cap_usd=float(cap_usd), effort=effort or None,
+                                               cache_last=True)
+            else:
+                from swm.llm import LLMClient
+                think = {"default": None, "on": True, "off": False}[str(thinking)]
+                self.llm = LLMClient(model, run_id=run_id, run_cap_usd=float(cap_usd), thinking=think,
+                                     effort=effort or None)
+            self.llm = Retrying(self.llm)
+            self.model_id = f"{self.llm.provider}/{self.llm.model}"
+            self.base = Path(root or os.path.join(os.path.expanduser("~"), "swm", "runs", "clb", run_id))
+            self.budgets = {"map": map_budget, "knowledge": knowledge_budget, "skills": skills_budget}
+            self.stores: Stores = None  # type: ignore[assignment]
+            self.learn_log: list[dict[str, Any]] = []
+            self._new_stores()
+            self._clear_instance()
+
+        # ------------------------------------------------------------------ state
+        def _new_stores(self) -> None:
+            d = self.base / f"stores_{time.strftime('%Y%m%dT%H%M%S')}_{os.getpid()}_{next(_counter):04d}"
+            self.stores = Stores(d, self.budgets)
+            self.learn_log = []
+            self.instance_log: list[dict[str, Any]] = []
+
+        def _clear_instance(self) -> None:
+            self._iid: Any = None
+            self._messages: list[dict[str, Any]] = []
+            self._steps: list[dict[str, Any]] = []
+            self._request = ""
+            self._last_prompt = ""
+            self._pending_obs: str | None = None
+            self._skip = False
+            self._cited: list[str] = []
+            self._start: dict[str, Any] = {k: {} for k in KINDS}
+            self._start_counts: dict[str, Any] = {}
+            self._events: list[str] = []
+            self._must_inspect = False
+
+        def reset(self) -> None:
+            self._new_stores()
+            self._clear_instance()
+
+        @property
+        def name(self) -> str:
+            return self._name
+
+        # ------------------------------------------------------------------ usage
+        def _usage(self, u: Any, call_type: str) -> None:
+            self.record_usage_event(UsageEvent(
+                call_type=call_type, model=self.model_id, provider=self.llm.provider,
+                input_tokens=u.prompt_tokens, output_tokens=u.completion_tokens,
+                total_tokens=u.prompt_tokens + u.completion_tokens, reasoning_tokens=u.reasoning_tokens,
+                cached_input_tokens=u.cached_tokens, cost_usd=u.cost_usd, pricing_source="swm ledger price table",
+                metadata={"calls": u.calls}))
+
+        # ------------------------------------------------------------------ act
+        def respond(self, query: Any) -> Any:
+            shape, fields = reply_shape(query.response_schema)
+            prompt = query.prompt or "(no content)"
+            if self._iid is None or query.instance_id != self._iid:
+                self._clear_instance()
+                self._iid = query.instance_id
+                self._request = prompt
+                self._seen += 1
+                self._skip = bool(self.only is not None and self._seen not in self.only and self._last_final is not None)
+                if self.learn_on and not self.stores.empty():   # evidence of change 1: the request says so
+                    said = change_notice(prompt, self._requests)
+                    if said:
+                        self.stores.mark_changed(self._seen, f"the request said: {said}", everything=True)
+                        self._events.append("change:notice")
+                self._requests = (self._requests + [prompt])[-3:]
+                ch = self.stores.state.get("change")
+                self._must_inspect = bool(ch and not ch["inspected"])
+                self._start = {k: json.loads(json.dumps(self.stores.state[k])) for k in KINDS}
+                self._start_counts = self.stores.counts()
+                memory = self.stores.render()
+                system = SYSTEM.format(reply_shape=shape) + ("\n\n" + memory if memory else "") + (
+                    "\n\n" + INSPECT_FIRST if self._must_inspect else "")
+                self._messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+                self._memory_tokens = len(memory) // 4
+            else:
+                parts = []
+                if self._pending_obs is not None:
+                    parts.append(f"RESULT of your last action:\n{self._pending_obs}")
+                cont = continuation(self._last_prompt, prompt)
+                if cont:
+                    parts.append(cont)
+                self._messages.append({"role": "user", "content": "\n\n".join(parts) or prompt})
+            self._pending_obs, self._last_prompt = None, prompt
+            if self._skip:   # an instance outside ``only``: closed with the previous final action, no model call
+                self._steps.append({"action": self._last_final.model_dump(), "plan": "", "obs": "", "skipped": True})
+                return Response(action=self._last_final, metadata={"system_type": self._name, "skipped": True})
+
+            action, why, obj = None, "", {}
+            for _ in range(3):
+                msgs = self._messages + ([{"role": "user", "content": RETRY.format(why=why)}] if why else [])
+                try:
+                    res = self.llm.chat(msgs, purpose="act", max_tokens=self.max_tokens, json_mode=True,
+                                        meta={"instance": str(query.instance_id), "step": len(self._steps)})
+                except Exception as e:  # noqa: BLE001 -- the runner recognises this prefix as a system failure
+                    raise RuntimeError(f"LLM call failed: {e}") from e
+                self._usage(res.usage, "completion")
+                try:
+                    from swm.llm import extract_json
+                    obj = extract_json(res.text)
+                    if not isinstance(obj, dict):
+                        raise ValueError("not a JSON object")
+                    action = query.response_schema.model_validate({f: obj[f] for f in fields if f in obj})
+                    if self._must_inspect and not self._steps and self._is_final(action.model_dump()) \
+                            and "inspect_forced" not in self._events:
+                        self._events.append("inspect_forced")   # a final result before any look at the changed world
+                        why, action = "the environment changed: " + INSPECT_FIRST, None
+                        continue
+                    break
+                except Exception as e:  # noqa: BLE001
+                    why = f"{type(e).__name__}: {str(e)[:200]}"
+            if action is None:
+                raise RuntimeError(f"LLM call failed: no usable reply after 3 attempts ({why})")
+            shown = {f: obj[f] for f in ["plan", *fields] if f in obj}
+            self._messages.append({"role": "assistant", "content": json.dumps(shown, ensure_ascii=False)})
+            self._steps.append({"action": action.model_dump(), "plan": str(obj.get("plan", ""))[:400], "obs": ""})
+            self._last_action = action
+            uses = obj.get("uses") if isinstance(obj.get("uses"), list) else []
+            self._cited += [str(x) for x in uses][:12]
+            return Response(action=action, metadata={"system_type": self._name, "model": self.model_id,
+                                                     "memory_tokens": self._memory_tokens,
+                                                     "stores_t": self.stores.state["t"]})
+
+        def _is_final(self, a: dict[str, Any]) -> bool:
+            """Does this action look like those that completed earlier instances? (a field whose value was the same
+            in every completing action and never occurred in another one)"""
+            return any(len(v) == 1 and str(a.get(f)) in v and not (v & self._nonfin.get(f, set()))
+                       for f, v in self._fin.items()) and bool(self._nonfin)
+
+        def _evidence(self, step: dict[str, Any], obs: str) -> None:
+            """Evidence of change 2: an action built on the memory fails. A verified piece that now errors means the
+            environment is no longer the one it was verified in; an error on an action naming mapped entities makes
+            those entries suspect."""
+            if not looks_like_error(obs):
+                return
+            st = self.stores
+            pieces = [k for k in Stores.applied(step["action"], self._start["skills"])
+                      if not self._start["skills"][k].get("stale")]
+            text = " ".join(str(v) for v in step["action"].values())
+            ents = [k for k, e in self._start["map"].items() if not e.get("stale")
+                    and re.search(r"(?<![A-Za-z0-9_])" + re.escape(k) + r"(?![A-Za-z0-9_])", text)]
+            why = f"an action failed: {' '.join(obs.split())[:160]}"
+            if pieces:
+                st.mark_changed(self._seen, f"verified piece(s) {pieces} now fail; {why}", everything=True)
+                self._events.append("change:piece_error")
+            elif ents:
+                st.mark_changed(self._seen, why, everything=False, entities=ents)
+                self._events.append("suspect:" + ",".join(ents))
+
+        # ------------------------------------------------------------------ learn
+        def observe(self, observation: Any, next_query: Any = None) -> None:
+            content = str(getattr(observation, "content", "") or "")
+            meta = getattr(observation, "metadata", None) or {}
+            complete = bool(getattr(observation, "instance_complete", True))
+            if "instance_complete" in meta and complete:
+                complete = bool(meta["instance_complete"])
+            if not complete:
+                if self._steps:
+                    self._steps[-1]["obs"] = content
+                    for f, v in self._steps[-1]["action"].items():
+                        self._nonfin.setdefault(f, set()).add(str(v))
+                    if self.learn_on and not self._skip:
+                        self._evidence(self._steps[-1], content)
+                    ch = self.stores.state.get("change")
+                    if ch and not ch["inspected"] and not looks_like_error(content):
+                        ch["inspected"] = True
+                self._pending_obs = content
+                return
+            st = self.stores.state
+            skipped = self._skip
+            if not skipped:
+                self._last_final = getattr(self, "_last_action", None)
+                if self._steps:
+                    for f, v in self._steps[-1]["action"].items():
+                        if len(str(v)) <= 24:
+                            self._fin.setdefault(f, set()).add(str(v))
+            # what this instance started with and what it took from it (kept for the report; the learner never sees it)
+            kinds = {"map": "map", "knowledge": "knowledge", "skill": "skills", "piece": "skills"}
+            cited = sorted({c for c in self._cited if ":" in c and c.split(":", 1)[1].strip() in
+                            self._start.get(kinds.get(c.split(":", 1)[0].strip(), ""), {})})
+            row = {"t": self._seen, "instance_id": str(self._iid), "skipped": skipped, "actions": len(self._steps),
+                   "feedback": " ".join(content.split())[:200],
+                   "verdict": verdict(content), "events": self._events,
+                   "memory_at_start": {k: len(self._start[k]) for k in KINDS},
+                   "store_tokens_at_start": (self._start_counts or {}).get("tokens", {}),
+                   "stale_at_start": (self._start_counts or {}).get("stale", {}),
+                   "memory_tokens_at_start": getattr(self, "_memory_tokens", 0), "cited": cited,
+                   **reuse_of(self._steps, self._start)}
+            with (self.stores.root / "instances.jsonl").open("a") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            self.instance_log.append(row)
+            if skipped or not self.learn_on:
+                self._clear_instance()
+                return
+            t = len(st["episodes"]) + len(st["pending"]) + 1
+            if verdict(content) is True:    # skills: pieces shared by the actions of several confirmed requests
+                row["pieces_admitted"] = self.stores.add_verified(t, self._steps)
+            st["pending"].append({"t": t, "request": self._request, "steps": self._steps, "feedback": content})
+            self._clear_instance()
+            if next_query is not None and len(st["pending"]) >= self.block:
+                block = list(st["pending"])
+                summary = run_block(self.stores, self.llm, block, max_tokens=self.max_tokens)
+                self.learn_log.append(summary)
+                for u in summary["usage_attempts"]:
+                    self._usage(_U(u), "learn")
+            else:
+                self.stores.save()
+
+        def get_run_artifacts(self) -> dict[str, Any]:
+            return {"artifact_type": self._name, "model": self.model_id, "stores_dir": str(self.stores.root),
+                    "stores": self.stores.export(), "learn_sessions": self.learn_log,
+                    "instances": self.instance_log, "transient_retries": self.llm.retries,
+                    "refusals_retried": self.llm.refusals,
+                    "llm_total": self.llm.total.as_dict()}
+
+    return SWMCLSystem
+
+
+class _U:
+    def __init__(self, d: dict[str, Any]) -> None:
+        self.__dict__.update(d)
+
+
+__all__ = ["CHANGE_RE", "SYSTEM", "change_notice", "continuation", "make_system_class", "parse_only", "reply_shape",
+           "reuse_of"]
