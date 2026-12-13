@@ -97,6 +97,9 @@ def summarize(d: Path) -> dict:
         out["code"] = [{"t": x["t"], "reward": rew.get(x["t"], {}).get("reward"), "outcome_seen": x.get("outcome"),
                         "steps": x["actions"], "skills_available": x.get("code_skills_available", 0),
                         "skills_called": len(x.get("code_skills_called", [])),
+                        "called_unedited": len(x.get("code_skills_called_unedited", [])),
+                        "called_after_edit": len(x.get("code_skills_called_after_edit", [])),
+                        "new_data_lines": x.get("new_data_lines", 0),
                         "new_code_lines": x.get("new_code_lines", 0), "inline_code_lines": x.get("inline_code_lines", 0),
                         "files_written": x.get("files_written", 0), "scripts_run": x.get("scripts_run", 0),
                         "act_calls": x.get("act_usage", {}).get("calls"),
@@ -115,7 +118,9 @@ def summarize(d: Path) -> dict:
         if art.get("stores", {}).get("code") is not None:
             out["code_registry"] = [{"lines": e["lines"], "status": e["status"], "verified_t": e["t"],
                                      "outcomes": [round(o[1], 3) for o in e["outcomes"]], "calls": e["calls"],
-                                     "documented": bool(e.get("text")), "doc_by_learner": bool(e.get("doc_by_learner"))}
+                                     "documented": bool(e.get("text")), "doc_by_learner": bool(e.get("doc_by_learner")),
+                                     "n_args": len((e.get("signature") or {}).get("args", [])),
+                                     "n_reads": len((e.get("signature") or {}).get("reads", []))}
                                     for e in art["stores"]["code"].values()]
     if inst and art.get("stores", {}).get("episodes") is not None:
         stf = art["stores"]
@@ -181,10 +186,11 @@ def show(o: dict) -> None:
     if "code" in o:
         print(" code summary:", json.dumps(o["code_summary"]))
         print(" registry:", json.dumps(o.get("code_registry")))
-        print(" t: reward (seen) | steps | skills available, called | new code lines (+inline), files, scripts | act tokens in/out | events")
+        print(" t: reward (seen) | steps | skills available, called (unedited/after edit) | new code lines (+inline; data), files, scripts | act tokens in/out | events")
         for c in o["code"]:
-            print(f"   {c['t']:2d}: {c['reward']} ({c['outcome_seen']}) | {c['steps']} | {c['skills_available']}, {c['skills_called']} | "
-                  f"{c['new_code_lines']} (+{c['inline_code_lines']}), {c['files_written']}, {c['scripts_run']} | "
+            print(f"   {c['t']:2d}: {c['reward']} ({c['outcome_seen']}) | {c['steps']} | {c['skills_available']}, {c['skills_called']} "
+                  f"({c['called_unedited']}/{c['called_after_edit']}) | "
+                  f"{c['new_code_lines']} (+{c['inline_code_lines']}; {c['new_data_lines']}), {c['files_written']}, {c['scripts_run']} | "
                   f"{c['act_input_tokens']}/{c['act_output_tokens']} | {c['events']}")
     if "reuse" in o:
         print(" stores final:", {k: o["stores_final"][k] for k in ("tokens", "entries", "stale", "changes")})

@@ -40,15 +40,15 @@ json.dump(q[20:30], open("data/database_exploration/questions_dev.json", "w"), i
 PY
 # sales_prediction: the task's small host-side dependencies (its Docker image is pulled separately: `docker pull`),
 # and a development schedule derived from the default one ON THE VM (2 stages x 2 instances, id "dev_gen": no frozen
-# corpus exists for that id, so the task GENERATES a world from --task.seed instead of loading the benchmark's).
+# (3 per stage since round 4) corpus exists for that id, so the task GENERATES a world from --task.seed instead of loading the benchmark's).
 uv pip install --quiet --python "$VENV/bin/python" "mini-swe-agent==2.2.4" numpy pyyaml jinja2
 "$VENV/bin/python" -I - <<'PY'
 import json
 d = json.load(open("src/tasks/sales_prediction/schedules/default.json"))
-d.update(id="dev_gen", display_name="Development (generated world, 4 instances)", tags=["dev"])
+d.update(id="dev_gen", display_name="Development (generated world, 6 instances)", tags=["dev"])
 d["stages"] = d["stages"][:2]
 for s in d["stages"]:
-    s["schedule"]["num_instances"] = 2
+    s["schedule"]["num_instances"] = 3
 d["run_defaults"].update(runs=1, max_workers=1)
 try:   # the frozen default corpus was built with options the current generator no longer takes: keep the known ones
     import dataclasses
@@ -59,6 +59,18 @@ try:   # the frozen default corpus was built with options the current generator 
 except Exception as e:
     print("dev_gen: generator options not filtered:", e)
 json.dump(d, open("src/tasks/sales_prediction/schedules/dev_gen.json", "w"), indent=1)
+PY
+# blind_spectrum_monitoring: a smoke-test schedule derived from the default one ON THE VM: no frozen corpus (the
+# scans are drawn from other seeds), 2 scans per stage. The channel layout of the variants is the benchmark's own.
+"$VENV/bin/python" -I - <<'PY'
+import json
+d = json.load(open("src/tasks/blind_spectrum_monitoring/schedules/default.json"))
+d.update(id="dev_gen", display_name="Smoke test (seed-driven scans, 6 instances)", tags=["dev"])
+for i, s in enumerate(d["stages"]):
+    s["schedule"].pop("corpus_id", None)
+    s["schedule"].update(num_instances=2, seed=9100 + i)
+d["run_defaults"].update(runs=1, max_workers=1)
+json.dump(d, open("src/tasks/blind_spectrum_monitoring/schedules/dev_gen.json", "w"), indent=1)
 PY
 if [ ! -f data/database_exploration/products.db ] || [ ! -f data/database_exploration/products_drifted.db ]; then
     "$VENV/bin/python" -m src.cli setup database_exploration

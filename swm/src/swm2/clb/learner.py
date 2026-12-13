@@ -58,12 +58,8 @@ You write three stores:
   {notes_max} notes are kept, the oldest is dropped automatically, so a note costs nothing. When a later request
   settles what a note left open, write the settled fact to KNOWLEDGE. Never put the outcome of a single request
   into KNOWLEDGE.
-Two more stores are kept by the system itself; you cannot add to or delete from them and need not repeat them:
-VERIFIED PIECES (text shared by actions that worked in several requests) and CODE SKILLS (files the agent wrote in
-its persistent workspace that ran and preceded a good outcome, with their outcomes so far). For a CODE SKILL you
-can write the description the agent is shown -- skill_doc(path, text): what the file does, its inputs and outputs,
-how to call it, and its known limits, in one or two lines. Do this whenever a skill is new, changed, or FLAGGED
-(then say what in it probably caused the worse outcome and what to repair, as far as the material shows).
+A fourth store, VERIFIED PIECES (text shared by actions that worked in several requests), is kept by the system
+itself; you cannot edit it and need not repeat it.{code_note}
 
 How to work:
 - Go through the block action by action: what did the agent have to find out by exploring? Each such thing belongs
@@ -90,6 +86,13 @@ How to work:
 
 At most {max_writes} writes in this session; issue several tool calls in one turn. When finished, reply with a
 one-line summary and no tool call."""
+
+CODE_NOTE = """
+So is CODE SKILLS: files the agent wrote in its persistent workspace that ran and preceded a good outcome, with
+their outcomes so far. For a CODE SKILL you can write the description the agent is shown -- skill_doc(path, text):
+what the file does, its arguments and the data files it reads, its output, how to call it, and its known limits,
+in one or two lines. Do this whenever a skill is new, changed, or FLAGGED (then say what in it probably caused the
+worse outcome and what to repair, as far as the material shows)."""
 
 COMPACT = """You maintain the persistent MEMORY of an agent that serves a long stream of requests in one
 environment (see the stores below). The {kinds} store(s) are OVER their token budget. Your only job now: bring
@@ -230,10 +233,10 @@ class MemoryTools:
                  {"key": "short topic name", "text": "the complete entry"}, self.know_set),
             spec("know_del", "Delete a KNOWLEDGE entry.", {"key": "topic name"}, self.know_del),
             spec("note_add", "Add a short note about a single request (the oldest notes are dropped automatically).",
-                 {"text": "the note, at most two sentences"}, self.note_add),
+                 {"text": "the note, at most two sentences"}, self.note_add)] + ([] if not getattr(self.stores, "code_on", True) else [
             spec("skill_doc", "Set the description of a registered CODE SKILL.",
                  {"path": "the skill's path as listed", "text": "what it does, inputs, outputs, how to call, limits"},
-                 self.skill_doc)]
+                 self.skill_doc)])
 
 
 def _session(stores: Stores, llm: Any, instr: str, material: str, t: int, *, max_turns: int, max_tool_calls: int,
@@ -282,7 +285,8 @@ def run_block(stores: Stores, llm: Any, block: list[dict[str, Any]], *, max_turn
     t = block[-1]["t"]
     rebuilding = bool(stores.n_stale()["map"])
     material = build_material(stores, block)
-    instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX)
+    instr = INSTRUCTIONS.format(max_writes=max_writes + (12 if rebuilding else 0), notes_max=NOTES_MAX,
+                                code_note=CODE_NOTE if getattr(stores, "code_on", True) else "")
     before = copy.deepcopy({k: st[k] for k in KINDS})
     rep, history, attempt, usages = _session(
         stores, llm, instr, material, t, max_turns=max_turns + (2 if rebuilding else 0), max_tool_calls=max_tool_calls + 12,

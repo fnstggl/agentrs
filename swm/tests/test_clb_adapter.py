@@ -283,3 +283,49 @@ def test_a_changed_reply_form_is_announced(tmp_path: Any, monkeypatch: Any) -> N
     asked = fake.calls[1][1][-1]["content"]
     assert "different form" in asked and '"items"' in asked and "Provide the table" in asked    # the nested schema is shown
     assert "items" in fake.calls[2][1][-1]["content"] and "Field required" in fake.calls[2][1][-1]["content"]
+
+
+def test_unedited_calls_are_counted_apart_from_edit_then_run() -> None:
+    from swm2.clb import codeskills as cs
+    skill = "import sys, json\nBASE = json.load(open('base.json'))\ny0 = int(sys.argv[1])\nprint(y0, BASE)\n"
+    st: dict[str, Any] = {}
+    ic = cs.InstanceCode({})
+    ic.action(f"cat <<'EOF' > f.py\n{skill}EOF", True, {})
+    ic.action("python3 f.py 2027", True, {})
+    assert cs.settle(st, ic, 1, 0.5) == {"registered": ["f.py"]}
+    assert st["code"]["f.py"]["signature"] == {"args": ["argv[1]"], "reads": ["base.json"]}
+    assert "arguments: argv[1]; reads: base.json" in cs.line("f.py", st["code"]["f.py"])
+    ic = cs.InstanceCode(st["code"])                      # new data, same code: an unedited call
+    ic.action("cat <<'EOF' > base.json\n{\"a\": 1}\nEOF", True, st["files"])
+    ic.action("python3 f.py 2028", True, st["files"])
+    assert ic.clean_calls == {"f.py"} and ic.edited_calls == set() and ic.new_lines == 0 and ic.data_lines == 1
+    cs.settle(st, ic, 2, 0.6)
+    ic = cs.InstanceCode(st["code"])                      # code rewritten, then run: edit-then-run
+    ic.action(f"cat <<'EOF' > f.py\n{skill}print('more')\nEOF\npython3 f.py 2029", True, st["files"])
+    assert ic.edited_calls == {"f.py"} and ic.clean_calls == set() and ic.new_lines == 1
+    fixed = "B = {'a': 120}\nG = 1.08\nprint(B['a'] * G)\n"
+    assert cs.values_only_edit(fixed, fixed.replace("120", "133").replace("1.08", "1.11"))
+    assert not cs.values_only_edit(fixed, skill) and not cs.values_only_edit(fixed, fixed)
+    assert "takes NO inputs yet" in cs.line("g.py", {"lines": 3, "t": 1, "outcomes": [[1, 0.5]], "calls": [], "status": "ok",
+                                                     "text": "d", "signature": cs.signature(fixed)})
+
+
+def test_code_skills_can_be_switched_off(tmp_path: Any, monkeypatch: Any) -> None:
+    cls = S.make_system_class(Base, Resp, Ev)
+    act = lambda c: json.dumps({"plan": "p", "uses": [], "thought": "t", "command": c})  # noqa: E731
+    fake = FakeLLM([act("cat <<'EOF' > m.py\nprint(4)\nEOF"), act("python3 m.py"), act("echo DONE"), "nothing",
+                    act("echo DONE")])
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", lambda *a, **k: fake)
+    sysm = cls(model="ds-flash", root=str(tmp_path), run_id="t", code_skills="off")
+    rc = "<returncode>0</returncode>\n<output>\n4\n</output>"
+    for _ in range(2):
+        sysm.respond(Q("year 1", "y1", Cmd))
+        sysm.observe(Obs(rc, instance_complete=False))
+    sysm.respond(Q("year 1", "y1", Cmd))
+    sysm.observe(Obs("Recorded. Composite score: 0.52."), Q("year 2", "y2", Cmd))
+    row = sysm.instance_log[-1]
+    assert "code_events" not in row and sysm.stores.state["code"] == {} and row["new_code_lines"] == 1   # still counted
+    assert "CODE SKILLS" not in fake.calls[0][1][0]["content"] and "skill_doc" not in fake.calls[3][1][0]["content"]
+    sysm.respond(Q("year 2", "y2", Cmd))
+    assert "CODE SKILLS" not in fake.calls[-1][1][0]["content"]
