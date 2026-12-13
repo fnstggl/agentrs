@@ -329,3 +329,16 @@ def test_code_skills_can_be_switched_off(tmp_path: Any, monkeypatch: Any) -> Non
     assert "CODE SKILLS" not in fake.calls[0][1][0]["content"] and "skill_doc" not in fake.calls[3][1][0]["content"]
     sysm.respond(Q("year 2", "y2", Cmd))
     assert "CODE SKILLS" not in fake.calls[-1][1][0]["content"]
+
+
+def test_learner_can_have_its_own_thinking_client(tmp_path: Any, monkeypatch: Any) -> None:
+    made = []
+
+    def client(model: str, **k: Any) -> FakeLLM:
+        made.append(k.get("thinking"))
+        return FakeLLM([])
+    import swm.llm
+    monkeypatch.setattr(swm.llm, "LLMClient", client)
+    sysm = S.make_system_class(Base, Resp, Ev)(model="ds-flash", root=str(tmp_path), run_id="t", thinking="off",
+                                               learner_thinking="on")
+    assert made == [False, True] and sysm.learner_llm is not None and sysm.learner_llm is not sysm.llm

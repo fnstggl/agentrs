@@ -198,7 +198,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
 
         def __init__(self, model: str = "claude-haiku-5-5", root: str = "", run_id: str = "p3x_clb_adhoc",
                      cap_usd: float = 0.5, block: int = 1, thinking: str = "default", effort: str = "",
-                     only: str = "", code_skills: str = "on", map_budget: int = 3000, knowledge_budget: int = 1500,
+                     only: str = "", code_skills: str = "on", learner_thinking: str = "", map_budget: int = 3000, knowledge_budget: int = 1500,
                      skills_budget: int = 1500, max_tokens: int = 4096,
                      name: str = "plain_cl" if plain else "swm_cl") -> None:
             self._name = name
@@ -216,11 +216,20 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
                 from swm2.llm_anthropic import AnthropicChat
                 self.llm: Any = AnthropicChat(model, run_id=run_id, run_cap_usd=float(cap_usd), effort=effort or None,
                                                cache_last=True)
+                self.llm._fallbacks = False   # no server-side model fallback on a refusal: a refused request is
+                #                               repeated as it is (Retrying) and otherwise ends the run
             else:
                 from swm.llm import LLMClient
                 think = {"default": None, "on": True, "off": False}[str(thinking)]
                 self.llm = LLMClient(model, run_id=run_id, run_cap_usd=float(cap_usd), thinking=think,
                                      effort=effort or None)
+            # the learner may think where the executor does not (OpenAI-compatible providers only): its own client,
+            # same model, same run id and cap
+            self.learner_llm: Any = None
+            if learner_thinking and not str(model).startswith("claude-"):
+                from swm.llm import LLMClient as _LC
+                self.learner_llm = Retrying(_LC(model, run_id=run_id, run_cap_usd=float(cap_usd),
+                                                thinking={"on": True, "off": False}[str(learner_thinking)]))
             self.llm = Retrying(self.llm)
             self.model_id = f"{self.llm.provider}/{self.llm.model}"
             self.base = Path(root or os.path.join(os.path.expanduser("~"), "swm", "runs", "clb", run_id))
@@ -474,7 +483,7 @@ def make_system_class(Base: type, Response: type, UsageEvent: type, *, plain: bo
             self._clear_instance()
             if next_query is not None and len(st["pending"]) >= self.block:
                 block = list(st["pending"])
-                summary = run_block(self.stores, self.llm, block, max_tokens=self.max_tokens)
+                summary = run_block(self.stores, self.learner_llm or self.llm, block, max_tokens=self.max_tokens)
                 self.learn_log.append(summary)
                 for u in summary["usage_attempts"]:
                     self._usage(_U(u), "learn")
