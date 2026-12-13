@@ -1,0 +1,95 @@
+# swm3/arch: fast evaluation loop and architecture changes on `deepseek-flash` (2026-12-13)
+
+Executor and learner `deepseek-flash` everywhere (executor thinking off unless stated, learner thinking on). Code:
+`src/swm2/clb/` (switches in `arch=`; with no switch the system is the CL-Bench round-6 one), `experiments/swm3/arch/`.
+Pre-registration of the confirmation: `PREREG.md`. Count-only summaries: `dev_bsm.json`, `dev_db.json`,
+`dev_drift.json`, `confirm.json`. Traces are git-ignored.
+
+## 1. The fast loop
+| piece | what it does | wall-clock |
+|---|---|---|
+| `replay.py --dry` | recorded run replayed through the real adapter code, no model call: when sessions would run, material size | 1 s for 40 instances |
+| `replay.py` | same with the real learner (no executor calls): sessions, tokens, cost, coverage of identifiers later instances used, contradicted entries | 7-11 min for 40 database instances (39 / 19 sessions, other jobs running) |
+| `check.sh <arm> db` | an arm on the 10 hold-out database questions (21-30), 3 repetitions concurrently, cached per arm | 3.5-7 min |
+| `check.sh <arm> drift` | 5 + 5 hold-out questions around a migration of our own design (not the benchmark's), 4 runs concurrently | 4-7 min |
+| `check.sh <arm> bsm` | 36 scans in each of 3 generated worlds with their own channel grids, concurrently | 11-18 min (2 min for the plain arm); the reasoning learner is the time |
+| `compare.py` | pairs cached arms run by run: learning curve mean ± spread, paired difference, sessions, cost | 1 s |
+The database checks answer in minutes; the spectrum check does not reach "minutes" with a learner session every 2 scans.
+
+## 2. Changes tried (dev fixtures; mean reward, difference to the current system on the same fixtures)
+| change (switch) | task | runs | reward | vs current | learner sessions / run | cost / instance | verdict |
+|---|---|---|---|---|---|---|---|
+| current system | spectrum | 3 x 36 | 0.467 ± 0.084 | | 17 | $0.0033 | (plain: 0.344) |
+| system-kept statistics per recurring thing (`evidence`) | spectrum | 3 x 36 | 0.487 | +0.020 (3/3 worlds, s.e. 0.006) | 17, 18 of 51 empty | $0.0046 | small; a third of its sessions were lost (below) |
+| + executor reasoning | spectrum | 3 x 36 | 0.509 | +0.043 (2/3) | 17 | $0.0073 | not separated from noise |
+| + standing result, first wording (`standing`) | spectrum | 3 x 36 | 0.483 | +0.017 (1/3) | 17, 23 of 51 empty | $0.0043 | slower early, higher late (last block 0.61 vs 0.49) |
+| + standing result, second wording + learner reply room (`budget`) | spectrum | 3 x 36 | 0.531 ± 0.069 | **+0.065 (3/3, s.e. 0.006)** | 17, none empty | $0.0068 | best on dev; taken to the confirmation, where it FAILED (section 3) |
+| current system | database | 6 x 10 | 0.649 ± 0.083 (48/60 right) | | 9 | $0.0031 | |
+| executor reasoning (`thinking on`) | database | 6 x 10 | 0.719 ± 0.030 (55/60) | +0.070 (3/6, s.e. 0.036) | 9 | $0.0040 | not confirmed: -0.033 on the migration fixture (4 runs) |
+| graded-use counts + open questions (`support,open`) | database | 3 x 10 | 0.673 | +0.029 (s.e. 0.062) | 9 | $0.0040 | not distinguishable |
+| the two together | database / migration | 3 x 10 / 4 x 10 | 0.718 / 0.658 | +0.073 (3/3) / +0.038 (2/4) | 9 | $0.0043 | positive in both, within noise |
+| reviewed final result, up to 2 checks (`review`) | database | 3 x 10 | 0.556 | -0.089 (0/3) | 9 | $0.0059 | dropped: checks nearly every result, +1.5 queries |
+| `support,open,review`, one selective check | database / migration | 3 x 10 / 4 x 10 | 0.520 / 0.610 | -0.124 (0/3) / -0.010 | 9 | $0.0057 | dropped |
+| surprise trigger + dedup + reply room, executor reasoning (`trigger,dedup,budget`) | database | 3 x 10 | 0.771 ± 0.065 (28/30) | +0.127 vs current (3/3), +0.051 vs reasoning alone | 8.7 | $0.0036 | best database arm; components not separated; no session saved online |
+| surprise trigger + dedup, OFFLINE replay of the recorded 40-instance run | database | 1 | (no reward) | coverage 0.937 vs 0.889 | 19 vs 39 (-51%), learner cost -44% | | call reduction shown offline only |
+
+Learning curves, spectrum dev (reward by blocks of 6 scans, mean ± spread over the 3 worlds): current 0.37±0.10,
+0.46±0.10, 0.47±0.11, 0.49±0.09, 0.51±0.07, 0.49±0.06; `evidence,standing,budget` 0.41±0.10, 0.51±0.13, 0.55±0.08,
+0.56±0.05, 0.57±0.06, 0.58±0.05. Database dev (blocks of 2 questions): current 0.49±0.24, 0.47±0.13, 0.59±0.22,
+0.77±0.17, 0.92±0.02; executor reasoning 0.58±0.09, 0.49±0.12, 0.73±0.13, 0.87±0.03, 0.92±0.02; trigger arm 0.51±0.24,
+0.74±0.24, 0.83±0.03, 0.86±0.02, 0.91±0.02.
+
+Findings from reading the runs:
+- **Lost learner sessions.** A reasoning learner whose reasoning used the whole 8000-token reply limit returned
+  nothing and the session ended silently: 18 of 51 sessions in the `evidence` arm and 23 of 51 in the first `standing`
+  arm (1 of 51 in the current system, whose sessions are lighter). `budget` (16000 tokens, one retry at double after
+  an empty reply) removed it: 0 of 51.
+- **Online, the surprise trigger saved nothing**: the executor reported a memory gap in 22 of the 26 sessions, so
+  nearly every request triggered a session. The mechanical signals alone (rejected result, failed action, change,
+  unusual effort, sparse periodic pass) give the -51% of the offline replay.
+- **Database errors** on the dev questions are the same three questions in every arm (a unit trap answered after one
+  query, corrupted timestamps read as data errors, a flag encoded differently in look-alike tables); the first two
+  questions cost 6-10 queries in every arm. On our migration fixture the current system already recovers; the losses
+  after the change are those same questions.
+
+## 3. Confirmation (pre-registered): `blind_spectrum_monitoring`, default schedule, permutation 3, one run per arm
+| | mean reward | scans 1-30 | 31-60 | 61-90 | learner sessions (empty) | cost / scan (executor + learner) | wall |
+|---|---|---|---|---|---|---|---|
+| pre: current system | **0.466** | 0.337 | 0.543 | 0.518 | 44 (0) | $0.0046 ($0.0010 + $0.0036) | 25 min |
+| new: `evidence,standing,budget` | 0.405 | 0.369 | 0.376 | 0.469 | 44 (0) | $0.0063 ($0.0018 + $0.0045) | 35 min |
+Blocks of ten: pre 0.26 0.35 0.40 0.48 0.58 0.57 0.59 0.52 0.44; new 0.30 0.39 0.42 0.38 0.36 0.39 0.44 0.46 0.51.
+new - pre = **-0.061** (paired s.e. 0.012). By the rule fixed in advance: **not improved; worse by more than the 0.05
+threshold.** The dev result (+0.065) did not transfer. Plain `deepseek-flash` scored 0.220 and the current system 0.369
+in the canonical order (CL-Bench track), so the current system varies by 0.10 between two orders; one run per arm.
+No plain-Opus number exists for this task.
+
+Why, from the run (looked at after the result): the new arm reported about 30 transmitters per scan in stages 2-3
+(the corpus has 13); its standing result kept every narrow one-off sighting ("never drop one for silence") and those
+cover the narrow free gaps the score is computed on (free spectrum wrongly reported as occupied: 15-19 MHz of 33,
+against 11-17 for pre). Over 90 scans false detections pile up; in the 36-scan dev worlds they did not yet.
+The system-kept evidence in the same memory was right: 15 entities had recorded occurrences, among them all 13
+channels of the corpus with median centres within about 1 MHz. A report assembled mechanically from those entities
+(median centre and width, at least 2 occurrences) would have scored 0.79 on the task's metric at the end of the run
+(0.76 with no threshold, 0.69 with at least 5) -- computed afterwards from the README's channel grid, not run, not
+tuned. So the stores learned the structure and the loss is in the hand-off from stores to answer.
+
+## 4. Where this stands against plain Opus
+Database (reference 0.555, canonical order, different questions on dev): `deepseek-flash` + the current stores scored
+0.680 on the default schedule in the CL-Bench track's run, and 0.65-0.77 on the dev questions here. None of my changes
+was run on the default database schedule. Spectrum: no Opus reference; the current stores more than double plain
+`deepseek-flash`.
+
+## 5. Not verified
+- No change is confirmed to improve reward. The one confirmation was negative for the arm that looked best on dev.
+- The 0.79 for an evidence-built report is an after-the-fact calculation on one run, using the published grid.
+- Database arms: 3-6 repetitions of the same 10 questions; only the review's harm is outside the noise. Executor
+  reasoning has opposite signs on the two database fixtures. The components of the trigger arm are not separated.
+- `budget` was only run together with the second standing wording, so their contributions are not separated.
+- The surprise trigger was not run online on the spectrum task or on a 40-instance stream; the -51% is offline.
+- The spectrum dev worlds share the benchmark's noise settings and lifecycle (their grids differ); I read the task
+  README, which describes the benchmark's grid and an ideal learner, before writing the `evidence` instructions.
+- Sales prediction was not touched. Unit tests cover the switches with a scripted model only.
+
+## Cost
+DeepSeek $6.95 of the $8.00 allowed (run ids `arch_*`): spectrum dev $3.05, database and migration dev $1.83,
+offline replay $0.22, confirmation $0.98, stopped or superseded runs the remainder. No Anthropic call.
