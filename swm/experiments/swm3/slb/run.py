@@ -362,6 +362,10 @@ def episode_row(rec: dict[str, Any], env: Any, root: Path) -> dict[str, Any]:
            "rules_contradicted": (tr.get("rules") or {}).get("contradicted", 0),
            "rules_guard_fired": len((tr.get("rules_guard") or {}).get("fired") or []),
            "rules_guard_overridden": len((tr.get("rules_guard") or {}).get("overridden") or []),
+           "rules_guard_parts_fired": sum(1 for x in (tr.get("rules_guard") or {}).get("fired") or [] if x.get("parts")),
+           "rules_guard_detail": [{k: x.get(k) for k in ("rule", "want", "parts")}
+                                  for x in (tr.get("rules_guard") or {}).get("fired") or []][:3],
+           "rules_parts_notes": (tr.get("rules_guard") or {}).get("parts_notes") or [],
            "usage": {r: usage[r] for r in usage if usage[r].get("calls")}}
     from swm2.skills.metrics import flat  # own vs skill-run actions, invocations by outcome, executor turns/tokens
     row.update(flat(rec.get("skills") or tr.get("skills")))

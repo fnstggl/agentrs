@@ -102,13 +102,22 @@ FOCUS_LEGEND = (
     "it is unchecked wording. (tentative) = a best guess after failures, not yet confirmed by enough full scores: "
     "follow it, its outcome is how it gets confirmed. Field names: x/f = field f inside x; x@only/f = of the single "
     "member of the list x; x@req1/f, x@req2/f = of the first / second member of x that the request itself refers to "
-    "(by its id or name, in the order of mention); x/count = how many members x has. When a request consists of several parts (ranked "
+    "(by its id or name, in the order of mention); x/count = how many members x has. [intent=<tool>] = the request "
+    "asks for what that tool does (whether or not it may be done). When a request consists of several parts (ranked "
     "alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part "
-    "by the rules of that type, then combine the parts as the documents say.")
-EXPLORE_HEAD = ("DECISIONS TO TAKE in unsolved situations (they rank above the documents and above tentative rules): "
-                "in each situation below every decision made so far, the documented one included, scored 0. When the "
-                "facts of your case match one, the decision named there IS the decision for this request -- make "
-                "exactly that call, do not repeat a decision listed as failed.")
+    "by the rules of that type -- with that part's own facts: look up what each part refers to -- then combine the "
+    "parts as the combination rule below, or else the documents, say.")
+EXPLORE_HEAD = ("SUGGESTIONS for unsolved situations (not binding; rules and what the request specifies rank above "
+                "them): in each situation below every decision made so far scored 0, so repeating one of them is "
+                "known to be wrong. One decision not yet tried there is named -- consider it when the facts of your "
+                "case match.")
+FREE_HEAD = ("Notes in plain language (UNCHECKED: written by the learner from the graded requests it cites, not "
+             "machine-tested -- use them where no rule above decides):")
+PARTS_HEAD = ("Multi-part requests (the system computes the per-part decisions for you after your lookups and shows "
+              "them as PARTS OF THIS REQUEST):")
+FREE_CHARS = 280
+FREE_MAX_PER_KIND = 3
+FREE_AFTER_REFUSALS = 2
 FOCUS_OBS_CHARS = 1100
 FOCUS_EPISODES = 6
 MAX_FOCUS_SESSIONS = 4
@@ -139,6 +148,15 @@ mechanically from every graded request of this type). Do not redo them request b
    replace it (since_t = the first t of the new behaviour).
 6. A rule must agree with every 100 inside its `when`. Keep the note (`rule`) under 150 characters: no history, no
    evidence ids.
+7. Conditions that change nothing on the graded requests are removed by the system (an accidental value such as
+   one state or one tier that merely happened to occur); the answer of rule_set says what was dropped.
+8. What the check cannot express (a relation between two fields, a property of a list, wording of the request) or
+   keeps refusing -- two refused writes about a situation -- goes into a plain-language note: note_set(text,
+   evidence). The agent sees it marked as unchecked. At most {free_max} notes per request type, {free_chars}
+   characters each; cite the graded requests that support it. Prefer a checked rule whenever one can say it.
+9. A MULTI-PART type (the material then has a section G): its requests are decided part by part with the rules of
+   the parts' own type; here you write the COMBINATION with combine_set (first, if there is none or it is
+   contradicted). Do not write rules about a single part here -- they belong to the parts' type.
 """
 
 INTRO = """You maintain the {what} of an agent that does a {domain} job again and again. After each block of served
@@ -227,7 +245,8 @@ shown the rule as "WHEN <the conditions> DO <the decision call>" with your `rule
 Keep applies_to and `when` saying the same thing. No evidence ids in the rule text (they go in the evidence
 argument).
 
-Tools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire. Evidence ids are optional; cite
+Tools: rule_set (add a rule, or replace the rule whose id you give) and rule_retire; in a session about one
+request type also note_set / note_retire (plain-language notes) and, for a multi-part type, combine_set. Evidence ids are optional; cite
 ONLY ids that appear in the material (for example {ep_example}). At most {max_writes} writes; you may issue several
 tool calls in one turn. When finished, reply with a one-paragraph summary and no tool call."""
 
@@ -340,9 +359,10 @@ def render(rules: dict[str, dict[str, Any]], budget_tokens: int | None = None, s
     held = [r for r in rs if r.get("status") == "contradicted"] if focus else []
     rs = [r for r in rs if r not in held]
     ex = an_.agenda_lines((st or {}).get("explore") or []) if focus and explore else []
-    if not rs and not ex:
+    extra = extras_lines(st) if focus else []
+    if not rs and not ex and not extra:
         return ""
-    lines = [HEAD_COMMON + FOCUS_LEGEND if focus else HEADER] + [rule_line(r) for r in rs]
+    lines = [HEAD_COMMON + FOCUS_LEGEND if focus else HEADER] + [rule_line(r) for r in rs] + extra
     if ex:
         lines += [EXPLORE_HEAD] + ex
     if held:
@@ -358,8 +378,32 @@ def render(rules: dict[str, dict[str, Any]], budget_tokens: int | None = None, s
     return "\n".join(kept) + f"\n(+{len(lines) - len(kept)} more rules not shown)"
 
 
-def rulebook_tokens(rules: dict[str, dict[str, Any]]) -> int:
-    return approx_tokens(render(rules))
+def combo_line(kind: str, c: dict[str, Any]) -> str:
+    unit = str(c.get("unit") or "part")
+    return (f"- [{c['id']}] [{kind}] judge each {unit} as a [{c['part_kind']}] request with its own facts, THEN "
+            f"{rc.combo_text(c, unit)}"
+            + ("" if c.get("status") == "settled" else " (tentative)" if c.get("status") != "contradicted"
+               else " (CONTRADICTED by newer requests: follow the documents for combining)"))
+
+
+def extras_lines(st: dict[str, Any] | None) -> list[str]:
+    """What follows the rules in the briefing: the combination rules of multi-part types and the unchecked
+    plain-language notes, per request type."""
+    st = st or {}
+    out = []
+    combos = st.get("combos") or {}
+    if combos:
+        out += [PARTS_HEAD] + [combo_line(k, combos[k]) for k in sorted(combos, key=lambda k: combos[k]["id"])]
+    free = [(k, x) for k in sorted(st.get("free") or {}) for x in st["free"][k]]
+    if free:
+        out += [FREE_HEAD] + [f"- [{x['id']}] [{k}] {x['text']} (unchecked; from {len(x.get('evidence') or [])} "
+                              "graded request(s))" for k, x in free]
+    return out
+
+
+def rulebook_tokens(rules: dict[str, dict[str, Any]], st: dict[str, Any] | None = None) -> int:
+    extra = extras_lines(st)
+    return approx_tokens(render(rules)) + (approx_tokens("\n".join(extra)) if extra else 0)
 
 
 class RulebookPlugin(BasePlugin):
@@ -587,6 +631,15 @@ class Rulebook:
         self.cases = cases if cases is not None else sorted((rc.case_of(r) for r in records.values()),
                                                             key=lambda c: c["t"])
         self.writes = 0
+        self.refused = 0      # rule writes the check refused in this session (opens the plain-language note)
+        self.pruned = 0       # conditions the system dropped as accidental
+
+    def _refuse(self, msg: str) -> ToolResult:
+        self.refused += 1
+        if self.kind is not None and self.refused >= FREE_AFTER_REFUSALS:
+            msg += (f" || {self.refused} writes were refused in this session: if the check cannot express this "
+                    "situation, state it in plain language with note_set (cite the supporting request ids)")
+        return ToolResult(False, msg)
 
     def _decision_tools(self) -> list[str]:
         return sorted({a for c in self.cases for a, _ in c["decisions"]})
@@ -646,6 +699,11 @@ class Rulebook:
         except (TypeError, ValueError):
             since = 0
         probe = {"when": when, "decision_action": action, "decision_args": dargs, "valid_from": 0}
+        dropped: list[str] = []
+        if self.kind is not None:   # focus mode: accidental conditions and unseen list values go, mechanically
+            when, dropped = prune_when(probe, self.cases)
+            probe["when"] = when
+            self.pruned += len(dropped)
         show = rc.relevant_fields(rules.values(), when)
         n_erased, erased = 0, []
         if since and rc.check(probe, self.cases)["status"] != "contradicted":
@@ -658,7 +716,7 @@ class Rulebook:
                 since = 0  # nothing before it speaks against the rule: since_t would remove nothing
             elif not rc.change_evidence(when, self.cases, since):
                 gone = "; ".join(f"[{x['id']}] {_shown_case(x)}" for x in erased) or "none before it"
-                return ToolResult(False, f"not written: since_t={since} is not accepted -- no graded request inside "
+                return self._refuse(f"not written: since_t={since} is not accepted -- no graded request inside "
                                          "these conditions scored 100 with a decision before it while a request in "
                                          "the SAME situation (same entity, same value of every listed field, not "
                                          "further beyond a numeric bound) scored below 100 with that decision, or 100 with another, from it "
@@ -669,7 +727,7 @@ class Rulebook:
         probe["valid_from"] = since
         errs = rc.write_errors(probe, self.cases, fields=show)
         if errs:
-            return ToolResult(False, "not written: " + " | ".join(errs[:3]))
+            return self._refuse("not written: " + " | ".join(errs[:3]))
         res = rc.check(probe, self.cases)
         ev = ev or (res["support"][-12:] + [i for i in res["matched"] if i not in res["support"]][-12:])
         full = [e for e in ev if self.records[e]["score"] >= 1.0] if all(e in self.records for e in ev) else []
@@ -684,7 +742,7 @@ class Rulebook:
                 "erased": erased if since else [],
                 "created_block": old["created_block"] if old else self.block, "updated_block": self.block}
         trial = {**rules, new_id: rule}
-        tok = rulebook_tokens(trial)
+        tok = rulebook_tokens(trial, self.st)
         if tok > self.budget:
             return ToolResult(False, f"not written: the rulebook would take {tok} tokens, the budget is "
                                      f"{self.budget}. Merge rules, state them more compactly or retire one first")
@@ -700,7 +758,9 @@ class Rulebook:
                   else "; not settled because: " + " | ".join(_cut(str(x), 300) for x in res["unverified"][:3]))
                + (f"; since_t={since} accepted, NOT COUNTED: {n_erased} earlier request(s) that speak against it "
                   f"(newest: {'; '.join('[' + x['id'] + '] ' + _shown_case(x) for x in erased)})" if since else "")
-               + ("" if action in known else f"; note: no graded request has used the tool {action} yet"))
+               + ("" if action in known else f"; note: no graded request has used the tool {action} yet")
+               + (f"; the system DROPPED {'; '.join(dropped)} -- on the graded requests the rule decides the same "
+                  "without" if dropped else ""))
         return ToolResult(True, f"{'replaced' if rid else 'added'} [{new_id}] as {res['status']} ({why}); rulebook "
                                 f"{tok}/{self.budget} tokens")
 
@@ -722,7 +782,131 @@ class Rulebook:
                 "retire_evidence": ev[:12]}
         self.st["retired"] = (self.st.get("retired") or [])[-11:] + [gone]
         self._changed("retire", gone, old)
-        return ToolResult(True, f"retired [{rid}]; rulebook {rulebook_tokens(rules)}/{self.budget} tokens")
+        return ToolResult(True, f"retired [{rid}]; rulebook {rulebook_tokens(rules, self.st)}/{self.budget} tokens")
+
+    # ---- plain-language notes (unchecked) ----
+    def note_set(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        if self.kind is None:
+            return ToolResult(False, "notes exist only in a session about one request type")
+        if self.writes >= self.max_writes:
+            return ToolResult(False, f"write budget of {self.max_writes} for this session is used up")
+        text = _one_line(a.get("text"))
+        why = _one_line(a.get("not_checkable_because"))
+        if not text:
+            return ToolResult(False, "text is required")
+        if len(text) > FREE_CHARS:
+            return ToolResult(False, f"text is {len(text)} characters; at most {FREE_CHARS}")
+        if self.refused < FREE_AFTER_REFUSALS and len(why) < 15:
+            return ToolResult(False, "not written: a note is for what the check cannot express or keeps refusing -- "
+                                     f"either {FREE_AFTER_REFUSALS} rule_set writes were refused in this session "
+                                     f"({self.refused} so far), or say in not_checkable_because what `when` cannot "
+                                     "state. Try rule_set first")
+        mine = {c["id"] for c in self.cases if c["facts"].get(rc.KIND_FIELD) == self.kind}
+        ev = [e for e in _str_list(a.get("evidence")) if e in self.records]
+        if not [e for e in ev if e in mine]:
+            return ToolResult(False, "not written: cite in evidence at least one graded request of this type that "
+                                     "supports the note (ids as in the material)")
+        notes = self.st.setdefault("free", {}).setdefault(self.kind, [])
+        nid = str(a.get("note_id", "") or "").strip().strip("[]")
+        old = next((x for x in notes if x["id"] == nid), None) if nid else None
+        if nid and old is None:
+            return ToolResult(False, f"no note {nid!r} of this type; notes: {[x['id'] for x in notes]}")
+        if old is None and len(notes) >= FREE_MAX_PER_KIND:
+            return ToolResult(False, f"this type already has {FREE_MAX_PER_KIND} notes; replace one (note_id) or "
+                                     "retire one first")
+        new = {"id": nid or f"N{int(self.st['seq']) + 1}", "text": text, "evidence": ev[:12], "why": why[:200],
+               "after_refusals": self.refused, "block": self.block}
+        keep = copy.deepcopy(notes)
+        if old is not None:
+            notes[notes.index(old)] = new
+        else:
+            notes.append(new)
+        tok = rulebook_tokens(self.st["rules"], self.st)
+        if tok > self.budget:
+            self.st["free"][self.kind] = keep
+            return ToolResult(False, f"not written: the rulebook would take {tok} tokens, the budget is {self.budget}")
+        if old is None:
+            self.st["seq"] = int(self.st["seq"]) + 1
+        self._changed("note", {"id": new["id"], "kind": self.kind, **new}, old)
+        return ToolResult(True, f"note [{new['id']}] written (shown to the agent as unchecked); rulebook "
+                                f"{tok}/{self.budget} tokens")
+
+    def note_retire(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        nid = str(a.get("note_id", "") or "").strip().strip("[]")
+        notes = (self.st.get("free") or {}).get(self.kind or "", [])
+        old = next((x for x in notes if x["id"] == nid), None)
+        if old is None:
+            return ToolResult(False, f"no note {nid!r} of this type; notes: {[x['id'] for x in notes]}")
+        notes.remove(old)
+        if not notes:
+            self.st["free"].pop(self.kind, None)
+        self._changed("note_retire", {"id": nid, "kind": self.kind}, old)
+        return ToolResult(True, f"note [{nid}] removed")
+
+    # ---- the combination rule of a multi-part type ----
+    def combine_set(self, s: Any, a: dict[str, Any]) -> ToolResult:
+        if self.writes >= self.max_writes:
+            return ToolResult(False, f"write budget of {self.max_writes} for this session is used up")
+        view = parts_setup(self.st, self.kind, self.cases) if self.kind is not None else None
+        if view is None:
+            return ToolResult(False, "this request type has no parts (no list of alternatives / lines in its first "
+                                     "lookup), or no single-request type matches its parts")
+        mode = str(a.get("mode", "") or "").strip()
+        if mode not in rc.COMBO_MODES:
+            return ToolResult(False, f"mode must be one of {list(rc.COMBO_MODES)}")
+        da = str(a.get("decision_action", "") or "").strip()
+        ia = str(a.get("index_arg", "") or "").strip()
+        if not da or not ia:
+            return ToolResult(False, "decision_action (the tool that decides the multi-part request) and index_arg "
+                                     "(the argument / entry key that names a part) are required")
+        combo: dict[str, Any] = {"mode": mode, "decision_action": da, "index_arg": ia, "part_kind": view["pk"],
+                                 "member": view["member"], "unit": view["unit"]}
+        if mode == "first_pass":
+            combo["pass_decision"] = str(a.get("pass_decision", "") or "").strip()
+            combo["fallback"] = "part1" if str(a.get("fallback", "part1") or "").strip() == "part1" else "none"
+            if not combo["pass_decision"]:
+                return ToolResult(False, "pass_decision is required: the single-request decision tool that means a "
+                                         "part can be carried out")
+        else:
+            ia_map = a.get("item_actions")
+            if isinstance(ia_map, str):
+                try:
+                    ia_map = json.loads(ia_map)
+                except ValueError:
+                    ia_map = None
+            combo["list_arg"] = str(a.get("list_arg", "") or "").strip()
+            combo["action_key"] = str(a.get("action_key", "action") or "action").strip()
+            combo["item_actions"] = {str(k): str(v) for k, v in (ia_map if isinstance(ia_map, dict) else {}).items()}
+            if not combo["list_arg"] or not combo["item_actions"]:
+                return ToolResult(False, "list_arg (the argument holding one entry per part) and item_actions "
+                                         "({single-request decision tool: the entry's action}) are required")
+        rows = combo_rows(self.st, self.kind, self.cases, view)
+        res = rc.combo_check(combo, rows)
+        if res["status"] == "contradicted":
+            self.refused += 1
+            by_id = {r["case"]["id"]: r for r in rows}
+            bad = [f"[{i}] took {rc.decision_text(by_id[i]['case']) if by_id[i]['case']['decisions'] else by_id[i]['case'].get('calls')}"
+                   f" scored {round(100 * by_id[i]['case']['score'])}: {'; '.join(res['why'].get(i) or [])}"
+                   for i in (res["contra_other"] + res["contra_same"])[-3:]]
+            return ToolResult(False, "not written: contradicted by graded multi-part requests -- " + " | ".join(bad)
+                              + ". Either the combination is another one, or a rule of the parts' type "
+                                f"[{view['pk']}] is wrong for a part (repair it in that type's session)")
+        old = (self.st.get("combos") or {}).get(self.kind)
+        combo.update(id=old["id"] if old else f"C{int(self.st['seq']) + 1}", status=res["status"],
+                     n_support=len(res["support"]), n_matched=len(res["matched"]), contradicted_by=[],
+                     note=_cut(_one_line(a.get("note")), 160), block=self.block)
+        keep = copy.deepcopy(self.st.get("combos") or {})
+        self.st.setdefault("combos", {})[self.kind] = combo
+        tok = rulebook_tokens(self.st["rules"], self.st)
+        if tok > self.budget:
+            self.st["combos"] = keep
+            return ToolResult(False, f"not written: the rulebook would take {tok} tokens, the budget is {self.budget}")
+        if not old:
+            self.st["seq"] = int(self.st["seq"]) + 1
+        self._changed("combine", {**combo, "kind": self.kind}, old)
+        return ToolResult(True, f"combination [{combo['id']}] written as {res['status']}: {len(res['matched'])} graded "
+                                f"multi-part requests, {len(res['support'])} agree with it and scored 100; shown as: "
+                                f"{combo_line(self.kind, combo)}")
 
     def _changed(self, op: str, rule: dict[str, Any], old: dict[str, Any] | None) -> None:
         self.writes += 1
@@ -762,7 +946,295 @@ class Rulebook:
                       "required": ["applies_to", "rule", "when", "decision_action"]}, self.rule_set),
             ToolSpec("rule_retire", "Remove a rule the evidence refutes or that another rule now covers.",
                      {"type": "object", "properties": {"rule_id": s, "reason": s, "evidence": sl},
-                      "required": ["rule_id", "reason"]}, self.rule_retire)]
+                      "required": ["rule_id", "reason"]}, self.rule_retire)] + self._focus_tools()
+
+    def _focus_tools(self) -> list[ToolSpec]:
+        if self.kind is None:
+            return []
+        s, sl = {"type": "string"}, {"type": "array", "items": {"type": "string"}}
+        out = [
+            ToolSpec("note_set", "Write (or with note_id replace) a plain-language note for this request type: what "
+                     "the machine check cannot express or refused twice. Shown to the agent marked as unchecked.",
+                     {"type": "object", "properties": {
+                         "text": {**s, "description": f"the situation and what to do, <= {FREE_CHARS} chars"},
+                         "evidence": {**sl, "description": "graded request ids of this type that support it"},
+                         "not_checkable_because": {**s, "description": "what `when` cannot state (needed unless "
+                                                   "two rule_set writes were refused in this session)"},
+                         "note_id": {**s, "description": "id of the note to replace (optional)"}},
+                      "required": ["text", "evidence"]}, self.note_set),
+            ToolSpec("note_retire", "Remove a plain-language note.",
+                     {"type": "object", "properties": {"note_id": s}, "required": ["note_id"]}, self.note_retire)]
+        if parts_setup(self.st, self.kind, self.cases) is not None:
+            out.append(ToolSpec(
+                "combine_set", "Write (or replace) the COMBINATION rule of this multi-part request type: how the "
+                "decisions of the single parts give the decision of the whole request. It is checked against "
+                "every graded multi-part request of this type.",
+                {"type": "object", "properties": {
+                    "mode": {**s, "enum": list(rc.COMBO_MODES), "description": "first_pass: carry out the first "
+                             "part whose own decision is pass_decision; each: one entry per part with its own "
+                             "decision"},
+                    "decision_action": {**s, "description": "the tool that decides the multi-part request"},
+                    "index_arg": {**s, "description": "the argument (first_pass) or entry key (each) naming a part"},
+                    "pass_decision": {**s, "description": "first_pass: the single-request decision tool that means "
+                                      "the part can be carried out"},
+                    "fallback": {**s, "enum": ["part1", "none"], "description": "first_pass, no part passes: part1 "
+                                 "= the whole request takes the decision of part 1"},
+                    "list_arg": {**s, "description": "each: the argument holding the entries"},
+                    "action_key": {**s, "description": "each: the entry key of the action (default action)"},
+                    "item_actions": {"type": "object", "description": "each: {single-request decision tool: the "
+                                     "entry's action value}"},
+                    "note": {**s, "description": "optional short note"}},
+                 "required": ["mode", "decision_action", "index_arg"]}, self.combine_set))
+        return out
+
+
+# ================================================================================================ accidental conditions
+def prune_when(rule: dict[str, Any], cases: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[str]]:
+    """Mechanical removal of what a rule's conditions say beyond the graded requests. A condition STAYS only when
+    dropping it lets in a graded request on which the rule would be wrong (its decision below 100 there, or
+    another decision at 100): a condition without such a request is an accident of the few requests seen (one
+    state, one tier) and fragments the rulebook. Likewise a listed value no graded request inside has, and one
+    without a 100 of its own next to values that have one, leave the list. Applied only to a rule that already has
+    a full score of its own inside its conditions (a guess without one keeps the narrow situation it was written
+    for) and never to the request type. -> (conditions, what was dropped)"""
+    when = [dict(c) for c in rule["when"]]
+    probe = {**rule, "when": when}
+    res = rc.check(probe, cases)
+    if res["status"] == "contradicted" or not res["support"]:
+        return when, []
+    dropped: list[str] = []
+    by_id = {c["id"]: c for c in cases}
+    for c in when:   # list values first
+        if c["op"] != "in" or c["field"] == rc.KIND_FIELD:
+            continue
+        sup = [by_id[i] for i in res["support"]]
+        keep = [v for v in c["value"] if any(rc.holds({"field": c["field"], "op": "=", "value": v}, k["facts"]) is True
+                                             for k in sup)]
+        if keep and len(keep) < len(c["value"]):
+            dropped.append(f"{c['field']} value(s) {[v for v in c['value'] if v not in keep]} (no 100 of their own)")
+            c["value"] = keep
+    for c in list(when):
+        if c["field"] == rc.KIND_FIELD or len(when) <= 1:
+            continue
+        trial = [x for x in when if x is not c]
+        r2 = rc.check({**rule, "when": trial}, cases)
+        if r2["status"] == "contradicted" or not r2["matched"]:
+            continue
+        when = trial
+        dropped.append(rc.cond_text(c))
+    return when, dropped
+
+
+# ================================================================================================ multi-part requests
+def _base_kind(kind: str) -> str:
+    return ", ".join(p for p in kind.split(", ") if not p.startswith("with "))
+
+
+def parts_setup(st: dict[str, Any], kind: str | None, cases: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """For a multi-part request type: the member that lists its parts and the single-request type a part is
+    judged as. That type is the same type without the multi-part marker when it exists; otherwise the
+    single-request type whose first-lookup fields the parts' own fields overlap most (a batch line with payee and
+    amount is a transfer). Cached in ``st["part_kinds"]`` (the guard reads it while serving). None: no parts."""
+    spec = st.get("kind_spec")
+    if not kind or not spec:
+        return None
+    mine = [c for c in cases if c["facts"].get(rc.KIND_FIELD) == kind]
+    member = next((m for c in mine if (m := rc.composite_member(c, spec))), None)
+    if member is None:
+        return None
+    kinds = by_kind(cases)
+    singles = [k for k in kinds if not any(p.startswith("with ") for p in k.split(", "))]
+    pk = _base_kind(kind) if _base_kind(kind) in singles else None
+    if pk is None:
+        keys = {k for c in mine for m in (c.get("parts") or {}).get(member) or [] for k in m}
+        score = {}
+        for k in singles:
+            cs = [c for c in kinds[k] if (c.get("first") or {}).get("tool") == spec["tool"]]
+            n: dict[str, int] = {}
+            for c in cs:
+                for f in c["facts"]:
+                    if f.startswith(spec["tool"] + ".") and "/" not in f and "@" not in f:
+                        n[f[len(spec["tool"]) + 1:]] = n.get(f[len(spec["tool"]) + 1:], 0) + 1
+            score[k] = len(keys & {f for f, m in n.items() if m >= 0.5 * len(cs)}) if cs else 0
+        top = sorted(score.items(), key=lambda kv: -kv[1])
+        if top and top[0][1] >= 2 and (len(top) == 1 or top[0][1] > top[1][1]):
+            pk = top[0][0]
+    if pk is None:
+        pk = (st.get("part_kinds") or {}).get(kind, {}).get("pk")
+        if pk is None:
+            return None
+    unit = member[:-1] if member.endswith("s") and len(member) > 3 else "part"
+    out = {"member": member, "pk": pk, "unit": unit}
+    st.setdefault("part_kinds", {})[kind] = out
+    return out
+
+
+def part_rule(st: dict[str, Any], pk: str, facts: dict[str, Any], *, binding: bool = False) -> dict[str, Any] | None:
+    """The single-request rule that decides a part: the most specific live rule of the parts' type whose
+    conditions hold on the part's own facts (``binding``: only a settled rule or one with a full score of its
+    own), or None -- then the documents decide."""
+    f = {**facts, rc.KIND_FIELD: pk}
+    live = [r for r in (st.get("rules") or {}).values() if r.get("when") and r.get("decision_action")
+            and r.get("status") in ("settled", "tentative") and rule_kind(r) == pk and rc.matches(r["when"], f)
+            and (not binding or r["status"] == "settled" or int(r.get("n_support") or 0) >= 1)]
+    return max(live, key=lambda r: (len(r["when"]), r["status"] == "settled", int(r["id"][1:]))) if live else None
+
+
+def parts_of_case(st: dict[str, Any], case: dict[str, Any], view: dict[str, Any], *, binding: bool = False
+                  ) -> tuple[list[dict[str, Any]], list[dict[str, Any] | None]]:
+    parts = rc.part_cases(case, view["member"])
+    return parts, [part_rule(st, view["pk"], p["facts"], binding=binding) for p in parts]
+
+
+def _outs(rules: list[dict[str, Any] | None]) -> list[tuple[str, dict[str, Any]] | None]:
+    return [None if r is None else (r["decision_action"], dict(r.get("decision_args") or {})) for r in rules]
+
+
+def combo_rows(st: dict[str, Any], kind: str, cases: list[dict[str, Any]], view: dict[str, Any]
+               ) -> list[dict[str, Any]]:
+    rows = []
+    for c in cases:
+        if c["facts"].get(rc.KIND_FIELD) != kind or not (c.get("parts") or {}).get(view["member"]):
+            continue
+        parts, rules = parts_of_case(st, c, view)
+        rows.append({"case": c, "parts": parts, "rules": rules, "outs": _outs(rules)})
+    return rows
+
+
+def combo_candidate(rows: list[dict[str, Any]], pk_cases: list[dict[str, Any]], view: dict[str, Any]
+                    ) -> dict[str, Any] | None:
+    """A combination rule read off the recorded multi-part decisions (ready ``combine_set`` arguments; the check
+    decides): a decision call with one entry per part is ``each``; one that names a part is ``first_pass``."""
+    tools: dict[str, int] = {}
+    for c in pk_cases:
+        if c["score"] >= 1.0:
+            for a, _ in c["decisions"][:1]:
+                tools[a] = tools.get(a, 0) + 1
+    order = sorted(tools, key=lambda k: (-tools[k], k))
+    for r in sorted(rows, key=lambda r: -r["case"]["score"]):
+        keys = {k for p in r["parts"] for k in p["member"]}
+        for a, args in r["case"].get("calls") or []:
+            for k, v in (args or {}).items():
+                if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                    ik = next((x for x in v[0] if x in keys), None)
+                    vals = {str(x.get(kk)) for x in v for kk in x if kk != ik}
+                    ak = next((kk for kk in v[0] if kk != ik and all(kk in x for x in v)), None)
+                    if ik is None or ak is None:
+                        continue
+                    acts = sorted({str(x.get(ak)) for rr in rows for aa, ag in rr["case"].get("calls") or []
+                                   if aa == a for x in (ag.get(k) or []) if isinstance(x, dict)})
+                    m = {t: next((v_ for v_ in acts if t.startswith(v_) or v_ in t.split("_")), None)
+                         for t in sorted(set(order) | {t for c in pk_cases for t, _ in c["decisions"][:1]})}
+                    del vals
+                    return {"mode": "each", "decision_action": a, "list_arg": k, "index_arg": ik, "action_key": ak,
+                            "item_actions": {t: v_ for t, v_ in m.items() if v_}}
+                if k in keys and isinstance(v, int) and order:
+                    # which single decision means "this part is carried out": the first, in the order
+                    # (calls without arguments of their own first, then the most frequent), that the recorded
+                    # multi-part requests do not contradict
+                    bare = {t: sum(1 for c in pk_cases for x, g in c["decisions"][:1] if x == t and not g)
+                            for t in order}
+                    best = None
+                    for t in sorted(order, key=lambda t: (-(bare[t] / max(1, tools[t])), -tools[t], t)):
+                        cand = {"mode": "first_pass", "decision_action": a, "index_arg": k, "pass_decision": t,
+                                "fallback": "part1"}
+                        best = best or cand
+                        if rc.combo_check(cand, rows)["status"] != "contradicted":
+                            return cand
+                    return best
+    return None
+
+
+def _part_line(p: dict[str, Any], r: dict[str, Any] | None, fields: list[str], pk: str) -> str:
+    kv = ", ".join(f"{k}={p['facts'][k]}" for k in fields if k in p["facts"])
+    return (f"{p['label']}: {kv} -> "
+            + (f"[{r['id']}] {rc.call_text(r['decision_action'], r.get('decision_args'))}"
+               + ("" if r.get("status") == "settled" else " (tentative)") if r is not None
+               else f"no rule of [{pk}] matches (the documents decide)"))
+
+
+def part_fields(st: dict[str, Any], view: dict[str, Any], parts: list[dict[str, Any]], limit: int = 7) -> list[str]:
+    """The facts a part is shown with: its own fields, then what the rules of its type condition on."""
+    own = [k for k in (parts[0]["member"] if parts else {}) if k != parts[0].get("key")]
+    cond = [f.strip() for r in (st.get("rules") or {}).values() if rule_kind(r) == view["pk"]
+            for c in r.get("when") or [] if c["field"] != rc.KIND_FIELD
+            for f in re.split(r"(?<=.)[+-]", c["field"])]
+    return list(dict.fromkeys(own + cond))[:limit]
+
+
+def parts_text(st: dict[str, Any], kind: str, cases: list[dict[str, Any]], *, limit: int = 10) -> str:
+    """Section G of a multi-part type's material: each graded multi-part request as parts with their own facts,
+    the rule of the parts' type that decides each part, the recorded decision and the score."""
+    view = parts_setup(st, kind, cases)
+    if view is None:
+        return ""
+    rows = combo_rows(st, kind, cases, view)
+    combo = (st.get("combos") or {}).get(kind)
+    L = [f"G. PARTS. A request of this type consists of several {view['unit']}s; each {view['unit']} on its own is a "
+         f"[{view['pk']}] request and is judged by the rules of THAT type with its own facts (the lookups about that "
+         f"{view['unit']}). The COMBINATION rule says how the per-part decisions give the decision of the whole "
+         "request; write or repair it with combine_set (checked against the requests below). Rules about a single "
+         f"part belong to the [{view['pk']}] session, not here."]
+    if combo:
+        L.append(f"  Current combination [{combo['id']}] ({combo.get('status')}; {combo.get('n_support', 0)} of "
+                 f"{combo.get('n_matched', 0)} agree and scored 100): {rc.combo_text(combo, view['unit'])}"
+                 + ("; CONTRADICTED by " + "; ".join(f"[{x['id']}] {x['why']}" for x in combo.get("contradicted_by") or [])
+                    if combo.get("status") == "contradicted" else ""))
+    else:
+        cand = combo_candidate(rows, [c for c in cases if c["facts"].get(rc.KIND_FIELD) == view["pk"]], view)
+        L.append("  No combination rule yet."
+                 + (f" Read off the recorded decisions (ready combine_set arguments; verify against the documents): "
+                    f"{json.dumps(cand, ensure_ascii=False)}" if cand else ""))
+    for r in rows[-limit:]:
+        c = r["case"]
+        fields = part_fields(st, view, r["parts"])
+        call = "; ".join(f"{a}({json.dumps(x, ensure_ascii=False, default=str)[:300]})" for a, x in c.get("calls") or []) \
+            or "(no decision)"
+        L.append(f"  [{c['id']}] t={c['t']} score {round(100 * c['score'])} | decided: {call}")
+        L += ["    " + _part_line(p, x, fields, view["pk"]) for p, x in zip(r["parts"], r["rules"])]
+    return "\n".join(L)
+
+
+def parts_as_seen_by(st: dict[str, Any], pk: str, cases: list[dict[str, Any]], *, limit: int = 5) -> str:
+    """Section H of a single-request type's material: the multi-part requests whose parts are judged by this
+    type's rules and that scored below 100 -- a missing or wrong rule for one part fails the whole request."""
+    L: list[str] = []
+    for kind, view in sorted((st.get("part_kinds") or {}).items()):
+        if view.get("pk") != pk:
+            continue
+        rows = [r for r in combo_rows(st, kind, cases, view) if r["case"]["score"] < 1.0][-limit:]
+        for r in rows:
+            c = r["case"]
+            fields = part_fields(st, view, r["parts"])
+            call = "; ".join(f"{a}({json.dumps(x, ensure_ascii=False, default=str)[:240]})" for a, x in c.get("calls") or [])
+            L.append(f"  [{c['id']}] [{kind}] t={c['t']} score {round(100 * c['score'])} | decided: {call}")
+            L += ["    " + _part_line(p, x, fields, pk) for p, x in zip(r["parts"], r["rules"])]
+    if not L:
+        return ""
+    return ("H. PARTS of multi-part requests are judged by the rules of THIS type (each part with its own facts). "
+            "These multi-part requests scored below 100 -- one wrongly judged part fails the whole request; check "
+            "whether a rule of this type is missing or wrong for a part (they are not counted in the check):\n"
+            + "\n".join(L))
+
+
+def recheck_combos(st: dict[str, Any], cases: list[dict[str, Any]], *, block: int | None = None
+                   ) -> list[dict[str, Any]]:
+    changes = []
+    for kind, combo in (st.get("combos") or {}).items():
+        view = parts_setup(st, kind, cases)
+        if view is None:
+            continue
+        rows = combo_rows(st, kind, cases, view)
+        res = rc.combo_check(combo, rows)
+        cb = [{"id": i, "why": "; ".join(res["why"].get(i) or [])} for i in (res["contra_other"] + res["contra_same"])[-2:]]
+        combo["n_support"], combo["n_matched"] = len(res["support"]), len(res["matched"])
+        if res["status"] != combo.get("status") or cb != (combo.get("contradicted_by") or []):
+            changes.append({"block": block, "op": "auto", "id": combo["id"], "from": combo.get("status"),
+                            "to": res["status"], "contradicted_by": cb, "n_support": combo["n_support"]})
+            combo["status"], combo["contradicted_by"] = res["status"], cb
+            st["version"] = int(st.get("version", 0)) + 1
+            changes[-1]["version"] = st["version"]
+    return changes
 
 
 # ================================================================================================ cases and recheck
@@ -797,6 +1269,14 @@ def with_kinds(st: dict[str, Any], cases: list[dict[str, Any]]) -> list[dict[str
         more = sorted(set(spec.get("rare") or []) | set(rc.rare_members(cases, spec["tool"])))
         if more != spec.get("rare"):
             spec["rare"] = more
+    if spec is not None and len(cases) > 1 and int(spec.get("intent_n", 0)) < len(cases) <= rc.INTENT_FREEZE_CASES:
+        # typing by INTENT (what the request asks for, from its wording and the decision tools attempted): looked
+        # for with every new case up to INTENT_FREEZE_CASES; once found it stays and only its word counts are
+        # refreshed. A rule bound to a type of the older definition is moved or retired by the next session.
+        m = rc.intent_model(cases)
+        spec["intent_n"] = len(cases)
+        if m is not None:
+            spec["intent"] = m
     for c in cases:
         c["facts"][rc.KIND_FIELD] = rc.kind_of(c, spec)
     return cases
@@ -830,6 +1310,8 @@ def recheck(st: dict[str, Any], cases: list[dict[str, Any]], *, block: int | Non
             r["status"], r["contradicted_by"] = res["status"], cb
             st["version"] = int(st.get("version", 0)) + 1
             changes[-1]["version"] = st["version"]
+    if st.get("combos"):
+        changes += recheck_combos(st, cases, block=block)
     return changes
 
 
@@ -886,20 +1368,142 @@ def guard_decision(st: dict[str, Any], steps: list[dict[str, Any]], action: str,
 
 class GuardPlugin(BasePlugin):
     """The guard on the agent's OWN decision calls (``RunContext.execute`` asks ``veto`` before an action of the
-    model reaches the environment). Reads are never held."""
+    model reaches the environment). Reads are never held. With ``parts`` (``make_parts_note``) it also briefs a
+    multi-part request: after a lookup, the per-part decisions as far as the rules give them."""
 
     name = "rules_guard"
 
     def __init__(self, guard: Callable[[Any, str, dict[str, Any]], str | None],
-                 is_read: Callable[[str, dict[str, Any]], bool]) -> None:
-        self.guard, self.is_read = guard, is_read
+                 is_read: Callable[[str, dict[str, Any]], bool],
+                 parts: Callable[[Any], str | None] | None = None) -> None:
+        self.guard, self.is_read, self.parts = guard, is_read, parts
 
     def veto(self, ctx: Any, action: str, args: dict[str, Any]) -> str | None:
         return None if self.is_read(action, dict(args or {})) else self.guard(ctx, action, dict(args or {}))
 
+    def after_action(self, ctx: Any, tr: Any) -> str | None:
+        if self.parts is None or not self.is_read(tr.action, dict(tr.args or {})):
+            return None
+        try:
+            return self.parts(ctx)
+        except Exception:  # noqa: BLE001 -- the parts briefing is advice; an error costs the note, not the task
+            return None
+
+
+def _now_case(st: dict[str, Any], steps: list[dict[str, Any]], instruction: str, action: str | None = None,
+              args: dict[str, Any] | None = None) -> dict[str, Any]:
+    case = rc.case_of({"id": "now", "t": 0, "score": 0.0, "instruction": instruction,
+                       "steps": [x for x in steps if x["read"]]
+                       + ([{"action": action, "args": dict(args or {}), "ok": True, "obs": "", "read": False}]
+                          if action else [])})
+    with_kinds(st, [case]) if st.get("kind_spec") else None
+    return case
+
+
+def parts_briefing(st: dict[str, Any], case: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+    """The briefing of a multi-part request once its parts are known: per part its own facts -> the rule of the
+    parts' type that decides it -> that decision; then the combination rule and, when every part it needs is
+    decided by a rule, the decision of the whole request. None for a single request or an unknown type."""
+    kind = str(case["facts"].get(rc.KIND_FIELD) or "")
+    view = (st.get("part_kinds") or {}).get(kind)
+    if not view or not (case.get("parts") or {}).get(view["member"]):
+        return None
+    parts, rules = parts_of_case(st, case, view)
+    combo = (st.get("combos") or {}).get(kind)
+    combo = combo if combo and combo.get("status") != "contradicted" else None
+    if not any(r is not None for r in rules) and combo is None:
+        return None
+    fields = part_fields(st, view, parts)
+    unit = view["unit"]
+    L = [f"PARTS OF THIS REQUEST (computed from your lookups): each {unit} is judged as a [{view['pk']}] request "
+         "with its own facts."]
+    need = [c["field"] for r in (st.get("rules") or {}).values() if rule_kind(r) == view["pk"]
+            and r.get("status") in ("settled", "tentative")
+            for c in r.get("when") or [] if c["field"] != rc.KIND_FIELD]
+    for p, r in zip(parts, rules):
+        line = "- " + _part_line(p, r, fields, view["pk"])
+        miss = sorted({f for f in need if not rc.values_of(f, p["facts"])})
+        if r is None and miss:
+            line += f" [not looked up for this {unit} yet: {', '.join(miss[:4])} -- look it up, a rule may apply]"
+        L.append(line)
+    info = {"kind": kind, "parts": len(parts), "ruled": sum(1 for r in rules if r is not None), "decided": None}
+    if combo:
+        call, det = rc.combo_predict(combo, parts, _outs(rules))
+        L.append(f"COMBINATION [{combo['id']}]: {rc.combo_text(combo, unit)}.")
+        if det and call is not None:
+            shown = f"{call[0]}({', '.join(f'{k}={json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v}' for k, v in call[1].items())})"
+            L.append(f"=> every {unit} that matters is decided by a rule: the decision is {shown} (unless the request "
+                     "itself explicitly specifies otherwise).")
+            info["decided"] = shown
+        else:
+            L.append(f"=> decide each {unit} marked 'the documents decide' by the written policy, keep the rule "
+                     "decisions above, then combine.")
+    else:
+        L.append(f"=> keep the rule decisions above for those {unit}s, decide the others by the written policy, and "
+                 "combine them as the documents say.")
+    return "\n".join(L), info
+
+
+def make_parts_note(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], bool], instruction: str,
+                    trace: dict[str, Any] | None = None, max_notes: int = 4) -> Callable[[Any], str | None]:
+    """``GuardPlugin.parts``: after a lookup of a multi-part request, the parts briefing -- again only when it
+    changed (a further lookup let a rule decide another part), at most ``max_notes`` times per request, and not
+    after the decision."""
+    trace = trace if trace is not None else {}
+    seen: list[str] = []
+
+    def note(ctx: Any) -> str | None:
+        if not st.get("part_kinds") or len(seen) >= max_notes:
+            return None
+        steps = [{"action": x.action, "args": dict(x.args or {}), "ok": bool(x.ok), "obs": str(x.observation),
+                  "read": bool(is_read(x.action, dict(x.args or {})))} for x in ctx.transitions]
+        if any(x["ok"] and not x["read"] for x in steps):
+            return None
+        out = parts_briefing(st, _now_case(st, steps, instruction))
+        if out is None or out[0] in seen:
+            return None
+        seen.append(out[0])
+        trace.setdefault("parts_notes", []).append(out[1])
+        return out[0]
+    return note
+
+
+def guard_parts(st: dict[str, Any], steps: list[dict[str, Any]], action: str, args: dict[str, Any],
+                instruction: str = "") -> tuple[str, str, str] | None:
+    """The guard for a multi-part request: a decision call that goes against what the combination rule gives
+    from the per-part decisions of BINDING rules (settled, or with a full score of their own). Parts no such rule
+    decides are left to the agent. -> (rule id, wanted, message) or None."""
+    case = _now_case(st, steps, instruction, action, args)
+    kind = str(case["facts"].get(rc.KIND_FIELD) or "")
+    view = (st.get("part_kinds") or {}).get(kind)
+    combo = (st.get("combos") or {}).get(kind)
+    if not view or not combo or combo.get("status") == "contradicted" or int(combo.get("n_support") or 0) < 1 \
+            or not (case.get("parts") or {}).get(view["member"]):
+        return None
+    parts, rules = parts_of_case(st, case, view, binding=True)
+    if not any(r is not None for r in rules):
+        return None
+    outs = _outs(rules)
+    ok, _, why = rc.combo_judge(combo, parts, outs, [[action, dict(args or {})]])
+    if ok:
+        return None
+    fields = part_fields(st, view, parts)
+    lines = "; ".join(_part_line(p, r, fields, view["pk"]) for p, r in zip(parts, rules) if r is not None)
+    call, det = rc.combo_predict(combo, parts, outs)
+    want = (f"{call[0]}({json.dumps(call[1], ensure_ascii=False, default=str)})" if det and call is not None
+            else rc.combo_text(combo, view["unit"]))
+    return (combo["id"], want,
+            f"Not executed (nothing was written): this call goes against the learned rules for the {view['unit']}s of "
+            f"this request -- {'; '.join(why)}. Per-part decisions by rule: {lines}. Combination [{combo['id']}]: "
+            f"{rc.combo_text(combo, view['unit'])}. "
+            + (f"Make this decision instead: {want}. " if det and call is not None else
+               f"Decide the remaining {view['unit']}s by the written policy and combine accordingly. ")
+            + "Only if the request itself explicitly specifies your decision, repeat this exact call and it will be "
+              "executed.")
+
 
 def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], bool], instruction: str,
-               trace: dict[str, Any] | None = None, explore: bool = False
+               trace: dict[str, Any] | None = None, explore: bool = False, bind_explore: bool = False
                ) -> Callable[[Any, str, dict[str, Any]], str | None]:
     """The skills plugin's ``decision_guard``: refuses a compiled act skill's write ONCE per episode and call when
     ``guard_decision`` names a settled rule; the same call again goes through (what the request itself explicitly
@@ -917,7 +1521,13 @@ def make_guard(st: dict[str, Any], *, is_read: Callable[[str, dict[str, Any]], b
         if any(x["ok"] and not x["read"] for x in steps):
             return None   # the decision of this request was already made; what follows is its closing call
         r = guard_decision(st, steps, action, args, instruction)
-        if r is None and explore and st.get("focus"):
+        if r is None and st.get("focus") and st.get("combos"):
+            msg = guard_parts(st, steps, action, args, instruction)
+            if msg:
+                asked.add(key)
+                trace.setdefault("fired", []).append({"rule": msg[0], "call": key, "want": msg[1], "parts": True})
+                return msg[2]
+        if r is None and explore and bind_explore and st.get("focus"):
             # serving only: an open experiment whose situation holds on the looked-up facts is binding once
             case = rc.case_of({"id": "now", "t": 0, "score": 0.0, "instruction": instruction,
                                "steps": [x for x in steps if x["read"]]
@@ -1068,6 +1678,13 @@ def focus_kinds(st: dict[str, Any], cases: list[dict[str, Any]], block_ids: set[
         tent = sum(1 for r in rules.values() if r.get("status") == "tentative" and rule_kind(r) == k)
         if contra or zeros or (tent and mine):
             due.append((-contra, -zeros, -len(mine), k))
+    have = {k for *_, k in due}
+    for *_, k in list(due):   # a multi-part type failed in this block: the type its parts are judged as is due too
+        pk = ((st.get("part_kinds") or {}).get(k) or {}).get("pk")
+        if rules_mode and pk in kinds and pk not in have and any(
+                c["score"] < 1.0 for c in kinds[k] if c["id"] in block_ids):
+            due.append((0, -1, 0, pk))
+            have.add(pk)
     due.sort()
     return [k for *_, k in due[:MAX_FOCUS_SESSIONS]], [k for *_, k in due[MAX_FOCUS_SESSIONS:]]
 
@@ -1112,8 +1729,17 @@ def build_focus_material(kind: str, block: list[dict[str, Any]], recs: dict[str,
                 f"  [{x['id']}] when {rc.when_text([c for c in x.get('when') or [] if c['field'] != rc.KIND_FIELD])} => "
                 f"{rc.call_text(x.get('decision_action') or '', x.get('decision_args'))} -- {x.get('reason', '')}"
                 for x in gone]
+        notes = (st.get("free") or {}).get(kind) or []
+        if notes:
+            lines += ["PLAIN-LANGUAGE NOTES OF THIS TYPE (unchecked; replace with note_set + note_id, or note_retire; "
+                      "turn one into a checked rule when the check can now say it):"] + [
+                f"  [{x['id']}] {x['text']} (evidence: {', '.join(x.get('evidence') or [])})" for x in notes]
     analysis = an_.analyse(kc, kind, an_.generic_args(cases))
     lines += ["", an_.text(analysis, block_ids={r["id"] for r in mine})]
+    if current is None:
+        for extra in (parts_text(st, kind, cases), parts_as_seen_by(st, kind, cases)):
+            if extra:
+                lines += ["", extra]
     show = sorted(mine, key=lambda r: (r["score"] >= 1.0, -r["t"]))[:FOCUS_EPISODES]
     if show:
         lines += ["", f"REQUESTS OF THIS TYPE IN THIS BLOCK in full ({len(show)} of {len(mine)}; below 100 first; "
@@ -1155,9 +1781,34 @@ def run_focus(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
         summary.update(stopped="no learner" if llm is None else "no records" if not block else "no request types yet")
     else:
         stale = []
+        kinds_now = by_kind(cases)
+        for kname in (st.get("part_kinds") or {}, ):
+            for k in [k for k in kname if k not in kinds_now]:
+                kname.pop(k, None)
+        for holder in ("free", "combos"):
+            for k in [k for k in (st.get(holder) or {}) if k not in kinds_now]:
+                st[holder].pop(k, None)
+        for k in kinds_now:
+            parts_setup(st, k, cases)
         for rid in sorted(st["rules"]):   # a rule of a request type that a redefinition removed matches nothing
             k = rule_kind(st["rules"][rid])
-            if k is not None and k not in by_kind(cases):
+            if k is not None and k not in kinds_now:
+                # moved to the type of the new definition that holds most of the requests it decided rightly
+                r0 = st["rules"][rid]
+                rest = [c for c in r0["when"] if c["field"] != rc.KIND_FIELD]
+                n: dict[str, int] = {}
+                for c in cases:
+                    if (not rest or rc.matches(rest, c["facts"])) and c["score"] >= 1.0 and rc.agrees(
+                            c, r0["decision_action"], r0.get("decision_args") or {}):
+                        kk = str(c["facts"].get(rc.KIND_FIELD))
+                        n[kk] = n.get(kk, 0) + 1
+                if n and rest:
+                    best = max(sorted(n), key=lambda x: n[x])
+                    r0["when"] = [{"field": rc.KIND_FIELD, "op": "=", "value": best}] + rest
+                    st["version"] = int(st.get("version", 0)) + 1
+                    stale.append({"block": None, "version": st["version"], "op": "auto_move",
+                                  "rule": copy.deepcopy(r0), "previous": {"kind": k}})
+                    continue
                 gone = {**st["rules"].pop(rid), "retired_block": n,
                         "reason": "retired by the system: its request type was redefined"}
                 st["retired"] = (st.get("retired") or [])[-11:] + [gone]
@@ -1165,17 +1816,24 @@ def run_focus(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
                 stale.append({"block": n, "version": st["version"], "op": "auto_retire", "rule": gone,
                               "previous": gone})
         _log_history(root, stale)
+        if stale:
+            recheck(st, cases, block=n)
         due, left = focus_kinds(st, cases, set(ids))
-        summary.update(kinds=due, kinds_left_out=left, retired_stale=[x["rule"]["id"] for x in stale])
+        summary.update(kinds=due, kinds_left_out=left,
+                       retired_stale=[x["rule"]["id"] for x in stale if x["op"] == "auto_retire"],
+                       moved_stale=[x["rule"]["id"] for x in stale if x["op"] == "auto_move"])
         for kind in due:
             material, ex = build_focus_material(kind, block, recs, cases, st, domain=domain,
                                                 budget_tokens=budget_tokens, n=n)
             instr = ((INTRO.replace("{what}", "decision rulebook").replace("{shape}", "one line per rule")
                       + FOCUS_REASONING + RULE_TOOLS)
                      .format(domain=domain or "operations", budget=budget_tokens, max_writes=max_writes, kind=kind,
-                             ep_example=ex["ep_example"], min_support=rc.MIN_SUPPORT,
+                             ep_example=ex["ep_example"], min_support=rc.MIN_SUPPORT, free_max=FREE_MAX_PER_KIND,
+                             free_chars=FREE_CHARS,
                              fields=", ".join(rc.known_fields(by_kind(cases).get(kind, []), 20)) or "(none yet)"))
-            before = copy.deepcopy({k: st[k] for k in ("rules", "retired", "seq", "version")})
+            before = copy.deepcopy({k: st.get(k) if k in ("free", "combos") else st[k]
+                                    for k in ("rules", "retired", "seq", "version", "free", "combos")})
+            before["free"], before["combos"] = before["free"] or {}, before["combos"] or {}
             was_bad = {r["id"] for r in st["rules"].values()
                        if r.get("status") == "contradicted" and rule_kind(r) in (None, kind)}
             rep, book, history, attempt = None, None, [], 0
@@ -1212,6 +1870,9 @@ def run_focus(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
             one = {"kind": kind, "stopped": rep.stopped, "turns": rep.turns, "tool_calls": rep.tool_calls,
                    "ok_calls": rep.ok_calls, "writes": book.writes, "attempts": attempt, **ex_n,
                    "auto_retired": [a["rule"]["id"] for a in auto], "material_chars": len(material),
+                   "refused_writes": book.refused, "pruned": book.pruned,
+                   "notes": sum(1 for h in history if h["op"] == "note"),
+                   "combos": sum(1 for h in history if h["op"] == "combine"),
                    "candidates": ex["candidates"], "dead": ex["dead"], "usage": rep.usage.as_dict(),
                    "refused": [_cut(str(e.get("result")), 200) for e in tools if not e.get("ok")][:6],
                    "errors": [_cut(str(e.get("error")), 200) for e in rep.log if e.get("kind") == "error"][:3],
@@ -1239,6 +1900,9 @@ def run_focus(root: Path, state: dict[str, Any], llm: Any, *, domain: str, budge
                    tentative=sum(1 for r in rules.values() if r["status"] == "tentative"),
                    contradicted=sum(1 for r in rules.values() if r["status"] == "contradicted"),
                    explore=len(st.get("explore") or []),
+                   free_notes=sum(len(v) for v in (st.get("free") or {}).values()),
+                   combos={k: v.get("status") for k, v in (st.get("combos") or {}).items()},
+                   kind_intent=bool((st.get("kind_spec") or {}).get("intent")),
                    briefing_tokens=approx_tokens(render(rules, None, st)), version=int(st["version"]))
     detail.update(summary=summary, rulebook_after=copy.deepcopy(rules), briefing=render(rules, budget_tokens, st, True),
                   explore=copy.deepcopy(st.get("explore") or []))
@@ -1265,6 +1929,10 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     # the machine check again, with this episode in the table: a rule it contradicts is demoted NOW (the next
     # request already sees it marked), one it supports may become settled
     cases = cases_of(root, st)
+    if st.get("focus") and st.get("kind_spec"):
+        k_new = str(st["cases"][rec["id"]]["facts"].get(rc.KIND_FIELD) or "")
+        if k_new not in (st.get("part_kinds") or {}):
+            parts_setup(st, k_new, cases)
     changes = recheck(st, cases, block=int(st["n_blocks"]) + 1)
     for c in changes:
         c["episode"] = rec["id"]
@@ -1287,6 +1955,7 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     return len(st["pending"])
 
 
-__all__ = ["GuardPlugin", "FORMAT", "HEADER", "HEAD_COMMON", "INSTRUCTIONS", "INTRO", "REASONING", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
+__all__ = ["prune_when", "parts_setup", "parts_briefing", "make_parts_note", "guard_parts", "combo_rows",
+           "combo_candidate", "parts_text", "extras_lines", "recheck_combos", "GuardPlugin", "FORMAT", "HEADER", "HEAD_COMMON", "INSTRUCTIONS", "INTRO", "REASONING", "STATE_KEY", "Rulebook", "RulebookPlugin", "add_episode",
            "build_material", "cases_of", "episode_record", "guard_decision", "make_guard", "episode_text", "load_record", "new_state", "recheck",
            "render", "rule_line", "rulebook_tokens", "run_block", "run_focus", "build_focus_material", "focus_kinds", "by_kind", "with_kinds", "update_agenda", "shown_when", "rule_kind", "state_of", "table_line"]

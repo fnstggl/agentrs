@@ -199,7 +199,7 @@ def test_exploration_lines_only_in_learning_briefings(tmp_path: Path):
     first = st["explore"][0]["try"]
     assert first in ("escalate(reason=daily_cap)", "approve()") and first not in st["explore"][0]["tried"]
     learning = B.render(st["rules"], 900, st, explore=True)
-    assert "TAKE" in learning and first in learning
+    assert "Not yet tried there" in learning and first in learning   # a suggestion, not binding
     assert B.render(st["rules"], 900, st, explore=False) == ""          # never at test
     # once tried there (and failed), the line names the next untried decision or disappears
     B.add_episode(tmp_path, state, _rec(15, "card", 120.0, 0.0, ("escalate", {"reason": "daily_cap"}), 0.0, zone="b"),
@@ -242,7 +242,7 @@ def test_guard_binds_supported_tentative_rules_and_open_experiments_once(tmp_pat
                                                                    "zone": zone})}]
     # an open experiment (zone b: everything scored 0) is binding once in serving, never at test
     tr: dict[str, Any] = {}
-    g = B.make_guard(st, is_read=is_read, instruction="Resolve C-99", trace=tr, explore=True)
+    g = B.make_guard(st, is_read=is_read, instruction="Resolve C-99", trace=tr, explore=True, bind_explore=True)
     msg = g(_Ctx(look("b")), "approve", {"case_id": "C-99"})
     assert msg and st["explore"][0]["try"] in msg and tr["explore_fired"]
     assert g(_Ctx(look("b")), "approve", {"case_id": "C-99"}) is None            # the same call again goes through
@@ -254,7 +254,9 @@ def test_guard_binds_supported_tentative_rules_and_open_experiments_once(tmp_pat
     assert book.rule_set(None, {"applies_to": "zone c", "rule": "cap", "when": [{"field": "case_id", "op": "=", "value": "C-13"}],
                                 "decision_action": "escalate", "decision_args": {"reason": "daily_cap"}}).ok
     r = next(iter(st["rules"].values()))
-    assert r["status"] == "tentative" and r["n_support"] == 1
+    # the condition on one request's id is an accident (dropping it lets in no request the rule gets wrong): the
+    # system removes it, and the rule then holds for the whole type with both full scores
+    assert [c["field"] for c in r["when"]] == [rc.KIND_FIELD] and r["status"] == "settled" and r["n_support"] == 2
     tr3: dict[str, Any] = {}
     plug = B.GuardPlugin(B.make_guard(st, is_read=is_read, instruction="Resolve C-99", trace=tr3), is_read)
     steps = [look("c")[0] | {"obs": json.dumps({"case_id": "C-13", "kind": "card", "amount": 40.0, "same_day_total": 0.0,

@@ -67,3 +67,27 @@ open experiment binding once. A (per-part rules and a checked combination rule f
 section, mechanical removal of accidental conditions) and D (intent typing) are NOT implemented. Runs: window 0,
 R2BS only, two fresh streams on banking_l2 and retail_l1, one on banking_l1; claude-haiku-5-5 as in round 2; R1B is
 not re-run. This measures B alone. Caps 1.00 USD per stream, 0.60 per test phase.
+
+## Round 4 (`p3x_slb_fix5_*`), written 2026-12-13 before its first paid call
+
+Snapshot `p3x_slb_fix5_code`. In it: (A) multi-part requests -- a case keeps every lookup answer and the parts of
+its first answer, each part gets ITS OWN facts (shared lookups + the part's fields under the single-request names +
+the lookups whose argument is a value of that part), the single-request rules of the parts' type are applied per
+part, a COMBINATION rule per multi-part type (`combine_set`: first_pass / each) is written by the learner and
+machine-checked on the recorded multi-part cases, the executor gets "PARTS OF THIS REQUEST" (part -> rule ->
+decision -> combination) after its lookups, and the guard holds a decision that contradicts what binding per-part
+rules give; verified offline on the 80 recorded multi-part episodes of the only surviving banking_l2 store
+(`p3x_slb_fix5_replay_parts`: no guard firing on a recorded 100, 6 on recorded failures) before this paragraph.
+(C) a bounded plain-language section per request type (`note_set`, after two refused writes in the session or with
+a stated reason; shown as unchecked) and mechanical removal of conditions / list values whose removal lets in no
+graded request the rule gets wrong (only for rules with a full score of their own). (D) request types by intent
+(decision tool attempted, predicted from the request wording) where the requests name the tools' verbs, else as
+before. (4) exploration suggestions are text only (no binding); the rule guard is kept. Runs: one 40-task smoke
+stream on banking_l2 (plumbing; reported, not counted), then window 0 of banking_l2 and retail_l1, arm R2BS only,
+THREE fresh streams each run concurrently, frozen window-0 test per stream; claude-haiku-5-5 executor and learner
+as in rounds 2-3; R1B numbers are those of round 2. Reported per stream: test Hidden / FS, mean and range; misses
+by cause (multi-part / a rule existed and was not followed / no rule / other); refused writes; plain-language
+notes; conditions dropped; guard fires with their scores. Continuation: only if mean test Hidden >= 90 on BOTH
+scenarios are the three snapshots continued into window 1. With three streams the range is reported next to every
+mean and no difference inside the range of the earlier rounds (17-69, 35-100) is called an effect. Caps: 1.00 USD
+per learning stream, 0.80 per test phase; Anthropic total for this round 15.00 USD; no DeepSeek call.

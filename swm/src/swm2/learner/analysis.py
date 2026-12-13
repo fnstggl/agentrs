@@ -329,8 +329,8 @@ def agenda(cases: list[dict[str, Any]], rules: dict[str, dict[str, Any]], kinds:
 def agenda_lines(items: list[dict[str, Any]]) -> list[str]:
     return [f"- request type [{x['kind']}]"
             + (f" WHEN {rc.when_text(x['when'][1:])}" if len(x["when"]) > 1 else "")
-            + f": FAILED in all {x['n']} such requests: {'; '.join(x['tried'])}. TAKE: {x['try']} (unless the request "
-              "itself explicitly specifies another decision)" for x in items]
+            + f": failed in all {x['n']} such requests: {'; '.join(x['tried'])}. Not yet tried there: {x['try']}"
+            for x in items]
 
 
 __all__ = ["code_variants", "agenda", "agenda_lines", "analyse", "generic_args", "decision_key", "derived_fields", "rows_of", "text", "varying_fields"]
