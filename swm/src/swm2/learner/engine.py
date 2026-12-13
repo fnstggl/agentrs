@@ -131,8 +131,37 @@ class SingleCallEngine:
                        "final")
 
 
+FORCE_TAIL_CHARS = 6000   # of the exhausted reply's reasoning, handed back in the forced continuation
+FORCE_MAX_TOKENS = 8000   # reply room of a forced continuation (no reasoning: the reply is the tool calls)
+FORCED = """Your reply limit was reached while you were still reasoning: NO tool call was made and nothing was \
+written. Do not start the analysis again. The end of your reasoning so far:
+---
+{tail}
+---
+Act NOW: issue the tool calls for what the material already supports (several calls in one turn are fine; a \
+tentative entry is better than none). If nothing at all is to be written, reply in one sentence saying why."""
+
+
+def reply_exhausted(res: Any, max_tokens: int) -> bool:
+    """A reply with NO tool call that ended because the output limit was reached (the provider says so, or the
+    reply is empty while the completion used the whole limit): the model was still reasoning. Before this check
+    such a reply counted as "finished, nothing to write" and the session ended silently."""
+    if res.tool_calls:
+        return False
+    raw = res.raw if isinstance(res.raw, dict) else {}
+    fr = str(((raw.get("choices") or [{}])[0] or {}).get("finish_reason") or "")
+    used = int(getattr(res.usage, "completion_tokens", 0) or 0)
+    return fr == "length" or (not str(res.text or "").strip() and max_tokens > 0 and used >= 0.98 * max_tokens)
+
+
 class AgentEngine:
-    """E2: multi-turn native tool calling; the learner stops by replying without a tool call."""
+    """E2: multi-turn native tool calling; the learner stops by replying without a tool call.
+
+    No silent empty session: when a reply reaches the output limit without a tool call (``reply_exhausted``), the
+    turn is logged (``kind: "exhausted"``) and repeated ONCE as a forced continuation -- the end of the reasoning
+    so far is handed back, reasoning is switched off for the call where the client can (``no_thinking_extra``) and
+    the instruction is to write now. The rest of the session stays in that mode. A forced reply that is exhausted
+    again ends the session with ``stopped = "exhausted"`` (never "final")."""
     name = "E2-agent"
 
     def __init__(self, llm: Any) -> None:
@@ -145,16 +174,40 @@ class AgentEngine:
                                         "call when you have finished, with a one-paragraph summary."}]
         schemas = [t.schema() for t in session.tools.values()]
         final, stopped, turns = "", "max_turns", 0
+        forced = False
+        f = getattr(self.llm, "no_thinking_extra", None)
+        quiet = dict(f()) if callable(f) else {}
         for turn in range(session.budget.max_turns):
             session.turn, turns = turn, turn + 1
             try:
+                kw: dict[str, Any] = {"extra": quiet, "max_tokens": min(session.budget.max_tokens, FORCE_MAX_TOKENS)} \
+                    if forced and quiet else {"max_tokens": session.budget.max_tokens}
                 res = self.llm.chat(messages, purpose=f"learn_{session.level}", tools=schemas,
-                                    max_tokens=session.budget.max_tokens, meta={**session.meta, "turn": turn})
+                                    meta={**session.meta, "turn": turn, **({"forced": True} if forced else {})}, **kw)
+                session.usage.add(res.usage)
+                if not forced and reply_exhausted(res, session.budget.max_tokens):
+                    session.log.append({"kind": "exhausted", "turn": turn, "t": time.time(),
+                                        "completion_tokens": int(res.usage.completion_tokens),
+                                        "reasoning_tokens": int(res.usage.reasoning_tokens),
+                                        "max_tokens": session.budget.max_tokens})
+                    forced = True
+                    tail = str(getattr(res, "reasoning", "") or res.text or "")[-FORCE_TAIL_CHARS:]
+                    messages.append({"role": "user", "content": FORCED.format(tail=tail or "(not available)")})
+                    kw = {"extra": quiet, "max_tokens": min(session.budget.max_tokens, FORCE_MAX_TOKENS)} if quiet \
+                        else {"max_tokens": session.budget.max_tokens}
+                    res = self.llm.chat(messages, purpose=f"learn_{session.level}", tools=schemas,
+                                        meta={**session.meta, "turn": turn, "forced": True}, **kw)
+                    session.usage.add(res.usage)
+                    session.log.append({"kind": "forced", "turn": turn, "t": time.time(),
+                                        "tool_calls": len(res.tool_calls or []),
+                                        "completion_tokens": int(res.usage.completion_tokens)})
+                    if reply_exhausted(res, kw["max_tokens"]) or not (res.tool_calls or str(res.text or "").strip()):
+                        stopped = "exhausted"
+                        break
             except Exception as e:  # noqa: BLE001
                 session.log.append({"kind": "error", "turn": turn, "error": str(e)[:500]})
                 stopped = "error"
                 break
-            session.usage.add(res.usage)
             if not res.tool_calls:
                 final, stopped = res.text, "final"
                 break
@@ -180,3 +233,11 @@ class AgentEngine:
                 stopped = "tool_budget"
                 break
         return _report(session, self.name, turns, final, stopped)
+
+
+def exhaustion(log: list[dict[str, Any]]) -> dict[str, int]:
+    """Counts for a session summary: replies that hit the limit without a tool call, forced continuations and
+    how many of those produced tool calls."""
+    return {"exhausted": sum(1 for e in log if e.get("kind") == "exhausted"),
+            "forced": sum(1 for e in log if e.get("kind") == "forced"),
+            "forced_with_calls": sum(1 for e in log if e.get("kind") == "forced" and e.get("tool_calls"))}

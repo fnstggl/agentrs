@@ -53,6 +53,10 @@ class Metered:
     def model(self) -> str:
         return str(getattr(self.llm, "alias", getattr(self.llm, "model", type(self.llm).__name__)))
 
+    def no_thinking_extra(self) -> dict[str, Any]:
+        f = getattr(self.llm, "no_thinking_extra", None)
+        return dict(f()) if callable(f) else {}
+
     def chat(self, messages: list[dict[str, Any]], **kw: Any) -> Any:
         res = self.llm.chat(messages, **kw)
         self.book.add(self.role, res.usage)
