@@ -8,7 +8,8 @@ of ``ckpt/state.json``. (Parked records of killed tasks are not episodes; they a
 episode is the raw record's, else the trace's, else the episode entry's.
 
 Violations (``problem``):
-* queue and records -- ``raw_unreadable`` (a file under raw/ is not a record); ``raw_differs_from_trace`` (score,
+* queue and records -- ``raw_unreadable`` (a file under raw/ is not a record); ``raw_differs_from_trace`` (score -- except a
+  frozen record whose score was withheld, audit-3 F7 --,
   number of transitions, instruction, or a trace marked ``learn: false`` whose record is not);
   ``job_missing`` / ``job_not_done`` (a full-score or unknown-score episode without a well-formed ``done`` extract
   job: failed, pending, malformed or absent); ``outcome_score_stale``.
@@ -372,8 +373,12 @@ def audit(system_root: str | Path, repo: Any = None) -> dict[str, Any]:
         if d["raw"] is None and safe_name(record_id_of(ev)) in unreadable:
             d["unreadable"] = True
         tr, raw = d["trace"], d["raw"]
+        # A frozen run (learn=False) withholds the score from every record the system reads (audit-3 F7); only the
+        # trace file keeps it. A frozen raw record WITHOUT a score next to a frozen trace is therefore consistent.
+        d["withheld"] = bool(tr is not None and raw is not None and tr.get("learn") is False
+                             and raw.get("learn") is False and sc.get("raw") is None)
         if tr is not None and raw is not None and (
-                sc.get("raw") != sc.get("trace") or len(raw["transitions"]) != len(tr.get("transitions") or [])
+                (sc.get("raw") != sc.get("trace") and not d["withheld"]) or len(raw["transitions"]) != len(tr.get("transitions") or [])
                 or str(raw.get("instruction") or "")[:3000] != str(tr.get("instruction") or "")[:3000]
                 or (tr.get("learn") is False and raw.get("learn") is not False)):  # the frozen marker was dropped
             violations.append({"problem": "raw_differs_from_trace", "episode": ev})
@@ -475,7 +480,8 @@ def audit(system_root: str | Path, repo: Any = None) -> dict[str, Any]:
             if skip and not valid.get(skip, False):
                 violations.append({"episode": ev, "problem": "skip_reason_invalid", "skip_reason": skip,
                                    "score": score})
-            if oc is not None and _score(oc.get("score")) != score:
+            # frozen + withheld: the outcome must hold NO score (the trace's score never reached the pipeline)
+            if oc is not None and _score(oc.get("score")) != (None if info.get("withheld") else score):
                 violations.append({"episode": ev, "problem": "outcome_score_stale"})
         if not is_full:
             continue
