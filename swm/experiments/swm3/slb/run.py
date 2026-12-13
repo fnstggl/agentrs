@@ -232,6 +232,19 @@ def live_llms(a: argparse.Namespace, run_id: str, log: Any) -> dict[str, Any]:
         raise SystemExit("refused: SWM_COST_LEDGER must name the track ledger file")
     if not run_id.startswith(RUN_PREFIX):
         raise SystemExit(f"refused: run id must start with {RUN_PREFIX}")
+    if getattr(a, "provider", "deepseek") == "anthropic":
+        # --provider anthropic: the official SDK adapter (swm2.llm_anthropic), one client per role with the run's
+        # cap (ledger provider "anthropic"). Executor and plain learner jobs: thinking disabled unless --thinking
+        # (Haiku 5.5 accepts it at the default effort); block learner: the model's adaptive thinking, effort high.
+        from swm2.llm_anthropic import AnthropicChat
+        model = a.model if a.model.startswith("claude-") else "claude-haiku-5-5"
+
+        def mka(thinking: bool, effort: str | None = None) -> Any:
+            return AnthropicChat(model, run_id=run_id, run_cap_usd=a.cap, ledger=ledger, effort=effort,
+                                 thinking=None if thinking else False)
+        ls = learner_settings(a)
+        return {"executor_llm": mka(bool(a.thinking)), "learner_llm": mka(False),
+                "l2_llm": mka(True, ls["effort"]) if ls.get("thinking") else None}
 
     def mk(thinking: bool, effort: str = "high") -> Any:
         llm = LLMClient(a.model, run_id=run_id, run_cap_usd=a.cap, thinking=thinking,
@@ -426,6 +439,7 @@ def cmd_learn(a: argparse.Namespace, arms: list[dict[str, Any]]) -> int:
                           if rec.get("l2_block") else {}),
                        "xp": _xp_label(rec.get("experience")),
                        "rules_recheck": (swm.state.get("l2_block") or {}).get("last_recheck") or [],
+                       "rules_explore": (swm.state.get("l2_block") or {}).get("last_explore"),
                        "seconds": round(time.time() - t0, 1)}
                 with open(rows_p, "a") as f:
                     f.write(json.dumps(row, default=str) + "\n")
@@ -848,6 +862,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--serving-per-window", type=int, default=0)
     ap.add_argument("--test-per-window", type=int, default=0)
     ap.add_argument("--model", default="ds-flash")
+    ap.add_argument("--provider", default="deepseek", choices=["deepseek", "anthropic"])
     ap.add_argument("--thinking", action="store_true")
     ap.add_argument("--learner-thinking", action="store_true",
                     help="the L2 learner (per-task or block-level) reasons; other learner jobs stay as they are")

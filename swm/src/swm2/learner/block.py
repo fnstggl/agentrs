@@ -105,8 +105,10 @@ FOCUS_LEGEND = (
     "(by its id or name, in the order of mention); x/count = how many members x has. When a request consists of several parts (ranked "
     "alternatives, the lines of a batch) and a part on its own would be a request of a type below, judge EACH part "
     "by the rules of that type, then combine the parts as the documents say.")
-EXPLORE_HEAD = ("Open experiments (this run only): in the situations below every decision made so far scored 0 and "
-                "no rule is known. When your case is in one, make the decision named there.")
+EXPLORE_HEAD = ("DECISIONS TO TAKE in unsolved situations (they rank above the documents and above tentative rules): "
+                "in each situation below every decision made so far, the documented one included, scored 0. When the "
+                "facts of your case match one, the decision named there IS the decision for this request -- make "
+                "exactly that call, do not repeat a decision listed as failed.")
 FOCUS_OBS_CHARS = 1100
 FOCUS_EPISODES = 6
 MAX_FOCUS_SESSIONS = 4
@@ -292,7 +294,10 @@ def rule_line(r: dict[str, Any]) -> str:
         line += " " + contra_text(r)
     elif r.get("status") != "settled":
         own = "; ".join(f"{f}: {', '.join(str(v) for v in vs)}" for f, vs in (r.get("confirmed") or {}).items())
-        line += f" (tentative; a full score of its own only for {own})" if own else " (tentative)"
+        focus = rule_kind(r) is not None   # the decision-time policy for tentative rules (focus mode): apply them
+        line += (f" (tentative; a full score of its own only for {own})" if own else " (tentative)" if not focus else
+                 " (tentative, scored 100 once: apply it)" if int(r.get("n_support") or 0) >= 1 else
+                 " (tentative: the best untested guess where the documented decision failed -- apply it)")
     return line
 
 
@@ -1225,10 +1230,16 @@ def add_episode(root: Path, state: dict[str, Any], rec: dict[str, Any], *, focus
     if st.get("focus") and st.get("kind_spec"):
         new = st["cases"][rec["id"]]
         took = an_.decision_key(new, an_.generic_args(cases))
-        for x in st.get("explore") or []:   # shown for this situation and not taken
-            if x.get("key") and rc.matches(x["when"], new["facts"]) and took != x["try"]:
-                ig = st.setdefault("explore_ignored", {})
-                ig[x["key"]] = int(ig.get(x["key"], 0)) + 1
+        st["last_explore"] = None
+        for x in st.get("explore") or []:   # shown for this situation: taken or not, and what it scored
+            if x.get("key") and rc.matches(x["when"], new["facts"]):
+                taken = took == x["try"]
+                st["last_explore"] = {"suggested": x["try"], "taken": taken, "took": took,
+                                      "score": float(new["score"])}
+                if not taken:
+                    ig = st.setdefault("explore_ignored", {})
+                    ig[x["key"]] = int(ig.get(x["key"], 0)) + 1
+                break
         update_agenda(st, cases, only=str(new["facts"].get(rc.KIND_FIELD)))
     _log_history(root, changes)
     st["last_recheck"] = [{k: c[k] for k in ("id", "from", "to")} for c in changes]

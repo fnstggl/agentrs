@@ -544,14 +544,16 @@ class SWMv2:
         out: list[Any] = []
         # >>> SWM3 block learner: the rulebook, first in the briefing (turn 0), whenever one exists >>>
         lb = self.state.get("l2_block") or {}
-        exploring = bool(cfg.l2_block_focus and trace.get("learn") and lb.get("explore") and "notes" not in lb)
-        if cfg.rules_briefing and (lb.get("rules") or exploring):
+        exploring = bool(cfg.l2_block_focus and trace.get("learn") and lb.get("explore"))
+        if cfg.rules_briefing and cfg.l2_block_mode != "notes" and (lb.get("rules") or exploring):
             from swm2.learner.block import RulebookPlugin  # noqa: PLC0415
             out.append(RulebookPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {}),
                                       explore=exploring))
-        elif cfg.rules_briefing and ((self.state.get("l2_block") or {}).get("notes") or {}).get("text"):
+        elif cfg.rules_briefing and (((self.state.get("l2_block") or {}).get("notes") or {}).get("text")
+                                     or (exploring and cfg.l2_block_mode == "notes")):
             from swm2.learner.notes_block import NotesDocPlugin  # noqa: PLC0415  (fair notes baseline R1B)
-            out.append(NotesDocPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {})))
+            out.append(NotesDocPlugin(self.state["l2_block"], cfg.l2_block_tokens, trace.setdefault("rules", {}),
+                                      explore=exploring))
         # <<< SWM3 block learner <<<
         if cfg.notes_memory:  # baseline R1: the whole notes file in the prompt (swm2.control.notes)
             from swm2.control.notes import NotesMemory  # noqa: PLC0415

@@ -55,11 +55,16 @@ class NotesDocPlugin(BasePlugin):
 
     name = "rules"
 
-    def __init__(self, st: dict[str, Any], budget_tokens: int, trace: dict[str, Any] | None = None) -> None:
+    def __init__(self, st: dict[str, Any], budget_tokens: int, trace: dict[str, Any] | None = None,
+                 explore: bool = False) -> None:
         self.st, self.budget, self.trace = st, int(budget_tokens), trace if trace is not None else {}
+        self.explore = bool(explore)
 
     def brief(self, task: Any) -> str:
         text = render(self.st)
+        if self.explore and self.st.get("focus") and self.st.get("explore"):   # the same exploration as the rules arm
+            from . import analysis as an_  # noqa: PLC0415
+            text = "\n".join([text or B.HEAD_COMMON, B.EXPLORE_HEAD] + an_.agenda_lines(self.st["explore"]))
         self.trace.update(tokens=approx_tokens(text) if text else 0, budget=self.budget, rules=0, settled=0,
                           contradicted=0, notes=True, version=int(notes_of(self.st).get("version", 0)),
                           sha256=hashlib.sha256(text.encode()).hexdigest()[:16] if text else "")

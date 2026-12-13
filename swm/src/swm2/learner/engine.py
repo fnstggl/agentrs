@@ -151,7 +151,7 @@ def reply_exhausted(res: Any, max_tokens: int) -> bool:
     raw = res.raw if isinstance(res.raw, dict) else {}
     fr = str(((raw.get("choices") or [{}])[0] or {}).get("finish_reason") or "")
     used = int(getattr(res.usage, "completion_tokens", 0) or 0)
-    return fr == "length" or (not str(res.text or "").strip() and max_tokens > 0 and used >= 0.98 * max_tokens)
+    return fr in ("length", "max_tokens") or (not str(res.text or "").strip() and max_tokens > 0 and used >= 0.98 * max_tokens)
 
 
 class AgentEngine:

@@ -54,7 +54,10 @@ class AnthropicChat:
 
     def __init__(self, model: str = "claude-opus-5-5", *, run_id: str, run_cap_usd: float,
                  ledger: Path = DEFAULT_LEDGER, effort: str | None = None, max_retries: int = 4,
-                 timeout_s: float = 600.0, cache_last: bool = False) -> None:
+                 timeout_s: float = 600.0, cache_last: bool = False, thinking: bool | None = None) -> None:
+        # thinking: None = send no ``thinking`` parameter (the model's default: adaptive on Haiku 5.5 / Opus 5.5);
+        # False = ``{"type": "disabled"}`` (accepted by Haiku 5.5 at effort high or below; a 400 on Opus 5.5).
+        self.thinking = thinking
         if model not in PRICES:
             raise ValueError(f"no price registered for {model!r}")
         self.model, self.alias, self.run_id, self.cap, self.ledger = model, model, run_id, float(run_cap_usd), Path(ledger)
@@ -65,6 +68,10 @@ class AnthropicChat:
         self._turns: dict[str, list[dict[str, Any]]] = {}  # first tool-call id of a turn -> its original blocks
         # dropped for the rest of the run if the API rejects the parameter; never sent to models without it
         self._fallbacks = model not in NO_SERVER_FALLBACK
+
+    def no_thinking_extra(self) -> dict[str, Any]:
+        """Per-call switch used by the learner's forced continuation (``chat(extra=...)``); Haiku 5.5 only."""
+        return {"thinking": {"type": "disabled"}} if self.model == "claude-haiku-5-5" else {}
 
     # ------------------------------------------------------------------ budget
     def spend(self) -> float:
@@ -131,7 +138,8 @@ class AnthropicChat:
 
     # ------------------------------------------------------------------ call
     def chat(self, messages: list[dict[str, Any]], *, purpose: str, max_tokens: int = 4096,
-             tools: list[dict[str, Any]] | None = None, meta: dict[str, Any] | None = None, **_: Any) -> ChatResult:
+             tools: list[dict[str, Any]] | None = None, meta: dict[str, Any] | None = None,
+             extra: dict[str, Any] | None = None, **_: Any) -> ChatResult:
         spent = self.spend()
         if spent >= self.cap:
             raise BudgetExceeded(f"run {self.run_id} reached its anthropic cap ${self.cap:.2f} (ledger ${spent:.4f})")
@@ -142,9 +150,12 @@ class AnthropicChat:
         tl = self._tools(tools)
         if tl:
             kw["tools"] = tl
-        extra: dict[str, Any] = {}
+        call_extra = dict(extra or {})
+        extra = {}
         if self.effort:
             extra["output_config"] = {"effort": self.effort}
+        if self.thinking is False or (call_extra.get("thinking") or {}).get("type") == "disabled":
+            kw["thinking"] = {"type": "disabled"}
         t0 = time.time()
         resp = self._create(kw, extra)
         latency = time.time() - t0
